@@ -176,7 +176,7 @@ public struct TrainPaintFamily: Sendable {
 
     /// Every family: the hand-written sets', then the registered trains'
     /// (``Map3DTrainRegistration/paints``), in the pack's order.
-    public static let all: [TrainPaintFamily] = [Map3DTrainShapeRefresh.highSpeedPaints] + Map3DTrainRegistry.trains.compactMap(\.paints)
+    public static let all: [TrainPaintFamily] = [Map3DTrainShapeRefresh.highSpeedPaints] + TrainPaintTaiwan.all + Map3DTrainRegistry.trains.compactMap(\.paints)
 
     /// The family that paints the set `key`'s cars.
     public static func named(set key: String) -> TrainPaintFamily? {

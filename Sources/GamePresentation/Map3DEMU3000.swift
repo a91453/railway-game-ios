@@ -13,9 +13,12 @@ public enum Map3DEMU3000 {
     }
     public static let sequence: [Unit] = [.ed,.em,.ep3,.em,.et,.em6,.ep7,.em,.em,.ep10,.em,.tail]
     public static let bodyColor = Map3DPalette.shopAwnings[3]
-    public static let accentColor = Map3DPalette.shopAwnings[0]
-    /// Game-style slate trim. Accepted revision-5 geometry is unchanged.
-    public static let maskColor = Map3DPalette.tunnelLining
+    /// Decision 1046: the roof shoulder a pale grey, as the real train's;
+    /// the game's teal line is a paint.
+    public static let accentColor = Map3DPalette.emu3000Shoulder
+    /// Decision 1046: the real train's black face and trim; the game's
+    /// slate (revision 5) is a paint. Accepted revision-5 geometry is unchanged.
+    public static let maskColor = Map3DPalette.emu3000Black
     /// Functional rubber/mechanisms retain their original charcoal material.
     public static let hardwareColor = Map3DColor.shaded(Map3DPalette.tankStand, 0.42)
     public static let glassColor = Map3DColor.shaded(Map3DPalette.glazing, 0.53)
@@ -422,7 +425,7 @@ private extension StationKitBuilder {
             if !far {
                 for x in doors { emuOpening(x-0.88,3.03,0.72,0.20,side,cab,sides,Self.ek,Self.es,0.012) }
             }
-            // Narrow roof-shoulder accent, below the roof edge. Deliberate game palette.
+            // Narrow roof-shoulder accent, below the roof edge (decision 1046: pale grey; teal is a paint).
             let start: Float=cab ? -10.35:-9.65,end: Float=cab ? 4.7:9.65
             emuOpening((start+end)/2,3.28,end-start,0.055,side,cab,sides,Self.ea,Self.ea,0.010)
         }

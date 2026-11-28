@@ -92,7 +92,7 @@ extension StationKitBuilder {
         }
     }
     fileprivate mutating func e1000PowerCar(far: Bool) {
-        let white=Map3DPalette.shopAwnings[3],teal=Map3DE500.bodyColor
+        let white=Map3DPalette.shopAwnings[3],teal=Map3DPalette.pushPullOrange
         let dark=Self.ink,steel=Self.steel,glass=Map3DE1000.glassColor,tire=Map3DStreetModel.tyre
         // Height rings independently constrain the side slope, frontal arch and
         // transverse nose curvature. Rear body and equipment retain their profile.

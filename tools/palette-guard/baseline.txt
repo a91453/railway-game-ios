@@ -48,7 +48,6 @@ Map3DC381.swift D9473F
 Map3DCableCar.swift 2F3338
 Map3DCableCar.swift 3A4048
 Map3DCableCar.swift 5E6A78
-Map3DChuKuangPassenger.swift 262C57
 Map3DChuKuangPassenger.swift ECE2BC
 Map3DCityBus.swift F0A93C
 Map3DCommercialKitGeometry.swift 454A52
@@ -70,9 +69,7 @@ Map3DEMU700.swift 78828C
 Map3DEMU700.swift A54E56
 Map3DEMU700.swift C4C9CD
 Map3DEMU700.swift E9AD59
-Map3DEMU800.swift 262C57
 Map3DEMU800.swift 2B2E34
-Map3DEMU900.swift 262C57
 Map3DEMU900.swift 2B2E34
 Map3DFinlandDoubleDeck.swift 1D2125
 Map3DFinlandDoubleDeck.swift 30363D

@@ -7,7 +7,9 @@ public enum Map3DChuKuangPassenger {
     public static let bodyHalfLength: Float = 9.65
     public static let couplingHalfLength: Float = 10.0
     public static let gangwayHalfLength: Float = 9.98
-    public static let bodyColor = Map3DColor.rgb(0x262C57)
+    /// Decision 1046: the real coaches' orange; the navy of decision 430
+    /// is a paint (``Map3DPalette/chuKuangNavy``).
+    public static let bodyColor = Map3DPalette.chuKuangOrange
     public static let glassColor = Map3DE500.glassColor
     public static let creamColor = Map3DColor.rgb(0xECE2BC)
 
@@ -17,10 +19,14 @@ public enum Map3DChuKuangPassenger {
     public struct Paint: Equatable, Sendable {
         public var body: UInt32
         public var line: UInt32
-        /// The Chu-Kuang's navy and cream (decision 430).
+        /// The Chu-Kuang's orange and cream (decision 1046; navy and cream
+        /// from decision 430).
         public static let chuKuang = Paint(body: bodyColor, line: creamColor)
         /// Decision 953: the Formosa Star's, ``TrainLivery/formosaStar``'s
         /// pink and its deep pink lines.
+        /// The navy and cream the coaches wore until decision 1046, the
+        /// Ming-Ri's coaches are repainted from (``Map3DE200MingriStyle``).
+        public static let navy = Paint(body: Map3DPalette.chuKuangNavy, line: creamColor)
         public static let formosaStar = Paint(body: Map3DColor.rgb(UInt32(TrainLivery.formosaStar.body!)),
                                               line: Map3DColor.rgb(UInt32(TrainLivery.formosaStar.stripe!)))
     }

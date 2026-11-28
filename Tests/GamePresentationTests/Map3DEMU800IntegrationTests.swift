@@ -291,13 +291,14 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     /// The EMU500's near cars are #1312's as they were: only a far version
     /// is added to the file.
     func testTheEMU500NearCarsAreAsTheyWere() {
-        let expected: [Map3DEMU500.Unit: (Int, String)] = [.emc: (4_548, "c622d4729f9bf28e"), .ep: (2_944, "9f7fc99095debe4a"),
-                                                           .et: (2_840, "bbc20c3603682bd5"), .em: (4_548, "c622d4729f9bf28e")]
+        // Decision 1046: the real blue where the teal was; the shapes as they were.
+        let expected: [Map3DEMU500.Unit: (Int, String)] = [.emc: (4_548, "135dc0d77f1807de"), .ep: (2_944, "1df525430885e332"),
+                                                           .et: (2_840, "872c5948d0badc35"), .em: (4_548, "135dc0d77f1807de")]
         for unit in Map3DEMU500.Unit.allCases {
             XCTAssertEqual(Map3DEMU500.model(unit).triangleCount, expected[unit]?.0, "\(unit)")
             XCTAssertEqual(hash(Map3DEMU500.model(unit)), expected[unit]?.1, "\(unit)")
         }
-        XCTAssertEqual(hash(Map3DEMU500.formation()), "6c52052f859d9cd1")
+        XCTAssertEqual(hash(Map3DEMU500.formation()), "4dbfb29dda7900c5")
         XCTAssertEqual(Map3DEMU500.model(.emc).vertices, Map3DEMU500.model(.emc, far: false).vertices)
         XCTAssertEqual(Map3DEMU500.formation().triangleCount, Map3DEMU500.order.reduce(0) { $0 + Map3DEMU500.model($1).triangleCount })
         XCTAssertNotNil(Map3DModelPack.unbakedStudies.index(of: "emu500-formation"), "K1-1: in the tools' pack")

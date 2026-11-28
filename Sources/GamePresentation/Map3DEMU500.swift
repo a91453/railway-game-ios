@@ -8,7 +8,8 @@ public enum Map3DEMU500 {
     public static let order: [Unit] = [.emc, .ep, .et, .em]
     public static let centres: [Float] = [30.495, 10.165, -10.165, -30.495]
     public static let rotations: [Float] = [0, 0, 0, .pi]
-    public static let accent = Map3DPalette.shopAwnings[0]
+    /// Decision 1046: the real EMU500's blue; the game's teal is a paint.
+    public static let accent = Map3DPalette.emu500Blue
     public static let frameColor = Map3DPalette.tankStand
     public static let maskColor = Map3DColor.shaded(Map3DPalette.tankStand,0.42)
     public static let rubberColor = Map3DTrainStyle.navyLine
