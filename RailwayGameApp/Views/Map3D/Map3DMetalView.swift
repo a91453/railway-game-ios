@@ -245,7 +245,13 @@ final class Map3DMetalView: MTKView {
     /// left to the app): the chunks out of the camera's reach are let go.
     var onMemoryShort: (@MainActor () -> Void)?
     /// Decision 711: the bytes of the chunks' buffers held.
-    var heldBytes: Int { chunks.reduce(0) { $0 + $1.bytes } }
+    /// FOLLOW-FPS-154: summed in place; `reduce` copied every chunk (its
+    /// dozen buffers retained and released) three times a frame.
+    var heldBytes: Int {
+        var total = 0
+        for index in chunks.indices { total += chunks[index].bytes }
+        return total
+    }
     /// Decision 578: whether the chunks round the platform the station view
     /// stands on are built; until they are, the camera stays above and
     /// behind the train, and flies to the platform once they are.
