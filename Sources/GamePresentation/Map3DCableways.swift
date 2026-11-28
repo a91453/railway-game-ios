@@ -120,6 +120,27 @@ public struct Map3DCableways: Sendable {
     public static let bedWidth: Float = 2.8
     public static let bedHeight: Float = 0.25
     public static let gauge: Float = 1.524
+    /// Decision 1040 續: how far the bed's sides reach under the ground,
+    /// the length of one sleepers-and-rails piece and the sleepers' pitch
+    /// (``Map3DCableCar/funicularTrack()``), and the rails' top over the
+    /// ground, where a car's wheels stand (the Peak Tram's origin is on the
+    /// rail top), metres.
+    public static let bedFooting: Float = 0.6
+    public static let sleeperPiece: Float = 4
+    public static let sleeperSpacing: Float = 0.8
+    public static let railTop: Float = 0.42
+    /// Decision 1040 續: the Peak Tram car's length, height over its rails
+    /// and width (decision 930's model, 28 m and 2.86 m wide), for the
+    /// follow camera.
+    public static let peakTramLength: Float = 28
+    public static let peakTramHeight: Float = 3.6
+    /// Decision 1040 續: the window view's seat in a Peak Tram car (a
+    /// seated eye some 2 m over the rails, 0.8 m in from the middle towards
+    /// the left side), looking a little down the hill.
+    public static let peakTramSeatHeight: Float = 2
+    public static let peakTramSeatAcross: Float = 0.8
+    /// Decision 1040 續: the driver's eye over the rails at the car's end.
+    public static let peakTramCabEye: Float = 2.3
 
     /// Decision 615: the cabins a cable car runs, picked by where it is,
     /// not by the player: the Sun Moon Lake Ropeway's near it, Maokong's
@@ -359,6 +380,11 @@ public struct Map3DCableways: Sendable {
         /// Decision 1040: the Peak Tram's two cars (decision 930's set), and
         /// a rope's metre for its track; `nil` in a pack without them.
         let peakTram: (near: Int, far: Int)?
+        /// Decision 1040 續: a funicular's bed and its sleepers and rails
+        /// (``Map3DCableCar/funicularBed()``, ``Map3DCableCar/funicularTrack()``);
+        /// `nil` in a pack without them, which then draws no track.
+        let funicularBed: Int?
+        let funicularTrack: Int?
 
         init?(_ pack: Map3DModelPack) {
             func pair(_ name: String) -> (near: Int, far: Int)? {
@@ -400,6 +426,8 @@ public struct Map3DCableways: Sendable {
             } else {
                 peakTram = nil
             }
+            funicularBed = pack.index(of: Map3DCableCar.funicularBedName)
+            funicularTrack = pack.index(of: Map3DCableCar.funicularTrackName)
             self.cabin = cabin
             self.tower = tower
             self.hall = hall
@@ -441,7 +469,7 @@ public struct Map3DCableways: Sendable {
         let look = ahead.flatMap { Map3DPoint($0.x, 0, $0.z).normalized } ?? Map3DPoint(target.x - eye.x, 0, target.z - eye.z).normalized
         var followed: CabinID?
         if let following, let pose = pose(of: following, second: second),
-           let line = lines.first(where: { $0.id == following.cableway }),
+           let line = lines.first(where: { $0.id == following.cableway }), line.track == nil,
            let pair = models.cabin(following.number, look: line.look) {
             frame.instances.append(Self.placed(pair.near, at: pose.rail, along: pose.forward))
             frame.nearCabins += 1
@@ -550,14 +578,16 @@ public struct Map3DCableways: Sendable {
     func funicular(_ line: Line, track: Track, models: Models, second: Double, eye: Map3DPoint, near: Float, far: Float,
                    into frame: inout Frame) {
         func level(_ p: Map3DPoint) -> Map3DPoint { Map3DPoint(p.x, 0, p.z).normalized ?? Map3DPoint(1, 0, 0) }
-        func piece(from a: Map3DPoint, to b: Map3DPoint, width: Float, height: Float) {
-            let x = b - a
+        /// Model `model`, `length` metres long along +x, stretched from `a`
+        /// to `b`, its left level and its up square to the slope.
+        func piece(_ model: Int, from a: Map3DPoint, to b: Map3DPoint, length: Float) {
+            let x = (b - a) * (1 / length)
             let left = Map3DPoint(x.z, 0, -x.x).normalized ?? Map3DPoint(0, 0, 1)
             let up = (x.cross(left)).normalized ?? Map3DPoint(0, 1, 0)
-            let y = left * (width / CableColor.ropeThickness), z = up * (height / CableColor.ropeThickness)
-            frame.instances.append(Map3DInstance(model: models.rope, transform: [x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, a.x, a.y, a.z, 1],
+            frame.instances.append(Map3DInstance(model: model, transform: [x.x, x.y, x.z, 0, left.x, left.y, left.z, 0, up.x, up.y, up.z, 0, a.x, a.y, a.z, 1],
                                                  stripe: (1, 1, 1)))
         }
+        guard let bed = models.funicularBed else { return }
         for i in 0..<(track.points.count - 1) {
             let middle = (track.points[i] + track.points[i + 1]) * 0.5
             guard (middle - eye).length < far else { continue }
@@ -568,42 +598,70 @@ public struct Map3DCableways: Sendable {
             for side in sides {
                 let a = track.points[i] + left * track.offset(at: track.along[i], side: side)
                 let b = track.points[i + 1] + left * track.offset(at: track.along[i + 1], side: side)
-                piece(from: a, to: b, width: Self.bedWidth, height: Self.bedHeight)
-                guard (middle - eye).length < near else { continue }
-                for rail: Float in [-1, 1] {
-                    let r = left * (rail * Self.gauge / 2) + Map3DPoint(0, Self.bedHeight / 2 + 0.07, 0)
-                    piece(from: a + r, to: b + r, width: 0.08, height: 0.14)
+                piece(bed, from: a, to: b, length: 1)
+                // Near, the sleepers and rails over it, in pieces of about
+                // ``sleeperPiece``.
+                guard (middle - eye).length < near, let rails = models.funicularTrack else { continue }
+                let pieces = max(1, Int(((b - a).length / Self.sleeperPiece).rounded()))
+                for k in 0..<pieces {
+                    let from = a + (b - a) * (Float(k) / Float(pieces)), to = a + (b - a) * (Float(k + 1) / Float(pieces))
+                    piece(rails, from: from, to: to, length: Self.sleeperPiece)
                 }
             }
         }
         guard let pair = models.peakTram else { return }
-        let whole = Int64(second.rounded(.down))
-        let open = CablewayCabins.runs(line.id, in: world, at: GameTime(seconds: whole))
-        let numbers = CablewayCabins.numbers(of: line.cableway, pair: true)
-        for cabin in CablewayCabins.cabins(of: line.cableway, atSecond: whole, open: open) where numbers.contains(cabin.number) {
-            var metres = track.metres(at: cabin.place)
-            if open, case .span(let leg, _, let outbound) = cabin.place {
-                // Within the second, glide on, so the cars do not step.
-                let seconds = Float(CablewayCabins.spanSeconds(line.cableway.legMetres[leg], kind: line.cableway.kind))
-                let share = Float(second - Double(whole)) / max(seconds, 1)
-                metres += (track.stops[leg + 1] - track.stops[leg]) * share * (outbound ? 1 : -1)
-            }
-            // The first car on the loop's left track, the other on its right.
-            let side: Float = cabin.number == numbers[0] ? -1 : 1
-            let at = track.point(at: metres)
-            let flat = level(at.forward)
-            let left = Map3DPoint(flat.z, 0, -flat.x)
-            let foot = at.point + left * track.offset(at: metres, side: side) + Map3DPoint(0, Self.bedHeight, 0)
-            let d = (foot - eye).length
+        for number in CablewayCabins.numbers(of: line.cableway, pair: true) {
+            let car = funicularCar(number, on: line, track: track, second: second)
+            let d = (car.foot - eye).length
             guard d < far else { continue }
             // The uphill end at +x (``Map3DHKPeakTram``): along the track
             // towards the last stop, tilted with it.
-            let x = at.forward, z = (x.cross(left)).normalized ?? Map3DPoint(0, 1, 0)
+            let x = car.uphill, left = car.left, z = car.up
             frame.instances.append(Map3DInstance(model: d < near ? pair.near : pair.far,
-                                                 transform: [x.x, x.y, x.z, 0, left.x, left.y, left.z, 0, z.x, z.y, z.z, 0, foot.x, foot.y, foot.z, 1],
+                                                 transform: [x.x, x.y, x.z, 0, left.x, left.y, left.z, 0, z.x, z.y, z.z, 0,
+                                                             car.foot.x, car.foot.y, car.foot.z, 1],
                                                  stripe: (1, 1, 1)))
             if d < near { frame.nearCabins += 1 } else { frame.farCabins += 1 }
         }
+    }
+
+    /// Decision 1040 續: where funicular car `number` of `line` stands at
+    /// game second `second` (with its fraction, so it glides): its foot on
+    /// the rails' top (the first car on the passing loop's left track, the
+    /// other on its right), the way up the track there (with the slope),
+    /// its level left and its up, the way it runs (level), and whether it
+    /// runs. While the funicular is shut the cars stand at the ends
+    /// (``CablewayCabins/cabins(of:atSecond:open:)``). The map draws the
+    /// cars here and the follow camera reads the same.
+    func funicularCar(_ number: Int, on line: Line, track: Track, second: Double)
+        -> (foot: Map3DPoint, uphill: Map3DPoint, left: Map3DPoint, up: Map3DPoint, heading: Map3DPoint, open: Bool) {
+        let whole = Int64(second.rounded(.down))
+        let open = CablewayCabins.runs(line.id, in: world, at: GameTime(seconds: whole))
+        let numbers = CablewayCabins.numbers(of: line.cableway, pair: true)
+        let metres: Float, goesUp: Bool
+        if open {
+            switch CablewayCabins.glide(of: number, on: line.cableway, atSecond: second) {
+            case .span(let leg, let share, let outbound):
+                metres = track.stops[leg] + (track.stops[leg + 1] - track.stops[leg]) * Float(share)
+                goesUp = outbound
+            case .station(let stop, let share, let arrived, let leaves):
+                // Standing at the stop; at an end it comes in one way and
+                // leaves the other, the driver changing ends halfway.
+                metres = track.stops[stop]
+                goesUp = share < 0.5 ? arrived : leaves
+            }
+        } else {
+            let place = CablewayCabins.cabins(of: line.cableway, atSecond: whole, open: false).first { $0.number == number }?.place
+            metres = place.map { track.metres(at: $0) } ?? 0
+            goesUp = true
+        }
+        let side: Float = number == numbers.first ? -1 : 1
+        let at = track.point(at: metres)
+        let flat = Map3DPoint(at.forward.x, 0, at.forward.z).normalized ?? Map3DPoint(1, 0, 0)
+        let left = Map3DPoint(flat.z, 0, -flat.x)
+        let foot = at.point + left * track.offset(at: metres, side: side) + Map3DPoint(0, Self.railTop, 0)
+        let up = (at.forward.cross(left)).normalized ?? Map3DPoint(0, 1, 0)
+        return (foot, at.forward, left, up, goesUp ? flat : flat * -1, open)
     }
 
     // MARK: - Following a cabin (decision 583)
@@ -666,10 +724,22 @@ public struct Map3DCableways: Sendable {
     /// or stands still then (``CablewayCabins/runs(_:in:at:)``), or there
     /// is no such cabin. Its place moves on without a jump, through the
     /// stops too (``CablewayCabins/glide(of:on:atSecond:)``).
+    /// Decision 1040 續 (154, the owner: the Peak Tram could not be
+    /// followed): a funicular's car too, as the map draws it
+    /// (``funicularCar(_:on:track:second:)``).
     public func pose(of id: CabinID, second: Double) -> Map3DFollow.Pose? {
-        guard let line = lines.first(where: { $0.id == id.cableway }), line.track == nil,
+        guard let line = lines.first(where: { $0.id == id.cableway }),
               CablewayCabins.numbers(of: line.cableway, pair: line.look.isPair).contains(id.number),
               CablewayCabins.runs(id.cableway, in: world, at: GameTime(seconds: Int64(second.rounded(.down)))) else { return nil }
+        if let track = line.track {
+            let car = funicularCar(id.number, on: line, track: track, second: second)
+            // The front end the way it runs, along the slope.
+            let ahead = car.uphill * (car.heading.dot(car.uphill) >= 0 ? 1 : -1)
+            return Map3DFollow.Pose(forward: car.heading, nose: car.foot + ahead * (Self.peakTramLength / 2), rail: car.foot, middle: car.foot,
+                                    length: Self.peakTramLength, ground: nil, inTunnel: false, eyeHeight: Self.peakTramCabEye,
+                                    bodyHeight: Self.peakTramHeight,
+                                    window: .init(across: Self.peakTramSeatAcross, height: Self.peakTramSeatHeight, lookDown: Self.cabinLookDown))
+        }
         let at = place(CablewayCabins.glide(of: id.number, on: line.cableway, atSecond: second), on: line)
         let floor = at.point - Map3DPoint(0, Map3DCableCar.cabinDrop, 0)
         let crystal = CablewayCabins.isCrystal(id.number, pair: line.look.isPair)
@@ -686,6 +756,9 @@ public struct Map3DCableways: Sendable {
     public func stopAhead(of id: CabinID, second: Double) -> Map3DPoint? {
         guard pose(of: id, second: second) != nil, let line = lines.first(where: { $0.id == id.cableway }) else { return nil }
         let next = CablewayCabins.stops(of: CablewayCabins.glide(of: id.number, on: line.cableway, atSecond: second), on: line.cableway).next
+        // Decision 1040 續: a funicular has halls at its ends only; its
+        // stops are on its track.
+        if let track = line.track { return track.point(at: track.stops[next]).point }
         return line.halls[next].foot
     }
 
@@ -696,11 +769,18 @@ public struct Map3DCableways: Sendable {
     public func cabin(atX x: Float, y: Float, camera: Map3DCamera, second: Double, within reach: Float) -> CabinID? {
         var best: (away: Float, id: CabinID)?
         let eye = camera.eye
-        for line in lines where line.track == nil {
+        for line in lines {
             guard CablewayCabins.runs(line.id, in: world, at: GameTime(seconds: Int64(second.rounded(.down)))) else { continue }
             for number in CablewayCabins.numbers(of: line.cableway, pair: line.look.isPair) {
-                let at = place(CablewayCabins.glide(of: number, on: line.cableway, atSecond: second), on: line)
-                let body = at.point - Map3DPoint(0, Map3DCableCar.cabinDrop - Self.cabinHeight / 2, 0)
+                let body: Map3DPoint
+                if let track = line.track {
+                    // Decision 1040 續: a funicular's car, halfway up its body.
+                    let car = funicularCar(number, on: line, track: track, second: second)
+                    body = car.foot + car.up * (Self.peakTramHeight / 2)
+                } else {
+                    let at = place(CablewayCabins.glide(of: number, on: line.cableway, atSecond: second), on: line)
+                    body = at.point - Map3DPoint(0, Map3DCableCar.cabinDrop - Self.cabinHeight / 2, 0)
+                }
                 guard (body - eye).length < Self.nearReach, let screen = camera.screenPoint(of: body) else { continue }
                 let away = ((screen.x - x) * (screen.x - x) + (screen.y - y) * (screen.y - y)).squareRoot()
                 if away <= reach, best.map({ away < $0.away }) ?? true { best = (away, CabinID(cableway: line.id, number: number)) }

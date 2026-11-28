@@ -111,7 +111,7 @@ extension GameWorld {
         let end = outbound ? cableway.stops.count - 1 : 0
         let direction = outbound ? language.text("To \(name(end))", "往\(name(end))") : language.text("Back to \(name(end))", "回\(name(end))")
         return CabinFollowFacts(
-            cabin: id, name: CablewayText.name(id.cableway, in: language),
+            cabin: id, name: CablewayText.name(cableway, in: language),
             kind: CablewayCabins.isCrystal(id.number, pair: Map3DCableways.look(of: cableway, in: self).isPair)
                 ? language.text("Crystal cabin", "水晶吊廂") : nil,
             stopText: stopText, directionText: direction, runningSpeed: clock.isPaused ? nil : clock.speed)

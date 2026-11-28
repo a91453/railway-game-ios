@@ -45,6 +45,8 @@ cablecar-cabin-wulai-green
 cablecar-cabin-wulai-green-far
 cablecar-cabin-wulai-red
 cablecar-cabin-wulai-red-far
+cablecar-funicular-bed
+cablecar-funicular-track
 cablecar-rope
 cablecar-station-corner
 cablecar-station-corner-far

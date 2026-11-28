@@ -82,8 +82,52 @@ public enum Map3DCableCar {
                 if let cabin = Map3DWulaiCabin.model(kind, far: far) { made.append(cabin) }
             }
         }
+        // Decision 1040 續: a funicular's track bed and its sleepers and
+        // rails, last.
+        made.append(funicularBed())
+        made.append(funicularTrack())
         return made
     }
+
+    /// Decision 1040 續 (154, the owner: the Peak Tram's track was all
+    /// black): one metre of a funicular's track bed along +x from the
+    /// origin, the 3D map stretching it from one point of the track to the
+    /// next (``Map3DCableways``): ballast on top, concrete sides reaching
+    /// ``Map3DCableways/bedFooting`` under the ground, so it does not float
+    /// where the ground falls away across it. It used to be the rope's dark
+    /// metre (``rope()``) blown up to the bed's size.
+    public static func funicularBed() -> Map3DModelPack.Model {
+        var m = CableMesh()
+        let footing = Map3DCableways.bedFooting
+        m.kit.mesh.addBox(base: Map3DPoint(0.5, -footing, 0), forward: Map3DPoint(1, 0, 0), length: 1, width: Map3DCableways.bedWidth,
+                          height: Map3DCableways.bedHeight + footing, top: Map3DPalette.ballast, side: CableColor.concrete)
+        return .flat(named: funicularBedName, from: m.kit.mesh)
+    }
+
+    /// Decision 1040 續: ``Map3DCableways/sleeperPiece`` metres of a
+    /// funicular's track over its bed along +x from the origin: concrete
+    /// sleepers every ``Map3DCableways/sleeperSpacing`` and the two rails
+    /// at the Peak Tram's gauge, their tops ``Map3DCableways/railTop`` over
+    /// the ground, where the cars stand. Drawn near only.
+    public static func funicularTrack() -> Map3DModelPack.Model {
+        var m = CableMesh()
+        let bed = Map3DCableways.bedHeight, piece = Map3DCableways.sleeperPiece
+        let sleepers = Int((piece / Map3DCableways.sleeperSpacing).rounded())
+        for i in 0..<sleepers {
+            let x = (Float(i) + 0.5) * piece / Float(sleepers)
+            m.kit.mesh.addBox(base: Map3DPoint(x, bed, 0), forward: Map3DPoint(1, 0, 0), length: 0.24, width: 2.1, height: 0.1,
+                              top: CableColor.sleeper, side: CableColor.sleeper)
+        }
+        for side: Float in [-1, 1] {
+            m.kit.mesh.addBox(base: Map3DPoint(piece / 2, bed, side * Map3DCableways.gauge / 2), forward: Map3DPoint(1, 0, 0), length: piece,
+                              width: 0.08, height: Map3DCableways.railTop - bed, top: Map3DPalette.railTop, side: Map3DPalette.rail)
+        }
+        return .flat(named: funicularTrackName, from: m.kit.mesh)
+    }
+
+    /// Decision 1040 續: the two track models' names in the pack.
+    public static let funicularBedName = "cablecar-funicular-bed"
+    public static let funicularTrackName = "cablecar-funicular-track"
 
     /// The studies the game does not draw (``Map3DModelPack/studies``): the
     /// furnishings that stand alone and a span.
@@ -179,6 +223,9 @@ enum CableColor {
     static let concrete = Map3DPalette.concrete
     static let rope = Map3DColor.rgb(0x2F3338)
     static let ropeThickness: Float = 0.09
+    /// Decision 1040 續: a funicular's concrete sleepers, a step under the
+    /// bed's concrete so they stand off the ballast.
+    static let sleeper = Map3DColor.shaded(Map3DPalette.concrete, 0.82)
 }
 
 /// The recipes work in the station kit's space (x forward, y up, z right);
