@@ -639,7 +639,7 @@ struct TrackRise {
     /// (``envelope(_:at:within:by:)``, then ``average(_:at:within:)`` as
     /// far again): a viaduct over the highest of the ground within it, a
     /// tunnel under the lowest, so a deck does not follow each 64 m cell
-    /// of a ground read with its buildings and trees.
+    /// of the ground.
     static let highSpeedEnvelope = 192.0 * RealWorldDemo.metre
     /// Decision 1045: how far either way each pass evens a high-speed
     /// line's heights (``solve``), and how many passes: some 400 m of
@@ -750,9 +750,20 @@ struct TrackRise {
     /// real line's long tunnels is passed under from the first, not
     /// bridged until no grade reaches the bridge: the real line is under
     /// that river.
+    ///
+    /// With `smooth` (decision 1045), smoothed further, with the
+    /// structures' bounds from the ground's envelopes (a high-speed
+    /// line's). With `taut`, planned above the sea rather than above the
+    /// ground: the stations where the target puts them and the taut line
+    /// within the bounds between them (``taut(_:at:low:high:)``), its
+    /// bends rounded. A stretch drawn a window at a time
+    /// (``Map3DRealTrains``) is not taut, as each window's would be pulled
+    /// between its own ends. The stretches `held` (a depot's turnouts)
+    /// stay, taut, where the target puts them, as the stations do.
     init?(
         path: WorldPath, ground: (WorldVector) -> Double, water: (WorldVector) -> Bool, levels: [Level], grade: Double = RealWorldDemo.rulingGrade,
-        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false
+        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false, taut: Bool = false,
+        held: [ClosedRange<Double>] = []
     ) {
         let count = max(1, Int((path.length / Self.spacing).rounded(.up)))
         let grid = (0...count).map { min(Double($0) * Self.spacing, path.length) }
@@ -777,7 +788,9 @@ struct TrackRise {
         // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's smoothed
         // further, and its structures' bounds kept from the ground's
         // smoothed envelopes, not from each sample's ground.
-        let target = Self.average(ground, at: distances, within: smooth ? Self.highSpeedSmoothing : Self.smoothing)
+        // Taut, the target only sets the stations' heights and the ends',
+        // so it keeps them as near the ground as before.
+        let target = Self.average(ground, at: distances, within: smooth && !taut ? Self.highSpeedSmoothing : Self.smoothing)
         let floorEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: max), at: distances, within: Self.highSpeedEnvelope) : ground
         let ceilingEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: min), at: distances, within: Self.highSpeedEnvelope) : ground
         // How far each sample may rise or fall from the one before: none
@@ -847,7 +860,8 @@ struct TrackRise {
                     }
                 }
                 let stuck: Stuck
-                switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth ? (distances, Self.highSpeedEvening) : nil) {
+                switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth || taut ? (distances, Self.highSpeedEvening, taut) : nil,
+                                    held: distances.map { distance in held.contains { $0.contains(distance) } }) {
                 case .success(let heights):
                     self.heights = heights
                     self.levels = levels.map { level in
@@ -965,17 +979,22 @@ struct TrackRise {
     /// leave room, a long, even grade; where one holds the track, the
     /// track along it.
     private static func solve(
-        target: [Double], low: [Double], high: [Double], steps: [Double], smoothing: (distances: [Double], reach: Double)? = nil
+        target: [Double], low: [Double], high: [Double], steps: [Double], smoothing: (distances: [Double], reach: Double, taut: Bool)? = nil,
+        held: [Bool] = []
     ) -> Result<[Double], Stuck> {
         var low = low, high = high
-        for index in low.indices.dropFirst() {
-            low[index] = max(low[index], low[index - 1] - steps[index])
-            high[index] = min(high[index], high[index - 1] + steps[index])
+        // What the grade leaves each sample from the bounds either way.
+        func propagate() {
+            for index in low.indices.dropFirst() {
+                low[index] = max(low[index], low[index - 1] - steps[index])
+                high[index] = min(high[index], high[index - 1] + steps[index])
+            }
+            for index in low.indices.dropLast().reversed() {
+                low[index] = max(low[index], low[index + 1] - steps[index + 1])
+                high[index] = min(high[index], high[index + 1] + steps[index + 1])
+            }
         }
-        for index in low.indices.dropLast().reversed() {
-            low[index] = max(low[index], low[index + 1] - steps[index + 1])
-            high[index] = min(high[index], high[index + 1] + steps[index + 1])
-        }
+        propagate()
         if let index = low.indices.first(where: { low[$0] > high[$0] + 1e-6 }) { return .failure(Stuck(index: index)) }
         func nearest(_ target: [Double]) -> [Double] {
             var heights: [Double] = []
@@ -991,12 +1010,91 @@ struct TrackRise {
         }
         var heights = nearest(target)
         if let smoothing {
+            // Decision 1045 (later): planned above the sea, not above the
+            // ground: the taut line within the bounds, its bends then
+            // rounded.
+            // The level stretches (the stations) stay where the target
+            // puts them, near the ground as before; the line is pulled
+            // taut between them; the evening below keeps them there too.
+            // So do the stretches `held` (a depot's turnouts, whose lead
+            // gets down to the yard from the track's height there) and the
+            // two ends (where a depot past the end leaves, Hashimoto's).
+            if smoothing.taut {
+                for index in [0, heights.count - 1] {
+                    low[index] = heights[index]
+                    high[index] = heights[index]
+                }
+                for index in steps.indices.dropFirst() where steps[index] == 0 {
+                    for at in [index - 1, index] {
+                        low[at] = heights[at]
+                        high[at] = heights[at]
+                    }
+                }
+                for index in held.indices where held[index] {
+                    low[index] = heights[index]
+                    high[index] = heights[index]
+                }
+                propagate()
+                heights = nearest(taut(heights, at: smoothing.distances, low: low, high: high))
+            }
             for _ in 0..<eveningPasses {
                 let evened = average(heights, at: smoothing.distances, within: smoothing.reach)
                 heights = nearest(low.indices.map { min(max(evened[$0], low[$0]), high[$0]) })
             }
         }
         return .success(heights)
+    }
+
+    /// Decision 1045 (later, the owner's sketch of 2026-11-28): the
+    /// shortest line from the first sample's height in `heights` to the
+    /// last's that keeps within `low` and `high` at every sample, the
+    /// string pulled taut between them: straight until a bound holds it,
+    /// bending only there. Of all the lines within the bounds it climbs
+    /// least steeply and bends least, so a high-speed line runs straight
+    /// through a tunnel and over a valley as the real ones do, rather than
+    /// rising and falling with the hills above it.
+    static func taut(_ heights: [Double], at distances: [Double], low: [Double], high: [Double]) -> [Double] {
+        let count = distances.count
+        guard count > 2 else { return heights }
+        var low = low, high = high
+        low[0] = heights[0]; high[0] = heights[0]
+        low[count - 1] = heights[count - 1]; high[count - 1] = heights[count - 1]
+        var result = heights
+        var apex = 0
+        var apexHeight = heights[0]
+        while apex < count - 1 {
+            // The steepest the line from the apex may fall to and the
+            // least steep it may rise to, over the samples so far.
+            var floorSlope = -Double.infinity, floorIndex = apex + 1
+            var ceilingSlope = Double.infinity, ceilingIndex = apex + 1
+            var next: (index: Int, height: Double)?
+            var index = apex + 1
+            while index < count {
+                let run = distances[index] - distances[apex]
+                let lowSlope = (low[index] - apexHeight) / run
+                let highSlope = (high[index] - apexHeight) / run
+                if lowSlope > ceilingSlope {
+                    // Held down by a ceiling before: it bends there.
+                    next = (ceilingIndex, high[ceilingIndex])
+                    break
+                }
+                if highSlope < floorSlope {
+                    next = (floorIndex, low[floorIndex])
+                    break
+                }
+                if lowSlope >= floorSlope { floorSlope = lowSlope; floorIndex = index }
+                if highSlope <= ceilingSlope { ceilingSlope = highSlope; ceilingIndex = index }
+                index += 1
+            }
+            let (end, endHeight) = next ?? (count - 1, heights[count - 1])
+            let slope = (endHeight - apexHeight) / (distances[end] - distances[apex])
+            for between in (apex + 1)...end {
+                result[between] = apexHeight + slope * (distances[between] - distances[apex])
+            }
+            apex = end
+            apexHeight = endHeight
+        }
+        return result
     }
 
     /// The mean of `values` within `reach` either way of each sample.

@@ -381,7 +381,9 @@ public enum HighSpeedDemo {
             }
             return TrackRise.Level(range, from: height - reach, to: height + reach)
         }
-        guard let rise = TrackRise(path: path, ground: ground, water: { _ in false }, levels: levels, carried: carried) else { return (nil, []) }
+        // Decision 1045: the High Speed Rail's profile as the line is laid
+        // when bought, planned above the sea.
+        guard let rise = TrackRise(path: path, ground: ground, water: { _ in false }, levels: levels, carried: carried, smooth: true, taut: true) else { return (nil, []) }
         return (rise, world.ground.sortedBlocks)
     }
 

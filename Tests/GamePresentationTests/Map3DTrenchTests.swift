@@ -203,8 +203,10 @@ extension Map3DSceneMemoryTests {
         }
         // Decision 943: on the Ministry of the Interior's ground, which has
         // no trees on the hills, the cutting is shallower and shorter in
-        // these four chunks: 53 sections before, 46 now.
-        XCTAssertGreaterThan(sections, 40, "the cutting is round here")
+        // these four chunks: 53 sections before, 46 now. Decision 1045's
+        // taut profile (planned above the sea) keeps the line nearer level
+        // and cuts less deep into the hill: 30.
+        XCTAssertGreaterThan(sections, 25, "the cutting is round here")
         XCTAssertTrue(covered.isEmpty, "\(covered.count) points over the bed of \(sections * 3), first \(covered.prefix(3))")
         print("Map3DSceneMemoryTests: \(sections) sections, \(bridged) points under a road's bridge, \(chunks.count) chunks")
     }
