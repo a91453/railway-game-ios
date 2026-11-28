@@ -758,10 +758,12 @@ struct TrackRise {
     /// within the bounds between them (``taut(_:at:low:high:)``), its
     /// bends rounded. A stretch drawn a window at a time
     /// (``Map3DRealTrains``) is not taut, as each window's would be pulled
-    /// between its own ends.
+    /// between its own ends. The stretches `held` (a depot's turnouts)
+    /// stay, taut, where the target puts them, as the stations do.
     init?(
         path: WorldPath, ground: (WorldVector) -> Double, water: (WorldVector) -> Bool, levels: [Level], grade: Double = RealWorldDemo.rulingGrade,
-        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false, taut: Bool = false
+        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false, taut: Bool = false,
+        held: [ClosedRange<Double>] = []
     ) {
         let count = max(1, Int((path.length / Self.spacing).rounded(.up)))
         let grid = (0...count).map { min(Double($0) * Self.spacing, path.length) }
@@ -858,7 +860,8 @@ struct TrackRise {
                     }
                 }
                 let stuck: Stuck
-                switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth || taut ? (distances, Self.highSpeedEvening, taut) : nil) {
+                switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth || taut ? (distances, Self.highSpeedEvening, taut) : nil,
+                                    held: distances.map { distance in held.contains { $0.contains(distance) } }) {
                 case .success(let heights):
                     self.heights = heights
                     self.levels = levels.map { level in
@@ -976,7 +979,8 @@ struct TrackRise {
     /// leave room, a long, even grade; where one holds the track, the
     /// track along it.
     private static func solve(
-        target: [Double], low: [Double], high: [Double], steps: [Double], smoothing: (distances: [Double], reach: Double, taut: Bool)? = nil
+        target: [Double], low: [Double], high: [Double], steps: [Double], smoothing: (distances: [Double], reach: Double, taut: Bool)? = nil,
+        held: [Bool] = []
     ) -> Result<[Double], Stuck> {
         var low = low, high = high
         // What the grade leaves each sample from the bounds either way.
@@ -1012,12 +1016,23 @@ struct TrackRise {
             // The level stretches (the stations) stay where the target
             // puts them, near the ground as before; the line is pulled
             // taut between them; the evening below keeps them there too.
+            // So do the stretches `held` (a depot's turnouts, whose lead
+            // gets down to the yard from the track's height there) and the
+            // two ends (where a depot past the end leaves, Hashimoto's).
             if smoothing.taut {
+                for index in [0, heights.count - 1] {
+                    low[index] = heights[index]
+                    high[index] = heights[index]
+                }
                 for index in steps.indices.dropFirst() where steps[index] == 0 {
                     for at in [index - 1, index] {
                         low[at] = heights[at]
                         high[at] = heights[at]
                     }
+                }
+                for index in held.indices where held[index] {
+                    low[index] = heights[index]
+                    high[index] = heights[index]
                 }
                 propagate()
                 heights = nearest(taut(heights, at: smoothing.distances, low: low, high: high))

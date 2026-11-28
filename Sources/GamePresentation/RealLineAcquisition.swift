@@ -2584,11 +2584,17 @@ extension RealLineLaying {
         // sea (`taut`): a line within its bounds as straight as they let
         // it, rather than one that rises and falls with the ground; a
         // high-speed line's bounds from the ground's envelopes (`smooth`).
+        // Each depot's turnouts held where the line was laid before, so
+        // its lead still gets down to the yard (Siu Ho Wan, Fukuoka's).
+        let depotTurnouts = depotsAt.map { depot in
+            let marks = RealLineDepotLayout.marks(at: depot.j)
+            return (marks[0] - gap)...(marks[marks.count - 1] + gap)
+        }
         func laidRise(levels: [TrackRise.Level]) -> TrackRise? {
             for grade in line.risingGrades {
                 if let rise = TrackRise(
                     path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
-                    smooth: line.trainType == .highSpeed, taut: true
+                    smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts
                 ) { return rise }
             }
             return nil
