@@ -219,12 +219,12 @@ final class Map3DOldOvertrackTests: XCTestCase {
         b.addOldCanopy(on: 1, of: b.state.platforms.laidPlatforms)
         let top = Map3DScene.railLift + Builder.platformHeight
         let near = b.nearMeshes.values.flatMap(\.vertices)
-        let roof = near.filter { $0.color == Map3DPalette.canopy }
+        let roof = near.filter { $0.color == Map3DPalette.tankSteel }
         XCTAssertFalse(roof.isEmpty)
         // 120 m roofed in six 20 m units; the two the hall's 31 m cross go.
         XCTAssertFalse(roof.contains { abs($0.x) < 19.5 })
         XCTAssertTrue(roof.contains { $0.x < -19.5 } && roof.contains { $0.x > 19.5 })
-        let feet = near.filter { $0.color == Map3DPalette.roofSlate && $0.y < top + 0.01 }.map(\.x).sorted()
+        let feet = near.filter { $0.color == Map3DPalette.concrete && $0.y < top + 0.01 }.map(\.x).sorted()
         XCTAssertEqual(zip(feet, feet.dropFirst()).filter { $1 - $0 > 1 }.count + 1, 6, "four posts and two closing ones")
         b.addPlatformProps()
         let lamps = b.closeMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.tunnelLamp }

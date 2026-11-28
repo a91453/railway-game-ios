@@ -1,35 +1,32 @@
 #!/usr/bin/env python3
 """Bring the owner's earlier version's general ground station (its three
 station buildings, its 20 m platform canopies and its platform-end
-railing) into the game, restyled as the game's own (decision 1042).
+railing) into the game (decision 1042).
 
     python3 -I tools/old-models/old_ground_station.py \
         ../railway-assets-private-2/game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1 \
         Sources/GamePresentation/Map3DOldGroundStationMesh.swift
 
-The studio already turned the old models into the game's palette and
-half their old size (`a91453/railway-assets-private-2`
+The studio turned the old models into the game's palette at half their
+old size (`a91453/railway-assets-private-2`
 `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
-#662); this tool reads those GLBs (each checked by its SHA-256) and the
-owner's word that the game's should look *like* the old ones, not *be*
-them (2026-11-28: 「記得稍微修一下符合遊戲風格而不是照搬」「相似就好
-不要一模一樣不然老玩家會沒新鮮感」). Their shapes stay; what changes is
-what makes a station the game's (decisions 899, 940):
+#662), and then, the owner wanting the game's to look *like* the old
+ones, not *be* them (2026-11-28: 「相似就好 不要一模一樣」「外型要不同」),
+drew the buildings and the canopies again in a shape of their own, one
+family with the station over the tracks (decision 1043): steel roofs
+floating over pale walls with silver edges and timber soffits, a green
+clerestory or crown, tall windows between white ribs (r3, #704). Their
+outlines and connections stayed (the back line by the platforms, the
+footbridge's door 7.35 m up, the canopies' 20 m unit, its post within
+x 0.60). This tool reads those GLBs (each checked by its SHA-256), checks
+that none keeps the old brown or red roofs, and gives each building a
+station name board in the game's sign blue (decisions 899, 940) on its
+street front, standing on its lowest front roof (the small one's), its
+crown (the middle one's) or its podium (the big one's).
 
-- the small station's brown hip roof takes the green of the game's own
-  station canopies, with a dark edge under its eaves (decision 940's
-  roof edge);
-- each building carries a station name board in the game's sign blue
-  (the small one's white roof board painted, the two big ones' a board
-  standing on the front parapet);
-- the middle station's entrance canopy is the game's station green, not
-  steel;
-- the two big ones' flat roofs are the light concrete of the game's own
-  station roofs, not the old dark slate, which read from the game's
-  camera as a dark slab over the platforms.
-
-The canopies and the railing keep their shape; their colours are the
-game's through the Swift palette (``Map3DOldGroundStation/meshPalette``).
+The canopies and the railing keep their shape and colours, the
+railing's its platform-edge yellow through the Swift palette
+(``Map3DOldGroundStation/meshPalette``).
 
 It writes the models as `tools/train-models/glb_to_swift.py` does, each
 triangle's colour the index of its material in ``MATERIALS``. Standard
@@ -43,29 +40,26 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from glb_to_swift import encode, triangles  # noqa: E402
 
 # The studio's 13 material names (revision-1 README §4), then the game's
-# two added here.
+# two added here, then the studio's four of the new shapes (its slots 13,
+# 14, 15 and 17; its stationGreen is the game's own).
 MATERIALS = ['tileWhite', 'wallBeige', 'concrete', 'stone', 'canopyRoof', 'steel', 'roofSlate', 'roofBrown',
-             'roofRed', 'glassDark', 'glassBlue', 'dark', 'yellowRail', 'signBlue', 'stationGreen']
+             'roofRed', 'glassDark', 'glassBlue', 'dark', 'yellowRail', 'signBlue', 'stationGreen',
+             'wallPale', 'roofSilver', 'timber', 'arcade']
 
 PREFIX = 'old-port-station-ground-'
 
-# Each GLB this tool reads and its SHA-256 (revision-1 `stats.json`).
+# Each GLB this tool reads and its SHA-256 (revision-1's r3, #704).
 SOURCES = {
-    's': 'ae4943846f9a8dd2a20b9cc09a61496de0939f8c0cb99ebc7860f82ed626480f',
-    's-far': '182ac354e29e1023cc2ef2f6e51c9317db3ae98c04db561174877f82cc791bf0',
-    'm': '63dd6214efcb44d65b4b2cfec92ee8e4e489ed694643cd8e2c0b894c7db9c4fb',
-    'm-far': 'e72d9a8db8e665deb94e5998927828f3429fcde344f013441be0adecadbb92ae',
-    'l': 'c1f1f2fbd65b18aa7edf6a739b5a6c5e8937f269fabd93054d06e3bee30f4a24',
-    'l-far': '2df39ff7b55480f384fa526fa8f63978821bea0a8242e8f2de700f9dabbc2bf2',
-    'canopy-side': 'dc1d585bd37a54f78f72b2c63da8dfc0b4c8087b56ffa50a1ab7eac7ef7677c1',
-    'canopy-island': 'e9afd4d22f54a1e067e3e19bc40a63d62e45641a59c0aa8b421b1583ba5cdaa4',
+    's': '7c0d5702e19679e05acd2b6c3d47f5e095c7aae877ea35147aa7d3bf6c6d4e57',
+    's-far': 'f4503772439b70135e8f4156d560b13ae1f384185a3873a52b1e927152df3297',
+    'm': '2c4e24655f4101e905487e14234c49c81c2bc9dc352ec2591d002c675a937100',
+    'm-far': '09f517f90b3fc9b8afc0729e79635a64a2c9664d821905e22bde6e275bbc55c7',
+    'l': '3fd04072a0354d1dc51987ef5c1eeb48155dc59b68177d715198b78de5a6ddf7',
+    'l-far': 'd0d9325823f099f804446f3f9d882536a18a28f66d392de54dd49172df575593',
+    'canopy-side': '8efb7676d65ac8589a9f5b57ad8057680b8b4086fd6adf334a4770cd3c6814c9',
+    'canopy-island': '59406ec2b8f589c5eed1c9f0df27d7f9ab6721e4cd61458ca9e29a69908647c7',
     'end-side': '2258bf75285336d92ed8d35b4475883e83a06346ea14732fdbcef491097ffd91',
 }
-
-
-def within(points, low, high):
-    """Whether every corner of a triangle lies in the box `low`..`high`."""
-    return all(all(lo - 0.005 <= v <= hi + 0.005 for v, lo, hi in zip(p, low, high)) for p in points)
 
 
 def box(low, high, material):
@@ -89,28 +83,6 @@ def box(low, high, material):
     return out
 
 
-def ground_s(tris):
-    """The small station: its hip roof green with a dark edge under the
-    eaves, its white roof board blue."""
-    out = []
-    for points, paint in tris:
-        name = MATERIALS[paint]
-        # The roof (its door, lower down, keeps its brown).
-        if name == 'roofBrown' and min(p[2] for p in points) >= 4.0:
-            paint = MATERIALS.index('stationGreen')
-        # The name board on the front of the roof.
-        elif name == 'tileWhite' and within(points, (-1.25, -3.50, 4.30), (1.25, -3.10, 5.36)):
-            paint = MATERIALS.index('signBlue')
-        out.append((points, paint))
-    # The edge under the eaves (the roof is 18.22 x 8.20 m, its eaves at
-    # 4.10 m), 5 cm thick, just under the roof so not on its plane.
-    x, y, inside, low, high = 9.11, 4.10, 0.05, 3.93, 4.09
-    for sign in (-1, 1):
-        out += box((-x, sign * y - (inside if sign > 0 else 0), low), (x, sign * y + (0 if sign > 0 else inside), high), 'dark')
-        out += box((sign * x - (inside if sign > 0 else 0), -y + inside, low), (sign * x + (0 if sign > 0 else inside), y - inside, high), 'dark')
-    return out
-
-
 def name_board(front, parapet, half):
     """A name board `half` x 2 m long standing on the front parapet (its
     face `front`, its top at `parapet`) on two short legs, set back a
@@ -122,34 +94,24 @@ def name_board(front, parapet, half):
     return legs + box((-half, face, parapet + 0.30), (half, face + depth, parapet + 1.50), 'signBlue')
 
 
-def light_roofs(tris):
-    """The flat roofs (level slate faces 6 m up and more) concrete."""
-    out = []
-    for points, paint in tris:
-        if MATERIALS[paint] == 'roofSlate' and min(p[2] for p in points) >= 6 and max(p[2] for p in points) - min(p[2] for p in points) < 0.01:
-            paint = MATERIALS.index('concrete')
-        out.append((points, paint))
-    return out
+def old_colours(tris):
+    """`tris`, checked to keep none of the old brown or red roofs."""
+    if any(MATERIALS[paint] in ('roofBrown', 'roofRed') for _, paint in tris):
+        raise SystemExit('a model keeps the old brown or red')
+    return tris
 
 
-def ground_m(tris):
-    """The middle station: its entrance canopy the game's station green,
-    its flat roofs light, a name board on its front parapet."""
-    out = []
-    for points, paint in tris:
-        if MATERIALS[paint] == 'steel' and within(points, (-5.62, -9.96, 3.08), (5.62, -9.20, 4.56)):
-            paint = MATERIALS.index('stationGreen')
-        out.append((points, paint))
-    return light_roofs(out) + name_board(-9.50, 10.12, 4.5)
+def boarded(front, roof, half):
+    """A building's restyle: a name board `half` x 2 m long on its street
+    front `front`, standing on the roof `roof` m up there."""
+    return lambda tris: old_colours(tris) + name_board(front, roof, half)
 
 
-def ground_l(tris):
-    """The big station: its flat roofs light, a name board on its front
-    parapet."""
-    return light_roofs(tris) + name_board(-11.53, 12.62, 5.5)
-
-
-RESTYLE = {'s': ground_s, 's-far': ground_s, 'm': ground_m, 'm-far': ground_m, 'l': ground_l, 'l-far': ground_l}
+# The small one's lower roof (4.54 m, its clerestory set back 2 m), the
+# middle one's green crown over its hall (10.04 m), the big one's podium
+# (11.40 m, its tower set back 7 m).
+SMALL, MIDDLE, BIG = boarded(-4.10, 4.54, 2.5), boarded(-9.66, 10.04, 4.5), boarded(-11.36, 11.40, 5.5)
+RESTYLE = {'s': SMALL, 's-far': SMALL, 'm': MIDDLE, 'm-far': MIDDLE, 'l': BIG, 'l-far': BIG}
 
 
 def main():
@@ -170,7 +132,7 @@ def main():
             if hashlib.sha256(f.read()).hexdigest() != digest:
                 raise SystemExit(f'{path}: not the studio\'s revision-1 file')
         tris = triangles(path, MATERIALS)
-        tris = RESTYLE.get(name, lambda t: t)(tris)
+        tris = RESTYLE.get(name, old_colours)(tris)
         text, count = encode(tris)
         print(f'{name}: {count} triangles')
         lines.append(f'        // {count} triangles.')

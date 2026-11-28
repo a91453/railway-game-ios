@@ -15,8 +15,8 @@ final class Map3DOldGroundStationTests: XCTestCase {
 
     /// Every model decodes in the palette's slots, the buildings at the
     /// studio's sizes (half the old ones) on the ground, each far one
-    /// lighter; the restyle is there: the small one's green roof, each
-    /// one's blue board, the middle one's green entrance canopy.
+    /// lighter; r3's shapes are there (#704): the small one's green
+    /// clerestory, each one's blue board, the middle one's green crown.
     func testTheModelsDecodeRestyled() throws {
         let lengths: [Old.Building: Float] = [.s: 18.22, .m: 39.44, .l: 58.86]
         for building in Old.Building.allCases {
@@ -113,13 +113,14 @@ final class Map3DOldGroundStationTests: XCTestCase {
         b.addOldCanopy(on: 0, of: [side])
         let top = Map3DScene.railLift + Builder.platformHeight
         let near = b.nearMeshes.values.flatMap(\.vertices)
-        let roof = near.filter { $0.color == Map3DPalette.canopy }
+        // The roof's silver edges and ribs (r3).
+        let roof = near.filter { $0.color == Map3DPalette.tankSteel }
         XCTAssertFalse(roof.isEmpty)
-        XCTAssertTrue(roof.allSatisfy { $0.y >= top + 3.95 && $0.y <= top + 4.41 && $0.x >= -60.5 && $0.x <= 60.5 })
+        XCTAssertTrue(roof.allSatisfy { $0.y >= top + 3.9 && $0.y <= top + 4.41 && $0.x >= -60.5 && $0.x <= 60.5 })
         // Across: the model's y −1.54 to 1.34, its track side (+y) by the track at z 1.6.
         XCTAssertEqual(roof.map(\.z).min() ?? 0, 3.2 - 1.34, accuracy: 0.01)
         XCTAssertEqual(roof.map(\.z).max() ?? 0, 3.2 + 1.54, accuracy: 0.01)
-        let feet = near.filter { $0.color == Map3DPalette.roofSlate && $0.y < top + 0.01 }.map(\.x).sorted()
+        let feet = near.filter { $0.color == Map3DPalette.concrete && $0.y < top + 0.01 }.map(\.x).sorted()
         XCTAssertEqual(zip(feet, feet.dropFirst()).filter { $1 - $0 > 1 }.count + 1, 7, "six posts and the closing one")
         // Taiwan's kit canopy keeps its own lamps; Japan's hang under the old roof.
         b.addPlatformProps()
@@ -148,7 +149,7 @@ final class Map3DOldGroundStationTests: XCTestCase {
                                      island: true)
         var first = builder(try japan(), platforms: [a, b])
         first.addOldCanopy(on: 0, of: [a, b])
-        let roof = first.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.canopy }
+        let roof = first.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.tankSteel }
         XCTAssertEqual(roof.map(\.z).min() ?? 0, -3, accuracy: 0.01)
         XCTAssertEqual(roof.map(\.z).max() ?? 0, 3, accuracy: 0.01)
         var second = builder(try japan(), platforms: [a, b])
