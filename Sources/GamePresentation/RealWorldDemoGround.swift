@@ -629,6 +629,24 @@ struct TrackRise {
 
     static let spacing = 8.0 * RealWorldDemo.metre
     static let smoothing = 160.0 * RealWorldDemo.metre
+    /// HIGH-SPEED-PROFILE (decision 1045): how far either way a
+    /// high-speed line's track is smoothed (``smoothing``'s three times):
+    /// a Shinkansen's or the High Speed Rail's long, even grades, not the
+    /// ground's every rise. Under ``Map3DRealTrains/windowContext``, so a
+    /// window's track meets the next one's.
+    static let highSpeedSmoothing = 480.0 * RealWorldDemo.metre
+    /// Decision 1045: how far either way the ground's envelopes reach
+    /// (``envelope(_:at:within:by:)``, then ``average(_:at:within:)`` as
+    /// far again): a viaduct over the highest of the ground within it, a
+    /// tunnel under the lowest, so a deck does not follow each 64 m cell
+    /// of a ground read with its buildings and trees.
+    static let highSpeedEnvelope = 192.0 * RealWorldDemo.metre
+    /// Decision 1045: how far either way each pass evens a high-speed
+    /// line's heights (``solve``), and how many passes: some 400 m of
+    /// vertical curve where the grade changes, as a Shinkansen's long
+    /// ones, rather than a kink at a node.
+    static let highSpeedEvening = 240.0 * RealWorldDemo.metre
+    static let eveningPasses = 6
     static let waterClearance = 5.0 * RealWorldDemo.metre
     static let underWater = 12.0 * RealWorldDemo.metre
     static let highest = 56.0 * RealWorldDemo.metre
@@ -734,7 +752,7 @@ struct TrackRise {
     /// that river.
     init?(
         path: WorldPath, ground: (WorldVector) -> Double, water: (WorldVector) -> Bool, levels: [Level], grade: Double = RealWorldDemo.rulingGrade,
-        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false
+        carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false
     ) {
         let count = max(1, Int((path.length / Self.spacing).rounded(.up)))
         let grid = (0...count).map { min(Double($0) * Self.spacing, path.length) }
@@ -756,16 +774,12 @@ struct TrackRise {
         let wet = points.map(water)
 
         // What each sample would rather be, and what it may be.
-        let reach = Self.smoothing
-        var target: [Double] = []
-        var window = 0...0
-        for index in distances.indices {
-            while distances[window.lowerBound] < distances[index] - reach { window = (window.lowerBound + 1)...window.upperBound }
-            while window.upperBound + 1 < distances.count, distances[window.upperBound + 1] <= distances[index] + reach {
-                window = window.lowerBound...(window.upperBound + 1)
-            }
-            target.append(window.map { ground[$0] }.reduce(0, +) / Double(window.count))
-        }
+        // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's smoothed
+        // further, and its structures' bounds kept from the ground's
+        // smoothed envelopes, not from each sample's ground.
+        let target = Self.average(ground, at: distances, within: smooth ? Self.highSpeedSmoothing : Self.smoothing)
+        let floorEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: max), at: distances, within: Self.highSpeedEnvelope) : ground
+        let ceilingEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: min), at: distances, within: Self.highSpeedEnvelope) : ground
         // How far each sample may rise or fall from the one before: none
         // within a level stretch.
         var steps = [0.0] + zip(distances, distances.dropFirst()).map { grade * ($1 - $0) }
@@ -813,9 +827,14 @@ struct TrackRise {
             while true {
                 var low = low, high = high
                 for bound in kept {
+                    // Decision 1045: on or in a structure, from the
+                    // envelopes (a viaduct over the ground's highest
+                    // nearby, a tunnel under its lowest); beside them, from
+                    // the ground itself.
+                    let (floor, ceiling) = bound.isOnGround ? (ground, ground) : (floorEnvelope, ceilingEnvelope)
                     for index in bound.indices {
-                        low[index] = max(low[index], ground[index] + bound.low)
-                        high[index] = min(high[index], ground[index] + bound.high)
+                        low[index] = max(low[index], floor[index] + bound.low)
+                        high[index] = min(high[index], ceiling[index] + bound.high)
                     }
                 }
                 for (number, run) in runs.enumerated() {
@@ -828,7 +847,7 @@ struct TrackRise {
                     }
                 }
                 let stuck: Stuck
-                switch Self.solve(target: target, low: low, high: high, steps: steps) {
+                switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth ? (distances, Self.highSpeedEvening) : nil) {
                 case .success(let heights):
                     self.heights = heights
                     self.levels = levels.map { level in
@@ -938,7 +957,16 @@ struct TrackRise {
 
     /// The heights nearest `target` within `low` and `high` that change by
     /// at most `steps` from one sample to the next.
-    private static func solve(target: [Double], low: [Double], high: [Double], steps: [Double]) -> Result<[Double], Stuck> {
+    ///
+    /// Decision 1045: with `smoothing`, the samples' distances and a reach,
+    /// those heights then evened ``eveningPasses`` times, each the mean of
+    /// its neighbours within the reach, kept to what the bounds and the
+    /// grade leave it, and chosen from the start again: where the bounds
+    /// leave room, a long, even grade; where one holds the track, the
+    /// track along it.
+    private static func solve(
+        target: [Double], low: [Double], high: [Double], steps: [Double], smoothing: (distances: [Double], reach: Double)? = nil
+    ) -> Result<[Double], Stuck> {
         var low = low, high = high
         for index in low.indices.dropFirst() {
             low[index] = max(low[index], low[index - 1] - steps[index])
@@ -949,16 +977,56 @@ struct TrackRise {
             high[index] = min(high[index], high[index + 1] + steps[index + 1])
         }
         if let index = low.indices.first(where: { low[$0] > high[$0] + 1e-6 }) { return .failure(Stuck(index: index)) }
-        var heights: [Double] = []
-        for index in low.indices {
-            var lowest = low[index], highest = high[index]
-            if let last = heights.last {
-                lowest = max(lowest, last - steps[index])
-                highest = min(highest, last + steps[index])
+        func nearest(_ target: [Double]) -> [Double] {
+            var heights: [Double] = []
+            for index in low.indices {
+                var lowest = low[index], highest = high[index]
+                if let last = heights.last {
+                    lowest = max(lowest, last - steps[index])
+                    highest = min(highest, last + steps[index])
+                }
+                heights.append(min(max(target[index], lowest), max(lowest, highest)))
             }
-            heights.append(min(max(target[index], lowest), max(lowest, highest)))
+            return heights
+        }
+        var heights = nearest(target)
+        if let smoothing {
+            for _ in 0..<eveningPasses {
+                let evened = average(heights, at: smoothing.distances, within: smoothing.reach)
+                heights = nearest(low.indices.map { min(max(evened[$0], low[$0]), high[$0]) })
+            }
         }
         return .success(heights)
+    }
+
+    /// The mean of `values` within `reach` either way of each sample.
+    /// Summed sample by sample, as the track's heights always were.
+    static func average(_ values: [Double], at distances: [Double], within reach: Double) -> [Double] {
+        var low = 0, high = 0
+        return distances.indices.map { index in
+            while distances[low] < distances[index] - reach { low += 1 }
+            while high + 1 < distances.count, distances[high + 1] <= distances[index] + reach { high += 1 }
+            return values[low...high].reduce(0, +) / Double(high - low + 1)
+        }
+    }
+
+    /// Decision 1045: the highest (`by: max`) or lowest (`by: min`) of
+    /// `values` within `reach` either way of each sample. Averaged as far
+    /// again (``average(_:at:within:)``), the highest stays at or over each
+    /// sample's own value and the lowest at or under it: every sample the
+    /// mean takes reaches back to it.
+    static func envelope(_ values: [Double], at distances: [Double], within reach: Double, by pick: (Double, Double) -> Double) -> [Double] {
+        // A queue of the samples that may still be picked, best first.
+        var queue: [Int] = [], head = 0, next = 0
+        return distances.indices.map { index in
+            while next < distances.count, distances[next] <= distances[index] + reach {
+                while queue.count > head, pick(values[queue[queue.count - 1]], values[next]) == values[next] { queue.removeLast() }
+                queue.append(next)
+                next += 1
+            }
+            while distances[queue[head]] < distances[index] - reach { head += 1 }
+            return values[queue[head]]
+        }
     }
 
     /// The track's height `distance` along the path, in world units.
