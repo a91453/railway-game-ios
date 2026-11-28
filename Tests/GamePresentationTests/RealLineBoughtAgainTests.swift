@@ -165,23 +165,9 @@ final class RealLineBoughtAgainTests: XCTestCase {
         try Self.boughtAgain(["fksubway:K", "fksubway:H", "fksubway:N"]) { try FukuokaRailwaysTests.fukuoka() }
     }
 
-    /// SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen, removed and
-    /// bought again: its viaduct, its deep tunnels and its depot past
-    /// Kumamoto where the first purchase stood them. Since decision 1030
-    /// a new game buys it with Kumamoto to Shin-Minamata, which shares
-    /// Kumamoto, so the two are the group (and cost more than the map's
-    /// opening money).
-    func testTheKyushuShinkansenIsBoughtAgain() throws {
-        try Self.boughtAgain([KyushuShinkansenTests.id, KyushuShinkansenSouthTests.id]) {
-            try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        }
-    }
-
-    func testHongKongsAirportThreeAreBoughtAgain() throws {
-        try Self.boughtAgain(["hkmtr:AEL", "hkmtr:TCL", "hkmtr:DRL"]) { try HongKongMapTests.hongKong() }
-    }
-
-    /// A new map's groups are added above: every map has its own here.
+    /// A new map's groups are added above (or in a class of their own,
+    /// as ``RealLineBoughtAgainKyushuTests`` and
+    /// ``RealLineBoughtAgainHongKongTests``): every map has its own.
     func testEveryOverseasMapHasItsLinesBoughtAgain() {
         XCTAssertEqual(Set(OverseasMap.allCases), [.hongKong, .rovaniemi, .fukuoka], "add the new map's groups of lines to RealLineBoughtAgainTests")
     }

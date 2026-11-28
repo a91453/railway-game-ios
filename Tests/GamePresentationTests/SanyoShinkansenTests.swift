@@ -10,7 +10,7 @@ import XCTest
 /// checkup's (`TimetableCheckupAllBoughtTests.testSanyoShinkansen`).
 /// SANYO-HAKATA-SHARED (decision 1032): sold once the Kyushu Shinkansen is
 /// bought, its trains at that line's Hakata platforms,
-/// `SharedStationLayoutTests.testTheSanyoShinkansenStandsAtTheKyushuShinkansensPlatforms`.
+/// `SharedStationLayoutShinkansenTests.testTheSanyoShinkansenStandsAtTheKyushuShinkansensPlatforms`.
 @MainActor
 final class SanyoShinkansenTests: XCTestCase {
     static let id = "sanyoshinkansen:SY"
