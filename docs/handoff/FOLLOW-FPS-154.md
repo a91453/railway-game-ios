@@ -1,6 +1,6 @@
 # FOLLOW-FPS-154：154 在 3D 跟熊本市電很卡
 
-- 派工：規劃4 工作串「154 跟車卡頓」，branch `claude/project-thread-xkb5k3`，決策 1048。
+- 派工：規劃4 工作串「154 跟車卡頓」，branch `claude/project-thread-xkb5k3`，決策 1048、1049。
 - 存檔版本、golden schema、GameCore、fixture：不動。
 
 ## 做了什麼
@@ -12,7 +12,7 @@
 ## 還留下的
 
 1. **實機沒量**（UNVERIFIED）：下一版在同一份存檔（作者 154 的指令紀錄）跟熊本市電、停在熊本站前，再錄一次 Time Profiler，看 `index(of:)` 是否消失、主執行緒忙碌率掉多少。
-2. **SwiftUI 那一半**（熊本站前主執行緒 55%，沒有 App 程式碼在上面）：世界每變一次，3D 地圖上的按鈕與跟車列、以及被 3D 地圖蓋住的整個 2D 畫面（`MapView.timedBody`、`HUDView`、`InspectorView`、`StationMasterCorner`、`HUDTime`、`ContentView.gameLayout`）都重新排版。沒有單一個貴的 body。可能的方向：3D 地圖開著時 2D 畫面不讀 `session.world`（像決策 367 的 `screenFacts` 一樣讀變了才變的摘要），或把 3D 上的列車標籤（每格位置會變）移出主畫面樹。評分在 assets-2 `docs/priorities/FOLLOW-FPS-SWIFTUI.md`。
+2. **SwiftUI 那一半**（熊本站前主執行緒 55%，沒有 App 程式碼在上面）：被 3D 地圖蓋住的 2D 畫面占 App 這邊 body 時間約六成，已在決策 1049 處理：3D 地圖開著時 `GameSession.world` 只通知讀 `GameSession.map3DWorld` 的 View，2D 在 3D 關上時通知一次。**之後在 3D 地圖上加的 View 要讀 `session.map3DWorld`，不要讀 `session.world`**（讀 `world` 的在 3D 開著時不會更新）；3D 地圖上和 2D 共用的 View（像 `SpeedControl`）用環境值 `onMap3D` 切換。3D 地圖自己的按鈕列、跟車列、列車標籤還是每 tick 更新，沒動（評分在 assets-2 `docs/priorities/FOLLOW-FPS-SWIFTUI.md`）；實機省多少 UNVERIFIED。
 3. **`Map3DMetalView.draw` 的 `visible.append(chunks[index])`**：每格把看得到的格子整個複製一份（加釋放約主執行緒 4%）。改成存索引要動 draw 的後半段，這次沒做。
 
 ## 在 iPhone 上錄 Time Profiler（這次的做法）

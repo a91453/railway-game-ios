@@ -904,6 +904,13 @@ private struct ForecastView: View {
     }
 }
 
+extension EnvironmentValues {
+    /// FOLLOW-FPS-SWIFTUI: whether a view is on the 3D map, where the
+    /// world's changes reach it through ``GameSession/map3DWorld`` (the 2D
+    /// map under it is told only as it closes).
+    @Entry var onMap3D = false
+}
+
 /// Pause or play, and a menu of the speeds from real time up (Stage W2a),
 /// labelled with the speed the game runs at. Everything is read from the
 /// world's clock (``GameSession/shownClock``). Also on the 3D map (``Map3DPreviewScreen``), which covers
@@ -914,7 +921,12 @@ struct SpeedControl: View {
     /// shows.
     var tutorialTarget: TutorialTarget? = .speedControl
 
+    /// FOLLOW-FPS-SWIFTUI: on the 3D map, told of the world's changes
+    /// through ``GameSession/map3DWorld``.
+    @Environment(\.onMap3D) private var onMap3D
+
     var body: some View {
+        let _ = onMap3D ? session.map3DWorld.clock : nil
         // The speed just chosen, though a tick being worked out holds it.
         let clock = session.shownClock
         let language = session.language
