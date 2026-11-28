@@ -374,11 +374,13 @@ expect_full_run() {
   fi
 }
 expect_full_run "https://x/1" "a successful run whose rest shard passed" \
-  FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Changes (does the Swift package need testing?),Swift 6.4 (Linux) / campaigns-1,Swift 6.4 (Linux) / rest,Swift CI (gate)"
+  FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Changes (does the Swift package need testing?),Swift 6.4 (Linux) / campaigns-1,Swift 6.4 (Linux) / rest,Swift CI (gate),Timetable checkup / hong-kong-simple"
 expect_full_run "https://x/1" "a successful run whose rest-1 shard passed (decision 620)" \
-  FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Swift 6.4 (Linux) / campaigns-1,Swift 6.4 (Linux) / rest-1,Swift 6.4 (Linux) / rest-2,Swift CI (gate)"
+  FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Swift 6.4 (Linux) / campaigns-1,Swift 6.4 (Linux) / rest-1,Swift 6.4 (Linux) / rest-2,Swift CI (gate),Timetable checkup / hong-kong-simple"
 expect_full_run "https://x/2" "the first full run among several" \
-  FAKE_RUNS="1 https://x/1 2 https://x/2" FAKE_JOBS_1="Swift 6.4 (Linux) / selected-1,Swift CI (gate)" FAKE_JOBS_2="Swift 6.4 (Linux) / rest"
+  FAKE_RUNS="1 https://x/1 2 https://x/2" FAKE_JOBS_1="Swift 6.4 (Linux) / selected-1,Swift CI (gate)" FAKE_JOBS_2="Swift 6.4 (Linux) / rest,Timetable checkup / hong-kong-simple"
+WHY='No successful full' expect_full_run "" "a push run's full tier has no timetable checkup (DEBUG-154)" \
+  FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Swift 6.4 (Linux) / campaigns-1,Swift 6.4 (Linux) / rest-1,Swift 6.4 (Linux) / rest-2,Swift CI (gate)"
 WHY='No successful full' expect_full_run "" "a smaller tier's run is not full" \
   FAKE_RUNS="1 https://x/1" FAKE_JOBS_1="Swift 6.4 (Linux) / selected-1,Swift 6.4 (Linux) / selected-2,Swift CI (gate)"
 WHY='No successful full' expect_full_run "" "a run that skipped the Swift jobs is not full" \
