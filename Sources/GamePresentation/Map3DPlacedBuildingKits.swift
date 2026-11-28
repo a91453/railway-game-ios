@@ -277,30 +277,26 @@ extension Map3DScene.Builder {
         // Decision 361's sequel. A school (46 m): the primary school and its
         // gym facing the street, a pitch and play things behind; or a
         // kindergarten with a playground, a court behind.
-        // Decision 963: the primary school the studio's L of classroom
-        // wings in the front and left corner, its gym at the back right,
-        // the pitch and play things in the yard between them (the
-        // bleachers no longer fit), the pupils' shed beside the long wing. A
-        // hospital the studio's hospital, tables by the drive before it;
+        // Decision 963: the primary school the studio's (r6: its classroom
+        // bar along the front, its gym at the back left, the pitch in the
+        // yard behind the bar, the play things between the pitch and the
+        // gym, the pupils' shed in the front left corner before the gym).
+        // A hospital the studio's hospital, tables by the drive before it;
         // the clinic with the day-care wing stays the second look, the
         // small town's.
         func studio(_ name: String, _ x: Float, _ right: Float) -> [Part] {
             guard let model = Map3DPlayerSchoolHospital.model(name) else { return [] }
             return [(model, x, right, 0, Map3DPlayerShopOffice.frontTurn)]
         }
-        let pupils = Map3DBikeParking.shed(x: 14, right: -16), parents = Map3DBikeParking.rack(x: 21, right: 2, bicycles: 2)
-        let schoolHouse = studio(Map3DPlayerSchoolHospital.schoolName, Map3DPlayerSchoolHospital.schoolAt.x, Map3DPlayerSchoolHospital.schoolAt.right)
-        var primary = PlacedKitLayout(schoolHouse
+        let pupils = Map3DBikeParking.shed(x: 14, right: -17), parents = Map3DBikeParking.rack(x: 21, right: 2, bicycles: 2)
+        let primary = PlacedKitLayout(studio(Map3DPlayerSchoolHospital.schoolName, Map3DPlayerSchoolHospital.schoolAt.x, Map3DPlayerSchoolHospital.schoolAt.right)
                                       + studio(Map3DPlayerSchoolHospital.gymName, Map3DPlayerSchoolHospital.gymAt.x, Map3DPlayerSchoolHospital.gymAt.right)
-                                      + [play(.miniSoccerPitch, -9.5, 4.6), play(.soccerGoal, -21.5, 4.6), play(.soccerGoal, 2.5, 4.6, .pi),
-                                         play(.slide, 6.5, -2.5), play(.swingSet, 6.5, 2.5), play(.climbingFrame, 6.5, 7.5), play(.sandpit, 6.5, 11.5)]
-                                      // Decision 949: the pupils' bicycle shed (decision 963:
-                                      // beside the long wing, before the gym).
+                                      + [play(.miniSoccerPitch, -7.5, 12.5), play(.soccerGoal, -19.5, 12.5), play(.soccerGoal, 4.5, 12.5, .pi),
+                                         play(.slide, -3, -1.5), play(.swingSet, -8, -1.5), play(.climbingFrame, -13, -1.5), play(.sandpit, -18, -1.5)]
+                                      // Decision 949: the pupils' bicycle shed (decision 963 r6:
+                                      // in the front left corner, before the gym).
                                       + pupils.parts, bicycles: pupils.bicycles,
                                       pad: forecourt, recolours: false)
-        // One box round the L would cover the yard and stand in the gym:
-        // from farther the school is its two wings.
-        if !schoolHouse.isEmpty { primary.boxes.replaceSubrange(0..<1, with: Map3DPlayerSchoolHospital.schoolWings) }
         let schools = [
             primary,
             PlacedKitLayout([civic(.kindergarten, 12, -12), play(.playhouse, 12, 8), play(.slide, 16, 14), play(.swingSet, 8, 16), play(.sandpit, 6, 6),
