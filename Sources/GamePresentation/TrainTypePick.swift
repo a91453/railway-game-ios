@@ -67,7 +67,10 @@ extension GameSession {
         } else {
             try world.placeTrain(id, at: position)
         }
-        if let line { try world.assignTrain(id, to: line, pattern: pattern) }
+        if let line {
+            try world.assignTrain(id, to: line, pattern: pattern)
+            try GameSession.runAsStreetTram(id, on: line, in: &world)
+        }
     }
 }
 

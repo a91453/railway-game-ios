@@ -1,0 +1,2 @@
+en: When a line opens while you are building, the map stays where you are working.
+zh: 在建造時有路線通車，地圖會停在你正在做的地方。

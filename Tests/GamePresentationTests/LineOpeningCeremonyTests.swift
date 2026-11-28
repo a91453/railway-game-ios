@@ -87,4 +87,21 @@ final class LineOpeningCeremonyTests: XCTestCase {
         XCTAssertTrue(session.awaitingOpenings.isEmpty)
         XCTAssertEqual(session.news.items.count { $0.category == .opening }, 0)
     }
+
+    /// REVIEW-L39 P3-2: a line that opens while the player holds the
+    /// train tool (which leaves the game running) has its banner and
+    /// bugle call, and leaves the map where the player works.
+    func testACeremonyLeavesTheMapWhileThePlayerBuilds() throws {
+        let session = try RealLineAcquisitionTests.game(round: "PINGXI")
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.network == "PINGXI" }, "on sale")
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+        session.lastLineAcquired = nil
+        session.dismissTrainArrival(all: true)
+        session.selectTool(.train)
+        XCTAssertFalse(session.tool.pausesGame)
+        session.cameraRequest = nil
+        _ = advanceToOpening(session)
+        XCTAssertNotNil(session.lineOpening, "the banner")
+        XCTAssertNil(session.cameraRequest?.region, "the map stays")
+    }
 }
