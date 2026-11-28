@@ -8,7 +8,7 @@ import XCTest
 /// data in the map pack, the line bought alone from a new game's land,
 /// and its day. Bought with the subway's lines, in either order, its
 /// Hakata stands on its viaduct over theirs
-/// (`SharedStationLayoutTests.testTheKyushuShinkansensHakataStandsOverTheSubways`);
+/// (`SharedStationLayoutKyushuTests.testTheKyushuShinkansensHakataStandsOverTheSubways`);
 /// its day's lateness is the checkup's
 /// (`TimetableCheckupAllBoughtTests.testFukuokaShinkansen`).
 @MainActor
