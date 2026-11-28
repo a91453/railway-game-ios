@@ -356,6 +356,7 @@ extension GameSession {
         case .assignUnplacedTrain(let id, let line):
             try Self.placeForLine(id, of: line, in: &world)
             try world.assignTrain(id, to: line, pattern: nil)
+            try GameSession.runAsStreetTram(id, on: line, in: &world)
             outcome.highSpeed = try world.planAtHighSpeedWhenRunByHighSpeedSets(line)
         case .setTrainRate(let id, let rate): try world.setTrainMovementRate(id, to: rate)
         case .resumeTrain(let id): try world.useTrainPerformanceForMovement(id)
@@ -380,6 +381,7 @@ extension GameSession {
         case .assignTrain(let id, let lineID, let pattern):
             guard let train = world.train(id: id) else { throw .unknownTrain(id) }
             try world.assignTrain(id, to: lineID, pattern: pattern)
+            try GameSession.runAsStreetTram(id, on: lineID, in: &world)
             if train.position != nil { try world.useTrainPerformanceForMovement(id) }
             // Decision 168: a line that runs high-speed sets and nothing else
             // is a high-speed line, without a second step.

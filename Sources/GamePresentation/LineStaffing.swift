@@ -241,8 +241,21 @@ extension GameSession {
                 }
             }
             try world.assignTrain(train.id, to: id, pattern: nil)
+            try Self.runAsStreetTram(train.id, on: id, in: &world)
         }
         return (held, unfit)
+    }
+
+    /// REVIEW-L39 P3-1 (decision 1041): a train put on a bought street-tram
+    /// line runs at its trams' 40 km/h, as the trams bought with it do;
+    /// before, one added later ran as its type, at 110 km/h, and made up
+    /// lost time at that speed down the street. Not while it runs a
+    /// service (its run keeps the curve it set off with); every other
+    /// line's trains are left as they are.
+    static func runAsStreetTram(_ train: TrainID, on line: LineID, in world: inout GameWorld) throws(GameError) {
+        guard let tram = RealBranchLine.streetTramPerformance(of: line, in: world),
+              let running = world.train(id: train), running.performance != tram, running.execution == nil else { return }
+        try world.setTrainPerformance(train, to: tram)
     }
 }
 

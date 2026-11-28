@@ -99,15 +99,24 @@ extension GameSession {
     }
 
     /// The ceremony itself: the banner, the bugle call, the news log's
-    /// line and, unless the camera follows a vehicle, the map over the line.
+    /// line and, unless the camera follows a vehicle or the player is
+    /// building (``isBuildingForCeremony``), the map over the line.
     func holdCeremony(_ opening: LineOpening) {
         lineOpening = opening
         let today = world.clock.now.seconds / GameTime.secondsPerDay
         news.add(day: today, .opening, target: .line(opening.line.rawValue)) { opening.newsText(in: $0) }
         playSound?(.lineOpened)
-        if !isFollowingVehicle, let region = AmbientDirector.region(of: .line(opening.line), in: world) {
+        if !isFollowingVehicle, !isBuildingForCeremony, let region = AmbientDirector.region(of: .line(opening.line), in: world) {
             lookOver(region)
         }
+    }
+
+    /// REVIEW-L39 P3-2: whether the player is building, with a tool in
+    /// hand or a new line's stops being picked: then the ceremony leaves
+    /// the map where they are working, and its banner's "Go" still takes
+    /// them to the line. The only map move the game makes by itself.
+    var isBuildingForCeremony: Bool {
+        tool != .select || !lineDraft.isEmpty
     }
 
     /// The banner closed, by a tap or by itself.

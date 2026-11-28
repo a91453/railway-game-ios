@@ -141,6 +141,14 @@ public struct RealBranchLine: Hashable, Sendable {
                                                     braking: TrainPerformance.metro.braking, topSpeed: 40) : nil
     }
 
+    /// REVIEW-L39 P3-1: ``streetTramPerformance(system:)`` of line `line`,
+    /// where it is a street tram system's bought line; `nil` for every
+    /// other line.
+    static func streetTramPerformance(of line: LineID, in world: GameWorld) -> TrainPerformance? {
+        guard let bought = world.acquisitions.first(where: { $0.line == line }) else { return nil }
+        return streetTramPerformance(system: String(bought.realLine.split(separator: ":").first ?? ""))
+    }
+
     static func platformLength(cars: Int, of type: TrainType?, real: Bool) -> Int64 {
         let standard = Int64(cars + 1) * Train.carLength
         return type == .highSpeed ? max(standard, DemoRealLines.platformLength(cars: cars, of: type, carLength: Train.carLength, real: real)) : standard

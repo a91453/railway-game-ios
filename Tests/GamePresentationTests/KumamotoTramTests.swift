@@ -104,4 +104,36 @@ final class KumamotoTramTests: XCTestCase {
             XCTAssertEqual(zip(line.runs, line.runDays).filter { $0.1 != nil }.count, due, "\(id): every run of the day sent")
         }
     }
+
+    /// REVIEW-L39 P3-1: a tram added to the bought line later, by the
+    /// line card's one tap or by its count, runs at the line's 40 km/h as
+    /// those bought with it do, not at its type's 110 km/h.
+    func testATramAddedLaterRunsAtFortyKilometresAnHour() throws {
+        let session = try FukuokaRailwaysTests.fukuoka(start: 2, balance: RelayKamomeTests.everyLine)
+        let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == Self.a } })
+        XCTAssertTrue(session.acquireRealLines(session.realLineBundleOffer(for: listing.bundle)), session.message?.text ?? "")
+        let id = try XCTUnwrap(session.world.acquisition(of: Self.a)?.line)
+        XCTAssertEqual(session.world.line(id: id)?.performance.topSpeed, 40)
+        let before = Set(session.world.trains.map(\.id))
+        XCTAssertEqual(Set(session.world.trains.filter { before.contains($0.id) && session.world.assignedLine(of: $0.id) == id }.map(\.performance.topSpeed)), [40])
+
+        session.selectLine(id)
+        session.addTrainToSelectedLine()
+        let tapped = session.world.trains.filter { !before.contains($0.id) }
+        XCTAssertEqual(tapped.count, 1, session.message?.text ?? "")
+        XCTAssertEqual(tapped.map(\.performance.topSpeed), [40], "one tap")
+
+        var world = session.world
+        _ = try GameSession.addTrains(2, of: nil, cars: 1, to: id, in: &world, language: .english, orAtTheFarEnd: true)
+        let counted = world.trains.filter { !before.contains($0.id) && world.assignedLine(of: $0.id) == id }
+        XCTAssertGreaterThan(counted.count, 1, "the tap's and at least one by the count")
+        XCTAssertEqual(Set(counted.map(\.performance.topSpeed)), [40], "by the count")
+
+        // Only the tram lines: another line's trains run as their type.
+        let trams = Set([Self.a, Self.b].compactMap { world.acquisition(of: $0)?.line })
+        XCTAssertEqual(trams.count, 2)
+        for line in world.lines {
+            XCTAssertEqual(RealBranchLine.streetTramPerformance(of: line.id, in: world) != nil, trams.contains(line.id), line.name)
+        }
+    }
 }
