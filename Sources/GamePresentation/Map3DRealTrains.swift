@@ -727,8 +727,15 @@ extension Map3DScene.Builder {
         let carried = structures?.stretches(along: path, frame: frame, system: system) ?? []
         let viaduct = Map3DViaduct(system: system)
         let gauges = Map3DTrackGauge.drawn(realLine: system, map: look.gauge)
-        let rise = TrackRise(path: path, ground: { Double(ground(x: $0.x, y: $0.y)) * Self.metre }, water: { _ in false }, levels: [],
-                             carried: carried)
+        // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's as it
+        // is laid when bought, smoothed and at its grades in turn.
+        let smooth = viaduct == .highSpeed
+        let grades = system == "sanyoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
+        var rise: TrackRise?
+        for grade in grades where rise == nil {
+            rise = TrackRise(path: path, ground: { Double(ground(x: $0.x, y: $0.y)) * Self.metre }, water: { _ in false }, levels: [],
+                             grade: grade, carried: carried, smooth: smooth)
+        }
         let spacing = Map3DRealTrains.spacing * Self.metre
         let sampled = rise?.distances ?? stride(from: 0, through: path.length, by: spacing).map { $0 } + [path.length]
         // How far along the line each sample is.

@@ -471,7 +471,25 @@ public struct RealBranchLine: Hashable, Sendable {
     /// it, and its stations may stand further from the ground (``stationSlack``),
     /// up to 48 m, on a viaduct below the plateau and in a cutting or a
     /// tunnel on it. Every other line at the demo's 2.5 %.
-    var rulingGrade: Double { isTaoyuanAirport ? 0.038 : RealWorldDemo.rulingGrade }
+    ///
+    /// HIGH-SPEED-PROFILE (decision 1045): the Sanyo Shinkansen at its
+    /// real 15‰, where a line within it fits the ground the game reads
+    /// (``risingGrades``).
+    var rulingGrade: Double { isTaoyuanAirport ? 0.038 : system == "sanyoshinkansen" ? 0.015 : RealWorldDemo.rulingGrade }
+
+    /// Decision 1045: the grades its track is tried at in turn: its
+    /// ``rulingGrade``, then the demo's 2.5 % where that is gentler and no
+    /// line within it fits.
+    var risingGrades: [Double] { rulingGrade < RealWorldDemo.rulingGrade ? [rulingGrade, RealWorldDemo.rulingGrade] : [rulingGrade] }
+
+    /// HIGH-SPEED-PROFILE (decision 1045): whether its track is laid as a
+    /// high-speed line's, smoothed further and kept from the ground's
+    /// envelopes on its viaducts and in its tunnels (``TrackRise``'s
+    /// `smooth`): the Shinkansen's and the High Speed Rail's long, even
+    /// grades. Before, a viaduct stood 10 m over each 8 m of the ground
+    /// the game reads, its buildings and trees with it, and rose and fell
+    /// with them.
+    var laysHighSpeedProfile: Bool { trainType == .highSpeed }
 
     /// Decision 556: how much further from the ground than they ask its
     /// stations may stand, tried in turn (``TrackRise/slack``).
@@ -2571,9 +2589,17 @@ extension RealLineLaying {
                 }
             }
         }
-        guard var rise = TrackRise(
-            path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, carried: carried, slack: line.stationSlack, sunk: true
-        ) else {
+        // Decision 1045: at each of its grades in turn.
+        func laidRise(levels: [TrackRise.Level]) -> TrackRise? {
+            for grade in line.risingGrades {
+                if let rise = TrackRise(
+                    path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
+                    smooth: line.laysHighSpeedProfile
+                ) { return rise }
+            }
+            return nil
+        }
+        guard var rise = laidRise(levels: levels) else {
             return refused(
                 "The track cannot climb along this line within the steepest grade.",
                 "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
@@ -2582,9 +2608,7 @@ extension RealLineLaying {
         if clearingTrack {
             let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
             guard !crossings.isEmpty,
-                  let clear = TrackRise(
-                      path: path, ground: ground, water: water, levels: levels + crossings, grade: line.rulingGrade, carried: carried, slack: line.stationSlack, sunk: true
-                  ) else {
+                  let clear = laidRise(levels: levels + crossings) else {
                 return refused(
                     "The track cannot climb along this line within the steepest grade.",
                     "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
