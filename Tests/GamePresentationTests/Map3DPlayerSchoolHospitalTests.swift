@@ -10,12 +10,12 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
     typealias Studio = Map3DPlayerSchoolHospital
 
     /// All three decode at the studio's size and triangles (its
-    /// revision-5 README's check), each its middle at its origin.
+    /// revision-6 README's check), each its middle at its origin.
     func testTheModelsDecode() throws {
         let sizes: [(String, Int, Float, Float, Float)] = [
-            (Studio.schoolName, 977, 32.92, 36.40, 11.49),
-            (Studio.gymName, 198, 17.16, 27.41, 10.64),
-            (Studio.hospitalName, 1_718, 26.79, 21.86, 14.03),
+            (Studio.schoolName, 1_276, 32.40, 14.40, 11.40),
+            (Studio.gymName, 416, 16.40, 23.70, 10.40),
+            (Studio.hospitalName, 1_304, 26.40, 21.60, 14.00),
         ]
         for (name, triangles, across, deep, high) in sizes {
             let model = try XCTUnwrap(Studio.model(name), name)
@@ -68,7 +68,7 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
             let bounds = try XCTUnwrap(layout.mesh.bounds)
             for value in [bounds.min.x, bounds.min.z] { XCTAssertGreaterThanOrEqual(value, -half, "\(kind)") }
             for value in [bounds.max.x, bounds.max.z] { XCTAssertLessThanOrEqual(value, half, "\(kind)") }
-            XCTAssertEqual(layout.boxes.filter { $0.height > 9 }.count, kind == .school ? 3 : 1, "\(kind): the school's two wings and its gym, or the hospital")
+            XCTAssertEqual(layout.boxes.filter { $0.height > 9 }.count, kind == .school ? 2 : 1, "\(kind): the school and its gym, or the hospital")
             for (i, a) in layout.boxes.enumerated() {
                 for b in layout.boxes[(i + 1)...] {
                     let apart = abs(a.centre.x - b.centre.x) >= (a.length + b.length) / 2 - 0.05
@@ -79,9 +79,9 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
         }
     }
 
-    /// Each faces the street (+x): the school's long wing, its brown roof,
-    /// at the front, its gym at the back; the hospital's tall front block
-    /// before its low back one, the brown terrace.
+    /// Each faces the street (+x): the school's classroom bar, its brown
+    /// crown, at the front, its gym at the back; the hospital's ward block
+    /// set back on its podium, more of the brown terrace behind it.
     func testTheyFaceTheStreet() throws {
         func meanX(_ kind: PlacedBuildingKind, _ colour: UInt32) throws -> Float {
             let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[kind]?.first)

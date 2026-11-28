@@ -1,18 +1,21 @@
 import Foundation
 
-/// Decision 963: the player's primary school and hospital, the author's
-/// old SwiftRailMac 学校 and 病院 meshes with their textures cut into the
-/// game's palette by the local studio
-/// (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-5`; its stair tower
-/// glazed in floor bands, decision 963's sequel),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``):
+/// Decision 963: the player's primary school and hospital, the local
+/// studio's (`a91453/railway-assets-private-2`,
+/// `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-6`;
+/// decision 963's r6 note: drawn anew, no longer the author's old
+/// SwiftRailMac 学校 and 病院), written here by
+/// `tools/train-models/glb_to_swift.py` (``encoded``):
 ///
-/// - `civic-school-main`: an L of three- and four-storey classroom wings,
-///   a corridor of windows, an outside stair (32.9 × 36.4 m, 11.5 m high);
-/// - `civic-school-gym`: the arched gym (17.2 × 27.4 m, 10.6 m);
-/// - `civic-hospital`: a tall front block with a blue sign and white
-///   cross, a lower back block, an outside stair (26.8 × 21.9 m, 14.0 m).
+/// - `civic-school-main`: a straight three-storey classroom bar with
+///   end wings and a middle stair tower under a brown hipped crown
+///   (32.4 × 14.4 m, 11.4 m high);
+/// - `civic-school-gym`: the gym under three sawtooth bays of green
+///   roof (16.4 × 23.7 m, 10.4 m);
+/// - `civic-hospital`: a two-storey podium with a brown roof terrace, a
+///   four-storey ward block set back on it, a blue sign with a white
+///   cross on its roof house both ways, a canopy over the emergency
+///   drive (26.4 × 21.6 m, 14.0 m).
 ///
 /// Each faces −y (its gate or door), its middle at its own origin, the
 /// ground at z 0; drawn close up, and from farther as the box round it
@@ -25,24 +28,16 @@ enum Map3DPlayerSchoolHospital {
 
     /// Where each stands on its plot (a ``Map3DScene/Builder/PlacedKitLayout``'s
     /// `x` ahead and `right`, its front turned to the layout's by
-    /// ``Map3DPlayerShopOffice/frontTurn``): the brief's §11, its east
+    /// ``Map3DPlayerShopOffice/frontTurn``): the r6 README's §3, its east
     /// the layout's left and its south the layout's front. The school
-    /// 1 m in from the plot's front and right edges (±23 m), the gym
-    /// 1 m in from the back and left, a yard 18.8 m across between the
-    /// gym and the school's west wing; the hospital 2 m back from the
-    /// middle of its 30 m plot, 6 m of drive before it.
-    static let schoolAt: (x: Float, right: Float) = (3.80, 5.54)
-    static let gymAt: (x: Float, right: Float) = (-8.29, -13.41)
+    /// along the plot's front (±23 m), 1.4 m in from it and from the
+    /// right; the gym at the back left, 1.4 to 1.55 m in, 4.95 m behind
+    /// the school; a yard 26.9 by 28.65 m behind the school and right of
+    /// the gym; the hospital 2 m back from the middle of its 30 m plot,
+    /// 6.2 m of drive before it.
+    static let schoolAt: (x: Float, right: Float) = (14.40, 5.50)
+    static let gymAt: (x: Float, right: Float) = (-9.60, -13.40)
     static let hospitalAt: (x: Float, right: Float) = (-2, 0)
-
-    /// The school's two wings on its plot, what is drawn of it from
-    /// farther (the brief's §6, about ``schoolAt``): the long wing with
-    /// the corner block along the front, 11.49 m to its roof, and the
-    /// west wing with its outside stair down the right side, 10.47 m.
-    static let schoolWings: [(centre: Map3DPoint, length: Float, width: Float, height: Float)] = [
-        (Map3DPoint(15.86, 0, 5.54), 12.28, 32.92, 11.49),
-        (Map3DPoint(-2.34, 0, 17.835), 24.12, 8.33, 10.47),
-    ]
 
     /// The studio's materials (the brief's table, §8), in the order
     /// `glb_to_swift.py --materials` gave them, each its game colour.
