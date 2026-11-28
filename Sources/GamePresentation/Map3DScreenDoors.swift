@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 /// Decision 847: the platform screen doors and gates of the real lines the
@@ -112,11 +113,17 @@ public enum Map3DScreenDoors {
         /// Decision 859: which way the trains calling at the platform on
         /// each edge stand there, as the lines' journeys stop them.
         var stands: [TrackEdgeID: Map3DPlatformProps.Stands] = [:]
+        /// Decision 847 續: the doors the player chose on the station page
+        /// for their own metro stations (``PlayerDoors``).
+        var player: [StationID: Doors] = [:]
 
         public init() {}
 
-        /// `world`'s bought railways.
-        public init(world: GameWorld) {
+        /// `world`'s bought railways, and the doors the player chose for
+        /// their own stations, `chosen` as ``PlayerDoors`` keeps them (the
+        /// device's, by default).
+        public init(world: GameWorld, chosen: String = PlayerDoors.saved()) {
+            player = PlayerDoors.doors(world: world, chosen: chosen)
             let bought = world.acquisitions.filter { $0.kind == .railway }
             guard !bought.isEmpty else { return }
             var lineOf: [LineID: String] = [:]
@@ -188,14 +195,131 @@ public enum Map3DScreenDoors {
         }
 
         /// The doors of the platform on `edge` at `station`; `nil` for none.
+        /// Decision 847 續: on no bought line's platform, the player's choice.
         public func doors(edge: TrackEdgeID, station: StationID, underground: Bool) -> Doors? {
-            guard let real = realLine(edge: edge, station: station) else { return nil }
+            guard let real = realLine(edge: edge, station: station) else { return player[station] }
             return Map3DScreenDoors.doors(realLine: real, station: names[station] ?? "", underground: underground)
         }
 
         /// The trains of the line on `edge` at `station`.
         func trains(edge: TrackEdgeID, station: StationID) -> [Map3DPlatformProps.Formation] {
             realLine(edge: edge, station: station).flatMap { formations[$0] } ?? []
+        }
+    }
+
+    // MARK: The player's own stations
+
+    /// Decision 847 續: what the player chose on the station page of one of
+    /// their own metro stations, which the real lines' table above has
+    /// nothing for. Only how the 3D map draws it: kept on the device (not
+    /// in the save), and no rule reads it.
+    public enum PlayerChoice: String, CaseIterable, Sendable {
+        case none, gate, full
+
+        /// The doors drawn; `nil` for none.
+        public var doors: Doors? {
+            switch self {
+            case .none: nil
+            case .gate: Map3DScreenDoors.otherGate
+            case .full: .full
+            }
+        }
+
+        /// What the picker on the station page calls it.
+        public func title(in language: DisplayLanguage) -> String {
+            switch self {
+            case .none: language.text("None", "不裝")
+            case .gate: language.text("Half-height", "半高閘門")
+            case .full: language.text("Full-height", "全高月台門")
+            }
+        }
+    }
+
+    /// Decision 847 續: the player's choices, kept on the device as one
+    /// line of text (`UserDefaults`, under ``key``): `id@x,y=choice`
+    /// entries joined by `;`. A station is named by its number and where
+    /// it stands, so another game's station of the same number does not
+    /// take its doors; a station the choice is `none` for is left out.
+    public enum PlayerDoors {
+        /// The `UserDefaults` key.
+        public static let key = "map3DPlayerScreenDoors"
+        /// At most this many are kept, the newest last: one line for every
+        /// game on the device.
+        static let kept = 400
+
+        /// The device's choices.
+        public static func saved(in defaults: UserDefaults = .standard) -> String {
+            defaults.string(forKey: key) ?? ""
+        }
+
+        /// The entry's name of `station`.
+        static func name(of station: Station) -> String {
+            "\(station.id.rawValue)@\(station.point.x),\(station.point.y)"
+        }
+
+        /// `chosen`'s entries, in order.
+        static func entries(_ chosen: String) -> [(name: String, choice: PlayerChoice)] {
+            chosen.split(separator: ";").compactMap { entry in
+                let parts = entry.split(separator: "=", maxSplits: 1)
+                guard parts.count == 2, let choice = PlayerChoice(rawValue: String(parts[1])) else { return nil }
+                return (String(parts[0]), choice)
+            }
+        }
+
+        /// What `chosen` says for `station`; `none` when nothing.
+        public static func choice(for station: Station, in chosen: String) -> PlayerChoice {
+            let name = name(of: station)
+            return entries(chosen).last { $0.name == name }?.choice ?? .none
+        }
+
+        /// `chosen` with `choice` for `station`.
+        public static func setting(_ choice: PlayerChoice, for station: Station, in chosen: String) -> String {
+            let name = name(of: station)
+            var kept = entries(chosen).filter { $0.name != name }
+            if choice != .none { kept.append((name, choice)) }
+            return kept.suffix(Self.kept).map { "\($0.name)=\($0.choice.rawValue)" }.joined(separator: ";")
+        }
+
+        /// The doors `chosen` gives `world`'s stations.
+        static func doors(world: GameWorld, chosen: String) -> [StationID: Doors] {
+            let entries = entries(chosen)
+            guard !entries.isEmpty else { return [:] }
+            let byName = Dictionary(entries.map { ($0.name, $0.choice) }, uniquingKeysWith: { _, last in last })
+            var doors: [StationID: Doors] = [:]
+            for station in world.stations {
+                if let choice = byName[name(of: station)], let drawn = choice.doors { doors[station.id] = drawn }
+            }
+            return doors
+        }
+
+        /// Whether the station page offers the choice at `station`: one of
+        /// the player's own stations with a platform, on no bought line
+        /// (whose platforms have the doors the real ones do), not a depot,
+        /// and none of the trains calling there anything but a metro train
+        /// (a tram, a railway train) (the 3D map draws a railway platform
+        /// otherwise, with no doors).
+        public static func choosable(world: GameWorld, station id: StationID) -> Bool {
+            guard let station = world.station(id: id), !station.isDepot, !world.trackPlatforms(of: id).isEmpty else { return false }
+            let bought = Set(world.acquisitions.compactMap { $0.kind == .railway ? $0.line : nil })
+            let boughtTrack = Set(world.acquisitions.flatMap { $0.kind == .railway ? $0.track ?? [] : [] })
+            if world.trackPlatforms(of: id).contains(where: { boughtTrack.contains($0.edge) }) { return false }
+            for line in world.lines where line.stops.contains(id) {
+                if bought.contains(line.id) { return false }
+                for train in line.trains where world.train(id: train)?.type?.spec.family != .metro { return false }
+            }
+            return true
+        }
+
+        /// What the station page says under the picker.
+        public static func note(in language: DisplayLanguage) -> String {
+            language.text("Draws screen doors along this station's platforms on the 3D map. Kept on this device; trains and passengers are unchanged.",
+                          "在 3D 地圖的月台邊畫上月台門。只存在這台裝置，列車與乘客照舊。")
+        }
+
+        /// What tells the 3D map to build again when a choice changes: the
+        /// doors `chosen` gives `world`'s stations.
+        public static func signature(world: GameWorld, chosen: String) -> [StationID: Doors] {
+            doors(world: world, chosen: chosen)
         }
     }
 

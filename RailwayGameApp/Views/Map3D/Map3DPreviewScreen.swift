@@ -94,6 +94,10 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DQuality.key) private var quality: Map3DQuality = .forThisDevice
     /// Decision 339: the real timetables' trains, as on the 2D map.
     @AppStorage(MapAmbienceSettings.realTrainsKey) private var showsRealTrains = true
+    /// Decision 847 續: the screen doors chosen on a station page, which the
+    /// scene's key reads (``Map3DSceneKey/playerDoors``); held here so a
+    /// change shows while the map is open and the game paused.
+    @AppStorage(Map3DScreenDoors.PlayerDoors.key) private var playerScreenDoors = ""
     /// Decision 672: whether the map shows the tunnels and their trains
     /// through the ground (off by default).
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
@@ -1499,6 +1503,9 @@ struct Map3DSceneKey: Hashable {
     /// third rail, rubber-tyred pads, an embedded track), which the
     /// track is drawn as.
     let trackKinds: Map3DTrackKindSignature
+    /// Decision 847 續: the screen doors the player chose for their own
+    /// metro stations (``Map3DScreenDoors/PlayerDoors``).
+    let playerDoors: [StationID: Map3DScreenDoors.Doors]
 
     init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
          facades: Bool = Map3DQuality.scenesKeepFacades) {
@@ -1522,6 +1529,7 @@ struct Map3DSceneKey: Hashable {
         freightYards = Map3DFreightYard.signature(of: world)
         guideways = Map3DGuidewaySignature(world: world)
         trackKinds = Map3DTrackKindSignature(world: world)
+        playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: Map3DScreenDoors.PlayerDoors.saved())
     }
 
     /// Decision 517 續 (PR 3b): whether `other` differs from this only in
@@ -1531,7 +1539,7 @@ struct Map3DSceneKey: Hashable {
             && buildings == other.buildings && week == other.week && lines == other.lines && palette == other.palette
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && exhibits == other.exhibits && freightYards == other.freightYards
-            && guideways == other.guideways && trackKinds == other.trackKinds
+            && guideways == other.guideways && trackKinds == other.trackKinds && playerDoors == other.playerDoors
     }
 }
 
