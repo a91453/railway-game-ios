@@ -63,7 +63,14 @@ public struct Map3DModelPack: Sendable {
         }
     }
 
-    public internal(set) var models: [Model]
+    public internal(set) var models: [Model] {
+        // FOLLOW-FPS-154: a changed list is looked up anew.
+        didSet { names = Names() }
+    }
+    /// FOLLOW-FPS-154: each name's first index, worked out the first time
+    /// a name is asked for (``index(of:)``). Shared by the copies of a
+    /// pack until one of them changes its models.
+    private var names = Names()
     /// Decision 338: the sets drawn as they were before them (``TrainPack``).
     public var locked: Set<String> = []
     /// Decision 436: the destination signs of the cab cars that carry one,
@@ -438,9 +445,40 @@ public struct Map3DModelPack: Sendable {
         paintFamilies[index].map { TrainPaintFamily.all[$0] }
     }
 
-    /// The model called `name`'s index.
+    /// The model called `name`'s index: the first of that name.
+    /// FOLLOW-FPS-154: from a table of the names, not a search through the
+    /// models: the 3D map asks it several times for every car of every
+    /// train in every frame, and the search through some 1,400 names was a
+    /// quarter of the main thread following a Kumamoto tram at 10× on an
+    /// iPhone 17 Pro (0.6.0 (154), Time Profiler).
     public func index(of name: String) -> Int? {
-        models.firstIndex { $0.name == name }
+        names.index(of: name, in: models)
+    }
+
+    /// ``index(of:)``'s table, made once for a list of models.
+    private final class Names: @unchecked Sendable {
+        private let lock = NSLock()
+        private var first: [String: Int]?
+        private var count = 0
+
+        func index(of name: String, in models: [Model]) -> Int? {
+            lock.lock()
+            defer { lock.unlock() }
+            // Made again if the list it was made from is not this one's
+            // length (a pack's own initialiser may still be adding to it).
+            if first == nil || count != models.count {
+                var table: [String: Int] = [:]
+                table.reserveCapacity(models.count)
+                for (index, model) in models.enumerated() where table[model.name] == nil { table[model.name] = index }
+                first = table
+                count = models.count
+            }
+            guard let index = first?[name] else { return nil }
+            // A model put in place of another under a new name in an
+            // initialiser: searched as before.
+            if models[index].name == name { return index }
+            return models.firstIndex { $0.name == name }
+        }
     }
 
     /// The style of each train type, by its code (`""` for a train with no

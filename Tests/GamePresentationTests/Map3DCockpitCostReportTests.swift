@@ -21,6 +21,10 @@ final class Map3DCockpitCostReportTests: XCTestCase {
             let report = try JSONDecoder().decode(CommandLogReport.self, from: Data(contentsOf: URL(fileURLWithPath: log)))
             try game.install(report.startData, from: CommandLogReplay.realWorld)
         }
+        if environment["COCKPIT_REPLAY"] != nil {
+            let applied = try game.apply(Data(contentsOf: URL(fileURLWithPath: path)), realWorld: CommandLogReplay.realWorld)
+            print("replayed \(applied.applied), refused \(applied.refused), stopped \(applied.stoppedAt.map(String.init) ?? "no") \(applied.stopReason ?? "")")
+        }
         let session = game.session
         let ticks = Int(environment["COCKPIT_TICKS"] ?? "") ?? 300
         let world = session.world
@@ -62,7 +66,11 @@ final class Map3DCockpitCostReportTests: XCTestCase {
         var changes: [String: Int] = [:]
         for index in 0..<ticks {
             guard let loop = session.beginLoopTick() else { break }
+            let started = clock.now
             let outcome = await loop.work()
+            let worked = ms(clock.now - started)
+            sums["tick: work (off the main actor)", default: 0] += worked
+            longest["tick: work (off the main actor)"] = max(longest["tick: work (off the main actor)"] ?? 0, worked)
             time("tick: finish (simulation, not the 3D map's)") { _ = session.finish(loop, with: outcome) }
             let world = session.world
             let at = Double(index) * 0.1
@@ -98,6 +106,16 @@ final class Map3DCockpitCostReportTests: XCTestCase {
                 _ = world.placedBuildings.count
                 _ = world.acquisitions.count { $0.kind == .railway }
             }
+            time("body: follow bar, stop ahead, manual drive") {
+                _ = session.followedTrain
+                _ = world.followBarInfo(of: train.id, in: .traditionalChinese)
+                _ = world.map3DMetresToLookoutStop(of: train.id)
+                _ = world.map3DStopAhead(of: train.id)
+                _ = world.map3DMetresToStopAhead(of: train.id)
+                _ = session.canManualDrive
+                _ = LineBadge.codes(for: world.lines)
+            }
+            time("view: signal clock's street region") { _ = Map3DSignalTiming.Clock(world.clock, region: Map3DStreetRegion(world: world)) }
             time("body: driver HUD") { _ = world.map3DDriverHUD(of: train.id, in: .traditionalChinese) }
             time("body: weather, light") {
                 _ = Map3DWeather(MapWeather(world: world))
