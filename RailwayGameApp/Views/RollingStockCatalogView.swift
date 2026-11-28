@@ -41,6 +41,9 @@ struct RollingStockCatalogView: View {
     @State private var family: RollingStockCatalog.Family?
     @State private var order: RollingStockCatalog.Order = .family
     @State private var affordableOnly = false
+    /// Decision 1047: line ``line``'s average fare, read once when the
+    /// catalog comes up (its fares change only with the fare rules).
+    @State private var lineFare: Double?
 
     /// The type and cars line `line`'s staffing buys, or its trains are
     /// changed to.
@@ -111,6 +114,7 @@ struct RollingStockCatalogView: View {
         .onAppear {
             shown = type ?? catalog.firstOpen
             shownCars = cars
+            lineFare = line.flatMap { session.world.averageStopFare(onLine: $0) }
         }
         .accessibilityIdentifier("catalog")
     }
@@ -340,6 +344,7 @@ struct RollingStockCatalogView: View {
             VStack(spacing: 14) {
                 showroom(list, entry: entry, language: language)
                 figures(entry, language: language)
+                fit(entry, language: language)
                 if let note = session.world.sightseeingNote(for: entry.type, in: language) {
                     Text(verbatim: note)
                         .font(.footnote)
@@ -439,6 +444,32 @@ struct RollingStockCatalogView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+    }
+
+    /// Decision 1047 (FUSE-BUY-CARD-FIT): the kind of line the type suits,
+    /// and on the line it is chosen for, how many riders a day pay for one
+    /// of its trains with the cars shown.
+    private func fit(_ entry: RollingStockCatalog.Entry, language: DisplayLanguage) -> some View {
+        let fit = TrainLineFit(entry.type)
+        let riders = lineFare.flatMap { session.world.breakEvenRiders(of: entry.type, cars: shownCars, fare: $0) }
+        return VStack(alignment: .leading, spacing: 4) {
+            Label {
+                Text(verbatim: fit.text(in: language))
+            } icon: {
+                Image(systemName: fit.symbol)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            if let riders {
+                Text(verbatim: TrainLineFit.breakEvenText(riders, in: language))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("catalog.fit")
     }
 
     private func figure(_ title: String, _ value: String, _ unit: String) -> some View {
