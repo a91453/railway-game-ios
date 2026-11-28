@@ -102,3 +102,56 @@ final class StationTransfersTests: XCTestCase {
         }
     }
 }
+
+/// Decision 912 續: the stations passengers walk to, and the concourse of a
+/// station raised or underground throughout.
+extension StationTransfersTests {
+    func testThePanelListsTheStationsPassengersWalkToWithTheirLines() throws {
+        var scene = try Self.scene()
+        _ = try Self.lines(&scene)
+        // North stands some 280 m away (a walk of 202 s); West and South
+        // over 450 m.
+        XCTAssertEqual(StationTransfers(world: scene.world, station: scene.s).walks.map(\.name), ["North"])
+        XCTAssertEqual(StationTransfers(world: scene.world, station: scene.s).walks.first?.text(in: .english), "Walk to North, 4 min · North")
+        // One 200 m east, with a line: a walk of 144 s, 3 min.
+        let near = try scene.world.buildStation(named: "Near", at: PlanPoint(x: 51_200 + 200 * Self.unit, y: Self.y)).id
+        let far = try scene.world.buildStation(named: "Far", at: PlanPoint(x: 190_000, y: 2_000)).id
+        _ = try scene.world.createLine(named: "East", stops: [near, far])
+        var transfers = StationTransfers(world: scene.world, station: scene.s)
+        XCTAssertEqual(transfers.walks.map(\.name), ["Near", "North"], "nearest first")
+        XCTAssertEqual(transfers.walks.first?.text(in: .traditionalChinese), "步行到Near 3 分 · East")
+        XCTAssertEqual(transfers.walks.first?.text(in: .english), "Walk to Near, 3 min · East")
+        // A station of its transfer group, however far.
+        _ = try scene.world.linkTransfer(scene.s, far)
+        transfers = StationTransfers(world: scene.world, station: scene.s)
+        XCTAssertEqual(transfers.walks.map(\.name), ["Near", "North", "Far"])
+        // A station with no line is not listed.
+        _ = try scene.world.buildStation(named: "Empty", at: PlanPoint(x: 51_200, y: Self.y + 100 * Self.unit))
+        XCTAssertEqual(StationTransfers(world: scene.world, station: scene.s).walks.map(\.name), ["Near", "North", "Far"])
+    }
+
+    func testARaisedStationsChangeIsThroughTheConcourse() throws {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 200_704, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+            clock: GameClock(now: GameTime(minutes: 6 * 60), speed: .normal)
+        )
+        var edges: [TrackEdgeID] = []
+        for dy: Int64 in [0, -5] {
+            let from = try world.buildTrackNode(at: WorldCoordinate(x: 40_960, y: Self.y + dy * Self.unit, z: 8 * Self.unit))
+            let to = try world.buildTrackNode(at: WorldCoordinate(x: 61_440, y: Self.y + dy * Self.unit, z: 8 * Self.unit))
+            edges.append(try world.buildTrackEdge(from: from, to: to, structure: .elevated))
+        }
+        let s = try world.buildStation(named: "S", at: PlanPoint(x: 51_200, y: Self.y)).id
+        for edge in edges { try world.addTrackPlatform(s, on: edge, from: 2_048, to: 12_288) }
+        let platforms = world.trackPlatforms(of: s)
+        for (index, name) in ["West", "South"].enumerated() {
+            let far = try world.buildStation(named: name, at: PlanPoint(x: 8_192 + Int64(index) * 60_000, y: 14_000)).id
+            let line = try world.createLine(named: name, stops: [far, s]).id
+            let platform = try XCTUnwrap(platforms.first { $0.edge == edges[index] })
+            try world.setLineRoutePreferences(line, to: [LineRoutePreference(from: 0, to: 1, platform: platform)])
+        }
+        let transfers = StationTransfers(world: world, station: s)
+        XCTAssertEqual(transfers.pairs.map { $0.text(in: .traditionalChinese) }, ["經穿堂 2 分"])
+        XCTAssertEqual(transfers.pairs.first?.text(in: .english), "Through the concourse, 2 min")
+    }
+}
