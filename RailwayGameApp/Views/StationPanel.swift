@@ -39,6 +39,9 @@ struct StationPanel: View {
     @AppStorage("stationBoardExpanded") private var boardExpanded = true
     /// Decision 365: Off plays on the flat map only.
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
+    /// Decision 847 續: the screen doors chosen for the player's own metro
+    /// stations (``Map3DScreenDoors/PlayerDoors``), on this device only.
+    @AppStorage(Map3DScreenDoors.PlayerDoors.key) private var playerScreenDoors = ""
     /// Decision 184: whether the searchable list of stations is up, and
     /// what was typed in it.
     @State private var choosingStation = false
@@ -1115,6 +1118,26 @@ struct StationPanel: View {
                     .removePlatform(number: index + 1), isPresented: confirming(.removePlatform(number: index + 1)), language: language
                 ) {
                     session.removeNetworkPlatform(platform)
+                }
+            }
+            // Decision 847 續: the screen doors of one of the player's own
+            // metro stations, on the 3D map only.
+            if map3DQuality != .off, Map3DScreenDoors.PlayerDoors.choosable(world: session.world, station: station.id) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker(selection: Binding(
+                        get: { Map3DScreenDoors.PlayerDoors.choice(for: station, in: playerScreenDoors) },
+                        set: { playerScreenDoors = Map3DScreenDoors.PlayerDoors.setting($0, for: station, in: playerScreenDoors) }
+                    )) {
+                        ForEach(Map3DScreenDoors.PlayerChoice.allCases, id: \.self) { choice in
+                            Text(verbatim: choice.title(in: language)).tag(choice)
+                        }
+                    } label: {
+                        Text(verbatim: language.text("Platform screen doors", "月台門"))
+                    }
+                    .accessibilityIdentifier("station.screenDoors")
+                    Text(verbatim: Map3DScreenDoors.PlayerDoors.note(in: language))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
             // Decision 572: a station on both tracks of a double track

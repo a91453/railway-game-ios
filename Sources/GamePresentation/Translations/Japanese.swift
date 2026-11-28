@@ -932,6 +932,7 @@ Dragon Boat Festival	端午節
 Draw	描く
 Drawn in its green and red colours of about 2010; today's cabins are white and take 71	2010年ごろの緑と赤の塗装で描いています。現在のゴンドラは白で、定員71人です
 Draws evening crowds who ride your trains to it and spend at its stalls.	夜の人出を呼び、あなたの列車で訪れた客が屋台でお金を使います。
+Draws screen doors along this station's platforms on the 3D map. Kept on this device; trains and passengers are unchanged.	3Dマップでこの駅のホームの縁にホームドアを描きます。この端末にのみ保存され、列車や乗客には影響しません。
 Draws the 3D city round Kaohsiung and Taichung Stations: buildings, street furniture, traffic, trains, sky and light.	高雄駅と台中駅の周辺の3D都市を描画します：建物、街路設備、交通、列車、空と光。
 Draws the OSM base map.	OSM ベースマップを描画します。
 Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	3D地図でプッシュプル自強号をE1000として描画します。テストビルドのみ。
@@ -1157,6 +1158,7 @@ Fukuoka’s map	福岡の地図
 Fukuoka’s people	福岡の人口
 Fukuoka’s terrain	福岡の地形
 Full	満員
+Full-height	フルスクリーン型ホームドア
 Fullest Day {0} at {1}%	最混雑：{0}日目、{1}%
 Fullest hour	最混雑時間帯
 Fullest sections	混雑区間
@@ -1223,6 +1225,7 @@ Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 Half	2分音符
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
+Half-height	可動式ホーム柵
 Halls	ホール
 Halt	招呼駅
 Hamlet	集落
@@ -1843,6 +1846,7 @@ Nobody rides the lines yet.	まだ誰も乗っていません。
 Nobody rides this line yet.	この路線にはまだ乗客がいません。
 Node #{0}	ノード #{0}
 Non-stop 	直行 
+None	なし
 None of the autosaves can be loaded.	どの自動保存も読み込めません。
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
@@ -2114,6 +2118,7 @@ Platform layout	ホームの配置
 Platform not set, {0} min	ホーム未指定 {0}分
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
+Platform screen doors	ホームドア
 Platform upkeep	ホーム維持費
 Platform upkeep (daily)	ホーム維持費（日次）
 Platform {0}	{0}番線
