@@ -4293,6 +4293,14 @@
       "hash": "2f68c8a59c646137",
       "triangles": 132
     },
+    "cablecar-funicular-bed": {
+      "hash": "a03870f17e522a11",
+      "triangles": 10
+    },
+    "cablecar-funicular-track": {
+      "hash": "110306ca2a35a7b9",
+      "triangles": 70
+    },
     "cablecar-gate": {
       "hash": "63c117dc53907651",
       "triangles": 192

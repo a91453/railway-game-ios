@@ -432,6 +432,91 @@ final class CablewayToolTests: XCTestCase {
         }
     }
 
+    /// Decision 1040 續 (154, the owner: the Peak Tram's track was one black
+    /// slab): its track is the funicular's own bed, and near its sleepers
+    /// and rails, never the rope's dark metre; the cars stand on the rails.
+    func testThePeakTramsTrackIsABedWithSleepersAndRails() throws {
+        let session = try realSession(latitude: 22.2740, longitude: 114.1545, cells: 64)
+        session.traceRealCableway(.peakTram)
+        XCTAssertTrue(session.buildCableway(), session.message?.text ?? "")
+        let laid = Map3DCableways(world: session.world, scene: Map3DScene(world: session.world))
+        let track = try XCTUnwrap(laid.lines.first?.track)
+        let pack = Map3DModelPack.standard
+        let bed = try XCTUnwrap(pack.index(of: Map3DCableCar.funicularBedName))
+        let rails = try XCTUnwrap(pack.index(of: Map3DCableCar.funicularTrackName))
+        let rope = try XCTUnwrap(pack.index(of: "cablecar-rope"))
+        let middle = track.point(at: track.length / 2).point
+        let close = laid.frame(second: 12 * 3_600, eye: middle + Map3DPoint(30, 25, 0), target: middle, pack: pack)
+        XCTAssertFalse(close.instances.contains { $0.model == rope }, "no rope metre on a funicular")
+        XCTAssertGreaterThan(close.instances.filter { $0.model == bed }.count, 10)
+        XCTAssertGreaterThan(close.instances.filter { $0.model == rails }.count, 10)
+        // Every piece of the bed and of the rails lies along the track: its
+        // ends on the track's middle line or on a loop track either side.
+        for instance in close.instances where instance.model == bed || instance.model == rails {
+            let t = instance.transform
+            let a = Map3DPoint(t[12], t[13], t[14])
+            let nearest = track.points.map { Map3DPoint($0.x - a.x, 0, $0.z - a.z).length }.min() ?? .infinity
+            XCTAssertLessThan(nearest, Map3DCableways.trackStep + Map3DCableways.loopHalfWidth + 0.1)
+        }
+        // The bed's model: ballast on top, its top at the bed's height.
+        let bedModel = Map3DCableCar.funicularBed(), railModel = Map3DCableCar.funicularTrack()
+        XCTAssertEqual(bedModel.maximum.z, Map3DCableways.bedHeight, accuracy: 0.001)
+        XCTAssertEqual(railModel.maximum.z, Map3DCableways.railTop, accuracy: 0.001)
+        XCTAssertEqual(railModel.maximum.x - railModel.minimum.x, Map3DCableways.sleeperPiece, accuracy: 0.001)
+        XCTAssertTrue(bedModel.vertices.contains { $0.color == Map3DPalette.ballast }, "ballast on top, not the rope's dark grey")
+        // From far off, the bed only.
+        let away = laid.frame(second: 12 * 3_600, eye: middle + Map3DPoint(900, 500, 0), target: middle, pack: pack)
+        XCTAssertGreaterThan(away.instances.filter { $0.model == bed }.count, 0)
+        XCTAssertEqual(away.instances.filter { $0.model == rails }.count, 0)
+    }
+
+    /// Decision 1040 續 (154, the owner: the follow button left the camera
+    /// where it was): a Peak Tram car can be followed. The pose stands on
+    /// the car the map draws, runs the way the car goes, and is gone at
+    /// night; the stop ahead is a stop on the track (it has halls at its
+    /// ends only); the bar names it a funicular.
+    func testThePeakTramsCarsCanBeFollowed() throws {
+        let session = try realSession(latitude: 22.2740, longitude: 114.1545, cells: 64)
+        session.traceRealCableway(.peakTram)
+        XCTAssertTrue(session.buildCableway(), session.message?.text ?? "")
+        let built = try XCTUnwrap(session.world.cableways.last)
+        let laid = Map3DCableways(world: session.world, scene: Map3DScene(world: session.world))
+        let track = try XCTUnwrap(laid.lines.first?.track)
+        let pack = Map3DModelPack.standard
+        let cars = Set(["set-hkPeakTram-single", "set-hkPeakTramFar-single"].compactMap { pack.index(of: $0) })
+        let numbers = CablewayCabins.numbers(of: built, pair: false)
+        let day = Double(GameTime.secondsPerDay)
+        let loop = Double(CablewayCabins.loopSeconds(of: built))
+        var seenUp = false, seenDown = false
+        // Every 11 s through two loops from 10:00, through every stop.
+        for step in 0..<Int(2 * loop / 11) {
+            let second = day + 10 * 3_600 + Double(step) * 11 + 0.4
+            for number in numbers {
+                let id = CabinID(cableway: built.id, number: number)
+                let pose = try XCTUnwrap(laid.pose(of: id, second: second), "car \(number) at \(second)")
+                let middle = try XCTUnwrap(pose.middle)
+                XCTAssertEqual(pose.length, 28)
+                XCTAssertEqual(pose.forward.y, 0, accuracy: 0.0001, "level")
+                XCTAssertEqual(pose.forward.length, 1, accuracy: 0.001)
+                // On the drawn car.
+                let frame = laid.frame(second: second, eye: middle + Map3DPoint(20, 15, 0), target: middle, pack: pack)
+                let drawn = frame.instances.filter { cars.contains($0.model) }.map { Map3DPoint($0.transform[12], $0.transform[13], $0.transform[14]) }
+                XCTAssertTrue(drawn.contains { ($0 - middle).length < 0.01 }, "the follow camera on car \(number) as drawn at \(second)")
+                XCTAssertNotNil(laid.stopAhead(of: id, second: second))
+                let start = track.point(at: 0).point, end = track.point(at: track.length).point
+                let toPeak = Map3DPoint(end.x - start.x, 0, end.z - start.z)
+                if pose.forward.dot(toPeak) > 0 { seenUp = true } else { seenDown = true }
+            }
+        }
+        XCTAssertTrue(seenUp && seenDown, "one goes up as the other comes down")
+        XCTAssertNil(laid.pose(of: CabinID(cableway: built.id, number: numbers[0]), second: day + 3 * 3_600), "not at night")
+        // The bar names it as its card does.
+        XCTAssertEqual(CablewayText.name(built, in: .traditionalChinese), "纜索鐵路 \(built.id.rawValue)")
+        if let id = session.world.cabinToFollow(on: built.id) {
+            XCTAssertEqual(session.world.cabinFollowFacts(of: id, in: .traditionalChinese)?.name, "纜索鐵路 \(built.id.rawValue)")
+        }
+    }
+
     /// With the Tung Chung Line bought, the cable car laid as it is meets
     /// MTR Tung Chung at its Tung Chung stop.
     func testTheNgongPingCableCarMeetsTungChung() throws {
