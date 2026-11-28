@@ -113,12 +113,12 @@ struct Map3DPreviewScreen: View {
         let driving = session.manualDrivePhase
         let ambient = ambientScreen?.ambient
         ZStack {
-            Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.world.clock.now, place: Map3DSunPlace(world: session.world)),
-                      weather: Map3DWeather(world: session.world), rain: Map3DRain(world: session.world),
+            Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
+                      weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
                       feed: feed, trainLabels: trainLabels,
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
-                      departure: departure, world: session.world, modelsReady: modelsReady,
+                      departure: departure, world: session.map3DWorld, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
@@ -126,7 +126,7 @@ struct Map3DPreviewScreen: View {
                 .accessibilityIdentifier("map3D.view")
             // Decision 987: the photo mode's picture is of the map alone.
             if !photoMode.isOpen {
-                Map3DTrainLabelsView(state: trainLabels, world: session.world)
+                Map3DTrainLabelsView(state: trainLabels, world: session.map3DWorld)
                     .ignoresSafeArea()
             }
             if ambient == nil, !Self.screenshotClean, !photoMode.isOpen {
@@ -219,7 +219,7 @@ struct Map3DPreviewScreen: View {
                     Spacer(minLength: 8)
                     // Decision 690: not while the player drives.
                     if verticalSizeClass == .compact, driving == nil, let driver {
-                        Map3DDriverStrip(hud: driver, world: session.world)
+                        Map3DDriverStrip(hud: driver, world: session.map3DWorld)
                             .transition(.card(from: .top, reduceMotion: reduceMotion))
                         Spacer(minLength: 8)
                     } else if verticalSizeClass == .compact, driving != nil {
@@ -233,6 +233,7 @@ struct Map3DPreviewScreen: View {
                     // still in a paused game (the owner, 2026-10-22).
                     VStack(alignment: .trailing, spacing: 6) {
                         SpeedControl(session: session, tutorialTarget: nil)
+                            .environment(\.onMap3D, true)
                             .padding(4)
                             // Decision 677 (and 643, A5): the glass a layer behind, not
                             // round the speeds, whose menu would grow out of the capsule.
@@ -255,7 +256,7 @@ struct Map3DPreviewScreen: View {
                     }
                 }
                 if verticalSizeClass != .compact, driving == nil, let driver {
-                    Map3DDriverStrip(hud: driver, world: session.world)
+                    Map3DDriverStrip(hud: driver, world: session.map3DWorld)
                         .padding(.top, 8)
                         .transition(.card(from: .top, reduceMotion: reduceMotion))
                 }
@@ -348,7 +349,7 @@ struct Map3DPreviewScreen: View {
                     // The camera back over the airport the flight left.
                     session.closeAirFlightWindow()
                     guard let scene, let view = cameraLink.view else { return }
-                    let world = session.world, leg = window.leg
+                    let world = session.map3DWorld, leg = window.leg
                     view.fly(reduceMotion: reduceMotion) { camera in
                         AirFlightWindow.cameraBack(over: leg, in: world, scene: scene, from: camera)
                     }
@@ -360,7 +361,7 @@ struct Map3DPreviewScreen: View {
                    value: session.airFlightWindow != nil)
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
-        .task(id: Map3DSceneKey(world: session.world, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette)) {
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette)) {
             let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
@@ -401,10 +402,10 @@ struct Map3DPreviewScreen: View {
             // ends early with the clock where its last tick left it.
             guard !key.goesOn else { return }
             // Decision 339: the real trains glide with the game clock.
-            feed.updateRealClock(world: session.world, shown: showsRealTrains,
-                                 glides: !session.world.clock.isPaused && !reduceMotion)
+            feed.updateRealClock(world: session.map3DWorld, shown: showsRealTrains,
+                                 glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
             // Decision 400, 10i-6: and the player's buses with it.
-            feed.updateBuses(world: session.world, palette: linePalette, roads: session.busRoads, glides: !session.world.clock.isPaused && !reduceMotion)
+            feed.updateBuses(world: session.map3DWorld, palette: linePalette, roads: session.busRoads, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
         }
         // Decision 517 續: a station picked on the 2D map keeps its tag here,
         // once the scene is up to stand it on.
@@ -412,7 +413,7 @@ struct Map3DPreviewScreen: View {
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
-            stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.world, space: space, ground: Map3DPick.ground(of: scene, world: session.world)),
+            stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)),
                             seenBy: camera)
         }
         // Decision 606 (IDLEREAL): a real train the idle mode follows that
@@ -423,7 +424,7 @@ struct Map3DPreviewScreen: View {
         .task { await followAircraftForScreenshot() }
         #endif
         .onChange(of: showsRealTrains) { _, shown in
-            feed.updateRealClock(world: session.world, shown: shown, glides: !session.world.clock.isPaused && !reduceMotion)
+            feed.updateRealClock(world: session.map3DWorld, shown: shown, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
         }
         // Decision 710: a run that stops is looked at from beside for a
         // while, then the camera goes back by itself.
@@ -476,7 +477,7 @@ struct Map3DPreviewScreen: View {
         let photo = photo
         // A real-world map's data, written on the photo as the postcard
         // writes its credit (decision 215).
-        let credit = DataSourceCredits.map3DPhoto(realWorld: session.world.geoAnchor != nil, in: DisplayLanguage.app)
+        let credit = DataSourceCredits.map3DPhoto(realWorld: session.map3DWorld.geoAnchor != nil, in: DisplayLanguage.app)
         view.capture { image in
             guard let image else { return }
             photo.snapshot = Map3DSnapshot(image: Self.credited(image, credit), title: title)
@@ -506,7 +507,7 @@ struct Map3DPreviewScreen: View {
     /// skyline flown to (``PhotoSpots``).
     private func goToPhotoSpot(_ spot: PhotoSpot) {
         guard let scene, let view = cameraLink.view else { return }
-        let language = DisplayLanguage.app, world = session.world
+        let language = DisplayLanguage.app, world = session.map3DWorld
         let near = scene.worldPosition(of: view.camera.target)
         switch spot {
         case .train:
@@ -551,7 +552,7 @@ struct Map3DPreviewScreen: View {
         guard let view = cameraLink.view else { return }
         let language = DisplayLanguage.app
         let title = session.followedTrain.map(\.name) ?? language.text("3D Map", "3D 地圖")
-        let credit = DataSourceCredits.map3DPhoto(realWorld: session.world.geoAnchor != nil, in: language)
+        let credit = DataSourceCredits.map3DPhoto(realWorld: session.map3DWorld.geoAnchor != nil, in: language)
         let photo = photo, photoMode = photoMode
         view.capture { image in
             guard let image else { return }
@@ -658,7 +659,7 @@ struct Map3DPreviewScreen: View {
             session.followFerryBoat(boat)
             return
         }
-        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.world)
+        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
         // Decision 702 (FOLLOW-AIR): and an aircraft landing, leaving or
         // taxiing. Review L19, P3-16: with a station under the finger only
         // an aircraft whose middle is, not one whose long body reaches it.
@@ -671,7 +672,7 @@ struct Map3DPreviewScreen: View {
         guard let hit else { return }
         let id = session.tapMap3D(at: hit, reach: Map3DTap.reach(at: hit.point, camera: camera))
         let space = Map3DPick.Space(scene: scene)
-        let anchor = id.flatMap { Map3DTap.anchor(of: $0, in: session.world, space: space, ground: Map3DPick.ground(of: scene, world: session.world)) }
+        let anchor = id.flatMap { Map3DTap.anchor(of: $0, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)) }
         stationTag.show(id, at: anchor, seenBy: camera)
     }
 
@@ -724,7 +725,7 @@ struct Map3DPreviewScreen: View {
 
     /// Decision 403: the driving display of the train followed.
     private var driver: Map3DDriverHUD? {
-        session.followedTrain.flatMap { session.world.map3DDriverHUD(of: $0.id, in: DisplayLanguage.app) }
+        session.followedTrain.flatMap { session.map3DWorld.map3DDriverHUD(of: $0.id, in: DisplayLanguage.app) }
     }
 
     /// Decision 313, later: the world point the scene is built round.
@@ -1155,8 +1156,8 @@ final class Map3DSceneCache {
     }
 
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Task<Map3DBuiltScene, Never> {
-        let key = Map3DSceneKey(world: session.world, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette)
-        if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: session.world) {
+        let key = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette)
+        if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: session.map3DWorld) {
             hold.reuse()
             return building
         }
@@ -1166,7 +1167,7 @@ final class Map3DSceneCache {
         } else {
             .first
         }
-        let world = session.world
+        let world = session.map3DWorld
         // Decision 517 續 (PR 3b): only the track or the platforms changed
         // since the scene built or building, on a map that builds ahead,
         // where it was built round a point it still holds: it is built
@@ -1657,7 +1658,7 @@ final class Map3DTrainFeed {
     /// the main actor (the glide shared with the 2D map under this one),
     /// not worked out again here at every tick.
     func update(session: GameSession, palette: LinePalette) {
-        let world = session.world
+        let world = session.map3DWorld
         motion = session.trainMotion(after: motion, at: Date().timeIntervalSinceReferenceDate)
         heights = session.map3DTrainHeights()
         self.palette = palette
@@ -2047,7 +2048,7 @@ private struct Map3DClock: View {
     let session: GameSession
 
     var body: some View {
-        let text = session.world.clock.shortCalendarText(in: session.language)
+        let text = session.map3DWorld.clock.shortCalendarText(in: session.language)
         Label {
             Text(verbatim: text)
                 .monospacedDigit()
@@ -2878,7 +2879,7 @@ private struct Map3DStationTagView: View {
     private var tag: StationTag? {
         guard session.tool == .select, session.tutorial == nil, !session.isFollowingVehicle,
               let id = state.station, id == session.selectedStationID else { return nil }
-        return StationTag(world: session.world, station: id)
+        return StationTag(world: session.map3DWorld, station: id)
     }
 
     private func origin(in viewport: CGSize) -> CGSize? {
@@ -3058,9 +3059,9 @@ private struct Map3DFollowBar: View {
     }
 
     @ViewBuilder private var title: some View {
-        if let line = session.world.followBarInfo(of: train.id, in: session.language)?.line {
-            LineCodeBadge(code: LineBadge.codes(for: session.world.lines)[line] ?? "",
-                          color: Palette.lineColor(line, custom: session.world.line(id: line)?.color), size: .small)
+        if let line = session.map3DWorld.followBarInfo(of: train.id, in: session.language)?.line {
+            LineCodeBadge(code: LineBadge.codes(for: session.map3DWorld.lines)[line] ?? "",
+                          color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color), size: .small)
         }
         Text(verbatim: train.name)
             .font(.subheadline.weight(.bold))
@@ -3073,7 +3074,7 @@ private struct Map3DFollowBar: View {
         let selection = $view
         let language = session.language
         // Decision 578: the station view waits while the next stop is too far.
-        let stationOffered = Map3DFollow.stationViewIsOffered(remainingMetres: session.world.map3DMetresToLookoutStop(of: train.id))
+        let stationOffered = Map3DFollow.stationViewIsOffered(remainingMetres: session.map3DWorld.map3DMetresToLookoutStop(of: train.id))
         let tooFar = Map3DFollow.stationTooFarText(in: language)
         // A sendable closure, not main-actor code (CRASHSWEEP): the bar's
         // two layouts stand in a ViewThatFits, which SwiftUI's asynchronous
@@ -3859,7 +3860,7 @@ private struct Map3DDriveHeading: View {
     /// track ahead.
     private func viewMenu(_ language: DisplayLanguage) -> some View {
         let stationOffered = Map3DFollow.stationViewIsOffered(
-            remainingMetres: session.followedTrain.flatMap { session.world.map3DMetresToLookoutStop(of: $0.id) })
+            remainingMetres: session.followedTrain.flatMap { session.map3DWorld.map3DMetresToLookoutStop(of: $0.id) })
         return Menu {
             // One row for the two, so the views fit under it on an iPhone
             // on its side.
@@ -3931,8 +3932,8 @@ private struct Map3DDriveHeading: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 5) {
                 if let line = heading?.line {
-                    LineCodeBadge(code: LineBadge.codes(for: session.world.lines)[line] ?? "",
-                                  color: Palette.lineColor(line, custom: session.world.line(id: line)?.color), size: .small)
+                    LineCodeBadge(code: LineBadge.codes(for: session.map3DWorld.lines)[line] ?? "",
+                                  color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color), size: .small)
                 }
                 if let route = heading?.route {
                     Text(verbatim: route)

@@ -284,7 +284,7 @@ private struct Map3DPhotoPauseButton: View {
 
     var body: some View {
         let language = session.language
-        let paused = session.world.clock.isPaused
+        let paused = session.map3DWorld.clock.isPaused
         Button {
             session.togglePause()
         } label: {

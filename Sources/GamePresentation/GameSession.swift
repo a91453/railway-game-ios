@@ -30,7 +30,61 @@ import Observation
 @Observable
 public final class GameSession {
     /// The authoritative game state. Only the session mutates it.
+    /// FOLLOW-FPS-SWIFTUI: while the 3D map is open over the 2D map
+    /// (``setMap3DOpen(_:)``), a change tells only the views that read
+    /// ``map3DWorld``, the 3D map's; the 2D map, its bars and panels under
+    /// it are told once, as it closes (``CoveredMap``). They are not seen,
+    /// and on a phone at 10× they were laid out again at every tick, half
+    /// of the main thread at Kumamoto station (0.6.0 (154), Time Profiler).
     public private(set) var world: GameWorld {
+        get {
+            access(keyPath: \.world)
+            return storedWorld
+        }
+        set {
+            let covered = willChangeWorld()
+            storedWorld = newValue
+            didChangeWorld(covered: covered)
+        }
+        _modify {
+            access(keyPath: \.world)
+            let covered = willChangeWorld()
+            defer { didChangeWorld(covered: covered) }
+            yield &storedWorld
+        }
+    }
+
+    /// FOLLOW-FPS-SWIFTUI: ``world``, for the 3D map's views: reading it
+    /// is told of every change, the 3D map open or not.
+    public var map3DWorld: GameWorld {
+        access(keyPath: \.map3DWorld)
+        return storedWorld
+    }
+
+    /// FOLLOW-FPS-SWIFTUI: ``world``'s observers told of a change about
+    /// to happen: under the 3D map, only ``map3DWorld``'s. Whether it was
+    /// under the 3D map, for ``didChangeWorld(covered:)``.
+    private func willChangeWorld() -> Bool {
+        let covered = isMap3DOpen
+        if !covered { _$observationRegistrar.willSet(self, keyPath: \.world) }
+        _$observationRegistrar.willSet(self, keyPath: \.map3DWorld)
+        return covered
+    }
+
+    private func didChangeWorld(covered: Bool) {
+        _$observationRegistrar.didSet(self, keyPath: \.map3DWorld)
+        if covered {
+            worldChangedUnderMap3D = true
+        } else {
+            _$observationRegistrar.didSet(self, keyPath: \.world)
+        }
+    }
+
+    /// FOLLOW-FPS-SWIFTUI: whether ``world`` changed while the 3D map was
+    /// open, so the 2D map is told as it closes.
+    @ObservationIgnored private var worldChangedUnderMap3D = false
+
+    @ObservationIgnored private var storedWorld: GameWorld {
         didSet {
             worldRevision &+= 1
             if !isApplyingTick { commandRevision &+= 1 }
@@ -41,9 +95,13 @@ public final class GameSession {
             if !isApplyingTick { noteTrainArrivals() }
             // Decision 193: a change no recorded path made is logged as one.
             if !isLogging { log(.unrecorded("world")) }
-            refreshScreenFacts()
-            refreshMapMarks()
-            refreshFollowBar()
+            // FOLLOW-FPS-SWIFTUI: what only the 2D map shows, worked out
+            // as the 3D map over it closes.
+            if !isMap3DOpen {
+                refreshScreenFacts()
+                refreshMapMarks()
+                refreshFollowBar()
+            }
             // Review L14-5: the list of lines for sale, showing, checked
             // again once the land owned has changed under it.
             if !isApplyingTick, realLineListShown, world.mapExpansion?.owned != realLineCheckedLand { refreshRealLineAvailability() }
@@ -1352,7 +1410,9 @@ public final class GameSession {
             speed: world.clock.speed, permille: speedMeter.permilleOfSpeed,
             trainKilometresPerHour: followedTrainID == nil ? nil : trainSpeedometer.kilometresPerHour
         )
-        if shown != shownViewingSpeed { shownViewingSpeed = shown }
+        // FOLLOW-FPS-SWIFTUI: only the 2D map's pill shows it; under the
+        // 3D map it waits for the first step after the 3D map closes.
+        if !isMap3DOpen, shown != shownViewingSpeed { shownViewingSpeed = shown }
     }
 
     /// Shows what ``speedLagWatch`` says, unless hints are switched off.
@@ -1413,7 +1473,7 @@ public final class GameSession {
         // Decision 1003: and one whose map's country was taken for Taiwan's
         // gets its own holidays and weather.
         let world = CountryLookup.withMapCountry(AttractionCatalog.withSights(AirportCatalog.withAirports(Self.withCityRidership(world))))
-        self.world = world
+        self.storedWorld = world
         self.commandLog = CommandLog(start: world)
         self.language = language
         let suggested = Self.suggestedStationName(for: world, in: language)
@@ -1772,6 +1832,16 @@ public final class GameSession {
     public func setMap3DOpen(_ open: Bool) {
         guard open != isMap3DOpen else { return }
         isMap3DOpen = open
+        // FOLLOW-FPS-SWIFTUI: the 2D map, uncovered, told of what changed
+        // under the 3D map, once.
+        if !open, worldChangedUnderMap3D {
+            worldChangedUnderMap3D = false
+            refreshScreenFacts()
+            refreshMapMarks()
+            refreshFollowBar()
+            _$observationRegistrar.willSet(self, keyPath: \.world)
+            _$observationRegistrar.didSet(self, keyPath: \.world)
+        }
         // Decision 400 (FOLLOWBUS): the flat map draws no buses, so a bus
         // followed in 3D is let go when 3D closes.
         if !open, followedBusID != nil { followedBusID = nil }
