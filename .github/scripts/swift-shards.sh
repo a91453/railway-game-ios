@@ -2211,11 +2211,15 @@ ci_decide() {
 }
 
 # Has HEAD already passed every shard? Prints the URL of a successful ci.yml
-# run of HEAD whose `rest` shard job (only the full tier has one) succeeded,
-# or nothing. The nightly run (decision 413) is skipped when there is one: a
-# manual run, a push run whose tier was full, or an earlier nightly run of
-# the same commit. Nothing (a warning on stderr) when the API fails, so the
-# nightly run then tests everything.
+# run of HEAD whose `rest` shard job (only the full tier has one) and a
+# timetable checkup job (only the nightly and manual runs have them,
+# decision 844) succeeded, or nothing. The nightly run (decision 413) is
+# skipped when there is one: a manual run or an earlier nightly run of the
+# same commit. A push run whose tier was full does not count (DEBUG-154,
+# 2026-11-28): it has no timetable checkup, and the night of 11-28 skipped
+# for one (main 025b147, run 46089136674), so 0.6.0 (154) had no full
+# timetable checkup. Nothing (a warning on stderr) when the API fails,
+# so the nightly run then tests everything.
 # Needs `gh` with a token that can read Actions (GH_TOKEN) and GITHUB_REPOSITORY.
 head_full_run() {
   local head runs id url jobs
@@ -2238,7 +2242,7 @@ head_full_run() {
     fi
     # rest-1 since decision 620; rest before it (a full run of an older
     # commit).
-    if grep -q -x -E "Swift 6\.4 \(Linux\) / rest(-1)?" <<<"$jobs"; then
+    if grep -q -x -E "Swift 6\.4 \(Linux\) / rest(-1)?" <<<"$jobs" && grep -q "^Timetable checkup / " <<<"$jobs"; then
       echo "$url"
       return 0
     fi
