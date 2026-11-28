@@ -7,6 +7,11 @@ in the game's colours (decision 922).
     python3 -I tools/old-models/bake_texture.py japan-wooden-station \
         OLD/item_98459549367e2d2e4456f07d.glb OUT.swift
 
+(Since decision 922's later note of 2026-11-29 the game's wooden station is
+the studio's redrawn one, written by `tools/train-models/glb_to_swift.py`;
+`japan-wooden-station` here rebuilds only the first, earlier-version one,
+so do not write it over `Map3DJapanStationMesh.swift`.)
+
 What it does, and only this:
 - each flat panel of the old model (the triangles that share a plane and
   one mapping of the texture onto it, as a wall's two triangles do) is cut
