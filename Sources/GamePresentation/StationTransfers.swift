@@ -17,6 +17,10 @@ public struct StationTransfers: Equatable, Sendable {
         public let secondName: String
         public let quickest: PlatformChange
         public let slowest: PlatformChange
+        /// Decision 912 續: whether every platform of the station is raised
+        /// or underground, where passengers change through the concourse
+        /// rather than over a footbridge.
+        public var concourse: Bool = false
 
         public var id: [LineID] { [first, second] }
 
@@ -26,10 +30,30 @@ public struct StationTransfers: Equatable, Sendable {
         /// "Across the platform, 1 min", with the slowest way when it is
         /// another: "; other way: another level, 4 min".
         public func text(in language: DisplayLanguage) -> String {
-            let best = StationTransfers.text(of: quickest, in: language)
-            let worst = StationTransfers.text(of: slowest, in: language)
+            let best = StationTransfers.text(of: quickest, in: language, concourse: concourse)
+            let worst = StationTransfers.text(of: slowest, in: language, concourse: concourse)
             guard worst != best else { return best }
             return language.text("\(best); other way: \(worst)", "\(best)；另一方向\(worst)")
+        }
+    }
+
+    /// Decision 912 續: a station passengers walk to from here to change
+    /// trains (``GameWorld/walkingTransfer(from:to:)``: one under 450 m
+    /// away or in its transfer group), with the lines that call there.
+    public struct Walk: Equatable, Sendable, Identifiable {
+        public let station: StationID
+        public let name: String
+        public let seconds: Int64
+        public let lines: [String]
+
+        public var id: StationID { station }
+
+        /// "Walk to North, 4 min" with the lines there: " · Line 2, Line 3".
+        public func text(in language: DisplayLanguage) -> String {
+            let m = StationTransfers.minutes(seconds)
+            let walk = language.text("Walk to \(name), \(m) min", "步行到\(name) \(m) 分")
+            guard !lines.isEmpty else { return walk }
+            return walk + " · " + lines.joined(separator: language.text(", ", "、"))
         }
     }
 
@@ -37,6 +61,11 @@ public struct StationTransfers: Equatable, Sendable {
     /// For each of the station's platforms that a line names, the lines
     /// whose trains stop there, in line order.
     public let linesAt: [TrackPlatform: [LineID]]
+    /// Decision 912 續: the stations passengers walk to from here with a
+    /// line calling there, nearest first, at most ``walksShown``.
+    public let walks: [Walk]
+    /// How many walks the station page lists.
+    public static let walksShown = 5
 
     public init(world: GameWorld, station: StationID) {
         let calls = world.platformCalls(at: station)
@@ -67,8 +96,30 @@ public struct StationTransfers: Equatable, Sendable {
                                   quickest: quickest, slowest: slowest))
             }
         }
-        self.pairs = pairs
+        // Decision 912 續: raised or underground throughout, the change
+        // goes through the concourse.
+        let platforms = world.trackPlatforms(of: station)
+        let concourse = !platforms.isEmpty && platforms.allSatisfy { Self.structure(of: $0, in: world) != .surface }
+        self.pairs = pairs.map { var pair = $0; pair.concourse = concourse; return pair }
         self.linesAt = linesAt
+        // The lines calling at each station, in line order.
+        var calling: [StationID: [String]] = [:]
+        for line in world.lines {
+            for stop in Set(line.stops) where !(calling[stop] ?? []).contains(line.name) { calling[stop, default: []].append(line.name) }
+        }
+        var walks: [Walk] = []
+        for other in world.stations where other.id != station && !other.isDepot {
+            guard let lines = calling[other.id], let walk = world.walkingTransfer(from: station, to: other.id) else { continue }
+            walks.append(Walk(station: other.id, name: other.name, seconds: walk.seconds, lines: lines))
+        }
+        self.walks = Array(walks.sorted { ($0.seconds, $0.station) < ($1.seconds, $1.station) }.prefix(Self.walksShown))
+    }
+
+    /// What carries `platform`'s track where it starts, as the 3D map and
+    /// the railway snapshot read it (``RailwaySnapshot``).
+    static func structure(of platform: TrackPlatform, in world: GameWorld) -> TrackStructure? {
+        guard let edge = world.network.edge(platform.edge) else { return nil }
+        return edge.sectionSpans.first { $0.start <= platform.start && platform.start < $0.end }?.kind.structure ?? edge.structure
     }
 
     /// The quicker change: the one passengers can board sooner after, then
@@ -85,10 +136,13 @@ public struct StationTransfers: Equatable, Sendable {
     /// "Across the platform, 1 min", "Over a footbridge, 3 min",
     /// "Another level, 5 min", or for a line that names no platform
     /// "Platform not set, 2 min".
-    public static func text(of change: PlatformChange, in language: DisplayLanguage) -> String {
+    /// Decision 912 續: through the concourse, not over a footbridge, at a
+    /// station raised or underground throughout (`concourse`).
+    public static func text(of change: PlatformChange, in language: DisplayLanguage, concourse: Bool = false) -> String {
         let m = minutes(change.minimumSeconds)
         return switch change.kind {
         case .acrossPlatform: language.text("Across the platform, \(m) min", "對面換乘 \(m) 分")
+        case .sameLevel where concourse: language.text("Through the concourse, \(m) min", "經穿堂 \(m) 分")
         case .sameLevel: language.text("Over a footbridge, \(m) min", "走天橋 \(m) 分")
         case .otherLevel: language.text("Another level, \(m) min", "跨層 \(m) 分")
         case .unspecified: language.text("Platform not set, \(m) min", "沒指定月台 \(m) 分")

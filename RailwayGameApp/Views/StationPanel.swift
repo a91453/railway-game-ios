@@ -1001,6 +1001,18 @@ struct StationPanel: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("station.lineChange.\(pair.first.rawValue).\(pair.second.rawValue)")
             }
+            // Decision 912 續: the stations passengers walk to from here to
+            // change trains, and the lines there.
+            ForEach(changes.walks) { walk in
+                Label {
+                    Text(verbatim: walk.text(in: language))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textPrimary)
+                } icon: {
+                    Image(systemName: "figure.walk")
+                }
+                .accessibilityIdentifier("station.walkTransfer.\(walk.station.rawValue)")
+            }
             if let group {
                 Label {
                     Text(verbatim: group)

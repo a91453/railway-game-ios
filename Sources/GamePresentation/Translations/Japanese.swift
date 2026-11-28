@@ -3163,6 +3163,7 @@ This trip	この便
 This week	今週
 This week's leaderboard	今週のランキング
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
+Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
 Tick the depots this line's trains go back to at night; standing there they pay only upkeep. With none ticked they stay at the line's ends.	この路線の列車が夜に戻る車両基地を選びます。そこに停まる間は保守費のみかかります。何も選ばないと路線の両端に留まります。
 Time is paused. Tap ▶︎.	時間が止まっています。▶︎をタップしてください。
@@ -3384,6 +3385,7 @@ Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
+Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
