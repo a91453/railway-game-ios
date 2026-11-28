@@ -429,3 +429,132 @@
 [ctl-fast] DEPOT_RETURN wenhu fast: second day 6 of 532 runs not sent out; 0 of 0 trips late; 36 empty runs into a depot, 24 out, 28 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 4, 南港展覽館 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
 [ctl-fast] DEPOT_RETURN xiaobitan fast: second day 0 of 138 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
 [ctl-fast] DEPOT_RETURN xinbeitou fast: second day 0 of 244 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[fuk-plain] DEPOT_RETURN fukuoka: second day 0 of 1372 runs not sent out; 29 of 1372 trips late; 44 empty runs into a depot, 44 out, 54 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 3, 橋本 5; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[fuk-simple] DEPOT_RETURN fukuoka: second day 0 of 1372 runs not sent out; 0 of 0 trips late; 32 empty runs into a depot, 32 out, 40 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 3, 橋本 5; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[fuk-ctl] DEPOT_RETURN fukuoka: second day 0 of 1372 runs not sent out; 0 of 0 trips late; 48 empty runs into a depot, 48 out, 58 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 4, 橋本 4; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:16: Taoyuan Airport MRT Train 15 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:17: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:46: Taoyuan Airport MRT Train 13 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:47: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 16:55: Taoyuan Airport MRT Train 9 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 16:56: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 19:36: Taoyuan Airport MRT Train 4 at Taoyuan Sports Park Station; Taoyuan Airport MRT Train 5 at Xingnan Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 19:38: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:16: Taoyuan Airport MRT Train 19 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:17: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:46: Taoyuan Airport MRT Train 17 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:47: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:58: Taoyuan Airport MRT Train 19 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:59: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 08:29: Taoyuan Airport MRT Train 17 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 08:30: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 08:38: Taoyuan Airport MRT Train 7 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 08:39: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 08:59: Taoyuan Airport MRT Train 12 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 09:00: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 09:29: Taoyuan Airport MRT Train 3 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 09:30: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 16:55: Taoyuan Airport MRT Train 19 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 16:56: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:25: Taoyuan Airport MRT Train 13 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:26: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:40: Taoyuan Airport MRT Train 6 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:41: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 2 00:23: Taoyuan Airport MRT Train 17 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 2 00:24: cleared
+[peo-tymc] DEPOT_RETURN tymc: not sent Chang Gung Memorial Hospital Station to Taipei Main Station at 05:58
+[peo-tymc] DEPOT_RETURN tymc: second day 1 of 333 runs not sent out; 137 of 332 trips late; 61 empty runs into a depot, 63 out, 603 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Main Station 5, Laojie River Station 2; most deadlocked 2 (first day 0 19:36: Taoyuan Airport MRT Train 4 at Taoyuan Sports Park Station; Taoyuan Airport MRT Train 5 at Xingnan Station; deadlocked in 16 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 16:40: Taoyuan Airport MRT Train 12 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 22 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 26 at Airport Terminal 2 Station
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 16:41: cleared
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 17:27: Taoyuan Airport MRT Train 16 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 17 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 18 at Airport Terminal 2 Station
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 17:28: cleared
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 19:51: Taoyuan Airport MRT Train 10 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 15 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 22 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 23 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 24 at Airport Terminal 2 Station
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 0 19:52: cleared
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 1 16:17: Taoyuan Airport MRT Train 1 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 12 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 25 at Airport Terminal 2 Station
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 1 16:18: cleared
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taishan Station to Taipei Main Station at 05:57
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Chang Gung Memorial Hospital Station to Taipei Main Station at 05:58
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent National Taiwan Sport University Station to Laojie River Station at 06:00
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Chang Gung Memorial Hospital Station to Huanbei Station at 06:07
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taipei Main Station to Laojie River Station at 07:08
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taipei Main Station to Airport Terminal 2 Station at 07:15
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taipei Main Station to Airport Terminal 2 Station at 15:15
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taipei Main Station to Airport Terminal 2 Station at 16:30
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Airport Terminal 2 Station to Taipei Main Station at 16:40
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Taipei Main Station to Airport Terminal 2 Station at 20:15
+[peo-tymc-ctl] DEPOT_RETURN tymc: second day 10 of 333 runs not sent out; 0 of 0 trips late; 94 empty runs into a depot, 92 out, 1392 km empty in all; 82 empty runs between stations to make way (most in a row 8: Taoyuan Airport MRT Train 23, day 0 17:58 to 18:32, Taipei Main Station>New Taipei Industrial Park Station>Xinzhuang Fuduxin Station>Taishan Station>Taishan Guihe Station>Taishan Station>Taishan Guihe Station>National Taiwan Sport University Station>Chang Gung Memorial Hospital Station); most standing at the ends: Taipei Main Station 4, Laojie River Station 3; most deadlocked 5 (first day 0 19:51: Taoyuan Airport MRT Train 10 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 15 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 22 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 23 at Airport Terminal 1 Station; Taoyuan Airport MRT Train 24 at Airport Terminal 2 Station; deadlocked in 4 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[peo-wenhu] DEPOT_RETURN wenhu: second day 0 of 532 runs not sent out; 297 of 532 trips late; 116 empty runs into a depot, 116 out, 187 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Zoo 5, Taipei Nangang Exhibition Center 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 08:46
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:48
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 08:55
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:57
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:59
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 19:12
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 19:26
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 19:26
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: second day 8 of 532 runs not sent out; 0 of 0 trips late; 182 empty runs into a depot, 183 out, 297 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Zoo 4, Taipei Nangang Exhibition Center 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 06:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 06:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:39: 熊本市電B系統列車 4 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:40: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 08:56: 熊本市電A系統列車 14 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 08:57: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:04: 熊本市電A系統列車 20 at line
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:05: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:23: 熊本市電A系統列車 17 at 慶德校前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:27: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:42: 熊本市電B系統列車 4 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:43: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:34: 熊本市電A系統列車 1 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:35: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:48: 熊本市電B系統列車 1 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:49: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 12:54: 熊本市電A系統列車 17 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 12:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 13:14: 熊本市電A系統列車 19 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 13:15: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 15:54: 熊本市電A系統列車 11 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 15:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 19:17: 熊本市電A系統列車 7 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 19:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 20:31: 熊本市電A系統列車 20 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 20:32: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 22:49: 熊本市電A系統列車 10 at 健軍交番前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 22:50: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 23:28: 熊本市電A系統列車 8 at line
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 23:30: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 06:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 06:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:39: 熊本市電B系統列車 4 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:40: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 08:56: 熊本市電A系統列車 14 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 08:57: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:23: 熊本市電A系統列車 9 at 慶德校前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:27: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:42: 熊本市電B系統列車 4 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:43: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:34: 熊本市電A系統列車 1 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:35: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:48: 熊本市電B系統列車 1 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:49: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 12:54: 熊本市電A系統列車 12 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 12:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 13:14: 熊本市電A系統列車 16 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 13:15: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 15:54: 熊本市電A系統列車 4 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 15:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 19:17: 熊本市電A系統列車 11 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 19:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 20:31: 熊本市電A系統列車 18 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 20:32: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 22:49: 熊本市電A系統列車 5 at 健軍交番前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 22:50: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 23:28: 熊本市電A系統列車 7 at line
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 23:30: cleared
+[kum-plain] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 9 of 400 trips late; 93 empty runs into a depot, 93 out, 161 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 健軍町 3, 辛島町 4, 田崎橋 3, 上熊本 3; most deadlocked 1 (first day 0 06:17: 熊本市電B系統列車 3 at 西辛島町; deadlocked in 39 minutes); most stranded 0; 2 of 2 lines with runs and depots
+[kum-simple] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 0 of 0 trips late; 82 empty runs into a depot, 82 out, 284 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 健軍町 5, 辛島町 5, 田崎橋 3, 上熊本 4; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[kum-ctl] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 0 of 0 trips late; 90 empty runs into a depot, 90 out, 172 km empty in all; 26 empty runs between stations to make way (most in a row 7: 熊本市電B系統列車 7, day 0 07:40 to 07:57, 辛島町>西辛島町>洗馬橋>新町>蔚山町>段山町>杉塘>本妙寺入口); most standing at the ends: 健軍町 3, 辛島町 5, 田崎橋 3, 上熊本 3; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
