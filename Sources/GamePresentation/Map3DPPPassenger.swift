@@ -13,7 +13,8 @@ public enum Map3DPPPassenger {
     public static let couplingHalfLength: Float = 10.150
     public static let gangwayHalfLength: Float = 10.140
     public static let couplerHeight: Float = 0.90
-    public static let bodyColor = Map3DE500.bodyColor
+    /// Decision 1046: the real coaches' orange window band; the game's teal is a paint.
+    public static let bodyColor = Map3DPalette.pushPullOrange
     public static let glassColor = Map3DE500.glassColor
 
     public static func model(_ role: Role, far: Bool = false) -> Map3DModelPack.Model {

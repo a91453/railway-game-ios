@@ -3,7 +3,8 @@ import Foundation
 /// Photo-led E500. Dimensions and estimated fittings are documented in tools/e500-refresh.
 /// Builder: X front, Y up, Z right. Model.flat converts once to native X front/Y left/Z up.
 public enum Map3DE500 {
-    public static let bodyColor = Map3DPalette.shopAwnings[0]
+    /// Decision 1046: the real E500's orange; the game's teal is a paint.
+    public static let bodyColor = Map3DPalette.e500Orange
     public static let maskColor = Map3DPalette.playerRim
     public static let glassColor = Map3DColor.shaded(Map3DPalette.glazing, 0.5)
     public static func model(far: Bool = false) -> Map3DModelPack.Model {

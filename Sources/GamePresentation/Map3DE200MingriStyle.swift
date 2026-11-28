@@ -16,8 +16,9 @@ public enum Map3DE200MingriStyle {
         let raw: Map3DModelPack.Model = switch role {
         // Decision 825: the E200 drawn in the Ming-Ri's paint, not repainted.
         case .head: Map3DTrainSet.lit(Map3DTrainShapeRefresh.e200(mingRiPaint, far: far, named: "refresh-e200"), front: true)
-        case .car: Map3DChuKuangPassenger.model(.standard, far: far)
-        case .tail: Map3DTrainSet.chuKuangTail(far: far)
+        // Decision 1046: from the navy coaches it was painted from.
+        case .car: Map3DChuKuangPassenger.model(.standard, far: far, paint: .navy)
+        case .tail: Map3DTrainSet.chuKuangTail(far: far, paint: .navy)
         }
         return raw
     }
@@ -42,11 +43,11 @@ public enum Map3DE200MingriStyle {
             // Only shell and existing door leaves/waist stripe. Roof, A/C,
             // dark frames, glass, gangways, vents, bogies and equipment stay.
             let shellCount = 7 * (far ? 21 : 29) * 2 + 16 + (far ? 11 : 19) * 2
-            if index < shellCount, c == Map3DChuKuangPassenger.bodyColor || c == Map3DColor.rgb(0xECE2BC) {
+            if index < shellCount, c == Map3DPalette.chuKuangNavy || c == Map3DColor.rgb(0xECE2BC) {
                 return z <= 1.92 ? orange : black
             }
             if abs(y) > 1.45, abs(x) > 8.5, abs(x) < 9.4, z < 3.14 {
-                if let v = recolour(Map3DChuKuangPassenger.bodyColor,black) { return v }
+                if let v = recolour(Map3DPalette.chuKuangNavy,black) { return v }
                 if let v = recolour(Map3DColor.rgb(0xECE2BC),orange) { return v }
             }
         }
