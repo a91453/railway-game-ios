@@ -2,31 +2,28 @@ import Foundation
 import GameCore
 
 /// Decision 922: a small station in Japan (decision 802's ``Map3DRegionLook/Buildings/japan``)
-/// is the owner's own wooden station from the earlier version
-/// (SwiftRailMac `item_98459549367e2d2e4456f07d`, its list's
-/// 「田舎駅（木造駅舎）」), not Taiwan's studio station: boards under a
-/// grey tiled roof, a long canopy on posts over the platform side, a
-/// porch over the door, plaster panels over the windows.
-///
-/// The earlier version painted its windows and panels on a texture; the
-/// game draws none, so `tools/old-models/bake_texture.py` cut each wall
-/// into faces of the game's colours where the texture showed them
-/// (``Map3DJapanStationMesh``), at half the old size (it drew its
-/// buildings larger than life). The far version is the same shape, each
-/// face the colour most of it was.
+/// is a wooden station of a Japanese country line, not Taiwan's studio
+/// station. Since decision 922's later note (2026-11-29) it is the local
+/// studio's redrawn one (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/old-port-japan-wooden-station-2026-11/revision-1`),
+/// not the earlier version's mesh: a hip-and-gable (入母屋) roof of grey
+/// tiles, a porch at the front under its own small gable, white plaster
+/// over a timber wainscot on a stone plinth, two-tier lattice windows, and
+/// over the platform a monopitch canopy apart from the roof on posts with
+/// knee braces (``Map3DJapanStationMesh``, 22.8 × 12.3 m, 8.3 m high).
+/// The far version leaves out the panes.
 ///
 /// The model's own space is the generic station's (decision 899):
 /// metres, +x along the platforms, +y towards them (the back), +z up,
 /// the ground at z 0.
 enum Map3DJapanStation {
-    /// The colours of the mesh's palette indices, in the order
-    /// `bake_texture.py` gave them: timber, plaster, glass, roof,
-    /// concrete, stone. Each is a slot the game's own stations use for the
-    /// same part (the studio's Rinan station: its boards, white plaster,
-    /// panes and tiled roof).
+    /// The colours of the mesh's palette indices, in the studio's material
+    /// order (its README §3): timber, dark timber, plaster, roof tiles,
+    /// glass, dark, stone, concrete. Each is a slot the game's own wooden
+    /// stations use for the same part (Rinan's and Jingtong's).
     static let meshPalette: [UInt32] = [
-        Map3DPalette.timber, Map3DPalette.tileWhite, Map3DPalette.glazing, Map3DPalette.arcade,
-        Map3DPalette.concrete, Map3DPalette.stone,
+        Map3DPalette.timber, Map3DPalette.timberSiding, Map3DPalette.tileWhite, Map3DPalette.arcade,
+        Map3DPalette.glazing, Map3DPalette.dark, Map3DPalette.stone, Map3DPalette.concrete,
     ]
 
     /// The model, near or `far`; `nil` if its mesh does not decode.

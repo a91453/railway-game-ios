@@ -55,5 +55,10 @@ final class LayoutOverviewDumpTests: XCTestCase {
             kit.genericHouse(station(profile, tier: tier), expansion: expansion)
             try write(kit.mesh, pad: nil, side: 0, to: directory.appendingPathComponent("station-\(name).bin"))
         }
+        // Decision 922: Japan's wooden station, a regional one not expanded.
+        var wooden = StationKitBuilder()
+        wooden.japanese = true
+        wooden.genericHouse(station(.regional, tier: 3), expansion: nil)
+        try write(wooden.mesh, pad: nil, side: 0, to: directory.appendingPathComponent("station-jp-wooden.bin"))
     }
 }
