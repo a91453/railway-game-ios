@@ -33,8 +33,7 @@ SHA-256) and:
   stair's walls close it).
 
 It writes the models as `tools/train-models/glb_to_swift.py` does, in the
-ground stations' palette with the new shape's four colours after it
-(``MATERIALS``, ``Map3DOldOvertrack/meshPalette``).
+ground stations' palette (``MATERIALS``, ``Map3DOldGroundStation/meshPalette``).
 Standard library only.
 """
 import hashlib
@@ -44,26 +43,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'train-models'))
 from glb_to_swift import encode, triangles  # noqa: E402
-from old_ground_station import MATERIALS as GROUND_MATERIALS, PREFIX, name_board  # noqa: E402
-from old_ground_station import box as ground_box  # noqa: E402
+from old_ground_station import MATERIALS, PREFIX, box, name_board  # noqa: E402
 
-# The ground stations' palette, then the new shape's own four (the
-# studio's slots 13, 14, 15 and 17; its stationGreen is the ground
-# stations' own).
-MATERIALS = GROUND_MATERIALS + ['wallPale', 'roofSilver', 'timber', 'arcade']
-
-
-def box(low, high, material):
-    """The ground stations' box, painted from this palette."""
-    return [(points, MATERIALS.index(material)) for points, _ in ground_box(low, high, 'tileWhite')]
-
-# Each GLB this tool reads and its SHA-256 (revision-1's new shapes, #691).
+# Each GLB this tool reads and its SHA-256 (revision-1's r3, #704: #691's
+# shapes with the family's touches).
 SOURCES = {
-    'overtrack-1': 'cecc35e7d92103d94f81bcf11922ec0820fe4236433d5a17a84e7e1a95f6de0b',
-    'overtrack-1-far': '9d403a160d319278594f97c44db2968babe78d0c238885c58f71b22ae99f0654',
-    'overtrack-2': '7616f4bab1cb91782e98632a12697b695db2651b720fecf4d951406c5b2de693',
-    'overtrack-2-far': '8f87f0240cb13769ae0e71f6b81d1a1b9d4fb563ba0a61ac9d850c426e9d7635',
-    'overtrack-stair': '74c298de5fcdeba2d967806b0b5af5bbe46ddb6b661268ac00858de3bb80aa54',
+    'overtrack-1': '0fbf3a633e5b34399e2a112fb59563f53835499214e03310fe3c6d0d4c66cca9',
+    'overtrack-1-far': '857cd3d87115424c779cc5d0f571e7a1cbff521901ea17bc349566433a269b61',
+    'overtrack-2': '0421bd5b65e0270d847ce4a7e9048993509f2f5cf98f4acfb57b54368843df8b',
+    'overtrack-2-far': '5cdaeb9e093745fcce524f4308e4e45f9981483e218178d41f1e860b59a5a877',
+    'overtrack-stair': 'bf85f650ccdd1454f9dded6edc6ed97c6e92af340acefd3091a2a7f79436172c',
 }
 
 # The street wings' fronts (their outer wall), the top of their roofs.

@@ -8,12 +8,14 @@ import GameCore
 /// turned them into the game's palette at half their old size (the old
 /// version drew its buildings larger than life; `a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
-/// #662), and `tools/old-models/old_ground_station.py` made them the
-/// game's own (owner, 2026-11-28: like the old ones, not the same): the
-/// small station's hip roof in the station green with a dark edge, a
-/// name board in the sign blue on each building, the middle one's
-/// entrance canopy green, the canopies' roofs the game's canopy blue and
-/// the railing its platform-edge yellow (``meshPalette``).
+/// #662), and then drew the buildings and the canopies again in a shape
+/// of their own (owner, 2026-11-28: like the old ones, not the same; r3,
+/// #704), one family with the station over the tracks
+/// (``Map3DOldOvertrack``): steel roofs floating over pale walls, silver
+/// edges, timber soffits, a green clerestory or crown, tall windows
+/// between white ribs. `tools/old-models/old_ground_station.py` adds a
+/// name board in the sign blue on each building's street front; the
+/// railing takes the game's platform-edge yellow (``meshPalette``).
 ///
 /// Which building: a station of one platform keeps the wooden station
 /// (decision 922), two take the small one (`s`), three or more or a
@@ -31,12 +33,14 @@ enum Map3DOldGroundStation {
     /// The colours of the mesh's palette indices, in the order of the
     /// tool's `MATERIALS`: the studio's 13 (revision-1 README §4), the
     /// canopy roof and the railing the game's own canopy and platform
-    /// edge, then the game's sign blue and station green.
+    /// edge, the game's sign blue and station green, then the new
+    /// shapes' pale walls, silver edges, timber and warm grey beams.
     static let meshPalette: [UInt32] = [
         Map3DPalette.tileWhite, Map3DPalette.cityOfficeWalls[3], Map3DPalette.concrete, Map3DPalette.stone,
         Map3DPalette.canopy, Map3DPalette.steel, Map3DPalette.roofSlate, Map3DPalette.timberSiding,
         Map3DPalette.shopColours[6], Map3DPalette.shadedGlass, Map3DPalette.tinAwnings[3], Map3DPalette.dark,
         Map3DPalette.platformEdge, Map3DPalette.canopy, Map3DPalette.gymGreen,
+        Map3DPalette.cityConcreteWalls[4], Map3DPalette.tankSteel, Map3DPalette.timber, Map3DPalette.arcade,
     ]
 
     /// The canopy unit's length along the platform, metres.

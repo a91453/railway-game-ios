@@ -42,12 +42,9 @@ enum Map3DOldOvertrack {
     /// new shapes came, #691).
     static let inGame = true
 
-    /// The ground stations' palette, then the new shape's own: its pale
-    /// walls, the clerestory's silver trim, the timber soffits and the
-    /// warm grey beams (the tool's `MATERIALS`).
-    static let meshPalette: [UInt32] = Map3DOldGroundStation.meshPalette + [
-        Map3DPalette.cityConcreteWalls[4], Map3DPalette.tankSteel, Map3DPalette.timber, Map3DPalette.arcade,
-    ]
+    /// The ground stations' palette (their r3 shares the new shape's
+    /// colours, #704).
+    static let meshPalette = Map3DOldGroundStation.meshPalette
 
     static let models: [String: Map3DModelPack.Model] = {
         var models: [String: Map3DModelPack.Model] = [:]
