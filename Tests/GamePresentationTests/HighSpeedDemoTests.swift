@@ -581,7 +581,10 @@ final class HighSpeedDemoTests: XCTestCase {
         // 180 s (66 off); a late set keeps its limits (decision 306), so
         // neither makes the time up. Their days with the limits on,
         // measured, not a wider allowance.
-        let heldUp: [TrainID: Int64] = [TrainID(rawValue: 10): 120, TrainID(rawValue: 15): 180]
+        // Decision 1045 (later): on the High Speed Rail's taut profile set
+        // 10 is no longer held up (0 s late, within the general rule) and
+        // set 15 is 126 s late, not 180.
+        let heldUp: [TrainID: Int64] = [TrainID(rawValue: 15): 126]
         for (train, late) in on {
             if let measured = heldUp[train] {
                 XCTAssertEqual(late, measured, "train \(train.rawValue), held up behind set 27")

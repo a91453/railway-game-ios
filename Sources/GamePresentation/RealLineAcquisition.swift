@@ -482,15 +482,6 @@ public struct RealBranchLine: Hashable, Sendable {
     /// line within it fits.
     var risingGrades: [Double] { rulingGrade < RealWorldDemo.rulingGrade ? [rulingGrade, RealWorldDemo.rulingGrade] : [rulingGrade] }
 
-    /// HIGH-SPEED-PROFILE (decision 1045): whether its track is laid as a
-    /// high-speed line's, smoothed further and kept from the ground's
-    /// envelopes on its viaducts and in its tunnels (``TrackRise``'s
-    /// `smooth`): the Shinkansen's and the High Speed Rail's long, even
-    /// grades. Before, a viaduct stood 10 m over each 8 m of the ground
-    /// the game reads, its buildings and trees with it, and rose and fell
-    /// with them.
-    var laysHighSpeedProfile: Bool { trainType == .highSpeed }
-
     /// Decision 556: how much further from the ground than they ask its
     /// stations may stand, tried in turn (``TrackRise/slack``).
     var stationSlack: [Double] {
@@ -2589,12 +2580,15 @@ extension RealLineLaying {
                 }
             }
         }
-        // Decision 1045: at each of its grades in turn.
+        // Decision 1045: at each of its grades in turn, planned above the
+        // sea (`taut`): a line within its bounds as straight as they let
+        // it, rather than one that rises and falls with the ground; a
+        // high-speed line's bounds from the ground's envelopes (`smooth`).
         func laidRise(levels: [TrackRise.Level]) -> TrackRise? {
             for grade in line.risingGrades {
                 if let rise = TrackRise(
                     path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
-                    smooth: line.laysHighSpeedProfile
+                    smooth: line.trainType == .highSpeed, taut: true
                 ) { return rise }
             }
             return nil

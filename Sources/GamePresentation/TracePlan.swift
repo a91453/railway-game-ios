@@ -210,14 +210,18 @@ extension GameSession {
         }
         let grade = Self.traceGrade(ofSystem: lineSystem)
         let climbs = grade > Self.traceGrade
+        // Decision 1045: along a real high-speed line, planned above the
+        // sea, as the line is laid when bought (``TrackRise``'s `taut`);
+        // other traces as before, their ends where the player taps.
+        let smooth = lineSystem.map { Map3DViaduct(system: $0) == .highSpeed } ?? false
         // Decision 974: on flat ground, over the water or, where no grade
         // reaches a bridge (an end on track at the water's edge), level
         // as before; never under it, as flat ground has no tunnels.
         func rising(_ levels: [TrackRise.Level]) -> TrackRise? {
-            let over = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried)
+            let over = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, smooth: smooth, taut: smooth)
             guard bridgesWater else { return over }
             if let over, !zip(over.heights, over.ground).contains(where: { $0 < $1 }) { return over }
-            return TrackRise(path: path, ground: ground, water: { _ in false }, levels: levels, grade: grade, carried: carried)
+            return TrackRise(path: path, ground: ground, water: { _ in false }, levels: levels, grade: grade, carried: carried, smooth: smooth, taut: smooth)
         }
         guard var rise = rising(levels) else {
             var refused = TracePlan(stretches: [], buildable: 0, problem: climbs ? language.text(

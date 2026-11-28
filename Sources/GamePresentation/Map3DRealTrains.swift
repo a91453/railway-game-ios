@@ -727,8 +727,9 @@ extension Map3DScene.Builder {
         let carried = structures?.stretches(along: path, frame: frame, system: system) ?? []
         let viaduct = Map3DViaduct(system: system)
         let gauges = Map3DTrackGauge.drawn(realLine: system, map: look.gauge)
-        // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's as it
-        // is laid when bought, smoothed and at its grades in turn.
+        // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's smoothed
+        // as it is laid when bought, at its grades in turn; not taut, as
+        // each window would be pulled between its own ends.
         let smooth = viaduct == .highSpeed
         let grades = system == "sanyoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
         var rise: TrackRise?
