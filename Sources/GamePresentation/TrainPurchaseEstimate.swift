@@ -456,7 +456,7 @@ extension GameWorld {
 
     /// The fare between two of `line`'s stops, averaged over every pair:
     /// what a rider pays when nothing says who rides.
-    private func meanStopFare(of line: ServiceLine) -> Double? {
+    func meanStopFare(of line: ServiceLine) -> Double? {
         let stops = Array(Set(line.stops)).sorted()
         var total: Int64 = 0, pairs: Int64 = 0
         for (index, from) in stops.enumerated() {

@@ -517,6 +517,10 @@ Battery Saver	省電力
 Before that	それ以前
 Behind	後方
 Best day's riders	1日最多利用者
+Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
+Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
+Best on quiet branch lines, where a small train is enough.	利用者の少ない支線向き：小さな列車で足ります。
+Best on scenic lines: it draws visitors to the sights it calls near.	観光路線向き：停車駅近くの名所に観光客を呼び込みます。
 Best: {0} {1}, {2}	最高記録：{0}日、{2}
 Between 0% and 100% of riders can switch to scooters or cars.	バイクや車に乗り換える利用者の割合は0%〜100%です。
 Big maps run more smoothly: Hong Kong with everything bought at rush hour, and Taiwan with everything bought under realistic rules.	大きな地図が軽くなりました：香港をすべて買った後のラッシュ時と、台湾をすべて買ったリアルルールです。
@@ -1548,6 +1552,7 @@ MOTC Transport Data eXchange (TDX)	MOTC Transport Data eXchange（TDX）
 MTR	MTR
 Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan (「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Each 500 m cell’s people and workers are spread evenly over it.	「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（500mメッシュ）。各500mメッシュの人口と従業者はメッシュ内に均等に配置しています。
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	国土地理院の標高タイルを加工して作成
+Made for mountain lines: it climbs track other trains cannot.	山岳路線専用：ほかの列車が登れない山の線路を走れます。
 Made order	作成順
 Made the track double	複線化しました
 Maglev guideway	リニア用ガイドウェイ
@@ -1940,6 +1945,7 @@ On the mark	停止位置ぴったり
 On the stopping point	停止位置ぴったり
 On the track	線路上
 On this device only	この端末のみ
+On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻率
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
