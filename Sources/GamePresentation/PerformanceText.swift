@@ -273,7 +273,7 @@ extension GameWorld {
     /// "…"; a ring's lap (decision 49) "Lap 7 min 16 s · legs …". `nil`
     /// when the line cannot run.
     public func lineJourneyText(_ id: LineID, in language: DisplayLanguage) -> String? {
-        guard let journey = lineJourney(id) else { return nil }
+        guard let journey = lineJourney(id) else { return lineBrokenLegsText(id, in: language) }
         var legs = journey.legs.prefix(8).map { durationText(seconds: $0.seconds, in: language) }
         if journey.legs.count > 8 {
             legs.append("…")
@@ -285,6 +285,27 @@ extension GameWorld {
         return language.text(
             "Round trip \(roundTrip) · legs \(legs.joined(separator: ", "))",
             "來回 \(roundTrip) · 各段 \(legs.joined(separator: "、"))"
+        )
+    }
+
+    /// Decision 1050: which legs of line `id` no train can drive, when its
+    /// whole journey cannot be: "No way for trains on 保安 → 臺南: check
+    /// that the track into and out of these stations joins up. The map shows the rest of the line." Up to
+    /// three legs, then "…". `nil` when the line does not exist or every
+    /// leg can be driven.
+    public func lineBrokenLegsText(_ id: LineID, in language: DisplayLanguage) -> String? {
+        guard let line = line(id: id), let parts = lineDrivenParts(id), !parts.broken.isEmpty else { return nil }
+        func name(_ stop: Int) -> String {
+            line.stops.indices.contains(stop) ? station(id: line.stops[stop])?.name ?? "#\(line.stops[stop].rawValue)" : "?"
+        }
+        let legs = parts.broken.prefix(3).map { "\(name($0.from)) → \(name($0.to))" }.joined(separator: language.text(", ", "、"))
+            + (parts.broken.count > 3 ? "…" : "")
+        guard !parts.journeys.isEmpty else {
+            return language.text("No way for trains on \(legs): check that the track into and out of these stations joins up.", "列車開不過去：\(legs)，請檢查進出這幾站的軌道有沒有接上。")
+        }
+        return language.text(
+            "No way for trains on \(legs): check that the track into and out of these stations joins up. The map shows the rest of the line.",
+            "列車開不過去：\(legs)，請檢查進出這幾站的軌道有沒有接上。地圖上先畫出其餘的段。"
         )
     }
 
