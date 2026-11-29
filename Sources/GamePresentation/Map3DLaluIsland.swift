@@ -7,7 +7,8 @@
 /// here by `tools/landmarks/glb_to_swift.py --raise 0.5` (``encoded``):
 /// its rim reaches half a metre under the water, so it is sunk that far.
 /// Which way the rafts lie is the studio's reading of one photograph (not
-/// verified).
+/// verified). LANDMARK-FAR-ORIGIN: its far model keeps the rafts
+/// (`--far-keeps-outlying 20`), which the studio's left out.
 enum Map3DLaluIsland {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-lalu-island", map: "taiwan",
