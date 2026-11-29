@@ -71,14 +71,14 @@ enum Map3DPlacementAuditBaseline {
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
     static let whole: Counts = [
-        "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
+        "R1": [.taiwan: 39, .hongKong: 10, .japan: 16, .finland: 1],
         "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
         "D2": [.taiwan: 4, .hongKong: 17, .japan: 20, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 4, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 11, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 12, .japan: 10, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 67, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 15, .finland: 1],
         "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
