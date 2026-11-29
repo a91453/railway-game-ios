@@ -2,75 +2,49 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// The 3D map's city buses: the Meshy model the app bundles, fitted to a
-/// real bus and lit at night, in the box-built bus's place; and where they
-/// run.
+/// The 3D map's city buses: the game's low-floor bus in the city's
+/// paints (decision 317's later note of 2026-11-29, in place of the Meshy
+/// model), lit at night; and where they run.
 final class Map3DCityBusTests: XCTestCase {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    static let bundled = root.appendingPathComponent("RailwayGameApp/Resources/Models/city-bus.m3dmodel")
 
-    /// The app's copy is the converted model of the art folder, byte for
-    /// byte.
-    func testTheAppBundlesTheConvertedBus() throws {
-        let art = Self.root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel")
-        XCTAssertEqual(try Data(contentsOf: Self.bundled), try Data(contentsOf: art))
+    /// The app bundles no Meshy bus any more; the art folder keeps the
+    /// converted model as decision 317's record.
+    func testTheAppBundlesNoMeshyBus() {
+        let models = Self.root.appendingPathComponent("RailwayGameApp/Resources/Models")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: models.appendingPathComponent("city-bus.m3dmodel").path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: Self.root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel").path))
+    }
+
+    /// The city bus is the low-floor bus, triangle for triangle, its
+    /// stripes in the instance's colour (the low-floor bus of its own type
+    /// keeps its fixed blue), lit at night, its wheels on the ground and
+    /// its middle at the origin.
+    func testTheCityBusIsTheLowFloorBusInTheCitysPaint() throws {
+        let index = try XCTUnwrap(Map3DModelPack.standard.index(of: Map3DStreetModel.bus.modelName))
+        let bus = Map3DModelPack.standard.models[index]
+        let route = Map3DLowFloorBus.routeModel()
+        XCTAssertEqual(bus.vertices, route.vertices)
+        XCTAssertEqual(bus.length, Map3DLowFloorBus.length, accuracy: 0.2)
+        XCTAssertEqual(bus.minimum.z, 0, accuracy: 0.01)
+        XCTAssertEqual(bus.minimum.x + bus.maximum.x, 0, accuracy: 0.2)
+        XCTAssertTrue(bus.vertices.contains(where: \.glows))
+        XCTAssertTrue(bus.vertices.contains { $0.color >> 24 == 0 }, "its stripes take the instance's colour")
+        XCTAssertFalse(Map3DLowFloorBus.model().vertices.contains { $0.color >> 24 == 0 }, "the low-floor type keeps its own blue")
+        XCTAssertEqual(Map3DStreetModel.bus.half, Map3DLowFloorBus.length / 2)
     }
 
     /// A model with no height (only a floor, say) cannot be stretched to a
-    /// bus: the box-built bus stays, rather than one of infinite or NaN
-    /// corners (B6 of the #911–#944 review).
-    func testAFlatModelLeavesTheBoxBuiltBus() throws {
+    /// vehicle (B6 of the #911–#944 review); the trucks', the cars' and
+    /// the props' loaders ask before they do.
+    func testAFlatModelCannotBeFitted() throws {
         let flat = Map3DModelFileTests.file([
             Map3DModelFileTests.Triangle(corners: [(-6, -1.25, 0), (6, -1.25, 0), (6, 1.25, 0)], colour: 0xFFF2_F3F1),
         ])
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("flat-bus-\(UUID().uuidString).m3dmodel")
-        try Data(flat).write(to: url)
-        defer { try? FileManager.default.removeItem(at: url) }
-        XCTAssertFalse(Map3DCityBus.canFit(try Map3DModelFile(decoding: flat, named: Map3DCityBus.fileName).model))
-        let index = try XCTUnwrap(Map3DModelPack.standard.index(of: Map3DStreetModel.bus.modelName))
-        XCTAssertEqual(Map3DCityBus.pack(file: url).models[index].vertices, Map3DModelPack.standard.models[index].vertices)
-        XCTAssertTrue(Map3DCityBus.canFit(try Map3DModelFile(decoding: Data(contentsOf: Self.bundled), named: Map3DCityBus.fileName).model))
-    }
-
-    /// Read from the file, the bus takes the box-built one's place, at its
-    /// index: 12 × 2.5 × 3.3 m, its middle at the origin and its wheels on
-    /// the ground, the generated model's 1,543 triangles and the lamps.
-    func testTheBusFromItsFileIsFittedAndLit() throws {
-        let pack = Map3DCityBus.pack(file: Self.bundled)
-        let index = try XCTUnwrap(Map3DModelPack.standard.index(of: Map3DStreetModel.bus.modelName))
-        XCTAssertEqual(pack.models.count, Map3DModelPack.standard.models.count)
-        XCTAssertEqual(pack.index(of: Map3DStreetModel.bus.modelName), index)
-        let bus = pack.models[index]
-        XCTAssertEqual(bus.length, 12, accuracy: 0.11, "the lamps stand 0.05 m proud")
-        XCTAssertEqual(bus.maximum.y - bus.minimum.y, 2.5, accuracy: 0.01)
-        XCTAssertEqual(bus.maximum.z, 3.3, accuracy: 0.01)
-        XCTAssertEqual(bus.minimum.z, 0, accuracy: 0.01)
-        XCTAssertEqual(bus.minimum.x + bus.maximum.x, 0, accuracy: 0.01)
-        let lamps = bus.vertices.filter(\.glows)
-        XCTAssertEqual(lamps.count, 5 * 10 * 3, "two headlamps, two tail lamps and the board, a box with no bottom each")
-        XCTAssertEqual(bus.triangleCount, 1_543 + lamps.count / 3)
-        XCTAssertTrue(bus.vertices.contains { $0.color >> 24 == 0 }, "its paint takes the instance's colour")
-        for vertex in bus.vertices {
-            XCTAssertEqual(Map3DPoint(vertex.nx, vertex.ny, vertex.nz).length, 1, accuracy: 1e-3)
-        }
-        // Every other model is the standard pack's.
-        for (other, standard) in zip(pack.models, Map3DModelPack.standard.models) where standard.name != bus.name {
-            XCTAssertEqual(other.vertices, standard.vertices, other.name)
-        }
-    }
-
-    /// With no file, or one that cannot be read, the box-built bus stays.
-    func testWithoutItsFileTheBoxBuiltBusStays() throws {
-        let index = try XCTUnwrap(Map3DModelPack.standard.index(of: Map3DStreetModel.bus.modelName))
-        let box = Map3DModelPack.standard.models[index]
-        XCTAssertLessThan(box.triangleCount, 200)
-        XCTAssertTrue(box.vertices.contains(where: \.glows))
-        let broken = FileManager.default.temporaryDirectory.appendingPathComponent("not-a-bus-\(UUID()).m3dmodel")
-        try Data("M3DM".utf8).write(to: broken)
-        defer { try? FileManager.default.removeItem(at: broken) }
-        for url in [nil, broken, broken.appendingPathExtension("missing")] {
-            XCTAssertEqual(Map3DCityBus.pack(file: url).models[index].vertices, box.vertices)
-        }
+        XCTAssertFalse(Map3DCityBus.canFit(try Map3DModelFile(decoding: flat, named: "flat").model))
+        let meshy = Self.root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel")
+        XCTAssertTrue(Map3DCityBus.canFit(try Map3DModelFile(decoding: Data(contentsOf: meshy), named: "city-bus").model))
     }
 
     /// On a road buses run on, about one vehicle in twenty is a bus, in a

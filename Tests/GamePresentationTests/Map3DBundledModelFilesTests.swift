@@ -98,7 +98,7 @@ final class Map3DBundledModelFilesTests: XCTestCase {
     /// The checks find what they are for: a triangle turned round, and a
     /// model turned inside out.
     func testTheChecksFindTurnedTriangles() throws {
-        let mesh = try Mesh(Self.folder.appendingPathComponent("city-bus.\(Map3DGarbageTruck.fileExtension)"))
+        let mesh = try Mesh(Self.folder.appendingPathComponent("\(Map3DGarbageTruck.fileNames[.garbageTruck]!).\(Map3DGarbageTruck.fileExtension)"))
         var one = mesh.triangles
         one[0] = [one[0][0], one[0][2], one[0][1]]
         XCTAssertGreaterThan(Mesh(fileTriangles: one.count, triangles: one).edgesWoundAlike, 0)

@@ -207,17 +207,12 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
                 for z: Float in [-1, 1] { box(rear + 0.02, spec.belt - 0.28, z * (spec.width / 2 - 0.24), 0.06, 0.34, 0.14, Self.tailLamp) }
             }
         case .bus:
-            // A Taiwanese low-floor city bus, 12 × 2.5 × 3.3 m: the body in
-            // the instance's colour, the window band and windscreen, the
-            // air conditioner on the roof, the lamps.
-            for x: Float in [-3.4, 3.6] {
-                for z: Float in [-1, 1] { box(x, 0, z * 1.1, 1.0, 0.3, 1.0, Self.tyre) }
-            }
-            box(0, 0.3, 0, 12, 2.5, 2.9, tinted)
-            box(-0.2, 1.3, 0, 10.8, 2.54, 1.2, Self.glass)
-            box(5.98, 0.85, 0, 0.06, 2.3, 1.95, Self.glass)
-            box(-1.6, 3.2, 0, 3.4, 1.7, 0.22, Self.steel)
-            Map3DCityBus.addLamps(to: &mesh)
+            // The city's own buses in their paints: the game's low-floor
+            // bus with its stripes in the instance's colour, in place of
+            // the Meshy model of decision 317 (317's later note of
+            // 2026-11-29).
+            let bus = Map3DLowFloorBus.routeModel()
+            return Map3DModelPack.Model(name: modelName, vertices: bus.vertices, minimum: bus.minimum, maximum: bus.maximum)
         case .doubleDecker:
             // Decision 743: a 12.1 × 2.5 × 4.4 m three-axle double-decker:
             // the body in the instance's colour, two window bands and the
@@ -1046,10 +1041,9 @@ extension Map3DStreetModel {
     var half: Float {
         switch self {
         case .shuttleBus: Map3DShuttleBus.length / 2
-        case .lowFloorBus: Map3DLowFloorBus.length / 2
+        case .lowFloorBus, .bus: Map3DLowFloorBus.length / 2
         case .coachBus: Map3DCoachBus.length / 2
         case .midiBus: Map3DMidiBus.length / 2
-        case .bus: 6
         case .car: 2.2
         case .van: 2.3
         case .suv, .yellowTaxi: Map3DTaiwanCars.size(self).length / 2
