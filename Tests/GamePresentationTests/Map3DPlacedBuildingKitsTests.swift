@@ -61,9 +61,10 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
     /// building's number, the walls and the company's yellow staying.
     func testTheirRoofsDifferByBuilding() throws {
         var world = try makeWorld(width: 40_960, height: 40_960, balance: 1_000_000_000)
-        let first = try world.placeBuilding(.hotel, at: PlanPoint(x: 8_192, y: 8_192))
-        let second = try world.placeBuilding(.hotel, at: PlanPoint(x: 20_480, y: 8_192))
-        let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.hotel]?.first)
+        // The resort (decision 398's sequel: the tower is the studio's, in its own colours).
+        let first = try world.placeBuilding(.hotel, at: PlanPoint(x: 8_192, y: 8_192), look: 1)
+        let second = try world.placeBuilding(.hotel, at: PlanPoint(x: 20_480, y: 8_192), look: 1)
+        let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.hotel]?[1])
         XCTAssertTrue(layout.mesh.vertices.contains { $0.color == Map3DPalette.playerRoof }, "the kit's roofs are its cream")
         func roofs(_ building: PlacedBuilding) throws -> Set<UInt32> {
             // Only this building, on its own.
