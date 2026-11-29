@@ -250,6 +250,17 @@ final class Map3DWaterLevels: @unchecked Sendable {
 extension Map3DScene.Builder {
     // MARK: Water levels
 
+    /// Decision 1057: `fields`' runways' cells are land whatever the
+    /// water says (``dryCells``; decision 1056's planes are laid on them,
+    /// ``fixAirfields(_:frame:under:)``): called before
+    /// ``levelGround(under:)``, of every scene and block alike.
+    mutating func keepRunwaysDry(_ fields: RealAirfields, frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
+        let world = world, file = fileGround
+        dryCells = Map3DAirfieldLevels.levels(of: fields, frame: frame, world: world, held: shared.samples(of: snapshot).cells) {
+            Self.steadyCorner(row: $0, column: $1, world: world, file: file)
+        }.runwayCells
+    }
+
     /// Cells round the region whose water is registered with its own.
     static let waterMargin = 2
 

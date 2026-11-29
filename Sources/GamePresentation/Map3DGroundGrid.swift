@@ -95,6 +95,7 @@ public struct Map3DGroundGrid: Sendable {
     /// own.
     func settled(row: Int, column: Int, world: GameWorld) -> Float {
         // Decision 1057: a corner of the water by the scene's own rule.
+        if let levelling, let level = Map3DLevelledGround.dryLevel(row: row, column: column, dry: levelling.dry, fixed: levels) { return level }
         if let levelling, let water = levelling.water {
             let source = Map3DWaterLevels.Source(world: world, file: file, grid: levelling.waterGrid, dry: levelling.dry)
             if let level = water.corner(row: row, column: column, of: source) {
@@ -134,6 +135,19 @@ public struct Map3DGroundGrid: Sendable {
     func fixedLevel(x: Float, z: Float) -> Map3DFixedLevels.Corner? {
         let metre = Double(WorldCoordinate.unitsPerMetre)
         return levels.level(x: originX + Double(x) * metre, y: originY + Double(z) * metre)
+    }
+
+    /// Decision 1056: the ground's height at scene point (`x`, `z`) from
+    /// the kept corners alone, as ``height(x:z:world:)`` reads it; `nil`
+    /// where one of its square's corners is not kept.
+    func keptHeight(x: Float, z: Float) -> Float? {
+        let cell = Double(Land.cellLength), metre = Double(WorldCoordinate.unitsPerMetre)
+        let worldX = originX + Double(x) * metre, worldY = originY + Double(z) * metre
+        let column = Int((worldX / cell).rounded(.down)), row = Int((worldY / cell).rounded(.down))
+        guard let a = corner(row: row, column: column), let b = corner(row: row + 1, column: column),
+              let c = corner(row: row + 1, column: column + 1), let d = corner(row: row, column: column + 1) else { return nil }
+        let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
+        return fy >= fx ? a + fx * (c - b) + fy * (b - a) : a + fx * (d - a) + fy * (c - d)
     }
 
     /// The ground's height, in metres, at scene point (`x`, `z`) as the

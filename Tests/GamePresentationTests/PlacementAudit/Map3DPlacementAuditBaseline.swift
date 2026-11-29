@@ -27,6 +27,14 @@
 /// 19 and 213 to 207, Finland 44 to 45 in both. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
+///
+/// Decision 375's later note (ROAD-OVER-TRACK-CLEARANCE, 2026-11-29): a
+/// road lifted over the track stands 1.64 m higher (its girder over the
+/// wires) and comes down 27 m further each side. Japan's D2 5 → 7 in
+/// the sample and 18 → 20 in the whole (Kumamoto's tram, taken as on a
+/// bank where it runs in the street), its D4 10 → 11 and D11 213 → 216,
+/// Hong Kong's D11 575 → 577; the price of the clearance, as the
+/// interchanges' count (`Map3DInterchangeTests`, 370 → 378).
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 
@@ -49,12 +57,15 @@ enum Map3DPlacementAuditBaseline {
 
     /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
     static let sample: Counts = [
-        "R1": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        // R1: the height plan's phase 3 (#2893) hangs a platform's walls
+        // to the ground, and the count is of the wall's foot since: Hong
+        // Kong 1 to 0. Japan's 3 are on Kumamoto's city tram, as before.
+        "R1": [.taiwan: 0, .hongKong: 0, .japan: 3, .finland: 0],
         "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
-        "D2": [.taiwan: 0, .hongKong: 12, .japan: 5, .finland: 1],
+        "D2": [.taiwan: 0, .hongKong: 12, .japan: 7, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
         "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
         "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
@@ -73,7 +84,7 @@ enum Map3DPlacementAuditBaseline {
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 17, .japan: 18, .finland: 1],
+        "D2": [.taiwan: 4, .hongKong: 17, .japan: 20, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
         "D4": [.taiwan: 4, .hongKong: 13, .japan: 11, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],

@@ -6,6 +6,14 @@
 // porch and railing cut off by the ground (the owner's screenshot of
 // build 153, 2026-11-27). Such a landmark stands on the highest ground
 // under its foot instead, on a base down to the lowest.
+//
+// LANDMARK-PLINTH-DEFAULT (decision 1053): what five landmarks asked for by
+// name every landmark now does of its own accord when the highest ground
+// under its foot is ``LandmarkMesh/plinthLeast`` or more over the ground
+// it would stand on (41 of the 60 registered landmarks the rule reaches
+// were sunk that far, 2026-11-29), on a base of ``LandmarkMesh/plinthStone``
+// that shows at most ``LandmarkMesh/plinthMost``; the kit's temples and
+// Taipei's own stand the same way.
 
 extension LandmarkMesh {
     /// How far below the lowest ground under it the base reaches, so its
@@ -41,6 +49,39 @@ extension LandmarkMesh {
             x += step
         }
         return points
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT (decision 1053): how far the highest ground
+    /// under a landmark's foot stands over the ground it would stand on
+    /// when it takes a base of its own accord (the audit's half metre):
+    /// under this it stands as it did, its mesh the same.
+    static let plinthLeast: Float = 0.5
+    /// And the most its base may show: its floor no higher over the lowest
+    /// ground under its foot than this, so a hall on a mountainside (Chi
+    /// Lin Nunnery, 19.5 m from one side to the other on the map's ground)
+    /// does not stand on a tower; what is left of its uphill side stays
+    /// in the ground.
+    static let plinthMost: Float = 6
+    /// The stone of a base no landmark chose the colour of.
+    static let plinthStone = Map3DPalette.stone
+    /// The registered landmarks that take no base of their own accord
+    /// whatever the ground under them: a bridge, whose ends stand in the
+    /// two banks and whose middle is over the valley or the pond (Tsūjun
+    /// bridge, Dazaifu's Taiko bridge), and the Dragon and Tiger pagodas,
+    /// which stand in their lake.
+    static let standingLow: Set<String> = ["jp-bridges-tsujun", "jp-dazaifu-taiko-bridge", "tw-dragon-tiger-pagodas"]
+
+    /// LANDMARK-PLINTH-DEFAULT: where a landmark with no base of its own
+    /// stands when the drawn ground under its foot is `heights` and it
+    /// would otherwise stand `standing` high: its floor's height (the
+    /// highest ground under it, at most ``plinthMost`` over the lowest and
+    /// never lower than `standing`) and how far under that floor its base
+    /// reaches (to ``plinthTuck`` under the lowest ground); `nil` when it
+    /// would be sunk less than ``plinthLeast`` and so stands as it did.
+    static func defaultFooting(heights: [Float], standing: Float) -> (floor: Float, depth: Float)? {
+        guard let high = heights.max(), let low = heights.min(), high - standing >= plinthLeast else { return nil }
+        let floor = max(standing, min(high, low + plinthMost))
+        return (floor, max(floor - low, 0) + plinthTuck)
     }
 
     /// A base of `colour` under the model: walls round `ring` from `top`

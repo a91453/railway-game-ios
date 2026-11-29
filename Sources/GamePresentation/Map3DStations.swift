@@ -329,6 +329,15 @@ extension Map3DScene.Builder {
         /// Decision 1033: a street tram's stop, the studio's model, with
         /// no canopy, props or footbridge of the game's.
         var tramStop = false
+        /// Height plan, phase 3: on the ground, how far its left and
+        /// right walls hang from its top at each point of ``line``, down
+        /// to the ground under them
+        /// (``Map3DScene/Builder/platformDrops(along:shifts:halves:depth:)``);
+        /// `nil` on a viaduct or a bridge, in a tunnel, and a tram stop.
+        var drops: (left: [Float], right: [Float])?
+        /// Phase 3: on a viaduct or a bridge, whether the deck is widened
+        /// under it (``Map3DScene/Builder/addPlatformDeck(under:shifts:halves:side:look:at:)``).
+        var onDeck = false
     }
 
     /// REVIEW-L27 P3-2 (ELEVATED-SHELL-CHUNK): the lines (at the rails'

@@ -299,6 +299,34 @@ public enum Map3DAircraft {
             /// The stands the flights turn round at, in the order they are
             /// given out; the others keep an aircraft all day.
             var rotation: [Int] = []
+            /// Decision 1056: the drawn ground under the airfield, kept
+            /// for the ways its aircraft taxi (``onGround(_:)``); `nil`:
+            /// each way runs straight between its points.
+            var ground: Map3DGroundGrid?
+
+            /// Decision 1056: how far apart a taxiing aircraft's way is
+            /// set on the ground, metres.
+            static let groundStep: Float = 15
+
+            /// `point` on the drawn ground.
+            func onGround(_ point: Map3DPoint) -> Map3DPoint {
+                Map3DPoint(point.x, ground?.keptHeight(x: point.x, z: point.z) ?? point.y, point.z)
+            }
+
+            /// Decision 1056: `path` with a point every ``groundStep``
+            /// metres or less, each on the drawn ground: between the
+            /// taxiways' points, hundreds of metres apart on a straight,
+            /// an aircraft followed the line from one to the next, under
+            /// a rise of the ground and over a dip.
+            func onGround(_ path: [Map3DPoint]) -> [Map3DPoint] {
+                guard ground != nil, path.count > 1 else { return path }
+                var laid: [Map3DPoint] = [onGround(path[0])]
+                for (a, b) in zip(path, path.dropFirst()) {
+                    let steps = max(1, Int((Map3DPoint(b.x - a.x, 0, b.z - a.z).length / Self.groundStep).rounded(.up)))
+                    for step in 1...steps { laid.append(onGround(a + (b - a) * (Float(step) / Float(steps)))) }
+                }
+                return laid
+            }
         }
 
         let fields: [Field]
@@ -319,22 +347,30 @@ public enum Map3DAircraft {
         /// `airfields` in `scene` of `world`: every airfield with a runway
         /// within the map.
         public init(world: GameWorld, scene: Map3DScene, airfields: RealAirfields) {
+            self.init(world: world, ground: scene.drawnGround, originX: scene.originX, originY: scene.originY, airfields: airfields)
+        }
+
+        /// `airfields` of `world` on the kept `ground` of a scene whose
+        /// origin is the world point (`originX`, `originY`).
+        init(world: GameWorld, ground drawn: Map3DGroundGrid, originX: Double, originY: Double, airfields: RealAirfields) {
+            let metre = Double(WorldCoordinate.unitsPerMetre)
+            func scenePoint(_ x: Double, _ y: Double) -> Map3DPoint { Map3DPoint(Float((x - originX) / metre), 0, Float((y - originY) / metre)) }
             guard let frame = RealWorldFrame(world: world) else {
                 fields = []
                 return
             }
-            sceneOrigin = (scene.originX, scene.originY)
-            let corner = scene.point(worldX: 0, worldY: 0, height: 0)
-            let far = scene.point(worldX: Double(world.bounds.width), worldY: Double(world.bounds.height), height: 0)
+            sceneOrigin = (originX, originY)
+            let corner = scenePoint(0, 0)
+            let far = scenePoint(Double(world.bounds.width), Double(world.bounds.height))
             edges = (min(corner.x, far.x)...max(corner.x, far.x), min(corner.z, far.z)...max(corner.z, far.z))
             /// `point` in the scene at height 0; `nil` off the map.
             func level(_ point: RealAirfields.Point) -> Map3DPoint? {
                 let at = frame.worldPosition(latitude: point.latitude, longitude: point.longitude)
                 guard at.x >= 0, at.y >= 0, at.x < Double(world.bounds.width), at.y < Double(world.bounds.height) else { return nil }
-                return scene.point(worldX: at.x, worldY: at.y, height: 0)
+                return scenePoint(at.x, at.y)
             }
             func place(_ point: RealAirfields.Point) -> Map3DPoint? {
-                level(point).map { Map3DPoint($0.x, scene.drawnGround.height(x: $0.x, z: $0.z, world: world), $0.z) }
+                level(point).map { Map3DPoint($0.x, drawn.height(x: $0.x, z: $0.z, world: world), $0.z) }
             }
             var made: [Field] = []
             for (number, field) in airfields.fields.enumerated() {
@@ -346,7 +382,7 @@ public enum Map3DAircraft {
                     let steps = max(1, Int((length / Runway.heightStep).rounded(.up)))
                     let heights = (0...steps).map { step -> Float in
                         let at = a + (b - a) * (Float(step) / Float(steps))
-                        return scene.drawnGround.height(x: at.x, z: at.z, world: world)
+                        return drawn.height(x: at.x, z: at.z, world: world)
                     }
                     runways.append(Runway(a: a, b: b, length: length, heights: heights))
                 }
@@ -378,7 +414,7 @@ public enum Map3DAircraft {
                 var passengers: Int64 = 0, flights: Int64 = 0
                 if let middle = place(field.at) {
                     for (index, airport) in world.airports.enumerated() {
-                        let at = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
+                        let at = scenePoint(Double(airport.point.x), Double(airport.point.y))
                         if Map3DPoint(at.x - middle.x, 0, at.z - middle.z).length < 4_000 {
                             airports.append(index)
                             passengers += airport.dailyPassengers
@@ -396,9 +432,34 @@ public enum Map3DAircraft {
                 Self.giveRoom(to: &stands, seed: seed, wide: wide, propeller: propeller, runway: runways[0].length)
                 var laid = Field(seed: seed, airports: airports, stands: stands, runways: runways, wide: wide, propeller: propeller)
                 laid.layTaxiways(field.taxiways.map { $0.line.compactMap(place) })
+                laid.ground = Self.ground(under: laid, drawn: drawn, originX: originX, originY: originY, world: world)
                 made.append(laid)
             }
             fields = made
+        }
+
+        /// Decision 1056: the scene's drawn ground under `field`, a cell
+        /// past its runways, taxiways and stands; `nil` for one too wide
+        /// to keep.
+        static func ground(under field: Field, drawn: Map3DGroundGrid, originX: Double, originY: Double, world: GameWorld) -> Map3DGroundGrid? {
+            let points = field.runways.flatMap { [$0.a, $0.b] } + field.nodes + field.stands.map(\.nose)
+            guard let lowX = points.map(\.x).min(), let highX = points.map(\.x).max(), let lowZ = points.map(\.z).min(),
+                  let highZ = points.map(\.z).max() else { return nil }
+            let cell = Double(Land.cellLength), metre = Double(WorldCoordinate.unitsPerMetre), margin = 80.0
+            func line(_ at: Float, _ origin: Double, _ shift: Double) -> Int { Int(((origin + (Double(at) + shift) * metre) / cell).rounded(.down)) }
+            let firstColumn = line(lowX, originX, -margin), lastColumn = line(highX, originX, margin) + 1
+            let firstRow = line(lowZ, originY, -margin), lastRow = line(highZ, originY, margin) + 1
+            let rows = lastRow - firstRow + 1, columns = lastColumn - firstColumn + 1
+            guard rows > 1, columns > 1, rows * columns <= 60_000 else { return nil }
+            var heights: [Float] = []
+            heights.reserveCapacity(rows * columns)
+            for row in firstRow...lastRow {
+                for column in firstColumn...lastColumn {
+                    heights.append(drawn.corner(row: row, column: column) ?? drawn.settled(row: row, column: column, world: world))
+                }
+            }
+            return Map3DGroundGrid(originX: originX, originY: originY, firstRow: firstRow, firstColumn: firstColumn, rows: rows,
+                                   columns: columns, heights: heights, file: nil)
         }
 
         /// The level way from the nearest of `runways` to `point`.
@@ -744,6 +805,9 @@ public enum Map3DAircraft {
                     plan.rolled = 0
                 }
             }
+            // Decision 1056: its way and its stand on the drawn ground.
+            plan.path = field.onGround(plan.path)
+            plan.parked = field.onGround(plan.parked)
             return plan
         }
 
