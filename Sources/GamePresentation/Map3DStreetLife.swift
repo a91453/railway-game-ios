@@ -423,6 +423,10 @@ public struct Map3DStreetLife: Sendable {
         /// or the motorway), its traffic only along its way, where a city
         /// bus may still go.
         public var oneWayStreet = false
+        /// BUS-ON-ROAD-HEIGHT: a lane of a road no bus route takes
+        /// (``BusRoadNetwork/takes(_:)``: a freeway's, an expressway's),
+        /// which no route's bus is put on (``Map3DBuses/RoadIndex``).
+        public var offBusRoads = false
         /// Decision 1037: whether its middle is in Taipei City, where
         /// fewer of its vehicles are scooters (``Map3DStreetScooters``).
         public var taipei = false
@@ -556,6 +560,11 @@ public struct Map3DStreetLife: Sendable {
     }
 
     // MARK: A frame
+
+    /// BUS-ON-ROAD-HEIGHT: how far a road's bed may leave the straight
+    /// between two points of a lane before a point is laid between them,
+    /// metres.
+    static let laneBend: Float = 0.03
 
     /// Within this camera distance, metres, people are drawn; within
     /// ``vehiclesFrom``, vehicles. Farther, none: a figure would be a dot.
@@ -1111,18 +1120,41 @@ extension Map3DScene.Builder {
         var lines: [[Map3DPoint]] = []
         for run in runs {
             var points: [Map3DPoint] = []
-            func add(_ x: Double, _ z: Double, along: (x: Double, z: Double)) {
+            // The lane's height at a point, `nil` where the road gives way
+            // to a trench.
+            func surface(_ x: Double, _ z: Double, along: (x: Double, z: Double)) -> Float? {
                 // Decision 391: at the road's height on a bridge or its
                 // ramp, over any trench.
                 let raised = roadRise(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0)
-                if !raised.onBridge && givesWay(at: Map3DBaseMap.Point(x: x, z: z), along: along) {
+                if !raised.onBridge && givesWay(at: Map3DBaseMap.Point(x: x, z: z), along: along) { return nil }
+                // Decision 865: on the road's bed.
+                let bed = roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0, beyond: 2.5)
+                return bed + lift + crossingLift(x: Float(x), z: Float(z)) + raised.rise
+            }
+            func put(_ x: Double, _ z: Double, _ height: Float?) {
+                if let height {
+                    points.append(Map3DPoint(Float(x), height, Float(z)))
+                } else {
                     if points.count > 1 { lines.append(points) }
                     points = []
-                } else {
-                    // Decision 865: on the road's bed.
-                    let bed = roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0, beyond: 2.5)
-                    points.append(Map3DPoint(Float(x), bed + lift + crossingLift(x: Float(x), z: Float(z)) + raised.rise, Float(z)))
                 }
+            }
+            func add(_ x: Double, _ z: Double, along: (x: Double, z: Double)) { put(x, z, surface(x, z, along: along)) }
+            // BUS-ON-ROAD-HEIGHT: the points between two (`from` and `to`,
+            // `span` metres apart, at `low` and `high`) where the road's
+            // bed bends between them: a lane laid straight over 16 m of a
+            // hill road stood up to a metre and a half off the road drawn
+            // (the height audit of 2026-11-29, its ticket F), and its cars
+            // and buses with it. Halved while the middle leaves the
+            // straight by more than ``Map3DStreetLife/laneBend``, down to
+            // 2 m.
+            func bends(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double)) {
+                guard span > 2.001 else { return }
+                let x = (from.x + to.x) / 2, z = (from.z + to.z) / 2, middle = surface(x, z, along: along)
+                if let low, let high, let middle, abs(middle - (low + high) / 2) <= Map3DStreetLife.laneBend { return }
+                bends(from: from, to: Map3DBaseMap.Point(x: x, z: z), low: low, high: middle, span: span / 2, along: along)
+                put(x, z, middle)
+                bends(from: Map3DBaseMap.Point(x: x, z: z), to: to, low: middle, high: high, span: span / 2, along: along)
             }
             for (index, point) in run.enumerated() {
                 guard index > 0 else {
@@ -1137,9 +1169,14 @@ extension Map3DScene.Builder {
                     || nearRaisedRoad(from: previous, to: point)
                 let along = length > 0.01 ? ((point.x - previous.x) / length, (point.z - previous.z) / length) : (1.0, 0.0)
                 let steps = max(1, Int((length / (near ? 2 : 16)).rounded(.up)))
+                var from = previous, low = points.last?.y
                 for step in 1...steps {
                     let t = Double(step) / Double(steps)
-                    add(previous.x + (point.x - previous.x) * t, previous.z + (point.z - previous.z) * t, along: along)
+                    let to = Map3DBaseMap.Point(x: previous.x + (point.x - previous.x) * t, z: previous.z + (point.z - previous.z) * t)
+                    let high = surface(to.x, to.z, along: along)
+                    if !near { bends(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along) }
+                    put(to.x, to.z, high)
+                    (from, low) = (to, high)
                 }
             }
             if points.count > 1 { lines.append(points) }
@@ -1156,6 +1193,7 @@ extension Map3DScene.Builder {
                     seed: lifeSeed(path.points[0], salt: 256), buses: !road.isRamp && Self.busRoutes.contains(kind))
                 lane.collects = !road.isRamp && Self.collectionRounds.contains(kind)
                 lane.oneWayStreet = road.oneway && !road.isRamp && kind != .motorway
+                lane.offBusRoads = !BusRoadNetwork.takes(kind)
                 if let outline = state.streets.taipeiOutline {
                     let metre = Double(WorldCoordinate.unitsPerMetre)
                     lane.taipei = Map3DStreetScooters.contains(outline, x: Double(middle.x) * metre + originX, y: Double(middle.z) * metre + originY)
