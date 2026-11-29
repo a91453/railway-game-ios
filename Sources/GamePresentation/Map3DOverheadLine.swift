@@ -351,11 +351,12 @@ extension Map3DScene.Builder {
         while true {
             let distance = min(Float(step) * 2, path.length)
             if let here = room(distance) {
-                if open == nil {
-                    open = LowBridge(from: step == 0 ? 0 : edge(out: before, under: distance), to: distance, room: here)
+                if var bridge = open {
+                    bridge.to = distance
+                    bridge.room = min(bridge.room, here)
+                    open = bridge
                 } else {
-                    open?.to = distance
-                    open?.room = min(open?.room ?? here, here)
+                    open = LowBridge(from: step == 0 ? 0 : edge(out: before, under: distance), to: distance, room: here)
                 }
             } else if var bridge = open {
                 bridge.to = edge(out: distance, under: before)
