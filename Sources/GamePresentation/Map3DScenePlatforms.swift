@@ -35,51 +35,23 @@ extension Map3DScene.Builder {
         let guided = guideways(of: snapshot).edges
         // Decision 1033: the street trams' stops, beside embedded track.
         let kinds = trackKinds(of: snapshot)
+        // Height plan, phase 3: whose viaduct a raised platform rests on.
+        let fastTrack = highSpeedTrack()
         for (index, platform) in platforms.enumerated() {
             guard platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
             let line = platform.points.map { point($0) + Self.lifted }
-            let across = Map3DMesh.acrossDirections(line)[line.count / 2]
             let middle = middles[index]
             let guideway = guided[platform.platform.edge]
             let edge = guideway?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
             let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != platform.platform.edge }.map(\.1))
-            // The other platforms of its station across the nearest
-            // track either side, far enough for an island between.
-            // Decision 507: two islands with the double track between
-            // them, the platform beside across it too near for one.
-            let candidates: [(index: Int, lateral: Float)] = platforms.indices
-                .filter { $0 != index && platforms[$0].platform.station == platform.platform.station && platforms[$0].platform.edge != platform.platform.edge }
-                .map { (index: $0, lateral: (middles[$0] - middle).dot(across)) }
-            let wide = Self.narrowestPlatform / 2 + edge
-            let partner = candidates
-                .filter { abs($0.lateral) < 15 && abs(abs($0.lateral) - near[$0.lateral >= 0 ? 1 : 0]) < 1 && abs($0.lateral) / 2 >= wide }
-                .min { abs($0.lateral) < abs($1.lateral) }
-            var side: Float = -1, width = Self.platformWidth
-            // Decision 792's sequel: an island between two tracks that
-            // run apart along it on a sharp curve (Zhongzhou's, 12 to
-            // 17 m): half of it each side, as wide as the gap where it
-            // stands.
-            var curved: [Float]?
-            if partner == nil, let island = Self.curvedIsland(
-                beside: line, partners: candidates.map { platforms[$0.index].points.map { point($0) + Self.lifted } },
-                near: near, wide: wide
-            ) {
-                side = island.side
-                curved = island.gaps.map { $0 / 2 - edge }
-                width = curved!.min()!
-            } else if let partner {
-                side = partner.lateral >= 0 ? 1 : -1
-                width = abs(partner.lateral) / 2 - edge
-            } else {
-                func room(_ side: Float) -> Float { min(Self.platformWidth, near[side > 0 ? 1 : 0] - 2 * edge) }
-                if room(-1) < Self.platformWidth, room(1) > room(-1) { side = 1 }
-                width = room(side)
-            }
+            let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge)
+            let side = placing.side, curved = placing.curved, partner = placing.partner
+            var width = placing.width
             // Decision 1033: a street tram's stop, low and unroofed, the
             // studio's model in place of the platform and its canopy.
             let stop = guideway == nil && Map3DTramStop.stands(
                 track: kinds[platform.platform.edge], structure: platform.structure,
-                length: Map3DStreetLife.Path(line)?.length ?? .infinity, island: partner != nil || curved != nil)
+                length: Map3DStreetLife.Path(line)?.length ?? .infinity, island: partner || curved != nil)
             if stop { width = min(width, Map3DTramStop.width) }
             // Decision 947: what stands on a platform stands
             // ``platformHeight`` over its line, so a guideway's platform's
@@ -92,7 +64,7 @@ extension Map3DScene.Builder {
             // picked (decision 856; before, an island 2 to 4 m wide
             // between tracks 5.2 to 7.2 m apart, the Xinbeitou Branch
             // Line's, was picked and then not drawn at all).
-            let island = partner != nil || curved != nil
+            let island = partner || curved != nil
             guard (island ? 2 * width : width) >= Self.narrowestPlatform else { continue }
             // HEIGHT-AUDIT 1: a tram stop on the inside of a curve stands
             // back as far as its straight ends would reach in.
@@ -120,10 +92,33 @@ extension Map3DScene.Builder {
                                                                   edge: platform.platform.edge, tramStop: true))
                 continue
             }
+            // Height plan, phase 3: on the ground its walls reach down
+            // to the ground under each edge (a retaining wall where it
+            // stands on a bank or across a slope); on a viaduct it rests
+            // on the deck, widened under it.
+            let depth = Self.platformHeight + Self.bedDrop + rise
+            let raised = platform.structure == .elevated || platform.structure == .bridge
+            let halves = curved.map { $0.map { $0 / 2 } } ?? Array(repeating: width / 2, count: laid.count)
+            let shifts = curved.map { $0.map { side * (edge + $0 / 2) } } ?? Array(repeating: offset, count: laid.count)
+            let drops = raised ? nil : platformDrops(along: laid, shifts: shifts, halves: halves, depth: depth)
+            var onDeck = false
+            if raised, guideway == nil {
+                let viaduct: Map3DViaduct = fastTrack.contains(platform.platform.edge) ? .highSpeed
+                    : (kinds[platform.platform.edge] ?? .ballast).ridesMetroViaduct ? .metro : .railway
+                // Not on a railway's truss, whose sides stand where the
+                // slab would run.
+                if viaduct != .railway || platform.structure != .bridge {
+                    // (A bridge's concrete is its own colour, as its deck's.)
+                    addPlatformDeck(under: laid, shifts: shifts, halves: halves, side: side, look: viaduct.look(),
+                                    concrete: platform.structure == .bridge ? Map3DPalette.bridge : Map3DPalette.concrete, at: middle)
+                    onDeck = true
+                }
+            }
             mesh(at: middle) { mesh in
-                mesh.addRibbon(along: laid, width: width, offset: offset, lift: Self.platformHeight, depth: Self.platformHeight + Self.bedDrop + rise,
+                mesh.addRibbon(along: laid, width: width, offset: offset, lift: Self.platformHeight, depth: depth,
                                top: Map3DPalette.platform, side: Map3DPalette.platform, topPaint: Self.paving, sidePaint: Self.concrete,
-                               widths: curved, offsets: curved?.map { side * (edge + $0 / 2) })
+                               widths: curved, offsets: curved?.map { side * (edge + $0 / 2) }, drops: drops)
+                Self.addPlatformEnds(along: laid, shifts: shifts, halves: halves, depth: depth, drops: drops, into: &mesh)
                 // Decision 721: its edge line lit after dark.
                 let start = mesh.vertices.count
                 mesh.addRibbon(along: laid, width: 0.3, offset: side * (edge + 0.35), lift: Self.platformHeight + 0.01,
@@ -135,9 +130,207 @@ extension Map3DScene.Builder {
             // with the station kit (`addStations`).
             state.platforms.laidPlatforms.append(LaidPlatform(station: platform.platform.station, line: laid, offset: offset, width: width,
                                               structure: platform.structure, island: island,
-                                              edge: platform.platform.edge))
+                                              edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
     }
+
+    /// Where platform `index` of `platforms` stands beside its track
+    /// (`line`, its rails; `near`, the nearest other track each side,
+    /// ``nearestTracks(beside:others:)``; `edge`, how far its edge
+    /// stands from the rails' middle): the side (1 right, -1 left), its
+    /// width (an island's half on this track's side), an island's widths
+    /// along a curve, and whether it is an island with a partner across.
+    func platformPlacing(_ index: Int, of platforms: [RailwaySnapshot.Platform], middles: [Map3DPoint], line: [Map3DPoint], near: [Float],
+                         edge: Float) -> (side: Float, width: Float, curved: [Float]?, partner: Bool) {
+        let platform = platforms[index], middle = middles[index]
+        let across = Map3DMesh.acrossDirections(line)[line.count / 2]
+        // The other platforms of its station across the nearest
+        // track either side, far enough for an island between.
+        // Decision 507: two islands with the double track between
+        // them, the platform beside across it too near for one.
+        let candidates: [(index: Int, lateral: Float)] = platforms.indices
+            .filter { $0 != index && platforms[$0].platform.station == platform.platform.station && platforms[$0].platform.edge != platform.platform.edge }
+            .map { (index: $0, lateral: (middles[$0] - middle).dot(across)) }
+        let wide = Self.narrowestPlatform / 2 + edge
+        let partner = candidates
+            .filter { abs($0.lateral) < 15 && abs(abs($0.lateral) - near[$0.lateral >= 0 ? 1 : 0]) < 1 && abs($0.lateral) / 2 >= wide }
+            .min { abs($0.lateral) < abs($1.lateral) }
+        var side: Float = -1, width = Self.platformWidth
+        // Decision 792's sequel: an island between two tracks that
+        // run apart along it on a sharp curve (Zhongzhou's, 12 to
+        // 17 m): half of it each side, as wide as the gap where it
+        // stands.
+        var curved: [Float]?
+        if partner == nil, let island = Self.curvedIsland(
+            beside: line, partners: candidates.map { platforms[$0.index].points.map { point($0) + Self.lifted } },
+            near: near, wide: wide
+        ) {
+            side = island.side
+            curved = island.gaps.map { $0 / 2 - edge }
+            width = curved!.min()!
+        } else if let partner {
+            side = partner.lateral >= 0 ? 1 : -1
+            width = abs(partner.lateral) / 2 - edge
+        } else {
+            func room(_ side: Float) -> Float { min(Self.platformWidth, near[side > 0 ? 1 : 0] - 2 * edge) }
+            if room(-1) < Self.platformWidth, room(1) > room(-1) { side = 1 }
+            width = room(side)
+        }
+        return (side, width, curved, partner != nil)
+    }
+
+    /// Height plan, phase 3: the platforms on `edge` that are not in a
+    /// tunnel, each with its rails' line and the side of them it stands
+    /// on, as ``addPlatforms(_:)`` places it (`others`, every edge's
+    /// middle line in the scene), for the trench cut behind it
+    /// (``Map3DTrackCover``).
+    mutating func platformSides(on edge: TrackEdgeID, _ snapshot: RailwaySnapshot, others: [(TrackEdgeID, [Map3DPoint])]) -> [(line: [Map3DPoint], side: Float)] {
+        let platforms = snapshot.platforms.filter { $0.points.count > 1 && $0.structure != .tunnel }
+        let middles = platforms.map { point($0.points[$0.points.count / 2]) }
+        let fast = world.highSpeedStations
+        let guided = guideways(of: snapshot).edges
+        return platforms.indices.filter { platforms[$0].platform.edge == edge }.map { index in
+            let platform = platforms[index]
+            let line = platform.points.map { point($0) + Self.lifted }
+            let reach = guided[edge]?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
+            let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != edge }.map(\.1))
+            return (line, platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: reach).side)
+        }
+    }
+
+    // MARK: A platform's foot (the height plan, phase 3)
+
+    /// How far under the lowest ground at a platform's edge its wall
+    /// reaches, metres, so its foot does not show where the ground
+    /// between the points read dips (as a shed's base,
+    /// ``Map3DDepotFacilities/baseTuck``).
+    static let platformTuck: Float = 0.3
+
+    /// How far a wall whose top is at `top` hangs to reach
+    /// ``platformTuck`` under ground at `ground`, at least `depth` (the
+    /// platform's own body, down to the bed's top).
+    static func platformDrop(top: Float, ground: Float, depth: Float) -> Float {
+        max(depth, top - (ground - platformTuck))
+    }
+
+    /// Height plan, phase 3 (the audit of 2026-11-29: 68 stations'
+    /// platforms over the ground, their body a fixed 1.5 m deep whatever
+    /// lay under it, 0.5 m over level ground and up to 10 m over the foot
+    /// of a bank or the low side of a slope): how far each wall of a
+    /// platform on the ground hangs at each point of `line` (its top
+    /// ``platformHeight`` over that), its edges `shifts` ∓ `halves`
+    /// across the line: `depth`, and further down to the open ground
+    /// (``openGround(x:z:)``, the shared height layer's) under that edge,
+    /// there and halfway to the points before and after, where that is
+    /// lower: a retaining wall.
+    mutating func platformDrops(along line: [Map3DPoint], shifts: [Float], halves: [Float], depth: Float) -> (left: [Float], right: [Float]) {
+        let across = Map3DMesh.acrossDirections(line)
+        func edge(_ sign: Float) -> [Float] {
+            let points = line.indices.map { line[$0] + across[$0] * (shifts[$0] + sign * halves[$0]) }
+            return points.indices.map { index in
+                var ground = openGround(x: points[index].x, z: points[index].z)
+                for other in [index - 1, index + 1] where points.indices.contains(other) {
+                    let between = (points[index] + points[other]) * 0.5
+                    ground = min(ground, openGround(x: between.x, z: between.z))
+                }
+                return Self.platformDrop(top: line[index].y + Self.platformHeight, ground: ground, depth: depth)
+            }
+        }
+        return (edge(-1), edge(1))
+    }
+
+    /// Phase 3: a platform's two ends closed, from its top down as far
+    /// as its walls hang there (`drops`, or `depth` without): before, a
+    /// platform was open at both ends, which a wall some metres high
+    /// would show.
+    static func addPlatformEnds(along line: [Map3DPoint], shifts: [Float], halves: [Float], depth: Float,
+                                drops: (left: [Float], right: [Float])?, into mesh: inout Map3DMesh) {
+        guard line.count > 1 else { return }
+        let across = Map3DMesh.acrossDirections(line)
+        let color = Map3DColor.shaded(Map3DPalette.platform, 0.78)
+        for (index, start) in [(0, true), (line.count - 1, false)] {
+            let top = line[index] + Map3DPoint(0, platformHeight, 0)
+            let left = top + across[index] * (shifts[index] - halves[index]), right = top + across[index] * (shifts[index] + halves[index])
+            let leftFoot = left + Map3DPoint(0, -(drops?.left[index] ?? depth), 0), rightFoot = right + Map3DPoint(0, -(drops?.right[index] ?? depth), 0)
+            // Counter-clockwise seen from outside, looking along the
+            // line at its start and back along it at its end.
+            if start {
+                mesh.addQuad(leftFoot, rightFoot, right, left, color: color, paint: concrete)
+            } else {
+                mesh.addQuad(rightFoot, leftFoot, left, right, color: color, paint: concrete)
+            }
+        }
+    }
+
+    /// Phase 3: under a platform on a viaduct or a bridge, the deck
+    /// widened out to the platform's outer edge, as deep as the
+    /// viaduct's own slab (`look`), so the platform rests on the viaduct
+    /// rather than hanging beside a deck 2.2 to 4.25 m wide each way;
+    /// close up, a cross beam under it from the girder every
+    /// ``platformBeamEvery`` metres. `line` is the platform's (its
+    /// rails'), `side` the side of the track it is on.
+    mutating func addPlatformDeck(under line: [Map3DPoint], shifts: [Float], halves: [Float], side: Float,
+                                  look: Map3DViaduct.Look, concrete: UInt32 = Map3DPalette.concrete, at middle: Map3DPoint) {
+        guard line.count > 1 else { return }
+        let deck = look.deckWidth / 2 - 0.05
+        // From the deck's edge (or the platform's inner edge, where that
+        // is further out) to the platform's outer edge.
+        let inner = line.indices.map { max(deck, abs(shifts[$0]) - halves[$0]) }, outer = line.indices.map { abs(shifts[$0]) + halves[$0] }
+        guard zip(inner, outer).contains(where: { $1 - $0 > 0.1 }) else { return }
+        // Only the points its two edges turn at: a straight platform's
+        // slab is one piece, not one every 2 m.
+        let kept = Self.turns(of: line, inner: inner.map { side * $0 }, outer: outer.map { side * $0 })
+        let widths = kept.map { max(0.02, outer[$0] - inner[$0]) }, offsets = kept.map { side * (inner[$0] + outer[$0]) / 2 }
+        let lift = -Self.bedDrop
+        mesh(at: middle) { mesh in
+            mesh.addRibbon(along: kept.map { line[$0] }, width: 0, lift: lift, depth: look.slabDepth, top: concrete, side: concrete,
+                           topPaint: Self.concrete, sidePaint: Self.concrete, widths: widths, offsets: offsets)
+        }
+        guard let path = Map3DStreetLife.Path(line) else { return }
+        let saved = target
+        target = .near
+        defer { target = saved }
+        let count = max(1, Int((path.length / Self.platformBeamEvery).rounded()))
+        let reach = outer.max()!, from = look.girderWidth / 2
+        guard reach - from > 0.3 else { return }
+        mesh(at: middle) { mesh in
+            for number in 0..<count {
+                let at = path.at(path.length * (Float(number) + 0.5) / Float(count))
+                let base = at.point + at.right * (side * (from + reach) / 2) + Map3DPoint(0, lift - look.slabDepth - Self.platformBeamDepth, 0)
+                mesh.addBox(base: base, forward: at.along, length: Self.platformBeamWidth, width: reach - from, height: Self.platformBeamDepth,
+                            top: concrete, side: concrete, capped: false)
+            }
+        }
+    }
+
+    /// The points of `line` a strip between `inner` and `outer` across
+    /// it (metres to its right) turns at: its two ends, and each point
+    /// before either edge would leave the straight line between the
+    /// points kept by more than `tolerance`, level or in height.
+    static func turns(of line: [Map3DPoint], inner: [Float], outer: [Float], tolerance: Float = 0.03) -> [Int] {
+        guard line.count > 2 else { return Array(line.indices) }
+        let across = Map3DMesh.acrossDirections(line)
+        let edges = [inner, outer].map { reach in line.indices.map { line[$0] + across[$0] * reach[$0] } }
+        func straight(_ from: Int, _ to: Int) -> Bool {
+            edges.allSatisfy { edge in
+                let chord = edge[to] - edge[from], squared = chord.dot(chord)
+                return (from + 1..<to).allSatisfy { index in
+                    let offset = edge[index] - edge[from]
+                    let share = squared > 0 ? min(max(offset.dot(chord) / squared, 0), 1) : 0
+                    return (offset - chord * share).length <= tolerance
+                }
+            }
+        }
+        var kept = [0]
+        for index in 1..<line.count - 1 where !straight(kept[kept.count - 1], index + 1) { kept.append(index) }
+        return kept + [line.count - 1]
+    }
+
+    /// The cross beams under a raised platform's deck: how far apart
+    /// along it, how wide along it and how deep, metres.
+    static let platformBeamEvery: Float = 10
+    static let platformBeamWidth: Float = 0.8
+    static let platformBeamDepth: Float = 0.7
 
     /// Decision 792's sequel: the side (1 right, -1 left) of `line` on
     /// which one of `partners` (the other platforms' tracks of its

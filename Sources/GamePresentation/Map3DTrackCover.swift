@@ -77,7 +77,15 @@ public struct Map3DTrackCover: Sendable {
     init(_ snapshot: RailwaySnapshot, builder: inout Map3DScene.Builder) {
         var pieces: [Piece] = []
         let portals = Set(snapshot.nodes.filter(\.isTunnelPortal).map(\.id))
-        var trenchLines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool))] = []
+        var trenchLines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)])] = []
+        // Height plan, phase 3: the platforms beside each edge, so its
+        // trench is cut wide enough to hold them.
+        var platforms: [TrackEdgeID: [[Map3DPoint]]] = [:]
+        for platform in snapshot.platforms where platform.points.count > 1 && platform.structure != .tunnel {
+            platforms[platform.platform.edge, default: []].append(platform.points.map { builder.point($0) + Map3DScene.Builder.lifted })
+        }
+        // Every edge's middle line, read once when a platform's side is asked.
+        var others: [(TrackEdgeID, [Map3DPoint])]?
         // Decision 672: the bores whose bank the ground is cut away round.
         var bores: [[Map3DTrenches.Section]] = []
         let fast = builder.highSpeedTrack()
@@ -95,12 +103,49 @@ public struct Map3DTrackCover: Sendable {
                 // Decision 375: where the track runs in a trench, its
                 // floor is the ground the camera stays over.
                 if span.kind != .tunnel {
-                    let runs = Self.trenchRuns(line, grounds: grounds)
+                    // Height plan, phase 3: beside a platform, a side
+                    // whose ground would lie over the platform is cut
+                    // too, though the track itself lies clear of it.
+                    let beside = Map3DTrenches.besidePlatform(line, platforms: platforms[alignment.edge.id] ?? [])
+                    var buried = [(minus: Bool, plus: Bool)](repeating: (false, false), count: line.count)
+                    var over = grounds
+                    if beside.contains(true) {
+                        let across = Map3DMesh.acrossDirections(line)
+                        for index in line.indices where beside[index] {
+                            // Read here and halfway to the samples
+                            // before and after, the ground between them
+                            // being no straight line.
+                            let rails = [index - 1, index + 1].filter(line.indices.contains).map { (line[index] + line[$0]) * 0.5 } + [line[index]]
+                            func side(_ sign: Float) -> Bool {
+                                rails.contains { rail in
+                                    Map3DTrenches.platformStrip.contains { reach in
+                                        let edge = rail + across[index] * (sign * reach)
+                                        return Map3DTrenches.buriesPlatform(ground: builder.drawnGround(x: edge.x, z: edge.z), rail: rail.y)
+                                    }
+                                }
+                            }
+                            buried[index] = (side(-1), side(1))
+                        }
+                        // Only on the side a platform stands on, found as
+                        // it is placed (for the few stretches where the
+                        // ground stands that high at all).
+                        if buried.contains(where: { $0.minus || $0.plus }) {
+                            if others == nil { others = snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(builder.point)) } }
+                            let sided = builder.platformSides(on: alignment.edge.id, snapshot, others: others ?? [])
+                            let minus = Map3DTrenches.besidePlatform(line, platforms: sided.filter { $0.side < 0 }.map(\.line))
+                            let plus = Map3DTrenches.besidePlatform(line, platforms: sided.filter { $0.side > 0 }.map(\.line))
+                            for index in line.indices {
+                                buried[index] = (buried[index].minus && minus[index], buried[index].plus && plus[index])
+                                if buried[index].minus || buried[index].plus { over[index] = max(over[index], line[index].y) }
+                            }
+                        }
+                    }
+                    let runs = Self.trenchRuns(line, grounds: over)
                     if !runs.isEmpty {
                         // Where it opens into a tunnel, as `portalEnds` finds.
                         let first = number == 0 ? portals.contains(alignment.edge.from) : spans[number - 1].kind == .tunnel
                         let last = number == spans.count - 1 ? portals.contains(alignment.edge.to) : spans[number + 1].kind == .tunnel
-                        trenchLines.append((line, runs, (first, last)))
+                        trenchLines.append((line, runs, (first, last), buried))
                         for run in runs {
                             for index in run { grounds[index] = min(grounds[index], line[index].y - Map3DScene.Builder.bedDrop) }
                         }
