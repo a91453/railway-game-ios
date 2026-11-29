@@ -103,6 +103,8 @@ extension Map3DScene.Builder {
         state.roadBed = roadBed(of: map)
         // Decision 391: its bridges' decks, before the roads on them.
         state.roadBridges = bridgeDecks(of: map, frame: RealWorldFrame(world: world))
+        // Decision 1051: where its roads meet the track, as decision 391 ruled.
+        state.crossings.register(meetings: state.roadBridges.meetings)
         // Decision 822: a river's or a lake's islands (its holes) under
         // every cover, so one the tiles give no cover of its own is no
         // bare ground in the water (IMG_5324's grey strips).

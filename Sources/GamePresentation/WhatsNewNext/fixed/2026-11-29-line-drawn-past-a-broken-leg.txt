@@ -1,0 +1,2 @@
+en: A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.
+zh: 有一段開不過去的路線，地圖上照樣畫出能開的段，路線頁會說是哪一段。

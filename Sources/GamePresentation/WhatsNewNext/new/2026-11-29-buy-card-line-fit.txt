@@ -1,0 +1,2 @@
+en: The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.
+zh: 車種型錄的車卡會說這款車適合哪種線；從路線打開時，還會說這條線每天多少人次付得起固定開銷。

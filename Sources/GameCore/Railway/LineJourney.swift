@@ -259,18 +259,26 @@ extension GameWorld {
     /// default), from the same starts, back to the first (see
     /// ``driveLap(_:calling:from:)``).
     func journey(of line: ServiceLine, service: Int, direction: RingDirection = .inner) -> LineJourney? {
-        let calls = line.calls(ofService: service)
+        roundTrip(of: line, calling: line.calls(ofService: service), routes: line.routes(ofService: service), direction: direction)
+    }
+
+    /// The journey of `line` calling at `calls` (indices into its stops)
+    /// with `routes`, as ``journey(of:service:direction:)`` finds a
+    /// service's: on a ring its lap `direction`, from the first stop; and
+    /// otherwise the round trip of `calls`, which decision 1050 also drives
+    /// for a run of a service's calls.
+    func roundTrip(of line: ServiceLine, calling calls: [Int], routes: [LineRoutePreference], direction: RingDirection = .inner) -> LineJourney? {
         let first = line.stops[calls[0]]
         let starts = berths(of: first, length: 0).map { TrainPosition.onEdge($0.traversal, offset: $0.offset) }
         var best: LineJourney?
         var mostMatched = -1
         for start in starts {
             let placement = TrainPlacement(position: start, trailEdges: [], length: 0)
-            let driven = line.isRing ? driveLap(line, calling: line.ringCalls(direction), from: placement, routes: line.routes(ofService: service)) : drive(line, calling: calls, from: placement, routes: line.routes(ofService: service))
+            let driven = line.isRing ? driveLap(line, calling: line.ringCalls(direction), from: placement, routes: routes) : drive(line, calling: calls, from: placement, routes: routes)
             guard let journey = driven else {
                 continue
             }
-            let matched = matchedRoutes(journey, routes: line.routes(ofService: service), start: placement)
+            let matched = matchedRoutes(journey, routes: routes, start: placement)
             if matched > mostMatched || matched == mostMatched && (best == nil || journey.roundTripSeconds < best!.roundTripSeconds) {
                 best = journey
                 mostMatched = matched

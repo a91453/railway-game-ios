@@ -33,7 +33,7 @@ try export(Map3DCoachBus.model(),info:["name":"三軸高車身遊覽車","catego
 try export(Map3DShuttleBus.model(),info:["name":"藍綠米白高頂小巴（已完成對照）","category":"reference","fidelity":"existing-game-model"])
 try export(Map3DLowFloorBus.model(),info:["name":"暖白霧藍低地板公車（已完成對照）","category":"reference","fidelity":"existing-game-model"])
 let root=URL(fileURLWithPath:FileManager.default.currentDirectoryPath)
-let original=try Map3DModelFile(decoding:Data(contentsOf:root.appendingPathComponent("RailwayGameApp/Resources/Models/city-bus.m3dmodel")),named:"city-bus")
+let original=try Map3DModelFile(decoding:Data(contentsOf:root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel")),named:"city-bus")
 try export(Map3DCityBus.model(from:original),info:["name":"既有大型市區公車（對照）","category":"reference","fidelity":"existing-game-model"])
 let manifest: [String:Any]=["schema_version":1,"generator":"Map3DCoachBus","recipe_version":1,"model_count":records.count,"part_count":1,"comparison_count":3,"example_count":0,
     "native_coordinates":"metres; +x front, +y left, +z up","gltf_coordinates":"metres; +x front, +y up, -z left",

@@ -376,6 +376,36 @@ extension NetworkBuilding {
         }
         return points
     }
+
+    /// BUY-GROUND-BLOCKS: the points whose blocks of ground a real line's
+    /// edge of `geometry` is read in under when it is bought (with its
+    /// ends): ``surveyedPoints(of:)``, and a corner of the square round
+    /// each, half a pricing length and a metre to a side, wherever that
+    /// corner is in another block. Every point of the edge is within half
+    /// a pricing length of a middle, so in that middle's square, and a
+    /// square smaller than a block lies in the blocks of its corners: each
+    /// block the edge passes over is read, also one whose corner it only
+    /// clips between two middles. The Taiwan High Speed Rail clipped a
+    /// block's corner near Yangmei for 2 m between two middles, and the
+    /// world had no ground there.
+    static func groundCover(of geometry: TrackGeometry) -> [PlanPoint] {
+        let surveyed = surveyedPoints(of: geometry)
+        let half = ConstructionCosts.trackPricingLength / 2 + WorldCoordinate.unitsPerMetre
+        func block(_ point: PlanPoint) -> LandBlock {
+            LandBlock(row: Int(point.y / Land.blockLength), column: Int(point.x / Land.blockLength))
+        }
+        var blocks = Set(surveyed.map(block))
+        var corners: [PlanPoint] = []
+        for point in surveyed {
+            for (dx, dy) in [(-half, -half), (-half, half), (half, -half), (half, half)] {
+                let corner = PlanPoint(x: point.x + dx, y: point.y + dy)
+                // West or north of the world's origin is off the map.
+                guard corner.x >= 0, corner.y >= 0, blocks.insert(block(corner)).inserted else { continue }
+                corners.append(corner)
+            }
+        }
+        return surveyed + corners
+    }
 }
 
 extension GameWorld {

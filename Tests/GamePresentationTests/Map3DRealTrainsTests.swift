@@ -217,7 +217,7 @@ final class Map3DRealTrainsTests: XCTestCase {
     /// Taichung Stations. Only on request: `MAP3D_FRAME_REPORT=1`.
     func testTheCost() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
-        let models = Map3DCityBus.pack(file: Self.resources.appendingPathComponent("Models/city-bus.m3dmodel"))
+        let models = Map3DModelPack.standard
         for key in ["highSpeed", "emu800", "dieselRailcar", "metroC381", "wenhu", "greenTram"] {
             let index = try XCTUnwrap(models.modelIndex(forType: key, carIndex: 1, count: 3))
             print("\(key): \(models.models[index].triangleCount) triangles a middle car")

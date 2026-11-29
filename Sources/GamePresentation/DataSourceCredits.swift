@@ -105,7 +105,6 @@ public enum DataSourceCredits {
     static let kenneyIndustrialURL = "https://kenney.nl/assets/city-kit-industrial"
     static let kenneyCarKitURL = "https://kenney.nl/assets/car-kit"
     static let taipeiGarbageTrucksURL = "https://data.gov.tw/dataset/136515"
-    static let busPhotoURL = "https://commons.wikimedia.org/wiki/File:Capital_Bus_735-FW_right_side_and_TWTC_ITB_(46106172592).jpg"
     static let earcutURL = "https://github.com/mapbox/earcut"
     static let puffURL = "https://github.com/madler/zlib/tree/develop/contrib/puff"
     /// The ISC License's permission notice, which must come with every copy

@@ -297,6 +297,85 @@ def write_times(out, line):
     return trips
 
 
+# PLATFORM-OSM-ALIGN (2026-11-29): how far past the node `fk.line_of`
+# ends the line on its track may run on, in metres, to reach Kumamoto's
+# middle.
+KUMAMOTO_REACH = 300
+
+
+def end_at_kumamotos_middle(line, middle, parts, graph, at, way_of):
+    """The line's end, Kumamoto, moved on along the track to the point on
+    it nearest `middle`, the middle of N02's platform line. `fk.line_of`
+    puts each station on the node near N02's point that makes the whole
+    line shortest, and at an end that is the node of the platform line
+    nearest the rest of the line: Kumamoto stood on the north end of
+    N02's 210 m platform line (the north end of the real platforms 11 to
+    14, OpenStreetMap ways 705285312 and 705285313), and the game, which
+    lays an end station's platforms either side of its point, laid them
+    100 m north of the real ones (`tools/station-alignment`, 2026-11-29).
+    The track walked is the one going on from the line's last stretch, as
+    straight as it goes; the stretch added keeps its way's structure."""
+    end, before = line["shape"][-1], line["shape"][-2]
+    node = min(at, key=lambda n: fk.metres(at[n], end))
+    if fk.metres(at[node], end) > 1:
+        sys.exit(f"Kumamoto: no node of the track at the line's end {end}")
+    kx, ky = math.cos(math.radians(end[1])) * 111320, 110574
+
+    def plane(p):
+        return ((p[0] - end[0]) * kx, (p[1] - end[1]) * ky)
+
+    walked, came, reach, best = [at[node]], before, 0.0, None
+    previous = None
+    while reach <= KUMAMOTO_REACH:
+        here = walked[-1]
+        hx, hy = plane(here)
+        cx, cy = plane(came)
+        heading = math.atan2(hy - cy, hx - cx)
+        options = [(v, d) for v, d in graph[node] if v != previous and fk.metres(at[v], came) > fk.metres(here, came)]
+        if not options:
+            break
+        def turn(option):
+            vx, vy = plane(at[option[0]])
+            return abs(math.remainder(math.atan2(vy - hy, vx - hx) - heading, math.tau))
+        v, d = min(options, key=turn)
+        # The point of this stretch nearest the middle.
+        ax, ay = hx, hy
+        bx, by = plane(at[v])
+        mx, my = plane(middle)
+        length2 = (bx - ax) ** 2 + (by - ay) ** 2 or 1
+        t = max(0.0, min(1.0, ((mx - ax) * (bx - ax) + (my - ay) * (by - ay)) / length2))
+        gap = math.hypot(ax + t * (bx - ax) - mx, ay + t * (by - ay) - my)
+        if best is None or gap < best[0]:
+            point = (here[0] + t * (at[v][0] - here[0]), here[1] + t * (at[v][1] - here[1]))
+            best = (gap, len(walked), point, way_of[(node, v)])
+        if t < 1:
+            break
+        previous, node, came = node, v, here
+        walked.append(at[v])
+        reach += d
+    if best is None or best[0] > fk.SNAP:
+        sys.exit(f"Kumamoto: the track past the line's end passes no nearer than {best and best[0]:.0f} m to N02's middle")
+    gap, count, point, way = best
+    added = [list(p) for p in walked[1:count]] + [list(point)]
+    added = [[round(x, 6), round(y, 6)] for x, y in added]
+    if fk.metres(end, added[-1]) < 1:
+        return
+    metres = 0.0
+    for a, b in zip([end] + added, added):
+        metres += fk.metres(a, b)
+    line["shape"] += added
+    station = line["stations"][-1]
+    assert station["name"] == "熊本", station
+    station["lon"], station["lat"] = added[-1]
+    station["d"] = round(station["d"] + metres / 1000, 4)
+    structure = line["structures"][-1]
+    tags = parts.ways[way]["tags"]
+    if structure["way"] == way and structure["points"][-1] == list(end):
+        structure["points"] += added
+    elif tags.get("bridge") not in (None, "no") or tags.get("tunnel") not in (None, "no"):
+        sys.exit(f"Kumamoto: way {way} past the line's end is a structure the line's last one ({structure['way']}) is not")
+
+
 def main(n02_path, extract, out):
     os.makedirs(out, exist_ok=True)
     set_up()
@@ -308,6 +387,7 @@ def main(n02_path, extract, out):
     parts.apply_file(extract, locations=True, filters=[osmium.filter.KeyFilter("railway", "landuse")])
     graph, at, way_of = fk.track(parts)
     line = fk.line_of(fk.LINES[0], n02, parts, graph, at, way_of)
+    end_at_kumamotos_middle(line, n02[LINE_ID]["熊本"], parts, graph, at, way_of)
     km = line["stations"][-1]["d"]
     if abs(km - REAL_KM) > REAL_KM * KM_TOLERANCE:
         sys.exit(f"Hakata to Kumamoto measures {km:.2f} km, the line's own length is {REAL_KM} km")
