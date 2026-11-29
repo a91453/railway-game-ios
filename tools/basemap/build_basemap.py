@@ -62,6 +62,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'real-world-population'))
+# `slim_tiles` beside it, also under `python3 -I`, which leaves the script's folder off the path.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_water_grid import coastline  # noqa: E402
 
 EXTENT = 4096

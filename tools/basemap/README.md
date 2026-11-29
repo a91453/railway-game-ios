@@ -65,4 +65,30 @@ osmtoday.com 2026-10-10 下載的台灣檔（OSM 資料到 2026-10-08；水域�
 
 `transportation` 的路加了 `oneway`：OSM 的 `oneway=yes/true/1` 與沒寫 `oneway` 的圓環寫 1；`oneway=-1/reverse` 把線倒過來再寫 1，所以圖磚裡的單行道一律順著線的方向走；`oneway:bus` 或 `oneway:psv` 是 `no` 的（公車可以雙向）不寫。接線時單行道只接頭接尾，不會把兩段相反的接成一條。隧道本來就有 `brunnel=tunnel`，公車路網（`BusRoadNetwork`）現在讀它。osmtoday.com 2026-10-29 下載的台灣檔（OSM 資料到 2026-10-25）：1,050,430 筆圖形，接起來是 875,215 筆；海岸線 707 個島（1 段被切斷、不算）。353,695 塊圖磚、12,342 種不同的內容，檔案 53,567,155 位元組（多 81 KB），約 4 分鐘。
 
+## 2026-11-29 的資料（換新的 OSM）
+
+道路高度盤點（assets-2 `docs/audits/road-height-placement-2026-11-29/`）把水平偏移多半歸到程式規則與舊版底圖，所以把四張底圖都用 2026-11-29 的 OSM 重切、和遊戲裡的比（`compare_basemap.py`：沿 z14 的路每 3 m 標一格，新的格子周圍 3 × 3 格沒有舊的路算新增或移位超過約 3 m，反過來算消失）：
+
+| 地圖 | 遊戲裡的 OSM | 新增 | 消失 | 合計占舊路 | 檔案大小 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 台灣（App 內建） | 2026-10-25 | 221.9 km | 96.7 km | 0.25% | 51,448,490 → 51,494,596 B |
+| 香港（下載包） | 2026-11-11 | 3.6 km | 10.5 km | 0.23%（消失的 6.7 km 快速道路在香港界外，整包檔的來源換了、界外切法不同；界內約 0.1%） | 7,072,817 → 7,254,916 B |
+| 九州四包（下載包） | 2026-11-24 | 24.8 km | 5.3 km | 0.03% | 61,956,038 → 62,011,251 B（四包合計） |
+| 羅瓦涅米（下載包） | 2026-11-14 | 0.2 km | 0.1 km | 0.01% | 5,476,664 → 5,346,008 B |
+
+台灣舊路 128,615 km、新路 128,747 km；變最多的是彰化的台 76 線（芳苑草屯線，福興、埔鹽、新水交流道重畫，約 14 km）與臺中的東豐快速道路（石岡一帶，約 4 km）、臺南與高雄幾處重畫的街廓、約 600 km 的巷弄從 `minor` 改標 `service`（位置沒變）。海岸與水域在 z10 每塊圖磚的海面積差都不到 0.1%。鐵道與車站不在底圖裡（`tools/real-railways/`）；這段時間 OSM 的台灣鐵道有三批整條線改屬性（海岸線、淡水信義線、高鐵的營運者與速限等），線形沒變。作者 2026-11-29 決定四張都換（「全部換」），之後每月 20 日和 Overture 一起重切（`tools/overture-footprint-tiles/README.md` 的每月排程）。下載包照現行流程發：`pack.json` 的位元組已跟著改，玩家下次下載拿到新的。
+
+這天 osmtoday.com 轉去的 geo2day.com 每個檔都是空的，Geofabrik 在雲端連不上，所以台灣從 OpenStreetMap US 的 SliceOSM 切（`taiwan_extract.py`，ODbL，資料到 2026-11-29T07:12:07Z）：要四個框（台灣與澎湖、烏坵、金門、馬祖），再照框裡的縣市界（加寬，金門只加 0.008°，廈門在 2 km 外）切掉大陸的海岸，和 osmtoday 的台灣檔一樣只有台灣。香港、九州、羅瓦涅米從 download.openstreetmap.fr 抓（香港的檔有一半在界外的 way 缺點，所以和 `guangdong` 併起來再照它的 `hong_kong.poly` 切）。
+
+```sh
+pip install osmium shapely
+python3 -I tools/basemap/taiwan_extract.py slice /tmp/tw/slice.pbf        # 約 12 分鐘
+python3 -I tools/basemap/taiwan_extract.py poly /tmp/tw/slice.pbf /tmp/tw/taiwan.poly
+osmium extract -p /tmp/tw/taiwan.poly -s smart -o /tmp/tw/taiwan.pbf /tmp/tw/slice.pbf
+python3 -I tools/basemap/build_basemap.py /tmp/tw/taiwan.pbf RailwayGameApp/Resources/BaseMap/taiwan.pmtiles   # 約 4 分鐘
+python3 -I tools/basemap/compare_basemap.py <舊的.pmtiles> RailwayGameApp/Resources/BaseMap/taiwan.pmtiles
+```
+
+1,050,289 筆圖形，接起來是 876,167 筆；海岸線 668 圈（9 段是框裡大陸的海岸，切斷、不算）。353,695 塊圖磚、11,688 種不同的內容，瘦身後 51,494,596 位元組（多 46 KB），約 3.7 分鐘。`build_basemap.py` 用 `python3 -I` 跑時找不到旁邊的 `slim_tiles`，改成自己把資料夾加進路徑。
+
 **限制**：整包檔只有台灣，所以金門、馬祖對岸（廈門、連江）的陸地畫成海，和水域格網（決策 105）一致；廈門的實景地圖用 OpenFreeMap 的圖磚（`BaseMapStyle.drawsTaiwan`）。

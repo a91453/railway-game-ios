@@ -61,9 +61,10 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
     /// building's number, the walls and the company's yellow staying.
     func testTheirRoofsDifferByBuilding() throws {
         var world = try makeWorld(width: 40_960, height: 40_960, balance: 1_000_000_000)
-        let first = try world.placeBuilding(.hotel, at: PlanPoint(x: 8_192, y: 8_192))
-        let second = try world.placeBuilding(.hotel, at: PlanPoint(x: 20_480, y: 8_192))
-        let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.hotel]?.first)
+        // The resort (decision 398's sequel: the tower is the studio's, in its own colours).
+        let first = try world.placeBuilding(.hotel, at: PlanPoint(x: 8_192, y: 8_192), look: 1)
+        let second = try world.placeBuilding(.hotel, at: PlanPoint(x: 20_480, y: 8_192), look: 1)
+        let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.hotel]?[1])
         XCTAssertTrue(layout.mesh.vertices.contains { $0.color == Map3DPalette.playerRoof }, "the kit's roofs are its cream")
         func roofs(_ building: PlacedBuilding) throws -> Set<UInt32> {
             // Only this building, on its own.
@@ -102,8 +103,8 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
         XCTAssertEqual(builder.seaward(of: wharf), Map3DPoint(0, 0, -1))
     }
 
-    /// Close up the models, from farther only boxes: the amusement park's
-    /// six models some 6,000 triangles, their six boxes 60.
+    /// Close up the model, from farther its far version: the amusement
+    /// park's 6,040 triangles, its far version 964.
     func testCloseUpOnly() throws {
         var world = try makeWorld(width: 40_960, height: 40_960, balance: 1_000_000_000)
         try world.placeBuilding(.amusementPark, at: PlanPoint(x: 20_480, y: 20_480))
@@ -111,7 +112,7 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
         builder.addPlacedBuildings()
         let close = triangles(builder.closeMeshes), far = triangles(builder.farMeshes), standIn = triangles(builder.standInMeshes)
         XCTAssertGreaterThan(close, 5_000)
-        XCTAssertLessThan(far, 200)
+        XCTAssertLessThan(far, 1_000)
         XCTAssertEqual(standIn, far)
         // The boxes are not in the full mesh drawn under the models.
         XCTAssertEqual(triangles(builder.nearMeshes), 0)

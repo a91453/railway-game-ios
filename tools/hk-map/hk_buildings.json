@@ -1,40 +1,40 @@
 {
  "landsd": {
-  "file": "Building_Outline_Public_v20261020_Building_converted.geojson",
-  "sha256": "e1c3b29b6ff85fd807d3d533f6f505f69f27e9db56372818395f12e115d023f3",
+  "file": "Building_Outline_Public_v20261119_Building_converted.geojson",
+  "sha256": "df8bfd22e1ddfe44ef35a3c0774548885bea831e272ccfcb85ebe961adcb7607",
   "dataset": "landsd_rcd_1637211194312_35158",
   "licence": "CSDI Portal Terms and Conditions of Use; Lands Department, Government of the Hong Kong SAR",
   "leftOut": {
    "outside": 98,
-   "small Open-sided Structure": 17476,
-   "small Temporary Structure": 27511
+   "small Open-sided Structure": 17465,
+   "small Temporary Structure": 27479
   }
  },
  "extract": {
-  "file": "hong_kong.pbf",
-  "sha256": "f24a6808b50516bc14cbd62b94d6aa06a63a39ff9674d0af271f1f4cfe260dcc",
-  "from": "https://osmtoday.com/asia/china/hong_kong.pbf",
+  "file": "hk.pbf",
+  "sha256": "d174f8ec121caef0818864fdbf172c046ee95683465fca7e169df2c56e2d1460",
+  "from": "https://download.openstreetmap.fr/extracts/asia/china/hong_kong-latest.osm.pbf and guangdong-latest.osm.pbf of 2026-11-29 (osmium merge, cut with hong_kong.poly -s smart; osmtoday.com's files were empty)",
   "licence": "ODbL 1.0, © OpenStreetMap contributors",
-  "newestBuildingEdit": "2026-11-12T02:37:40Z",
-  "buildingsRead": 117274
+  "newestBuildingEdit": "2026-11-28T13:52:32Z",
+  "buildingsRead": 117304
  },
- "buildings": 297019,
- "read": 297149,
+ "buildings": 296872,
+ "read": 297022,
  "blocks": {
-  "Open-sided Structure": 27224,
-  "Podium": 9050,
-  "Temporary Structure": 47482,
-  "Tower": 213393
+  "Open-sided Structure": 27191,
+  "Podium": 9054,
+  "Temporary Structure": 47404,
+  "Tower": 213373
  },
- "tiles": 2589,
+ "tiles": 2590,
  "storeysFrom": {
-  "guess": 65139,
-  "landsd": 232009,
+  "guess": 65024,
+  "landsd": 231997,
   "tags": 1
  },
  "measuredShareOfTowersAndPodiums": 1.0,
  "onPodium": 15747,
- "withUse": 91423,
+ "withUse": 91508,
  "over100m": 3525,
  "over150m": 577,
  "over200m": 96,
@@ -47,19 +47,19 @@
   "base": 29.4
  },
  "storeysFieldCompared": {
-  "buildings": 60229,
+  "buildings": 60275,
   "medianRelativeDifference": 0.12195121951219512,
-  "within20Percent": 0.6324
+  "within20Percent": 0.6322
  },
  "storeys": {
   "median": 2,
   "tallest": 152,
-  "share10": 0.0641,
+  "share10": 0.0642,
   "share20": 0.0324,
   "share40": 0.0041
  },
  "landmarks": [],
- "rawBytes": 6293800,
- "archiveBytes": 5126408,
- "sha256": "ccc4df0d0e1a9c17b575a79cf6f6154bd051d6d770a07744c2a4705d939d57c4"
+ "rawBytes": 5839646,
+ "archiveBytes": 4443559,
+ "sha256": "20d67a77216b9bd295dedc58d65915fc458f15878de6e6dd1efc09cfc52214bd"
 }

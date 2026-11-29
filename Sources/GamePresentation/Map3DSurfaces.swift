@@ -37,6 +37,12 @@ import GameCore
 // and after); the later phases (piers off the roads, clearance under the
 // track, the tram's street, the platforms, the street furniture, the
 // tunnel mouths) read their heights from it.
+//
+// Phase 4 (STREET-FURNITURE-FOOT, decision 865's later note of
+// 2026-11-29): what stands beside a road asks
+// ``Map3DScene/Builder/roadside(at:onDeck:)``, which answers with what
+// the scene draws at the spot (the highest road's pavement, the ground
+// beside a lane, a road's lanes), not with the nearest road's bed.
 
 /// Decision 1051: the surfaces things stand on in the 3D scene.
 enum Map3DSurfaces {
@@ -58,6 +64,20 @@ enum Map3DSurfaces {
     struct Surface: Equatable, Sendable {
         let height: Float
         let kind: Kind
+    }
+
+    /// Where a thing beside a road stands
+    /// (``Map3DScene/Builder/roadside(at:onDeck:)``).
+    struct Roadside: Sendable {
+        /// The height of its foot, metres over the sea.
+        let height: Float
+        /// The drawn ground under it where that lies a wall's height or
+        /// more under its foot (it stands beside a filled road's wall, off
+        /// the bed): what carries it has to come up from there.
+        let ground: Float?
+        /// In a road's lanes: how far inside their edge, metres, and the
+        /// level way out of them.
+        let lane: (inside: Double, out: Map3DBaseMap.Point)?
     }
 }
 
@@ -90,6 +110,137 @@ extension Map3DScene.Builder {
     mutating func roadGround(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)? = nil, onDeck: Bool, beyond: Double = 0.5) -> Float {
         if let bed = state.roadBed.level(at: p, along: along, onDeck: onDeck, beyond: beyond) { return bed }
         return drawnGround(x: Float(p.x), z: Float(p.z))
+    }
+
+    // MARK: Beside a road
+
+    /// Decision 865's later note (STREET-FURNITURE-FOOT, the height
+    /// plan's phase 4): where a thing beside a road (a light, a signal, a
+    /// pole, a stop) stands at level point `p`, as the scene draws it
+    /// there:
+    ///
+    /// - where a road's bed reaches, on the highest thing the roads draw
+    ///   (``Map3DRoadBed/tops(at:onDeck:)``, each raised as its road is,
+    ///   ``roadRise(at:along:onDeck:)``), a pavement; in a road's lanes
+    ///   it says so (``Map3DSurfaces/Roadside/lane``), and what stands
+    ///   there steps out of them or is left out; `nil` on a road raised
+    ///   to a bridge (decision 391: none on a bridge or its ramp), but a
+    ///   road raised ``overhead`` or more is passed over, and what stands
+    ///   there stands under it;
+    /// - off every bed, on the drawn ground: a lane or a service road has
+    ///   no pavement, and what stands beside one stood 0.26 m over its
+    ///   bed in the air; but beside a bed a wall's height
+    ///   (``Map3DRoadBed/wall``) or more over the ground there, at the
+    ///   road's height still, on a plinth from the ground
+    ///   (``Map3DSurfaces/Roadside/ground``), so a signal is not metres
+    ///   under the road it faces;
+    /// - `nil` in a cutting off every bed, where the ground is not drawn.
+    ///
+    /// On a map with no beds (the seeded streets) the pavements lie on
+    /// the ground, and so does this.
+    mutating func roadside(at p: Map3DBaseMap.Point, onDeck: Bool) -> Map3DSurfaces.Roadside? {
+        let ground = drawnGround(x: Float(p.x), z: Float(p.z))
+        guard !state.roadBed.isEmpty else { return .init(height: ground + Self.sidewalkLift, ground: nil, lane: nil) }
+        // Each road at its own height, raised as its middle is there (a
+        // strip is as high across as its middle): the highest is what
+        // shows. Past a road's end only where no road runs beside the
+        // spot: the strip's last half width leans toward the road that
+        // goes on from it, whose height is the one there.
+        var top: (height: Float, rise: Float, lane: (inside: Double, out: Map3DBaseMap.Point)?)?
+        let tops = state.roadBed.tops(at: p, onDeck: onDeck)
+        let beside = tops.contains { !$0.past }
+        for one in tops where !one.past || !beside {
+            let rise = roadRise(at: one.on, along: one.way, onDeck: onDeck).rise
+            // A road raised clear over the street is a deck overhead:
+            // what stands here stands under it (decision 607).
+            guard rise < Self.overhead else { continue }
+            if let top, one.height + rise <= top.height { continue }
+            top = (one.height + rise, rise, one.lane)
+        }
+        if let top {
+            // Decision 391: none on a bridge or its ramp.
+            guard top.rise < Self.propRise else { return nil }
+            return .init(height: top.height, ground: nil, lane: top.lane)
+        }
+        guard onDeck || cutting(at: p) == nil else { return nil }
+        if let found = state.roadBed.found(at: p, along: nil, onDeck: onDeck, beyond: Self.besideBed) {
+            let piece = state.roadBed.pieces[found.piece]
+            let a = piece.points[found.index - 1], b = piece.points[found.index]
+            let length = ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)).squareRoot()
+            let on = Map3DRoadBridges.nearest(p, a, b).point
+            let rise = roadRise(at: on, along: ((b.x - a.x) / length, (b.z - a.z) / length), onDeck: onDeck).rise
+            let level = found.level + rise + Self.sidewalkLift
+            if rise < Self.propRise, level - ground >= Map3DRoadBed.wall { return .init(height: level, ground: ground, lane: nil) }
+        }
+        return .init(height: ground, ground: nil, lane: nil)
+    }
+
+    /// A road raised this far over its bed, metres, is a deck overhead
+    /// to what stands on the street below it (a road's clearance); one
+    /// raised less (a ramp on its way up) leaves no room, and nothing
+    /// stands there.
+    static let overhead: Float = 4.5
+    /// How far past a bed's edge what stands beside a road is still that
+    /// road's, metres (as ``Map3DRoadBed``'s cells reach).
+    static let besideBed = 2.5
+    /// How far inside a road's lanes a piece of street furniture may be
+    /// planned and still step out to their edge, metres; further in, it
+    /// is left out.
+    static let laneStep = 2.0
+    /// How far past the lanes' edge it steps, metres.
+    static let laneShoulder = 0.3
+
+    /// Decision 865's later note (STREET-FURNITURE-FOOT): the foot of a
+    /// piece of street furniture planned at level point `p`
+    /// (``roadside(at:onDeck:)``): on the pavement or the ground there;
+    /// planned in a road's lanes (another road's, where two run close or
+    /// meet askew), stepped out to their edge, at most twice and
+    /// ``laneStep`` each; beside a filled road's wall, on a plinth this
+    /// draws. `nil` where it cannot stand: deep in a road, or in a
+    /// cutting.
+    mutating func furnitureFoot(at p: Map3DBaseMap.Point, onDeck: Bool) -> Map3DPoint? {
+        var at = p
+        for _ in 0...2 {
+            guard let side = roadside(at: at, onDeck: onDeck) else { return nil }
+            if let lane = side.lane {
+                guard lane.inside <= Self.laneStep else { return nil }
+                let step = lane.inside + Self.laneShoulder
+                at = Map3DBaseMap.Point(x: at.x + lane.out.x * step, z: at.z + lane.out.z * step)
+                continue
+            }
+            let foot = Map3DPoint(Float(at.x), side.height, Float(at.z))
+            if side.ground != nil { addFurniturePlinth(under: foot, onDeck: onDeck) }
+            return foot
+        }
+        return nil
+    }
+
+    /// The plinth under a piece of street furniture standing at `foot`
+    /// beside a filled road's wall: a block in the wall's concrete from
+    /// the wall's face out past the foot, down into the ground.
+    private mutating func addFurniturePlinth(under foot: Map3DPoint, onDeck: Bool, look: Map3DElevatedLook = .roadBridge) {
+        let p = Map3DBaseMap.Point(x: Double(foot.x), z: Double(foot.z))
+        guard let found = state.roadBed.found(at: p, along: nil, onDeck: onDeck, beyond: Self.besideBed) else { return }
+        let piece = state.roadBed.pieces[found.piece]
+        let near = Map3DRoadBridges.nearest(p, piece.points[found.index - 1], piece.points[found.index])
+        guard near.distance > piece.half else { return }
+        let out = (x: (p.x - near.point.x) / near.distance, z: (p.z - near.point.z) / near.distance)
+        // From a little inside the bed's edge to 0.3 m past the foot.
+        let inner = piece.half - 0.05, outer = near.distance + 0.3
+        let middle = Map3DBaseMap.Point(x: near.point.x + out.x * (inner + outer) / 2, z: near.point.z + out.z * (inner + outer) / 2)
+        let length: Float = 0.6, width = Float(outer - inner)
+        var low = Float.infinity
+        for (across, along) in [(inner, -0.3), (inner, 0.3), (outer, -0.3), (outer, 0.3)] {
+            low = min(low, drawnGround(x: Float(near.point.x + out.x * across - out.z * along), z: Float(near.point.z + out.z * across + out.x * along)))
+        }
+        let base = Map3DPoint(Float(middle.x), low - 0.1, Float(middle.z))
+        let kept = sizing
+        if target == .base { sizing = Map3DFarDetail.roadMarkings }
+        defer { sizing = kept }
+        mesh(at: foot) {
+            $0.addBox(base: base, forward: Map3DPoint(Float(-out.z), 0, Float(out.x)), length: length, width: width, height: foot.y - base.y,
+                      top: look.colour, side: look.colour, topPaint: look.paint, frontPaint: look.paint, flankPaint: look.paint)
+        }
     }
 
     // MARK: Cutting

@@ -1,0 +1,2 @@
+en: City buses on the 3D streets are now low-floor buses drawn in the same style as the other buses.
+zh: 3D 街上的市區公車換成和其他公車同一種畫風的低地板公車。
