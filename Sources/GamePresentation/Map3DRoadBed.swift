@@ -59,6 +59,10 @@ struct Map3DRoadBed: Sendable {
         /// ends, where it climbs or falls to them: past them it is
         /// level): where what only has to stay near it (a wall) is cut.
         var bent: [Bool] = []
+        /// Decision 1055: half its lanes alone, metres, and how far its
+        /// surface lies over its bed (``Map3DScene/Builder/lift(of:)``).
+        var lanes: Double = 0
+        var lift: Float = 0
 
         /// The point `distance` metres along it.
         func point(at distance: Double) -> Point {
@@ -277,16 +281,18 @@ extension Map3DScene.Builder {
             for p in points { box = (min(box.minX, p.x), min(box.minZ, p.z), max(box.maxX, p.x), max(box.maxZ, p.z)) }
             return box.maxX >= low.x && box.minX <= high.x && box.maxZ >= low.z && box.minZ <= high.z
         }
-        let lines: [(half: Double, onBridge: Bool, points: [Point])] =
-            map.groundRoads.filter { near($0.points) }.map { (Bed.half($0.kind, ramp: $0.isRamp), false, $0.points) }
-            + map.bridges.map { (Bed.half($0.kind, ramp: $0.isRamp), true, $0.points) }
+        let lines: [(half: Double, onBridge: Bool, points: [Point], lanes: Double, lift: Float)] =
+            map.groundRoads.filter { near($0.points) }.map {
+                (Bed.half($0.kind, ramp: $0.isRamp), false, $0.points, Double($0.kind.width(ramp: $0.isRamp)) / 2, Self.lift(of: $0.kind))
+            }
+            + map.bridges.map { (Bed.half($0.kind, ramp: $0.isRamp), true, $0.points, Double($0.kind.width(ramp: $0.isRamp)) / 2, Self.lift(of: $0.kind)) }
         for line in lines where line.points.count >= 2 {
             var distances = [0.0]
             for (a, b) in zip(line.points, line.points.dropFirst()) {
                 distances.append(distances.last! + ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot())
             }
             guard distances.last! > 0.01 else { continue }
-            result.pieces.append(.init(onBridge: line.onBridge, half: line.half, points: line.points, distances: distances))
+            result.pieces.append(.init(onBridge: line.onBridge, half: line.half, points: line.points, distances: distances, lanes: line.lanes, lift: line.lift))
         }
         guard !result.pieces.isEmpty else { return result }
         // Each piece's samples: its points, and between them the whole
@@ -389,6 +395,37 @@ extension Map3DScene.Builder {
             holds[number] = mine
         }
         var levels = raw
+        // Decision 1055: a road on the ground is filled up to the rails of
+        // the embedded track running along in its lanes, and comes down
+        // from there at the bed's ramp; what meets it or runs beside it
+        // is held up to it below.
+        if trackCover.pieces.contains(where: \.isEmbedded) {
+            for number in result.pieces.indices where !result.pieces[number].onBridge {
+                var target = raw[number]
+                var held = false
+                let piece = result.pieces[number]
+                let reach = piece.lanes + Double(Map3DTrackKind.embeddedWidth) / 2
+                for sample in target.indices {
+                    let p = places[number][sample]
+                    guard let bed = streetRailBed(at: p, along: ways[number][sample], within: reach, lift: piece.lift, own: target[sample]) else { continue }
+                    // Decision 1051: registered where each run of it starts.
+                    if sample == 0 || target[sample - 1] == raw[number][sample - 1] {
+                        state.crossings.register(Map3DCrossings.Crossing(kind: .tramOnRoad, point: p, rail: bed + piece.lift, ground: target[sample],
+                                                                         gives: .road, how: nil))
+                    }
+                    target[sample] = bed
+                    held = true
+                }
+                guard held else { continue }
+                let along = alongs[number], own = raw[number]
+                func carried(to sample: Int, from other: Int) -> Float {
+                    min(target[other], own[sample] + (target[other] - own[other]) - Bed.ramp * Float(abs(along[sample] - along[other])))
+                }
+                for sample in target.indices.dropFirst() { target[sample] = max(target[sample], carried(to: sample, from: sample - 1)) }
+                for sample in target.indices.dropLast().reversed() { target[sample] = max(target[sample], carried(to: sample, from: sample + 1)) }
+                levels[number] = target
+            }
+        }
         for _ in 0..<Bed.passes {
             var next = levels
             var moved = false

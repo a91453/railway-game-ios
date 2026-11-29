@@ -34,6 +34,10 @@ public struct Map3DTrackCover: Sendable {
         /// Decision 407: how deep its girder is, metres, at least the
         /// railway's (decision 391's clearance).
         var girderDepth = Map3DScene.Builder.girderDepth
+        /// Decision 1055: embedded track (``Map3DTrackKind/embedded``, a
+        /// tram's), whose rails lie in a street's surface where it runs
+        /// along one (``Map3DScene/Builder/streetRail(at:along:within:)``).
+        var isEmbedded = false
 
         /// Decision 391: how far under its bed a road passing under keeps
         /// its surface: the girder, then Taiwan's 4.6 m for a road.
@@ -85,6 +89,7 @@ public struct Map3DTrackCover: Sendable {
         // blocks built with it.
         shared = builder.shared
         let samples = builder.shared.samples(of: snapshot)
+        let kinds = builder.trackKinds(of: snapshot)
         for (edge, alignment) in snapshot.edges.enumerated() {
             let spans = samples.edges[edge]
             let viaduct: Map3DViaduct = fast.contains(alignment.edge.id) ? .highSpeed : .railway
@@ -111,7 +116,8 @@ public struct Map3DTrackCover: Sendable {
                     pieces.append(Piece(a: line[index - 1], b: line[index], groundA: grounds[index - 1], groundB: grounds[index],
                                         opensBefore: index == 1, opensAfter: index == line.count - 1, isTunnel: span.kind == .tunnel,
                                         isViaduct: span.kind == .viaduct || span.kind == .bridge,
-                                        girderDepth: max(viaduct.look(over: span.kind).girderDepth, Map3DScene.Builder.girderDepth)))
+                                        girderDepth: max(viaduct.look(over: span.kind).girderDepth, Map3DScene.Builder.girderDepth),
+                                        isEmbedded: kinds[alignment.edge.id] == .embedded))
                 }
             }
         }
