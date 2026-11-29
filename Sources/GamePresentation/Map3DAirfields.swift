@@ -92,8 +92,14 @@ extension Map3DScene.Builder {
             for (runway, line) in runways {
                 let length = zip(line, line.dropFirst()).reduce(0.0) { $0 + hypot($1.1.x - $1.0.x, $1.1.z - $1.0.z) }
                 clear.add(line, half: max(runway.width / 2, AirfieldClear.runwayStrip(length: length)))
+                // Decision 1056: nor a real building under a wing.
+                if let first = line.first, let last = line.last { clear.add(rolled: [first, last], runway: true) }
             }
-            for taxiway in field.taxiways { clear.add(taxiway.line.map(place), half: taxiway.width / 2 + AirfieldClear.taxiwayMargin) }
+            for taxiway in field.taxiways {
+                let line = taxiway.line.map(place)
+                clear.add(line, half: taxiway.width / 2 + AirfieldClear.taxiwayMargin)
+                clear.add(rolled: Self.shortened(line, by: AirfieldClear.deadEnd), runway: false)
+            }
             for apron in field.aprons { clear.add(apron: apron.map(place)) }
             state.lowRise.airfieldClear.fields.append(clear)
             for apron in field.aprons {

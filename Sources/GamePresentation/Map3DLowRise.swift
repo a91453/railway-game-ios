@@ -105,6 +105,35 @@ extension Map3DScene.Builder {
                 }
             }
 
+            /// Decision 1056: the centre lines an aircraft rolls along:
+            /// the runways', and the taxiways' but their dead ends.
+            var rolled: [(a: (x: Float, z: Float), b: (x: Float, z: Float), runway: Bool)] = []
+
+            mutating func add(rolled line: [Map3DBaseMap.Point], runway: Bool) {
+                let points = line.map { (x: Float($0.x), z: Float($0.z)) }
+                for (a, b) in zip(points, points.dropFirst()) { rolled.append((a, b, runway)) }
+            }
+
+            /// Decision 1056: whether `outline` (scene points) comes
+            /// within ``AirfieldClear/wing`` of a runway's centre line,
+            /// or with `taxiways` of a taxiway's.
+            func underWing(_ outline: [Map3DPoint], taxiways: Bool) -> Bool {
+                let reach = AirfieldClear.wing
+                guard let minX = outline.map(\.x).min(), let maxX = outline.map(\.x).max(), let minZ = outline.map(\.z).min(),
+                      let maxZ = outline.map(\.z).max(), maxX >= low.x - reach, minX <= high.x + reach, maxZ >= low.z - reach,
+                      minZ <= high.z + reach else { return false }
+                let ring = outline.map { (x: $0.x, z: $0.z) }
+                for line in rolled where line.runway || taxiways {
+                    guard max(line.a.x, line.b.x) >= minX - reach, min(line.a.x, line.b.x) <= maxX + reach,
+                          max(line.a.z, line.b.z) >= minZ - reach, min(line.a.z, line.b.z) <= maxZ + reach else { continue }
+                    if NoBuild.inside(line.a.x, line.a.z, ring) { return true }
+                    for (index, p) in ring.enumerated() where AirfieldClear.apart(line.a, line.b, p, ring[(index + 1) % ring.count]) < reach {
+                        return true
+                    }
+                }
+                return false
+            }
+
             func contains(x: Float, z: Float) -> Bool {
                 guard x >= low.x, x <= high.x, z >= low.z, z <= high.z else { return false }
                 for strip in strips {
@@ -134,5 +163,37 @@ extension Map3DScene.Builder {
 
         /// Beyond a taxiway's edge, metres: a small aircraft's wing.
         static let taxiwayMargin: Float = 15
+
+        /// Decision 1056: how far from the centre line an aircraft rolls
+        /// along no building stands, metres: half the narrow-bodied
+        /// jet's wings (35.8 m, ``Map3DAircraftStudies``) and 3 m.
+        static let wing: Float = 20.9
+        /// Decision 1056: how much of a taxiway's line is left out at
+        /// each end, metres: a line ends at a stand's nose before the
+        /// terminal or inside a hangar, which stay.
+        static let deadEnd = 30.0
+
+        /// Decision 1056: whether `outline` (scene points) stands under
+        /// the wing of an aircraft rolling on a runway of any airfield,
+        /// or with `taxiways` on a taxiway (``Field/underWing(_:taxiways:)``).
+        func underWing(_ outline: [Map3DPoint], taxiways: Bool) -> Bool {
+            outline.count >= 3 && fields.contains { $0.underWing(outline, taxiways: taxiways) }
+        }
+
+        /// How far apart the level stretches `a`–`b` and `c`–`d` are;
+        /// 0 where they cross.
+        static func apart(_ a: (x: Float, z: Float), _ b: (x: Float, z: Float), _ c: (x: Float, z: Float), _ d: (x: Float, z: Float)) -> Float {
+            func side(_ p: (x: Float, z: Float), _ q: (x: Float, z: Float), _ r: (x: Float, z: Float)) -> Float {
+                (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)
+            }
+            if side(a, b, c) * side(a, b, d) < 0, side(c, d, a) * side(c, d, b) < 0 { return 0 }
+            func from(_ p: (x: Float, z: Float), _ q: (x: Float, z: Float), _ r: (x: Float, z: Float)) -> Float {
+                let dx = r.x - q.x, dz = r.z - q.z, length = dx * dx + dz * dz
+                let t = length > 0 ? min(max(((p.x - q.x) * dx + (p.z - q.z) * dz) / length, 0), 1) : 0
+                let ox = p.x - (q.x + dx * t), oz = p.z - (q.z + dz * t)
+                return (ox * ox + oz * oz).squareRoot()
+            }
+            return min(min(from(a, c, d), from(b, c, d)), min(from(c, a, b), from(d, a, b)))
+        }
     }
 }

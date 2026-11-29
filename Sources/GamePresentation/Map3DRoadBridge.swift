@@ -1320,7 +1320,7 @@ extension Map3DScene.Builder {
                                                              plateau: plateau, grade: grade,
                                                              reach: plateau + min((height - surface) / grade, Map3DRoadBridges.longestRamp))
                             join.roads = result.runOn(from: at, axis: join.along, reach: Double(join.reach), first: [number])
-                            // Decision 1056: no deck where its way up or down
+                            // Decision 1059: no deck where its way up or down
                             // would pass under a viaduct with less than a
                             // road's room: the bank opens over the road
                             // instead, and the road stays on the ground.
@@ -1351,7 +1351,7 @@ extension Map3DScene.Builder {
         result.openings = openings.sorted { ($0.point.x, $0.point.z, $0.half) < ($1.point.x, $1.point.z, $1.half) }
     }
 
-    /// Decision 1056: whether a road lifted by `join` over the track would
+    /// Decision 1059: whether a road lifted by `join` over the track would
     /// pass under a viaduct of the company's with less than a road's room
     /// (``Map3DTrackCover/Piece/underViaduct``) anywhere it is still off
     /// the ground: on its plateau or on its way down at its grade.

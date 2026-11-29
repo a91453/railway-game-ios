@@ -48,7 +48,7 @@ enum Map3DPlacementAuditBaseline {
     ]
 
     /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
-    /// Decisions 1055 and 1056 (#2896): Japan's D5 50 → 16 and D6 11 → 9
+    /// Decisions 1055 and 1059 (#2896): Japan's D5 50 → 16 and D6 11 → 9
     /// (the street filled up to the tram's rails, no station house at a
     /// tram stop), Hong Kong's D2 12 → 5 and D4 5 → 2 (the roads at 黃竹坑
     /// no longer carried 17 m up under the viaduct). Those roads lie on
@@ -77,7 +77,7 @@ enum Map3DPlacementAuditBaseline {
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
-    /// #2896 (decisions 1055 and 1056), measured on `main` `55bdaf5` with
+    /// #2896 (decisions 1055 and 1059), measured on `main` `55bdaf5` with
     /// it: Japan's D5 66 → 31 and D6 16 → 12 (the tram's street), D2 20 →
     /// 19, D4 11 → 10, and R1 22 → 16 (#2893's platforms, which left
     /// these rows); D11 216 → 219, the streets meeting a filled street

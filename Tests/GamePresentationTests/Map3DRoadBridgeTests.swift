@@ -294,7 +294,7 @@ final class Map3DRoadBridgeTests: XCTestCase {
         }
     }
 
-    /// Decision 1056 (黃竹坑): a road lifted over track on a low bank came
+    /// Decision 1059 (黃竹坑): a road lifted over track on a low bank came
     /// down under the viaduct beside it with a metre of room. Where its
     /// deck or its way down would pass under a viaduct with less than a
     /// road's room, the road stays on the ground and the bank opens over

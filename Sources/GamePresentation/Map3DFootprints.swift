@@ -302,6 +302,9 @@ extension Map3DScene.Builder {
             let rings = building.rings.map { $0.map { point(x: $0.x, y: $0.y, height: 0) } }
             // MRT-SHELL-CLEAR-OUTLINE: nor under the track or a station's own building.
             guard !underRailway(rings[0]) else { continue }
+            // Decision 1056: nor under the wing of an aircraft rolling
+            // by; a terminal stays by its taxiways.
+            guard !state.lowRise.airfieldClear.underWing(rings[0], taxiways: !isTerminal(rings[0])) else { continue }
             // Cleared for a building of the player's: its cells still keep
             // no city lot.
             // Decision 791: nor on a landmark's ground (it draws the building).

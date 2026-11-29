@@ -1,2 +1,0 @@
-en: In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.
-zh: 立體地圖裡，高架上的電桿站回橋面，不再懸在橋外；電車線從公路橋下面穿過。
