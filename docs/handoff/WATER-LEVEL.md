@@ -6,7 +6,7 @@
 
 - 新檔 `Sources/GamePresentation/Map3DSurfacesWater.swift`：`Map3DWaterLevels`。封閉的水一個高度（岸上最低）、開放的水取沿水 6 格內最低且不超過 1 m 就是 0 m；碰到水格的角取最低的水位。規則與數字在決策 1057。
 - 場景內（`Map3DLevelledGround.corner`）與場景外（`Map3DGroundGrid.settled`）都先問水；場景範圍的水格另外登記成定高區（`Builder.fixWater()`）。
-- 整張地圖的水（`WaterGrid`）傳進場景：`Map3DScene` 三個入口的 `water:`，App 傳 `session.water`。**世界的水格只存在於已讀進來的地塊，剛開局是 0 格，所以沒傳 `water:` 的場景沒有水位。** 自己建 `Builder` 的測試要在 `levelGround` 前設 `builder.waterGrid`。
+- 整張地圖的水（`WaterGrid`）傳進場景：`Map3DScene` 三個入口的 `water:`，App 傳 `session.water`。**世界的水格只存在於已讀進來的地塊，剛開局是 0 格，所以沒傳 `water:` 的場景沒有水位。** 自己建 `Builder` 的測試要在 `levelGround` 前設 `builder.state.water.grid`。
 - 地面上的路在水邊鋪在岸的高度（`Builder.bankGround`，`bedLevel` 讀它），路和改前一樣高；橋的路基照舊。小樣本基準改了 D10（香港 49→54、日本 0→2、芬蘭 0→10）、D11（芬蘭 44→45），理由在基準檔頭與決策 1057。
 - 驗收測試 `Map3DPlacementAuditWaterTests`；放置偏差稽核（`Map3DPlacementAuditTests`）的兩個 `Builder` 也傳了水。
 
@@ -21,6 +21,7 @@
 - 底圖的水面多邊形畫到「水格旁邊的陸格」上的部分，仍順著岸坡上去（那一格的地面從水位升到岸的高程）。沒有把岸格拉平，理由在決策 1057「沒選的做法」。要處理的話，方向是把水面多邊形裁在水格內，或鋪面時讀 `fixedLevel`。
 - 岸邊路基高出岸坡超過 3 m 的 17 段（小樣本 D10；全量多 32 段）：那一格的地面在 64 m 內從岸降到水，路留在岸上。要再降這個數字，得讓地面在水邊有比 64 m 細的網格，或給這幾格畫專用的岸壁；是道路高度計畫的事，不在這張單。
 - 軌道貼著水的地方（軌道經過的陸格），水格在共用的角仍往岸上斜：那些角維持世界的高程，月台才不會浮空（`trackHolds`）。沿海線旁的海面要全平，得先讓月台與路堤自己接到降下去的地面。
+- 全量稽核 R1（月台牆腳懸空）日本 16 站：`whole` 基準在 #2893 之後沒人重量過，這次帶著水量到 16（台灣、香港、芬蘭 0），直接寫進基準。沒有另外量「沒有水」的 `main`，所以不知道 16 裡有沒有水造成的；要分的話，在 `main` 上跑 `PLACEMENT_AUDIT=1 PLACEMENT_AUDIT_ONLY=japan`，把 `platforms(of:)` 的 `state.water.grid` 那一行拿掉再量一次比。小樣本日本 3（熊本市電）和 `main` 相同。
 - 全量稽核 D4 多 2 處（香港、日本各 1）：橋下的路在水邊，地面降了、橋的路基跟著低。單 J 重量跨水橋時一起看。
 - 開放的水庫（超過 4,096 格或連到河的）若湖內高程有破洞，會讀到破洞的低值；目前量過的點沒有遇到。
 - 河面沿河道不是嚴格單調下降（每格取 6 格內最低），相鄰格最多差 1～2 m；感潮段歸 0 與上游河面交界處有一階，最多約 2 m。

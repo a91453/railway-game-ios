@@ -23,8 +23,8 @@
 /// bank there (kept at the bank's height) stands more than 3 m over it
 /// (D10 of ``sample``: Hong Kong 49 to 54, Japan 0 to 2, Finland 0 to
 /// 10; of ``whole``: Hong Kong 79 to 94, Japan 2 to 9, Finland 0 to 10);
-/// D4 of ``whole`` Hong Kong 12 to 13; D11 Finland 44 to 45 in both,
-/// and of ``whole`` Japan fewer. The
+/// D4 of ``whole`` Hong Kong 12 to 13 and Japan 11 to 12; D11 Finland
+/// 44 to 45 in both, and of ``whole`` Japan 216 to 211. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 ///
@@ -79,20 +79,23 @@ enum Map3DPlacementAuditBaseline {
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
     static let whole: Counts = [
-        "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
-        "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
+        // R1, R2: counted of the wall's foot since the height plan's
+        // phase 3 (#2893), measured with decision 1057 on `main`
+        // `2f1cc5c`: Japan's 16 were not measured without the water.
+        "R1": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 0],
+        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
         "D2": [.taiwan: 4, .hongKong: 17, .japan: 20, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 13, .japan: 11, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 13, .japan: 12, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
         "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 94, .japan: 9, .finland: 10],
-        "D11": [.taiwan: 291, .hongKong: 575, .japan: 207, .finland: 45],
+        "D11": [.taiwan: 291, .hongKong: 577, .japan: 211, .finland: 45],
     ]
 }

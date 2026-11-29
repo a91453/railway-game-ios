@@ -66,7 +66,7 @@ extension Map3DScene {
         builder.detail = detail
         builder.detailAhead = detailAhead
         // Decision 1057: the whole map's water, for its level.
-        builder.waterGrid = water
+        builder.state.water.grid = water
         builder.studyRegion = studies
         builder.state.facades.buildsFacades = facades
         // Decision 876: a part of a scene, built with the scene's track

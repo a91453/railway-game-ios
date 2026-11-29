@@ -54,8 +54,8 @@ final class Map3DPlacementAuditWaterTests: XCTestCase {
         let region = WorldRegion(minX: at.x - side / 2 + dx * side, minY: at.y - side / 2 + dy * side,
                                  maxX: at.x + side / 2 + dx * side, maxY: at.y + side / 2 + dy * side)
         var builder = Builder(originX: at.x, originY: at.y, region: region, world: world, heights: place.heights)
-        builder.waterGrid = place.grid
-        builder.dryCells = dry
+        builder.state.water.grid = place.grid
+        builder.state.water.dry = dry
         builder.levelGround(under: world.railwaySnapshot())
         return (builder, region, world)
     }

@@ -245,21 +245,9 @@ extension Map3DScene {
         /// The ground's heights at the 64 m grid's corners, in metres, by
         /// row and column, as ``addGround()`` lays them.
         var corners = CornerHeights()
-        /// Decision 1057: the corners a water cell touches, at the world's
-        /// own height (``bankGround(x:z:)``); NaN at a corner none does.
-        var banks = CornerHeights()
         /// Decision 737: the levelled ground of a real-world map, once
         /// ``levelGround(under:)`` has worked it out; the world's own before.
         var levelling: Map3DLevelledGround?
-        /// Decision 1057: the whole map's water (``WaterGrid``), which the
-        /// world holds only in the blocks it has read; set before
-        /// ``levelGround(under:)``.
-        var waterGrid: WaterGrid?
-        /// Decision 1057: cells that are land whatever the water says (a
-        /// runway laid over a cell the water's file has as water); the
-        /// same for every region of a map, and set before
-        /// ``levelGround(under:)``.
-        var dryCells: Set<ChunkKey> = []
         /// Decision 359 (續): the whole network's track, for the tunnels
         /// beside a tunnel (``addBore(_:into:)``).
         var trackCover = Map3DTrackCover()
@@ -419,9 +407,9 @@ extension Map3DScene {
             guard firstColumn <= lastColumn, firstRow <= lastRow else { return }
             let world = world, file = fileGround
             // Decision 1057: the water of the whole map, read or not.
-            let waterLevels = Map3DWaterLevels(), waterSource = Map3DWaterLevels.Source(world: world, file: file, grid: waterGrid, dry: dryCells)
+            let waterLevels = Map3DWaterLevels(), waterSource = Map3DWaterLevels.Source(world: world, file: file, grid: state.water.grid, dry: state.water.dry)
             corners = CornerHeights(region: region)
-            banks = CornerHeights(region: region)
+            state.water.banks = CornerHeights(region: region)
             levelling = Map3DLevelledGround(
                 held: held, rows: firstRow...lastRow, columns: firstColumn...lastColumn,
                 lastRow: Int((Double(bounds.height) / cell).rounded(.down)), lastColumn: Int((Double(bounds.width) / cell).rounded(.down)),

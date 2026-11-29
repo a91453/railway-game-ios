@@ -45,7 +45,7 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
         // Decision 1057: with the whole map's water, the runways' cells dry,
         // as the scene builds it.
         if fixed {
-            builder.waterGrid = water
+            builder.state.water.grid = water
             builder.keepRunwaysDry(alone, frame: frame, under: snapshot)
         }
         builder.levelGround(under: snapshot)

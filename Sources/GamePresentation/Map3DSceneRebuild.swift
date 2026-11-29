@@ -149,7 +149,7 @@ extension Map3DScene {
         // initializer does before it lays the city.
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
         builder.detail = detail
-        builder.waterGrid = water
+        builder.state.water.grid = water
         // Decision 1057: a runway's cells are no water's.
         if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
             builder.keepRunwaysDry(fields, frame: frame, under: snapshot)

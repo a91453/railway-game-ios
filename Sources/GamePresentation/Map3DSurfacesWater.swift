@@ -81,7 +81,7 @@ final class Map3DWaterLevels: @unchecked Sendable {
         let grid: (water: WaterGrid, frame: RealWorldFrame)?
 
         /// Cells that are land whatever the water says: a runway's
-        /// (``Map3DScene/Builder/dryCells``).
+        /// (``Map3DScene/Builder/WaterState/dry``).
         let dry: Set<Key>
 
         init(world: GameWorld, file: Map3DScene.FileGround?, grid: WaterGrid?, dry: Set<Key> = []) {
@@ -250,13 +250,29 @@ final class Map3DWaterLevels: @unchecked Sendable {
 extension Map3DScene.Builder {
     // MARK: Water levels
 
+    /// Decision 976: what the water's levels are worked out of, kept
+    /// while the scene is built (``LayerStates/water``).
+    struct WaterState {
+        /// The whole map's water, read or not: the world holds water only
+        /// in the land blocks it has read. Set before
+        /// ``levelGround(under:)``; `nil` leaves the world's own.
+        var grid: WaterGrid?
+        /// Cells that are land whatever the water says (a runway's): set
+        /// before ``levelGround(under:)``, the same for every scene and
+        /// block of a map (``keepRunwaysDry(_:frame:under:)``).
+        var dry: Set<ChunkKey> = []
+        /// The corners a water cell touches, at the bank's height
+        /// (``bankGround(x:z:)``); NaN at a corner none does.
+        var banks = CornerHeights()
+    }
+
     /// Decision 1057: `fields`' runways' cells are land whatever the
-    /// water says (``dryCells``; decision 1056's planes are laid on them,
+    /// water says (``WaterState/dry``; decision 1056's planes are laid on them,
     /// ``fixAirfields(_:frame:under:)``): called before
     /// ``levelGround(under:)``, of every scene and block alike.
     mutating func keepRunwaysDry(_ fields: RealAirfields, frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
         let world = world, file = fileGround
-        dryCells = Map3DAirfieldLevels.levels(of: fields, frame: frame, world: world, held: shared.samples(of: snapshot).cells) {
+        state.water.dry = Map3DAirfieldLevels.levels(of: fields, frame: frame, world: world, held: shared.samples(of: snapshot).cells) {
             Self.steadyCorner(row: $0, column: $1, world: world, file: file)
         }.runwayCells
     }
@@ -315,11 +331,11 @@ extension Map3DScene.Builder {
         let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
         func at(_ row: Int, _ column: Int, _ builder: inout Self) -> Float {
             let bank: Float
-            if let known = builder.banks[row, column] {
+            if let known = builder.state.water.banks[row, column] {
                 bank = known
             } else {
                 bank = water.isWet(row: row, column: column, of: source) ? builder.bankCorner(row: row, column: column) : .nan
-                builder.banks[row, column] = bank
+                builder.state.water.banks[row, column] = bank
             }
             return bank.isNaN ? builder.groundCorner(row: row, column: column) : bank
         }
