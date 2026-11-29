@@ -1,0 +1,2 @@
+en: On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.
+zh: 3D 地圖上，公車和汽車在山坡路與高架上會貼著路面，不再陷進路裡或浮在路上。
