@@ -766,8 +766,9 @@ struct Map3DPreviewScreen: View {
                     Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
                     Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
                     Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
-                    // Decision 417: the rung climbed to and its budget.
-                    if let level = stats.level { Text(verbatim: level.summary) }
+                    // Decision 417: the rung climbed to; decision 1062: its
+                    // two budgets, and Low Power Mode.
+                    if let level = stats.level { Text(verbatim: level.debugLine(lowPower: stats.lowPower)) }
                     // Decision 394: the cab deep in a tunnel draws only
                     // what is under the ground.
                     if stats.underground { Text(verbatim: "underground") }
@@ -952,7 +953,10 @@ final class Map3DUploadedModels: @unchecked Sendable {
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
         let buffers: Map3DModelBuffers
-        if let file = Map3DModelVertexFile.write(full, in: FileManager.default.temporaryDirectory) {
+        // Decision 1063: kept in the caches (the system may clear them), so
+        // only the first launch of a version writes it.
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        if let file = Map3DModelVertexFile.kept(full, in: caches.appendingPathComponent("Map3DModels", isDirectory: true)) {
             buffers = Map3DModelBuffers(device: device, file: file)
         } else {
             var made: [MTLBuffer] = []

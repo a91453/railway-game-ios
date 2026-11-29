@@ -129,7 +129,7 @@ final class Map3DMapLoadReportTests: XCTestCase {
             print("MAP3D-LOAD == \(place.name): \(scene.chunks.count) chunks, \(scene.triangleCount) triangles, built in "
                 + times.map { String(format: "%.2f", $0) }.joined(separator: " / ") + " s")
             var summed: [(step: String, seconds: Double)] = []
-            for (step, time) in scene.steps {
+            for (step, time, _) in scene.steps {
                 if let index = summed.firstIndex(where: { $0.step == step }) { summed[index].seconds += time } else { summed.append((step, time)) }
             }
             let took = times.last ?? 1
@@ -223,7 +223,7 @@ final class Map3DMapLoadReportTests: XCTestCase {
                                            lineBands: bands, railways: railways, temples: temples, noBuild: land, trackCover: scene.trackCover,
                                            detail: at, studies: map)
                     var steps: [(step: String, seconds: Double)] = []
-                    for (step, time) in block.steps {
+                    for (step, time, _) in block.steps {
                         if let index = steps.firstIndex(where: { $0.step == step }) { steps[index].seconds += time } else { steps.append((step, time)) }
                     }
                     let all = steps.reduce(0) { $0 + $1.seconds }
