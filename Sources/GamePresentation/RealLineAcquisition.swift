@@ -192,6 +192,10 @@ public struct RealBranchLine: Hashable, Sendable {
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11): the Kyushu Shinkansen's
+    /// two lines, whose loops reach further so they run straight beside
+    /// the platform (``RealLineLayout/ends(of:at:)``).
+    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == "kyushushinkansen:KS2" }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
@@ -318,11 +322,7 @@ public struct RealBranchLine: Hashable, Sendable {
             guard end else { return nil }
             return switch name {
             case "左營": thsrZuoyingLoops
-            // Nangang, three islands too (decision 741's table), under the
-            // ground: the same, the other way round, so two of its islands
-            // stand south of the line's track as the real three do (ways
-            // 710690883, 706686410 and 706686411, 9 to 47 m south).
-            case "南港": thsrZuoyingLoops.map { (-$0.0, $0.1, $0.2) }
+            case "南港": thsrNangangLoops
             default: nil
             }
         }
@@ -398,6 +398,29 @@ public struct RealBranchLine: Hashable, Sendable {
             (island, 2, false), (island + between, 3, false), (2 * island + between, 4, false),
             (-between, 1, false), (-(between + island), 2, false), (-(2 * between + island), 3, false),
         ]
+    }()
+
+    /// THSR-NANGANG-ISLANDS (decision 993 §11, 2026-11-29): Nangang, under
+    /// the ground, three islands and six tracks as the railway's own plan
+    /// has it (decision 741's table), all three south of the line's track
+    /// (on its left going up the line) where OpenStreetMap has them (ways
+    /// 710690883, 706686410 and 706686411, 5.3, 23.3 and 43.7 m south;
+    /// `tools/hsr-platforms`): the line's own track and the first loop an
+    /// island's width apart, then twice a loop 7 m out and its island's
+    /// partner, the islands 5.5, 23.5 and 41.5 m out. The real ones stand
+    /// further apart, but a gap of 7.52 m and more (a 2 m platform and
+    /// two edges) and under an island's width the 3D map takes for an
+    /// island (``Map3DUndergroundStations/lay(_:point:)``): at 9 m, the
+    /// tracks either side of it were laid as one 5.8 m island. The seventh track its timetable needs (decision 993 §3) a
+    /// track's spacing north of the line's, a side platform on its outer
+    /// side. Each loop a level deeper than the one inside it, as at
+    /// Zuoying. Laid as Zuoying's the other way round (§10), one of its
+    /// islands stood north of the line's track.
+    static let thsrNangangLoops: [(Double, Int, Bool)] = {
+        let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        let first = island, second = first + 7 * RealLineAcquisition.metre, third = second + island
+        let fourth = third + 7 * RealLineAcquisition.metre, fifth = fourth + island
+        return [(-first, 2, false), (-second, 3, false), (-third, 4, false), (-fourth, 5, false), (-fifth, 6, false), (between, 1, false)]
     }()
 
     /// Decision 995: the tracks with a platform of each of the line's
@@ -708,7 +731,24 @@ struct RealLineLayout {
     /// platform (6 m out at its ends, 13.5 m at its middle), and the next
     /// loops out bowed less, coming within 4.5 m of it: at Zuoying the 3D
     /// map found no room for two of its seven platforms.
-    func ends(of line: RealBranchLine) -> RealLineLayout {
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11, 2026-11-29): the Kyushu
+    /// Shinkansen's too, Hakata to Kumamoto and on to Shin-Minamata, at
+    /// each station by its `name` (none: as it was): its 200 m platforms
+    /// and their margin reach 116 m from the station, past the 100 m of
+    /// straight its loops had, and they bowed out 2 to 3.9 m beside the
+    /// platform (Shin-Tosu's 11 m loops 14.9 m out at the middle).
+    /// Kumamoto's as they were: its depot's leads leave the line just past
+    /// the station, and loops reaching further were refused (the curves
+    /// too sharp), a tangent's reach more bought alone and a margin more
+    /// once the Relay Kamome and the Nishi-Kyushu Shinkansen were bought
+    /// before it. The Nishi-Kyushu Shinkansen's 150 m platforms lie on
+    /// the straight (0.5 m and less), as they were.
+    func ends(of line: RealBranchLine, at name: String? = nil) -> RealLineLayout {
+        if line.straightensItsLoops, let name, name != "熊本" {
+            return RealLineLayout(
+                loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels
+            )
+        }
         guard line.isTaiwanHighSpeedRail else { return self }
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3)
@@ -1999,7 +2039,7 @@ extension RealLineLaying {
         let halves = runs.stops.map { Double(line.platformLength(at: $0, real: world.realCarLengths)) / 2 }
         let longer = runs.stops.map { RealBranchLine.realPlatformCars(system: line.system, network: line.network, name: $0) != nil }
         let layouts = runs.stops.indices.map {
-            line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line)
+            line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line, at: runs.stops[$0])
         }
         // Decision 995: far enough on for the deepest loops of an end
         // (a high-speed line's reach 400 m), every other layout's, whose
