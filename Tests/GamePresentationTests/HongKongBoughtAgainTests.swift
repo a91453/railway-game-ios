@@ -20,10 +20,9 @@ final class HongKongBoughtAgainTests: XCTestCase {
     func testALineOfTheAirportThreeRemovedIsBoughtAgain() throws {
         let ids = ["hkmtr:AEL", "hkmtr:TCL", "hkmtr:DRL"]
         let session = try HongKongMapTests.hongKong()
-        let three = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "hkmtr:AEL" } })
-        XCTAssertEqual(Set(three.lines.map(\.id)), Set(ids))
-        let first = session.realLineBundleOffer(for: three)
-        XCTAssertTrue(session.acquireRealLines(first), first.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")
+        // Decision 1058: the Tung Chung Line and the Airport Express
+        // together, the Disneyland Resort Line by itself.
+        try TimetableCheckupAllBoughtTests.buyAsSold(["hkmtr:TCL", "hkmtr:AEL", "hkmtr:DRL"], in: session)
 
         for id in ["hkmtr:AEL", "hkmtr:TCL"] {
             let others = ids.filter { $0 != id }

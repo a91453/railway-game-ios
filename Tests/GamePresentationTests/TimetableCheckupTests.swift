@@ -226,6 +226,10 @@ final class TimetableCheckupFullTests: XCTestCase {
         for (label, rules) in Self.rules {
             for id in runs { try check("hk \(id) \(label)", TimetableCheckupWorlds.hongKong([id], rules: rules)) }
             try check("hk TCL+AEL+DRL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL", "DRL"], rules: rules))
+            // Decision 1058: the Disneyland Resort Line is sold by itself:
+            // the two it meets without it, and with it bought first.
+            try check("hk TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: rules))
+            try check("hk DRL+TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["DRL", "TCL", "AEL"], rules: rules))
         }
     }
 

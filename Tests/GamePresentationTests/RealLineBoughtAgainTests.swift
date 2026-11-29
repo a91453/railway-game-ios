@@ -50,10 +50,9 @@ final class RealLineBoughtAgainTests: XCTestCase {
     ) throws {
         for id in removed ?? ids {
             let session = try open()
-            let group = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, id, file: file, line: line)
-            XCTAssertEqual(Set(group.lines.map(\.id)), Set(ids), id, file: file, line: line)
-            let first = session.realLineBundleOffer(for: group)
-            XCTAssertTrue(session.acquireRealLines(first), "\(id): \(first.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")", file: file, line: line)
+            // Decision 1058: as they are sold, a line that only meets the
+            // others at an interchange after them, by itself.
+            try TimetableCheckupAllBoughtTests.buyAsSold(ids, in: session, file: file, line: line)
 
             let theirs = Set(ids.filter { $0 != id }.flatMap { session.world.acquisition(of: $0)?.track ?? [] })
             func theirPlatforms() -> [String] {
