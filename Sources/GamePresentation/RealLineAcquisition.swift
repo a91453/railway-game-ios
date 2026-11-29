@@ -314,6 +314,18 @@ public struct RealBranchLine: Hashable, Sendable {
     /// platforms (相対式 2 面 2 線), as every line's station of two tracks
     /// is laid.
     static func realLoops(system: String, network: String, name: String, end: Bool) -> [(Double, Int, Bool)]? {
+        if system == "thsr_sched", network == "THSR" {
+            guard end else { return nil }
+            return switch name {
+            case "左營": thsrZuoyingLoops
+            // Nangang, three islands too (decision 741's table), under the
+            // ground: the same, the other way round, so two of its islands
+            // stand south of the line's track as the real three do (ways
+            // 710690883, 706686410 and 706686411, 9 to 47 m south).
+            case "南港": thsrZuoyingLoops.map { (-$0.0, $0.1, $0.2) }
+            default: nil
+            }
+        }
         guard system == "kyushushinkansen" else { return nil }
         let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
         if network == "NK" {
@@ -361,6 +373,32 @@ public struct RealBranchLine: Hashable, Sendable {
         default: nil
         }
     }
+
+    /// THSR-ZUOYING-ISLANDS (decision 993, 2026-11-29): the Taiwan High
+    /// Speed Rail's Zuoying, three islands and six tracks as the railway's
+    /// own platform plan has it (decision 741's table), the islands where
+    /// OpenStreetMap has them (ways 501199071, 501199070 and 501199067,
+    /// 6.6 to 8.2 m wide, 10.8 m left of the line's track and 6.6 and
+    /// 22.3 m right of it going south; `tools/hsr-platforms`): the line's
+    /// own track and the first loop on the right an island's width apart
+    /// (``RealLineAcquisition/islandSpacing``, 11 m), the next pair a
+    /// track's spacing (``HighSpeedDemo/trackOffset``, 5 m) further right,
+    /// and on the left a pair from a track's spacing out; the seventh
+    /// track its timetable needs (decision 993 §3) a track's spacing
+    /// outside the left pair, a side platform on its outer side. Each loop
+    /// a level deeper than the one inside it on its side, so it moves out
+    /// over a longer ramp, and an island's width over two levels' ramps at
+    /// least (100 m): the metro's 50 m a level the line is laid with
+    /// would bend a single level's 11 m sharply. Laid as every end was,
+    /// one to three levels each side 6 m apart, the islands between were
+    /// 2.5 m and less: two of the seven were too narrow to draw.
+    static let thsrZuoyingLoops: [(Double, Int, Bool)] = {
+        let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        return [
+            (island, 2, false), (island + between, 3, false), (2 * island + between, 4, false),
+            (-between, 1, false), (-(between + island), 2, false), (-(2 * between + island), 3, false),
+        ]
+    }()
 
     /// Decision 995: the tracks with a platform of each of the line's
     /// stations ``realLoops(system:network:name:end:)`` lays, more or fewer
@@ -660,9 +698,21 @@ struct RealLineLayout {
     /// three deep either side, seven tracks, as a light rail's end with a
     /// depot (its timetable stands seven trains at each end). Every other
     /// line's as it was.
+    /// THSR-ZUOYING-ISLANDS (decision 993, 2026-11-29): and its loops
+    /// reaching a platform's margin (``RealWorldDemo/platformMargin``)
+    /// further, so the first node clear of the platform stands past the
+    /// ramp, where the loop runs straight beside the line. With the
+    /// platform's half and the ramp only, no node could stand closer to
+    /// the platform than 16 m inside the ramp; the loop's middle edge left
+    /// that node along the ramp's slant and bowed out across the whole
+    /// platform (6 m out at its ends, 13.5 m at its middle), and the next
+    /// loops out bowed less, coming within 4.5 m of it: at Zuoying the 3D
+    /// map found no room for two of its seven platforms.
     func ends(of line: RealBranchLine) -> RealLineLayout {
         guard line.isTaiwanHighSpeedRail else { return self }
-        return RealLineLayout(loopReach: loopReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3))
+        return RealLineLayout(
+            loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3)
+        )
     }
 
     /// The `level`th loop out (from 1): its reach and its ramp.
