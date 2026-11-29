@@ -187,11 +187,10 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
                 guard inside(middle), (-8...8).contains(where: { dx in (-8...8).contains { dz in wired.contains([key[0] + dx, key[1] + dz]) } }) else { continue }
                 counts.lowBridges += 1
                 if bridge.room < Builder.messengerHeight + Builder.wireThickness / 2 { counts.bridgesThroughWiresBefore += 1 }
-                if !bridge.passes {
-                    counts.bridgesTooLow += 1
-                    if counts.examples.count < 8 {
-                        counts.examples.append("a road bridge \(bridge.room) m over the rails, too low for a wire, at \(place(middle))")
-                    }
+                if !bridge.passes { counts.bridgesTooLow += 1 }
+                if counts.examples.count < 12 {
+                    counts.examples.append("a road bridge \(bridge.room) m over the rails, "
+                        + (bridge.passes ? "the wires hang under it" : "too low for a wire") + ", at \(place(middle))")
                 }
             }
         }
