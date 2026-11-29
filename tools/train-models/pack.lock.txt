@@ -47,6 +47,7 @@ cablecar-cabin-wulai-red
 cablecar-cabin-wulai-red-far
 cablecar-funicular-bed
 cablecar-funicular-track
+cablecar-plinth
 cablecar-rope
 cablecar-station-corner
 cablecar-station-corner-far
@@ -55,6 +56,18 @@ cablecar-station-terminal-far
 cablecar-station-through
 cablecar-station-through-far
 cablecar-tower
+cablecar-tower-18
+cablecar-tower-18-far
+cablecar-tower-22
+cablecar-tower-22-far
+cablecar-tower-26
+cablecar-tower-26-far
+cablecar-tower-30
+cablecar-tower-30-far
+cablecar-tower-36
+cablecar-tower-36-far
+cablecar-tower-45
+cablecar-tower-45-far
 cablecar-tower-far
 coach-stop-roadside-far
 coach-stop-roadside-near

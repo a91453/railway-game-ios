@@ -86,7 +86,48 @@ public enum Map3DCableCar {
         // rails, last.
         made.append(funicularBed())
         made.append(funicularTrack())
+        // Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): the taller towers,
+        // near and far, and a hall's plinth, last.
+        for far in [false, true] {
+            for height in towerHeights.dropFirst() { made.append(tower(height: height, far: far)) }
+        }
+        made.append(plinth())
         return made
+    }
+
+    /// Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): the heights a tower is
+    /// made in, metres, the first the one every span begins with: a span
+    /// whose cabins would come too near the ground or a roof stands taller
+    /// ones (``Map3DCableways``). The Maokong Gondola's tallest tower is
+    /// some 46 m (UNVERIFIED, press figures).
+    public static let towerHeights: [Float] = [towerHeight, 18, 22, 26, 30, 36, 45]
+
+    /// The name of the tower of `height` (one of ``towerHeights``).
+    public static func towerName(height: Float) -> String {
+        height == towerHeight ? "cablecar-tower" : "cablecar-tower-\(Int(height.rounded()))"
+    }
+
+    /// Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): a hall's plinth: a metre
+    /// cube of concrete under the origin, its top at the hall's floor, the
+    /// 3D map stretching it to the hall's ground and down to the lowest
+    /// ground under it (``Map3DCableways``).
+    public static func plinth() -> Map3DModelPack.Model {
+        var m = CableMesh()
+        m.kit.mesh.addBox(base: Map3DPoint(0, -1, 0), forward: Map3DPoint(1, 0, 0), length: 1, width: 1, height: 1,
+                          top: CableColor.concrete, side: CableColor.concrete)
+        return .flat(named: plinthName, from: m.kit.mesh)
+    }
+
+    public static let plinthName = "cablecar-plinth"
+
+    /// Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): the ground hall `station`
+    /// stands on, metres from its foot along it and to its left (its
+    /// model's plan and 0.3 m round it): its plinth's plan.
+    public static func plinthPlan(_ station: Station) -> (along: ClosedRange<Float>, left: ClosedRange<Float>) {
+        switch station {
+        case .through, .terminal: (-11.9...11.9, -6.4...6.4)
+        case .corner: (-12.9...14.3, -11.0...6.5)
+        }
     }
 
     /// Decision 1040 續 (154, the owner: the Peak Tram's track was all
@@ -171,7 +212,7 @@ public enum Map3DCableCar {
     public static func tower(height: Float = towerHeight, far: Bool = false) -> Map3DModelPack.Model {
         var m = CableMesh()
         CableTowerRecipe(height: height, far: far).build(&m)
-        return .flat(named: "cablecar-tower" + (far ? "-far" : ""), from: m.kit.mesh)
+        return .flat(named: towerName(height: height) + (far ? "-far" : ""), from: m.kit.mesh)
     }
 
     public static func model(_ station: Station, far: Bool = false) -> Map3DModelPack.Model {
@@ -293,13 +334,15 @@ private struct CableTowerRecipe {
 
     func build(_ m: inout CableMesh) {
         let spacing = Map3DCableCar.ropeSpacing
-        // Footing and the mast in three tapering drums.
-        m.kit.box(0, 0, 0, 2.2, 2.2, 0.5, CableColor.concrete)
+        // Footing and the mast in three tapering drums; a taller tower's
+        // are thicker (decision 575 續, CABLEWAY-FOOT-CLEARANCE).
+        let girth = max(1, (height / Map3DCableCar.towerHeight).squareRoot())
+        m.kit.box(0, 0, 0, 2.2 * girth, 2.2 * girth, 0.5, CableColor.concrete)
         let third: Float = (height - 0.5) / 3
-        var rings: [(Float, Float)] = [(0.5, far ? 0.36 : 0.44)]
+        var rings: [(Float, Float)] = [(0.5, (far ? 0.36 : 0.44) * girth)]
         if !far {
-            rings.append((0.5 + third, 0.36))
-            rings.append((0.5 + third * 2, 0.28))
+            rings.append((0.5 + third, 0.36 * girth))
+            rings.append((0.5 + third * 2, 0.28 * girth))
         }
         for (index, ring) in rings.enumerated() {
             let top = index + 1 < rings.count ? rings[index + 1].0 : height
@@ -310,9 +353,9 @@ private struct CableTowerRecipe {
         if !far {
             m.kit.box(0, height - 0.60, 0, 2.0, spacing + 1.4, 0.10, CableColor.steel)
             // The ladder up the mast, one side.
-            for dz: Float in [-0.12, 0.12] { m.kit.box(-0.50, 0.5, dz, 0.04, 0.04, height - 0.9, CableColor.steel) }
+            for dz: Float in [-0.12, 0.12] { m.kit.box(-0.50 - 0.44 * (girth - 1), 0.5, dz, 0.04, 0.04, height - 0.9, CableColor.steel) }
             var rung: Float = 0.9
-            while rung < height - 1 { m.kit.box(-0.50, rung, 0, 0.04, 0.28, 0.03, CableColor.steel); rung += 0.45 }
+            while rung < height - 1 { m.kit.box(-0.50 - 0.44 * (girth - 1), rung, 0, 0.04, 0.28, 0.03, CableColor.steel); rung += 0.45 }
         }
         // A sheave battery over each rope: a balance beam on a post, four
         // wheels (blocks far), the rope riding their tops.

@@ -155,6 +155,10 @@ public struct Map3DScene: Sendable {
     /// Decision 517 續 (BUILD3D-3): the ground as drawn, for taps
     /// (``Map3DPick/ground(of:world:)``).
     public let drawnGround: Map3DGroundGrid
+    /// Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): the footprints its real
+    /// buildings were drawn from, for the cable cars laid in it to clear
+    /// their roofs (``Map3DCableways``); `nil` with none.
+    public let footprintTiles: FootprintTiles?
 
     public var triangleCount: Int { chunks.reduce(0) { $0 + $1.mesh.triangleCount } }
 
