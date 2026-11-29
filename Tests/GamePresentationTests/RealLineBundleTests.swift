@@ -51,7 +51,10 @@ final class RealLineBundleTests: XCTestCase {
 
         let hongKong = try HongKongMapTests.hongKong()
         checkEveryLineIsSoldOnce(hongKong)
-        XCTAssertEqual(bundles(of: hongKong).filter { $0.count > 1 }, [["hkmtr:TCL", "hkmtr:AEL", "hkmtr:DRL"]])
+        // Decision 1058: the Disneyland Resort Line, which only meets
+        // them at Sunny Bay, by itself.
+        XCTAssertEqual(bundles(of: hongKong).filter { $0.count > 1 }, [["hkmtr:TCL", "hkmtr:AEL"]])
+        XCTAssertTrue(bundles(of: hongKong).contains(["hkmtr:DRL"]))
 
         let rovaniemi = try RovaniemiRailwaysTests.rovaniemi()
         checkEveryLineIsSoldOnce(rovaniemi)
@@ -69,19 +72,20 @@ final class RealLineBundleTests: XCTestCase {
         // shares Hakata with all of them but the Hakozaki Line, sold by
         // itself. Decision 1030: Kumamoto to Shin-Minamata, the Kyushu
         // Shinkansen's line south, shares Kumamoto with it: sold with it,
-        // laid after it.
+        // laid after it. Decision 1058: the Nanakuma Line, which only
+        // meets the Kuko Line at Hakata, by itself.
         let fukuoka = try FukuokaRailwaysTests.fukuoka()
         checkEveryLineIsSoldOnce(fukuoka)
-        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H", "fksubway:N"], ["kyushushinkansen:KS", "kyushushinkansen:KS2"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"]])
+        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS", "kyushushinkansen:KS2"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"]])
     }
 
     func testABundleIsNamedAfterItsFirstLine() throws {
         let session = try HongKongMapTests.hongKong()
         let airport = try XCTUnwrap(session.realLineBundles.first { !$0.isSingle })
-        XCTAssertEqual(airport.title(in: .traditionalChinese), "東涌綫等 3 條路線")
-        XCTAssertEqual(airport.title(in: .english), "Tung Chung Line and 2 more")
-        XCTAssertEqual(airport.togetherText(in: .traditionalChinese), "這幾條線共用車站，一起收購：東涌綫、機場快綫、迪士尼綫。")
-        XCTAssertEqual(session.realLineBundle(of: airport.lines[2]), airport, "opened from any of its lines")
+        XCTAssertEqual(airport.title(in: .traditionalChinese), "東涌綫等 2 條路線")
+        XCTAssertEqual(airport.title(in: .english), "Tung Chung Line and 1 more")
+        XCTAssertEqual(airport.togetherText(in: .traditionalChinese), "這幾條線共用車站，一起收購：東涌綫、機場快綫。")
+        XCTAssertEqual(session.realLineBundle(of: airport.lines[1]), airport, "opened from any of its lines")
         let alone = try XCTUnwrap(session.realLineBundles.first { $0.isSingle })
         XCTAssertEqual(alone.title(in: .traditionalChinese), alone.first.name(in: .traditionalChinese))
         XCTAssertNil(alone.togetherText(in: .traditionalChinese))
@@ -152,7 +156,40 @@ final class RealLineBundleTests: XCTestCase {
         )
     }
 
-    func testHongKongsThreeLinesToTheAirportAreBoughtAsOneAfterAnother() throws {
+    /// Decision 1058: a line that only meets the others of its system at
+    /// an interchange is sold by itself, before them or after: the
+    /// Disneyland Resort Line and the Nanakuma Line bought first, the
+    /// lines they meet are still sold together and bought, and every
+    /// line has its trains.
+    func testALineThatOnlyMeetsTheOthersAtAnInterchangeIsSoldByItself() throws {
+        XCTAssertEqual(RealLineBundle.interchangeOnly, ["fksubway:N", "hkmtr:DRL"])
+        XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:DRL", system: "hkmtr"), "hkmtr:DRL")
+        XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:TCL", system: "hkmtr"), "hkmtr")
+        let worlds: [(String, () throws -> GameSession, String, [String])] = [
+            ("hong kong", { try HongKongMapTests.hongKong() }, "hkmtr:DRL", ["hkmtr:TCL", "hkmtr:AEL"]),
+            ("fukuoka", { try FukuokaRailwaysTests.fukuoka() }, "fksubway:N", ["fksubway:K", "fksubway:H"]),
+        ]
+        for (name, open, alone, others) in worlds {
+            for first in [true, false] {
+                let session = try open()
+                let single = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == alone } }, name)
+                XCTAssertTrue(single.isSingle, name)
+                XCTAssertNil(single.togetherText(in: .traditionalChinese), name)
+                try TimetableCheckupAllBoughtTests.buyAsSold(first ? [alone] : others, in: session)
+                XCTAssertEqual(
+                    session.realLineBundles.first { $0.lines.contains { $0.id == (first ? others[0] : alone) } }?.lines.map(\.id), first ? others : [alone],
+                    "\(name), \(alone) first: \(first)"
+                )
+                try TimetableCheckupAllBoughtTests.buyAsSold(first ? others : [alone], in: session)
+                for id in others + [alone] {
+                    let line = try XCTUnwrap(session.world.acquisition(of: id)?.line.flatMap { session.world.line(id: $0) }, "\(name) \(id)")
+                    XCTAssertFalse(line.assignedTrains.isEmpty, "\(name) \(id), \(alone) first: \(first)")
+                }
+            }
+        }
+    }
+
+    func testHongKongsTwoLinesToTheAirportAreBoughtAsOneAfterAnother() throws {
         try checkABundleIsItsLinesOneAfterAnother("hong kong", { try HongKongMapTests.hongKong() }, holding: "hkmtr:TCL")
     }
 
@@ -189,11 +226,11 @@ final class RealLineBundleTests: XCTestCase {
         let session = try HongKongMapTests.hongKong()
         _ = try buyOneByOne(["hkmtr:TCL"], in: session)
         let kept = session.world
-        XCTAssertEqual(bundles(of: session).filter { $0.count > 1 }, [["hkmtr:AEL", "hkmtr:DRL"]], "both meet the line bought")
+        // Decision 1058: the Airport Express is what is left of its
+        // group; the Disneyland Resort Line is sold by itself.
+        XCTAssertEqual(bundles(of: session).filter { $0.count > 1 }, [])
         checkEveryLineIsSoldOnce(session)
-        let rest = try XCTUnwrap(session.realLineBundles.first { !$0.isSingle })
-        let offer = session.realLineBundleOffer(for: rest)
-        XCTAssertTrue(session.acquireRealLines(offer), offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")
+        try TimetableCheckupAllBoughtTests.buyAsSold(["hkmtr:AEL", "hkmtr:DRL"], in: session)
         for id in ["hkmtr:AEL", "hkmtr:TCL", "hkmtr:DRL"] {
             let line = try XCTUnwrap(session.world.acquisition(of: id)?.line.flatMap { session.world.line(id: $0) }, id)
             XCTAssertFalse(line.assignedTrains.isEmpty, id)

@@ -68,6 +68,28 @@ public struct RealLineBundle: Hashable, Sendable {
         )
     }
 
+    /// Decision 1058 (BUNDLE-SHARED-TRACK, the owner on 2026-11-29: 「福岡
+    /// 三條其實沒共線 應該能拆開買 有共線的在一起買」): the lines that only
+    /// meet another of their system at an interchange, on track and
+    /// platforms of their own, so sold by themselves: the Nanakuma Line,
+    /// whose Hakata is its own end beside the Kuko Line's, and the
+    /// Disneyland Resort Line, in its own lane at Sunny Bay (decision
+    /// 753). The lines whose trains run on another's track, or on from
+    /// its end, stay together (the Danhai light rails, the Kumamoto
+    /// trams, Liujia and Neiwan, the Kyushu Shinkansen and its line
+    /// south, Rovaniemi's two, the Kuko and Hakozaki Lines, the Airport
+    /// Express and the Tung Chung Line). Each was bought before and
+    /// after the lines it meets and played a whole day both ways before
+    /// it was put here (`TimetableCheckupAllBoughtTests`).
+    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL"]
+
+    /// What ``groups(of:)`` takes as the system of the line `id` of
+    /// `system`: its own id for a line of ``interchangeOnly``, which so
+    /// goes with no other.
+    static func groupingSystem(of id: String, system: String) -> String {
+        interchangeOnly.contains(id) ? id : system
+    }
+
     /// Which of `lines` go together: the index of each line's group, the
     /// groups numbered as their first line comes. Two lines are in one
     /// group when they are of the same railway system and a stop of one

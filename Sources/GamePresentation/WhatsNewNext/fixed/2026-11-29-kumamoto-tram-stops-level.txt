@@ -1,2 +1,0 @@
-en: Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.
-zh: 熊本市電的電停和車門一樣高了，彎道內側的電停往後退，不再壓到電車。

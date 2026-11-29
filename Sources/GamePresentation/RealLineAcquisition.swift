@@ -1245,7 +1245,8 @@ extension GameSession {
         // Decision 862: the lines on sale that share a station with
         // another the map holds whole (one bought too) are sold together.
         whole.removeAll { line in !line.stops.allSatisfy { isOnTheMap($0, system: line.system) } }
-        let groups = RealLineBundle.groups(of: whole.map { ($0.system, $0.stops) })
+        // Decision 1058: but one that only meets them at an interchange.
+        let groups = RealLineBundle.groups(of: whole.map { (RealLineBundle.groupingSystem(of: $0.id, system: $0.system), $0.stops) })
         let groupOf = Dictionary(zip(whole.map(\.id), groups), uniquingKeysWith: { first, _ in first })
         var together: [Int: [RealBranchLine]] = [:], order: [Int] = []
         for (index, line) in sale.lines.enumerated() {

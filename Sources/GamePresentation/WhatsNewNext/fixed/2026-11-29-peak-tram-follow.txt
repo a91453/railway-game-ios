@@ -1,2 +1,0 @@
-en: The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.
-zh: 香港的山頂纜車可以跟車了，軌道也畫出道床、枕木與鋼軌。

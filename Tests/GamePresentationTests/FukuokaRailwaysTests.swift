@@ -188,7 +188,7 @@ final class FukuokaRailwaysTests: XCTestCase {
         for together in [false, true] {
             let session = try Self.fukuoka()
             if together {
-                try TimetableCheckupAllBoughtTests.buyTogether(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
+                try TimetableCheckupAllBoughtTests.buyAsSold(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
             } else {
                 let offer = session.realLineOffer(for: try XCTUnwrap(session.buyableRealLines.first { $0.id == id }))
                 let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
@@ -235,7 +235,7 @@ final class HashimotoDepotDumpTests: XCTestCase {
             throw XCTSkip("HASHIMOTO_DEPOT_DUMP=<file.json> writes the depot's track")
         }
         let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .simple)
-        try TimetableCheckupAllBoughtTests.buyTogether(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
+        try TimetableCheckupAllBoughtTests.buyAsSold(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
         let world = session.world
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let perMetre = frame.mapPointsPerMetre, units = Double(WorldCoordinate.unitsPerMetre)

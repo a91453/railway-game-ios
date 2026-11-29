@@ -149,8 +149,10 @@ final class Map3DPlacementAuditTests: XCTestCase {
     static let sample = Scope(
         regions: ["國道一號林口坡／五楊高架", "淡海輕軌路面段／淡金路", "青衣荔景／青馬大橋／長青隧道", "黃竹坑車廠／南港島綫／香港仔隧道",
                   "熊本市電共用路段／辛島町水道町", "天神／都市高速匝道／渡邊通", "羅瓦涅米市中心／蠟燭橋／E75快速路", "羅瓦涅米車站／VR平交道與巷弄"],
-        lines: [.taiwan: ["ntdlrt:V", "ntdlrt:VB"], .hongKong: ["hkmtr:AEL", "hkmtr:SIL"],
-                .japan: ["kumamotocity:A", "kumamotocity:B", "fksubway:K"], .finland: ["vr:KJA", "vr:MUL"]],
+        // Decision 1058: the Disneyland Resort Line and the Nanakuma Line
+        // are sold by themselves; named so the sample is the lines it was.
+        lines: [.taiwan: ["ntdlrt:V", "ntdlrt:VB"], .hongKong: ["hkmtr:AEL", "hkmtr:SIL", "hkmtr:DRL"],
+                .japan: ["kumamotocity:A", "kumamotocity:B", "fksubway:K", "fksubway:N"], .finland: ["vr:KJA", "vr:MUL"]],
         stations: false
     )
 
