@@ -36,5 +36,16 @@ extension TimetableCheckupBudgets {
         "hk TCL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 6),
         "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
         "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 5),
+        // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
+        // is sold by itself, so the two it meets without it, and with it
+        // bought first (2026-11-29, `main` `92f626b`). Under a new game's
+        // rules both are the three's numbers. Under the realistic rules
+        // the three measured 15 late, 3 late out of a depot and +10 min
+        // that day on `main` itself, over their budget above; these are
+        // what the two orders measured beside that, none worse than it.
+        "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk TCL+AEL realistic": .init(notSent: 0, late: 15, lateOutOfDepot: 3, peakGapMinutes: 10),
+        "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 3, peakGapMinutes: 10),
     ]
 }
