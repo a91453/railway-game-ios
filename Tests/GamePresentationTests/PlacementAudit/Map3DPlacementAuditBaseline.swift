@@ -77,21 +77,26 @@ enum Map3DPlacementAuditBaseline {
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
+    /// #2896 (decisions 1055 and 1056), measured on `main` `55bdaf5` with
+    /// it: Japan's D5 66 → 31 and D6 16 → 12 (the tram's street), D2 20 →
+    /// 19, D4 11 → 10, and R1 22 → 16 (#2893's platforms, which left
+    /// these rows); D11 216 → 219, the streets meeting a filled street
+    /// held up to it and coming down at the bed's ramp.
     static let whole: Counts = [
-        "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
+        "R1": [.taiwan: 39, .hongKong: 10, .japan: 16, .finland: 1],
         "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 17, .japan: 20, .finland: 1],
+        "D2": [.taiwan: 4, .hongKong: 17, .japan: 19, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 11, .finland: 0],
-        "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
+        "D4": [.taiwan: 4, .hongKong: 12, .japan: 10, .finland: 0],
+        "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 12, .finland: 1],
         "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
-        "D11": [.taiwan: 291, .hongKong: 577, .japan: 216, .finland: 44],
+        "D11": [.taiwan: 291, .hongKong: 577, .japan: 219, .finland: 44],
     ]
 }
