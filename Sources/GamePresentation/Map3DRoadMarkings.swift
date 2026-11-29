@@ -1537,7 +1537,8 @@ extension Map3DScene.Builder {
                   let along = Map3DPoint(Float(sign.along.x), 0, Float(sign.along.z)).normalized else { continue }
             let text = Map3DBoardGlyphs.layout(sign.name)
             guard text.width > 0 else { continue }
-            let foot = Map3DPoint(Float(sign.foot.x), roadGround(at: sign.foot, onDeck: false, beyond: 2.5) + Self.sidewalkLift, Float(sign.foot.z))
+            // STREET-FURNITURE-FOOT: on what is drawn there.
+            guard let foot = furnitureFoot(at: sign.foot, onDeck: false) else { continue }
             clearStreetFurniture(at: foot, within: 1)
             mesh(at: foot) { mesh in Self.addStreetNameSign(&mesh, foot: foot, along: along, text: text) }
         }
@@ -1594,9 +1595,10 @@ extension Map3DScene.Builder {
                                 onDeck: Bool = false, group: Int = 0) {
         // Decision 391: none on a bridge or its ramp.
         guard roadRise(at: at, along: nil, onDeck: onDeck).rise < Self.propRise else { return }
-        let x = Float(at.x), z = Float(at.z)
-        // Decision 865: on the road's bed.
-        let foot = Map3DPoint(x, roadGround(at: at, onDeck: onDeck, beyond: 2.5) + Self.sidewalkLift, z)
+        // Decision 865: on the road's bed; its later note
+        // (STREET-FURNITURE-FOOT): on what is drawn there, out of every
+        // road's lanes.
+        guard let foot = furnitureFoot(at: at, onDeck: onDeck) else { return }
         let key = key(of: foot)
         clearStreetFurniture(at: foot, within: clearing)
         var instance = Map3DInstance.prop(model, at: foot, forward: Map3DPoint(Float(forward.x), 0, Float(forward.z)), scale: 1, tint: tint)

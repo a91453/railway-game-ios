@@ -34,6 +34,9 @@ extension Map3DScene.Builder {
         /// Decision 385: each of ``roadLines``' kind, and whether it is a
         /// link road.
         var roadKinds: [(kind: Map3DBaseMap.RoadKind, ramp: Bool)] = []
+        /// Decision 1052: whether each of ``roadLines`` is a bridge's (on a
+        /// deck, not on the ground).
+        var roadDecks: [Bool] = []
     }
 
     /// How far over the ground each part of the base map lies, in metres:
@@ -240,6 +243,7 @@ extension Map3DScene.Builder {
             state.baseMap.roadLines.append((road.points.map { Map3DPoint(Float($0.x), 0, Float($0.z)) },
                               road.kind.width(ramp: road.isRamp) / 2 + Self.sidewalk(of: road.kind)))
             state.baseMap.roadKinds.append((road.kind, road.isRamp))
+            state.baseMap.roadDecks.append(road.bridgeLevel > 0)
             if road.bridgeLevel == 0, !road.isRamp, road.kind != .motorway {
                 state.baseMap.groundRoadLines.append((road.points.map { Map3DPoint(Float($0.x), 0, Float($0.z)) }, road.kind))
             }
@@ -1155,8 +1159,8 @@ extension Map3DScene.Builder {
                                 guard map3DRandom(seed.0, seed.1, salt: 71) >= 0.08, !nearJunction(x, z),
                                       roadRise(at: Map3DBaseMap.Point(x: centre.x, z: centre.z), along: along, onDeck: road.bridgeLevel > 0).rise < Self.propRise
                                 else { continue }
-                                let foot = Map3DPoint(Float(x), roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0,
-                                                                           beyond: gap) + Self.sidewalkLift, Float(z))
+                                // STREET-FURNITURE-FOOT: on what is drawn in the middle.
+                                guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                                 props[key(of: foot), default: []].append(.prop(double, at: foot, forward: Map3DPoint(Float(along.x), 0, Float(along.z)),
                                                                                scale: 1, tint: Map3DColor.rgb(0xFFFFFF)))
                                 continue
@@ -1177,9 +1181,11 @@ extension Map3DScene.Builder {
                             // Decision 391: none on a bridge or its ramp.
                             guard roadRise(at: Map3DBaseMap.Point(x: centre.x, z: centre.z), along: along, onDeck: road.bridgeLevel > 0).rise < Self.propRise
                             else { continue }
-                            // Decision 865: on the road's bed.
-                            let foot = Map3DPoint(Float(x), roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0,
-                                                                       beyond: 2.5) + Self.sidewalkLift, Float(z))
+                            // Decision 865: on the road's bed; its later
+                            // note (STREET-FURNITURE-FOOT): on what is
+                            // drawn there, the pavement or the ground
+                            // beside a lane, and out of every road's lanes.
+                            guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                             // Its left, where a light's arm reaches, toward the road.
                             let forward = side > 0 ? Map3DPoint(Float(-along.x), 0, Float(-along.z)) : Map3DPoint(Float(along.x), 0, Float(along.z))
                             let scale: Float = rule.prop == .tree ? 0.8 + 0.45 * map3DRandom(seed.0, seed.1, salt: 72) : 1

@@ -13,6 +13,15 @@ import GameCore
 /// Past the region (a chunk streamed in later), a corner is worked out by
 /// the scene's own rule: the world's ground where it has read it, else the
 /// heights file's, else 0 m; past the world's edge, the edge's.
+///
+/// Decision 1054 (GROUND-FIXED-LEVELS): and then settled as the scene
+/// settles its own corners (``Map3DFixedLevels/settled(row:column:own:levels:levelling:)``):
+/// at a fixed level's height, else levelled on a real-world map (decision
+/// 737). Until this a corner past the region was the world's raw one, up
+/// to ``Map3DLevelledGround/reach`` from the ground the block streamed in
+/// there draws, so what moves by this grid (a bus, an aircraft, a cable
+/// car, the camera) stepped 2 to 3.5 m at the region's edge on a hill and
+/// stood that far off the ground beyond it.
 public struct Map3DGroundGrid: Sendable {
     /// The corner of the first row and column kept.
     public let firstRow: Int
@@ -24,9 +33,33 @@ public struct Map3DGroundGrid: Sendable {
     let originX: Double
     let originY: Double
     let file: Map3DScene.FileGround?
+    /// Decision 1054: the scene's fixed levels, for the corners past the
+    /// kept ones and for what moves over a level (``fixedLevel(x:z:)``).
+    let levels: Map3DFixedLevels
+    /// Decision 1054: what the scene's levelled ground (decision 737)
+    /// holds as the world's; `nil` on a map not of the real world, where
+    /// nothing is levelled.
+    let levelling: Levelling?
+    /// The corners past the kept ones, worked out once.
+    private let memo = Map3DLevelledGround.Memo()
+
+    /// Decision 1054: what ``Map3DLevelledGround`` needs besides the
+    /// world's ground to level a corner as the scene did: the cells of
+    /// the player's track and how far the world's corners run.
+    struct Levelling: Sendable {
+        let held: Set<Map3DScene.ChunkKey>
+        let lastRow: Int
+        let lastColumn: Int
+
+        init(_ ground: Map3DLevelledGround) {
+            held = ground.held
+            lastRow = ground.lastRow
+            lastColumn = ground.lastColumn
+        }
+    }
 
     init(originX: Double, originY: Double, firstRow: Int, firstColumn: Int, rows: Int, columns: Int, heights: [Float],
-         file: Map3DScene.FileGround?) {
+         file: Map3DScene.FileGround?, levels: Map3DFixedLevels = Map3DFixedLevels(), levelling: Levelling? = nil) {
         precondition(heights.count == rows * columns)
         self.originX = originX
         self.originY = originY
@@ -36,6 +69,8 @@ public struct Map3DGroundGrid: Sendable {
         self.columns = columns
         self.heights = heights
         self.file = file
+        self.levels = levels
+        self.levelling = levelling
     }
 
     /// The kept height at the 64 m grid's corner (`row`, `column`), in
@@ -45,21 +80,48 @@ public struct Map3DGroundGrid: Sendable {
         return heights[(row - firstRow) * columns + column - firstColumn]
     }
 
+    /// Decision 1054: the height of the 64 m grid's corner (`row`,
+    /// `column`) past the kept ones, in metres, as a scene whose region
+    /// holds it draws it: a fixed level's; on a real-world map the
+    /// levelled ground's, from `world`'s corners round it; else `world`'s
+    /// own.
+    func settled(row: Int, column: Int, world: GameWorld) -> Float {
+        if let level = levels.height(row: row, column: column) { return level }
+        let key = Map3DScene.ChunkKey(column: column, row: row)
+        return memo.corner(key) {
+            // The world's own corner as any region reads it (decision 406).
+            func raw(_ row: Int, _ column: Int) -> Float {
+                memo.raw(Map3DScene.ChunkKey(column: column, row: row)) {
+                    Map3DScene.Builder.steadyCorner(row: row, column: column, world: world, file: file)
+                }
+            }
+            guard let levelling else { return raw(row, column) }
+            func wet(_ row: Int, _ column: Int) -> Bool { Map3DLevelledGround.isWet(row: row, column: column, world: world) }
+            guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, lastRow: levelling.lastRow,
+                                             lastColumn: levelling.lastColumn, wet: wet) else { return raw(row, column) }
+            return Map3DLevelledGround.levelled(row: row, column: column, fixed: levels, raw: raw, wet: wet)
+        }
+    }
+
+    /// Decision 1054: the fixed level over scene point (`x`, `z`) and its
+    /// height there by its own rule (``Map3DFixedLevels/level(x:y:)``):
+    /// the water a pier stands over, the runway an aircraft rolls on;
+    /// `nil` outside every level.
+    func fixedLevel(x: Float, z: Float) -> Map3DFixedLevels.Corner? {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        return levels.level(x: originX + Double(x) * metre, y: originY + Double(z) * metre)
+    }
+
     /// The ground's height, in metres, at scene point (`x`, `z`) as the
     /// scene draws it; outside the kept corners, by the scene's rule on
-    /// `world`.
+    /// `world` (``settled(row:column:world:)``).
     public func height(x: Float, z: Float, world: GameWorld) -> Float {
         let cell = Double(Land.cellLength), metre = Double(WorldCoordinate.unitsPerMetre)
         let worldX = originX + Double(x) * metre, worldY = originY + Double(z) * metre
         let column = Int((worldX / cell).rounded(.down)), row = Int((worldY / cell).rounded(.down))
         let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
         func at(_ row: Int, _ column: Int) -> Float {
-            if let kept = corner(row: row, column: column) { return kept }
-            let bounds = world.bounds
-            let plan = PlanPoint(x: min(max(Int64((Double(column) * cell).rounded()), 0), bounds.width - 1),
-                                 y: min(max(Int64((Double(row) * cell).rounded()), 0), bounds.height - 1))
-            if let height = world.groundHeight(at: plan) { return Float(Double(height) / metre) }
-            return file?.corner(row: Int((Double(plan.y) / cell).rounded(.down)), column: Int((Double(plan.x) / cell).rounded(.down))) ?? 0
+            corner(row: row, column: column) ?? settled(row: row, column: column, world: world)
         }
         let a = at(row, column), b = at(row + 1, column), c = at(row + 1, column + 1), d = at(row, column + 1)
         // a (0, 0), b (0, 1), c (1, 1), d (1, 0) in (fx, fy): the
