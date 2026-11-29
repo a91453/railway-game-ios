@@ -27,6 +27,10 @@ enum Map3DOmuraDepotSheds {
         // turned: the main line runs 6 m clear of it, inside its box east
         // and north.
         body: [(-111.52, 129.79), (11.79, -176.95), (94.27, -143.79), (-29.04, 162.95)],
+        // Height-placement audit 2 (2026-11-29): on level ground, as the
+        // office is; the map's ground under the 330 m sheds rises 5 m, and
+        // stood on the lowest their uphill end was sunk into it.
+        plinth: Map3DPalette.concrete,
         // The three sheds together, 330.59 × 88.90 m and 12.5 m at the
         // east shed's ridge, turned to east and north.
         size: (188.54, 312.55, 12.5))

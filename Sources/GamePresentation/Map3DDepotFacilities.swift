@@ -165,6 +165,43 @@ public enum Map3DDepotFacilities {
         return types.map(need).max { $0.clearHeight < $1.clearHeight } ?? .taiwanRail
     }
 
+    /// Height-placement audit 2 (2026-11-29): the height of a depot
+    /// shed's floor, from its sidings' `track` height and the `low`est and
+    /// `high`est drawn ground under it: level with the track where that
+    /// is raised, so the shed stands with the yard on its viaduct, but
+    /// never sunk into the ground, which is drawn over whatever stands
+    /// under it (a yard in a trench, Hashimoto's 8 m deep, has its shed on
+    /// the ground beside it); on its highest, as a landmark on a base
+    /// stands (LANDMARK-PLINTH).
+    public static func shedFloor(track: Float, low: Float, high: Float) -> Float {
+        max(track, high)
+    }
+
+    /// The foot of the concrete base under a shed whose floor is at
+    /// `floor`, the lowest ground under it `low`: ``baseTuck`` under that
+    /// ground, so its foot does not show where the ground between the
+    /// samples dips; `nil` (no base) when the floor is less than
+    /// ``baseFrom`` over the ground.
+    public static func baseFoot(floor: Float, low: Float) -> Float? {
+        floor - low < baseFrom ? nil : low - baseTuck
+    }
+    static let baseFrom: Float = 0.1
+    static let baseTuck: Float = 0.3
+
+    /// The points the ground under the four `corners` (in order round
+    /// them) is read at: the corners and a grid `step` metres apart
+    /// inside.
+    static func samples(_ corners: [Map3DPoint], step: Float = 4) -> [Map3DPoint] {
+        guard corners.count == 4 else { return corners }
+        let u = corners[1] - corners[0], v = corners[3] - corners[0]
+        let nu = max(1, Int((u.length / step).rounded(.up))), nv = max(1, Int((v.length / step).rounded(.up)))
+        var points: [Map3DPoint] = []
+        for i in 0...nu {
+            for j in 0...nv { points.append(corners[0] + u * (Float(i) / Float(nu)) + v * (Float(j) / Float(nv))) }
+        }
+        return points
+    }
+
     /// Which way the bays of a depot's shed open, along its platforms'
     /// line (`along`), from the counts of track points beyond each end
     /// of them: towards the end more track runs on from (the yard's
@@ -229,8 +266,16 @@ extension Map3DScene.Builder {
     /// its head, middles and tail laid along the sidings as many 12 m bays
     /// as fit them, as many tracks as the depot has sidings (2 to 4), as
     /// tall as its lines' trains need (``Map3DDepotFacilities/system(for:)``).
+    ///
+    /// Height-placement audit 2 (2026-11-29): its floor at its sidings'
+    /// `track` height, or the highest ground under it where that is
+    /// higher (``Map3DDepotFacilities/shedFloor(track:low:high:)``), on a
+    /// concrete base down to the lowest ground; before, on the drawn
+    /// ground at its middle, it stood up to 16 m under the sidings of a
+    /// yard on a viaduct, its downhill side over the ground on a slope.
     mutating func addDepotShed(_ id: StationID, platforms: [LaidPlatform], path: Map3DStreetLife.Path,
-                               middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Set<Map3DScene.ChunkKey> {
+                               middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+                               track: Float? = nil) -> Set<Map3DScene.ChunkKey> {
         let types = world.lines.filter { $0.depots.contains(id) }.flatMap(\.trains).map { world.train(id: $0)?.type }
         let system = Map3DDepotFacilities.system(for: types)
         let tracks = min(4, max(2, platforms.count)), bays = Map3DDepotYardKit.bays(forSiding: path.length)
@@ -249,18 +294,36 @@ extension Map3DScene.Builder {
         }
         let facing = middle.along * Map3DDepotFacilities.baysFacing(beyondStart: beyond(-1), beyondEnd: beyond(1))
         let centre0 = back + out * (depth / 2)
-        let foot = Map3DPoint(centre0.x, drawnGround(x: centre0.x, z: centre0.z), centre0.z)
+        let ground = drawnGround(x: centre0.x, z: centre0.z)
+        // The ground under its footprint, its corners and every 4 m inside.
+        let outline = Map3DMesh.footprint(centre: centre0, forward: facing, length: wide, width: depth)
+        let heights = Map3DDepotFacilities.samples(outline).map { drawnGround(x: $0.x, z: $0.z) }
+        let low = heights.min() ?? ground, high = heights.max() ?? ground
+        let floor = Map3DDepotFacilities.shedFloor(track: track ?? ground, low: low, high: high)
+        let foot = Map3DPoint(centre0.x, floor, centre0.z)
+        let base = Map3DDepotFacilities.baseFoot(floor: floor, low: low)
         let saved = target
         defer { target = saved }
-        target = .near
         let cladding = Map3DDepotFacilities.cladding(for: id)
-        mesh(at: foot) { $0.append(Map3DDepotYardKit.shedMesh(system: system, tracks: tracks, bays: bays, cladding: cladding), at: foot, forward: facing) }
-        addShadow(centre: foot, forward: facing, length: wide, width: depth, spread: 3, darkness: 0.3)
-        target = .far
-        mesh(at: foot) { $0.append(Map3DDepotYardKit.shedFarMesh(system: system, tracks: tracks, bays: bays, cladding: cladding), at: foot, forward: facing) }
+        for (level, far) in [(Target.near, false), (.far, true)] {
+            target = level
+            let shed = far ? Map3DDepotYardKit.shedFarMesh(system: system, tracks: tracks, bays: bays, cladding: cladding)
+                : Map3DDepotYardKit.shedMesh(system: system, tracks: tracks, bays: bays, cladding: cladding)
+            mesh(at: foot) { mesh in
+                mesh.append(shed, at: foot, forward: facing)
+                // Its base: concrete walls round its footprint from under
+                // the ground up to its floor, no top (the floor covers it).
+                if let base {
+                    mesh.addBox(base: Map3DPoint(foot.x, base, foot.z), forward: facing, length: wide, width: depth, height: floor - base,
+                                top: Map3DPalette.concrete, side: Map3DPalette.concrete, capped: false)
+                }
+            }
+            if !far { addShadow(centre: foot, forward: facing, length: wide, width: depth, spread: 3, darkness: 0.3) }
+        }
         // The cells under its footprint.
         let corners = Map3DMesh.footprint(centre: foot, forward: facing, length: wide, width: depth)
         state.stations.houseFootprints.append(corners)
+        state.stations.depotSheds[id] = (corners, base ?? floor)
         return cells(under: corners)
     }
 

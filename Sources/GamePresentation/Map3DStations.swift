@@ -280,6 +280,10 @@ extension Map3DScene.Builder {
         var exitLights: [(at: Map3DPoint, forward: Map3DPoint)] = []
         /// The corners of each station building's ground.
         var houseFootprints: [[Map3DPoint]] = []
+        /// Height-placement audit 2: each depot's shed, the corners of its
+        /// floor and the foot of the base under it (its floor's height
+        /// when it has none).
+        var depotSheds: [StationID: (corners: [Map3DPoint], base: Float)] = [:]
         /// MRT-SHELL-CLEAR-OUTLINE: the outlines of the stations' own
         /// buildings (the Tamsui line's shells, the kit's houses, the
         /// depots' sheds), ``Map3DScene/Builder/stationOutlineMargin``
@@ -487,7 +491,15 @@ extension Map3DScene.Builder {
             if self.world.station(id: id)?.isDepot == true {
                 // Decision 441: a depot's maintenance shed, not a station's
                 // building; none by sidings under ground.
-                if !open.isEmpty { outlined.formUnion(outlining { $0.addDepotShed(id, platforms: open, path: longest, middle: middle) }) }
+                // Height-placement audit 2 (2026-11-29): its floor level
+                // with its sidings' track, at the middle of the longest.
+                let edges = Set(open.compactMap(\.edge))
+                let sidings = snapshot.platforms.filter { $0.platform.station == id && edges.contains($0.platform.edge) }
+                    .compactMap { Map3DStreetLife.Path($0.points.map(point)) }
+                let track = sidings.max { $0.length < $1.length }.map { $0.at($0.length / 2).point.y }
+                if !open.isEmpty {
+                    outlined.formUnion(outlining { $0.addDepotShed(id, platforms: open, path: longest, middle: middle, track: track) })
+                }
             } else if drawnElsewhere.contains(station.profile) || underLandmarks.contains(id) {
                 continue
             } else if let shell = shells[id] {
