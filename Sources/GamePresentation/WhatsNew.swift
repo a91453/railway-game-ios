@@ -39,9 +39,9 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 155: everything after 154's card.
+        // 156: everything after 154's card (155 went out without a card of its own).
         Entry(
-            id: "2026-11-29-155",
+            id: "2026-11-29-156",
             items: [
                 Line(
                     english: "Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.",
