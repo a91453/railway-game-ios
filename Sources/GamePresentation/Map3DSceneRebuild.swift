@@ -139,6 +139,7 @@ extension Map3DScene {
                 heights: HeightGrid? = nil, landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil,
                 temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil, detail: Map3DPoint? = nil, facades: Bool = true) {
         region = old.region
+        footprintTiles = footprints
         originX = old.originX
         originY = old.originY
         let snapshot = snapshot ?? world.railwaySnapshot()
@@ -149,6 +150,10 @@ extension Map3DScene {
         builder.detail = detail
         // Decision 737: levelled as the whole scene was.
         builder.levelGround(under: snapshot)
+        // Decision 1056: and its airfields' ground fixed as the whole scene's.
+        if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
+            builder.fixAirfields(fields, frame: frame, under: snapshot)
+        }
         let cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
         trackCover = cover

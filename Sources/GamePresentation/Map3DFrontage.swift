@@ -237,6 +237,9 @@ extension Map3DScene.Builder {
             guard contains(x: middle.x, y: middle.y) else { continue }
             let ring = places.map { point(x: $0.x, y: $0.y, height: 0) }
             guard cleared.isDisjoint(with: ring.map { chunk(of: $0) }), !onPlacedGround(ring) else { continue }
+            // Decision 1056: nor across a runway (an airport's own
+            // building stays by its taxiways).
+            guard !state.lowRise.airfieldClear.underWing(ring, taxiways: false) else { continue }
             let kind: RealKind
             switch building.use {
             case .hangar: kind = .industry

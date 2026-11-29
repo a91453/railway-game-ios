@@ -4357,6 +4357,58 @@
       "hash": "fa1f70997b35c80d",
       "triangles": 92
     },
+    "cablecar-plinth": {
+      "hash": "dd12b168cd4faed5",
+      "triangles": 10
+    },
+    "cablecar-tower-18": {
+      "hash": "1294790d4eb6137a",
+      "triangles": 1096
+    },
+    "cablecar-tower-18-far": {
+      "hash": "de6218731669e665",
+      "triangles": 92
+    },
+    "cablecar-tower-22": {
+      "hash": "3956c0671c5aaded",
+      "triangles": 1204
+    },
+    "cablecar-tower-22-far": {
+      "hash": "89fe7ed07ba69b32",
+      "triangles": 92
+    },
+    "cablecar-tower-26": {
+      "hash": "2f6b0480c053b934",
+      "triangles": 1312
+    },
+    "cablecar-tower-26-far": {
+      "hash": "4e53906d2728dd30",
+      "triangles": 92
+    },
+    "cablecar-tower-30": {
+      "hash": "d6ef310914d60df8",
+      "triangles": 1420
+    },
+    "cablecar-tower-30-far": {
+      "hash": "4848efe631522d83",
+      "triangles": 92
+    },
+    "cablecar-tower-36": {
+      "hash": "87ea8ae90442f6e7",
+      "triangles": 1576
+    },
+    "cablecar-tower-36-far": {
+      "hash": "79a80b94fd8bbccc",
+      "triangles": 92
+    },
+    "cablecar-tower-45": {
+      "hash": "762bbba314d8ec8f",
+      "triangles": 1816
+    },
+    "cablecar-tower-45-far": {
+      "hash": "45072748d6eebc92",
+      "triangles": 92
+    },
     "ferry-cijin-single": {
       "hash": "ef7721b6b66dc4e5",
       "triangles": 6304

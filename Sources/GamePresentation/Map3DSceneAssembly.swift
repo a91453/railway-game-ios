@@ -56,6 +56,7 @@ extension Map3DScene {
          trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil) {
         (region, originX, originY) = frame
+        self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
         // layer below (MAP3D-ASSEMBLY-TIDY); `nil` on a map not of the
         // real world.
@@ -79,6 +80,8 @@ extension Map3DScene {
         let snapshot = snapshot ?? world.railwaySnapshot()
         // Decision 737: the ground levelled before anything is laid on it.
         builder.levelGround(under: snapshot)
+        // Decision 1056: the airfields' ground at their runways' planes.
+        if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.fixAirfields(fields, frame: worldFrame, under: snapshot) }
         builder.time("level the ground under the track")
         // Decision 234: on a real-world map, the base map's water, cover
         // and roads; the ground's own water then gives way to its finer

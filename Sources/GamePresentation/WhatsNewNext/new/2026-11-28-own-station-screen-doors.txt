@@ -1,2 +1,0 @@
-en: Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.
-zh: 自己蓋的捷運站可在車站頁選月台門（全高、半高或不裝），3D 地圖照著畫。

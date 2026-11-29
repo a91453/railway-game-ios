@@ -1,2 +1,0 @@
-en: The station page lists the stations within walking distance, with the minutes to walk and the lines there.
-zh: 車站頁「轉乘」列出走得到的車站、步行幾分與那裡的路線。

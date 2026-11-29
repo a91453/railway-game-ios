@@ -1,2 +1,0 @@
-en: Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.
-zh: 3D 地圖的高架道路上下層各走各的高度，引道順著彎路下坡，路面的斷層少了很多。

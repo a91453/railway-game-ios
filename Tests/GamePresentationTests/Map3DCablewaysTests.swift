@@ -41,9 +41,20 @@ final class Map3DCablewaysTests: XCTestCase {
             // The ropes leave the halls at the station's rope height and
             // cross the towers at theirs.
             XCTAssertEqual(span.supports[0].y - line.halls[leg].foot.y, Map3DCableCar.stationRopeHeight, accuracy: 0.01)
-            for (tower, support) in zip(span.towers, span.supports.dropFirst()) {
-                XCTAssertEqual(support.y - tower.y, Map3DCableCar.ropeHeight(ofTower: Map3DCableCar.towerHeight), accuracy: 0.01)
+            XCTAssertEqual(span.towerHeights.count, span.towers.count)
+            XCTAssertEqual(span.shares.count, span.supports.count)
+            for ((tower, height), support) in zip(zip(span.towers, span.towerHeights), span.supports.dropFirst()) {
+                XCTAssertTrue(Map3DCableCar.towerHeights.contains(height))
+                XCTAssertEqual(support.y - tower.y, Map3DCableCar.ropeHeight(ofTower: height), accuracy: 0.01)
             }
+            // CABLEWAY-FOOT-CLEARANCE: a tower stands the approach out of
+            // each hall, the others evenly between.
+            XCTAssertEqual(span.shares.first, 0)
+            XCTAssertEqual(span.shares.last, 1)
+            let a = span.supports[0], b = span.supports[span.supports.count - 1]
+            let length = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
+            XCTAssertEqual(span.shares[1] * length, Map3DCableways.approach, accuracy: 0.01, "leg \(leg)")
+            XCTAssertEqual((1 - span.shares[span.shares.count - 2]) * length, Map3DCableways.approach, accuracy: 0.01, "leg \(leg)")
         }
         // Maokong's 4 km want some 47 towers.
         XCTAssertEqual(line.spans.reduce(0) { $0 + $1.towers.count }, 47, accuracy: 6)
@@ -51,13 +62,12 @@ final class Map3DCablewaysTests: XCTestCase {
 
     func testTheRopeSagsBetweenSupportsAndMeetsThem() throws {
         let span = try XCTUnwrap(Self.laid.lines.first?.spans.first)
-        let pieces = Float(span.supports.count - 1)
-        for (i, support) in span.supports.enumerated() {
-            let p = Map3DCableways.ropePoint(span, share: Float(i) / pieces)
+        for (share, support) in zip(span.shares, span.supports) {
+            let p = Map3DCableways.ropePoint(span, share: share)
             XCTAssertEqual((p - support).length, 0, accuracy: 0.01)
         }
         let a = span.supports[0], b = span.supports[1]
-        let middle = Map3DCableways.ropePoint(span, share: 0.5 / pieces)
+        let middle = Map3DCableways.ropePoint(span, share: span.shares[1] / 2)
         XCTAssertLessThan(middle.y, (a.y + b.y) / 2)
     }
 
