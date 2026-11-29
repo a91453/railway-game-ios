@@ -1409,8 +1409,10 @@ final class Map3DMetalView: MTKView {
         if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
         trainHeads?(frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
-        // Supplement: and the cabin followed, as one point.
-        let seeThrough = Map3DSeeThrough(eye: camera.eye, cars: frame?.cars ?? [], matrix: matrix, followed: followedSeeThrough)
+        // Supplement: and the cabin followed, as one point. 續 2: following,
+        // only the followed train's cars.
+        let seeThrough = Map3DSeeThrough(eye: camera.eye, cars: frame?.carsSeenThrough(following: following?.subject) ?? [], matrix: matrix,
+                                         followed: followedSeeThrough)
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
         var carsSorted: [Map3DInstance] = []
