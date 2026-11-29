@@ -184,30 +184,12 @@ extension Map3DScene.Builder {
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
                     ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models[true]!), origin: centre, rotation: 0)
                 guard isClearOfTrack(body) else { continue }
-                // On its podium where the ground is lower than its foot; one
-                // sunk into a hillside (decision 913) with its floor on the
-                // ground at its middle, its foot that far below.
-                var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z)
-                    : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
-                // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
-                // ground at its ends, where the roads come onto it.
-                if let deck = landmark.deck, let ends = Self.deckEnds(of: models[true]!, deck: deck) {
-                    let heights = ends.map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-                    found = heights.reduce(0, +) / Float(heights.count) - deck
+                let footing = landmarkFooting(of: models[true]!, body: body, centre: centre, baseHeight: landmark.baseHeight,
+                                              sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
+                if let plinth = footing.plinth {
+                    for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
                 }
-                // LANDMARK-PLINTH: on the highest ground under its foot, on
-                // a base down to the lowest.
-                if let colour = landmark.registration?.plinth, landmark.sink == 0, landmark.deck == nil,
-                   let foot = models[true]!.footOutline() {
-                    let heights = LandmarkMesh.plinthSamples(foot.ring).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-                    if let high = heights.max(), let low = heights.min() {
-                        found = high
-                        let bottom = foot.z - (high - low) - LandmarkMesh.plinthTuck
-                        for full in [true, false] { models[full]!.addPlinth(foot.ring, top: foot.z, bottom: bottom, colour: colour) }
-                    }
-                }
-                let ground = max(found, landmark.baseHeight) - landmark.sink
-                for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: ground, rotation: 0) }
+                for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0) }
             }
             let saved = target
             for (level, full) in [(Target.near, true), (.far, false)] {
@@ -233,6 +215,49 @@ extension Map3DScene.Builder {
             built.insert(landmark.id)
         }
         return built
+    }
+
+    /// How a landmark that is no station stands: how high its model's 0
+    /// is set, and the base added under its foot, if it stands on one.
+    struct LandmarkFooting {
+        let ground: Float
+        let plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
+    }
+
+    /// Where the landmark whose near model is `model` stands with its
+    /// middle on `centre` and the corners of its body on `body`.
+    mutating func landmarkFooting(of model: LandmarkMesh, body: [Map3DPoint], centre: Map3DPoint, baseHeight: Float, sink: Float, deck: Float?,
+                         registration: Map3DLandmarkRegistration?) -> LandmarkFooting {
+        // On its podium where the ground is lower than its foot; one
+        // sunk into a hillside (decision 913) with its floor on the
+        // ground at its middle, its foot that far below.
+        var found = sink > 0 ? drawnGround(x: centre.x, z: centre.z)
+            : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
+        // ground at its ends, where the roads come onto it.
+        if let deck, let ends = Self.deckEnds(of: model, deck: deck) {
+            let heights = ends.map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            found = heights.reduce(0, +) / Float(heights.count) - deck
+        }
+        var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
+        // LANDMARK-PLINTH: on the highest ground under its foot, on
+        // a base down to the lowest.
+        if let colour = registration?.plinth, sink == 0, deck == nil, let foot = model.footOutline() {
+            let heights = LandmarkMesh.plinthSamples(foot.ring).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            if let high = heights.max(), let low = heights.min() {
+                found = high
+                plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
+            }
+        } else if registration?.takesDefaultPlinth == true, let foot = model.footOutline() {
+            // LANDMARK-PLINTH-DEFAULT: and one that asked for no base, of
+            // its own accord where its uphill side would be sunk.
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: found) {
+                found = footing.floor
+                plinth = (foot.ring, foot.z, foot.z - footing.depth, LandmarkMesh.plinthStone)
+            }
+        }
+        return LandmarkFooting(ground: max(found, baseHeight) - sink, plinth: plinth)
     }
 
     /// BRIDGE-LANDMARK-DECK: the two ends of a bridge landmark's road,

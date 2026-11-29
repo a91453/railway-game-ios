@@ -260,8 +260,18 @@ public struct Map3DBuses: Sendable {
 
     /// How far a real-world way's points are moved onto a road, metres.
     static let snapReach: Float = 40
-    /// How far a road's height is looked for under a point, metres.
+    /// How far a road's height is looked for under a point no lane runs
+    /// by, metres.
     static let heightReach: Float = 150
+    /// BUS-ON-ROAD-HEIGHT: how near a lane runs to be the one a way drives
+    /// along, metres: a wide road's half, and the corner a way cuts.
+    static let laneReach: Float = 12
+    /// How often along a way its lane's height is looked at, metres: as
+    /// the lanes are laid near a bridge or a trench.
+    static let heightStep: Float = 2
+    /// How far a way's height may leave the straight between two of its
+    /// points before a point is kept between them, metres.
+    static let heightKept: Float = 0.02
     /// The most a way is drawn straight between points on the ground.
     static let step: Float = 16
     /// How far short of its station a way ends: past a station's house
@@ -374,18 +384,27 @@ public struct Map3DBuses: Sendable {
             }
             marks = marks.map { min($0, points.count - 1) }
         }
-        // Each at the height of the road under it, or of the one before.
-        var heights = points.map { point -> Float? in
-            guard let road = roads.nearest(to: point, within: heightReach) else { return nil }
-            if !snaps, road.distance < 12 { halves.append(road.half) }
-            return road.point.y
+        if !snaps {
+            for point in points {
+                if let road = roads.nearest(to: point, within: laneReach) { halves.append(road.half) }
+            }
         }
-        guard let known = heights.firstIndex(where: { $0 != nil }) else { return nil }
-        var last = heights[known]!
-        for index in heights.indices {
-            if let height = heights[index] { last = height } else { heights[index] = last }
+        // BUS-ON-ROAD-HEIGHT: each at the height of the lane it drives
+        // along, looked at every ``heightStep`` metres and kept wherever
+        // the road's height turns between two points.
+        guard let laid = roads.laid(points) else { return nil }
+        var ground: [Map3DPoint] = [], under: [Bool] = [], moved: [Int] = []
+        for (index, point) in points.enumerated() {
+            for between in laid.between[index] {
+                ground.append(between)
+                under.append(tunnel[index])
+            }
+            ground.append(Map3DPoint(point.x, laid.heights[index], point.z))
+            under.append(tunnel[index])
+            moved.append(ground.count - 1)
         }
-        let ground = zip(points, heights).map { Map3DPoint($0.x, $1 ?? last, $0.z) }
+        marks = marks.map { moved[$0] }
+        tunnel = under
         var distances: [Double] = [0]
         for index in 1..<max(ground.count, 1) {
             distances.append(distances[index - 1] + Double(Map3DPoint(ground[index].x - ground[index - 1].x, 0, ground[index].z - ground[index - 1].z).length))
@@ -403,17 +422,32 @@ public struct Map3DBuses: Sendable {
         return Ground(points: ground, distances: distances, marks: marks, hidden: hidden, halves: halves)
     }
 
-    /// The traffic lanes near a way (not the motorways' or the ramps',
-    /// where a city bus does not go): their pieces, found by 32 m square,
+    /// The traffic lanes near a way: their pieces, found by 32 m square,
     /// and the points they join at, to find a way along them.
+    ///
+    /// BUS-ON-ROAD-HEIGHT (the height audit of 2026-11-29, ticket F): it
+    /// held only the two-way roads and the one-way streets, so a way along
+    /// a ramp (a flyover's, which the bus roads take) was moved onto the
+    /// street beside it and took that street's height, and a point's
+    /// height was that of the lane nearest on the level, whichever level
+    /// that lane was on: under a flyover a bus on the street leapt to its
+    /// deck, and on the flyover it dropped to the street. Now every lane
+    /// the scene laid is held, at the height the scene's roads were laid
+    /// at (decision 1051's surfaces, kept in the lanes); a way is put on
+    /// every lane of the roads a route takes (not a freeway's or an
+    /// expressway's, ``BusRoadNetwork/takes(_:)``), and its
+    /// heights are those of the lanes it drives along, one level all the
+    /// way (``laid(_:)``).
     struct RoadIndex {
         struct Piece {
             let a: Map3DPoint
             let b: Map3DPoint
             let half: Float
-            /// Its ends' points in ``nodes``.
+            /// Its ends' points in ``nodes``; -1 on a road no route takes.
             let from: Int
             let to: Int
+            /// Whether a route's bus drives on it.
+            var drives: Bool { from >= 0 }
         }
 
         /// A point on a piece.
@@ -428,8 +462,11 @@ public struct Map3DBuses: Sendable {
         private var squares: [Int64: [Int]] = [:]
         private var nodes: [Map3DPoint] = []
         private var links: [[(node: Int, metres: Float)]] = []
-        private var nodeAt: [Int64: Int] = [:]
+        private var nodeAt: [Int64: [Int]] = [:]
         private static let square: Float = 32
+        /// How far apart in height two lanes' ends at one spot still
+        /// join: less than a road over another clears it by.
+        static let joinHeight: Float = 2.5
 
         /// The pieces of `lanes` within ``Map3DBuses/heightReach`` of the
         /// box round `points`.
@@ -441,16 +478,19 @@ public struct Map3DBuses: Sendable {
                 high = Map3DPoint(max(high.x, point.x), 0, max(high.z, point.z))
             }
             let reach = Map3DBuses.heightReach, middle = (low + high) * 0.5, spread = (high - low).length / 2
-            for lane in lanes where (lane.twoWay || lane.oneWayStreet) && lane.path.boxDistance(to: middle) < reach + spread {
+            for lane in lanes where lane.path.boxDistance(to: middle) < reach + spread {
                 let line = lane.path.points
                 for index in 1..<line.count {
                     let a = line[index - 1], b = line[index]
                     guard max(a.x, b.x) > low.x - reach, min(a.x, b.x) < high.x + reach, max(a.z, b.z) > low.z - reach,
                           min(a.z, b.z) < high.z + reach else { continue }
-                    let from = node(a), to = node(b)
-                    let metres = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
-                    links[from].append((to, metres))
-                    links[to].append((from, metres))
+                    var from = -1, to = -1
+                    if !lane.offBusRoads {
+                        (from, to) = (node(a), node(b))
+                        let metres = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
+                        links[from].append((to, metres))
+                        links[to].append((from, metres))
+                    }
                     pieces.append(Piece(a: a, b: b, half: lane.half, from: from, to: to))
                     for key in Self.keys(low: (min(a.x, b.x), min(a.z, b.z)), high: (max(a.x, b.x), max(a.z, b.z))) {
                         squares[key, default: []].append(pieces.count - 1)
@@ -460,13 +500,14 @@ public struct Map3DBuses: Sendable {
         }
 
         /// The point at `point`, one for all the lanes' ends within half a
-        /// metre of it, where roads meet.
+        /// metre of it on the level and ``joinHeight`` in height, where
+        /// roads meet (not where one runs over another).
         private mutating func node(_ point: Map3DPoint) -> Int {
             let key = Int64((point.x * 2).rounded()) &* 4_000_037 &+ Int64((point.z * 2).rounded())
-            if let known = nodeAt[key] { return known }
+            if let known = nodeAt[key]?.first(where: { abs(nodes[$0].y - point.y) <= Self.joinHeight }) { return known }
             nodes.append(point)
             links.append([])
-            nodeAt[key] = nodes.count - 1
+            nodeAt[key, default: []].append(nodes.count - 1)
             return nodes.count - 1
         }
 
@@ -476,15 +517,17 @@ public struct Map3DBuses: Sendable {
             return rows.flatMap { row in columns.map { Int64($0) &* 1_000_003 &+ Int64(row) } }
         }
 
-        /// The nearest point on a lane to `point` on the level, within
-        /// `reach`, its height the lane's there: the reference's
-        /// `snapToRoute`, over every lane near.
-        func nearest(to point: Map3DPoint, within reach: Float) -> Snap? {
+        /// The nearest point on a lane a bus drives on to `point` on the
+        /// level, within `reach`, its height the lane's there: the
+        /// reference's `snapToRoute`, over every lane near. With
+        /// `anyRoad`, on a lane no route takes too.
+        func nearest(to point: Map3DPoint, within reach: Float, anyRoad: Bool = false) -> Snap? {
             var best: Snap?
             var seen = Set<Int64>()
             for key in Self.keys(low: (point.x - reach, point.z - reach), high: (point.x + reach, point.z + reach)) where seen.insert(key).inserted {
                 for number in squares[key] ?? [] {
                     let piece = pieces[number]
+                    guard anyRoad || piece.drives else { continue }
                     let dx = piece.b.x - piece.a.x, dz = piece.b.z - piece.a.z, span = dx * dx + dz * dz
                     let t = span > 0 ? min(max(((point.x - piece.a.x) * dx + (point.z - piece.a.z) * dz) / span, 0), 1) : 0
                     let on = piece.a + (piece.b - piece.a) * t
@@ -495,6 +538,169 @@ public struct Map3DBuses: Sendable {
                 }
             }
             return best
+        }
+
+        // MARK: The heights along a way
+
+        /// A lane's surface by a point of a way: its height there, and how
+        /// unlikely the way is on it (metres off it, and more the more it
+        /// runs across the way).
+        struct Level {
+            let height: Float
+            let cost: Float
+        }
+
+        /// How much running square across a way costs a lane, as metres
+        /// off it.
+        static let acrossCost: Float = 6
+        /// The most levels kept at a point.
+        static let mostLevels = 6
+        /// The steepest a road is taken to climb, and what it may step by
+        /// besides (a level crossing's deck, two roads' beds at a
+        /// junction), before a change of height counts as a leap to
+        /// another level.
+        static let steepest: Float = 0.3
+        static let stepAllowed: Float = 0.4
+        /// What each metre of such a leap costs, as metres off a lane.
+        static let leapCost: Float = 8
+
+        /// The lanes' surfaces within ``Map3DBuses/laneReach`` of `point`
+        /// on the level, the likeliest first; of those within half a
+        /// metre of height of each other, the likeliest. `along`: the way
+        /// the way runs there, on the level.
+        func levels(at point: Map3DPoint, along: Map3DPoint?) -> [Level] {
+            let reach = Map3DBuses.laneReach
+            var found: [Level] = []
+            var seen = Set<Int>()
+            for key in Self.keys(low: (point.x - reach, point.z - reach), high: (point.x + reach, point.z + reach)) {
+                for number in squares[key] ?? [] where seen.insert(number).inserted {
+                    let piece = pieces[number]
+                    guard piece.drives else { continue }
+                    let dx = piece.b.x - piece.a.x, dz = piece.b.z - piece.a.z, span = dx * dx + dz * dz
+                    let t = span > 0 ? min(max(((point.x - piece.a.x) * dx + (point.z - piece.a.z) * dz) / span, 0), 1) : 0
+                    let on = piece.a + (piece.b - piece.a) * t
+                    let away = Map3DPoint(on.x - point.x, 0, on.z - point.z).length
+                    guard away <= reach else { continue }
+                    var cost = away
+                    if let along, span > 0 { cost += Self.acrossCost * (1 - abs(along.x * dx + along.z * dz) / span.squareRoot()) }
+                    if let same = found.firstIndex(where: { abs($0.height - on.y) < 0.5 }) {
+                        if cost < found[same].cost { found[same] = Level(height: on.y, cost: cost) }
+                    } else {
+                        found.append(Level(height: on.y, cost: cost))
+                    }
+                }
+            }
+            return Array(found.sorted { ($0.cost, $0.height) < ($1.cost, $1.height) }.prefix(Self.mostLevels))
+        }
+
+        /// A way's heights: of each of its points, and the points kept
+        /// between each and the one before it (none before the first).
+        struct Laid {
+            var heights: [Float]
+            var between: [[Map3DPoint]]
+        }
+
+        /// The heights of a way along `points` (on the level): every
+        /// ``Map3DBuses/heightStep`` metres the surfaces of the lanes by it
+        /// (``levels(at:along:)``; with none, the nearest lane's within
+        /// ``Map3DBuses/heightReach``), and of them the ones that leave the
+        /// lanes least without leaping from one level to another (a road
+        /// climbs ``steepest`` at most): where a street runs under a
+        /// flyover, the way stays on the one it came along. A point by no
+        /// lane lies between its neighbours' heights. Between two of
+        /// `points` the points where the road's height turns are kept, so
+        /// the way follows a ramp or a crossing's deck. `nil` when no lane
+        /// is near any of it.
+        func laid(_ points: [Map3DPoint]) -> Laid? {
+            guard !points.isEmpty else { return nil }
+            // The way, every step.
+            var fine: [Map3DPoint] = [points[0]], ends: [Int] = [0]
+            for index in 1..<points.count {
+                let from = points[index - 1], span = Map3DPoint(points[index].x - from.x, 0, points[index].z - from.z)
+                let steps = max(1, Int((span.length / Map3DBuses.heightStep).rounded(.up)))
+                for part in 1...steps { fine.append(Map3DPoint(from.x, 0, from.z) + span * (Float(part) / Float(steps))) }
+                ends.append(fine.count - 1)
+            }
+            var metres: [Float] = [0]
+            for index in 1..<fine.count { metres.append(metres[index - 1] + (fine[index] - fine[index - 1]).length) }
+            // What each could stand on.
+            var choices: [[Level]] = []
+            for (index, point) in fine.enumerated() {
+                let ahead = fine[min(index + 1, fine.count - 1)] - fine[max(index - 1, 0)]
+                var levels = levels(at: point, along: Map3DPoint(ahead.x, 0, ahead.z).normalized)
+                if levels.isEmpty, let road = nearest(to: point, within: Map3DBuses.heightReach, anyRoad: true) {
+                    levels = [Level(height: road.point.y, cost: road.distance)]
+                }
+                choices.append(levels)
+            }
+            // The least cost to each choice, and the choice before it.
+            let known = choices.indices.filter { !choices[$0].isEmpty }
+            guard !known.isEmpty else { return nil }
+            var costs: [[Float]] = [], before: [[Int]] = []
+            for (order, index) in known.enumerated() {
+                guard order > 0 else {
+                    costs.append(choices[index].map(\.cost))
+                    before.append(choices[index].map { _ in 0 })
+                    continue
+                }
+                let last = known[order - 1], climbs = Self.steepest * (metres[index] - metres[last]) + Self.stepAllowed
+                var cost: [Float] = [], from: [Int] = []
+                for level in choices[index] {
+                    var best = Float.infinity, chosen = 0
+                    for (number, other) in choices[last].enumerated() {
+                        let total = costs[order - 1][number] + Self.leapCost * max(0, abs(level.height - other.height) - climbs)
+                        if total < best { (best, chosen) = (total, number) }
+                    }
+                    cost.append(best + level.cost)
+                    from.append(chosen)
+                }
+                costs.append(cost)
+                before.append(from)
+            }
+            var heights = [Float?](repeating: nil, count: fine.count)
+            var choice = costs[costs.count - 1].indices.min { costs[costs.count - 1][$0] < costs[costs.count - 1][$1] } ?? 0
+            for order in known.indices.reversed() {
+                heights[known[order]] = choices[known[order]][choice].height
+                choice = before[order][choice]
+            }
+            // A point by no lane: between its neighbours.
+            var filled: [Float] = []
+            var next = 0
+            for index in fine.indices {
+                if let height = heights[index] {
+                    filled.append(height)
+                    continue
+                }
+                while next < known.count, known[next] < index { next += 1 }
+                let after = next < known.count ? known[next] : nil, earlier = next > 0 ? known[next - 1] : nil
+                if let earlier, let after, metres[after] > metres[earlier] {
+                    let t = (metres[index] - metres[earlier]) / (metres[after] - metres[earlier])
+                    filled.append(heights[earlier]! + (heights[after]! - heights[earlier]!) * t)
+                } else {
+                    filled.append(heights[earlier ?? after ?? known[0]]!)
+                }
+            }
+            // Between two points, those the height turns at.
+            var laid = Laid(heights: ends.map { filled[$0] }, between: [[]])
+            for index in 1..<points.count {
+                var kept: [Int] = []
+                func keep(_ low: Int, _ high: Int) {
+                    guard high - low > 1 else { return }
+                    var worst = Float(0), at = low
+                    for inside in (low + 1)..<high {
+                        let t = (metres[inside] - metres[low]) / max(metres[high] - metres[low], 0.001)
+                        let off = abs(filled[inside] - (filled[low] + (filled[high] - filled[low]) * t))
+                        if off > worst { (worst, at) = (off, inside) }
+                    }
+                    guard worst > Map3DBuses.heightKept else { return }
+                    keep(low, at)
+                    kept.append(at)
+                    keep(at, high)
+                }
+                keep(ends[index - 1], ends[index])
+                laid.between.append(kept.map { Map3DPoint(fine[$0].x, filled[$0], fine[$0].z) })
+            }
+            return laid
         }
 
         /// The shortest way along the lanes from `start` to `end`, both

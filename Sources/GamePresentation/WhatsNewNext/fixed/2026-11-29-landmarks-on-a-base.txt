@@ -1,0 +1,2 @@
+en: Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.
+zh: 坡地上的廟宇和地標改站在石基座上，上坡那一側不再埋進地面。

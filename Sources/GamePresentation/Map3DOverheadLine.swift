@@ -15,6 +15,20 @@ import GameCore
 // the forest railway, and Taiwan's metros, on a third rail or none; the
 // lines of the maps outside Taiwan all have one (KYUSHU-OVERHEAD-LINE).
 // None either where the ground is drawn over the track.
+//
+// OHL-MAST-ON-DECK (the placement audit of 2026-11-29, ticket C): a mast
+// stood 2.45 m from the track's middle whatever it stood on, and a metro's
+// or a light rail's viaduct is 2.2 m to its edge: all 283 masts of the
+// Danhai light rail's, the South Island Line's and the Kumamoto tram's
+// viaducts hung in the air beside the deck, and a railway viaduct's (2.5 m)
+// stood half off it. On a deck too narrow for its footing a mast now
+// stands in the parapet's line (``mastOffset(onDeck:)``). And a road's
+// bridge over the track holds its deck 6.5 m over the rails' bed
+// (``Map3DRoadBridges/overTrack``), its girder 1.6 m deep under that: the
+// wires ran through the girder and a mast under it through the road.
+// Under one, the wires come down to hang from the girder
+// (``lowBridges(over:)``, ``wireSupports(_:under:)``), and no mast stands
+// under it.
 
 extension Map3DPalette {
     /// Decision 326: the masts' steel and the wires (the rail-3d viaduct
@@ -51,6 +65,71 @@ extension Map3DScene.Builder {
         /// Decision 326: on a real-world map, the real lines round the
         /// scene and whether each runs under an overhead line.
         var realLines: [(points: [Map3DPoint], wired: Bool)] = []
+        /// OHL-MAST-ON-DECK: the viaduct each of the track's lines
+        /// (``TrackState/trackLines``, by its place there) on a viaduct or
+        /// a bridge is laid on.
+        var viaducts: [Int: Map3DViaduct] = [:]
+        /// OHL-MAST-ON-DECK: every mast stood and every wire hung, for the
+        /// placement audit (`Map3DPlacementAuditOverheadLineTests`).
+        var masts: [Mast] = []
+        var wires: [(from: Map3DPoint, to: Map3DPoint)] = []
+
+        /// A mast as it was stood.
+        struct Mast {
+            /// The track's line (its place in ``TrackState/trackLines``)
+            /// and the middle of its rails beside the mast.
+            let line: Int
+            let rails: Map3DPoint
+            /// The middle of its foot, and its top's height.
+            let foot: Map3DPoint
+            let top: Float
+            /// How far from the rails' middle its footing reaches.
+            let reach: Float
+            /// On a viaduct or a bridge and not on a platform, how far
+            /// from the rails' middle what carries it reaches
+            /// (``deckReach(_:over:)``); else `nil`.
+            let deck: Float?
+        }
+    }
+
+    /// OHL-MAST-ON-DECK: a road's bridge over a line's track, lower than
+    /// the line's top: from `from` to `to` metres along the line, its
+    /// girder's underside `room` metres over the rails at its lowest.
+    struct LowBridge: Equatable {
+        var from: Float
+        var to: Float
+        var room: Float
+
+        /// The contact and messenger wires' heights over the rails under
+        /// it: as near under its girder as they hang, and no lower than a
+        /// train's pantograph runs.
+        var contact: Float { max(room - Map3DScene.Builder.bridgeContactDrop, Map3DScene.Builder.lowestContact) }
+        var messenger: Float { contact + Map3DScene.Builder.bridgeContactDrop - Map3DScene.Builder.bridgeMessengerDrop }
+        /// Whether the wires pass under it: else they end at its faces.
+        var passes: Bool { room - Map3DScene.Builder.bridgeContactDrop >= Map3DScene.Builder.lowestContact }
+    }
+
+    /// OHL-MAST-ON-DECK: one support of a line's wires: how far along the
+    /// line, the contact and messenger wires' heights over the rails
+    /// there, and what holds them.
+    struct WireSupport: Equatable {
+        var distance: Float
+        var contact = Map3DScene.Builder.contactHeight
+        var messenger = Map3DScene.Builder.messengerHeight
+        var hold = Hold.mast
+
+        enum Hold: Equatable {
+            /// A mast beside the track (in a tunnel, the bore's bracket).
+            case mast
+            /// A bracket under a road bridge's girder.
+            case hanger
+            /// Nothing: the wire ends at the face of a bridge too low for it.
+            case anchor
+            /// No wire: under a bridge too low for it.
+            case cut
+        }
+        /// Whether the wires are lower here than in the open.
+        var lowered: Bool { contact != Map3DScene.Builder.contactHeight || messenger != Map3DScene.Builder.messengerHeight }
     }
 
     /// Decision 326: `railways`' lines round the scene, in scene metres,
@@ -128,6 +207,47 @@ extension Map3DScene.Builder {
     static let tunnelBracketDepth: Float = 0.08
     /// How far into the tunnel the bracket at either end of its line hangs.
     static let tunnelEndInset: Float = 3
+    /// OHL-MAST-ON-DECK: a mast's concrete footing is this long and wide.
+    static let mastFooting: Float = 0.6
+    /// OHL-MAST-ON-DECK: in a parapet's line, the plinth holding a mast:
+    /// this wide (within the parapet's 0.35 m, so neither's faces lie in
+    /// the other's) and this far over the parapet's top.
+    static let mastPlinthWidth: Float = 0.3
+    static let mastPlinthCap: Float = 0.1
+    /// OHL-MAST-ON-DECK: under a road bridge whose girder comes within
+    /// this of a mast's top, no mast: the wires hang from the girder, the
+    /// messenger and the contact wire this far under it (a low bridge's
+    /// short hangers), coming down to it over ``bridgeApproach`` metres of
+    /// track either side.
+    static let bridgeClear: Float = 0.3
+    static let bridgeMessengerDrop: Float = 0.1
+    static let bridgeContactDrop: Float = 0.3
+    static let bridgeApproach: Float = 12
+    /// OHL-MAST-ON-DECK: the lowest a contact wire hangs over the rails
+    /// (the least a pantograph works at, about 4.2 m on Japan's and
+    /// Taiwan's 1,067 mm lines). Under a bridge lower than that, the wire
+    /// ends ``bridgeFace`` metres short of its faces (a bridge askew to
+    /// the track is over the wire, 0.2 m to a side, before it is over the
+    /// rails' middle): the bridge is too low for the line, which the
+    /// road's height must mend, not the wire.
+    static let lowestContact: Float = 4.2
+    static let bridgeFace: Float = 1
+
+    /// OHL-MAST-ON-DECK: how far from the rails' middle what carries a
+    /// track on `viaduct` over `kind` reaches: half its deck, or out to a
+    /// truss's sides.
+    static func deckReach(_ viaduct: Map3DViaduct, over kind: TrackSectionKind) -> Float {
+        kind == .bridge && viaduct == .railway ? Map3DViaduct.trussOffset + Map3DViaduct.trussMember / 2 : viaduct.look(over: kind).deckWidth / 2
+    }
+
+    /// OHL-MAST-ON-DECK: how far from the rails' middle a mast stands on
+    /// a deck reaching `reach` from it: ``mastOffset`` where its footing
+    /// fits on the deck (the high-speed line's, a truss's), else in the
+    /// middle of the parapet at the deck's edge, as a viaduct's masts are
+    /// cast into it.
+    static func mastOffset(onDeck reach: Float) -> Float {
+        reach >= mastOffset + mastFooting / 2 ? mastOffset : reach - Map3DViaduct.parapetWidth / 2
+    }
 
     /// The supports of `path`'s wire, as distances along it: its start,
     /// then each as far on as ``mastSpacing`` allows with the track no
@@ -151,6 +271,110 @@ extension Map3DScene.Builder {
             supports.append(candidate)
         }
         return supports
+    }
+
+    /// OHL-MAST-ON-DECK: `regular` (``wireSupports(_:)``) with the road
+    /// bridges over the line: a support under each one's two edges, the
+    /// wires as low as it needs there and coming down to it from
+    /// ``bridgeApproach`` metres out; none of `regular` within 2 m of
+    /// those. Under one too low for the wire, none: it ends at the
+    /// bridge's faces.
+    static func wireSupports(_ regular: [Float], under bridges: [LowBridge]) -> [WireSupport] {
+        guard !bridges.isEmpty, let first = regular.first, let last = regular.last else { return regular.map { WireSupport(distance: $0) } }
+        var edges: [Float] = []
+        for bridge in bridges {
+            // Short of the faces of one too low, and one under its middle
+            // that holds no wire: a narrow one has no other under it.
+            let ends = bridge.passes ? [bridge.from, bridge.to] : [bridge.from - bridgeFace, (bridge.from + bridge.to) / 2, bridge.to + bridgeFace]
+            edges += ends.filter { $0 - first > 2 && last - $0 > 2 }
+        }
+        let kept = regular.filter { distance in distance == first || distance == last || !edges.contains { abs($0 - distance) < 2 } }
+        return (kept + edges).sorted().map { distance in
+            var support = WireSupport(distance: distance)
+            for bridge in bridges {
+                let gap = max(bridge.from - distance, distance - bridge.to, 0)
+                guard gap < bridgeApproach else { continue }
+                if gap == 0 {
+                    support.hold = bridge.passes && support.hold != .cut ? .hanger : .cut
+                } else if !bridge.passes, gap <= bridgeFace + 0.01, support.hold == .mast {
+                    support.hold = .anchor
+                }
+                let share = gap / bridgeApproach
+                if bridge.contact < contactHeight { support.contact = min(support.contact, bridge.contact + (contactHeight - bridge.contact) * share) }
+                if bridge.messenger < messengerHeight {
+                    support.messenger = min(support.messenger, bridge.messenger + (messengerHeight - bridge.messenger) * share)
+                }
+            }
+            return support
+        }
+    }
+
+    /// OHL-MAST-ON-DECK: the underside of the lowest road bridge's girder
+    /// over point `p` (a deck whose road is above it), metres over the
+    /// sea; `nil` under none.
+    mutating func roadSoffit(over p: Map3DPoint) -> Float? {
+        guard !state.roadBridges.pieces.isEmpty else { return nil }
+        let at = Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z))
+        var lowest: Float?
+        for (number, index) in state.roadBridges.segments[Map3DRoadBridges.key(at.x, at.z)] ?? [] {
+            let piece = state.roadBridges.pieces[number]
+            let a = piece.points[index - 1], b = piece.points[index]
+            let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+            // The deck is level across: as high as its road's middle there.
+            let on = Map3DRoadBridges.nearest(at, a, b)
+            guard length > 0, on.distance <= Double(Map3DRoadBridges.half(piece.kind, ramp: piece.isRamp)) else { continue }
+            let surface = roadSurface(at: on.point, along: (dx / length, dz / length), onDeck: true)
+            guard surface.kind == .deck else { continue }
+            let top = surface.height + Self.lift(of: piece.kind)
+            let under = top - 0.04 - Map3DElevatedLook.roadBridge.girderDepth
+            if top > p.y, under < lowest ?? .infinity { lowest = under }
+        }
+        return lowest
+    }
+
+    /// OHL-MAST-ON-DECK: the road bridges over `path`'s track whose
+    /// girders come within ``bridgeClear`` of a mast's top, each from its
+    /// one edge to its other along the path (to a quarter of a metre).
+    mutating func lowBridges(over path: Map3DStreetLife.Path) -> [LowBridge] {
+        guard !state.roadBridges.pieces.isEmpty else { return [] }
+        func room(_ distance: Float) -> Float? {
+            let p = path.at(distance).point
+            guard let soffit = roadSoffit(over: p), soffit - p.y < Self.mastTop + Self.bridgeClear else { return nil }
+            return soffit - p.y
+        }
+        /// The bridge's edge between `out` (clear of it) and `under` it.
+        func edge(out: Float, under: Float) -> Float {
+            var out = out, under = under
+            for _ in 0..<3 {
+                let middle = (out + under) / 2
+                if room(middle) != nil { under = middle } else { out = middle }
+            }
+            return under
+        }
+        var bridges: [LowBridge] = []
+        var open: LowBridge?
+        var before: Float = 0, step = 0
+        while true {
+            let distance = min(Float(step) * 2, path.length)
+            if let here = room(distance) {
+                if var bridge = open {
+                    bridge.to = distance
+                    bridge.room = min(bridge.room, here)
+                    open = bridge
+                } else {
+                    open = LowBridge(from: step == 0 ? 0 : edge(out: before, under: distance), to: distance, room: here)
+                }
+            } else if var bridge = open {
+                bridge.to = edge(out: distance, under: before)
+                bridges.append(bridge)
+                open = nil
+            }
+            guard distance < path.length else { break }
+            before = distance
+            step += 1
+        }
+        if let open { bridges.append(open) }
+        return bridges
     }
 
     /// Decision 326: the overhead line over every track laid in the open
@@ -279,15 +503,21 @@ extension Map3DScene.Builder {
         for line in lines {
             let inTunnel = line.kind == .tunnel
             target = inTunnel ? .base : .wires
-            let supports = Self.wireSupports(line.path)
-            var wires: [(contact: Map3DPoint, messenger: Map3DPoint)?] = []
-            for (order, distance) in supports.enumerated() {
+            // OHL-MAST-ON-DECK: with the road bridges over it too low for
+            // its masts, where any of it runs under a wire.
+            let regular = Self.wireSupports(line.path)
+            let bridges = inTunnel || !(state.overhead.realLines.isEmpty || regular.contains { isWired(line.path.at($0).point) })
+                ? [] : lowBridges(over: line.path)
+            let supports = Self.wireSupports(regular, under: bridges)
+            var wires: [(contact: Map3DPoint, messenger: Map3DPoint, lowered: Bool)?] = []
+            for (order, support) in supports.enumerated() {
+                let distance = support.distance
                 let (p, along, right) = line.path.at(distance)
                 // None where the ground is drawn over the track (the
                 // heights file's ground above a track the world laid lower),
                 // but in a trench cut for it (decision 375) or a tunnel
                 // (decision 395).
-                guard state.overhead.realLines.isEmpty || isWired(p),
+                guard support.hold != .cut, state.overhead.realLines.isEmpty || isWired(p),
                       inTunnel || drawnGround(x: p.x, z: p.z) < p.y + 1
                         || trackCover.trenches.piece(at: Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z))) != nil
                 else {
@@ -295,7 +525,7 @@ extension Map3DScene.Builder {
                     continue
                 }
                 let stagger: Float = order.isMultiple(of: 2) ? Self.wireStagger : -Self.wireStagger
-                var contact = p + right * stagger + Map3DPoint(0, Self.contactHeight, 0)
+                var contact = p + right * stagger + Map3DPoint(0, support.contact, 0)
                 // Decision 395: at a portal, on from the wire on the other
                 // side of it.
                 let isEnd = order == 0 || order == supports.count - 1
@@ -306,7 +536,7 @@ extension Map3DScene.Builder {
                         contact = other.point
                     }
                 }
-                wires.append((contact, p + Map3DPoint(0, Self.messengerHeight, 0)))
+                wires.append((contact, p + Map3DPoint(0, support.messenger, 0), support.lowered))
                 if isEnd { wireEnds[cell(p), default: []].append((contact, inTunnel)) }
                 if inTunnel {
                     // At its ends, a little way in: not in a portal's
@@ -320,6 +550,17 @@ extension Map3DScene.Builder {
                     addTunnelHanger(at: at, right: right, contact: contact + (at - p))
                     continue
                 }
+                // OHL-MAST-ON-DECK: under a road's bridge, from its girder;
+                // at the face of one too low, nothing.
+                if support.hold == .hanger {
+                    // Its bar under the girder at both its ends: a deck
+                    // comes down along its road from where it crosses.
+                    let reach = right * Self.tunnelBracketHalfWidth
+                    if let soffit = [p, p - reach, p + reach].compactMap({ roadSoffit(over: $0) }).min() {
+                        addHanger(at: p, roof: soffit - Self.tunnelBracketDepth / 2, right: right, contact: contact)
+                    }
+                }
+                if support.hold != .mast { continue }
                 // Where another line ends, its mast holds this one's wire.
                 if order == 0, around(p).contains(where: { (ends[$0] ?? []).contains { $0.line != line.index && level($0.point - p).length < 1.5 } }) {
                     continue
@@ -329,12 +570,18 @@ extension Map3DScene.Builder {
                     !neighbour(of: line.index, at: p, along: along, right: right, side: $0)
                         && !(nearDiamond(p) && onOtherTrack(p + right * ($0 * Self.mastOffset), of: line.index))
                 }
-                guard let side = open.first(where: { platform(at: p, side: $0) == nil }) ?? open.first else { continue }
+                // OHL-MAST-ON-DECK: nor on a side where a road's bridge is
+                // over the mast, lower than its top.
+                let clear = state.roadBridges.pieces.isEmpty ? open : open.filter {
+                    roadSoffit(over: p + right * ($0 * Self.mastOffset)).map { $0 >= p.y + Self.mastTop + Self.bridgeClear } ?? true
+                }
+                guard let side = clear.first(where: { platform(at: p, side: $0) == nil }) ?? clear.first else { continue }
                 // None in a street crossing the track: the wire spans over
                 // it to the masts either side.
                 if inStreet(p + right * (side * Self.mastOffset)) { continue }
                 masts[cell(p), default: []].append(p)
                 var offset = Self.mastOffset, foot: Float
+                var deck: Float?
                 if let standing = platform(at: p, side: side) {
                     // At its back, out of the passengers' way: an island's
                     // middle, where the mast of the track across stands
@@ -342,7 +589,11 @@ extension Map3DScene.Builder {
                     offset = abs(standing.offset) + standing.width / 2 - (standing.island ? 0 : Self.mastFenceInset)
                     foot = p.y + Self.platformHeight
                 } else if line.kind == .viaduct || line.kind == .bridge {
+                    // OHL-MAST-ON-DECK: on the deck, however narrow.
+                    let reach = Self.deckReach(state.overhead.viaducts[line.index] ?? .railway, over: line.kind)
+                    offset = Self.mastOffset(onDeck: reach)
                     foot = p.y - Self.bedDrop
+                    deck = reach
                 } else {
                     let at = p + right * (side * offset)
                     foot = min(drawnGround(x: at.x, z: at.z), p.y - Self.bedDrop)
@@ -350,13 +601,26 @@ extension Map3DScene.Builder {
                 let base = p + right * (side * offset)
                 let shared = mastBases[cell(base), default: []].contains { level($0 - base).length < Self.sharedMast }
                 if !shared { mastBases[cell(base), default: []].append(base) }
-                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared)
+                // In the parapet's line, a plinth in the parapet holds it;
+                // else its footing.
+                let inParapet = deck != nil && offset != Self.mastOffset
+                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet)
+                if !shared {
+                    let half = (inParapet ? Self.mastPlinthWidth : Self.mastFooting) / 2
+                    state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + Self.mastTop,
+                                                      reach: offset + half, deck: deck))
+                }
             }
             // Each span in the chunk at its middle: a chunk's box holding a
             // whole line's wires would be seen, and drawn close up, from
             // all along it.
             for case let (a?, b?) in zip(wires, wires.dropFirst()) {
-                let middle = (a.messenger + b.messenger) * 0.5 - Map3DPoint(0, 0.35, 0)
+                // OHL-MAST-ON-DECK: where the wires come down to a bridge,
+                // the messenger sags no lower than half way to the contact
+                // wire.
+                let sag: Float = a.lowered || b.lowered ? min(0.35, min(a.messenger.y - a.contact.y, b.messenger.y - b.contact.y) / 2) : 0.35
+                let middle = (a.messenger + b.messenger) * 0.5 - Map3DPoint(0, sag, 0)
+                state.overhead.wires += [(a.contact, b.contact), (a.messenger, middle), (middle, b.messenger)]
                 mesh(at: middle) { mesh in
                     mesh.addWire(from: a.contact, to: b.contact, thickness: Self.wireThickness, color: Map3DPalette.overheadWire)
                     mesh.addWire(from: a.messenger, to: middle, thickness: Self.wireThickness, color: Map3DPalette.overheadWire)
@@ -371,7 +635,13 @@ extension Map3DScene.Builder {
     /// across under the bore's roof, its white insulator, and a drop to
     /// the contact wire.
     mutating func addTunnelHanger(at p: Map3DPoint, right: Map3DPoint, contact: Map3DPoint) {
-        let roof = p.y + Self.boreCrown - Self.tunnelBracketDepth / 2
+        addHanger(at: p, roof: p.y + Self.boreCrown - Self.tunnelBracketDepth / 2, right: right, contact: contact)
+    }
+
+    /// Decision 395, and OHL-MAST-ON-DECK under a road bridge's girder:
+    /// the bar across over `p`, its middle at height `roof`, its white
+    /// insulator and the drop to the contact wire.
+    mutating func addHanger(at p: Map3DPoint, roof: Float, right: Map3DPoint, contact: Map3DPoint) {
         let middle = Map3DPoint(p.x, roof, p.z), half = right * Self.tunnelBracketHalfWidth
         mesh(at: middle) { mesh in
             mesh.addWire(from: middle - half, to: middle + half, thickness: Self.tunnelBracketDepth, color: Map3DPalette.mastSteel)
@@ -385,15 +655,22 @@ extension Map3DScene.Builder {
     /// height `foot` on a concrete footing, its arm reaching back over the
     /// track to the wire's `contact` point.
     mutating func addMast(at p: Map3DPoint, along: Map3DPoint, right out: Map3DPoint, offset: Float, foot: Float, contact: Map3DPoint,
-                          pole: Bool = true) {
+                          pole: Bool = true, inParapet: Bool = false) {
         let base = Map3DPoint(p.x, foot, p.z) + out * offset
         let top = p.y + Self.mastTop
         mesh(at: base) { mesh in
             // On the ground, not into it: a chunk reaching below its ground
             // would be drawn from farther off.
             if pole {
-                mesh.addBox(base: base, forward: along, length: 0.6, width: 0.6, height: 0.25,
-                            top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                // OHL-MAST-ON-DECK: in a viaduct's parapet, a plinth within
+                // it, its cap just over the parapet's top.
+                if inParapet {
+                    mesh.addBox(base: base, forward: along, length: Self.mastFooting, width: Self.mastPlinthWidth,
+                                height: Map3DViaduct.parapetHeight + Self.mastPlinthCap, top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                } else {
+                    mesh.addBox(base: base, forward: along, length: 0.6, width: 0.6, height: 0.25,
+                                top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                }
                 mesh.addBox(base: base, forward: along, length: 0.22, width: 0.22, height: top - foot,
                             top: Map3DPalette.mastSteel, side: Map3DPalette.mastSteel)
             }

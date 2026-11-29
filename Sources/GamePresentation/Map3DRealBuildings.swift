@@ -135,7 +135,7 @@ extension Map3DScene.Builder {
 
     /// One real building: `polygons` (scene points, each polygon its
     /// outline then its holes) raised `height` metres from `ground`.
-    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height: Float, storeys: Int, kind given: RealKind) {
+    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind) {
         guard let outline = polygons.first?.first, outline.count >= 3 else { return }
         // Seeded from where it stands on the map, not in the scene: the
         // scene's origin moves as track is laid, and the building must not.
@@ -158,6 +158,21 @@ extension Map3DScene.Builder {
         let nordic = look.buildings == .nordic, clutter = look.buildings.hasRoofClutter
         if !look.buildings.drawsTaiwanTemples, kind == .temple { kind = .civic }
         if nordic, kind == .house, storeys > 2 { kind = .flats }
+        // NORDIC-HOUSES: the studio's model this building is drawn as near,
+        // if one fits it (none fits a station's canopy or a temple's hall).
+        let single = polygons.count == 1 && polygons[0].count == 1
+        let fitted = !nordic || !single ? nil : Map3DNordicHouses.unit(
+            kind: kind, storeys: storeys,
+            pitched: look.buildings.pitchesLowRoofs && Self.isPitched(kind, storeys: storeys, area: area, single: single, box: box),
+            length: box.length, width: box.width)
+        // NORDIC-FAR-HEIGHT: afar, its box as high as that model's roof,
+        // not as its floors say, so the roof stays where it was as the
+        // view draws back; a gabled one's eaves that far under its ridge.
+        var height = tall
+        if isFar, let fitted, let top = Map3DNordicHouses.roofTop[fitted] {
+            let gabled = !fitted.isBlock && !Self.isRectangle(outline, box)
+            height = max(2, gabled ? top - box.width / 2 * Map3DNordic.pitch : top)
+        }
         // Decision 765: windows a floor high, not stretched up a hall
         // whose storeys are fewer than its height holds.
         func floors(_ high: Float, _ storeys: Int) -> Int { max(storeys, Int(high / Self.tallestStorey)) }
@@ -336,9 +351,7 @@ extension Map3DScene.Builder {
         // studio's models fits (``Map3DNordicHouses``) drawn as it, in its
         // own colours, its back to one side or the other by where it
         // stands; afar, the box below.
-        if nordic, !far, !canopy, !hipped, polygons.count == 1, polygons[0].count == 1,
-           let unit = Map3DNordicHouses.unit(kind: kind, storeys: storeys, pitched: pitched, length: box.length, width: box.width),
-           let model = Map3DNordicHouses.models[unit] {
+        if !far, let unit = fitted, let model = Map3DNordicHouses.models[unit] {
             let colours = Map3DNordicHouses.colours(wall: wall, roof: unit.isBlock ? Map3DNordic.flatRoof : roof)
             let scale = (along: box.length / unit.body.length, across: box.width / unit.body.width)
             let base = Map3DPoint(box.centre.x, ground, box.centre.z)
