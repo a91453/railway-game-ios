@@ -36,3 +36,31 @@ python3 -I tools/translations/extract.py --coverage ja
 
 被退回的句子（`{n}` 或 `%@` 不對）列給作者請 Duet 重翻。`ids.json` 對的是 2026-11-27 的句子；之後新增或改掉的
 句子用 `batches.py ja <資料夾>` 再抽一次（只列還沒有日文的）。
+
+## 2026-11-29 補（規劃4 工作串「收 Duet 交件並核實內容」）
+
+- 「還沒做的」第 1 項做完：日本 App Store 文案對過遊戲，定稿在 assets-2
+  `duet-ultra-1129/results/02-store-ja-proofread.md` 的「核實後定稿」（作者貼進 App Store Connect）。
+- **走變數查表的名稱抽不到。** `extract.py` 只抽 `text(英, 中)` 呼叫處的字面值；車種名（`TrainType.names`）、
+  台灣塗裝的組名與塗裝名（`TrainPaintTaiwan`）、顏色名是先存成 `(english, chinese)` 再傳進去的，日文介面一直顯示
+  英文，`--coverage ja` 也看不出來。這次補了這幾組；之後新增車種或塗裝時，日文表要跟著加一列。`merge.py` 只收
+  呼叫處的鍵，這種要用它底下的 `table.py` 直接加：
+
+  ```sh
+  python3 -I - <<'PY'
+  import pathlib, sys
+  sys.dont_write_bytecode = True
+  sys.path.insert(0, "tools/translations")
+  import table
+  path = pathlib.Path("Sources/GamePresentation/Translations/Japanese.swift")
+  rows = table.read(path)
+  rows["Large metro"] = "大型地下鉄"      # 英文鍵要和程式裡的英文一字不差
+  table.write(path, rows)
+  PY
+  ```
+
+- **更新說明的日文。** `WhatsNewNext/` 的每一行發版時搬進 `WhatsNew.entries`，日文照英文那一行查表
+  （`WhatsNewNext/README.md`）。155 的 18 行日文這次已先放進表裡，發 155 時不用再補；發版前若改了哪一行的英文，
+  表裡那一列的鍵要跟著改，不然那一行在日文介面會顯示英文。156 起的新行一樣用上面的方法加。
+- 呼叫處原本還缺日文的 6 句（地圖按鈕的路線預覽、山陽新幹線、JR 西日本的資料註記、885 系、787 系）補上，
+  `extract.py --coverage ja` 回到全部有日文。
