@@ -24,6 +24,12 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
     /// O4 and O5: how many may be left.
     static let mastsOffTheDeckAllowed = 0
     static let throughRoadBridgesAllowed = 0
+    /// Road bridges the map stands lower over the Danhai light rail's
+    /// rails than a pantograph runs (4.5 m; the lowest 2 m, through the
+    /// train): the wire ends at their faces. The road's height is not this
+    /// ticket's to mend (`docs/handoff/OHL-MAST-ON-DECK.md`); no more of
+    /// them, and fewer when the roads are lifted clear of the track.
+    static let danhaiBridgesTooLowAllowed = 6
 
     struct Counts: CustomStringConvertible {
         /// The masts stood, and those of them on a viaduct's or a bridge's
@@ -209,7 +215,9 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
         let session = try RealLineAcquisitionTests.game(round: "ntdlrt:V", balance: Money(100_000_000_000), side: 1 << 21, heights: true)
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "ntdlrt:V" })
         XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-        check(try Self.audit(session), "ntdlrt:V", deckMasts: 100)
+        let counts = try Self.audit(session)
+        check(counts, "ntdlrt:V", deckMasts: 100)
+        XCTAssertLessThanOrEqual(counts.bridgesTooLow, Self.danhaiBridgesTooLowAllowed, "road bridges too low over the rails for a wire")
     }
 
     /// O4 on the South Island Line (南港島綫): 147 masts off its viaduct.
@@ -220,11 +228,12 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
         check(try Self.audit(session), "hkmtr:SIL", deckMasts: 100)
     }
 
-    /// O4 on the Kumamoto City Tram (熊本市電): 20 masts off its viaduct.
+    /// O4 on the Kumamoto City Tram (熊本市電): the audit counted 20 masts
+    /// off its viaduct; on `main` of 2026-11-29 it has 2 on one.
     func testTheKumamotoTramsMastsStandOnItsViaduct() throws {
         let session = try FukuokaRailwaysTests.fukuoka(start: 2)
         try TimetableCheckupAllBoughtTests.buyTogether(["kumamotocity:A", "kumamotocity:B"], in: session)
-        check(try Self.audit(session), "kumamotocity", deckMasts: 10)
+        check(try Self.audit(session), "kumamotocity", deckMasts: 1)
     }
 
     /// `PLACEMENT_AUDIT_OHL=1`: every line of the four maps bought, and

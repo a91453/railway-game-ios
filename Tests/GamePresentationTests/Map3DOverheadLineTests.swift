@@ -373,14 +373,15 @@ final class Map3DOverheadLineTests: XCTestCase {
         XCTAssertEqual(wide.map(\.hold), [.mast, .hanger, .hanger, .hanger, .mast])
         XCTAssertFalse(wide[1].lowered, "6.5 m under the girder: no mast, the wires as high as in the open")
         // 3.9 m under its girder: lower than a pantograph runs. The wire
-        // ends just outside its faces.
+        // ends a metre short of its faces.
         let low = Builder.LowBridge(from: 30, to: 62, room: 3.9)
         XCTAssertFalse(low.passes)
         let cut = Builder.wireSupports(regular, under: [low])
         XCTAssertEqual(cut.count, 6)
-        for (support, distance) in zip(cut, [Float(0), 29.7, 40, 62.3, 80, 120]) { XCTAssertEqual(support.distance, distance, accuracy: 0.001) }
+        for (support, distance) in zip(cut, [Float(0), 30 - Builder.bridgeFace, 40, 62 + Builder.bridgeFace, 80, 120]) { XCTAssertEqual(support.distance, distance, accuracy: 0.001) }
         XCTAssertEqual(cut.map(\.hold), [.mast, .anchor, .cut, .anchor, .mast, .mast])
-        XCTAssertEqual(cut[1].contact, Builder.lowestContact + (Builder.contactHeight - Builder.lowestContact) * 0.3 / 12, accuracy: 0.001)
+        XCTAssertEqual(cut[1].contact, Builder.lowestContact + (Builder.contactHeight - Builder.lowestContact) * Builder.bridgeFace / Builder.bridgeApproach,
+                       accuracy: 0.001)
     }
 
     /// The placement audit's O5: a road bridge holds its deck 6.5 m over

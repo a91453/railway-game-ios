@@ -226,10 +226,12 @@ extension Map3DScene.Builder {
     /// OHL-MAST-ON-DECK: the lowest a contact wire hangs over the rails
     /// (the least a pantograph works at, about 4.2 m on Japan's and
     /// Taiwan's 1,067 mm lines). Under a bridge lower than that, the wire
-    /// ends ``bridgeFace`` metres short of its faces: the bridge is too low
-    /// for the line, which the road's height must mend, not the wire.
+    /// ends ``bridgeFace`` metres short of its faces (a bridge askew to
+    /// the track is over the wire, 0.2 m to a side, before it is over the
+    /// rails' middle): the bridge is too low for the line, which the
+    /// road's height must mend, not the wire.
     static let lowestContact: Float = 4.2
-    static let bridgeFace: Float = 0.3
+    static let bridgeFace: Float = 1
 
     /// OHL-MAST-ON-DECK: how far from the rails' middle what carries a
     /// track on `viaduct` over `kind` reaches: half its deck, or out to a
