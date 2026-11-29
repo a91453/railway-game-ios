@@ -148,7 +148,10 @@ def start_where_hakata_kumamoto_ends(line):
     end, and the two lines' platforms were laid one after the other along
     the track, 25 m apart, instead of side by side (decision 1030). The
     way between the two points is the one OpenStreetMap way, 705285309,
-    on the viaduct, that both lines' first structure is."""
+    on the viaduct, that both lines' first structure is. Since
+    PLATFORM-OSM-ALIGN (2026-11-29) Hakata to Kumamoto's Kumamoto is the
+    middle of that platform line (`end_at_kumamotos_middle`), and so is
+    this line's start."""
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "kyushu-shinkansen", f"{SYSTEM}.json"), encoding="utf-8") as f:
         north = json.load(f)["lines"][0]
