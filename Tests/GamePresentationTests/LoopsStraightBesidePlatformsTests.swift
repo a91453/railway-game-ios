@@ -56,15 +56,16 @@ final class LoopsStraightBesidePlatformsTests: XCTestCase {
 
     /// Hakata to Kumamoto and on to Shin-Minamata, bought together: every
     /// loop within 0.5 m of straight beside its platform, but
-    /// Chikugo-Funagoya's, which leaves the second track (1.3 m),
-    /// Shin-Minamata's (0.6 m, 2.2 m before) and Kumamoto's, whose depot's leads leave room for a margin's reach
-    /// only (1.5 to 1.7 m); each 3.5 m and more before.
+    /// Chikugo-Funagoya's, which leaves the second track (1.3 m, 3.9 m
+    /// before), Shin-Minamata's (0.6 m, 2.2 m before) and Kumamoto's,
+    /// left as they were (1.5 to 3.4 m): its depot's leads leave the line
+    /// just past the station and loops reaching further were refused.
     func testTheKyushuShinkansensLoopsRunStraight() throws {
         let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == KyushuShinkansenSouthTests.id } })
         XCTAssertTrue(session.acquireRealLines(session.realLineBundleOffer(for: listing.bundle)), session.message?.text ?? "")
         let world = session.world
-        let most: [String: Double] = ["筑後船小屋": 1.5, "熊本": 2, "新水俁": 0.8]
+        let most: [String: Double] = ["筑後船小屋": 1.5, "熊本": 4, "新水俁": 0.8]
         var checked: Set<String> = []
         for id in [KyushuShinkansenTests.id, KyushuShinkansenSouthTests.id] {
             let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))

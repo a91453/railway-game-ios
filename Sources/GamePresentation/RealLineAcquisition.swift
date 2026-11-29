@@ -737,14 +737,17 @@ struct RealLineLayout {
     /// and their margin reach 116 m from the station, past the 100 m of
     /// straight its loops had, and they bowed out 2 to 3.9 m beside the
     /// platform (Shin-Tosu's 11 m loops 14.9 m out at the middle).
-    /// Kumamoto's a margin further only: its depot's leads past the end
-    /// had no room for a tangent's reach more (refused, the curves too
-    /// sharp), and its loops bow 1.5 m. The Nishi-Kyushu Shinkansen's
-    /// 150 m platforms lie on the straight (0.5 m and less), as they were.
+    /// Kumamoto's as they were: its depot's leads leave the line just past
+    /// the station, and loops reaching further were refused (the curves
+    /// too sharp), a tangent's reach more bought alone and a margin more
+    /// once the Relay Kamome and the Nishi-Kyushu Shinkansen were bought
+    /// before it. The Nishi-Kyushu Shinkansen's 150 m platforms lie on
+    /// the straight (0.5 m and less), as they were.
     func ends(of line: RealBranchLine, at name: String? = nil) -> RealLineLayout {
-        if line.straightensItsLoops, let name {
-            let further = RealWorldDemo.platformMargin + (name == "熊本" ? 0 : WorldPath.tangentReach)
-            return RealLineLayout(loopReach: loopReach + further, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels)
+        if line.straightensItsLoops, let name, name != "熊本" {
+            return RealLineLayout(
+                loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels
+            )
         }
         guard line.isTaiwanHighSpeedRail else { return self }
         return RealLineLayout(
