@@ -18,13 +18,13 @@
 /// Shinkansen's loops, #2885; ``whole``'s Hong Kong and Finland on
 /// `da5fe1b`, a pull request before, which changed neither). Decision 1057
 /// (WATER-LEVEL) then moved D4, D10 and D11, both measured again with it
-/// on `main` `8bf1d49`: the water lies level, so the ground of a cell
+/// on `main` `2f1cc5c`: the water lies level, so the ground of a cell
 /// beside it falls to the water across that cell, and a road on the
 /// bank there (kept at the bank's height) stands more than 3 m over it
 /// (D10 of ``sample``: Hong Kong 49 to 54, Japan 0 to 2, Finland 0 to
 /// 10; of ``whole``: Hong Kong 79 to 94, Japan 2 to 9, Finland 0 to 10);
-/// D4 of ``whole`` Hong Kong 12 to 13, Japan 10 to 11; D11 Japan 20 to
-/// 19 and 213 to 207, Finland 44 to 45 in both. The
+/// D4 of ``whole`` Hong Kong 12 to 13; D11 Finland 44 to 45 in both,
+/// and of ``whole`` Japan fewer. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 ///
@@ -74,7 +74,7 @@ enum Map3DPlacementAuditBaseline {
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
         "D10": [.taiwan: 0, .hongKong: 54, .japan: 2, .finland: 10],
-        "D11": [.taiwan: 55, .hongKong: 324, .japan: 19, .finland: 45],
+        "D11": [.taiwan: 55, .hongKong: 324, .japan: 20, .finland: 45],
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).

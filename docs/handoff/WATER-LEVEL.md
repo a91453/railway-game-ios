@@ -7,14 +7,14 @@
 - 新檔 `Sources/GamePresentation/Map3DSurfacesWater.swift`：`Map3DWaterLevels`。封閉的水一個高度（岸上最低）、開放的水取沿水 6 格內最低且不超過 1 m 就是 0 m；碰到水格的角取最低的水位。規則與數字在決策 1057。
 - 場景內（`Map3DLevelledGround.corner`）與場景外（`Map3DGroundGrid.settled`）都先問水；場景範圍的水格另外登記成定高區（`Builder.fixWater()`）。
 - 整張地圖的水（`WaterGrid`）傳進場景：`Map3DScene` 三個入口的 `water:`，App 傳 `session.water`。**世界的水格只存在於已讀進來的地塊，剛開局是 0 格，所以沒傳 `water:` 的場景沒有水位。** 自己建 `Builder` 的測試要在 `levelGround` 前設 `builder.waterGrid`。
-- 地面上的路在水邊鋪在岸的高度（`Builder.bankGround`，`bedLevel` 讀它），路和改前一樣高；橋的路基照舊。小樣本基準改了 D10（香港 49→54、日本 0→2、芬蘭 0→10）、D11（日本 20→19、芬蘭 44→45），理由在基準檔頭與決策 1057。
+- 地面上的路在水邊鋪在岸的高度（`Builder.bankGround`，`bedLevel` 讀它），路和改前一樣高；橋的路基照舊。小樣本基準改了 D10（香港 49→54、日本 0→2、芬蘭 0→10）、D11（芬蘭 44→45），理由在基準檔頭與決策 1057。
 - 驗收測試 `Map3DPlacementAuditWaterTests`；放置偏差稽核（`Map3DPlacementAuditTests`）的兩個 `Builder` 也傳了水。
 
 ## 給後面的單
 
 - 單 I（渡輪、碼頭）：執行期問 `scene.drawnGround.waterLevel(x:z:world:)`（陸地回 `nil`，場景外也答）；建場景時問 `builder.fixedLevel(at:)`，`kind == .water` 就是水位。不要再讀地面當水位：岸邊那一格的地面是斜的。
 - 單 J（跨水橋）：水面變了（多半變低），橋墩腳與橋下淨空重量一次。`TrackRise.waterClearance` 沒動。
-- 單 G（機場）：跑道伸進水格時，`builder.dryCells = 跑道的格`，在 `levelGround` 之前設，所有場景（含重建）設同一組；後合的那一張併 main 時接上，並跑 `Map3DPlacementAuditAirfieldTests` 與 `Map3DPlacementAuditWaterTests`。
+- 單 G（機場，已合）：這張併 main 時接上了。`builder.keepRunwaysDry(fields, frame:, under:)` 在 `levelGround` 之前（`Map3DSceneAssembly`、`Map3DSceneRebuild`），跑道格不當水、角照跑道平面。`Map3DPlacementAuditAirfieldTests` 改成帶水量。
 
 ## 還留下什麼
 
