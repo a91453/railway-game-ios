@@ -323,7 +323,7 @@ extension RealLineDepotAddition {
         let handle = 0.4 * chord
         let curve = TrackCurve.cubic((start + way * handle).plan, (into - yardWay * handle).plan)
         let leadEnds = [anchorNode.position, WorldCoordinate(x: into.plan.x, y: into.plan.y, z: height)]
-        let surveyed = TrackGeometry(from: leadEnds[0], to: leadEnds[1], curve: curve).map(NetworkBuilding.surveyedPoints(of:)) ?? []
+        let surveyed = TrackGeometry(from: leadEnds[0], to: leadEnds[1], curve: curve).map(NetworkBuilding.groundCover(of:)) ?? []
         let connector = RealLineAcquisition.Piece(
             nodes: leadEnds, start: RealLineAcquisition.NodeAt(piece: 0, node: 0), end: nil, curves: [curve], distances: [0, chord],
             structure: .automatic, together: true, ground: [leadEnds[0].plan, leadEnds[1].plan] + surveyed

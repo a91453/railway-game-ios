@@ -986,7 +986,7 @@ extension RealLineDepotLayout {
             distances.append(distances[distances.count - 1] + (WorldVector(b.plan) - WorldVector(a.plan)).length)
         }
         let ground = curves.indices.flatMap { index -> [PlanPoint] in
-            let surveyed = TrackGeometry(from: points[index], to: points[index + 1], curve: curves[index]).map(NetworkBuilding.surveyedPoints(of:)) ?? []
+            let surveyed = TrackGeometry(from: points[index], to: points[index + 1], curve: curves[index]).map(NetworkBuilding.groundCover(of:)) ?? []
             return [points[index].plan, points[index + 1].plan] + surveyed
         }
         return RealLineAcquisition.Piece(

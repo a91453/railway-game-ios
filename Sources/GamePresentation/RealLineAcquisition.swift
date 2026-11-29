@@ -2837,7 +2837,7 @@ extension RealLineLaying {
             let plan = entry.plan
             let nodes = plan.nodes.indices.map { WorldCoordinate(x: plan.nodes[$0].point.x, y: plan.nodes[$0].point.y, z: plan.heights[$0]) }
             let ground = plan.curves.indices.flatMap { index -> [PlanPoint] in
-                let surveyed = TrackGeometry(from: nodes[index], to: nodes[index + 1], curve: plan.curves[index]).map(NetworkBuilding.surveyedPoints(of:)) ?? []
+                let surveyed = TrackGeometry(from: nodes[index], to: nodes[index + 1], curve: plan.curves[index]).map(NetworkBuilding.groundCover(of:)) ?? []
                 return [nodes[index].plan, nodes[index + 1].plan] + surveyed
             }
             var piece = RealLineAcquisition.Piece(
@@ -2876,7 +2876,7 @@ extension RealLineLaying {
                 let piece = pieces[1], start = WorldVector(inbound.plan)
                 let handle = (WorldVector(next.plan) - start).length / 3
                 let curve = TrackCurve.cubic((start + joined.way * handle).plan, c2)
-                let surveyed = TrackGeometry(from: inbound, to: next, curve: curve).map(NetworkBuilding.surveyedPoints(of:)) ?? []
+                let surveyed = TrackGeometry(from: inbound, to: next, curve: curve).map(NetworkBuilding.groundCover(of:)) ?? []
                 var replaced = RealLineAcquisition.Piece(
                     nodes: [inbound] + piece.nodes.dropFirst(), start: nil, end: piece.end, curves: [curve] + piece.curves.dropFirst(),
                     distances: piece.distances, structure: piece.structure, together: piece.together,
