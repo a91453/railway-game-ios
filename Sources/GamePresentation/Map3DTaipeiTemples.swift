@@ -139,13 +139,20 @@ extension Map3DScene.Builder {
                         (model.maximum.x, model.maximum.y), (model.minimum.x, model.maximum.y)]
                 .map { Map3DPoint($0.0 + centre.x, 0, -$0.1 + centre.z) }
             guard isClearOfTrack(body) else { continue }
-            let ground = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            let footing = taipeiTempleFooting(model, body: body, centre: centre)
             let saved = target
             var shape = Map3DMesh()
             for (level, roofOnly) in [(Target.near, false), (.far, true)] {
                 target = level
-                let mesh = Map3DTaipeiTemple.placed(model, origin: centre, ground: ground, roofOnly: roofOnly)
-                if !roofOnly { shape = mesh }
+                var mesh = Map3DTaipeiTemple.placed(model, origin: centre, ground: footing.ground, roofOnly: roofOnly)
+                if !roofOnly {
+                    shape = mesh
+                    if let plinth = footing.plinth {
+                        var base = LandmarkMesh(full: true)
+                        base.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+                        mesh.append(base.placed(origin: centre, ground: footing.ground, rotation: 0))
+                    }
+                }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 self.mesh(at: centre) { $0.append(mesh) }
             }
@@ -153,5 +160,24 @@ extension Map3DScene.Builder {
             cleared.formUnion(cells(under: shape, margin: Map3DTaipeiTemple.clearingMargin))
         }
         return cleared
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT (decision 1053): where Taipei's temple
+    /// `model` stands with its origin on `centre` and its box's corners on
+    /// `body`: on the lowest ground under those, as it did, or where the
+    /// highest ground under its foot is ``LandmarkMesh/plinthLeast`` or
+    /// more over that (Huiji temple on Zhishan's rock, 5.6 m), on that
+    /// ground and a stone base
+    /// (``LandmarkMesh/defaultFooting(heights:standing:)``).
+    mutating func taipeiTempleFooting(_ model: Map3DModelPack.Model, body: [Map3DPoint], centre: Map3DPoint) -> LandmarkFooting {
+        let standing = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        let low = model.minimum.z
+        let ring = LandmarkMesh.convexHull(model.vertices.filter { $0.z <= low + 0.5 }.map { (x: $0.x, y: $0.y) })
+        guard ring.count >= 3 else { return LandmarkFooting(ground: standing, plinth: nil) }
+        let heights = LandmarkMesh.plinthSamples(ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+        guard let footing = LandmarkMesh.defaultFooting(heights: heights, standing: standing) else {
+            return LandmarkFooting(ground: standing, plinth: nil)
+        }
+        return LandmarkFooting(ground: footing.floor, plinth: (ring, low, low - footing.depth, LandmarkMesh.plinthStone))
     }
 }

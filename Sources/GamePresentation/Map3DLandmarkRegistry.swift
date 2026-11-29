@@ -85,8 +85,14 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// to its south-east one): it stands on the highest drawn ground under
     /// its foot, and a base of this colour, the outline round its foot,
     /// reaches down to the lowest, so no part of it is sunk into the
-    /// ground. `nil` to stand on the lowest ground under it, its uphill
-    /// side sunk, as a castle's wall rises from its moat.
+    /// ground. `nil` for no base of its own colour: it then stands on the
+    /// lowest ground under it where that leaves its uphill side sunk less
+    /// than ``LandmarkMesh/plinthLeast``, and from that on
+    /// (LANDMARK-PLINTH-DEFAULT, decision 1053) on a base of
+    /// ``LandmarkMesh/plinthStone`` no taller than
+    /// ``LandmarkMesh/plinthMost``, unless it has a ``sink``, a ``deck``
+    /// or a ``baseHeight``, is a ``station``, or is one of
+    /// ``LandmarkMesh/standingLow``.
     let plinth: UInt32?
 
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
@@ -110,6 +116,12 @@ public struct Map3DLandmarkRegistration: Sendable {
         self.station = station
         self.body = body
         self.size = size
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT: whether it takes a base of its own accord
+    /// where the ground under it slopes (``plinth``'s `nil`).
+    var takesDefaultPlinth: Bool {
+        plinth == nil && sink == 0 && deck == nil && baseHeight == 0 && station == nil && !LandmarkMesh.standingLow.contains(id)
     }
 
     /// The model in full close by, or the far model; empty if it does not
