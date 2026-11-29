@@ -60,6 +60,15 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         }
     }
 
+    /// The most points off the road in each place: what was left on
+    /// 2026-11-29, where the roads drawn themselves part (two roads joined
+    /// at different heights, a lane with no road drawn under it). On
+    /// `main` before, in the same order: 16,233, 407, 299, 1,159 and 431.
+    /// It may only go down.
+    static let ceilings = ["Hong Kong Mid-Levels": 1_123, "Rovaniemi E75": 148, "Taipei Muzha": 6, "Fukuoka Tenjin": 302, "Taipei Main Station": 54]
+    /// The audit's bound on the 99th percentile of the gap, metres.
+    static let p99: Float = 0.15
+
     /// How far off the road a bus may stand, metres.
     static let allowed: Float = 0.5
 
@@ -69,14 +78,14 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         private var squares: [Int64: [[Map3DVertex]]] = [:]
         private static let side: Float = 16
 
-        init(_ scene: Map3DScene, any: Bool = false) {
+        init(_ scene: Map3DScene) {
             var colours = Set<UInt32>()
             for kind in Map3DBaseMap.RoadKind.allCases { colours.insert(Map3DPalette.road(kind)) }
             for chunk in scene.chunks {
                 let mesh = chunk.mesh
                 for index in stride(from: 0, to: min(chunk.baseIndexCount, mesh.indices.count) - 2, by: 3) {
                     let triangle = (0..<3).map { mesh.vertices[Int(mesh.indices[index + $0])] }
-                    guard any || colours.contains(triangle[0].color) else { continue }
+                    guard colours.contains(triangle[0].color) else { continue }
                     let xs = triangle.map(\.x), zs = triangle.map(\.z)
                     for column in Int((xs.min()! / Self.side).rounded(.down))...Int((xs.max()! / Self.side).rounded(.down)) {
                         for row in Int((zs.min()! / Self.side).rounded(.down))...Int((zs.max()! / Self.side).rounded(.down)) {
@@ -257,12 +266,7 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         let worstAt = map.frame.coordinate(worldX: scene.originX + Double(laneWorst.1.x) * metre, worldY: scene.originY + Double(laneWorst.1.z) * metre)
         count.notes.append(String(format: "lanes: %d of %d points off, worst %+.2f at (%.5f, %.5f)", laneOff, lanePoints, laneWorst.0,
                                   worstAt.latitude, worstAt.longitude))
-        let everything = Surfaces(scene, any: true)
-        let roadColours = Map3DBaseMap.RoadKind.allCases.map { String(format: "%@=%08x", "\($0)", Map3DPalette.road($0)) }.joined(separator: " ")
-        count.notes.append(roadColours)
         for spot in count.spots.sorted(by: { abs($0.metres) > abs($1.metres) }).prefix(12) {
-            let anything = everything.all(over: spot.at.x, spot.at.z).sorted { $0.0 < $1.0 }.map { String(format: "%.1f:%08x", $0.0, $0.1) }.joined(separator: " ")
-            count.notes.append("  all: " + anything)
             let index = Map3DBuses.RoadIndex(lanes: scene.streetLife.lanes, near: [spot.at])
             let levels = index.levels(at: spot.at, along: nil).map { String(format: "%.1f(%.1f)", $0.height, $0.cost) }.joined(separator: " ")
             let drawn = surfaces.heights(over: spot.at.x, spot.at.z).sorted().map { String(format: "%.1f", $0) }.joined(separator: " ")
@@ -273,10 +277,19 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         return count
     }
 
-    /// The report: `PLACEMENT_AUDIT_BUSES=all` (or a map's name) prints
-    /// each place's counts.
+    /// The report, run when asked for (it builds five scenes of three maps,
+    /// some three minutes): `PLACEMENT_AUDIT_BUSES=all` (or a map's name:
+    /// `taiwan`, `hongkong`, `fukuoka`, `rovaniemi`), or the height
+    /// audit's own `PLACEMENT_AUDIT=1` with its `PLACEMENT_AUDIT_ONLY`.
+    /// Prints each place's counts and its worst spots, and fails when a
+    /// place has more points off than ``ceilings`` or its 99th percentile
+    /// is over ``p99``.
     func testReport() throws {
-        guard let wanted = ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_BUSES"] else { throw XCTSkip("set PLACEMENT_AUDIT_BUSES") }
+        let environment = ProcessInfo.processInfo.environment
+        let only = ["taiwan": "taiwan", "hongKong": "hongkong", "japan": "fukuoka", "finland": "rovaniemi"]
+        guard let wanted = environment["PLACEMENT_AUDIT_BUSES"]
+            ?? (environment["PLACEMENT_AUDIT"] == nil ? nil : environment["PLACEMENT_AUDIT_ONLY"].map { only[$0] ?? $0 } ?? "all")
+        else { throw XCTSkip("set PLACEMENT_AUDIT_BUSES") }
         var maps: [String: Map] = [:]
         for place in Self.places where wanted == "all" || wanted == place.map {
             if maps[place.map] == nil { maps[place.map] = try Map(place.map) }
@@ -289,7 +302,9 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
                 + worst + String(format: "; %d leaps, %d with an end off; off: %d on a lane near the road, %d on a lane far from it, %d between lanes",
                                  count.leaps, count.endsOff, count.offNear, count.offBare, count.offBetween))
             for note in count.notes { print("BUS-AUDIT   " + note) }
-            if ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_BARE"] != nil {
+            XCTAssertLessThanOrEqual(count.off, Self.ceilings[place.name] ?? 0, "\(place.name): points more than \(Self.allowed) m off the road")
+            XCTAssertLessThanOrEqual(count.percentile(0.99), Self.p99, "\(place.name): the 99th percentile")
+            if environment["PLACEMENT_AUDIT_BARE"] != nil {
                 for index in stride(from: 0, to: count.bare.count, by: max(1, count.bare.count / 12)) {
                     print(String(format: "BUS-AUDIT   no road under (%.5f, %.5f)", count.bare[index].latitude, count.bare[index].longitude))
                 }
