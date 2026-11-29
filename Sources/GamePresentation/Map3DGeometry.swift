@@ -608,15 +608,21 @@ public struct Map3DMesh: Sendable {
     /// Decision 792's sequel: `widths` and `offsets`, one for each point
     /// of `line`, in place of `width` and `offset` where they are given (an
     /// island between two tracks that run apart on a curve).
+    /// Height plan, phase 3: `drops`, how far each side hangs at each
+    /// point of `line` in place of `depth` (a platform's walls, down to
+    /// the ground under each edge); the side's paint stays where `depth`
+    /// alone would put it and runs on below.
     public mutating func addRibbon(
         along line: [Map3DPoint], width: Float, offset: Float = 0, lift: Float = 0, depth: Float = 0, top: UInt32, side: UInt32? = nil,
-        topPaint: Map3DPaint? = nil, sidePaint: Map3DPaint? = nil, widths: [Float]? = nil, offsets: [Float]? = nil
+        topPaint: Map3DPaint? = nil, sidePaint: Map3DPaint? = nil, widths: [Float]? = nil, offsets: [Float]? = nil,
+        drops: (left: [Float], right: [Float])? = nil
     ) {
         guard line.count > 1 else { return }
         let across = Self.acrossDirections(line)
         let halves = widths.map { $0.map { $0 / 2 } } ?? Array(repeating: width / 2, count: line.count)
         let shifts = offsets ?? Array(repeating: offset, count: line.count)
         precondition(halves.count == line.count && shifts.count == line.count)
+        precondition(drops.map { $0.left.count == line.count && $0.right.count == line.count } ?? true)
         let left = line.indices.map { line[$0] + across[$0] * (shifts[$0] - halves[$0]) + Map3DPoint(0, lift, 0) }
         let right = line.indices.map { line[$0] + across[$0] * (shifts[$0] + halves[$0]) + Map3DPoint(0, lift, 0) }
         // How far along the line each point is, in metres.
@@ -646,16 +652,19 @@ public struct Map3DMesh: Sendable {
                 addQuad(corners, normal: normal, color: top, layer: topLayer, texture: texture)
             }
             if depth > 0, let side {
-                let drop = Map3DPoint(0, -depth, 0)
+                // How far each side hangs at this segment's start and end.
+                let leftDrop = drops.map { ($0.left[index], $0.left[index + 1]) } ?? (depth, depth)
+                let rightDrop = drops.map { ($0.right[index], $0.right[index + 1]) } ?? (depth, depth)
                 var rightTexture: [(u: Float, v: Float)]?, leftTexture: [(u: Float, v: Float)]?
                 if let sidePaint {
                     let size = repeats(sidePaint)
                     let start = travelled[index] / size.across, end = travelled[index + 1] / size.across, up = depth / size.along
-                    rightTexture = [(end, up), (start, up), (start, 0), (end, 0)]
-                    leftTexture = [(start, up), (end, up), (end, 0), (start, 0)]
+                    func foot(_ drop: Float) -> Float { (depth - drop) / size.along }
+                    rightTexture = [(end, up), (start, up), (start, foot(rightDrop.0)), (end, foot(rightDrop.1))]
+                    leftTexture = [(start, up), (end, up), (end, foot(leftDrop.1)), (start, foot(leftDrop.0))]
                 }
-                let rightSide = [corners[2], corners[1], corners[1] + drop, corners[2] + drop]
-                let leftSide = [corners[0], corners[3], corners[3] + drop, corners[0] + drop]
+                let rightSide = [corners[2], corners[1], corners[1] + Map3DPoint(0, -rightDrop.0, 0), corners[2] + Map3DPoint(0, -rightDrop.1, 0)]
+                let leftSide = [corners[0], corners[3], corners[3] + Map3DPoint(0, -leftDrop.1, 0), corners[0] + Map3DPoint(0, -leftDrop.0, 0)]
                 if let normal = Self.normal(of: rightSide) {
                     addQuad(rightSide, normal: normal, color: Map3DColor.shaded(side, 0.82), layer: sideLayer, texture: rightTexture)
                 }

@@ -13,12 +13,13 @@ final class Map3DCableCarTests: XCTestCase {
     /// decision 615: and the 8 Sun Moon Lake cabins drawn too; decision
     /// 896: and the 4 Ngong Ping cabins; decision 930: and the 4 Wulai
     /// cabins; decision 1040 續: and a funicular's bed and its sleepers
-    /// and rails.
-    func testTheModelsAreThirtyEightNamedModelsInThePacks() {
+    /// and rails; decision 575 續 (CABLEWAY-FOOT-CLEARANCE): and the six
+    /// taller towers, near and far, and a hall's plinth.
+    func testTheModelsAreFiftyOneNamedModelsInThePacks() {
         let models = Map3DCableCar.models
-        XCTAssertEqual(models.count, 38)
-        XCTAssertEqual(Map3DCableCar.drawn.count, 31)
-        XCTAssertEqual(Set(models.map(\.name)).count, 38)
+        XCTAssertEqual(models.count, 51)
+        XCTAssertEqual(Map3DCableCar.drawn.count, 44)
+        XCTAssertEqual(Set(models.map(\.name)).count, 51)
         let drawn = Set(Map3DCableCar.drawn.map(\.name))
         for model in models {
             XCTAssertTrue(model.name.hasPrefix("cablecar-"), model.name)

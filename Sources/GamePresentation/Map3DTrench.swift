@@ -71,6 +71,33 @@ struct Map3DTrenches: Sendable {
     /// and a drain) and how far under the bed's top it lies, metres.
     static let floorReach: Float = 2.9
     static let floorDrop: Float = 0.3
+    /// Height plan, phase 3 (the audit of 2026-11-29: 14 stations'
+    /// platforms under the ground beside them or cut into by the
+    /// trench's slope, which rose from 2.9 m out while a side platform
+    /// reaches 4.8 m, the High Speed Rail's 4.96 m): the floor's reach
+    /// beside a platform, on a side whose ground would lie over it
+    /// (``buriesPlatform(ground:rail:)``): the platform's outer edge and
+    /// a drain behind it.
+    static let platformReach: Float = 5.4
+    /// How far along the track past a platform's end its trench stays
+    /// that wide, metres, and then to the next sample of the track
+    /// (``besidePlatform(_:platforms:)``).
+    static let platformMargin: Float = 9
+    /// Where across the track the ground is read for a platform's sake,
+    /// metres from the rails' middle: its strip's two edges and its
+    /// middle.
+    static let platformStrip: [Float] = [floorReach, (floorReach + platformReach) / 2, platformReach]
+    /// How far under a platform's top the ground beside may stand before
+    /// the platform is cut into it, metres: lower ground only banks up
+    /// against the platform's wall.
+    static let platformBury: Float = 0.3
+
+    /// Phase 3: whether ground at `ground` beside rails at `rail` would
+    /// lie over a platform there (``Map3DScene/Builder/platformHeight``
+    /// over the rails).
+    static func buriesPlatform(ground: Float, rail: Float) -> Bool {
+        ground > rail + Map3DScene.Builder.platformHeight - platformBury
+    }
     /// How far apart two trenches' tracks may run and share one floor.
     static let shared: Float = 15
     /// Track whose bed's top lies less than this over the drawn ground is
@@ -126,6 +153,25 @@ struct Map3DTrenches: Sendable {
     }
 
     var isEmpty: Bool { pieces.isEmpty }
+
+    /// Height plan, phase 3: which samples of `line` (a stretch of track)
+    /// run beside one of `platforms` (the centre lines of the platforms
+    /// on its edge) or within ``platformMargin`` of its end, seen from
+    /// above, and the sample before and after those: a trench cut for a
+    /// platform closes beyond the platform's end, not along it.
+    static func besidePlatform(_ line: [Map3DPoint], platforms: [[Map3DPoint]]) -> [Bool] {
+        guard !platforms.isEmpty else { return Array(repeating: false, count: line.count) }
+        let near = line.map { point in
+            let p = Map3DBaseMap.Point(x: Double(point.x), z: Double(point.z))
+            return platforms.contains { platform in
+                zip(platform, platform.dropFirst()).contains { a, b in
+                    Map3DRoadBridges.nearest(p, Map3DBaseMap.Point(x: Double(a.x), z: Double(a.z)), Map3DBaseMap.Point(x: Double(b.x), z: Double(b.z)))
+                        .distance <= Double(platformMargin)
+                }
+            }
+        }
+        return line.indices.map { index in (max(0, index - 1)...min(line.count - 1, index + 1)).contains { near[$0] } }
+    }
 
     /// The pieces whose boxes may meet the box from (`minX`, `minZ`) to
     /// (`maxX`, `maxZ`), in order.
@@ -232,13 +278,16 @@ extension Map3DTrackCover {
 
     /// Decision 375: `lines`' trenches, `builder`'s drawn ground round
     /// them: each section's floor and rim, the floor shared halfway to a
-    /// trench beside.
-    static func trenches(_ lines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool))],
+    /// trench beside. Height plan, phase 3: `platform`, the sides of each
+    /// sample of a line where a platform would lie under the ground
+    /// (``Map3DTrenches/buriesPlatform(ground:rail:)``), where the floor
+    /// reaches ``Map3DTrenches/platformReach`` on the sides marked.
+    static func trenches(_ lines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)])],
                          bores: [[Map3DTrenches.Section]] = [], builder: inout Map3DScene.Builder) -> Map3DTrenches {
         // Every trench's centre line, to find one beside.
         var segments: [(a: Map3DPoint, b: Map3DPoint)] = []
         var cells: [Map3DScene.ChunkKey: [Int]] = [:]
-        for (line, runs, _) in lines {
+        for (line, runs, _, _) in lines {
             for run in runs {
                 for index in run.dropFirst() {
                     let a = line[index - 1], b = line[index]
@@ -270,24 +319,42 @@ extension Map3DTrackCover {
         }
         var runs: [[Map3DTrenches.Section]] = []
         var portalEnds: [(first: Bool, last: Bool)] = []
-        for (line, lineRuns, opens) in lines {
+        for (line, lineRuns, opens, platform) in lines {
             let across = Map3DMesh.acrossDirections(line)
+            // Phase 3: where the track itself lies in the ground (as
+            // `trenchRuns` reads it); elsewhere in a run, but for the
+            // sample each side of that, only a platform's side is cut.
+            let own: [Bool] = platform.contains { $0.minus || $0.plus }
+                ? line.map { $0.y - Map3DScene.Builder.bedDrop < builder.drawnGround(x: $0.x, z: $0.z) + Map3DTrenches.clearance }
+                : []
             for run in lineRuns {
                 var sections: [Map3DTrenches.Section] = []
                 for index in run {
                     let rail = line[index], side = beside(rail, across: across[index])
                     let floorHeight = rail.y - Map3DScene.Builder.bedDrop - Map3DTrenches.floorDrop
+                    let forPlatform = !own.isEmpty && !(max(0, index - 1)...min(line.count - 1, index + 1)).contains { own[$0] }
+                    func ground(_ sign: Float, _ reach: Float) -> Float {
+                        let edge = rail + across[index] * (sign * reach)
+                        return builder.drawnGround(x: edge.x, z: edge.z)
+                    }
                     func reach(_ sign: Float, _ shared: Float?) -> (floor: Float, rim: Float) {
+                        // Phase 3: beside a platform, on a side whose
+                        // ground would lie over it, wide enough for the
+                        // platform; elsewhere as any trench (the
+                        // platform's own walls reach the ground there),
+                        // and no trench at all on the other side of track
+                        // that is cut only for its platform (a hillside:
+                        // the ground there falls away under the floor).
+                        let wide = sign < 0 ? platform[index].minus : platform[index].plus
+                        if forPlatform, !wide { return (0, 0) }
                         if let shared { return (shared / 2, shared / 2) }
+                        let floor = wide ? Map3DTrenches.platformReach : Map3DTrenches.floorReach
                         // Out 1 : 1 to the ground at the rim: twice, from
                         // the ground at the floor's edge and then at the
                         // rim that gives.
-                        var rim = Map3DTrenches.floorReach
-                        for _ in 0..<2 {
-                            let edge = rail + across[index] * (sign * rim)
-                            rim = Map3DTrenches.floorReach + max(0, builder.drawnGround(x: edge.x, z: edge.z) - floorHeight)
-                        }
-                        return (Map3DTrenches.floorReach, rim)
+                        var rim = floor
+                        for _ in 0..<2 { rim = floor + max(0, ground(sign, rim) - floorHeight) }
+                        return (floor, rim)
                     }
                     let minus = reach(-1, side.minus), plus = reach(1, side.plus)
                     sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim)))
@@ -404,7 +471,11 @@ extension Map3DScene.Builder {
                     let floor = [a.edge(side, 0), a.edge(side, floorA), b.edge(side, floorB), b.edge(side, 0)].enumerated().map { index, p in
                         Map3DPoint(p.x, (index < 2 ? a.floorHeight : b.floorHeight), p.z)
                     }
-                    built.addFlat(floor, triangles: [0, 1, 2, 0, 2, 3], color: Map3DPalette.embankment, paint: Self.bank)
+                    // (None on the side of track cut only for a platform
+                    // on its other side.)
+                    if floorA > 0.01 || floorB > 0.01 {
+                        built.addFlat(floor, triangles: [0, 1, 2, 0, 2, 3], color: Map3DPalette.embankment, paint: Self.bank)
+                    }
                     guard rimA > floorA + 0.01 || rimB > floorB + 0.01 else { continue }
                     // The slope, cut where its rim crosses the ground's
                     // grid lines and diagonals.
