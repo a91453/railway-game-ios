@@ -112,6 +112,19 @@ public struct Map3DGroundGrid: Sendable {
         return levels.level(x: originX + Double(x) * metre, y: originY + Double(z) * metre)
     }
 
+    /// Decision 1056: the ground's height at scene point (`x`, `z`) from
+    /// the kept corners alone, as ``height(x:z:world:)`` reads it; `nil`
+    /// where one of its square's corners is not kept.
+    func keptHeight(x: Float, z: Float) -> Float? {
+        let cell = Double(Land.cellLength), metre = Double(WorldCoordinate.unitsPerMetre)
+        let worldX = originX + Double(x) * metre, worldY = originY + Double(z) * metre
+        let column = Int((worldX / cell).rounded(.down)), row = Int((worldY / cell).rounded(.down))
+        guard let a = corner(row: row, column: column), let b = corner(row: row + 1, column: column),
+              let c = corner(row: row + 1, column: column + 1), let d = corner(row: row, column: column + 1) else { return nil }
+        let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
+        return fy >= fx ? a + fx * (c - b) + fy * (b - a) : a + fx * (d - a) + fy * (c - d)
+    }
+
     /// The ground's height, in metres, at scene point (`x`, `z`) as the
     /// scene draws it; outside the kept corners, by the scene's rule on
     /// `world` (``settled(row:column:world:)``).

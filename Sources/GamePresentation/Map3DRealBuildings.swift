@@ -96,6 +96,11 @@ extension Map3DScene.Builder {
                 let rings = polygons.map { $0.map { ring in ring.map { point(x: $0.x, y: $0.y, height: 0) } } }
                 // MRT-SHELL-CLEAR-OUTLINE: nor under the track or a station's own building.
                 guard !rings.contains(where: { underRailway($0.first ?? []) }) else { continue }
+                // Decision 1056: nor under the wing of an aircraft rolling
+                // by; a terminal stays by its taxiways.
+                guard !rings.contains(where: { ring in
+                    ring.first.map { state.lowRise.airfieldClear.underWing($0, taxiways: !isTerminal($0)) } ?? false
+                }) else { continue }
                 // Cleared for a building of the player's: its cells still
                 // keep no city lot.
                 let drawn = !rings.contains(where: { onPlacedGround($0.first ?? []) })
