@@ -50,6 +50,50 @@ final class Map3DStationFootbridgeTests: XCTestCase {
         XCTAssertNil(Bridge.Style(.nordic))
     }
 
+    /// Decision 936's later note (2026-11-29): Fukuoka's parts are the
+    /// studio's `revision-5`, the over-track station's family (decision
+    /// 1043): a flat roof, near with a green skylight crown, a band of
+    /// dark glass over a timber band, no light-blue panes; the other
+    /// looks and the underpass are as they were and use none of its new
+    /// colours.
+    func testFukuokasPartsHaveTheFlatRoofAndDarkGlassBand() throws {
+        let new = [Map3DPalette.timber, Map3DPalette.shadedGlass, Map3DPalette.arcade]
+        let counts: [Bridge.Part: (near: Int, far: Int)] = [.stair: (896, 144), .span: (296, 40), .pier: (72, 12), .end: (56, 12)]
+        for (part, count) in counts {
+            XCTAssertEqual(try XCTUnwrap(Bridge.model(.japan, part)).triangleCount, count.near, "\(part)")
+            XCTAssertEqual(try XCTUnwrap(Bridge.model(.japan, part, far: true)).triangleCount, count.far, "\(part) far")
+        }
+        for far in [false, true] {
+            // The roof's top is flat across its middle, not the earlier
+            // gable's ridge on the axis: 1.56 m wide near (the crown),
+            // the whole 3.2 m afar.
+            let span = try XCTUnwrap(Bridge.model(.japan, .span, far: far))
+            let top = span.vertices.filter { $0.z > span.maximum.z - 0.005 }.map(\.x)
+            XCTAssertGreaterThan(top.max()! - top.min()!, far ? 3.1 : 1.5, "far \(far)")
+        }
+        let span = try XCTUnwrap(Bridge.model(.japan, .span))
+        XCTAssertTrue(span.vertices.filter { $0.z > span.maximum.z - 0.005 }.contains { $0.color == Map3DPalette.hallRoofs[1] },
+                      "the green crown")
+        for part in [Bridge.Part.span, .end] {
+            let model = try XCTUnwrap(Bridge.model(.japan, part))
+            XCTAssertTrue(model.vertices.contains { $0.color == Map3DPalette.shadedGlass }, "\(part): its dark glass")
+            XCTAssertTrue(model.vertices.contains { $0.color == Map3DPalette.timber }, "\(part): its timber band")
+            XCTAssertFalse(model.vertices.contains { $0.color == Map3DPalette.glazing }, "\(part): no light-blue panes")
+        }
+        XCTAssertTrue(try XCTUnwrap(Bridge.model(.japan, .stair)).vertices.contains { $0.color == Map3DPalette.arcade }, "the posts' bases")
+        for style in [Bridge.Style.taiwan, .hongKong] {
+            for part in Bridge.Part.allCases {
+                for far in [false, true] {
+                    let model = try XCTUnwrap(Bridge.model(style, part, far: far))
+                    XCTAssertFalse(model.vertices.contains { new.contains($0.color) }, "\(style) \(part) far \(far)")
+                }
+            }
+        }
+        for far in [false, true] {
+            XCTAssertFalse(try XCTUnwrap(Bridge.underpass(far: far)).vertices.contains { new.contains($0.color) })
+        }
+    }
+
     /// The underpass's steps are drawn on the platform's top, in the
     /// order they go down; what stands over the platform is as made.
     func testTheUnderpassStepsArePressedOntoThePlatform() throws {
