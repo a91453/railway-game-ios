@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // MARK: - The builder
@@ -154,14 +155,28 @@ extension Map3DScene {
 
         /// Decision 820: how long each step took (``Map3DScene/steps``),
         /// and when the last one ended.
-        var steps: [(step: String, seconds: Double)] = []
+        /// Decision 1063: and how long this thread worked in it (`working`):
+        /// far less than `seconds` when the step waited (the app in the
+        /// background, the processor busy elsewhere), which the clock
+        /// alone cannot tell from a slow step.
+        var steps: [(step: String, seconds: Double, working: Double)] = []
         private var stepEnded = ContinuousClock.now
+        private var workedBefore = Builder.threadSeconds()
 
         /// Decision 820: the time since the last step is `step`'s.
         mutating func time(_ step: String) {
             let now = ContinuousClock.now, took = (now - stepEnded).components
+            let worked = Builder.threadSeconds()
+            steps.append((step, Double(took.seconds) + Double(took.attoseconds) * 1e-18, max(0, worked - workedBefore)))
             stepEnded = now
-            steps.append((step, Double(took.seconds) + Double(took.attoseconds) * 1e-18))
+            workedBefore = worked
+        }
+
+        /// The seconds this thread has spent working (not waiting).
+        private static func threadSeconds() -> Double {
+            var time = timespec()
+            guard clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time) == 0 else { return 0 }
+            return Double(time.tv_sec) + Double(time.tv_nsec) * 1e-9
         }
 
         /// Decision 709: everything built since the last mark is `layer`'s.

@@ -179,17 +179,25 @@ public struct Map3DScene: Sendable {
     /// Decision 820: how long each step of building the scene took, in
     /// seconds, in the order they ran, for the build-time report
     /// (`Map3DSceneBuildTimeReportTests`). Not part of what is drawn.
-    let steps: [(step: String, seconds: Double)]
+    /// Decision 1063: with how long the building thread worked in each.
+    let steps: [(step: String, seconds: Double, working: Double)]
 
     /// Decision 820: the `count` steps of building it that took longest,
     /// each step's times summed, the longest first, for the problem
     /// report's line (``Map3DSceneBuildTime/slowest``).
     public func slowestSteps(_ count: Int) -> [Map3DSceneBuildTime.Step] {
-        var summed: [(step: String, seconds: Double)] = []
-        for (step, seconds) in steps {
-            if let at = summed.firstIndex(where: { $0.step == step }) { summed[at].seconds += seconds } else { summed.append((step, seconds)) }
+        var summed: [(step: String, seconds: Double, working: Double)] = []
+        for (step, seconds, working) in steps {
+            if let at = summed.firstIndex(where: { $0.step == step }) {
+                summed[at].seconds += seconds
+                summed[at].working += working
+            } else {
+                summed.append((step, seconds, working))
+            }
         }
-        return summed.sorted { $0.seconds > $1.seconds }.prefix(count).map { Map3DSceneBuildTime.Step(name: $0.step, seconds: $0.seconds) }
+        return summed.sorted { $0.seconds > $1.seconds }.prefix(count).map {
+            Map3DSceneBuildTime.Step(name: $0.step, seconds: $0.seconds, workingSeconds: $0.working)
+        }
     }
 
     /// Decision 585 PR-3: the water as drawn within `radius` metres of

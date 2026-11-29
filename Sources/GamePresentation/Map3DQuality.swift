@@ -13,7 +13,8 @@ public enum Map3DQuality: String, CaseIterable, Sendable {
     /// (decision 357, ``Map3DSunShadow``).
     case saving
     /// The sharpest picture always, but when the phone is about to slow
-    /// itself down for heat.
+    /// itself down for heat; in Low Power Mode it draws less only while
+    /// the frames cannot keep up (decision 1062).
     case high
     /// Decision 365: no 3D on the map: the 3D buttons put away and nothing
     /// built ahead for it while the flat map is pinched close.
@@ -114,7 +115,11 @@ public enum Map3DQuality: String, CaseIterable, Sendable {
         case .saving, .off:
             return Plan(framesPerSecond: 30, fewerPixels: true, lowersWhenOver: true)
         case .high:
-            return Plan(framesPerSecond: 60, fewerPixels: heat >= .critical, lowersWhenOver: false)
+            // Decision 1062: in Low Power Mode the system slows the GPU
+            // down (the owner's iPhone 17 Pro drew the same view at 33
+            // frames a second, GPU 39.9 ms), so the map steps down while
+            // it cannot keep up, and back up once it can.
+            return Plan(framesPerSecond: 60, fewerPixels: heat >= .critical, lowersWhenOver: lowPower)
         }
     }
 }

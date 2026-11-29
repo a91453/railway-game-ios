@@ -240,6 +240,15 @@ public struct Map3DLoadLevel: Equatable, Sendable {
     public var summary: String {
         "\(tier) \(streets)\(drawing == .full ? "" : " \(drawing)") · \(tier.triangles) triangles"
     }
+
+    /// Decision 1062: the debug numbers' line: both budgets a frame's
+    /// triangles are held to, what moves (``Map3DDeviceTier/triangles``)
+    /// and the still scene (``Map3DSceneBudget/triangles(tier:)``), and
+    /// whether Low Power Mode is on (the system slows the GPU down in it).
+    public func debugLine(lowPower: Bool) -> String {
+        "\(tier) \(streets)\(drawing == .full ? "" : " \(drawing)") · moving \(tier.triangles) + scene \(Map3DSceneBudget.triangles(tier: tier))"
+            + (lowPower ? " · low power" : "")
+    }
 }
 
 /// Decision 417: climbs a device up the ladder (``Map3DLoadLevel``) while
