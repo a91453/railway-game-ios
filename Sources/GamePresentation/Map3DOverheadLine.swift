@@ -283,7 +283,9 @@ extension Map3DScene.Builder {
         guard !bridges.isEmpty, let first = regular.first, let last = regular.last else { return regular.map { WireSupport(distance: $0) } }
         var edges: [Float] = []
         for bridge in bridges {
-            let ends = bridge.passes ? [bridge.from, bridge.to] : [bridge.from - bridgeFace, bridge.to + bridgeFace]
+            // Short of the faces of one too low, and one under its middle
+            // that holds no wire: a narrow one has no other under it.
+            let ends = bridge.passes ? [bridge.from, bridge.to] : [bridge.from - bridgeFace, (bridge.from + bridge.to) / 2, bridge.to + bridgeFace]
             edges += ends.filter { $0 - first > 2 && last - $0 > 2 }
         }
         let kept = regular.filter { distance in distance == first || distance == last || !edges.contains { abs($0 - distance) < 2 } }

@@ -377,9 +377,12 @@ final class Map3DOverheadLineTests: XCTestCase {
         let low = Builder.LowBridge(from: 30, to: 62, room: 3.9)
         XCTAssertFalse(low.passes)
         let cut = Builder.wireSupports(regular, under: [low])
-        XCTAssertEqual(cut.count, 6)
-        for (support, distance) in zip(cut, [Float(0), 30 - Builder.bridgeFace, 40, 62 + Builder.bridgeFace, 80, 120]) { XCTAssertEqual(support.distance, distance, accuracy: 0.001) }
-        XCTAssertEqual(cut.map(\.hold), [.mast, .anchor, .cut, .anchor, .mast, .mast])
+        XCTAssertEqual(cut.count, 7)
+        for (support, distance) in zip(cut, [Float(0), 30 - Builder.bridgeFace, 40, 46, 62 + Builder.bridgeFace, 80, 120]) { XCTAssertEqual(support.distance, distance, accuracy: 0.001) }
+        XCTAssertEqual(cut.map(\.hold), [.mast, .anchor, .cut, .cut, .anchor, .mast, .mast])
+        // A narrow one too: no wire spans it from face to face.
+        XCTAssertEqual(Builder.wireSupports(regular, under: [Builder.LowBridge(from: 50, to: 53, room: 3.9)]).map(\.hold),
+                       [.mast, .mast, .anchor, .cut, .anchor, .mast, .mast])
         XCTAssertEqual(cut[1].contact, Builder.lowestContact + (Builder.contactHeight - Builder.lowestContact) * Builder.bridgeFace / Builder.bridgeApproach,
                        accuracy: 0.001)
     }
