@@ -25,10 +25,10 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
     static let mastsOffTheDeckAllowed = 0
     static let throughRoadBridgesAllowed = 0
     /// Road bridges the map stands lower over the Danhai light rail's
-    /// rails than a pantograph runs (4.5 m; the lowest 2 m, through the
-    /// train): the wire ends at their faces. The road's height is not this
-    /// ticket's to mend (`docs/handoff/OHL-MAST-ON-DECK.md`); no more of
-    /// them, and fewer when the roads are lifted clear of the track.
+    /// rails than a pantograph runs (4.5 m): the wire ends at their faces.
+    /// (6 on 157228e, 7 on 16bf1e9, the lowest 2 m, through the train:
+    /// first-level bridges under its viaduct taken as riding over it.
+    /// Decision 375's later note, ROAD-OVER-TRACK-CLEARANCE: none.)
     static let danhaiBridgesTooLowAllowed = 0
 
     struct Counts: CustomStringConvertible {
