@@ -522,6 +522,10 @@ extension Map3DScene.Builder {
             } else if let placed = state.stations.overtracks[id] {
                 // Decision 1043: its building over its tracks.
                 outlined.formUnion(outlining { $0.addOvertrack(placed) })
+            } else if !open.isEmpty, open.allSatisfy(\.tramStop) {
+                // Decision 1055: a street tram's stop is its low platform
+                // in the road and nothing else: no building, no entrance
+                // (one stood in the carriageway beside it).
             } else if Map3DStationKit.hasHouse(station.profile) {
                 outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle) })
             } else {
