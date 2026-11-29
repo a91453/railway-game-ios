@@ -33,7 +33,7 @@
 | 2 | `kumamoto-station-2026-11`、`duoliang-station-2026-11`（`tw-rail-ref-landmarks-2026-11` 的多良站同一件） | **已接**（決策 1020：第 1～3、5 條；博多站同一張修好）。第 4 條（站房來源順序、月台對準 OSM）是 (c) 單 |
 | 3 | `hk-dream-castle`、`hk-park-layout`、`hk-park-main-street`、`hk-park-rides`、`hk-park-zones-north`、`hk-park-zones-south`（皆 `-2026-11`） | 童話樂園整座一起擺，照 `hk-park-layout` 的配置；會轉的設施要動畫（`motion` 技能），香港地圖預算約 20,132，七件加起來先算 |
 | 4 | `hk-ocean-park-landmarks-2026-11` | 摩天輪會轉、纜車要畫線 |
-| 5 | `estate-amusement-park`、`estate-department-store`、`estate-hotel-tower`（皆 `-2026-11`） | 百貨與高塔飯店**已接**（決策 398 補記，2026-11-29）。遊樂園等工作室 r4（改掉舊版的配置和大門）交件再接，不接 r3；接時照它派工單 §9（`--centimetres`、兩組色依編號 `% 2`、`wheelWhite` 接 `steel`、遠景畫 `-far`，`PlacedKitLayout(studio:pad:)` 已有），摩天輪慢轉另算 |
+| 5 | `estate-amusement-park`、`estate-department-store`、`estate-hotel-tower`（皆 `-2026-11`） | **三件都已接**（決策 398 兩則補記，2026-11-29）：百貨與高塔飯店接 r1、r2；遊樂園接 r4（不接 r3），兩組色依編號 `% 2`、遠景畫 `-far`。剩摩天輪慢轉（§9 第 7 條），渲染器沒有會動的靜態零件，另外評分 |
 | 6 | `pedestrians-2a`、`pedestrians-2b`、`scooter-old`（皆 `-2026-11`） | 路人款式池、分區權重、機車數量預算；先量效能 |
 | 7 | `meshy-temple-animals-2026-11` | **已接**（決策 1035：剪黏雙龍、龍柱、土地公用遠景版；狗和鴿子先拼進近處網格，實例化後再搬） |
 | 8 | `viaduct-shops-2026-11` | **已接**（決策 1035：只改畫面；收入「多一格」是另一張單） |

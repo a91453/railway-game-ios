@@ -3,13 +3,14 @@ import GameCore
 @testable import GamePresentation
 import XCTest
 
-/// Decision 398's sequel: the player's department store and tower hotel
-/// are the studio's models (``Map3DEstateDepartmentStore``,
-/// ``Map3DEstateHotelTower``), in their
+/// Decision 398's sequel: the player's department store, tower hotel and
+/// amusement park are the studio's models (``Map3DEstateDepartmentStore``,
+/// ``Map3DEstateHotelTower``, ``Map3DEstateAmusementPark``), in their
 /// briefs' colour groups, from farther their far versions.
 final class Map3DEstateStudioTests: XCTestCase {
     private typealias Store = Map3DEstateDepartmentStore
     private typealias Tower = Map3DEstateHotelTower
+    private typealias Park = Map3DEstateAmusementPark
 
     /// Each decodes at the studio's size and triangles (its README's
     /// check), on the ground, its middle at its origin.
@@ -17,6 +18,7 @@ final class Map3DEstateStudioTests: XCTestCase {
         let cases: [(Map3DModelPack.Model?, Map3DModelPack.Model?, near: Int, far: Int, size: (Float, Float, Float))] = [
             (Store.model(Store.name, group: 0), Store.model(Store.farName, group: 0), 2_226, 178, (44.65, 44.2, 38.0)),
             (Tower.model(Tower.name, group: 0), Tower.model(Tower.farName, group: 0), 1_184, 180, (29.0, 29.0, 48.5)),
+            (Park.model(Park.name, group: 0), Park.model(Park.farName, group: 0), 6_040, 964, (92.54, 94.82, 50.0)),
         ]
         for (model, far, near, farCount, size) in cases {
             let model = try XCTUnwrap(model), far = try XCTUnwrap(far)
@@ -42,6 +44,7 @@ final class Map3DEstateStudioTests: XCTestCase {
         let cases: [(name: String, groups: Int, fixed: Range<Int>, own: Range<Int>, palette: (Int) -> [UInt32], model: (Int) -> Map3DModelPack.Model?)] = [
             (Store.name, 2, 2..<7, 0..<2, Store.meshPalette(group:), { Store.model(Store.name, group: $0) }),
             (Tower.name, 3, 3..<8, 0..<3, Tower.meshPalette(group:), { Tower.model(Tower.name, group: $0) }),
+            (Park.name, 2, 0..<10, 10..<13, Park.meshPalette(group:), { Park.model(Park.name, group: $0) }),
         ]
         for c in cases {
             var seen: [[UInt32]] = []
@@ -61,18 +64,19 @@ final class Map3DEstateStudioTests: XCTestCase {
         XCTAssertEqual(Store.meshPalette(group: 1)[0], Map3DPalette.concreteWalls[0])
     }
 
-    /// The layouts: the store's two looks the studio's, the hotel's first;
-    /// its resort and inn the kit's, their roofs still the building's (the
-    /// amusement park the kit's until the studio's next round). Each studio one inside its plot, its front (−y) to
-    /// the layout's (+x), on its pad.
+    /// The layouts: the store's two looks the studio's, the hotel's first
+    /// and the park; the hotel's resort and inn the kit's, their roofs
+    /// still the building's. Each studio one inside its plot, its front
+    /// (−y) to the layout's (+x), on its pad.
     func testTheLayouts() throws {
         let layouts = Map3DScene.Builder.placedKitLayouts
         let stores = try XCTUnwrap(layouts[.departmentStore]), hotels = try XCTUnwrap(layouts[.hotel])
-        XCTAssertEqual(try XCTUnwrap(layouts[.amusementPark]).map(\.variants.count), [0])
+        let parks = try XCTUnwrap(layouts[.amusementPark])
+        XCTAssertEqual(parks.map(\.variants.count), [2])
         XCTAssertEqual(stores.map(\.variants.count), [1, 1])
         XCTAssertEqual(hotels.map(\.variants.count), [3, 0, 0])
         XCTAssertEqual(hotels.map(\.recolours), [false, true, true])
-        for (kind, layout) in [(PlacedBuildingKind.departmentStore, stores[0]), (.departmentStore, stores[1]), (.hotel, hotels[0])] {
+        for (kind, layout) in [(PlacedBuildingKind.departmentStore, stores[0]), (.departmentStore, stores[1]), (.hotel, hotels[0]), (.amusementPark, parks[0])] {
             XCTAssertFalse(layout.recolours, "\(kind)")
             let half = Float(Double(kind.side) / Map3DScene.Builder.metre) / 2
             for variant in layout.variants {
@@ -90,6 +94,9 @@ final class Map3DEstateStudioTests: XCTestCase {
         let glass = stores[0].mesh.vertices.filter { $0.color == Map3DPalette.glazing && $0.y < 5 }
         let front = glass.filter { $0.x > 0 }.count
         XCTAssertGreaterThan(front, glass.count - front, "the store's entrance at its front")
+        // The park's gate at its front, its wheel, the top, at the back.
+        let top = try XCTUnwrap(parks[0].mesh.vertices.max { $0.y < $1.y })
+        XCTAssertLessThan(top.x, -10, "the park's wheel at its back")
     }
 
     /// Laid on the map, a hotel in the building's colour group by its
