@@ -80,6 +80,8 @@ extension Map3DScene {
         let snapshot = snapshot ?? world.railwaySnapshot()
         // Decision 737: the ground levelled before anything is laid on it.
         builder.levelGround(under: snapshot)
+        // Decision 1056: the airfields' ground at their runways' planes.
+        if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.fixAirfields(fields, frame: worldFrame, under: snapshot) }
         builder.time("level the ground under the track")
         // Decision 234: on a real-world map, the base map's water, cover
         // and roads; the ground's own water then gives way to its finer
