@@ -1,0 +1,2 @@
+en: Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.
+zh: 3D 地圖的月台不再浮空：坡地與路堤上有牆落到地面，高架月台有橋面托著；路塹的邊坡也不再切進月台。

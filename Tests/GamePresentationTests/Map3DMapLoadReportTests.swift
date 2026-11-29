@@ -17,6 +17,7 @@ import XCTest
 /// `MAP3D_LOAD_BUY`: `all`, or the ids' prefixes to buy (`trtc:,tymc:`).
 /// `MAP3D_LOAD_AT`: `name:latitude:longitude;…` instead of the map's own
 /// places. `MAP3D_LOAD_RUNS`: how many times each scene is built.
+/// `MAP3D_LOAD_START`: the Fukuoka map's start (2 opens Kumamoto).
 @MainActor
 final class Map3DMapLoadReportTests: XCTestCase {
     func testReport() throws {
@@ -37,7 +38,8 @@ final class Map3DMapLoadReportTests: XCTestCase {
             session = try TimetableCheckupAllBoughtTests.rovaniemi(rules: .realistic)
             places = [("Rovaniemi station", 66.4977, 25.7143)]
         case "fukuoka":
-            session = try FukuokaRailwaysTests.fukuoka()
+            // `MAP3D_LOAD_START`: which of its starts (2, Kumamoto).
+            session = try FukuokaRailwaysTests.fukuoka(start: Int(environment["MAP3D_LOAD_START"] ?? "") ?? 0, balance: Money(1_000_000_000_000))
             places = [("Tenjin", 33.5914, 130.3989), ("Hakata", 33.5897, 130.4207)]
         case "save":
             // A player's own save (never in the repository), round its
