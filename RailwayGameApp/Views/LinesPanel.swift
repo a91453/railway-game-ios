@@ -555,9 +555,6 @@ struct LinesPanel: View {
                 StatusBanner(session: session, announces: false)
             }
             .lineModals(of: self, active: true)
-            .sheet(item: $routeChoosing) { choosing in
-                routeChoiceList(choosing)
-            }
         }
     }
 
@@ -3259,6 +3256,13 @@ extension LinesPanel {
             }
             .lineCodeAlert(code: active ? $editingCode : .constant(nil), language: session.language) { code in
                 session.setSelectedLineCode(code)
+            }
+            // REVIEW-L40: the route list of a leg, on whichever page shows
+            // the line's services: the panel's first page shows them too
+            // (a tutorial, or stations being picked), and tapping a leg
+            // there opened nothing until a line's page did.
+            .sheet(item: active ? $routeChoosing : .constant(nil)) { choosing in
+                routeChoiceList(choosing)
             }
             // Decision 206: the train diagram over the whole screen.
             .fullScreenCover(isPresented: active ? $showsDiagram : .constant(false)) {

@@ -301,13 +301,17 @@ public enum Map3DScreenDoors {
         public static func choosable(world: GameWorld, station id: StationID) -> Bool {
             guard let station = world.station(id: id), !station.isDepot, !world.trackPlatforms(of: id).isEmpty else { return false }
             let bought = Set(world.acquisitions.compactMap { $0.kind == .railway ? $0.line : nil })
-            let boughtTrack = Set(world.acquisitions.flatMap { $0.kind == .railway ? $0.track ?? [] : [] })
-            if world.trackPlatforms(of: id).contains(where: { boughtTrack.contains($0.edge) }) { return false }
             for line in world.lines where line.stops.contains(id) {
                 if bought.contains(line.id) { return false }
                 for train in line.trains where world.train(id: train)?.type?.spec.family != .metro { return false }
             }
-            return true
+            // REVIEW-L40: the station's few platforms are looked for in
+            // the bought track, not every bought edge gathered into a set
+            // each time the station page is drawn.
+            let edges = world.trackPlatforms(of: id).map(\.edge)
+            return !world.acquisitions.contains { bought in
+                bought.kind == .railway && (bought.track ?? []).contains { edges.contains($0) }
+            }
         }
 
         /// What the station page says under the picker.

@@ -1,0 +1,2 @@
+en: While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.
+zh: 選新路線的車站或教學進行中，點路線的一段會再打開可走的軌道清單。
