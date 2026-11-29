@@ -203,8 +203,14 @@ extension Map3DSceneMemoryTests {
         // now it comes down along the ground, 31 such places left (9 over
         // 6 m), and the side streets meeting it there stay on the ground
         // (decision 607): the steps this counts, smaller than the cliffs.
+        // Decision 375's later note (ROAD-OVER-TRACK-CLEARANCE): with a
+        // road over the track 1.64 m higher (its girder clear of the
+        // wires), 378 (ramps 277 → 289, a deck and the ground 46, two
+        // decks 43; 366 with the first-level bridges under a viaduct
+        // alone): the roads lifted over the high-speed line's bank come
+        // down 27 m further each side, past more side streets.
         XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 370, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        XCTAssertLessThanOrEqual(all.count, 378, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

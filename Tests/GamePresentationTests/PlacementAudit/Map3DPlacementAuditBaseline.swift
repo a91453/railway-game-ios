@@ -46,7 +46,7 @@ enum Map3DPlacementAuditBaseline {
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
-        "D2": [.taiwan: 0, .hongKong: 12, .japan: 5, .finland: 1],
+        "D2": [.taiwan: 0, .hongKong: 12, .japan: 7, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
         "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
         "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
