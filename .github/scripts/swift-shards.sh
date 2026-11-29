@@ -970,6 +970,10 @@ selected_pattern() {
 # SharedStationLayoutTests to -5 (219 -> about 500), RealLineBoughtAgainTests
 # to -4 (230 -> 500), RealLineBundleTests to -6 (276 -> 377). rest keeps
 # about 1,316 s of tests, some 660 in each part, beside campaigns-3's 682.
+# 2026-11-29 (PLACEMENT-AUDIT): Map3DPlacementAuditTests, new, takes what its
+# first pull request run measured (81 s in rest-1, run 46254668863): the
+# sample of two regions a country; the whole audit skips without
+# PLACEMENT_AUDIT (ci.yml's nightly job sets it).
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:320
   HongKongHarbourFerryTests:63 KyushuShinkansenTests:40
   Map3DSceneLayerRegistryTests:14 HongKongBaseMapTests:11
@@ -1114,7 +1118,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:320
   SavedGameTests:29 ScheduledOvertakeTrackTests:2 StationCommerceCardTests:2
   TraceOverlapTests:2 TrafficControlTests:2 TrainSessionPropertyTests:2
   TrainTripLogTests:2 TutorialSessionTests:2
-  Map3DTrackKindsTests:25 Map3DFarSets420Tests:13 HeldDepartureMemoTests:11"
+  Map3DTrackKindsTests:25 Map3DFarSets420Tests:13 HeldDepartureMemoTests:11
+  Map3DPlacementAuditTests:82"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
