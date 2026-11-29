@@ -737,14 +737,19 @@ struct RealLineLayout {
     /// and their margin reach 116 m from the station, past the 100 m of
     /// straight its loops had, and they bowed out 2 to 3.9 m beside the
     /// platform (Shin-Tosu's 11 m loops 14.9 m out at the middle).
-    /// Kumamoto's as they were: its depot's leads leave the line just past
-    /// the station, and loops reaching further were refused (the curves
-    /// too sharp), a tangent's reach more bought alone and a margin more
-    /// once the Relay Kamome and the Nishi-Kyushu Shinkansen were bought
-    /// before it. The Nishi-Kyushu Shinkansen's 150 m platforms lie on
-    /// the straight (0.5 m and less), as they were.
+    /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12, 2026-11-29): Kumamoto's
+    /// too. They were left as they were (1.5 to 3.4 m), loops reaching
+    /// further refused: the line's own track ended 317 m past the
+    /// station, where its depot's yard begins
+    /// (``RealLineDepotSite/kumamoto``), and its second loop out, 300 m
+    /// either side, ended within a metre of that end or past it (which
+    /// one, by where the purchases before it had left the station: bought
+    /// after the Relay Kamome it was refused where alone it was not). The
+    /// depot now stands 50 m further on along the line. The Nishi-Kyushu
+    /// Shinkansen's 150 m platforms lie on the straight (0.5 m and
+    /// less), as they were.
     func ends(of line: RealBranchLine, at name: String? = nil) -> RealLineLayout {
-        if line.straightensItsLoops, let name, name != "熊本" {
+        if line.straightensItsLoops, name != nil {
             return RealLineLayout(
                 loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels
             )

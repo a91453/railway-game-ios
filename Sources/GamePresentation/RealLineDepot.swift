@@ -347,10 +347,16 @@ struct RealLineDepotSite: Sendable {
     /// (2026-11-29): moved 104 m on along the line with Kumamoto, which
     /// now stands at the middle of its real platforms, not their north
     /// end (`build_kyushu_shinkansen.end_at_kumamotos_middle`).
+    /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12, 2026-11-29): and 50 m
+    /// further on along its yard's way (from 32.788017, 130.687091 and
+    /// 32.787521, 130.686840 to 32.785036, 130.685604), so the line's own
+    /// track runs 367 m past Kumamoto, not 317 m: clear of the station's
+    /// loops, which reach 341 m either side to run straight beside its
+    /// platforms (``RealLineLayout/ends(of:at:)``).
     static let kumamoto = RealLineDepotSite(
         line: "kyushushinkansen:KS", english: "Kumamoto Depot", chinese: "熊本車輛基地",
-        junction: (32.788017, 130.687091),
-        yard: ((32.787521, 130.686840), (32.785036, 130.685604)),
+        junction: (32.787601, 130.686884),
+        yard: ((32.787105, 130.686633), (32.784620, 130.685397)),
         sidings: 8, beyond: "熊本", compact: true
     )
 

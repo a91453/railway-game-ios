@@ -57,15 +57,15 @@ final class LoopsStraightBesidePlatformsTests: XCTestCase {
     /// Hakata to Kumamoto and on to Shin-Minamata, bought together: every
     /// loop within 0.5 m of straight beside its platform, but
     /// Chikugo-Funagoya's, which leaves the second track (1.3 m, 3.9 m
-    /// before), Shin-Minamata's (0.6 m, 2.2 m before) and Kumamoto's,
-    /// left as they were (1.5 to 3.4 m): its depot's leads leave the line
-    /// just past the station and loops reaching further were refused.
+    /// before) and Shin-Minamata's (0.6 m, 2.2 m before).
+    /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12): Kumamoto's too (0.06 m,
+    /// 1.5 to 3.4 m before), its depot moved 50 m on along the line.
     func testTheKyushuShinkansensLoopsRunStraight() throws {
         let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == KyushuShinkansenSouthTests.id } })
         XCTAssertTrue(session.acquireRealLines(session.realLineBundleOffer(for: listing.bundle)), session.message?.text ?? "")
         let world = session.world
-        let most: [String: Double] = ["筑後船小屋": 1.5, "熊本": 4, "新水俁": 0.8]
+        let most: [String: Double] = ["筑後船小屋": 1.5, "新水俁": 0.8]
         var checked: Set<String> = []
         for id in [KyushuShinkansenTests.id, KyushuShinkansenSouthTests.id] {
             let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
@@ -81,5 +81,25 @@ final class LoopsStraightBesidePlatformsTests: XCTestCase {
             }
         }
         XCTAssertEqual(checked, ["博多", "新鳥栖", "筑後船小屋", "熊本", "新水俁"])
+    }
+
+    /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12): Hakata to Kumamoto
+    /// bought after the Relay Kamome and the Nishi-Kyushu Shinkansen, the
+    /// order Kumamoto's longer loops were refused in (the second loop out
+    /// ended within a metre of the line's end, and two nodes stood at one
+    /// place), and alone: bought either way, its three loops there within
+    /// 0.5 m of straight beside their platforms.
+    func testKumamotosLoopsRunStraightBoughtAfterTheRelayKamome() throws {
+        for order in [[RelayKamomeTests.id, NishiKyushuShinkansenTests.id, KyushuShinkansenTests.id], [KyushuShinkansenTests.id]] {
+            let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+            _ = try SharedStationLayoutTests.buy(order, on: session)
+            let world = session.world
+            let kumamoto = try XCTUnwrap(world.stations.first { $0.name == "熊本" }?.id)
+            let offsets = Self.offsets(of: kumamoto, in: world)
+            XCTAssertEqual(offsets.count, 4, "\(order): its four tracks")
+            for offset in offsets {
+                XCTAssertLessThanOrEqual(offset.spread, 0.5, "\(order): the track \(offset.middle) m out strays \(offset.spread) m")
+            }
+        }
     }
 }
