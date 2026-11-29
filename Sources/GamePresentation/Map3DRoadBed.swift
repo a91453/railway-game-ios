@@ -95,6 +95,10 @@ struct Map3DRoadBed: Sendable {
     /// ramp down then ends within 60 m, which with ``passes`` keeps what a
     /// bed depends on within ``reach``.
     static let tallest: Float = 9
+    /// Decision 1055: how fast a street comes down from where it was
+    /// filled up to a tram's rails, metres a metre: under every class of
+    /// road's grade, so the fill makes no road steeper than its class.
+    static let streetRamp: Float = 0.03
     /// Two roads side by side take one height while their beds are this
     /// close, metres; twice it apart, each keeps its own, and between the
     /// two less and less of the difference.
@@ -467,7 +471,7 @@ extension Map3DScene.Builder {
         var levels = raw
         // Decision 1055: a road on the ground is filled up to the rails of
         // the embedded track running along in its lanes, and comes down
-        // from there at the bed's ramp; what meets it or runs beside it
+        // from there at ``Map3DRoadBed/streetRamp``; what meets it or runs beside it
         // is held up to it below.
         if trackCover.pieces.contains(where: \.isEmbedded) {
             for number in result.pieces.indices where !result.pieces[number].onBridge {
@@ -489,7 +493,7 @@ extension Map3DScene.Builder {
                 guard held else { continue }
                 let along = alongs[number], own = raw[number]
                 func carried(to sample: Int, from other: Int) -> Float {
-                    min(target[other], own[sample] + (target[other] - own[other]) - Bed.ramp * Float(abs(along[sample] - along[other])))
+                    min(target[other], own[sample] + (target[other] - own[other]) - Bed.streetRamp * Float(abs(along[sample] - along[other])))
                 }
                 for sample in target.indices.dropFirst() { target[sample] = max(target[sample], carried(to: sample, from: sample - 1)) }
                 for sample in target.indices.dropLast().reversed() { target[sample] = max(target[sample], carried(to: sample, from: sample + 1)) }

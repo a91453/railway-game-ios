@@ -40,22 +40,29 @@ enum Map3DPlacementAuditBaseline {
     ]
 
     /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
+    /// Decisions 1055 and 1056 (#2896): Japan's D5 50 → 16 and D6 11 → 9
+    /// (the street filled up to the tram's rails, no station house at a
+    /// tram stop), Hong Kong's D2 12 → 5 and D4 5 → 2 (the roads at 黃竹坑
+    /// no longer carried 17 m up under the viaduct). Those roads lie on
+    /// their hillside now, 12–14 % where their class allows 9 %: the
+    /// cliffs D2 counted are four stretches of D11 (324 → 328) and one
+    /// street light of D7 (21 → 22), the only numbers raised.
     static let sample: Counts = [
         "R1": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
         "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
-        "D2": [.taiwan: 0, .hongKong: 12, .japan: 5, .finland: 1],
+        "D2": [.taiwan: 0, .hongKong: 5, .japan: 5, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
-        "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
-        "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
-        "D7": [.taiwan: 3, .hongKong: 21, .japan: 3, .finland: 9],
+        "D4": [.taiwan: 0, .hongKong: 2, .japan: 1, .finland: 0],
+        "D5": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 9, .finland: 1],
+        "D7": [.taiwan: 3, .hongKong: 22, .japan: 3, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
         "D10": [.taiwan: 0, .hongKong: 49, .japan: 0, .finland: 0],
-        "D11": [.taiwan: 55, .hongKong: 324, .japan: 20, .finland: 44],
+        "D11": [.taiwan: 55, .hongKong: 328, .japan: 20, .finland: 44],
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).

@@ -55,7 +55,7 @@ final class Map3DTramStreetTests: XCTestCase {
             // Level across: at the kerb too.
             XCTAssertEqual(top(&builder, x, 516, kind: .primary), rail, accuracy: 0.01, "at \(x) m, its kerb")
         }
-        // Down at the bed's ramp (15 %): on its own ground within 10 m.
+        // Down at the street's ramp (3 %): on its own ground within 20 m.
         let own = Map3DScene.Builder.lift(of: .primary)
         XCTAssertEqual(top(&builder, 520, 512, kind: .primary), own, accuracy: 0.01)
         XCTAssertEqual(top(&builder, 800, 512, kind: .primary), own, accuracy: 0.01)
