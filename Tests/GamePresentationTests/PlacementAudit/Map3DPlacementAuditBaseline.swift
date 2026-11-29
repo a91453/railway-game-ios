@@ -11,12 +11,12 @@
 /// measured (the base maps' monthly rebuild, a line put on sale) moves
 /// the counts either way: it writes the new numbers here and says why.
 ///
-/// ``sample`` was measured on `main` `da5fe1b` (2026-11-29: after phase
-/// 1, #2882, the base maps of OpenStreetMap of 2026-11-29, #2874, the
-/// piers kept off the roads, #2890, the grade cap, #2886, the street
-/// furniture's foot, #2892, and the fixed levels, #2895); ``whole`` on
-/// `157228e`, before the last four, and is measured again in the pull
-/// request after this one. The
+/// Measured on `main` `f5a806e` (2026-11-29: after phase 1, #2882, the
+/// base maps of OpenStreetMap of 2026-11-29, #2874, the piers kept off
+/// the roads, #2890, the grade cap, #2886, the street furniture's foot,
+/// #2892, the fixed levels, #2895, and Nangang's islands and the Kyushu
+/// Shinkansen's loops, #2885; ``whole``'s Hong Kong and Finland on
+/// `da5fe1b`, a pull request before, which changed neither). The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 enum Map3DPlacementAuditBaseline {
@@ -63,14 +63,14 @@ enum Map3DPlacementAuditBaseline {
         "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
         "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
-        "R4": [.taiwan: 50, .hongKong: 8, .japan: 13, .finland: 1],
+        "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
         "D2": [.taiwan: 4, .hongKong: 17, .japan: 18, .finland: 1],
-        "D3": [.taiwan: 23, .hongKong: 3, .japan: 39, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 9, .finland: 0],
+        "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 12, .japan: 10, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
-        "D7": [.taiwan: 159, .hongKong: 181, .japan: 222, .finland: 9],
+        "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
