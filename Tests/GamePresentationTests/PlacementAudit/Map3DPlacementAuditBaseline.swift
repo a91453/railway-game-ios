@@ -16,7 +16,13 @@
 /// piers kept off the roads, #2890, the grade cap, #2886, the street
 /// furniture's foot, #2892, and the fixed levels, #2895); ``whole`` on
 /// `157228e`, before the last four, and is measured again in the pull
-/// request after this one. The
+/// request after this one. Decision 1057 (WATER-LEVEL) then moved D10
+/// and D11 of ``sample``, and is what the whole audit's next measuring
+/// will show too: the water lies level, so the ground of a cell beside
+/// it falls to the water across that cell, and a road on the bank there
+/// (kept at the bank's height) stands more than 3 m over it at 24 more
+/// stretches (D10: Hong Kong 49 to 61, Japan 0 to 2, Finland 0 to 10);
+/// D11 Japan 20 to 19, Finland 44 to 45. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 enum Map3DPlacementAuditBaseline {
@@ -54,8 +60,8 @@ enum Map3DPlacementAuditBaseline {
         "D7": [.taiwan: 3, .hongKong: 21, .japan: 3, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
-        "D10": [.taiwan: 0, .hongKong: 49, .japan: 0, .finland: 0],
-        "D11": [.taiwan: 55, .hongKong: 324, .japan: 20, .finland: 44],
+        "D10": [.taiwan: 0, .hongKong: 61, .japan: 2, .finland: 10],
+        "D11": [.taiwan: 55, .hongKong: 324, .japan: 19, .finland: 45],
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).

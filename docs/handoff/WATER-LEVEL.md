@@ -1,0 +1,28 @@
+# WATER-LEVEL（單 H：海、湖、河的水面高度）
+
+規劃4 工作串「讓海湖河水面高度一致」，分支 `claude/project-thread-8g8jdf`，決策 1057。存檔版本、golden schema、GameCore、fixture 都不動。派工單：`a91453/railway-assets-private-2` `docs/audits/all-objects-height-placement-2026-11-29/PLAN.md` 單 H（O9a、O9b、O9c）。
+
+## 做了什麼
+
+- 新檔 `Sources/GamePresentation/Map3DSurfacesWater.swift`：`Map3DWaterLevels`。封閉的水一個高度（岸上最低）、開放的水取沿水 6 格內最低且不超過 1 m 就是 0 m；碰到水格的角取最低的水位。規則與數字在決策 1057。
+- 場景內（`Map3DLevelledGround.corner`）與場景外（`Map3DGroundGrid.settled`）都先問水；場景範圍的水格另外登記成定高區（`Builder.fixWater()`）。
+- 整張地圖的水（`WaterGrid`）傳進場景：`Map3DScene` 三個入口的 `water:`，App 傳 `session.water`。**世界的水格只存在於已讀進來的地塊，剛開局是 0 格，所以沒傳 `water:` 的場景沒有水位。** 自己建 `Builder` 的測試要在 `levelGround` 前設 `builder.waterGrid`。
+- 驗收測試 `Map3DPlacementAuditWaterTests`；放置偏差稽核（`Map3DPlacementAuditTests`）的兩個 `Builder` 也傳了水。
+
+## 給後面的單
+
+- 單 I（渡輪、碼頭）：執行期問 `scene.drawnGround.waterLevel(x:z:world:)`（陸地回 `nil`，場景外也答）；建場景時問 `builder.fixedLevel(at:)`，`kind == .water` 就是水位。不要再讀地面當水位：岸邊那一格的地面是斜的。
+- 單 J（跨水橋）：水面變了（多半變低），橋墩腳與橋下淨空重量一次。`TrackRise.waterClearance` 沒動。
+- 單 G（機場）：跑道伸進水格時，`builder.dryCells = 跑道的格`，在 `levelGround` 之前設，所有場景（含重建）設同一組；後合的那一張併 main 時接上，並跑 `Map3DPlacementAuditAirfieldTests` 與 `Map3DPlacementAuditWaterTests`。
+
+## 還留下什麼
+
+- 底圖的水面多邊形畫到「水格旁邊的陸格」上的部分，仍順著岸坡上去（那一格的地面從水位升到岸的高程）。沒有把岸格拉平，理由在決策 1057「沒選的做法」。要處理的話，方向是把水面多邊形裁在水格內，或鋪面時讀 `fixedLevel`。
+- 開放的水庫（超過 4,096 格或連到河的）若湖內高程有破洞，會讀到破洞的低值；目前量過的點沒有遇到。
+- 河面沿河道不是嚴格單調下降（每格取 6 格內最低），相鄰格最多差 1～2 m；感潮段歸 0 與上游河面交界處有一階，最多約 2 m。
+- 沒有 `WaterGrid` 的地圖（非實景）不受影響，也沒有水位。
+
+## UNVERIFIED
+
+- iPhone 上的畫面：海岸、日月潭、河岸實際看起來如何，這裡只有 Linux 的數字。
+- `RailwayGameApp/Views/Map3D/Map3DPreviewScreen.swift` 的改動本機編不到，由 CI 的 Xcode 建置驗。

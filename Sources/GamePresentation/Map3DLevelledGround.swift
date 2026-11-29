@@ -71,6 +71,11 @@ struct Map3DLevelledGround: Sendable {
     var fixed = Map3DFixedLevels() {
         didSet { memo = Memo() }
     }
+    /// Decision 1057: the heights of the world's water (``Map3DWaterLevels``)
+    /// and what they are worked out of: a corner a water cell touches is at
+    /// its water's height, not the world's own.
+    var waterLevels: Map3DWaterLevels?
+    var waterSource: Map3DWaterLevels.Source?
     /// The corners worked out, shared by the scene's copies of this
     /// ground: ``Map3DScene/Builder/ground(x:y:)`` reads them far past the
     /// kept ones (a real line's whole window).
@@ -169,11 +174,14 @@ struct Map3DLevelledGround: Sendable {
             || world.isWater(row: row, column: column - 1) || world.isWater(row: row, column: column)
     }
 
-    /// The drawn height of corner (`row`, `column`): a fixed level's
-    /// (decision 1054); else `own` (the world's there, as the caller
+    /// The drawn height of corner (`row`, `column`): its water's
+    /// (decision 1057); a fixed level's (decision 1054); else `own` (the world's there, as the caller
     /// reads it) where it is held, else the mean of the dry corners round
     /// it, at most ``reach`` from the world's.
     func corner(row: Int, column: Int, own: Float) -> Float {
+        // Decision 1057: the water's corners by its own rule, the same
+        // within the cells registered and past them.
+        if let waterLevels, let waterSource, let level = waterLevels.corner(row: row, column: column, of: waterSource) { return level }
         if let level = fixed.height(row: row, column: column) { return level }
         guard !holds(row: row, column: column) else { return own }
         // Of the world's corner as every region reads it (decision 406),

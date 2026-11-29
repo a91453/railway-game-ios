@@ -106,13 +106,13 @@ extension Map3DScene {
                 baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
                 landCover: LandCoverGrid? = nil,
                 lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
-                facades: Bool = true) {
+                water: WaterGrid? = nil, facades: Bool = true) {
         // Decision 368: on a map the camera builds ahead on (decision 358),
         // the city in full only round the middle, which the window builds
         // in full as the camera comes near.
         self.init(world: world, snapshot: snapshot, skyline: skyline, frame: Self.frame(world: world, focus: focus), baseMap: baseMap,
                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
-                  temples: temples, noBuild: noBuild,
+                  temples: temples, noBuild: noBuild, water: water,
                   detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades,
                   studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region))
     }
@@ -141,7 +141,7 @@ extension Map3DScene {
                               snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, baseMap: BaseMapTiles? = nil,
                               cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
                               landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil,
-                              noBuild: RealNoBuildLand? = nil,
+                              noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil,
                               trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil,
                               facades: Bool = true) -> [Chunk] {
         guard let box = streaming.region(of: keys) else { return [] }
@@ -153,8 +153,8 @@ extension Map3DScene {
         // scene's, or worked out again), which lays the tunnels.
         let scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (region, streaming.originX, streaming.originY),
                                baseMap: baseMap, cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover,
-                               lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, trackCover: trackCover, detail: detail,
-                               detailAhead: detailAhead, facades: facades, studies: map)
+                               lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, water: water, trackCover: trackCover,
+                               detail: detail, detailAhead: detailAhead, facades: facades, studies: map)
         let wanted = Set(keys)
         return scene.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
     }

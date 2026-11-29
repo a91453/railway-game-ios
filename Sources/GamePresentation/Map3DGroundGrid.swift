@@ -50,11 +50,19 @@ public struct Map3DGroundGrid: Sendable {
         let held: Set<Map3DScene.ChunkKey>
         let lastRow: Int
         let lastColumn: Int
+        /// Decision 1057: the scene's water heights (``Map3DWaterLevels``),
+        /// with what it has worked out; `nil` where it levels none.
+        let water: Map3DWaterLevels?
+        let waterGrid: WaterGrid?
+        let dry: Set<Map3DScene.ChunkKey>
 
         init(_ ground: Map3DLevelledGround) {
             held = ground.held
             lastRow = ground.lastRow
             lastColumn = ground.lastColumn
+            water = ground.waterLevels
+            waterGrid = ground.waterSource?.grid?.water
+            dry = ground.waterSource?.dry ?? []
         }
     }
 
@@ -82,10 +90,13 @@ public struct Map3DGroundGrid: Sendable {
 
     /// Decision 1054: the height of the 64 m grid's corner (`row`,
     /// `column`) past the kept ones, in metres, as a scene whose region
-    /// holds it draws it: a fixed level's; on a real-world map the
+    /// holds it draws it: its water's (decision 1057); a fixed level's; on a real-world map the
     /// levelled ground's, from `world`'s corners round it; else `world`'s
     /// own.
     func settled(row: Int, column: Int, world: GameWorld) -> Float {
+        // Decision 1057: a corner of the water by the scene's own rule.
+        if let water = levelling?.water,
+           let level = water.corner(row: row, column: column, of: Map3DWaterLevels.Source(world: world, file: file, grid: levelling?.waterGrid, dry: levelling?.dry ?? [])) { return level }
         if let level = levels.height(row: row, column: column) { return level }
         let key = Map3DScene.ChunkKey(column: column, row: row)
         return memo.corner(key) {
@@ -96,7 +107,11 @@ public struct Map3DGroundGrid: Sendable {
                 }
             }
             guard let levelling else { return raw(row, column) }
-            func wet(_ row: Int, _ column: Int) -> Bool { Map3DLevelledGround.isWet(row: row, column: column, world: world) }
+            // Decision 1057: the whole map's water, as the scene's levelling.
+            let source = Map3DWaterLevels.Source(world: world, file: file, grid: levelling.waterGrid, dry: levelling.dry)
+            func wet(_ row: Int, _ column: Int) -> Bool {
+                levelling.water?.isWet(row: row, column: column, of: source) ?? Map3DLevelledGround.isWet(row: row, column: column, world: world)
+            }
             guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, lastRow: levelling.lastRow,
                                              lastColumn: levelling.lastColumn, wet: wet) else { return raw(row, column) }
             return Map3DLevelledGround.levelled(row: row, column: column, fixed: levels, raw: raw, wet: wet)

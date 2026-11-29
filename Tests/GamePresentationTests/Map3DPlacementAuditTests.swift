@@ -383,6 +383,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let x = Double(point.x), y = Double(point.y)
         let region = WorldRegion(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach)
         var builder = Map3DScene.Builder(originX: x, originY: y, region: region, world: world, heights: session.heights)
+        // The whole map's water, as the scene has it (decision 1057).
+        builder.waterGrid = session.water
         builder.levelGround(under: snapshot)
         builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
         _ = builder.addTrack(snapshot)
@@ -542,6 +544,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let at = frame.worldPosition(latitude: region.latitude, longitude: region.longitude)
         let worldRegion = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
         var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: worldRegion, world: world, heights: session.heights)
+        builder.waterGrid = session.water
         // As ``Map3DScene`` builds it (Map3DSceneAssembly.swift).
         builder.levelGround(under: snapshot)
         var real = Map3DBaseMap(tiles: tiles, frame: frame, region: worldRegion, originX: at.x, originY: at.y,
