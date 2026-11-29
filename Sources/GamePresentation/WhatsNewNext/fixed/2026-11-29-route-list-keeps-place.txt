@@ -1,0 +1,2 @@
+en: A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.
+zh: 路線頁每一段的進路選項改開成自己的清單，遊戲進行中不再跳回最上面或重複出現。
