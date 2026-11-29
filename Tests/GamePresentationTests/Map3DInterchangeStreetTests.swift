@@ -54,9 +54,15 @@ final class Map3DInterchangeStreetTests: XCTestCase {
         // tree stands on a ramp (decision 391), and the ramps that cannot
         // come down inside their bridge start 3 m higher and run 60 m
         // further along the street: docs/decisions/391.md.
-        XCTAssertGreaterThanOrEqual(count(front, tree), 31, "the trees along the street across the picture")
+        // Decision 865's later note (STREET-FURNITURE-FOOT): 277 trees
+        // within 600 m and 30 in front. The 12 left out (one of them in
+        // front) were planned 2.4 to 3.4 m inside the lanes of the road
+        // beside their own, the other carriageway of a divided street:
+        // nothing stands in a road's lanes. The bus stop under the raised
+        // link road stays (a deck overhead).
+        XCTAssertGreaterThanOrEqual(count(front, tree), 30, "the trees along the street across the picture")
         XCTAssertGreaterThanOrEqual(count(front, busStop), 2, "its bus stops")
-        XCTAssertGreaterThanOrEqual(count(near, tree), 288)
+        XCTAssertGreaterThanOrEqual(count(near, tree), 277)
         XCTAssertGreaterThanOrEqual(count(near, busStop), 8)
         XCTAssertGreaterThanOrEqual(busLanes, 25_700, "the buses' lanes")
     }

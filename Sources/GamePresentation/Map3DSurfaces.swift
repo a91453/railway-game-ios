@@ -122,7 +122,9 @@ extension Map3DScene.Builder {
     ///   ``roadRise(at:along:onDeck:)``), a pavement; in a road's lanes
     ///   it says so (``Map3DSurfaces/Roadside/lane``), and what stands
     ///   there steps out of them or is left out; `nil` on a road raised
-    ///   to a bridge (decision 391: none on a bridge or its ramp);
+    ///   to a bridge (decision 391: none on a bridge or its ramp), but a
+    ///   road raised ``overhead`` or more is passed over, and what stands
+    ///   there stands under it;
     /// - off every bed, on the drawn ground: a lane or a service road has
     ///   no pavement, and what stands beside one stood 0.26 m over its
     ///   bed in the air; but beside a bed a wall's height
@@ -147,6 +149,9 @@ extension Map3DScene.Builder {
         let beside = tops.contains { !$0.past }
         for one in tops where !one.past || !beside {
             let rise = roadRise(at: one.on, along: one.way, onDeck: onDeck).rise
+            // A road raised clear over the street is a deck overhead:
+            // what stands here stands under it (decision 607).
+            guard rise < Self.overhead else { continue }
             if let top, one.height + rise <= top.height { continue }
             top = (one.height + rise, rise, one.lane)
         }
@@ -168,6 +173,11 @@ extension Map3DScene.Builder {
         return .init(height: ground, ground: nil, lane: nil)
     }
 
+    /// A road raised this far over its bed, metres, is a deck overhead
+    /// to what stands on the street below it (a road's clearance); one
+    /// raised less (a ramp on its way up) leaves no room, and nothing
+    /// stands there.
+    static let overhead: Float = 4.5
     /// How far past a bed's edge what stands beside a road is still that
     /// road's, metres (as ``Map3DRoadBed``'s cells reach).
     static let besideBed = 2.5
