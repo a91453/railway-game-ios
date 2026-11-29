@@ -115,9 +115,12 @@ public struct LineMap: Equatable, Sendable {
     /// as MapBuilder offsets the lines of an interline segment, those ridden
     /// one way only off the track on the left of their way (decision 249,
     /// ``layout(both:forward:backward:)``). A line whose
-    /// journey cannot be driven is not drawn.
+    /// journey cannot be driven runs along the parts of it that can
+    /// (decision 1050, ``GameWorld/lineDrivenParts(_:pattern:)``), and one
+    /// none of which can is not drawn.
     ///
-    /// Costs one ``GameWorld/lineJourney(_:pattern:)`` a service.
+    /// Costs one ``GameWorld/lineJourney(_:pattern:)`` a service, and more
+    /// for a service that cannot be driven whole.
     public init(world: GameWorld) {
         var ranges: [TrackEdgeID: [LineID: [ClosedRange<Int64>]]] = [:]
         // The same, each way the edge is driven: `true` forward.
@@ -127,12 +130,14 @@ public struct LineMap: Equatable, Sendable {
         var colors: [LineID: LineColor?] = [:]
         var fast = Set<LineID>()
         for line in world.lines {
-            guard let journey = world.lineJourney(line.id) else { continue }
+            // Decision 1050: a line one leg of which cannot be driven still
+            // runs along the parts that can.
+            guard let own = world.lineDrivenParts(line.id)?.journeys, !own.isEmpty else { continue }
             colors[line.id] = line.color
             turns[line.id] = Set(line.stops)
             if line.isHighSpeed { fast.insert(line.id) }
-            let patterns = line.patterns.indices.compactMap { world.lineJourney(line.id, pattern: $0) }
-            for journey in [journey] + patterns {
+            let patterns = line.patterns.indices.flatMap { world.lineDrivenParts(line.id, pattern: $0)?.journeys ?? [] }
+            for journey in own + patterns {
                 for (traversal, a, b) in Self.pieces(of: journey, in: world.network) {
                     let length = world.network.edge(traversal.edge)?.length ?? 0
                     let forward = traversal.direction == .forward
