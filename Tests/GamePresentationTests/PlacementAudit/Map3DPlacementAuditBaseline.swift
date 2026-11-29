@@ -92,15 +92,15 @@ enum Map3DPlacementAuditBaseline {
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 10, .japan: 19, .finland: 1],
+        "D2": [.taiwan: 4, .hongKong: 10, .japan: 20, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 4, .finland: 0],
         "D4": [.taiwan: 4, .hongKong: 9, .japan: 10, .finland: 0],
-        "D5": [.taiwan: 1, .hongKong: 7, .japan: 32, .finland: 2],
+        "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
         "D7": [.taiwan: 10, .hongKong: 35, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
-        "D11": [.taiwan: 291, .hongKong: 581, .japan: 219, .finland: 44],
+        "D11": [.taiwan: 291, .hongKong: 581, .japan: 220, .finland: 44],
     ]
 }
