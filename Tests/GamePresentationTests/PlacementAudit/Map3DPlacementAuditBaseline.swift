@@ -11,8 +11,12 @@
 /// measured (the base maps' monthly rebuild, a line put on sale) moves
 /// the counts either way: it writes the new numbers here and says why.
 ///
-/// First measured on `main` `157228e` (2026-11-29: after phase 1,
-/// #2882, and the base maps of OpenStreetMap of 2026-11-29, #2874). The
+/// ``sample`` was measured on `main` `da5fe1b` (2026-11-29: after phase
+/// 1, #2882, the base maps of OpenStreetMap of 2026-11-29, #2874, the
+/// piers kept off the roads, #2890, the grade cap, #2886, the street
+/// furniture's foot, #2892, and the fixed levels, #2895); ``whole`` on
+/// `157228e`, before the last four, and is measured again in the pull
+/// request after this one. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 enum Map3DPlacementAuditBaseline {
@@ -40,14 +44,14 @@ enum Map3DPlacementAuditBaseline {
         "R1": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
         "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
-        "R4": [.taiwan: 8, .hongKong: 5, .japan: 2, .finland: 1],
+        "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
         "D2": [.taiwan: 0, .hongKong: 12, .japan: 5, .finland: 1],
-        "D3": [.taiwan: 0, .hongKong: 3, .japan: 0, .finland: 0],
+        "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
         "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
         "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
-        "D7": [.taiwan: 48, .hongKong: 92, .japan: 22, .finland: 9],
+        "D7": [.taiwan: 3, .hongKong: 21, .japan: 3, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
         "D10": [.taiwan: 0, .hongKong: 49, .japan: 0, .finland: 0],

@@ -39,7 +39,12 @@ import XCTest
 ///   in a road's carriageway at its level (platforms and buildings).
 /// - D7: a street light, utility pole, traffic or pedestrian signal or
 ///   bus stop whose foot is more than 0.10 m off the surface under it
-///   (props).
+///   (props): the highest carriageway or sidewalk the roads on the
+///   ground draw there (a road raised clear overhead is not under it);
+///   off every road, what the shared height layer says is drawn beside
+///   a road (``Map3DScene/Builder/roadside(at:onDeck:)``: the ground,
+///   as a lane has no sidewalk, or a plinth beside a filled road's
+///   wall; decision 865's later note, STREET-FURNITURE-FOOT).
 /// - D8: an arcade's parked scooters more than 0.10 m under the surface
 ///   there (rows).
 /// - D9: a road tunnel's end with no portal, or with its portal more than
@@ -500,8 +505,12 @@ final class Map3DPlacementAuditTests: XCTestCase {
     }
 
     /// The road surface under `p` (the carriageway's or a sidewalk's, of
-    /// the roads on the ground there), and whether it is a carriageway.
-    static func surface(at p: Point, roads: [Map3DBaseMap.Road], index: RoadIndex, builder: inout Map3DScene.Builder)
+    /// the roads on the ground there), and whether it is a carriageway:
+    /// the nearest road's, or with `highest` the highest one drawn there
+    /// (where two roads' surfaces overlap, the one that shows), passing
+    /// over a road raised clear overhead
+    /// (``Map3DScene/Builder/overhead``).
+    static func surface(at p: Point, roads: [Map3DBaseMap.Road], index: RoadIndex, builder: inout Map3DScene.Builder, highest: Bool = false)
         -> (height: Float, carriageway: Bool)? {
         var best: (height: Float, carriageway: Bool, distance: Double)?
         for segment in index.near(p) {
@@ -510,14 +519,19 @@ final class Map3DPlacementAuditTests: XCTestCase {
             let on = Map3DRoadBridges.nearest(p, segment.a, segment.b)
             let half = Double(road.kind.width(ramp: road.isRamp)) / 2
             let side = road.isRamp ? 0 : Double(Map3DScene.Builder.sidewalk(of: road.kind))
-            guard on.distance <= half + side, on.distance < best?.distance ?? .infinity else { continue }
+            guard on.distance <= half + side, highest || on.distance < best?.distance ?? .infinity else { continue }
             let dx = segment.b.x - segment.a.x, dz = segment.b.z - segment.a.z, length = (dx * dx + dz * dz).squareRoot()
             let along = length > 0.01 ? (x: dx / length, z: dz / length) : nil
             let raised = builder.roadRise(at: on.point, along: along, onDeck: false)
             guard !raised.onBridge else { continue }
             let bed = builder.roadGround(at: on.point, along: along, onDeck: false) + raised.rise
             let carriageway = on.distance <= half
-            best = (bed + (carriageway ? Map3DScene.Builder.lift(of: road.kind) : Map3DScene.Builder.sidewalkLift), carriageway, on.distance)
+            let height = bed + (carriageway ? Map3DScene.Builder.lift(of: road.kind) : Map3DScene.Builder.sidewalkLift)
+            if highest {
+                guard raised.rise < Map3DScene.Builder.overhead else { continue }
+                if let best, height <= best.height { continue }
+            }
+            best = (height, carriageway, on.distance)
         }
         return best.map { ($0.height, $0.carriageway) }
     }
@@ -691,8 +705,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
             let foot = Map3DPoint(instance.transform[12], instance.transform[13], instance.transform[14])
             let p = Point(x: Double(foot.x), z: Double(foot.z))
             guard abs(p.x) <= half, abs(p.z) <= half else { continue }
-            let under = surface(at: p, roads: roads, index: index, builder: &builder)?.height
-                ?? builder.drawnGround(x: foot.x, z: foot.z) + Map3DScene.Builder.sidewalkLift
+            let under = surface(at: p, roads: roads, index: index, builder: &builder, highest: true)?.height
+                ?? builder.roadside(at: p, onDeck: false)?.height ?? builder.drawnGround(x: foot.x, z: foot.z)
             if abs(foot.y - under) > 0.10 { off += 1 }
         }
         add("D7", off)
