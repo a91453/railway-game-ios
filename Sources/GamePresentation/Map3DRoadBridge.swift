@@ -184,6 +184,9 @@ struct Map3DRoadBridges: Sendable {
     /// What each crossing of a road on the ground and the track out of a
     /// tunnel was taken as (``Crossing``), for the tests.
     var crossings: [Crossing: Int] = [:]
+    /// Decision 1051: each of them but those along the track, where, for
+    /// ``Map3DCrossings``.
+    var meetings: [Meeting] = []
 
     var isEmpty: Bool { pieces.isEmpty && joins.isEmpty }
 
@@ -1057,50 +1060,36 @@ extension Map3DScene.Builder {
                             // Not where the road ends: it meets the track there.
                             func far(_ q: Point) -> Bool { (at.x - q.x) * (at.x - q.x) + (at.z - q.z) * (at.z - q.z) > 4 }
                             guard far(line[0]), far(line[line.count - 1]) else { continue }
-                            var crossing: Map3DRoadBridges.Crossing
-                            defer { result.crossings[crossing, default: 0] += 1 }
                             let trackLength = (piece.b - piece.a).length
-                            guard trackLength > 0 else { crossing = .alongside; continue }
-                            let sine = Float(abs(dx * Double(piece.b.z - piece.a.z) - dz * Double(piece.b.x - piece.a.x)) / length) / trackLength
-                            guard sine >= 0.5 else { crossing = .alongside; continue }
-                            if piece.isViaduct { crossing = .underViaduct; continue }
-                            let t = Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(trackLength * trackLength))
-                            let bed = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1) - Self.bedDrop
-                            let surface = drawnGround(x: Float(at.x), z: Float(at.z))
+                            let sine = trackLength > 0
+                                ? Float(abs(dx * Double(piece.b.z - piece.a.z) - dz * Double(piece.b.x - piece.a.x)) / length) / trackLength : 0
+                            let t = trackLength > 0 ? Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(trackLength * trackLength)) : 0
+                            let rail = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1), bed = rail - Self.bedDrop
+                            // Decision 1051: ruled in ``Map3DCrossings``.
+                            let surface = sine >= 0.5 ? drawnGround(x: Float(at.x), z: Float(at.z)) : .nan
+                            var crossing = Map3DCrossings.roadMeetsTrack(sine: sine, viaduct: piece.isViaduct, bed: bed, ground: surface,
+                                                                         roadLift: Self.lift(of: road.kind)) {
+                                trackCover.trenches.piece(at: at) != nil
+                            }
+                            defer {
+                                result.crossings[crossing, default: 0] += 1
+                                if crossing != .alongside { result.meetings.append(.init(crossing: crossing, point: at, rail: rail, ground: surface)) }
+                            }
                             // How far across the track's ground it takes,
                             // metres, either side of its middle.
                             let across: Float
-                            // TestFlight 113.1's crash: a height that is
-                            // no number crosses nothing.
-                            guard bed.isFinite, surface.isFinite else { crossing = .level; continue }
-                            // The trench's rim: its floor's reach, then 1 : 1 up.
-                            let rim = Map3DTrenches.floorReach + surface - bed + Map3DTrenches.floorDrop
-                            if bed <= surface - Map3DRoadBridges.overTrack {
-                                crossing = .overDeepCutting
-                                continue
-                            } else if rim > 0, trackCover.trenches.piece(at: at) != nil {
-                                // A cutting's piece whose bed stands over
-                                // the ground (no rim to reach) is taken as
-                                // on the ground below, as an embankment or
-                                // on the level (TestFlight 113.1's crash).
-                                crossing = .overCutting
-                                across = rim
-                            } else if bed - surface >= Map3DRoadBridges.embankment {
+                            switch crossing {
+                            case .alongside, .underViaduct, .overDeepCutting, .level: continue
+                            case .overCutting: across = Map3DCrossings.trenchRim(bed: bed, ground: surface)
+                            case .overEmbankment: across = Self.bedBottom / 2 + min(bed - surface, 4.7)
+                            case .underEmbankment:
+                                // Room under it: the bank opens over the
+                                // road's width (its slant across the
+                                // bank's) and a metre each side.
                                 let bank = Self.bedBottom / 2 + min(bed - surface, 4.7)
-                                if bed - surface >= Map3DRoadBridges.underViaduct + Self.lift(of: road.kind) {
-                                    // Room under it: the bank opens over the
-                                    // road's width (its slant across the
-                                    // bank's) and a metre each side.
-                                    crossing = .underEmbankment
-                                    let cosine = (1 - sine * sine).squareRoot()
-                                    let rail = Map3DRoadBridges.nearest(at, c, d).point
-                                    openings.append((rail, (Map3DRoadBridges.half(road.kind) + 1) / sine + bank * cosine / sine))
-                                    continue
-                                }
-                                crossing = .overEmbankment
-                                across = bank
-                            } else {
-                                crossing = .level
+                                let cosine = (1 - sine * sine).squareRoot()
+                                let middle = Map3DRoadBridges.nearest(at, c, d).point
+                                openings.append((middle, (Map3DRoadBridges.half(road.kind) + 1) / sine + bank * cosine / sine))
                                 continue
                             }
                             let half = Map3DRoadBridges.half(road.kind), grade = Map3DRoadBridges.grade(road.kind)

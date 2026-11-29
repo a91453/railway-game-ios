@@ -5,22 +5,6 @@ import GameCore
 extension Map3DScene.Builder {
     // MARK: Shadows (decision 232)
 
-    /// The height of the ground as the scene draws it at scene point
-    /// (`x`, `z`): the 64 m grid's corners, each square split from its
-    /// north-west corner to its south-east one as ``addGround()``'s
-    /// quads are.
-    mutating func drawnGround(x: Float, z: Float) -> Float {
-        let cell = Double(Land.cellLength)
-        let worldX = originX + Double(x) * Self.metre, worldY = originY + Double(z) * Self.metre
-        let column = Int((worldX / cell).rounded(.down)), row = Int((worldY / cell).rounded(.down))
-        let fx = Float(worldX / cell - Double(column)), fy = Float(worldY / cell - Double(row))
-        let a = groundCorner(row: row, column: column), b = groundCorner(row: row + 1, column: column)
-        let c = groundCorner(row: row + 1, column: column + 1), d = groundCorner(row: row, column: column + 1)
-        // a (0, 0), b (0, 1), c (1, 1), d (1, 0) in (fx, fy): the
-        // triangles a b c and a c d.
-        return fy >= fx ? a + fx * (c - b) + fy * (b - a) : a + fx * (d - a) + fy * (c - d)
-    }
-
     /// The ground's height at the 64 m grid's corner (`row`,
     /// `column`), in metres, as ``addGround(water:)`` lays it, worked
     /// out once.
