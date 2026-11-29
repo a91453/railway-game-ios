@@ -38,5 +38,6 @@ extension Map3DScene.Builder {
         var roadGrade = Map3DRoadGrade()
         var roadBed = Map3DRoadBed()
         var crossings = Map3DCrossings()
+        var levels = Map3DFixedLevels()
     }
 }

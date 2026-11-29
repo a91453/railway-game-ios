@@ -24,6 +24,11 @@ import GameCore
 // water cell (its surface is level, decision 132), and those near the
 // world's edge, where the mean would lean.
 //
+// Decision 1054: nor are the corners of a fixed level
+// (``Map3DFixedLevels``: a runway, a lake): they are at their level's
+// height, and the corners round them are levelled towards it, their mean
+// reading the level where one is and leaving its water out.
+//
 // Presentation only: GameCore's ground, the saves and the golden scenarios
 // are untouched. The references have no such filter (the owner's
 // `Simulator/` smooths a track's grade, not the ground; OpenTTD and
@@ -32,7 +37,7 @@ import GameCore
 
 /// The 3D map's levelled ground on a real-world map (decision 737): each
 /// 64 m corner worked out from the world's corners round it.
-struct Map3DLevelledGround {
+struct Map3DLevelledGround: Sendable {
     /// How many cells either way a corner's mean reaches.
     static let radius = 3
     /// The Gaussian's spread, in cells (128 m).
@@ -59,12 +64,17 @@ struct Map3DLevelledGround {
     let lastRow: Int, lastColumn: Int
     /// The world's corner (`row`, `column`) and whether a cell round it is
     /// water, past the kept ones.
-    let raw: (Int, Int) -> Float
-    let water: (Int, Int) -> Bool
+    let raw: @Sendable (Int, Int) -> Float
+    let water: @Sendable (Int, Int) -> Bool
+    /// Decision 1054: the scene's fixed levels, whose corners are theirs.
+    /// What was worked out before a level was registered is forgotten.
+    var fixed = Map3DFixedLevels() {
+        didSet { memo = Memo() }
+    }
     /// The corners worked out, shared by the scene's copies of this
     /// ground: ``Map3DScene/Builder/ground(x:y:)`` reads them far past the
     /// kept ones (a real line's whole window).
-    let memo = Memo()
+    private(set) var memo = Memo()
 
     final class Memo: @unchecked Sendable {
         private let lock = NSLock()
@@ -89,7 +99,7 @@ struct Map3DLevelledGround {
     /// Reads the world's corners over rows `rowRange` and columns
     /// `columnRange` and ``radius`` round them.
     init(held: Set<Map3DScene.ChunkKey>, rows rowRange: ClosedRange<Int>, columns columnRange: ClosedRange<Int>, lastRow: Int, lastColumn: Int,
-         raw: @escaping (Int, Int) -> Float, water: @escaping (Int, Int) -> Bool) {
+         raw: @escaping @Sendable (Int, Int) -> Float, water: @escaping @Sendable (Int, Int) -> Bool) {
         self.held = held
         self.raw = raw
         self.water = water
@@ -131,7 +141,15 @@ struct Map3DLevelledGround {
     /// is held track or next to it, it is water, or it is near the
     /// world's edge.
     func holds(row: Int, column: Int) -> Bool {
-        let r = Self.radius
+        Self.holds(row: row, column: column, held: held, lastRow: lastRow, lastColumn: lastColumn, wet: isWet)
+    }
+
+    /// ``holds(row:column:)`` of the track's cells `held` in a world of
+    /// `lastRow` by `lastColumn` cells whose water is `wet`: for what
+    /// reads the ground past a scene's region (``Map3DGroundGrid``,
+    /// decision 1054) as for the scene.
+    static func holds(row: Int, column: Int, held: Set<Map3DScene.ChunkKey>, lastRow: Int, lastColumn: Int, wet: (Int, Int) -> Bool) -> Bool {
+        let r = radius
         guard row >= r, column >= r, row <= lastRow - r, column <= lastColumn - r else { return true }
         // The track's cells and one round them: what stands beside the
         // track (a station's canopy shadows, its banks) is laid flat out
@@ -141,13 +159,22 @@ struct Map3DLevelledGround {
                 return true
             }
         }
-        return isWet(row, column)
+        return wet(row, column)
     }
 
-    /// The drawn height of corner (`row`, `column`): `own` (the world's
-    /// there, as the caller reads it) where it is held, else the mean of
-    /// the dry corners round it, at most ``reach`` from the world's.
+    /// Whether a cell round corner (`row`, `column`) of `world` is water,
+    /// as ``water`` tells it.
+    static func isWet(row: Int, column: Int, world: GameWorld) -> Bool {
+        world.isWater(row: row - 1, column: column - 1) || world.isWater(row: row - 1, column: column)
+            || world.isWater(row: row, column: column - 1) || world.isWater(row: row, column: column)
+    }
+
+    /// The drawn height of corner (`row`, `column`): a fixed level's
+    /// (decision 1054); else `own` (the world's there, as the caller
+    /// reads it) where it is held, else the mean of the dry corners round
+    /// it, at most ``reach`` from the world's.
     func corner(row: Int, column: Int, own: Float) -> Float {
+        if let level = fixed.height(row: row, column: column) { return level }
         guard !holds(row: row, column: column) else { return own }
         // Of the world's corner as every region reads it (decision 406),
         // so the value kept is the same whoever asks first.
@@ -155,19 +182,30 @@ struct Map3DLevelledGround {
     }
 
     func levelled(row: Int, column: Int) -> Float {
-        let own = rawCorner(row, column)
-        let r = Self.radius
+        Self.levelled(row: row, column: column, fixed: fixed, raw: rawCorner, wet: isWet)
+    }
+
+    /// The levelled height of corner (`row`, `column`) of the world whose
+    /// corners are `raw` and whose water is `wet`: the mean of the dry
+    /// corners round it, at most ``reach`` from its own. Decision 1054: a
+    /// corner one of the `fixed` levels holds is read at its level, and
+    /// left out where that is water.
+    static func levelled(row: Int, column: Int, fixed: Map3DFixedLevels, raw: (Int, Int) -> Float, wet: (Int, Int) -> Bool) -> Float {
+        let own = raw(row, column)
+        let r = radius
         var sum = 0.0, weight = 0.0
         for dr in -r...r {
-            let across = Self.weights[dr + r]
-            for dc in -r...r where !isWet(row + dr, column + dc) {
-                let w = across * Self.weights[dc + r]
-                sum += w * Double(rawCorner(row + dr, column + dc))
+            let across = weights[dr + r]
+            for dc in -r...r {
+                let level = fixed.corner(row: row + dr, column: column + dc)
+                guard level?.kind != .water, !wet(row + dr, column + dc) else { continue }
+                let w = across * weights[dc + r]
+                sum += w * Double(level?.height ?? raw(row + dr, column + dc))
                 weight += w
             }
         }
         guard weight > 0 else { return own }
         let moved = Float(sum / weight) - own
-        return own + min(max(moved, -Self.reach), Self.reach)
+        return own + min(max(moved, -reach), reach)
     }
 }
