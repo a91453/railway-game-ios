@@ -86,7 +86,10 @@ extension Map3DScene.Builder {
                 : Self.placedKitLayouts[building.kind]?[building.look] else { return false }
             let facing = building.kind.standsOnShore ? seaward(of: building) : facing
             let right = facing.cross(.up)
-            var model = layout.mesh
+            // Decision 398's sequel: a studio model in one of its colour
+            // groups by the building's number, from farther its far version.
+            let variant = layout.variants.isEmpty ? nil : layout.variants[building.id.rawValue % layout.variants.count]
+            var model = variant?.mesh ?? layout.mesh
             let roof = layout.recolours ? Self.placedRoofs[building.id.rawValue % Self.placedRoofs.count] : Map3DPalette.playerRoof
             if roof != Map3DPalette.playerRoof {
                 model.restyleVertices { $0.color = Self.placedRoof($0.color, as: roof) }
@@ -113,6 +116,10 @@ extension Map3DScene.Builder {
             for level in [Target.standIn, .far] {
                 target = level
                 mesh(at: base) { mesh in
+                    if let far = variant?.far {
+                        mesh.append(far, at: floor, forward: facing)
+                        return
+                    }
                     for box in layout.boxes {
                         mesh.addBox(base: base + facing * box.centre.x + right * box.centre.z, forward: facing,
                                     length: box.length, width: box.width, height: box.height, top: roof, side: Map3DPalette.player)
@@ -153,6 +160,11 @@ extension Map3DScene.Builder {
         var recolours: Bool
         /// Decision 949: the bicycles parked in it, drawn as instances.
         var bicycles: [Map3DBikeParking.LayoutBicycle]
+        /// Decision 398's sequel: a studio model's colour groups, each its
+        /// model and its far version laid as ``mesh`` is, one picked by
+        /// the building's number and drawn instead of ``mesh``, its far
+        /// version instead of ``boxes``; none for the rest.
+        var variants: [(mesh: Map3DMesh, far: Map3DMesh)] = []
 
         /// `parts`' models, each at `x` ahead and `right` of the middle,
         /// `lift` up, turned `angle` (StationKitBuilder's: clockwise seen
@@ -179,6 +191,24 @@ extension Map3DScene.Builder {
             mesh = builder.mesh
             self.pad = pad
             self.recolours = recolours
+        }
+
+        /// Decision 398's sequel: a studio model alone on its plot, its
+        /// front (−y) turned to the layout's, each of `groups` a colour
+        /// group's model and far version; the first is ``mesh``. `nil` if
+        /// one does not decode (the kit's layout drawn instead).
+        init?(studio groups: [(model: Map3DModelPack.Model?, far: Map3DModelPack.Model?)], pad: UInt32?) {
+            guard let first = groups.first?.model else { return nil }
+            self.init([(first, 0, 0, 0, Map3DPlayerShopOffice.frontTurn)], pad: pad, recolours: false)
+            func laid(_ model: Map3DModelPack.Model) -> Map3DMesh {
+                var builder = StationKitBuilder()
+                builder.add(model, at: .zero, angle: Map3DPlayerShopOffice.frontTurn)
+                return builder.mesh
+            }
+            for group in groups {
+                guard let model = group.model, let far = group.far else { return nil }
+                variants.append((laid(model), laid(far)))
+            }
         }
     }
 
@@ -235,20 +265,43 @@ extension Map3DScene.Builder {
         }
         // A hotel (30 m) one of the kit's three largest: the tower for its
         // fourteen storeys, the resort round its pool, the hot-spring inn.
-        let hotels = [Estate.towerHotel, .resortHotel, .hotSpringInn].map { PlacedKitLayout([estate($0)], pad: forecourt, recolours: true) }
+        var hotels = [Estate.towerHotel, .resortHotel, .hotSpringInn].map { PlacedKitLayout([estate($0)], pad: forecourt, recolours: true) }
+        // Decision 398's sequel: the tower the studio's, in three colour
+        // groups by the building's number.
+        if let tower = PlacedKitLayout(studio: Map3DEstateHotelTower.groups.indices.map {
+            (Map3DEstateHotelTower.model(Map3DEstateHotelTower.name, group: $0), Map3DEstateHotelTower.model(Map3DEstateHotelTower.farName, group: $0))
+        }, pad: forecourt) {
+            hotels[0] = tower
+        }
         // A department store (46 m) four commercial halls round a cross of
         // walks, the front two facing the street and the back two away.
-        let stores = [[Estate.coworkingAtrium, .outletArcade, .foodCourtHall, .gardenCenter],
+        var stores = [[Estate.coworkingAtrium, .outletArcade, .foodCourtHall, .gardenCenter],
                       [Estate.exhibitionHall, .weddingBanquetHall, .foodCourtHall, .coworkingAtrium]].map { halls in
             PlacedKitLayout([estate(halls[0], 12, -12), estate(halls[1], 12, 12), estate(halls[2], -12, -12, .pi), estate(halls[3], -12, 12, .pi)],
                             pad: forecourt, recolours: true)
         }
+        // Decision 398's sequel: both looks the studio's store, the first
+        // white and the second pale grey (the save's looks stay two).
+        for look in stores.indices {
+            let group = Map3DEstateDepartmentStore.self
+            if let store = PlacedKitLayout(studio: [(group.model(group.name, group: look), group.model(group.farName, group: look))], pad: forecourt) {
+                stores[look] = store
+            }
+        }
         // The amusement park (110 m): the gate at the front, the wheel and
         // the carousel past it, the castle at the back facing the gate,
         // the water hall and the planetarium at its sides, on a plaza.
-        let park = PlacedKitLayout([estate(.themeParkGate, 40), estate(.ferrisWheel, 14, -24), estate(.carouselPavilion, 14, 24),
+        var park = PlacedKitLayout([estate(.themeParkGate, 40), estate(.ferrisWheel, 14, -24), estate(.carouselPavilion, 14, 24),
                                     estate(.fantasyCastle, -26), estate(.waterPlayHall, -18, -34, .pi / 2), estate(.planetarium, -18, 34)],
                                    pad: Map3DPalette.plaza, recolours: true)
+        // Decision 398's sequel: the studio's park (its round 4), in two
+        // colour groups by the building's number, on the same plaza.
+        if let studio = PlacedKitLayout(studio: Map3DEstateAmusementPark.groups.indices.map {
+            (Map3DEstateAmusementPark.model(Map3DEstateAmusementPark.name, group: $0),
+             Map3DEstateAmusementPark.model(Map3DEstateAmusementPark.farName, group: $0))
+        }, pad: Map3DPalette.plaza) {
+            park = studio
+        }
         // The wharf (22 m): the kit's own small fishing harbour, its quay
         // and water as the kit lays them (``Map3DCoastalKit/model(for:)``),
         // its water to the sea.

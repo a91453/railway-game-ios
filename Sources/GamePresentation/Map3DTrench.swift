@@ -330,38 +330,6 @@ extension Map3DScene.Builder {
         return parts
     }
 
-    /// Decision 375: whether a road running along `along` (level) at level
-    /// point `p` bridges the trench there: across it (more than 30° off
-    /// the track) and over a trench deep enough for a train.
-    mutating func bridgesTrench(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)) -> Bool {
-        let trenches = trackCover.trenches
-        guard let index = trenches.piece(at: p) else { return false }
-        let piece = trenches.pieces[index]
-        let crossing = abs(Double(piece.along.x) * along.x + Double(piece.along.z) * along.z)
-        return crossing < 0.86
-            && drawnGround(x: Float(p.x), z: Float(p.z)) - piece.floor - Map3DTrenches.floorDrop >= Map3DTrenches.bridgeDepth
-    }
-
-    /// Decision 375: whether the road from `a` to `b` bridges a trench
-    /// anywhere along it (looked at every 2 m).
-    mutating func bridgesTrench(from a: Map3DBaseMap.Point, to b: Map3DBaseMap.Point) -> Bool {
-        guard !trackCover.trenches.isEmpty else { return false }
-        let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
-        guard length > 0.01, !trackCover.trenches.pieces(minX: min(a.x, b.x), minZ: min(a.z, b.z), maxX: max(a.x, b.x), maxZ: max(a.z, b.z)).isEmpty
-        else { return false }
-        let along = (x: dx / length, z: dz / length), steps = max(1, Int((length / 2).rounded(.up)))
-        return (0...steps).contains { step in
-            let t = Double(step) / Double(steps)
-            return bridgesTrench(at: Map3DBaseMap.Point(x: a.x + dx * t, z: a.z + dz * t), along: along)
-        }
-    }
-
-    /// Decision 375: whether level point `p` is in a trench that a road
-    /// running along `along` there gives way to (does not bridge).
-    mutating func givesWay(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)) -> Bool {
-        trackCover.trenches.piece(at: p) != nil && !bridgesTrench(at: p, along: along)
-    }
-
     /// Decision 375: `triangles` of `points` (laid `lift` over the drawn
     /// ground) less the trenches, each cut triangle's pieces laid as the
     /// rest are.

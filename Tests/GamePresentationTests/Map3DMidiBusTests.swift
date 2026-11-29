@@ -87,16 +87,10 @@ final class Map3DMidiBusTests: XCTestCase {
             XCTAssertEqual(ray(from:Map3DPoint(-2.89,side*1.25,2.10),direction:Map3DPoint(0,-side,0),vertices:ribbon),0.047,accuracy:0.001,"A reversed dark ribbon disappears and leaves white window frames")
         }
     }
-    func testStandardAndBundledCityBusPacksKeepAllFiveVehicles() throws {
+    func testTheStandardPackKeepsAllFiveVehicles() throws {
         let standard=Map3DModelPack.standard
         let id=try XCTUnwrap(Map3DStreetLife.models[.midiBus])
         XCTAssertEqual(standard.models[id].vertices,Map3DMidiBus.model().vertices)
-        let url=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("RailwayGameApp/Resources/Models/city-bus.m3dmodel")
-        let fitted=Map3DCityBus.pack(file:url)
-        for type in Map3DStreetModel.taiwanBuses where type != .bus {
-            let index=try XCTUnwrap(Map3DStreetLife.models[type])
-            XCTAssertEqual(fitted.models[index].vertices,standard.models[index].vertices)
-        }
         XCTAssertEqual(Map3DStreetModel.taiwanBuses.count,5)
         XCTAssertGreaterThan(Map3DStreetLife.busSpacing,Map3DMidiBus.length+3)
     }

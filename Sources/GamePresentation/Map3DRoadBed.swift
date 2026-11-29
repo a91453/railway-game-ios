@@ -263,14 +263,6 @@ extension Map3DScene.Builder {
         return max(drawnGround(x: Float(p.x), z: Float(p.z)), highest - Map3DRoadBed.slack)
     }
 
-    /// Decision 865: what a road's things stand on at level point `p`: its
-    /// bed (``Map3DRoadBed/level(at:along:onDeck:beyond:)``), and the drawn
-    /// ground where no road's bed reaches.
-    mutating func roadGround(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)? = nil, onDeck: Bool, beyond: Double = 0.5) -> Float {
-        if let bed = state.roadBed.level(at: p, along: along, onDeck: onDeck, beyond: beyond) { return bed }
-        return drawnGround(x: Float(p.x), z: Float(p.z))
-    }
-
     /// Decision 865: the beds of `map`'s roads: every bridge's, and those
     /// of the roads on the ground within ``Map3DRoadBed/reach`` of the
     /// region, held up to each other where they meet.

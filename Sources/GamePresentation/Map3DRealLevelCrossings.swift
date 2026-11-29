@@ -109,6 +109,7 @@ extension Map3DScene.Builder {
         guard !found.isEmpty else { return }
         let start = state.streets.crossings.count
         state.streets.crossings += found
+        registerLevelCrossings(state.streets.crossings[start...])
         for number in start..<state.streets.crossings.count { state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number]) }
         streetLife.lift(over: found)
     }

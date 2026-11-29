@@ -52,8 +52,8 @@ final class Map3DFrameCostReportTests: XCTestCase {
         let scene = try Self.taipeiScene()
         let width = Float((scene.region.maxX - scene.region.minX) / Double(WorldCoordinate.unitsPerMetre))
         let height = Float((scene.region.maxY - scene.region.minY) / Double(WorldCoordinate.unitsPerMetre))
-        // The app's models: the city bus read from its file.
-        let models = Map3DCityBus.pack(file: Self.baseMap.deletingLastPathComponent().appendingPathComponent("Models/city-bus.m3dmodel"))
+        // The app's models.
+        let models = Map3DModelPack.standard
         let bus = models.index(of: Map3DStreetModel.bus.modelName)
         for (name, distance) in [("far", max(width, height) * 0.9), ("middle", 1_400), ("middle", 800), ("near", 280)] as [(String, Float)] {
             let camera = Map3DCamera(target: .zero, distance: distance, viewport: (402, 874))
@@ -131,7 +131,7 @@ final class Map3DFrameCostReportTests: XCTestCase {
     func testTheCabUnderTaipei() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
         let scene = try Self.taipeiScene()
-        let models = Map3DCityBus.pack(file: Self.baseMap.deletingLastPathComponent().appendingPathComponent("Models/city-bus.m3dmodel"))
+        let models = Map3DModelPack.standard
         for (name, forward) in [("east", Map3DPoint(1, 0, 0)), ("north", Map3DPoint(0, 0, -1))] {
             let head = Map3DTrains.Head(train: TrainID(rawValue: 1), point: .zero, forward: forward, nose: Map3DPoint(0, -15, 0), ground: 0, inTunnel: true)
             let camera = Map3DFollow(train: head.train, view: .cab)

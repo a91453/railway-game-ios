@@ -446,6 +446,7 @@ extension Map3DScene.Builder {
         var taken = Set<Map3DScene.ChunkKey>()
         addRoads(roads, taking: &taken)
         for index in state.streets.crossings.indices { state.streets.crossings[index].gateFeet = addLevelCrossing(state.streets.crossings[index]) }
+        registerLevelCrossings(state.streets.crossings[...])
     }
 
     /// Decision 438: on a real-world map, the player's own roads, which the

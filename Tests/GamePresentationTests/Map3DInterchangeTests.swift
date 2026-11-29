@@ -194,8 +194,17 @@ extension Map3DSceneMemoryTests {
         // past more side streets, and a lower bridge lifted to a higher
         // one comes down from it over longer, as decision 391's height
         // did; Fukuoka's links had come down at 12–23 %.
+        // Decision 391's later note (ROAD-STACK-RAMP): with a bridge's
+        // ramp following the roads on from it round their bends, 370
+        // (from 257 on main: ramps 280, a deck and the ground 47, two
+        // decks 43; 107 new, 7 gone): a road turning off the bridge's
+        // line had dropped from its end at once, 3 m and more over 2 m
+        // at 196 places in these squares (70 over 6 m), past this band;
+        // now it comes down along the ground, 31 such places left (9 over
+        // 6 m), and the side streets meeting it there stay on the ground
+        // (decision 607): the steps this counts, smaller than the cliffs.
         XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 292, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        XCTAssertLessThanOrEqual(all.count, 370, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

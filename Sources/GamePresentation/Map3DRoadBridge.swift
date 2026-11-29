@@ -157,6 +157,12 @@ struct Map3DRoadBridges: Sendable {
         /// ground running on from it (``runOn(from:axis:reach:first:)``):
         /// only they ramp down, not a road beside them.
         var roads: [(road: Int, index: Int)] = []
+        /// ROAD-STACK-RAMP: for each of ``roads``, how far along the roads
+        /// from the end its first and last points are, metres
+        /// (``rampWays(from:axis:reach:first:)``): the ramp comes down by
+        /// the way along them, round their bends. Empty: by the way out
+        /// along ``outward``, as before.
+        var ways: [(from: Double, to: Double)] = []
     }
 
     var pieces: [Piece] = []
@@ -184,6 +190,9 @@ struct Map3DRoadBridges: Sendable {
     /// What each crossing of a road on the ground and the track out of a
     /// tunnel was taken as (``Crossing``), for the tests.
     var crossings: [Crossing: Int] = [:]
+    /// Decision 1051: each of them but those along the track, where, for
+    /// ``Map3DCrossings``.
+    var meetings: [Meeting] = []
 
     var isEmpty: Bool { pieces.isEmpty && joins.isEmpty }
 
@@ -463,6 +472,181 @@ struct Map3DRoadBridges: Sendable {
             let line = grounds[road].points, pad = Double(Self.half(grounds[road].kind))
             return (1..<line.count).filter { Self.nearest(start, line[$0 - 1], line[$0]).distance <= reach + pad }.map { (road, $0) }
         }
+    }
+
+    /// ROAD-STACK-RAMP (the road audit of 2026-11-29, P0-1): the roads on
+    /// the ground running on from `start` along level unit `axis` (as
+    /// ``runOn(from:axis:reach:first:)``), each segment with how far along
+    /// the roads from `start` its first and last points are, metres:
+    /// within `reach` along them, not of `start` in a straight line. A
+    /// road met at one of its points goes on from there only the ways it
+    /// leaves within 25° of the way the road before it arrived (the first,
+    /// of `axis`), so a road curving off the bridge's line keeps its ramp
+    /// round the bend; a link road (the tiles' `ramp`) met at any point of
+    /// them goes on both ways, so a link leaving a ramp, or meeting a
+    /// bridge's end from the side, comes down from the height it meets it
+    /// at. Every road had to leave within 25° of `axis` itself, and one
+    /// turning more than that lost its ramp at the turn, 7–15 m down at
+    /// once (台中's 站區一路, Hong Kong's Cotton Tree Drive, 熊本's
+    /// 新代継橋, Rovaniemi's Poromiehentie). The roads `first`, when
+    /// given, are met where `start` lies on them. A road ending on a
+    /// street between the street's ends, the street running back beside
+    /// it (a link merging into it), is not gone on from: the street there
+    /// lies on the ground behind it, so the ramp comes down by then
+    /// (`merge`, the least way at one; ``merged(_:rise:plateau:merge:)``),
+    /// not lifting the street ahead of the merge 4 m over its part behind
+    /// (Hong Kong's Garden Road under Cotton Tree Drive).
+    func rampWays(from start: Map3DBaseMap.Point, axis: Map3DBaseMap.Point, reach: Double, first: [Int] = [])
+        -> (ways: [(road: Int, index: Int, from: Double, to: Double)], merge: Double?) {
+        typealias Point = Map3DBaseMap.Point
+        func distance(_ a: Point, _ b: Point) -> Double { ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot() }
+        // Each segment's way at its two points, the least found.
+        var found: [Int: [Int: (from: Double, to: Double)]] = [:]
+        // The points a walk passed: the way there, the way the road went
+        // through it (level, a metre long), the road (none at `start`),
+        // and whether it is the road's end.
+        var frontier: [(point: Point, way: Double, heading: Point, road: Int?, end: Bool)] = []
+        var merge: Double?
+        // The way a road leaves its point `index` going `step` (its point
+        // 5 m off: a tile's quantising can leave a stub of a segment).
+        func heading(_ line: [Point], from index: Int, step: Int) -> Point? {
+            var other = index + step
+            while line.indices.contains(other + step), distance(line[other], line[index]) < 5 { other += step }
+            guard line.indices.contains(other) else { return nil }
+            let length = distance(line[other], line[index])
+            guard length > 0.01 else { return nil }
+            return Point(x: (line[other].x - line[index].x) / length, z: (line[other].z - line[index].z) / length)
+        }
+        func keep(_ road: Int, _ segment: Int, _ pair: (from: Double, to: Double)) -> Bool {
+            if let kept = found[road]?[segment], min(kept.from, kept.to) <= min(pair.from, pair.to) + 1e-6 { return false }
+            found[road, default: [:]][segment] = pair
+            return true
+        }
+        // Along `road` from its point `index` (at `way` there) going
+        // `step`; `back` metres of the segment behind the point first (a
+        // start between its points).
+        func walk(_ road: Int, from index: Int, step: Int, way: Double, back: Double = 0) {
+            let line = grounds[road].points
+            var travelled = way
+            var at = index
+            if back > 0, line.indices.contains(at - step) {
+                let length = distance(line[at - step], line[at])
+                _ = keep(road, step > 0 ? at : at - step, step > 0 ? (travelled - length, travelled) : (travelled, travelled - length))
+                // Its point there is met as any other (a link it ends at).
+                if travelled <= reach, let behind = heading(line, from: at, step: -step) {
+                    frontier.append((line[at], travelled, Point(x: -behind.x, z: -behind.z), road, !line.indices.contains(at + step)))
+                }
+            }
+            while line.indices.contains(at + step), travelled <= reach {
+                let next = at + step
+                let length = distance(line[at], line[next])
+                let improved = keep(road, step > 0 ? next : at, step > 0 ? (travelled, travelled + length) : (travelled + length, travelled))
+                travelled += length
+                at = next
+                guard improved else { return }
+                if travelled <= reach, let back = heading(line, from: at, step: -step) {
+                    frontier.append((line[at], travelled, Point(x: -back.x, z: -back.z), road, !line.indices.contains(at + step)))
+                }
+            }
+        }
+        if first.isEmpty {
+            frontier = [(start, 0, axis, nil, true)]
+        } else {
+            for road in first {
+                let line = grounds[road].points
+                guard line.count >= 2 else { continue }
+                var best = (distance: Double.infinity, index: 1, point: line[0])
+                for index in 1..<line.count {
+                    let on = Self.nearest(start, line[index - 1], line[index])
+                    if on.distance < best.distance { best = (on.distance, index, on.point) }
+                }
+                for (index, step) in [(best.index, 1), (best.index - 1, -1)] {
+                    let length = distance(best.point, line[index])
+                    guard let out = length > 0.01 ? Point(x: (line[index].x - best.point.x) / length, z: (line[index].z - best.point.z) / length)
+                        : heading(line, from: index, step: step), out.x * axis.x + out.z * axis.z >= 0.9 else { continue }
+                    walk(road, from: index, step: step, way: best.distance + length, back: length)
+                }
+            }
+        }
+        var next = 0
+        while next < frontier.count {
+            let q = frontier[next]
+            next += 1
+            for (road, index) in groundPoints[Self.key(q.point.x, q.point.z)] ?? [] where road != q.road {
+                let line = grounds[road].points
+                let gap = distance(line[index], q.point)
+                guard gap <= Self.join else { continue }
+                // Between the road's ends, only a link or a road starting
+                // there: one crossing it there is a street meeting it.
+                let link = grounds[road].isRamp
+                let inside = index != 0 && index != line.count - 1
+                guard link || q.end || !inside else { continue }
+                for step in [-1, 1] {
+                    guard let leaves = heading(line, from: index, step: step),
+                          link || leaves.x * q.heading.x + leaves.z * q.heading.z >= 0.9 else { continue }
+                    if q.road != nil, q.end, !link, inside, let back = heading(line, from: index, step: -step),
+                       back.x * q.heading.x + back.z * q.heading.z <= -0.9 {
+                        merge = min(merge ?? q.way + gap, q.way + gap)
+                        continue
+                    }
+                    walk(road, from: index, step: step, way: q.way + gap)
+                }
+            }
+        }
+        let ways = found.keys.sorted().flatMap { road in
+            found[road]!.keys.sorted().compactMap { index -> (road: Int, index: Int, from: Double, to: Double)? in
+                let pair = found[road]![index]!
+                return min(pair.from, pair.to) <= reach ? (road, index, pair.from, pair.to) : nil
+            }
+        }
+        return (ways, merge)
+    }
+
+    /// ROAD-STACK-RAMP: the grade a ramp `rise` metres high falls at from
+    /// `plateau` metres out, `grade` or steeper, so it is down where a
+    /// road it runs along merges into a street on the ground, `merge`
+    /// metres along (``rampWays(from:axis:reach:first:)``); `grade` when
+    /// none does within its fall, or one does within 10 m of its plateau
+    /// (a merge at the bridge's foot, too steep to come down by).
+    static func merged(_ grade: Float, rise: Float, plateau: Float, merge: Double?) -> Float {
+        guard let merge, grade > 0 else { return grade }
+        let fall = Float(merge) - plateau
+        guard fall >= 10, rise / grade > fall else { return grade }
+        return rise / fall
+    }
+
+    /// ROAD-STACK-RAMP: how far along the roads from `end` level point
+    /// `p` lies, metres: on one of its ``End/roads`` (within half its
+    /// drawn width and half a metre, and running within 25° of `along`
+    /// when given), the least; `nil` on none. Only on the road on the
+    /// ground nearest `p`: a street drawn beside a ramp (a frontage road
+    /// meeting it at its foot), its surface overlapping the ramp's, stays
+    /// on the ground, as review H4 has it, not lifted where the two
+    /// overlap and dropped where they part (台中's 站區一路, 3–8 m).
+    func rampWay(_ end: End, at p: Map3DBaseMap.Point, along: (x: Double, z: Double)?) -> Double? {
+        // The nearest road on the ground running along `along` there.
+        var nearest = Double.infinity
+        for (number, index) in groundCells[Self.key(p.x, p.z)] ?? [] {
+            let line = grounds[number].points
+            let a = line[index - 1], b = line[index]
+            let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+            guard length > 1e-6 else { continue }
+            if let along, abs(dx * along.x + dz * along.z) / length < 0.9 { continue }
+            nearest = min(nearest, Self.nearest(p, a, b).distance)
+        }
+        var best: Double?
+        for (segment, way) in zip(end.roads, end.ways) {
+            let road = grounds[segment.road], a = road.points[segment.index - 1], b = road.points[segment.index]
+            let dx = b.x - a.x, dz = b.z - a.z, squared = dx * dx + dz * dz
+            guard squared > 1e-9 else { continue }
+            let off = Self.nearest(p, a, b).distance
+            guard off <= Double(Self.half(road.kind, ramp: road.isRamp)) + 0.5, off <= nearest + 0.25 else { continue }
+            if let along, abs(dx * along.x + dz * along.z) / squared.squareRoot() < 0.9 { continue }
+            let t = min(max(((p.x - a.x) * dx + (p.z - a.z) * dz) / squared, 0), 1)
+            let here = way.from + (way.to - way.from) * t
+            best = min(best ?? here, here)
+        }
+        return best
     }
 
     /// Review H4: whether level point `p` is on one of `roads`' segments
@@ -988,9 +1172,13 @@ extension Map3DScene.Builder {
             for row in low.row...high.row {
                 for column in low.column...high.column { result.endCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(result.ends.count) }
             }
-            result.ends.append(.init(point: end, outward: outward, half: Map3DRoadBridges.half(kind), rise: rise,
-                                     grade: grade, plateau: Float(level),
-                                     roads: result.runOn(from: end, axis: outward, reach: reach)))
+            // ROAD-STACK-RAMP: by the way along them, round their bends.
+            let (ways, merge) = result.rampWays(from: end, axis: outward, reach: reach)
+            var made = Map3DRoadBridges.End(point: end, outward: outward, half: Map3DRoadBridges.half(kind), rise: rise,
+                                            grade: Map3DRoadBridges.merged(grade, rise: rise, plateau: Float(level), merge: merge),
+                                            plateau: Float(level), roads: ways.map { ($0.road, $0.index) })
+            made.ways = ways.map { ($0.from, $0.to) }
+            result.ends.append(made)
         }
         spreadRamps(into: &result)
         return result
@@ -1057,50 +1245,36 @@ extension Map3DScene.Builder {
                             // Not where the road ends: it meets the track there.
                             func far(_ q: Point) -> Bool { (at.x - q.x) * (at.x - q.x) + (at.z - q.z) * (at.z - q.z) > 4 }
                             guard far(line[0]), far(line[line.count - 1]) else { continue }
-                            var crossing: Map3DRoadBridges.Crossing
-                            defer { result.crossings[crossing, default: 0] += 1 }
                             let trackLength = (piece.b - piece.a).length
-                            guard trackLength > 0 else { crossing = .alongside; continue }
-                            let sine = Float(abs(dx * Double(piece.b.z - piece.a.z) - dz * Double(piece.b.x - piece.a.x)) / length) / trackLength
-                            guard sine >= 0.5 else { crossing = .alongside; continue }
-                            if piece.isViaduct { crossing = .underViaduct; continue }
-                            let t = Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(trackLength * trackLength))
-                            let bed = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1) - Self.bedDrop
-                            let surface = drawnGround(x: Float(at.x), z: Float(at.z))
+                            let sine = trackLength > 0
+                                ? Float(abs(dx * Double(piece.b.z - piece.a.z) - dz * Double(piece.b.x - piece.a.x)) / length) / trackLength : 0
+                            let t = trackLength > 0 ? Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(trackLength * trackLength)) : 0
+                            let rail = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1), bed = rail - Self.bedDrop
+                            // Decision 1051: ruled in ``Map3DCrossings``.
+                            let surface = sine >= 0.5 ? drawnGround(x: Float(at.x), z: Float(at.z)) : .nan
+                            var crossing = Map3DCrossings.roadMeetsTrack(sine: sine, viaduct: piece.isViaduct, bed: bed, ground: surface,
+                                                                         roadLift: Self.lift(of: road.kind)) {
+                                trackCover.trenches.piece(at: at) != nil
+                            }
+                            defer {
+                                result.crossings[crossing, default: 0] += 1
+                                if crossing != .alongside { result.meetings.append(.init(crossing: crossing, point: at, rail: rail, ground: surface)) }
+                            }
                             // How far across the track's ground it takes,
                             // metres, either side of its middle.
                             let across: Float
-                            // TestFlight 113.1's crash: a height that is
-                            // no number crosses nothing.
-                            guard bed.isFinite, surface.isFinite else { crossing = .level; continue }
-                            // The trench's rim: its floor's reach, then 1 : 1 up.
-                            let rim = Map3DTrenches.floorReach + surface - bed + Map3DTrenches.floorDrop
-                            if bed <= surface - Map3DRoadBridges.overTrack {
-                                crossing = .overDeepCutting
-                                continue
-                            } else if rim > 0, trackCover.trenches.piece(at: at) != nil {
-                                // A cutting's piece whose bed stands over
-                                // the ground (no rim to reach) is taken as
-                                // on the ground below, as an embankment or
-                                // on the level (TestFlight 113.1's crash).
-                                crossing = .overCutting
-                                across = rim
-                            } else if bed - surface >= Map3DRoadBridges.embankment {
+                            switch crossing {
+                            case .alongside, .underViaduct, .overDeepCutting, .level: continue
+                            case .overCutting: across = Map3DCrossings.trenchRim(bed: bed, ground: surface)
+                            case .overEmbankment: across = Self.bedBottom / 2 + min(bed - surface, 4.7)
+                            case .underEmbankment:
+                                // Room under it: the bank opens over the
+                                // road's width (its slant across the
+                                // bank's) and a metre each side.
                                 let bank = Self.bedBottom / 2 + min(bed - surface, 4.7)
-                                if bed - surface >= Map3DRoadBridges.underViaduct + Self.lift(of: road.kind) {
-                                    // Room under it: the bank opens over the
-                                    // road's width (its slant across the
-                                    // bank's) and a metre each side.
-                                    crossing = .underEmbankment
-                                    let cosine = (1 - sine * sine).squareRoot()
-                                    let rail = Map3DRoadBridges.nearest(at, c, d).point
-                                    openings.append((rail, (Map3DRoadBridges.half(road.kind) + 1) / sine + bank * cosine / sine))
-                                    continue
-                                }
-                                crossing = .overEmbankment
-                                across = bank
-                            } else {
-                                crossing = .level
+                                let cosine = (1 - sine * sine).squareRoot()
+                                let middle = Map3DRoadBridges.nearest(at, c, d).point
+                                openings.append((middle, (Map3DRoadBridges.half(road.kind) + 1) / sine + bank * cosine / sine))
                                 continue
                             }
                             let half = Map3DRoadBridges.half(road.kind), grade = Map3DRoadBridges.grade(road.kind)
@@ -1804,13 +1978,19 @@ extension Map3DScene.Builder {
         // ROAD-RAMP-HEIGHT: on each deck, the piece whose line is nearest:
         // a link road coming down beside or under its main road is at its
         // own height, the main road at the deck's.
-        var nearest: [Int: (distance: Double, piece: Int)] = [:]
+        // ROAD-STACK-RAMP (the road audit of 2026-11-29, P0-1): and only
+        // the pieces of the level of the nearest of all: a deck of
+        // another level drawn over the same ground (泰山林口雙層橋's two
+        // storeys, 7 m apart in plan) is another road over or under this
+        // one. The highest of them all was taken, and 五楊高架's lower
+        // storey rose 43 m in 2 m wherever its line came within the
+        // upper one's width.
+        var candidates: [(deck: Int, distance: Double, piece: Int)] = []
         for (number, index) in onDeck ? bridges.segments[key] ?? [] : [] {
             let piece = bridges.pieces[number]
             let a = piece.points[index - 1], b = piece.points[index]
             let distance = Map3DRoadBridges.nearest(p, a, b).distance
             guard distance <= Double(Map3DRoadBridges.half(piece.kind)) + 0.5 else { continue }
-            if let kept = nearest[piece.deck], (kept.distance, kept.piece) <= (distance, number) { continue }
             let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
             // Past a deck's end is off it: a road running on ramps down.
             let share = length > 0 ? ((p.x - a.x) * dx + (p.z - a.z) * dz) / (length * length) : 0.5
@@ -1818,13 +1998,40 @@ extension Map3DScene.Builder {
             if let along {
                 guard length < 1 || abs(dx * along.x + dz * along.z) / length >= 0.9 else { continue }
             }
-            nearest[piece.deck] = (distance, number)
+            candidates.append((piece.deck, distance, number))
+        }
+        var nearest: [Int: (distance: Double, piece: Int)] = [:]
+        if let closest = candidates.min(by: { ($0.distance, $0.piece) < ($1.distance, $1.piece) }) {
+            let level = bridges.pieces[closest.piece].level
+            // But every level's on a deck a suspension bridge's cables
+            // carry (decision 869): that is one deck at one height, the
+            // cables hung from its road, and the lower deck's roads
+            // (青馬大橋's sheltered carriageways, `layer` 2 under its
+            // `layer` 3) lie in it. Which bridges are one deck depends on
+            // which of their ends a scene holds, so a scene amid the span
+            // stood them at their own level, 15 m under the deck with no
+            // pier to stand on, and one holding the ends lifted them into
+            // it: a chunk built apart finds what the whole scene does.
+            let hung = candidates.contains { bridges.pieces[$0.piece].level != level } && hangsFromCables(x: Float(p.x), z: Float(p.z))
+            for found in candidates where hung || bridges.pieces[found.piece].level == level {
+                if let kept = nearest[found.deck], (kept.distance, kept.piece) <= (found.distance, found.piece) { continue }
+                nearest[found.deck] = (found.distance, found.piece)
+            }
         }
         for (_, found) in nearest.sorted(by: { $0.key < $1.key }) {
             best = (max(best.rise, pieceRise(bridges, piece: found.piece, at: p, ground: ground())), true)
         }
         for number in bridges.endCells[key] ?? [] {
             let end = bridges.ends[number]
+            // ROAD-STACK-RAMP: by the way along the roads running on.
+            if !end.ways.isEmpty {
+                guard let out = bridges.rampWay(end, at: p, along: along) else { continue }
+                let fall = Float(max(out, 0)) - end.plateau
+                let rise = end.rise - end.grade * max(fall, 0)
+                guard fall <= Map3DRoadBridges.longestRamp, rise > 0 else { continue }
+                best.rise = max(best.rise, rise)
+                continue
+            }
             let vx = p.x - end.point.x, vz = p.z - end.point.z
             let out = vx * end.outward.x + vz * end.outward.z
             guard out >= -1 else { continue }

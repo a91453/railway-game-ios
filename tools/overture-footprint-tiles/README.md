@@ -70,6 +70,11 @@ cp out.pmtiles $A                                      # 只在 patch 結束碼�
   不看房子的編號，所以換新版後照樣拿掉。
 - 換完把 `DataSourceCredits.taiwanFootprintRelease` 改成新版本號；`FootprintReleaseTests` 守著兩邊一致。
 
+同一個每月 20 日的排程（作者 2026-11-29：「能換就換」，OSM 也每月換）也重切四張 OSM 底圖（台灣、香港、九州四包、
+羅瓦涅米，做法在 `tools/basemap/README.md`「2026-11-29 的資料」），並查各地官方圖的新版（香港地政總署 Building 與 DTM、
+PLATEAU、芬蘭 MML 的 3D 建物與高程、臺北與臺中的建物圖）：有比遊戲裡新的就換，不看變動大小，只看授權與檔案大小；
+路線與車站的資料不在這裡動。下載包不用另外發：`testflight.yml` 發版時只上傳內容有變的那幾包（決策 858）。
+
 ## 決定性
 
 同一份 `footprints.parquet`（與 `storeys.parquet`）產出位元完全相同的檔：每棟依 Overture id 讀、每格內依重心排序、環的方向固定、gzip 等級 9 不寫時間（`mtime=0`），PMTiles 寫法是 `tools/basemap/build_basemap.py` 的 `write_pmtiles`。2026-10-23 以 0.5 m 跑兩次，23 個檔逐一 SHA-256 相同；決策 389 加上樓層後再跑兩次，也相同。Python 的 zlib 版本不同時 gzip 位元組可能不同，解開後的內容相同。
