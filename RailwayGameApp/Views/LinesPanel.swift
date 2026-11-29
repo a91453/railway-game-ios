@@ -102,6 +102,8 @@ struct LinesPanel: View {
     @AppStorage("linesPanel.foldedGroups") private var storedFoldedGroups = ""
     /// Decision 206: whether the selected line's train diagram is open.
     @State private var showsDiagram = false
+    /// The leg whose route list is open (player's report on 154).
+    @State private var routeChoosing: RouteChoosing?
     /// Decision 512: whether the selected line's train roster is open.
     @State private var showsRoster = false
     /// Decision 779: the page of a line's page shown, kept while the arrows
@@ -553,6 +555,9 @@ struct LinesPanel: View {
                 StatusBanner(session: session, announces: false)
             }
             .lineModals(of: self, active: true)
+            .sheet(item: $routeChoosing) { choosing in
+                routeChoiceList(choosing)
+            }
         }
     }
 
@@ -2162,62 +2167,40 @@ struct LinesPanel: View {
     /// Each ordered leg can keep its platform flexible, or bind the whole
     /// displayed directed walk. IDs are the map's physical track numbers;
     /// decision 201: the map button beside a leg shows its path on the map
-    /// (arrows the way the trains go, the numbers along it), and the
-    /// menu's Show on Map First shows a choice before it is picked.
+    /// (arrows the way the trains go, the numbers along it), and each
+    /// choice's map button in the route list shows it before it is picked.
     private func routeMenus(_ line: ServiceLine, pattern: Int?) -> some View {
         let calls = pattern.map { line.patterns[$0].calls } ?? Array(line.stops.indices)
         let outward = line.isRing ? calls + [0] : calls
         let order = line.isRing ? outward + outward.dropLast().reversed() : calls + calls.dropLast().reversed()
         let pairs = Array(zip(order, order.dropFirst()))
-        let preferences = pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
         let preview = session.routePreview
         return ForEach(pairs.indices, id: \.self) { index in
             let pair = pairs[index]
-            let selected = preferences.first { $0.from == pair.0 && $0.to == pair.1 }
-            let choices = memo.routeChoices(line.id, from: pair.0, to: pair.1, pattern: pattern, of: session)
-            // Decision 184, later: drawn from these values alone, so a
-            // running game's ticks leave the open menu alone.
-            // Decision 912: each choice says what its platform makes of
-            // the changes with the other lines there.
-            let choiceTexts = session.routeChoiceTexts(choices, line: line.id)
-            let selectedText = selected.map { RoutePreview.choiceText($0, in: session.language) }
-            let transferNote = session.platformTransferNote(selected, line: line.id)
+            // Player's report on 154: worked out once a command, not at
+            // every tick (decision 912's texts walk every line calling at
+            // the station).
+            let route = memo.routeLeg(line.id, from: pair.0, to: pair.1, pattern: pattern, of: session)
             let leg = "\(name(of: line.stops[pair.0])) → \(name(of: line.stops[pair.1]))"
             let previewing = session.isPreviewingRoute(from: pair.0, to: pair.1, pattern: pattern)
             let previewText = previewing ? preview?.text(in: session.language) : nil
-            // Decision 755: the leg's platforms in order, once it names one.
-            let platforms = selected == nil ? nil : session.platformListLeg(from: pair.0, to: pair.1, pattern: pattern)
-            TickStable(StableKey(line.id, pattern, pair.0, pair.1, choices, choiceTexts, selectedText, leg, previewing, previewText, platforms, transferNote)) {
+            // Decision 184, later: drawn from these values alone, so a
+            // running game's ticks leave the row alone.
+            TickStable(StableKey(line.id, pattern, pair.0, pair.1, route, leg, previewing, previewText)) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        Menu {
-                            Button("Automatic route") {
-                                session.setSelectedLineRoute(from: pair.0, to: pair.1, preference: nil, pattern: pattern)
-                            }
-                            ForEach(choices.indices, id: \.self) { choice in
-                                Button(choiceTexts[choice]) {
-                                    session.setSelectedLineRoute(from: pair.0, to: pair.1, preference: choices[choice], pattern: pattern)
-                                }
-                                .accessibilityIdentifier("line.route.choice.\(pattern ?? -1).\(pair.0).\(pair.1).\(choice)")
-                            }
-                            Menu {
-                                Button("Automatic route") {
-                                    session.previewRoute(from: pair.0, to: pair.1, pattern: pattern, choice: .automatic)
-                                }
-                                ForEach(choices.indices, id: \.self) { choice in
-                                    Button(choiceTexts[choice]) {
-                                        session.previewRoute(from: pair.0, to: pair.1, pattern: pattern, choice: .preference(choices[choice]))
-                                    }
-                                }
-                            } label: {
-                                Label("Show on Map First", systemImage: "map")
-                            }
+                        // Player's report on 154: the choices in a list of
+                        // their own, not a menu, which a running game drew
+                        // again and sent back to its top while it was
+                        // scrolled (and cut a long walk of tracks short).
+                        Button {
+                            routeChoosing = RouteChoosing(line: line.id, pattern: pattern, from: pair.0, to: pair.1, leg: leg)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: leg)
-                                if let selectedText { Text(selectedText).font(.caption) }
+                                if let selectedText = route.selectedText { Text(selectedText).font(.caption) }
                                 else { Text("Automatic route").font(.caption) }
-                                if let transferNote {
+                                if let transferNote = route.transferNote {
                                     Label {
                                         Text(verbatim: transferNote)
                                     } icon: {
@@ -2230,6 +2213,7 @@ struct LinesPanel: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                         }
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("line.route.\(pattern ?? -1).\(pair.0).\(pair.1)")
                         Button {
                             if previewing {
@@ -2252,7 +2236,7 @@ struct LinesPanel: View {
                             .foregroundStyle(Theme.textSecondary)
                             .accessibilityIdentifier("line.route.preview.text")
                     }
-                    if let platforms {
+                    if let platforms = route.platforms {
                         platformListRows(platforms, from: pair.0, to: pair.1, pattern: pattern)
                     }
                 }
@@ -2263,6 +2247,27 @@ struct LinesPanel: View {
                 if !routeHintSeen { session.routeMenusDidAppear() }
             }
         }
+    }
+
+    /// The route list of the leg being chosen (``routeChoosing``), worked
+    /// out once a command as its row is.
+    @ViewBuilder
+    private func routeChoiceList(_ choosing: RouteChoosing) -> some View {
+        let route = memo.routeLeg(choosing.line, from: choosing.from, to: choosing.to, pattern: choosing.pattern, of: session)
+        RouteChoiceList(
+            leg: choosing.leg, choices: route.choiceTexts, chosen: route.selected.flatMap { route.choices.firstIndex(of: $0) },
+            hasChosen: route.selected != nil, pattern: choosing.pattern, from: choosing.from, to: choosing.to, language: session.language
+        ) { choice in
+            routeChoosing = nil
+            session.setSelectedLineRoute(from: choosing.from, to: choosing.to, preference: choice.map { route.choices[$0] }, pattern: choosing.pattern)
+        } preview: { choice in
+            routeChoosing = nil
+            session.previewRoute(from: choosing.from, to: choosing.to, pattern: choosing.pattern,
+                                 choice: choice.map { .preference(route.choices[$0]) } ?? .automatic)
+        } close: {
+            routeChoosing = nil
+        }
+        .equatable()
     }
 
     /// Decision 755 (PLATFORM-BOOK PB-3): a leg's platforms in the order
@@ -4021,6 +4026,115 @@ private struct TrainPaintRows: View {
                 }
             }
             .buttonStyle(.borderless)
+        }
+    }
+}
+
+/// The leg whose route list is open (``RouteChoiceList``).
+struct RouteChoosing: Identifiable, Hashable {
+    let line: LineID
+    let pattern: Int?
+    let from: Int
+    let to: Int
+    /// "Taipei → Banqiao".
+    let leg: String
+
+    var id: Self { self }
+}
+
+/// Player's report on 154: a leg's route choices in a list of their own,
+/// not a menu. A menu drawn again while it was open went back to its top
+/// and showed its rows twice (the game redraws the page at every tick),
+/// and cut a long walk of tracks short; a list keeps its place and shows
+/// each walk whole. Each choice has a map button that shows it on the map
+/// before it is picked (decision 201's Show on Map First). An equatable
+/// view of the texts, which only a command changes.
+struct RouteChoiceList: View, Equatable {
+    let leg: String
+    /// ``GameSession/routeChoiceTexts(_:line:)`` of the leg's choices.
+    let choices: [String]
+    /// The chosen route among `choices`, `nil` for the automatic one.
+    let chosen: Int?
+    /// Whether the leg names a route (one perhaps no longer among the
+    /// choices).
+    let hasChosen: Bool
+    let pattern: Int?
+    let from: Int
+    let to: Int
+    let language: DisplayLanguage
+    /// Picks the choice at the index, `nil` for the automatic route.
+    let choose: (Int?) -> Void
+    /// Shows the choice at the index on the map, `nil` the automatic route.
+    let preview: (Int?) -> Void
+    let close: () -> Void
+
+    nonisolated static func == (lhs: RouteChoiceList, rhs: RouteChoiceList) -> Bool {
+        lhs.leg == rhs.leg && lhs.choices == rhs.choices && lhs.chosen == rhs.chosen && lhs.hasChosen == rhs.hasChosen
+            && lhs.pattern == rhs.pattern && lhs.from == rhs.from && lhs.to == rhs.to && lhs.language == rhs.language
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    row(nil, isChosen: !hasChosen)
+                    ForEach(choices.indices, id: \.self) { choice in
+                        row(choice, isChosen: chosen == choice)
+                    }
+                } footer: {
+                    Text(verbatim: language.text(
+                        "The map button shows a route on the map before you choose it.",
+                        "按地圖按鈕可以先在地圖上看這條路，再決定。"
+                    ))
+                }
+            }
+            .navigationTitle(Text(verbatim: leg))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: close)
+                }
+            }
+        }
+    }
+
+    private func row(_ choice: Int?, isChosen: Bool) -> some View {
+        let id = "\(pattern ?? -1).\(from).\(to)"
+        return HStack(spacing: 8) {
+            Button {
+                choose(choice)
+            } label: {
+                HStack(spacing: 8) {
+                    Group {
+                        if let choice {
+                            Text(verbatim: choices[choice])
+                        } else {
+                            Text("Automatic route")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if isChosen {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
+            .accessibilityIdentifier(choice.map { "line.route.choice.\(id).\($0)" } ?? "line.route.automatic.\(id)")
+            Button {
+                preview(choice)
+            } label: {
+                Image(systemName: "map")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("Show on Map First"))
+            .accessibilityIdentifier("line.route.choice.preview.\(id).\(choice ?? -1)")
         }
     }
 }
