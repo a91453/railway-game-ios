@@ -974,6 +974,9 @@ selected_pattern() {
 # first pull request run measured (81 s in rest-1, run 46254668863): the
 # sample of two regions a country; the whole audit skips without
 # PLACEMENT_AUDIT (ci.yml's nightly job sets it).
+# 2026-11-30 (THSR-PLATFORMS, decision 1060): ThsrTaichungPlatformsTests (388 s
+# in selected-6, run 46287502859, pushing the shard over 30 minutes) and
+# ThsrEndPlatformsTests (186 s in selected-4, same run) had no weights.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:320
   HongKongHarbourFerryTests:63 KyushuShinkansenTests:40
   Map3DSceneLayerRegistryTests:14 HongKongBaseMapTests:11
@@ -1119,7 +1122,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:320
   TraceOverlapTests:2 TrafficControlTests:2 TrainSessionPropertyTests:2
   TrainTripLogTests:2 TutorialSessionTests:2
   Map3DTrackKindsTests:25 Map3DFarSets420Tests:13 HeldDepartureMemoTests:11
-  Map3DPlacementAuditTests:82"
+  Map3DPlacementAuditTests:82
+  ThsrEndPlatformsTests:186 ThsrTaichungPlatformsTests:388"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
