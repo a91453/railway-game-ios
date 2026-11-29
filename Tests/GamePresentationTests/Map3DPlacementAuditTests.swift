@@ -14,10 +14,13 @@ import XCTest
 /// slips back.
 ///
 /// What each count is (`R` the railway's, `D` the roads'):
-/// - R1: a surface platform whose floor's foot stands more than 0.65 m
-///   over the ground drawn under its outer edge (stations).
+/// - R1: a surface platform whose outer wall's foot stands more than
+///   0.65 m over the open ground under its outer edge (stations). Since
+///   the height plan's phase 3 the wall hangs to the ground, and the
+///   foot is the wall's, not the fixed body's.
 /// - R2: a surface platform whose outer edge's ground (a cutting's
-///   floor where one is) is more than 0.05 m over its top (stations).
+///   floor where one is, and on the seam of two cuttings) is more than
+///   0.05 m over its top (stations).
 /// - R3: a 64 m cell under the track whose corner is at 0 m with no
 ///   water round that corner and a corner beside it over 20 m (cells).
 /// - R4: a track edge steeper than its line's ruling grade (a depot's
@@ -392,10 +395,16 @@ final class Map3DPlacementAuditTests: XCTestCase {
         return (found.floating.contains(station), found.buried.contains(station))
     }
 
+    /// How far either side of a platform's outer edge the ground is asked
+    /// whether it is cut away, for an edge on the seam of two trenches.
+    static let seam: Float = 0.1
+
     /// R1, R2: the stations of the surface platforms `builder` has laid
-    /// whose floor's foot stands over the ground under their outer edge,
-    /// and those whose outer edge's ground (a cutting's floor where one
-    /// is) is over their top.
+    /// whose outer wall's foot (the height plan's phase 3: the wall hangs
+    /// to the ground, ``Map3DScene/Builder/LaidPlatform/drops``) stands
+    /// over the open ground under their outer edge
+    /// (``Map3DScene/Builder/openGround(x:z:)``: a cutting's floor where
+    /// one is), and those whose outer edge's ground is over their top.
     static func platformFaults(_ builder: inout Map3DScene.Builder, snapshot: RailwaySnapshot)
         -> (floating: Set<StationID>, buried: Set<StationID>) {
         let guided = builder.guideways(of: snapshot).edges
@@ -405,14 +414,23 @@ final class Map3DPlacementAuditTests: XCTestCase {
                 : laid.edge.flatMap { guided[$0] }.map { $0.platformTop - Map3DScene.Builder.platformHeight } ?? 0
             let across = Map3DMesh.acrossDirections(laid.line)
             let outer = laid.offset + (laid.offset >= 0 ? 1 : -1) * laid.width / 2
-            for (point, side) in zip(laid.line, across) {
+            // Height plan, phase 3: its outer wall hangs to the ground
+            // (`drops`); a tram stop's and a platform's laid without
+            // keep the fixed body.
+            let walls = laid.drops.map { laid.offset >= 0 ? $0.right : $0.left }
+            for (index, (point, side)) in zip(laid.line, across).enumerated() {
                 let edge = point + side * outer
                 guard builder.contains(x: builder.originX + Double(edge.x) * Map3DScene.Builder.metre,
                                        y: builder.originY + Double(edge.z) * Map3DScene.Builder.metre) else { continue }
-                let top = point.y + Map3DScene.Builder.platformHeight, bottom = point.y - rise - Map3DScene.Builder.bedDrop
-                var ground = builder.drawnGround(x: edge.x, z: edge.z)
-                if let trench = builder.trackCover.trenches.piece(at: Map3DBaseMap.Point(x: Double(edge.x), z: Double(edge.z))) {
-                    ground = min(ground, builder.trackCover.trenches.pieces[trench].floor)
+                let top = point.y + Map3DScene.Builder.platformHeight
+                let bottom = walls.map { top - $0[index] } ?? point.y - rise - Map3DScene.Builder.bedDrop
+                var ground = builder.openGround(x: edge.x, z: edge.z)
+                // An island's outer edge is the line two tracks' trenches
+                // meet on, in neither's ring: cut away all the same when
+                // both sides of it are.
+                let beside = [-1, 1].map { edge + side * (Float($0) * Self.seam) }
+                if beside.allSatisfy({ builder.cutting(at: Map3DBaseMap.Point(x: Double($0.x), z: Double($0.z))) != nil }) {
+                    for near in beside { ground = min(ground, builder.openGround(x: near.x, z: near.z)) }
                 }
                 if bottom - ground > 0.65 { floating.insert(laid.station) }
                 if ground - top > 0.05 { buried.insert(laid.station) }
