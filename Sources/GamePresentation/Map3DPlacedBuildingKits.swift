@@ -291,9 +291,17 @@ extension Map3DScene.Builder {
         // The amusement park (110 m): the gate at the front, the wheel and
         // the carousel past it, the castle at the back facing the gate,
         // the water hall and the planetarium at its sides, on a plaza.
-        let park = PlacedKitLayout([estate(.themeParkGate, 40), estate(.ferrisWheel, 14, -24), estate(.carouselPavilion, 14, 24),
+        var park = PlacedKitLayout([estate(.themeParkGate, 40), estate(.ferrisWheel, 14, -24), estate(.carouselPavilion, 14, 24),
                                     estate(.fantasyCastle, -26), estate(.waterPlayHall, -18, -34, .pi / 2), estate(.planetarium, -18, 34)],
                                    pad: Map3DPalette.plaza, recolours: true)
+        // Decision 398's sequel: the studio's park (its round 4), in two
+        // colour groups by the building's number, on the same plaza.
+        if let studio = PlacedKitLayout(studio: Map3DEstateAmusementPark.groups.indices.map {
+            (Map3DEstateAmusementPark.model(Map3DEstateAmusementPark.name, group: $0),
+             Map3DEstateAmusementPark.model(Map3DEstateAmusementPark.farName, group: $0))
+        }, pad: Map3DPalette.plaza) {
+            park = studio
+        }
         // The wharf (22 m): the kit's own small fishing harbour, its quay
         // and water as the kit lays them (``Map3DCoastalKit/model(for:)``),
         // its water to the sea.
