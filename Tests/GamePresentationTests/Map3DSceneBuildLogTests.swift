@@ -59,8 +59,22 @@ final class Map3DSceneBuildLogTests: XCTestCase {
         XCTAssertTrue(time.reportLine(in: .traditionalChinese).hasSuffix("（共 3.75 s）；最慢：real buildings (footprints) 1.62 s, roads 0.75 s"))
     }
 
+    /// Decision 1063: a step that waited far longer than it worked says so
+    /// (the app in the background while it built); one that worked does not.
+    func testTheReportSaysWhenAStepMostlyWaited() {
+        let time = Map3DSceneBuildTime(why: .other, realWorld: true, edges: 1221, chunks: 429, triangles: 2_300_000, readSeconds: 0.25,
+                                       buildSeconds: 263, wall: 1_793_000_000,
+                                       slowest: [.init(name: "centre lines", seconds: 249.99, workingSeconds: 3.1),
+                                                 .init(name: "roads", seconds: 4.2, workingSeconds: 4.1),
+                                                 .init(name: "ground", seconds: 0.6, workingSeconds: 0.1)])
+        XCTAssertTrue(time.reportLine(in: .english).hasSuffix(
+            "slowest: centre lines 249.99 s (working 3.10 s, the rest waiting), roads 4.20 s, ground 0.60 s"))
+        XCTAssertTrue(time.reportLine(in: .traditionalChinese).hasSuffix(
+            "最慢：centre lines 249.99 s（實際運算 3.10 s，其餘在等）, roads 4.20 s, ground 0.60 s"))
+    }
+
     /// Decision 820: a scene's steps, each summed, the longest first.
-    func testASceneNamesItsSlowestSteps() {
+    func testASceneNamesItsSlowestSteps() throws {
         let world = ScreenshotScene.museumWorld(in: .english)
         let scene = Map3DScene(world: world, snapshot: world.railwaySnapshot())
         XCTAssertFalse(scene.slowestSteps(3).isEmpty)
@@ -68,5 +82,7 @@ final class Map3DSceneBuildLogTests: XCTestCase {
         XCTAssertLessThanOrEqual(slowest.count, 3)
         XCTAssertEqual(slowest.map(\.seconds), slowest.map(\.seconds).sorted(by: >))
         XCTAssertEqual(Set(slowest.map(\.name)).count, slowest.count)
+        // Decision 1063: each with what the thread worked, no more than it took (and a little for the clocks' grain).
+        for step in slowest { XCTAssertLessThanOrEqual(try XCTUnwrap(step.workingSeconds), step.seconds + 0.05) }
     }
 }
