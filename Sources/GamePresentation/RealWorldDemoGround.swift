@@ -760,10 +760,16 @@ struct TrackRise {
     /// (``Map3DRealTrains``) is not taut, as each window's would be pulled
     /// between its own ends. The stretches `held` (a depot's turnouts)
     /// stay, taut, where the target puts them, as the stations do.
+    ///
+    /// TRACK-GRADE-CAP (decision 1045, later): along each stretch of
+    /// `gentler`, the grade times its share, at most 1: where an edge laid
+    /// along the path is shorter than the path between its nodes (a second
+    /// track on the inside of a bend, a cubic across a drawing's corners),
+    /// so that the edge itself climbs no steeper than `grade`.
     init?(
         path: WorldPath, ground: (WorldVector) -> Double, water: (WorldVector) -> Bool, levels: [Level], grade: Double = RealWorldDemo.rulingGrade,
         carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false, taut: Bool = false,
-        held: [ClosedRange<Double>] = []
+        held: [ClosedRange<Double>] = [], gentler: [(range: ClosedRange<Double>, share: Double)] = []
     ) {
         let count = max(1, Int((path.length / Self.spacing).rounded(.up)))
         let grid = (0...count).map { min(Double($0) * Self.spacing, path.length) }
@@ -795,7 +801,10 @@ struct TrackRise {
         let ceilingEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: min), at: distances, within: Self.highSpeedEnvelope) : ground
         // How far each sample may rise or fall from the one before: none
         // within a level stretch.
-        var steps = [0.0] + zip(distances, distances.dropFirst()).map { grade * ($1 - $0) }
+        var steps = [0.0] + zip(distances, distances.dropFirst()).map { a, b in
+            let share = gentler.filter { $0.range.overlaps(a...b) && $0.range.upperBound > a && $0.range.lowerBound < b }.map(\.share).min() ?? 1
+            return grade * min(1, share) * (b - a)
+        }
         for level in levels {
             for index in distances.indices.dropFirst() where level.range.contains(distances[index]) && level.range.contains(distances[index - 1]) {
                 steps[index] = 0

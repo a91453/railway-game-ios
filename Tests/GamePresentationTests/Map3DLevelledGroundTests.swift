@@ -11,14 +11,14 @@ final class Map3DLevelledGroundTests: XCTestCase {
     /// A levelled ground over a 40 × 40 world of corners whose heights are
     /// `height`, read over rows and columns `rows`, with `held` cells and
     /// `wet` corners.
-    private func levelled(_ height: @escaping (Int, Int) -> Float, rows: ClosedRange<Int> = 10...30, held: Set<Key> = [],
-                          wet: @escaping (Int, Int) -> Bool = { _, _ in false }) -> Levelled {
+    private func levelled(_ height: @escaping @Sendable (Int, Int) -> Float, rows: ClosedRange<Int> = 10...30, held: Set<Key> = [],
+                          wet: @escaping @Sendable (Int, Int) -> Bool = { _, _ in false }) -> Levelled {
         Levelled(held: held, rows: rows, columns: rows, lastRow: 40, lastColumn: 40, raw: height, water: wet)
     }
 
     /// A hillside keeps its slope: the mean of a plane is the plane.
     func testAPlaneStaysAsItIs() {
-        let plane: (Int, Int) -> Float = { row, column in 3 * Float(row) - 1.5 * Float(column) + 40 }
+        let plane: @Sendable (Int, Int) -> Float = { row, column in 3 * Float(row) - 1.5 * Float(column) + 40 }
         let ground = levelled(plane)
         for row in 12...28 {
             for column in 12...28 {
@@ -31,7 +31,7 @@ final class Map3DLevelledGroundTests: XCTestCase {
     /// to the next, as buildings and whole-metre rounding leave them) are
     /// smoothed nearly away.
     func testBumpsAreSmoothed() {
-        let bumps: (Int, Int) -> Float = { row, column in (row + column) % 2 == 0 ? 11 : 9 }
+        let bumps: @Sendable (Int, Int) -> Float = { row, column in (row + column) % 2 == 0 ? 11 : 9 }
         let ground = levelled(bumps)
         for row in 12...28 {
             for column in 12...28 {
@@ -42,7 +42,7 @@ final class Map3DLevelledGroundTests: XCTestCase {
 
     /// A ridge moves at most ``Map3DLevelledGround/reach``.
     func testACornerMovesAtMostItsReach() {
-        let peak: (Int, Int) -> Float = { row, column in row == 20 && column == 20 ? 60 : 0 }
+        let peak: @Sendable (Int, Int) -> Float = { row, column in row == 20 && column == 20 ? 60 : 0 }
         let ground = levelled(peak)
         XCTAssertEqual(ground.corner(row: 20, column: 20, own: 60), 60 - Levelled.reach)
         let beside = ground.corner(row: 20, column: 21, own: 0)
@@ -53,7 +53,7 @@ final class Map3DLevelledGroundTests: XCTestCase {
     /// The corners of the player's track's cells, of water and near the
     /// world's edge stay the world's.
     func testHeldCornersStayTheWorlds() {
-        let bumps: (Int, Int) -> Float = { row, column in (row + column) % 2 == 0 ? 11 : 9 }
+        let bumps: @Sendable (Int, Int) -> Float = { row, column in (row + column) % 2 == 0 ? 11 : 9 }
         let ground = levelled(bumps, held: [Key(column: 20, row: 20)], wet: { row, column in row == 15 && column == 15 })
         // The held cell's corners and those of the cells next to it.
         for (row, column) in [(20, 20), (20, 21), (21, 20), (21, 21), (19, 19), (22, 22)] {
@@ -68,7 +68,7 @@ final class Map3DLevelledGroundTests: XCTestCase {
 
     /// Water is left out of the land's mean, so a bank keeps its height.
     func testWaterIsLeftOutOfTheMean() {
-        let bank: (Int, Int) -> Float = { _, column in column < 20 ? 0 : 8 }
+        let bank: @Sendable (Int, Int) -> Float = { _, column in column < 20 ? 0 : 8 }
         let ground = levelled(bank, wet: { _, column in column < 20 })
         XCTAssertEqual(ground.corner(row: 20, column: 21, own: 8), 8, accuracy: 1e-4)
     }
@@ -76,7 +76,7 @@ final class Map3DLevelledGroundTests: XCTestCase {
     /// Regions built apart (their kept corners elsewhere) level a corner
     /// alike, so their ground meets with no seam.
     func testRegionsBuiltApartAgree() {
-        let rough: (Int, Int) -> Float = { row, column in Float((row * 7919 + column * 104_729) % 13) * 0.5 }
+        let rough: @Sendable (Int, Int) -> Float = { row, column in Float((row * 7919 + column * 104_729) % 13) * 0.5 }
         let one = levelled(rough, rows: 8...20), other = levelled(rough, rows: 18...32)
         for row in 16...22 {
             for column in 16...22 {
