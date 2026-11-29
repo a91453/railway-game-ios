@@ -49,6 +49,7 @@ public final class LinePanelMemo {
     private var purchaseEstimates: [Purchase: (hour: Int64, planned: Bool, estimate: TrainPurchaseEstimate?)] = [:]
     private var summaries: [LineServiceSummary]?
     private var routeChoices: [Leg: [LineRoutePreference]] = [:]
+    private var routeLegs: [Leg: RouteLeg] = [:]
     private var journeyText: String??
     private var trackCountTexts: [String]?
     private var coverageTexts: [ServiceLevel: String?] = [:]
@@ -83,6 +84,7 @@ public final class LinePanelMemo {
         key = now
         summaries = nil
         routeChoices = [:]
+        routeLegs = [:]
         journeyText = nil
         trackCountTexts = nil
         coverageTexts = [:]
@@ -125,6 +127,51 @@ public final class LinePanelMemo {
         let choices = session.world.lineRouteChoices(id, from: from, to: to, pattern: pattern)
         routeChoices[leg] = choices
         return choices
+    }
+
+    /// What a leg's route row shows of the leg (player's report on 154:
+    /// the route menu jumped back to its top at every tick on a real map):
+    /// the route choices' texts with the change each platform makes
+    /// (decision 912), the chosen platform's change and the leg's
+    /// platform list (decision 755). They read every line calling at the
+    /// station and walk the track; a command changes them, a tick does not.
+    public struct RouteLeg: Equatable, Sendable {
+        /// ``routeChoices(_:from:to:pattern:of:)``.
+        public let choices: [LineRoutePreference]
+        /// ``GameSession/routeChoiceTexts(_:line:)`` of the choices.
+        public let choiceTexts: [String]
+        /// The leg's chosen route, `nil` for the automatic one.
+        public let selected: LineRoutePreference?
+        /// ``RoutePreview/choiceText(_:in:)`` of the chosen route.
+        public let selectedText: String?
+        /// ``GameSession/platformTransferNote(_:line:)`` of the chosen route.
+        public let transferNote: String?
+        /// ``GameWorld/platformListLeg(_:from:to:pattern:in:)``, once the
+        /// leg names a platform.
+        public let platforms: PlatformListLeg?
+    }
+
+    /// ``RouteLeg`` of line `id`'s leg `from` → `to` of its own service
+    /// (`pattern` `nil`) or of a stopping pattern.
+    public func routeLeg(_ id: LineID, from: Int, to: Int, pattern: Int?, of session: GameSession) -> RouteLeg {
+        let choices = routeChoices(id, from: from, to: to, pattern: pattern, of: session)
+        let leg = Leg(pattern: pattern, from: from, to: to)
+        if let kept = routeLegs[leg] { return kept }
+        let line = session.world.line(id: id)
+        let preferences = line.map { line in
+            pattern.flatMap { line.patterns.indices.contains($0) ? line.patterns[$0].routePreferences : nil } ?? line.routePreferences
+        } ?? []
+        let selected = preferences.first { $0.from == from && $0.to == to }
+        let routeLeg = RouteLeg(
+            choices: choices,
+            choiceTexts: session.routeChoiceTexts(choices, line: id),
+            selected: selected,
+            selectedText: selected.map { RoutePreview.choiceText($0, in: session.language) },
+            transferNote: session.platformTransferNote(selected, line: id),
+            platforms: selected == nil ? nil : session.world.platformListLeg(id, from: from, to: to, pattern: pattern, in: session.language)
+        )
+        routeLegs[leg] = routeLeg
+        return routeLeg
     }
 
     /// ``GameWorld/lineJourneyText(_:in:)``.

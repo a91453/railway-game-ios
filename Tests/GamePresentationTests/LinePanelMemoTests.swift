@@ -55,6 +55,18 @@ final class LinePanelMemoTests: XCTestCase {
                 world.lineRouteChoices(Self.main, from: leg.from, to: leg.to, pattern: leg.pattern),
                 "\(note): leg \(leg)", file: file, line: line
             )
+            // Player's report on 154: what the leg's route row shows.
+            let route = memo.routeLeg(Self.main, from: leg.from, to: leg.to, pattern: leg.pattern, of: session)
+            let choices = world.lineRouteChoices(Self.main, from: leg.from, to: leg.to, pattern: leg.pattern)
+            let routes = leg.pattern.map { main.patterns[$0].routePreferences } ?? main.routePreferences
+            let selected = routes.first { $0.from == leg.from && $0.to == leg.to }
+            XCTAssertEqual(route.choices, choices, "\(note): leg \(leg)", file: file, line: line)
+            XCTAssertEqual(route.choiceTexts, session.routeChoiceTexts(choices, line: Self.main), "\(note): leg \(leg)", file: file, line: line)
+            XCTAssertEqual(route.selected, selected, "\(note): leg \(leg)", file: file, line: line)
+            XCTAssertEqual(route.selectedText, selected.map { RoutePreview.choiceText($0, in: language) }, "\(note): leg \(leg)", file: file, line: line)
+            XCTAssertEqual(route.transferNote, session.platformTransferNote(selected, line: Self.main), "\(note): leg \(leg)", file: file, line: line)
+            XCTAssertEqual(route.platforms, selected == nil ? nil : world.platformListLeg(Self.main, from: leg.from, to: leg.to, pattern: leg.pattern, in: language),
+                           "\(note): leg \(leg)", file: file, line: line)
         }
         XCTAssertEqual(memo.journeyText(Self.main, of: session), world.lineJourneyText(Self.main, in: language), note, file: file, line: line)
         XCTAssertEqual(memo.trackCountTexts(Self.main, of: session), world.lineTrackCountTexts(Self.main, in: language), note, file: file, line: line)
@@ -121,6 +133,32 @@ final class LinePanelMemoTests: XCTestCase {
         session.undo()
         XCTAssertEqual(session.world.line(id: Self.main)?.stops.count, 4)
         try assertSameAsTheWorld(memo, session, "after the undo")
+    }
+
+    /// Player's report on 154: the route list of a leg that names its
+    /// route stays the same while game time runs, and a new choice shows
+    /// at once.
+    func testALegsRouteRowIsKeptUntilARouteIsChosen() throws {
+        let session = try runningSession()
+        let memo = LinePanelMemo()
+        let choices = memo.routeChoices(Self.main, from: 0, to: 1, pattern: nil, of: session)
+        let chosen = try XCTUnwrap(choices.last)
+        session.setSelectedLineRoute(from: 0, to: 1, preference: chosen, pattern: nil)
+        XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
+        let named = memo.routeLeg(Self.main, from: 0, to: 1, pattern: nil, of: session)
+        XCTAssertEqual(named.selected, chosen)
+        XCTAssertNotNil(named.platforms, "a leg that names a platform lists it")
+        try assertSameAsTheWorld(memo, session, "after a route is chosen")
+        for _ in 1...120 {
+            session.advance(realElapsed: GameSession.tickInterval)
+            XCTAssertEqual(memo.routeLeg(Self.main, from: 0, to: 1, pattern: nil, of: session), named, "game time alone keeps the row")
+        }
+        try assertSameAsTheWorld(memo, session, "after 120 ticks")
+        session.setSelectedLineRoute(from: 0, to: 1, preference: nil, pattern: nil)
+        let automatic = memo.routeLeg(Self.main, from: 0, to: 1, pattern: nil, of: session)
+        XCTAssertNil(automatic.selected, "kept from before the command")
+        XCTAssertNil(automatic.platforms)
+        XCTAssertEqual(automatic.choices, named.choices)
     }
 
     func testAnotherSessionOrLineIsWorkedOutForItself() throws {
