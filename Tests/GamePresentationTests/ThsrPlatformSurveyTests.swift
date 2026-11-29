@@ -27,6 +27,9 @@ final class ThsrPlatformSurveyTests: XCTestCase {
             let offsets = LoopsStraightBesidePlatformsTests.offsets(of: stop, in: world)
             let structures = Set(snapshot.platforms.filter { $0.platform.station == stop }.map { "\($0.structure)" })
             print("SURVEY \(station.name) tracks \(offsets.count) \(structures.sorted()) offsets \(offsets.map { (($0.middle * 10).rounded() / 10, ($0.spread * 10).rounded() / 10) })")
+            let all = snapshot.platforms.filter { $0.platform.station == stop }.map(\.platform)
+            func which(_ p: TrackPlatform) -> String { all.firstIndex(of: p).map { "\((offsets[$0].middle * 10).rounded() / 10)" } ?? "?" }
+            print("SURVEY   prefs \(line.routePreferences.filter { $0.platform.station == stop }.map { "\($0.from)>\($0.to) \(which($0.platform)) alt \($0.alternates.map(which))" }) patterns \(line.patterns.map { $0.routePreferences.filter { $0.platform.station == stop }.map { which($0.platform) } })")
             let tracks = builder.state.track.trackLines.map(\.points)
             let laid = builder.state.platforms.laidPlatforms.filter { $0.station == stop } + builder.state.underground.laidUnderground.filter { $0.station == stop }
             for platform in laid {
