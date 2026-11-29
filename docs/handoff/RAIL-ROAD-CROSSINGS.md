@@ -6,9 +6,9 @@
 - **做完**：
   - #2887：`main` 從 #2882 起紅的 `Map3DSuspensionBridgeTests.testASceneAmidTheSpanHoldsItsCables`（決策 391 的補正：纜索吊著的橋面不分層）。
   - D3 高架墩不落在車道上（決策 1052，`Map3DPierRoads.swift`、`addPiers(_:of:)`）。木柵 11 → 0、新光路 25 → 0、黃竹坑 5 → 0、烏日 7 → 0。
-- D5 的平面段（決策 1055，下一串做的，見下面 D5）。
-- **沒做**（下面各有量到的數字與想好的做法；評分在 assets-2 `docs/priorities/RAIL-ROAD-CROSSINGS.md`）：D5 市電與路面共面、D4 路從軌道下過的淨空、D6 路面切到月台、#2882 留下的支路高差、青馬大橋下層車道。
-- 存檔版本、golden schema、GameCore、fixture：都沒動。決策 1052 已用。
+- 下一串（規劃4 工作串「修完鐵路道路交會處剩下四項」，分支 `claude/project-thread-4y94gb`，#2896；壓縮一次後不接新工作）做完：D5 的平面段與 D6 熊本 10 處（決策 1055）、D4 黃竹坑（決策 1056）。
+- **還沒做**（下面各有量到的數字與想好的做法；評分在 assets-2 `docs/priorities/RAIL-ROAD-CROSSINGS.md`）：公路橋跨軌道沒扣梁深（淡海 6 座、十分寮橋）、D5 剩下的兩種（橋下、縱斷面）、D6 羅瓦涅米站房、支路高差（要先改決策 607 的裁定）、青馬大橋下層車道。
+- 存檔版本、golden schema、GameCore、fixture：都沒動。決策 1052、1055、1056 已用。
 
 ## 怎麼量
 
@@ -47,10 +47,13 @@ PROBE_MAP=fukuoka PROBE_START=2 PROBE_BUY=kumamotocity:A,kumamotocity:B PROBE_TO
 
 ### D4 路從軌道下過要有 4.6 m（盤點 6 處：羅瓦涅米 Valtatie 4 0.17 m、香港警校道、熊本 3、台灣十分寮橋）
 
-- 黃竹坑（買下南港島綫）：3 處三級道路在自己的路基上（約 30 m，地面約 14 m），從高架梁下 1.06～1.60 m 穿過。`roadMeetsTrack` 判成 `.underViaduct` 之後什麼都不做；要讓路基在高架下不填到梁底下 4.6 m 以內（路基的 `holds`）。
-- 羅瓦涅米買下 `vr:KJA`、`vr:MUL` 後沒有量到淨空不足（判定：高架下 14、路塹上 2、並行 4）。盤點的 Valtatie 4 應該是還沒買的實景：地面軌道平面穿過幹道、沒有平交道（幹道不設平交道）。量測檔的 `PROBE MEET` 就是找這個。
-- 想好的做法：`addJoins` 遇到快速道路或匝道和買下的地面軌道平面相交（`.level`）時，照 `.overEmbankment` 把路抬過去；還沒買的實景因為路已經鋪好，只能在 `TrackRise` 的 `levels` 讓軌道讓。
-- 驗收：Valtatie 4 單元測試；D4 量到 0。
+**黃竹坑做完了**（決策 1056）：3 處路從高架梁下 1.06～1.60 m 穿過，原因是同一條路在 50 m 外被抬過一段 3.7 m 的路堤，引道下降途中鑽進高架。現在引道會撞到高架的，改成路留在地面、路堤開口。量到 3 → 0。
+
+**沒做**：
+- 公路橋跨軌道的淨空沒扣梁深：`Map3DRoadBridges.overTrack` 6.5 m 是軌道道床頂到橋面，橋自己的梁深 1.6 m 沒算，所以梁底離軌面最多 4.3 m，比集電弓低。電桿串（#2898，`docs/handoff/OHL-MAST-ON-DECK.md`）量到淡海輕軌 6 座公路橋梁底離軌面 1.99～4.29 m；盤點的十分寮橋 3.65 m 也是這一類。做法：`bridgeDecks` 裡兩處 `bed + Map3DRoadBridges.overTrack`（約 834、863 行）加上橋的梁深；1.99 m 那幾座還要查是不是被別的上限（`bounds` 的 `isFloor: false`）或引道坡度壓低。這會讓所有跨軌道的公路橋高 1.6 m，合前跑 `Map3DSuspensionBridgeTests`、`Map3DRoadBridgeTests`、`Map3DInterchangeTests`。修好後把 `Map3DPlacementAuditOverheadLineTests` 的 `danhaiBridgesTooLowAllowed` 從 6 改成 0。
+- 羅瓦涅米買下 `vr:KJA`、`vr:MUL` 後沒有量到問題（高架下 14、路塹上 2、並行 4，地面平面穿越 0）。盤點的 Valtatie 4 是還沒買的實景軌道；量測檔在沒買時畫不出實景地面軌道（`PROBE_REAL=1` 量到 0 條線），所以沒有量。要修只能在 `TrackRise` 的 `levels` 讓軌道讓路。
+- 香港警校道、熊本 3 處沒有個別重量。
+- 黃竹坑改後路堤開口下淨空 3.36 m（路堤只有 3.7 m）；真實這裡是高架，要再好得在收購時把這段判成高架。
 
 ### D6 路面切到月台或站房（盤點 11 處）
 
@@ -60,7 +63,9 @@ PROBE_MAP=fukuoka PROBE_START=2 PROBE_BUY=kumamotocity:A,kumamotocity:B PROBE_TO
 
 ### #2882 留下的支路高差（`Map3DInterchangeTests` 的門檻 370）
 
-沒開始。引道現在沿彎道一路下坡，碰到的支路照決策 607 留在地面，兩者相差 0.5～4.5 m 的地方從 257 增加到 370（決策 391 的 ROAD-STACK-RAMP 一節）。這是路對路，不是路對軌。
+沒做。引道現在沿彎道一路下坡，碰到的支路照決策 607 留在地面，兩者相差 0.5～4.5 m 的地方從 257 增加到 370（決策 391 的 ROAD-STACK-RAMP 一節；370 裡引道 280、橋面與地面 47、兩座橋面 43）。這是路對路，不是路對軌。
+
+這不是漏修，是決策 607 的裁定（遊戲規劃第 51 任，2026-11-06：「接上匝道或引道的側街留在地面，因為真實裡它們就在地面」）。要把數字降下來就得改這個裁定，所以沒有在這一串動手。想到的做法：側街在接上引道的那個端點取引道當地的高度，再用路基的坡度（15%）降回自己的地面，像決策 865 路基「相交的路同高」那樣。引道的高度是 `roadRise` 的 `joins` 與 `ends` 算的，不在路基裡，所以要在 `Map3DRoadJunctions.swift` 的 `spreadRamps(into:)` 之後，替每條側街補一個只抬它自己的 `Join`（`roads` 只列那條側街，`plateau` 取引道半寬，`grade` 0.15，高出地面不到 0.5 m 或超過 4.5 m 的不補）。風險：側街另一頭再接的巷子又會差一階（要不要再傳一層）、路燈與車流讀 `roadRise` 會跟著上來（應該是對的）、場景大小不變。動手前先請規劃確認要不要改 607 的裁定。量法：`swift test --filter Map3DInterchangeTests`（`ROADIX_ALL=1` 印每一處）。
 
 ### 青馬大橋的下層車道
 
