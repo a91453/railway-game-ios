@@ -23,10 +23,34 @@ final class Map3DQualityTests: XCTestCase {
         for heat in [Map3DQuality.Heat.nominal, .fair, .serious] {
             for lowPower in [false, true] {
                 XCTAssertEqual(Map3DQuality.high.plan(lowPower: lowPower, heat: heat),
-                               Map3DQuality.Plan(framesPerSecond: 60, fewerPixels: false, lowersWhenOver: false))
+                               Map3DQuality.Plan(framesPerSecond: 60, fewerPixels: false, lowersWhenOver: lowPower))
             }
         }
         XCTAssertTrue(Map3DQuality.high.plan(lowPower: false, heat: .critical).fewerPixels)
+    }
+
+    // Decision 1062: in Low Power Mode High Quality steps down under load
+    // as far as fewer pixels, and without it never for the load.
+    func testHighStepsDownUnderLoadOnlyInLowPowerMode() {
+        let heavy = Map3DLoadGovernor.Sample(framesPerSecond: 33, aim: 60, cpuMilliseconds: 8.4, gpuMilliseconds: 39.9, drawingStreets: true)
+        for lowPower in [false, true] {
+            let plan = Map3DQuality.high.plan(lowPower: lowPower, heat: .nominal)
+            var governor = Map3DLoadGovernor()
+            governor.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
+            governor.stepsDownForLoad = plan.lowersWhenOver
+            for _ in 0..<60 { governor.record(heavy) }
+            XCTAssertEqual(governor.level.drawing, lowPower ? .fewerPixels : .full)
+            XCTAssertEqual(governor.level.tier, lowPower ? .lower : .higher)
+        }
+    }
+
+    // Decision 1062: the debug numbers say both budgets, what moves and
+    // the still scene, so the frame's triangles are read against their sum.
+    func testTheDebugLineSaysBothBudgets() {
+        let level = Map3DLoadLevel(tier: .higher, streets: .full)
+        XCTAssertEqual(level.debugLine(lowPower: false), "higher full · moving 1000000 + scene 2400000")
+        XCTAssertEqual(level.debugLine(lowPower: true), "higher full · moving 1000000 + scene 2400000 · low power")
+        XCTAssertEqual(level.summary, "higher full · 1000000 triangles")
     }
 
     func testTheChoiceIsKeptByName() {

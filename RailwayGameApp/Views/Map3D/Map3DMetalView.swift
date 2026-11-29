@@ -72,6 +72,9 @@ final class Map3DMetalView: MTKView {
         var sceneChunks: Int = 0
         var sceneMegabytes: Double = 0
         var placingLongestMilliseconds: Double = 0
+        /// Decision 1062: whether Low Power Mode is on, in which the
+        /// system slows the GPU down.
+        var lowPower = false
     }
 
     var camera = Map3DCamera()
@@ -834,10 +837,19 @@ final class Map3DMetalView: MTKView {
         }
     }
 
+    /// Decision 1062: whether High Quality steps down under load now, for
+    /// Low Power Mode.
+    private var loweredInLowPower = false
+
     private func applyQuality() {
         let process = ProcessInfo.processInfo
         let heat = Map3DQuality.Heat(rawValue: process.thermalState.rawValue) ?? .critical
         let plan = quality.plan(lowPower: process.isLowPowerModeEnabled, heat: heat)
+        // Decision 1062: High Quality stepped down for Low Power Mode is
+        // back at its top as soon as the mode is off.
+        let lowersInLowPower = quality == .high && plan.lowersWhenOver
+        if loweredInLowPower, !lowersInLowPower, quality == .high { startClimbing() }
+        loweredInLowPower = lowersInLowPower
         if preferredFramesPerSecond != plan.framesPerSecond { preferredFramesPerSecond = plan.framesPerSecond }
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
@@ -1409,8 +1421,10 @@ final class Map3DMetalView: MTKView {
         if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
         trainHeads?(frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
-        // Supplement: and the cabin followed, as one point.
-        let seeThrough = Map3DSeeThrough(eye: camera.eye, cars: frame?.cars ?? [], matrix: matrix, followed: followedSeeThrough)
+        // Supplement: and the cabin followed, as one point. 續 2: following,
+        // only the followed train's cars.
+        let seeThrough = Map3DSeeThrough(eye: camera.eye, cars: frame?.carsSeenThrough(following: following?.subject) ?? [], matrix: matrix,
+                                         followed: followedSeeThrough)
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
         var carsSorted: [Map3DInstance] = []
@@ -2033,7 +2047,8 @@ final class Map3DMetalView: MTKView {
             models: models?.buffers.count ?? 0,
             sceneChunks: chunks.count,
             sceneMegabytes: Double(heldBytes) / 1_048_576,
-            placingLongestMilliseconds: placingLongest * 1_000
+            placingLongestMilliseconds: placingLongest * 1_000,
+            lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
         )
         // Decision 417: a step down while the device cannot keep up, a
         // step up once it has for a while.

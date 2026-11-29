@@ -100,6 +100,9 @@ final class Map3DMapLoadReportTests: XCTestCase {
         let heights = try session.heights ?? ground?.heights ?? HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
         let landCover = try ground?.landCover ?? LandCoverGrid(data: RealWorldDataLoadTests.file("taiwan_landcover", "dat"))
         let temples = try RealTemples(data: Data(contentsOf: base.appendingPathComponent("taiwan_temples.json")))
+        // Decision 1057: the whole map's water, as the app gives it; `MAP3D_LOAD_NO_WATER` leaves it out.
+        let water = environment["MAP3D_LOAD_NO_WATER"] != nil ? nil
+            : try session.water ?? ground?.water ?? WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
         var land = try RealNoBuildLand(data: RealWorldDataLoadTests.file("taiwan_no_build", "json"))
         land.airfields = try RealAirfields(data: Data(contentsOf: base.appendingPathComponent("taiwan_airfields.json")))
         for pack in packs {
@@ -123,13 +126,13 @@ final class Map3DMapLoadReportTests: XCTestCase {
                 let began = clock.now
                 scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: tiles, cityTiles: city,
                                    footprints: footprints, heights: heights, landCover: landCover, lineBands: bands, railways: railways,
-                                   temples: temples, noBuild: land)
+                                   temples: temples, noBuild: land, water: water)
                 times.append(seconds(clock.now - began))
             }
             print("MAP3D-LOAD == \(place.name): \(scene.chunks.count) chunks, \(scene.triangleCount) triangles, built in "
                 + times.map { String(format: "%.2f", $0) }.joined(separator: " / ") + " s")
             var summed: [(step: String, seconds: Double)] = []
-            for (step, time) in scene.steps {
+            for (step, time, _) in scene.steps {
                 if let index = summed.firstIndex(where: { $0.step == step }) { summed[index].seconds += time } else { summed.append((step, time)) }
             }
             let took = times.last ?? 1
@@ -220,10 +223,10 @@ final class Map3DMapLoadReportTests: XCTestCase {
                                              maxX: min(map.maxX, box.maxX + apron), maxY: min(map.maxY, box.maxY + apron))
                     let block = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (region, streaming.originX, streaming.originY),
                                            baseMap: tiles, cityTiles: city, footprints: footprints, heights: heights, landCover: landCover,
-                                           lineBands: bands, railways: railways, temples: temples, noBuild: land, trackCover: scene.trackCover,
+                                           lineBands: bands, railways: railways, temples: temples, noBuild: land, water: water, trackCover: scene.trackCover,
                                            detail: at, studies: map)
                     var steps: [(step: String, seconds: Double)] = []
-                    for (step, time) in block.steps {
+                    for (step, time, _) in block.steps {
                         if let index = steps.firstIndex(where: { $0.step == step }) { steps[index].seconds += time } else { steps.append((step, time)) }
                     }
                     let all = steps.reduce(0) { $0 + $1.seconds }

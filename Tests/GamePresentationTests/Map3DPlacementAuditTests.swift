@@ -149,8 +149,10 @@ final class Map3DPlacementAuditTests: XCTestCase {
     static let sample = Scope(
         regions: ["國道一號林口坡／五楊高架", "淡海輕軌路面段／淡金路", "青衣荔景／青馬大橋／長青隧道", "黃竹坑車廠／南港島綫／香港仔隧道",
                   "熊本市電共用路段／辛島町水道町", "天神／都市高速匝道／渡邊通", "羅瓦涅米市中心／蠟燭橋／E75快速路", "羅瓦涅米車站／VR平交道與巷弄"],
-        lines: [.taiwan: ["ntdlrt:V", "ntdlrt:VB"], .hongKong: ["hkmtr:AEL", "hkmtr:SIL"],
-                .japan: ["kumamotocity:A", "kumamotocity:B", "fksubway:K"], .finland: ["vr:KJA", "vr:MUL"]],
+        // Decision 1058: the Disneyland Resort Line and the Nanakuma Line
+        // are sold by themselves; named so the sample is the lines it was.
+        lines: [.taiwan: ["ntdlrt:V", "ntdlrt:VB"], .hongKong: ["hkmtr:AEL", "hkmtr:SIL", "hkmtr:DRL"],
+                .japan: ["kumamotocity:A", "kumamotocity:B", "fksubway:K", "fksubway:N"], .finland: ["vr:KJA", "vr:MUL"]],
         stations: false
     )
 
@@ -386,6 +388,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let x = Double(point.x), y = Double(point.y)
         let region = WorldRegion(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach)
         var builder = Map3DScene.Builder(originX: x, originY: y, region: region, world: world, heights: session.heights)
+        // The whole map's water, as the scene has it (decision 1057).
+        builder.state.water.grid = session.water
         builder.levelGround(under: snapshot)
         builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
         _ = builder.addTrack(snapshot)
@@ -560,6 +564,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let at = frame.worldPosition(latitude: region.latitude, longitude: region.longitude)
         let worldRegion = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
         var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: worldRegion, world: world, heights: session.heights)
+        builder.state.water.grid = session.water
         // As ``Map3DScene`` builds it (Map3DSceneAssembly.swift).
         builder.levelGround(under: snapshot)
         var real = Map3DBaseMap(tiles: tiles, frame: frame, region: worldRegion, originX: at.x, originY: at.y,

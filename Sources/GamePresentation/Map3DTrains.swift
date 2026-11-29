@@ -100,6 +100,10 @@ public enum Map3DTrains {
         /// Decision 342: each car's middle on its rails, for the buildings
         /// seen through in front of it (``Map3DSeeThrough``).
         public var cars: [Map3DPoint] = []
+        /// Decision 342 (續 2): the train each of ``cars`` belongs to, in
+        /// the same order (empty where the cars are no train's, a
+        /// showcase's).
+        public var carTrains: [TrainID] = []
         /// Decision 449: each train's first car and last car among
         /// ``instances``, the ends whose lamps are lit at night.
         public var ends: [Map3DTrainLights.End] = []
@@ -113,6 +117,18 @@ public enum Map3DTrains {
         public var lamps: [Map3DGlow.Spot] = []
 
         public init() {}
+
+        /// Decision 342 (續 2): the cars the city in front of is seen
+        /// through while the camera follows `subject`: all of them when
+        /// it follows nothing, only the followed train's when it follows
+        /// a train, and none when it follows something else (a bus, a
+        /// cabin, a boat, an aircraft), so a train of another line behind
+        /// a roof cuts no hole in it.
+        public func carsSeenThrough(following subject: Map3DFollow.Subject?) -> [Map3DPoint] {
+            guard let subject else { return cars }
+            guard case .train(let train) = subject, carTrains.count == cars.count else { return [] }
+            return zip(cars, carTrains).compactMap { $1 == train ? $0 : nil }
+        }
 
         /// Train car `index` of `count`, drawn as the instance just added,
         /// turned round or not: its headlamps' end when it is the first
@@ -287,6 +303,7 @@ public enum Map3DTrains {
                     }
                 } else {
                     frame.cars.append(base)
+                    frame.carTrains.append(run.train)
                 }
                 // Decision 232: a soft shadow on the bed under the car.
                 let bed = Map3DPoint(0, 0.05 - Map3DScene.Builder.bedDrop, 0)

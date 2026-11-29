@@ -197,7 +197,7 @@ final class DepotReturnReportTests: XCTestCase {
         }
         try report("fukuoka", Self.resumed() ?? {
             let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: environment["DEPOT_RETURN_SIMPLE"] != nil ? .simple : .realistic)
-            try TimetableCheckupAllBoughtTests.buyTogether(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
+            try TimetableCheckupAllBoughtTests.buyAsSold(["fksubway:K", "fksubway:H", "fksubway:N"], in: session)
             return session.world
         }())
     }

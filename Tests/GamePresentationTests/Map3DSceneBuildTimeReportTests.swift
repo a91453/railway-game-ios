@@ -113,7 +113,7 @@ final class Map3DSceneBuildTimeReportTests: XCTestCase {
             print("MAP3D-BUILD run \(run): \(scene.chunks.count) chunks, \(scene.triangleCount) triangles, built in \(String(format: "%.2f", took)) s, "
                 + "memory \(memory())")
             var summed: [(step: String, seconds: Double)] = []
-            for (step, time) in scene.steps {
+            for (step, time, _) in scene.steps {
                 if let at = summed.firstIndex(where: { $0.step == step }) { summed[at].seconds += time } else { summed.append((step, time)) }
             }
             for (step, time) in summed.sorted(by: { $0.seconds > $1.seconds }) where time >= 0.005 {

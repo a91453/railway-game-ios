@@ -1320,6 +1320,18 @@ extension Map3DScene.Builder {
                                                              plateau: plateau, grade: grade,
                                                              reach: plateau + min((height - surface) / grade, Map3DRoadBridges.longestRamp))
                             join.roads = result.runOn(from: at, axis: join.along, reach: Double(join.reach), first: [number])
+                            // Decision 1059: no deck where its way up or down
+                            // would pass under a viaduct with less than a
+                            // road's room: the bank opens over the road
+                            // instead, and the road stays on the ground.
+                            if crossing == .overEmbankment, liftedUnderViaduct(join, of: map) {
+                                crossing = .underEmbankment
+                                let bank = Self.bedBottom / 2 + min(bed - surface, 4.7)
+                                let cosine = (1 - sine * sine).squareRoot()
+                                let middle = Map3DRoadBridges.nearest(at, c, d).point
+                                openings.append((middle, (Map3DRoadBridges.half(road.kind) + 1) / sine + bank * cosine / sine))
+                                continue
+                            }
                             found.append(join)
                         }
                     }
@@ -1337,6 +1349,41 @@ extension Map3DScene.Builder {
             result.joins.append(join)
         }
         result.openings = openings.sorted { ($0.point.x, $0.point.z, $0.half) < ($1.point.x, $1.point.z, $1.half) }
+    }
+
+    /// Decision 1059: whether a road lifted by `join` over the track would
+    /// pass under a viaduct of the company's with less than a road's room
+    /// (``Map3DTrackCover/Piece/underViaduct``) anywhere it is still off
+    /// the ground: on its plateau or on its way down at its grade.
+    mutating func liftedUnderViaduct(_ join: Map3DRoadBridges.Join, of map: Map3DBaseMap) -> Bool {
+        typealias Point = Map3DBaseMap.Point
+        for (road, index) in join.roads {
+            let line = map.groundRoads[road].points
+            guard line.indices.contains(index), index > 0 else { continue }
+            let a = line[index - 1], b = line[index]
+            let low = Map3DTrackCover.key(x: Float(min(a.x, b.x)), z: Float(min(a.z, b.z)))
+            let high = Map3DTrackCover.key(x: Float(max(a.x, b.x)), z: Float(max(a.z, b.z)))
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    for track in trackCover.cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                        let piece = trackCover.pieces[track]
+                        guard piece.isViaduct, !piece.isTunnel else { continue }
+                        let c = Point(x: Double(piece.a.x), z: Double(piece.a.z)), d = Point(x: Double(piece.b.x), z: Double(piece.b.z))
+                        guard let share = Map3DRoadBridges.crossing(a, b, c, d) else { continue }
+                        let at = Point(x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share)
+                        let away = Float(((at.x - join.point.x) * (at.x - join.point.x) + (at.z - join.point.z) * (at.z - join.point.z)).squareRoot())
+                        let ground = drawnGround(x: Float(at.x), z: Float(at.z))
+                        let lifted = join.height - join.grade * max(0, away - join.plateau)
+                        guard lifted > ground + 0.3 else { continue }
+                        let length = (piece.b - piece.a).length
+                        let t = length > 0 ? Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(length * length)) : 0
+                        let rail = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1)
+                        if rail - Self.bedDrop - piece.underViaduct - Self.lift(of: map.groundRoads[road].kind) < lifted { return true }
+                    }
+                }
+            }
+        }
+        return false
     }
 
     /// Decision 391: how far `deck` stands over the drawn ground at `p`,

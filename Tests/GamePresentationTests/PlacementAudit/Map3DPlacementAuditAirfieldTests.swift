@@ -32,7 +32,7 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
 
     /// `field` of `world` measured on its ground, with its levels `fixed`
     /// or as the ground was before them.
-    private func measure(_ field: RealAirfields.Field, world: GameWorld, heights: HeightGrid?, fixed: Bool) throws -> Found {
+    private func measure(_ field: RealAirfields.Field, world: GameWorld, heights: HeightGrid?, water: WaterGrid?, fixed: Bool) throws -> Found {
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let origin = frame.worldPosition(latitude: field.at.latitude, longitude: field.at.longitude)
@@ -42,6 +42,12 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
                                  maxX: (ends.map(\.x).max() ?? origin.x) + reach, maxY: (ends.map(\.y).max() ?? origin.y) + reach)
         var builder = Builder(originX: origin.x, originY: origin.y, region: region, world: world, heights: heights)
         let snapshot = world.railwaySnapshot(), alone = RealAirfields(fields: [field])
+        // Decision 1057: with the whole map's water, the runways' cells dry,
+        // as the scene builds it.
+        if fixed {
+            builder.state.water.grid = water
+            builder.keepRunwaysDry(alone, frame: frame, under: snapshot)
+        }
         builder.levelGround(under: snapshot)
         if fixed { builder.fixAirfields(alone, frame: frame, under: snapshot) }
         let ground = builder.groundGrid()
@@ -100,14 +106,14 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
         return found
     }
 
-    private func check(_ fields: RealAirfields, world: GameWorld, heights: HeightGrid?, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func check(_ fields: RealAirfields, world: GameWorld, heights: HeightGrid?, water: WaterGrid? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
         // On real ground, as the launcher starts a game (decision 124).
         var world = world
         if !world.ground.isMapped { try world.mapGround() }
         var runways = 0
         for field in fields.fields where !field.runways.isEmpty {
-            let before = try measure(field, world: world, heights: heights, fixed: false)
-            let after = try measure(field, world: world, heights: heights, fixed: true)
+            let before = try measure(field, world: world, heights: heights, water: water, fixed: false)
+            let after = try measure(field, world: world, heights: heights, water: water, fixed: true)
             guard after.runways > 0 else { continue }
             runways += after.runways
             func text(_ found: Found) -> String {
@@ -126,7 +132,8 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
     func testTaiwansRunwaysAreLevel() throws {
         let fields = try RealAirfields(data: Data(contentsOf: Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan_airfields.json")))
         try check(fields, world: GameWorld.newWholeTaiwanGame(balance: Money(1_000_000_000)),
-                  heights: try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat")))
+                  heights: try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat")),
+                  water: try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json")))
     }
 
     /// Kinmen and Matsu, off the whole-Taiwan map: each on a map round
@@ -138,26 +145,26 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
         for iata in ["KNH", "LZN", "MFK"] {
             let field = try XCTUnwrap(fields.fields.first { $0.iata == iata })
             let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: field.at.latitude, longitudeDegrees: field.at.longitude)))
-            try check(RealAirfields(fields: [field]), world: world, heights: heights)
+            try check(RealAirfields(fields: [field]), world: world, heights: heights, water: try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json")))
         }
     }
 
     func testHongKongsRunwaysAreLevel() throws {
         let ground = try HongKongMapTests.ground()
         try check(try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong)?.airfields()), world: GameWorld.newOverseasGame(ground, balance: Money(1_000_000_000)),
-                  heights: ground.heights)
+                  heights: ground.heights, water: ground.water)
     }
 
     func testJapansRunwaysAreLevel() throws {
         let ground = try FukuokaRailwaysTests.ground()
         try check(try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)?.airfields()), world: GameWorld.newOverseasGame(ground, balance: Money(1_000_000_000)),
-                  heights: ground.heights)
+                  heights: ground.heights, water: ground.water)
     }
 
     func testFinlandsRunwaysAreLevel() throws {
         let ground = try RovaniemiRailwaysTests.ground()
         try check(try XCTUnwrap(HongKongRailwaysTests.pack(.rovaniemi)?.airfields()), world: GameWorld.newOverseasGame(ground, balance: Money(1_000_000_000)),
-                  heights: ground.heights)
+                  heights: ground.heights, water: ground.water)
     }
 
     // MARK: - O8

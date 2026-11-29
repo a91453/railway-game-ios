@@ -95,6 +95,10 @@ struct Map3DRoadBed: Sendable {
     /// ramp down then ends within 60 m, which with ``passes`` keeps what a
     /// bed depends on within ``reach``.
     static let tallest: Float = 9
+    /// Decision 1055: how fast a street comes down from where it was
+    /// filled up to a tram's rails, metres a metre: under every class of
+    /// road's grade, so the fill makes no road steeper than its class.
+    static let streetRamp: Float = 0.03
     /// Two roads side by side take one height while their beds are this
     /// close, metres; twice it apart, each keeps its own, and between the
     /// two less and less of the difference.
@@ -324,16 +328,21 @@ extension Map3DScene.Builder {
     /// along `along` at level point `p`, before other roads hold it up: the
     /// highest the drawn ground lies across it, less
     /// ``Map3DRoadBed/slack``, and no lower than the ground at `p`.
-    mutating func bedLevel(at p: Map3DBaseMap.Point, along: (x: Double, z: Double), half: Double) -> Float {
+    mutating func bedLevel(at p: Map3DBaseMap.Point, along: (x: Double, z: Double), half: Double, onBridge: Bool = false) -> Float {
         let left = Map3DBaseMap.Point(x: p.x + along.z * half, z: p.z - along.x * half)
         let right = Map3DBaseMap.Point(x: p.x - along.z * half, z: p.z + along.x * half)
         // The ground is flat between where the line across crosses its
         // grid and its diagonals: its highest is at one of them.
         var highest = -Float.infinity
         for t in splits(from: left, to: right) {
-            highest = max(highest, drawnGround(x: Float(left.x + (right.x - left.x) * t), z: Float(left.z + (right.z - left.z) * t)))
+            let x = Float(left.x + (right.x - left.x) * t), z = Float(left.z + (right.z - left.z) * t)
+            highest = max(highest, onBridge ? drawnGround(x: x, z: z) : bankGround(x: x, z: z))
         }
-        return max(drawnGround(x: Float(p.x), z: Float(p.z)), highest - Map3DRoadBed.slack)
+        // Decision 1057: a road on the ground beside the water lies over
+        // the bank (``bankGround(x:z:)``); a bridge's bed is the drawn
+        // ground, the water's level under it.
+        let own = onBridge ? drawnGround(x: Float(p.x), z: Float(p.z)) : bankGround(x: Float(p.x), z: Float(p.z))
+        return max(own, highest - Map3DRoadBed.slack)
     }
 
     /// Decision 865: the beds of `map`'s roads: every bridge's, and those
@@ -380,7 +389,7 @@ extension Map3DScene.Builder {
                 guard length > 0.01 else { continue }
                 let direction = (x: dx / length, z: dz / length)
                 // A bend's bed is the higher of the two stretches' there.
-                let first = bedLevel(at: a, along: direction, half: piece.half)
+                let first = bedLevel(at: a, along: direction, half: piece.half, onBridge: piece.onBridge)
                 if let last = along.last, abs(last - piece.distances[index - 1]) < 1e-9 {
                     levels[levels.count - 1] = max(levels[levels.count - 1], first)
                 } else {
@@ -404,9 +413,9 @@ extension Map3DScene.Builder {
                 for sample in between.sorted(by: { $0.travelled < $1.travelled }) {
                     let p = Point(x: a.x + direction.x * sample.travelled, z: a.z + direction.z * sample.travelled)
                     place.append(p); way.append(direction); along.append(piece.distances[index - 1] + sample.travelled)
-                    levels.append(bedLevel(at: p, along: direction, half: piece.half)); fixed.append(sample.fixed)
+                    levels.append(bedLevel(at: p, along: direction, half: piece.half, onBridge: piece.onBridge)); fixed.append(sample.fixed)
                 }
-                place.append(b); way.append(direction); along.append(piece.distances[index]); levels.append(bedLevel(at: b, along: direction, half: piece.half))
+                place.append(b); way.append(direction); along.append(piece.distances[index]); levels.append(bedLevel(at: b, along: direction, half: piece.half, onBridge: piece.onBridge))
                 fixed.append(true)
             }
             places.append(place); ways.append(way); alongs.append(along); raw.append(levels); fixes.append(fixed)
@@ -465,6 +474,37 @@ extension Map3DScene.Builder {
             holds[number] = mine
         }
         var levels = raw
+        // Decision 1055: a road on the ground is filled up to the rails of
+        // the embedded track running along in its lanes, and comes down
+        // from there at ``Map3DRoadBed/streetRamp``; what meets it or runs beside it
+        // is held up to it below.
+        if trackCover.pieces.contains(where: \.isEmbedded) {
+            for number in result.pieces.indices where !result.pieces[number].onBridge {
+                var target = raw[number]
+                var held = false
+                let piece = result.pieces[number]
+                let reach = piece.lanes + Double(Map3DTrackKind.embeddedWidth) / 2
+                for sample in target.indices {
+                    let p = places[number][sample]
+                    guard let bed = streetRailBed(at: p, along: ways[number][sample], within: reach, lift: piece.lift, own: target[sample]) else { continue }
+                    // Decision 1051: registered where each run of it starts.
+                    if sample == 0 || target[sample - 1] == raw[number][sample - 1] {
+                        state.crossings.register(Map3DCrossings.Crossing(kind: .tramOnRoad, point: p, rail: bed + piece.lift, ground: target[sample],
+                                                                         gives: .road, how: nil))
+                    }
+                    target[sample] = bed
+                    held = true
+                }
+                guard held else { continue }
+                let along = alongs[number], own = raw[number]
+                func carried(to sample: Int, from other: Int) -> Float {
+                    min(target[other], own[sample] + (target[other] - own[other]) - Bed.streetRamp * Float(abs(along[sample] - along[other])))
+                }
+                for sample in target.indices.dropFirst() { target[sample] = max(target[sample], carried(to: sample, from: sample - 1)) }
+                for sample in target.indices.dropLast().reversed() { target[sample] = max(target[sample], carried(to: sample, from: sample + 1)) }
+                levels[number] = target
+            }
+        }
         for _ in 0..<Bed.passes {
             var next = levels
             var moved = false

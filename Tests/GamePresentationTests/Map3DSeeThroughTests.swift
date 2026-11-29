@@ -93,6 +93,43 @@ final class Map3DSeeThroughTests: XCTestCase {
         XCTAssertNil(Map3DSeeThrough.point(of: tunnel))
     }
 
+    /// Decision 342 (續 2): following a train, only its cars are seen
+    /// through; following something else, no train's; free, every one's.
+    func testFollowingOnlyTheFollowedTrainsCarsAreSeenThrough() throws {
+        var frame = Map3DTrains.Frame()
+        let own = TrainID(rawValue: 1), other = TrainID(rawValue: 2)
+        let a = car, b = car + Map3DPoint(20, 0, 0), c = car + Map3DPoint(0, 0, -40)
+        frame.cars = [a, c, b]
+        frame.carTrains = [own, other, own]
+        XCTAssertEqual(frame.carsSeenThrough(following: nil), [a, c, b])
+        XCTAssertEqual(frame.carsSeenThrough(following: .train(own)), [a, b])
+        XCTAssertEqual(frame.carsSeenThrough(following: .train(other)), [c])
+        XCTAssertEqual(frame.carsSeenThrough(following: .bus(BusID(route: BusRouteID(rawValue: 1), run: 0))), [])
+        // The other line's car behind a roof: cut free, whole following.
+        let camera = Map3DCamera(target: car, distance: 134, viewport: (402, 874))
+        let roof = camera.eye + (c + Map3DPoint(0, Map3DSeeThrough.bodyMiddle, 0) - camera.eye) * 0.9
+        let free = Map3DSeeThrough(eye: camera.eye, cars: frame.carsSeenThrough(following: nil), matrix: camera.viewProjection)
+        let following = Map3DSeeThrough(eye: camera.eye, cars: frame.carsSeenThrough(following: .train(own)), matrix: camera.viewProjection)
+        XCTAssertEqual(free.opacity(at: roof), Map3DSeeThrough.opacity)
+        XCTAssertEqual(following.opacity(at: roof), 1)
+        // A showcase's cars are no train's: none while following.
+        frame.carTrains = []
+        XCTAssertEqual(frame.carsSeenThrough(following: .train(own)), [])
+    }
+
+    /// And the trains' frame names each car's train.
+    func testTheFrameNamesEachCarsTrain() throws {
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        var world = try newGameLine(through: [towns[0], towns[1]])
+        try world.advance(ticks: 60)
+        let scene = Map3DScene(world: world), motion = TrainMotion(world: world, time: 0), heights = Map3DTrains.Heights(world: world)
+        let frame = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: nil, eye: nil)
+        XCTAssertFalse(frame.cars.isEmpty)
+        XCTAssertEqual(frame.carTrains.count, frame.cars.count)
+        let train = try XCTUnwrap(frame.carTrains.first)
+        XCTAssertEqual(frame.carsSeenThrough(following: .train(train)).count, frame.carTrains.filter { $0 == train }.count)
+    }
+
     func testACabinInTheAirLeavesTheStreetUnderItWhole() throws {
         let floor = Map3DPoint(0, 60, 0)
         let cabin = Map3DFollow.Pose(forward: Map3DPoint(0, 0, -1), nose: floor, rail: floor + Map3DPoint(0, 3, 0), middle: floor,

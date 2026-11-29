@@ -28,6 +28,18 @@ extension TimetableCheckupBudgets {
     static let fukuokaAllBought: [String: TimetableCheckup.Budget] = [
         "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        // Decision 1058 (BUNDLE-SHARED-TRACK): the Nanakuma Line is sold
+        // by itself, so the Kuko and Hakozaki Lines without it, it alone,
+        // and the three with it bought first (2026-11-29, `main`
+        // `92f626b`: every run sent and on time in each; the 5 minutes
+        // are the Kuko Line's at Fukuoka Airport under a new game's
+        // rules with no Nanakuma Line, 4 with it in either order).
+        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 5),
+        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1030: with Kumamoto to Shin-Minamata, sold with it
         // (2026-11-27: its own 42 runs all 0 under both rules; the 2
         // minutes are Hakata–Kumamoto's, as before).

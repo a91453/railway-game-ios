@@ -196,10 +196,15 @@ final class TimetableCheckupFullTests: XCTestCase {
     /// of its own; `DanhaiBothLinesDayTests` plays the two.)
     /// Fukuoka's lines are not Taiwan's: they are played on their own
     /// map, bought together (`TimetableCheckupAllBoughtTests.testFukuokaLines`).
+    /// Nor are Kumamoto's trams (DEBUG-155): bought in a game round one
+    /// of them alone, line B had nowhere to stand at night and line A
+    /// was held to a budget of nothing; the two are played together
+    /// there (`fukuoka kumamotocity:A+B`).
     func testTaiwanMetroLines() throws {
         try full()
         let ids = try BundledRealData.railways().metroRuns.keys.filter {
-            !$0.hasPrefix("hkmtr:") && !$0.hasPrefix("vr:") && !$0.hasPrefix("fksubway:") && !$0.contains(" after ")
+            !$0.hasPrefix("hkmtr:") && !$0.hasPrefix("vr:") && !$0.hasPrefix("fksubway:") && !$0.hasPrefix("kumamotocity:")
+                && !$0.contains(" after ")
         }.sorted()
         for id in ids {
             // Decision 993: the High Speed Rail is on sale only with
@@ -226,6 +231,10 @@ final class TimetableCheckupFullTests: XCTestCase {
         for (label, rules) in Self.rules {
             for id in runs { try check("hk \(id) \(label)", TimetableCheckupWorlds.hongKong([id], rules: rules)) }
             try check("hk TCL+AEL+DRL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL", "DRL"], rules: rules))
+            // Decision 1058: the Disneyland Resort Line is sold by itself:
+            // the two it meets without it, and with it bought first.
+            try check("hk TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: rules))
+            try check("hk DRL+TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["DRL", "TCL", "AEL"], rules: rules))
         }
     }
 

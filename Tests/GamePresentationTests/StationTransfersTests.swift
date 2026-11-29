@@ -130,6 +130,22 @@ extension StationTransfersTests {
         XCTAssertEqual(StationTransfers(world: scene.world, station: scene.s).walks.map(\.name), ["Near", "North", "Far"])
     }
 
+    /// REVIEW-L40: the page asks the rule only of the stations near by
+    /// (and of its transfer group), and lists what the rule itself does:
+    /// one 430 m east and 100 m south is 441 m away, one 440 m and 120 m
+    /// is 456 m, past the 450 m passengers walk.
+    func testTheWalksAreTheRulesOwnAmongTheStationsNearBy() throws {
+        var scene = try Self.scene()
+        _ = try Self.lines(&scene)
+        let end = try scene.world.buildStation(named: "End", at: PlanPoint(x: 190_000, y: 2_000)).id
+        for (name, east, south) in [("Within", Int64(430), Int64(100)), ("Beyond", 440, 120)] {
+            let station = try scene.world.buildStation(named: name, at: PlanPoint(x: 51_200 + east * Self.unit, y: Self.y - south * Self.unit)).id
+            _ = try scene.world.createLine(named: name, stops: [station, end])
+            XCTAssertEqual(scene.world.walkingTransfer(from: scene.s, to: station) != nil, name == "Within")
+        }
+        XCTAssertEqual(StationTransfers(world: scene.world, station: scene.s).walks.map(\.name), ["North", "Within"])
+    }
+
     func testARaisedStationsChangeIsThroughTheConcourse() throws {
         var world = try GameWorld(
             bounds: WorldBounds(width: 200_704, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),

@@ -16,7 +16,19 @@
 /// the roads, #2890, the grade cap, #2886, the street furniture's foot,
 /// #2892, the fixed levels, #2895, and Nangang's islands and the Kyushu
 /// Shinkansen's loops, #2885; ``whole``'s Hong Kong and Finland on
-/// `da5fe1b`, a pull request before, which changed neither). The
+/// `da5fe1b`, a pull request before, which changed neither). Decision 1057
+/// (WATER-LEVEL) then moved D4, D10 and D11, both measured again with it
+/// on `main` `2f1cc5c`: the water lies level, so the ground of a cell
+/// beside it falls to the water across that cell, and a road on the
+/// bank there (kept at the bank's height) stands more than 3 m over it
+/// (D10 of ``sample``: Hong Kong 49 to 54, Japan 0 to 2, Finland 0 to
+/// 10; of ``whole``: Hong Kong 79 to 94, Japan 2 to 9, Finland 0 to 10);
+/// D4 of ``whole`` Hong Kong and Japan one more each; D11 Finland 44
+/// to 45 in both, and of ``whole`` Japan five fewer. After #2896 the
+/// sample and ``whole``'s Hong Kong and Finland were measured again on
+/// `main` `8d876f0`; after #2910 (`main` `77bae0b`) the sample and
+/// ``whole``'s Japan (D2 20, D3 4, D4 11, D6 11, D10 9, D11 215) were
+/// measured again and match this table. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 ///
@@ -48,6 +60,13 @@ enum Map3DPlacementAuditBaseline {
     ]
 
     /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
+    /// Decisions 1055 and 1059 (#2896): Japan's D5 50 → 16 and D6 11 → 9
+    /// (the street filled up to the tram's rails, no station house at a
+    /// tram stop), Hong Kong's D2 12 → 5 and D4 5 → 2 (the roads at 黃竹坑
+    /// no longer carried 17 m up under the viaduct). Those roads lie on
+    /// their hillside now, 12–14 % where their class allows 9 %: the
+    /// cliffs D2 counted are four stretches of D11 (324 → 328) and one
+    /// street light of D7 (21 → 22), the only numbers raised.
     static let sample: Counts = [
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
         // to the ground, and the count is of the wall's foot since: Hong
@@ -57,34 +76,43 @@ enum Map3DPlacementAuditBaseline {
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
-        "D2": [.taiwan: 0, .hongKong: 12, .japan: 7, .finland: 1],
+        "D2": [.taiwan: 0, .hongKong: 5, .japan: 7, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
-        "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
-        "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
-        "D7": [.taiwan: 3, .hongKong: 21, .japan: 3, .finland: 9],
+        "D4": [.taiwan: 0, .hongKong: 2, .japan: 1, .finland: 0],
+        "D5": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 9, .finland: 1],
+        "D7": [.taiwan: 3, .hongKong: 22, .japan: 3, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
-        "D10": [.taiwan: 0, .hongKong: 49, .japan: 0, .finland: 0],
-        "D11": [.taiwan: 55, .hongKong: 324, .japan: 20, .finland: 44],
+        "D10": [.taiwan: 0, .hongKong: 54, .japan: 2, .finland: 10],
+        "D11": [.taiwan: 55, .hongKong: 328, .japan: 20, .finland: 45],
     ]
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
+    /// #2896 (decisions 1055 and 1059), measured on `main` `55bdaf5` with
+    /// it: Japan's D5 66 → 31 and D6 16 → 12 (the tram's street), D2 20 →
+    /// 19, D4 11 → 10, and R1 22 → 16 (#2893's platforms, which left
+    /// these rows); D11 216 → 219, the streets meeting a filled street
+    /// held up to it and coming down at the bed's ramp.
+    /// Hong Kong's D2 17 → 10 and D4 12 → 9 (黃竹坑), D7 34 → 35 and D11
+    /// 577 → 581 (its roads on their hillside, as the sample's); R1 10 →
+    /// 0, R2 1 → 0, Finland's R1 1 → 0 and Taiwan's R1 39 → 0 and R2 7 → 0
+    /// are #2893's platforms. Not measured again after #2901's airfields.
     static let whole: Counts = [
-        "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
-        "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
+        "R1": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 0],
+        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 17, .japan: 20, .finland: 1],
-        "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 11, .finland: 0],
-        "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
-        "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
+        "D2": [.taiwan: 4, .hongKong: 10, .japan: 20, .finland: 1],
+        "D3": [.taiwan: 0, .hongKong: 1, .japan: 4, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 10, .japan: 11, .finland: 0],
+        "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
+        "D7": [.taiwan: 10, .hongKong: 35, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
-        "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
-        "D11": [.taiwan: 291, .hongKong: 577, .japan: 216, .finland: 44],
+        "D10": [.taiwan: 6, .hongKong: 94, .japan: 9, .finland: 10],
+        "D11": [.taiwan: 291, .hongKong: 581, .japan: 215, .finland: 45],
     ]
 }
