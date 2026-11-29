@@ -20,7 +20,9 @@ import GameCore
 // - a **deck**, a road's bridge or its ramp up to one
 //   (``Map3DScene/Builder/roadRise(at:along:onDeck:)``, decision 391);
 // - a **cutting**, a trench the track or a motorway runs in
-//   (``Map3DScene/Builder/cutting(at:)``, decisions 375 and 834);
+//   (``Map3DScene/Builder/cutting(at:)``, decisions 375 and 834; what
+//   stands beside the track reads the ground with the trenches cut
+//   out of it, ``Map3DScene/Builder/openGround(x:z:)``);
 //
 // and ``Map3DScene/Builder/roadSurface(at:along:onDeck:)`` says which of
 // them a road is on and at what height. Where a road meets the track is
@@ -254,6 +256,18 @@ extension Map3DScene.Builder {
             if let index = trenches.piece(at: p) { return (trenches.pieces[index].floor, trenches.pieces[index].along, ofTrack) }
         }
         return nil
+    }
+
+    /// Height plan, phase 3: the ground as it is drawn open to the sky at
+    /// scene point (`x`, `z`), for what stands beside the track (a
+    /// platform's walls): the drawn ground, and inside a trench no
+    /// higher than its floor, the ground there being cut away (decisions
+    /// 375 and 834). On a trench's slope that is under what is drawn,
+    /// never over it, so a wall down to it leaves no gap.
+    mutating func openGround(x: Float, z: Float) -> Float {
+        let ground = drawnGround(x: x, z: z)
+        guard let cut = cutting(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))) else { return ground }
+        return min(ground, cut.floor)
     }
 
     // MARK: A road's surface

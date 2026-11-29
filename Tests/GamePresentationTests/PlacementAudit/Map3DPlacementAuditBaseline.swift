@@ -48,7 +48,10 @@ enum Map3DPlacementAuditBaseline {
     /// cliffs D2 counted are four stretches of D11 (324 → 328) and one
     /// street light of D7 (21 → 22), the only numbers raised.
     static let sample: Counts = [
-        "R1": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        // R1: the height plan's phase 3 (#2893) hangs a platform's walls
+        // to the ground, and the count is of the wall's foot since: Hong
+        // Kong 1 to 0. Japan's 3 are on Kumamoto's city tram, as before.
+        "R1": [.taiwan: 0, .hongKong: 0, .japan: 3, .finland: 0],
         "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
