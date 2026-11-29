@@ -9,6 +9,9 @@
 /// 81161400 and 81161399, the dragon's 7 m east of the tiger's), and
 /// written here by `tools/landmarks/glb_to_swift.py` (``encoded``). Its z
 /// 0 is the pond's surface, which is the ground the map draws there.
+/// LANDMARK-FAR-ORIGIN: its far model keeps the bridge's deck and rails
+/// (`--far-keeps-outlying 20`), which the studio's left out, so the bridge
+/// does not appear from nowhere as the camera comes close.
 enum Map3DDragonTigerPagodas {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-dragon-tiger-pagodas", map: "taiwan",
