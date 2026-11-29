@@ -529,6 +529,43 @@ jobs:
           { echo "### Timetable checkup: ${{ matrix.group }}"; echo '```'; grep -E '^(TIMETABLE_CHECKUP|  )' "$RUNNER_TEMP/checkup.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+  # PLACEMENT-AUDIT (phase 0 of the road and rail placement repair plan):
+  # the whole placement audit, every line on sale in each country bought,
+  # the road audit's 21 regions and every station's platforms, counted
+  # against Map3DPlacementAuditBaseline.whole (Map3DPlacementAuditTests;
+  # PLACEMENT_AUDIT=1). Nightly and by hand only: some 35 minutes of debug
+  # GamePresentation, too long for a pull request, which runs the sample
+  # (two regions a country) with the other GamePresentation tests. The
+  # gate does not wait for it; a red job here turns the nightly run red.
+  placement-audit:
+    name: Placement audit (whole)
+    needs: [changes, swift-build]
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: swift-build
+          path: ${{ runner.temp }}/swift-build
+
+      - name: Unpack the build
+        run: .github/scripts/swift-shards.sh unpack "$RUNNER_TEMP/swift-build/swift-build.tar.gz"
+
+      - name: Count what is laid wrong
+        env:
+          PLACEMENT_AUDIT: '1'
+        run: |
+          set +e
+          swift test --skip-build --filter 'GamePresentationTests\.Map3DPlacementAuditTests/testWholeAuditHoldsItsBaseline$' 2>&1 | tee "$RUNNER_TEMP/audit.log"
+          status="${PIPESTATUS[0]}"
+          { echo "### Placement audit (whole)"; echo '```'; grep -E '^PLACEMENT-AUDIT' "$RUNNER_TEMP/audit.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
   # Decision 590: a function takes its whole stack frame as it is entered,
   # and 112.1 ran out of the main thread's stack on a chain of frames of
   # tens of kilobytes. A pull request that changes GameCore or

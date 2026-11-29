@@ -192,6 +192,10 @@ public struct RealBranchLine: Hashable, Sendable {
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11): the Kyushu Shinkansen's
+    /// two lines, whose loops reach further so they run straight beside
+    /// the platform (``RealLineLayout/ends(of:at:)``).
+    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == "kyushushinkansen:KS2" }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
@@ -318,11 +322,7 @@ public struct RealBranchLine: Hashable, Sendable {
             guard end else { return nil }
             return switch name {
             case "左營": thsrZuoyingLoops
-            // Nangang, three islands too (decision 741's table), under the
-            // ground: the same, the other way round, so two of its islands
-            // stand south of the line's track as the real three do (ways
-            // 710690883, 706686410 and 706686411, 9 to 47 m south).
-            case "南港": thsrZuoyingLoops.map { (-$0.0, $0.1, $0.2) }
+            case "南港": thsrNangangLoops
             default: nil
             }
         }
@@ -398,6 +398,29 @@ public struct RealBranchLine: Hashable, Sendable {
             (island, 2, false), (island + between, 3, false), (2 * island + between, 4, false),
             (-between, 1, false), (-(between + island), 2, false), (-(2 * between + island), 3, false),
         ]
+    }()
+
+    /// THSR-NANGANG-ISLANDS (decision 993 §11, 2026-11-29): Nangang, under
+    /// the ground, three islands and six tracks as the railway's own plan
+    /// has it (decision 741's table), all three south of the line's track
+    /// (on its left going up the line) where OpenStreetMap has them (ways
+    /// 710690883, 706686410 and 706686411, 5.3, 23.3 and 43.7 m south;
+    /// `tools/hsr-platforms`): the line's own track and the first loop an
+    /// island's width apart, then twice a loop 7 m out and its island's
+    /// partner, the islands 5.5, 23.5 and 41.5 m out. The real ones stand
+    /// further apart, but a gap of 7.52 m and more (a 2 m platform and
+    /// two edges) and under an island's width the 3D map takes for an
+    /// island (``Map3DUndergroundStations/lay(_:point:)``): at 9 m, the
+    /// tracks either side of it were laid as one 5.8 m island. The seventh track its timetable needs (decision 993 §3) a
+    /// track's spacing north of the line's, a side platform on its outer
+    /// side. Each loop a level deeper than the one inside it, as at
+    /// Zuoying. Laid as Zuoying's the other way round (§10), one of its
+    /// islands stood north of the line's track.
+    static let thsrNangangLoops: [(Double, Int, Bool)] = {
+        let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        let first = island, second = first + 7 * RealLineAcquisition.metre, third = second + island
+        let fourth = third + 7 * RealLineAcquisition.metre, fifth = fourth + island
+        return [(-first, 2, false), (-second, 3, false), (-third, 4, false), (-fourth, 5, false), (-fifth, 6, false), (between, 1, false)]
     }()
 
     /// Decision 995: the tracks with a platform of each of the line's
@@ -708,7 +731,24 @@ struct RealLineLayout {
     /// platform (6 m out at its ends, 13.5 m at its middle), and the next
     /// loops out bowed less, coming within 4.5 m of it: at Zuoying the 3D
     /// map found no room for two of its seven platforms.
-    func ends(of line: RealBranchLine) -> RealLineLayout {
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11, 2026-11-29): the Kyushu
+    /// Shinkansen's too, Hakata to Kumamoto and on to Shin-Minamata, at
+    /// each station by its `name` (none: as it was): its 200 m platforms
+    /// and their margin reach 116 m from the station, past the 100 m of
+    /// straight its loops had, and they bowed out 2 to 3.9 m beside the
+    /// platform (Shin-Tosu's 11 m loops 14.9 m out at the middle).
+    /// Kumamoto's as they were: its depot's leads leave the line just past
+    /// the station, and loops reaching further were refused (the curves
+    /// too sharp), a tangent's reach more bought alone and a margin more
+    /// once the Relay Kamome and the Nishi-Kyushu Shinkansen were bought
+    /// before it. The Nishi-Kyushu Shinkansen's 150 m platforms lie on
+    /// the straight (0.5 m and less), as they were.
+    func ends(of line: RealBranchLine, at name: String? = nil) -> RealLineLayout {
+        if line.straightensItsLoops, let name, name != "熊本" {
+            return RealLineLayout(
+                loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels
+            )
+        }
         guard line.isTaiwanHighSpeedRail else { return self }
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3)
@@ -1999,7 +2039,7 @@ extension RealLineLaying {
         let halves = runs.stops.map { Double(line.platformLength(at: $0, real: world.realCarLengths)) / 2 }
         let longer = runs.stops.map { RealBranchLine.realPlatformCars(system: line.system, network: line.network, name: $0) != nil }
         let layouts = runs.stops.indices.map {
-            line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line)
+            line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line, at: runs.stops[$0])
         }
         // Decision 995: far enough on for the deepest loops of an end
         // (a high-speed line's reach 400 m), every other layout's, whose
@@ -2648,16 +2688,18 @@ extension RealLineLaying {
             let marks = RealLineDepotLayout.marks(at: depot.j)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
         }
-        func laidRise(levels: [TrackRise.Level]) -> TrackRise? {
-            for grade in line.risingGrades {
+        func laidRise(
+            levels: [TrackRise.Level], grades: [Double] = line.risingGrades, gentler: [(range: ClosedRange<Double>, share: Double)] = []
+        ) -> (rise: TrackRise, grade: Double)? {
+            for grade in grades {
                 if let rise = TrackRise(
                     path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
-                    smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts
-                ) { return rise }
+                    smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts, gentler: gentler
+                ) { return (rise, grade) }
             }
             return nil
         }
-        guard var rise = laidRise(levels: levels) else {
+        guard var (rise, laidGrade) = laidRise(levels: levels) else {
             return refused(
                 "The track cannot climb along this line within the steepest grade.",
                 "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
@@ -2672,7 +2714,8 @@ extension RealLineLaying {
                     "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
                 )
             }
-            rise = clear
+            (rise, laidGrade) = clear
+            levels += crossings
         }
         // Not cut close over the second track's ramps: an edge of the
         // first cut short in one would meet the second's whole ramp at the
@@ -2682,30 +2725,25 @@ extension RealLineLaying {
         // sent its trains back on the wrong track).
         // Decision 950: a node at each end of the real line's short
         // bridges, the edges between laid as bridges where they may be.
-        let shortBridges = RealLineAcquisition.shortBridges(carried, length: path.length, forced: forced, keepOut: zones, rise: rise)
-        forced += shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }
-        let main = RealWorldDemo.TrackPlan(
-            path, forced: forced, avoiding: zones, close: loopSpans.map { $0.a...$0.b }, start: joined.map { ($0.node.plan, $0.way) }, rise: rise,
-            structure: .automatic
-        )
-        var plans: [(plan: RealWorldDemo.TrackPlan, start: RealLineAcquisition.NodeAt?, end: RealLineAcquisition.NodeAt?, together: Bool)] = [
-            (main, nil, nil, false),
-        ]
-        var platformsAt: [(stop: Int, piece: Int, zone: ClosedRange<Double>)] = zones.enumerated().filter { joined == nil || $0.offset > 0 }.map {
-            ($0.offset, 0, $0.element)
+        func mainPlan(rise: TrackRise) -> (plan: RealWorldDemo.TrackPlan, shortBridges: [ClosedRange<Double>]) {
+            let shortBridges = RealLineAcquisition.shortBridges(carried, length: path.length, forced: forced, keepOut: zones, rise: rise)
+            let plan = RealWorldDemo.TrackPlan(
+                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b },
+                start: joined.map { ($0.node.plan, $0.way) }, rise: rise, structure: .automatic
+            )
+            return (plan, shortBridges)
         }
-        var besideNodes: [Int] = []
-        if let second {
+        // The second track beside `main`: its plan, the first's nodes it
+        // stands beside, and the first's nodes it leaves and rejoins.
+        func secondPlan(beside main: RealWorldDemo.TrackPlan) -> (plan: RealWorldDemo.TrackPlan, beside: [Int], a: Int, b: Int)? {
+            guard let second else { return nil }
             let node = { (distance: Double) in main.distances.firstIndex { abs($0 - distance) < 1 } }
             guard let a = node(second.a), let inner = node(second.a + second.out), let outer = node(second.b - ramp), let b = node(second.b),
                   a < inner, inner <= outer, outer < b
-            else {
-                return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
-            }
+            else { return nil }
             // GRADE-CROSSING-SHALUN: from the first node on, its offset
             // all the way: its first node is the near platform track's end.
             let beside = !leavesThrough ? [a] + Array(inner...outer) + [b] : Array(a...outer) + [b]
-            besideNodes = beside
             // Decision 748: out to the island's width round an island
             // station, eased over its ramps as the second leads are.
             func out(_ distance: Double) -> Double {
@@ -2715,12 +2753,47 @@ extension RealLineLaying {
                 }
                 return 0
             }
+            let plan = RealWorldDemo.TrackPlan(
+                beside: main, at: beside,
+                offsets: beside.map { ($0 == a && !leavesThrough) || $0 == b ? 0 : -HighSpeedDemo.trackOffset - out(main.distances[$0]) }, following: true
+            )
+            return (plan, beside, a, b)
+        }
+        // TRACK-GRADE-CAP (decision 1045, later): the heights keep to the
+        // grade along the path, but an edge is shorter than the path
+        // between its nodes where it cuts across the drawing's corners, and
+        // the second track's is on the inside of a bend (the Wenhu Line's
+        // at Huzhou 8 % shorter, 26.9 ‰ on a 25 ‰ line; the Sanyo
+        // Shinkansen's first edges out of Hakata, 17.5 ‰ on 15 ‰). Where
+        // an edge of either is steeper than the grade the track was laid
+        // at, the track is laid again at the same grade, gentler along that
+        // stretch by as much as the edge is shorter (and by a unit for the
+        // rounding of its nodes' heights), until none is; where that no
+        // longer fits, as it was.
+        var gentler: [(range: ClosedRange<Double>, share: Double)] = []
+        var (main, shortBridges) = mainPlan(rise: rise)
+        for _ in 0..<RealLineAcquisition.gradeRelays {
+            let steep = RealLineAcquisition.steeperThan(laidGrade, main) + (secondPlan(beside: main).map { RealLineAcquisition.steeperThan(laidGrade, $0.plan) } ?? [])
+            guard !steep.isEmpty, let again = laidRise(levels: levels, grades: [laidGrade], gentler: gentler + steep) else { break }
+            gentler += steep
+            rise = again.rise
+            (main, shortBridges) = mainPlan(rise: rise)
+        }
+        forced += shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }
+        var plans: [(plan: RealWorldDemo.TrackPlan, start: RealLineAcquisition.NodeAt?, end: RealLineAcquisition.NodeAt?, together: Bool)] = [
+            (main, nil, nil, false),
+        ]
+        var platformsAt: [(stop: Int, piece: Int, zone: ClosedRange<Double>)] = zones.enumerated().filter { joined == nil || $0.offset > 0 }.map {
+            ($0.offset, 0, $0.element)
+        }
+        var besideNodes: [Int] = []
+        if second != nil {
+            guard let (plan, beside, a, b) = secondPlan(beside: main) else {
+                return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
+            }
+            besideNodes = beside
             plans.append((
-                RealWorldDemo.TrackPlan(
-                    beside: main, at: beside,
-                    offsets: beside.map { ($0 == a && !leavesThrough) || $0 == b ? 0 : -HighSpeedDemo.trackOffset - out(main.distances[$0]) }, following: true
-                ),
-                !leavesThrough ? RealLineAcquisition.NodeAt(piece: 0, node: a) : nil, RealLineAcquisition.NodeAt(piece: 0, node: b), true
+                plan, !leavesThrough ? RealLineAcquisition.NodeAt(piece: 0, node: a) : nil, RealLineAcquisition.NodeAt(piece: 0, node: b), true
             ))
             platformsAt += zones.indices.dropFirst().dropLast().map { ($0, plans.count - 1, zones[$0]) }
         }
@@ -3629,4 +3702,33 @@ struct RealLineSale {
     /// Decision 862: ``lines`` as they are sold, those that share a
     /// station together.
     var bundles: [RealLineBundle] = []
+}
+
+extension RealLineAcquisition {
+    /// TRACK-GRADE-CAP (decision 1045, later): how many times a line's
+    /// track is laid again, gentler where an edge would climb steeper than
+    /// its grade, before it is left as it is.
+    static let gradeRelays = 4
+
+    /// TRACK-GRADE-CAP: the stretches of the path whose edge in `plan`
+    /// climbs or falls steeper than `grade` along its own length (as
+    /// ``TrackGeometry/steepestGrade`` measures it), each with the share of
+    /// `grade` the path there may climb for the edge to keep to it: the
+    /// edge's length over the path's between its nodes, a unit less for
+    /// the rounding of the two nodes' heights.
+    static func steeperThan(_ grade: Double, _ plan: RealWorldDemo.TrackPlan) -> [(range: ClosedRange<Double>, share: Double)] {
+        plan.curves.indices.compactMap { index in
+            let a = plan.nodes[index].point, b = plan.nodes[index + 1].point
+            guard let geometry = TrackGeometry(
+                from: WorldCoordinate(x: a.x, y: a.y, z: plan.heights[index]), to: WorldCoordinate(x: b.x, y: b.y, z: plan.heights[index + 1]),
+                curve: plan.curves[index]
+            ) else { return nil }
+            let steepest = geometry.steepestGrade
+            let along = plan.distances[index + 1] - plan.distances[index]
+            guard steepest.run > 0, abs(Double(steepest.rise)) > grade * Double(steepest.run), along > 0 else { return nil }
+            let length = Double(geometry.length)
+            let share = max(0.5, (grade * length - 1) / (grade * along))
+            return (plan.distances[index]...plan.distances[index + 1], min(share, 1 - 1 / (grade * along)))
+        }
+    }
 }
