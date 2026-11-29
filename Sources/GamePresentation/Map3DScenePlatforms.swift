@@ -94,13 +94,20 @@ extension Map3DScene.Builder {
             // Line's, was picked and then not drawn at all).
             let island = partner != nil || curved != nil
             guard (island ? 2 * width : width) >= Self.narrowestPlatform else { continue }
-            let offset = side * (edge + width / 2)
+            // HEIGHT-AUDIT 1: a tram stop on the inside of a curve stands
+            // back as far as its straight ends would reach in.
+            let standBack = stop ? Map3DTramStop.standBack(track: line, side: side, edge: edge) : 0
+            let offset = side * (edge + standBack + width / 2)
             // Decision 259: its waiting crowd, and the station's
             // passengers outside.
             addStationLife(line: laid, offset: offset, width: width, station: platform.platform.station)
-            if stop, let path = Map3DStreetLife.Path(laid) {
+            if stop, let path = Map3DStreetLife.Path(line) {
+                // HEIGHT-AUDIT 1: the model's foot is the rails (its z 0),
+                // so it is placed on `line`, not on `laid`, which is
+                // lowered for what stands on it; on `laid` its top was
+                // 0.45 m under the rails.
                 let at = path.at(path.length / 2)
-                let edgePoint = at.point + at.right * (side * edge), back = at.right * side
+                let edgePoint = at.point + at.right * (side * (edge + standBack)), back = at.right * side
                 let saved = target
                 for (level, full) in [(Target.near, true), (.far, false)] {
                     target = level

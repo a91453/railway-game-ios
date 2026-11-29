@@ -60,4 +60,41 @@ enum Map3DTramStop {
         let rotation = atan2(-forward.z, forward.x) * 180 / .pi
         return model(full: full).placed(origin: Map3DPoint(edge.x, 0, edge.z), ground: edge.y, rotation: rotation)
     }
+
+    /// HEIGHT-AUDIT 1: how much further back from `track` (its line, at
+    /// the rails) than `edge` the model stands at the middle of `track`
+    /// on `side` (1 right, -1 left), so no part of it comes nearer the
+    /// track's middle than `edge`. The model is straight: on the inside
+    /// of a curve its ends reach in towards the rails (段山町's 26 m on
+    /// Line B's curve came within 0.09 m of the track's middle, inside
+    /// the tram itself); there it stands back by as much, on the
+    /// outside or on the straight not at all.
+    static func standBack(track: [Map3DPoint], side: Float, edge: Float) -> Float {
+        guard let path = Map3DStreetLife.Path(track) else { return 0 }
+        let at = path.at(path.length / 2)
+        // How near the track's middle the model comes standing `back`
+        // further than `edge`.
+        func nearest(_ back: Float) -> Float {
+            let model = placed(full: true, edge: at.point + at.right * (side * (edge + back)), along: at.along, back: at.right * side)
+            var nearest = Float.infinity
+            for vertex in model.vertices {
+                for (a, b) in zip(track, track.dropFirst()) {
+                    let dx = b.x - a.x, dz = b.z - a.z, px = vertex.x - a.x, pz = vertex.z - a.z
+                    let length = dx * dx + dz * dz
+                    let t = length > 0 ? min(1, max(0, (px * dx + pz * dz) / length)) : 0
+                    let ex = px - dx * t, ez = pz - dz * t
+                    nearest = min(nearest, (ex * ex + ez * ez).squareRoot())
+                }
+            }
+            return nearest
+        }
+        // Its ends move in less than its middle does, so a few steps.
+        var back: Float = 0
+        for _ in 0..<6 {
+            let short = edge - nearest(back)
+            guard short > 0.01 else { break }
+            back += short
+        }
+        return back
+    }
 }
