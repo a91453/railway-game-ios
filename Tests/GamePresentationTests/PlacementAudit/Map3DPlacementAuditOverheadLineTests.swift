@@ -29,7 +29,7 @@ final class Map3DPlacementAuditOverheadLineTests: XCTestCase {
     /// train): the wire ends at their faces. The road's height is not this
     /// ticket's to mend (`docs/handoff/OHL-MAST-ON-DECK.md`); no more of
     /// them, and fewer when the roads are lifted clear of the track.
-    static let danhaiBridgesTooLowAllowed = 6
+    static let danhaiBridgesTooLowAllowed = 0
 
     struct Counts: CustomStringConvertible {
         /// The masts stood, and those of them on a viaduct's or a bridge's

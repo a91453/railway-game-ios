@@ -1,0 +1,2 @@
+en: In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.
+zh: 立體地圖裡，跨過軌道的公路橋高過架空線；淡海輕軌高架下的公路留在高架下面，不再抬到軌道上。
