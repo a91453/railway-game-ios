@@ -350,13 +350,15 @@ extension Map3DScene {
         func ground(x: Double, y: Double) -> Float {
             // Decision 737: on a real-world map, between the levelled
             // corners, as GameCore's ground lies between its own.
-            guard let levelling else { return worldGround(x: x, y: y) }
+            // Decision 1054: and on any map with a fixed level, between
+            // the corners it fixes.
+            guard levelling != nil || !state.levels.isEmpty else { return worldGround(x: x, y: y) }
             let bounds = world.bounds, cell = Double(Land.cellLength)
             let px = min(max(x, 0), Double(bounds.width - 1)), py = min(max(y, 0), Double(bounds.height - 1))
             let column = Int((px / cell).rounded(.down)), row = Int((py / cell).rounded(.down))
             let fx = Float(px / cell - Double(column)), fy = Float(py / cell - Double(row))
             func at(_ row: Int, _ column: Int) -> Float {
-                levelling.corner(row: row, column: column, own: worldGround(x: Double(column) * cell, y: Double(row) * cell))
+                settledCorner(row: row, column: column, own: worldGround(x: Double(column) * cell, y: Double(row) * cell))
             }
             let top = at(row, column) * (1 - fx) + at(row, column + 1) * fx
             let bottom = at(row + 1, column) * (1 - fx) + at(row + 1, column + 1) * fx
@@ -409,11 +411,10 @@ extension Map3DScene {
                 held: held, rows: firstRow...lastRow, columns: firstColumn...lastColumn,
                 lastRow: Int((Double(bounds.height) / cell).rounded(.down)), lastColumn: Int((Double(bounds.width) / cell).rounded(.down)),
                 raw: { Self.steadyCorner(row: $0, column: $1, world: world, file: file) },
-                water: { row, column in
-                    world.isWater(row: row - 1, column: column - 1) || world.isWater(row: row - 1, column: column)
-                        || world.isWater(row: row, column: column - 1) || world.isWater(row: row, column: column)
-                }
+                water: { Map3DLevelledGround.isWet(row: $0, column: $1, world: world) }
             )
+            // Decision 1054: the levels fixed before the ground was levelled.
+            if !state.levels.isEmpty { levelling?.fixed = state.levels }
         }
 
         /// Decision 406: the drawn ground (``drawnGround(x:z:)``) at scene
@@ -427,7 +428,8 @@ extension Map3DScene {
             func corner(_ row: Int, _ column: Int) -> Float {
                 let own = steadyCorner(row: row, column: column)
                 // Decision 737: levelled as every region levels it.
-                return levelling?.corner(row: row, column: column, own: own) ?? own
+                // Decision 1054: or at a fixed level's height.
+                return settledCorner(row: row, column: column, own: own)
             }
             let a = corner(row, column), b = corner(row + 1, column), c = corner(row + 1, column + 1), d = corner(row, column + 1)
             return fy >= fx ? a + fx * (c - b) + fy * (b - a) : a + fx * (d - a) + fy * (c - d)
