@@ -1,0 +1,2 @@
+en: Cable car stations in the 3D map stand on the ground with a base on slopes, and towers are tall enough for cabins to clear hills and roofs.
+zh: 3D 地圖的纜車站落在地面、坡地有基座，塔柱會加高，車廂不再穿過山坡和屋頂。

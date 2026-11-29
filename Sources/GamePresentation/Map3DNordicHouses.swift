@@ -23,8 +23,8 @@ import Foundation
 /// a concrete plinth, a dark door. A building of the map
 /// (``Map3DScene/Builder/addRealBuilding(_:ground:height:storeys:kind:)``)
 /// whose outline one of them fits within a fifth either way is drawn as
-/// it, near, in its own wall and roof colours (decision 802's); afar, and
-/// any other, as the box it was.
+/// it, near, in its own wall and roof colours (decision 802's); afar, as a
+/// box as high as its roof (``roofTop``); any other, as the box it was.
 enum Map3DNordicHouses {
     /// The models, by their names in ``encoded``, and their bodies' size
     /// (along x and y, without the porches and balconies), metres.
@@ -73,6 +73,15 @@ enum Map3DNordicHouses {
         }
         return models
     }()
+
+    /// NORDIC-FAR-HEIGHT: how high each model's roof stands over its
+    /// ground, metres: a house's ridge, a block's flat roof (its
+    /// material's highest corner, so not a chimney). The box a building
+    /// is drawn as from afar is this high, whatever its own floors say:
+    /// the model is never stretched upward.
+    static let roofTop: [Unit: Float] = models.compactMapValues { model in
+        model.vertices.lazy.filter { Int($0.color) == Material.roof.rawValue }.map(\.z).max()
+    }
 
     /// The model a building of `kind` and `storeys` whose outline's box is
     /// `length` by `width` metres is drawn as, if one fits it: a house of

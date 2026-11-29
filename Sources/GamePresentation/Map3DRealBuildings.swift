@@ -135,7 +135,7 @@ extension Map3DScene.Builder {
 
     /// One real building: `polygons` (scene points, each polygon its
     /// outline then its holes) raised `height` metres from `ground`.
-    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height: Float, storeys: Int, kind given: RealKind) {
+    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind) {
         guard let outline = polygons.first?.first, outline.count >= 3 else { return }
         // Seeded from where it stands on the map, not in the scene: the
         // scene's origin moves as track is laid, and the building must not.
@@ -146,6 +146,10 @@ extension Map3DScene.Builder {
         let box = Self.orientedBox(outline)
         let centre = Map3DPoint(box.centre.x, ground, box.centre.z)
         let area = polygons.reduce(Float(0)) { $0 + abs(Self.signedArea($1.first ?? [])) }
+        // BUILDING-FOOT-SKIRT: on a slope, the foundation under the walls
+        // the ground falls away from; `nil` on level ground.
+        let footing = realFooting(polygons, floor: ground)
+        let drop = footing.map { ground - $0.foot } ?? 0
         // Decision 765: a hut drawn as a shed, a great low hall as a hall.
         var kind = Self.drawnKind(given, area: area, width: box.width, storeys: storeys)
         // Decision 802: on a Finnish map no hall is a Taiwanese temple (a
@@ -154,6 +158,21 @@ extension Map3DScene.Builder {
         let nordic = look.buildings == .nordic, clutter = look.buildings.hasRoofClutter
         if !look.buildings.drawsTaiwanTemples, kind == .temple { kind = .civic }
         if nordic, kind == .house, storeys > 2 { kind = .flats }
+        // NORDIC-HOUSES: the studio's model this building is drawn as near,
+        // if one fits it (none fits a station's canopy or a temple's hall).
+        let single = polygons.count == 1 && polygons[0].count == 1
+        let fitted = !nordic || !single ? nil : Map3DNordicHouses.unit(
+            kind: kind, storeys: storeys,
+            pitched: look.buildings.pitchesLowRoofs && Self.isPitched(kind, storeys: storeys, area: area, single: single, box: box),
+            length: box.length, width: box.width)
+        // NORDIC-FAR-HEIGHT: afar, its box as high as that model's roof,
+        // not as its floors say, so the roof stays where it was as the
+        // view draws back; a gabled one's eaves that far under its ridge.
+        var height = tall
+        if isFar, let fitted, let top = Map3DNordicHouses.roofTop[fitted] {
+            let gabled = !fitted.isBlock && !Self.isRectangle(outline, box)
+            height = max(2, gabled ? top - box.width / 2 * Map3DNordic.pitch : top)
+        }
         // Decision 765: windows a floor high, not stretched up a hall
         // whose storeys are fewer than its height holds.
         func floors(_ high: Float, _ storeys: Int) -> Int { max(storeys, Int(high / Self.tallestStorey)) }
@@ -292,10 +311,29 @@ extension Map3DScene.Builder {
         // canopy on pillars, not a solid block.
         let canopy = kind == .transport && (area > 4000 || polygons.contains { $0.count > 1 })
         let wallBottom: Float = canopy ? max(0, eaves - 1.4) : 0
+        // Its pillars, one every 24 m under it, each polygon's own; and
+        // BUILDING-FOOT-SKIRT: how far each reaches down past the floor to
+        // the ground under it.
+        var pillars: [[(spot: Map3DPoint, drop: Float)]] = []
         if canopy {
             wall = Map3DPalette.railTop
             roof = Map3DPalette.tankSteel
             upperPaint = nil
+            let across = Map3DPoint(-box.along.z, 0, box.along.x)
+            let steps = (along: Int(box.length / 24), across: Int(box.width / 24))
+            for polygon in polygons {
+                var stood: [(spot: Map3DPoint, drop: Float)] = []
+                for i in 0...steps.along {
+                    for j in 0...steps.across {
+                        let spot = box.centre + box.along * ((Float(i) - Float(steps.along) / 2) * 24)
+                            + across * ((Float(j) - Float(steps.across) / 2) * 24)
+                        guard Self.inside(spot, polygon) else { continue }
+                        let under = drawnGround(x: spot.x, z: spot.z)
+                        stood.append((spot, under < ground - Self.footTolerance ? ground - under + Self.footTuck : 0))
+                    }
+                }
+                pillars.append(stood)
+            }
         }
         // Decision 802: a northern map's roofs under snow, and a Finnish
         // house's pitched.
@@ -313,14 +351,18 @@ extension Map3DScene.Builder {
         // studio's models fits (``Map3DNordicHouses``) drawn as it, in its
         // own colours, its back to one side or the other by where it
         // stands; afar, the box below.
-        if nordic, !far, !canopy, !hipped, polygons.count == 1, polygons[0].count == 1,
-           let unit = Map3DNordicHouses.unit(kind: kind, storeys: storeys, pitched: pitched, length: box.length, width: box.width),
-           let model = Map3DNordicHouses.models[unit] {
+        if !far, let unit = fitted, let model = Map3DNordicHouses.models[unit] {
             let colours = Map3DNordicHouses.colours(wall: wall, roof: unit.isBlock ? Map3DNordic.flatRoof : roof)
             let scale = (along: box.length / unit.body.length, across: box.width / unit.body.width)
             let base = Map3DPoint(box.centre.x, ground, box.centre.z)
             mesh(at: centre) {
                 $0.appendNordic(model, at: base, forward: box.along, scale: scale, colours: colours, backLeft: r(1044) < 0.5)
+                // BUILDING-FOOT-SKIRT: on a slope, a base under its floor.
+                if drop > 0 {
+                    $0.addBox(base: base - Map3DPoint(0, drop, 0), forward: box.along, length: box.length, width: box.width, height: drop,
+                              top: Self.footColour, side: Self.footColour, frontPaint: Self.concrete, flankPaint: Self.concrete, capped: false,
+                              shaded: false)
+                }
             }
             addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32)
             return
@@ -333,17 +375,33 @@ extension Map3DScene.Builder {
 
         // Decision 1015: a building's walls, which from afar are built
         // apart from its roof (``Map3DScene/Builder/farSizing``).
-        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]]) {
+        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int) {
             for (index, ring) in polygon.enumerated() where ring.count >= 3 {
                 // Outlines counter-clockwise and holes clockwise in x
                 // and z, so every wall faces away from the building.
-                let ring = (Self.signedArea(ring) > 0) == (index == 0) ? ring : ring.reversed()
+                let turned = (Self.signedArea(ring) > 0) != (index == 0)
+                let ring = turned ? ring.reversed() : ring
+                // BUILDING-FOOT-SKIRT: the ground along each wall, as the
+                // ring was given.
+                let lows = canopy ? nil : footing?.lows[number][index]
                 // Decision 817: a narrow wall of a tower takes its side bays.
                 let longestWall = sidePaint == nil ? 0 : ring.indices.map { (ring[($0 + 1) % ring.count] - ring[$0]).length }.max() ?? 0
                 for (at, a) in ring.enumerated() {
                     let b = ring[(at + 1) % ring.count]
                     let low = Map3DPoint(0, ground + wallBottom, 0)
-                    let bottom = (a: Map3DPoint(a.x, 0, a.z) + low, b: Map3DPoint(b.x, 0, b.z) + low)
+                    var bottom = (a: Map3DPoint(a.x, 0, a.z) + low, b: Map3DPoint(b.x, 0, b.z) + low)
+                    // BUILDING-FOOT-SKIRT: where the ground falls away
+                    // under this wall, a plain foundation below it; from
+                    // afar the wall itself reaches down (no triangle more).
+                    var sunk: Float = 0
+                    if let lows, lows[turned ? (2 * ring.count - 2 - at) % ring.count : at] < ground - Self.footTolerance {
+                        let down = Map3DPoint(0, drop, 0)
+                        if far {
+                            (bottom, sunk) = ((bottom.a - down, bottom.b - down), drop)
+                        } else {
+                            mesh.addQuad(bottom.b - down, bottom.a - down, bottom.a, bottom.b, color: Self.footColour, paint: Self.concrete)
+                        }
+                    }
                     // Decision 765: a wall narrower than half a bay of
                     // its paint, or a piece of a curved wall, is left
                     // plain, not given a window squeezed into it.
@@ -354,12 +412,12 @@ extension Map3DScene.Builder {
                         return length < Self.plainBelow(paint) || (curve && length < Self.longestCurvePiece) ? nil : paint
                     }
                     if groundFloor > 0 {
-                        let up = Map3DPoint(0, groundFloor, 0)
+                        let up = Map3DPoint(0, groundFloor + sunk, 0)
                         mesh.addQuad(bottom.b, bottom.a, bottom.a + up, bottom.b + up, color: wall, paint: plain(groundPaint))
-                        let top = Map3DPoint(0, eaves, 0)
+                        let top = Map3DPoint(0, eaves + sunk, 0)
                         mesh.addQuad(bottom.b + up, bottom.a + up, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
                     } else {
-                        let top = Map3DPoint(0, eaves - wallBottom, 0)
+                        let top = Map3DPoint(0, eaves - wallBottom + sunk, 0)
                         mesh.addQuad(bottom.b, bottom.a, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
                     }
                 }
@@ -386,26 +444,29 @@ extension Map3DScene.Builder {
             }
         }
 
-        mesh(at: centre) { mesh in
+        // BUILDING-FOOT-SKIRT: `sunk`, how far a box drawn from afar
+        // reaches down past the floor.
+        func addBody(_ mesh: inout Map3DMesh, sunk: Float) {
             if rectangle {
                 // Its front faces along, as wide as the box; its flanks as
                 // long. A face under 2 m is left plain, as a wall is.
                 // Decision 765: nor one narrower than half a bay of it.
                 func plain(_ side: Float, _ paint: Map3DPaint?) -> Map3DPaint? { side < Self.plainBelow(paint) ? nil : paint }
-                var bottom = Map3DPoint(box.centre.x, ground, box.centre.z), upper = height
+                var bottom = Map3DPoint(box.centre.x, ground - sunk, box.centre.z), upper = height + sunk
                 if groundFloor > 0 {
-                    mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: groundFloor, top: roof, side: wall,
-                                frontPaint: plain(box.width, groundPaint), flankPaint: plain(box.length, groundPaint), capped: false, shaded: false)
-                    bottom.y += groundFloor
-                    upper -= groundFloor
+                    mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: groundFloor + sunk, top: roof,
+                                side: wall, frontPaint: plain(box.width, groundPaint), flankPaint: plain(box.length, groundPaint), capped: false,
+                                shaded: false)
+                    bottom.y = ground + groundFloor
+                    upper = height - groundFloor
                 }
                 // Decision 817: its narrow ends' bays a tower's own.
                 let ends = box.width < box.length * Map3DFacadeVariety.narrowShare ? sidePaint ?? upperPaint : upperPaint
                 mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: upper, top: roof, side: wall,
                             topPaint: roofPaint, frontPaint: plain(box.width, ends), flankPaint: plain(box.length, upperPaint), shaded: false)
             }
-            for polygon in polygons where !rectangle {
-                if !far { addWalls(&mesh, polygon) }
+            for (number, polygon) in polygons.enumerated() where !rectangle {
+                if !far { addWalls(&mesh, polygon, number) }
                 // The flat roof over the outline and its holes.
                 let lifted = polygon.map { $0.map { Map3DPoint($0.x, ground + eaves, $0.z) } }
                 let triangles = Earcut.triangulate(lifted.map { $0.map { (x: Double($0.x), y: Double($0.z)) } })
@@ -431,16 +492,9 @@ extension Map3DScene.Builder {
                         mesh.addFacet(corners, color: Map3DColor.shaded(wall, 0.8))
                         at += 3
                     }
-                    let across = Map3DPoint(-box.along.z, 0, box.along.x)
-                    let steps = (along: Int(box.length / 24), across: Int(box.width / 24))
-                    for i in 0...steps.along {
-                        for j in 0...steps.across {
-                            let spot = box.centre + box.along * ((Float(i) - Float(steps.along) / 2) * 24)
-                                + across * ((Float(j) - Float(steps.across) / 2) * 24)
-                            guard Self.inside(spot, polygon) else { continue }
-                            mesh.addBox(base: Map3DPoint(spot.x, ground, spot.z), length: 1.2, width: 1.2, height: wallBottom,
-                                        top: wall, side: Map3DColor.shaded(wall, 0.9))
-                        }
+                    for pillar in pillars[number] {
+                        mesh.addBox(base: Map3DPoint(pillar.spot.x, ground - pillar.drop, pillar.spot.z), length: 1.2, width: 1.2,
+                                    height: wallBottom + pillar.drop, top: wall, side: Map3DColor.shaded(wall, 0.9))
                     }
                 }
             }
@@ -472,6 +526,15 @@ extension Map3DScene.Builder {
                 break
             }
         }
+        if rectangle, drop > 0, sizesFar {
+            // Left out from afar by the size it had standing on its floor
+            // (decision 709): its foundation makes it no larger a thing.
+            var stood = Map3DMesh()
+            addBody(&stood, sunk: 0)
+            farSizing = stood.extent(fromVertex: 0, fromBox: 0, heightShare: Map3DFarDetail.heightSeen)
+        }
+        mesh(at: centre) { addBody(&$0, sunk: rectangle ? drop : 0) }
+        if rectangle { farSizing = nil }
         // Decision 1015: from afar (looking straight down), a building's
         // walls show only as far as the view leans them, so they are left
         // out by its height (``Map3DFarDetail/heightSeen``), and its roof
@@ -480,7 +543,7 @@ extension Map3DScene.Builder {
         if far, !rectangle {
             farSizing = (eaves - wallBottom) * Map3DFarDetail.heightSeen
             mesh(at: centre) { mesh in
-                for polygon in polygons { addWalls(&mesh, polygon) }
+                for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number) }
             }
             farSizing = nil
         }
@@ -512,6 +575,97 @@ extension Map3DScene.Builder {
         // one (none under a canopy, whose box is mostly open ground).
         guard !canopy else { return }
         addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32)
+    }
+
+    // MARK: Foundations (BUILDING-FOOT-SKIRT)
+
+    /// BUILDING-FOOT-SKIRT: what a real building on a slope stands on. Its
+    /// floor is level, at the ground under its middle, and the map's
+    /// ground (a 64 m grid) slopes on under it: its downhill walls ended
+    /// in the air, 1 m or more over the ground under 5,650 buildings of
+    /// the twelve places the audit of 2026-11-29 measured (the private
+    /// assets repository's
+    /// `docs/audits/all-objects-height-placement-2026-11-29/`, O1), 23.5 m
+    /// under a tower of Hong Kong's Mid-Levels. Its floor, roof, windows
+    /// and arcade stay where they were; the walls the ground falls away
+    /// from reach down to ``foot`` as a plain foundation. Its uphill side
+    /// stays in the hill, where nothing shows.
+    struct RealFooting {
+        /// The foundation's bottom, metres over the sea: ``footTuck``
+        /// under the lowest ground along the building's walls.
+        let foot: Float
+        /// The lowest drawn ground along each wall, by polygon, ring and
+        /// wall (from the ring's point of that index to its next), as
+        /// the rings were given.
+        let lows: [[[Float]]]
+    }
+
+    /// BUILDING-FOOT-SKIRT: how far the ground may lie under a real
+    /// building's floor along a wall, m, before the wall is given a
+    /// foundation: under what the audit counts as hanging (0.3 m), and
+    /// over the few centimetres the ground of a level town rolls, so
+    /// its buildings are drawn as they were.
+    static let footTolerance: Float = 0.25
+    /// BUILDING-FOOT-SKIRT: how far under the lowest ground along its
+    /// walls a foundation reaches, m.
+    static let footTuck: Float = 0.5
+    /// BUILDING-FOOT-SKIRT: a foundation's concrete.
+    static let footColour = Map3DColor.shaded(Map3DPalette.concrete, 0.8)
+
+    /// BUILDING-FOOT-SKIRT: the foundation of the real building of
+    /// `polygons` (scene points, each polygon its outline then its holes)
+    /// whose floor is at `floor`; `nil` where the ground along every wall
+    /// is within ``footTolerance`` of the floor (level ground, or a side
+    /// in the hill).
+    mutating func realFooting(_ polygons: [[[Map3DPoint]]], floor: Float) -> RealFooting? {
+        // Most buildings stand on level ground: the lowest first, and the
+        // walls' own only for those on a slope.
+        var lowest = Float.infinity
+        for polygon in polygons {
+            for ring in polygon where ring.count >= 3 {
+                for (at, a) in ring.enumerated() { lowest = min(lowest, lowestGround(from: a, to: ring[(at + 1) % ring.count])) }
+            }
+        }
+        guard lowest < floor - Self.footTolerance else { return nil }
+        var lows: [[[Float]]] = []
+        for polygon in polygons {
+            var rings: [[Float]] = []
+            for ring in polygon {
+                guard ring.count >= 3 else { rings.append([]); continue }
+                var walls: [Float] = []
+                walls.reserveCapacity(ring.count)
+                for (at, a) in ring.enumerated() { walls.append(lowestGround(from: a, to: ring[(at + 1) % ring.count])) }
+                rings.append(walls)
+            }
+            lows.append(rings)
+        }
+        return RealFooting(foot: lowest - Self.footTuck, lows: lows)
+    }
+
+    /// BUILDING-FOOT-SKIRT: the lowest drawn ground
+    /// (``drawnGround(x:z:)``) under the level line from `a` to `b`. The
+    /// ground is flat over each half of a 64 m square (cut from its
+    /// north-west corner to its south-east one), so the lowest is at an
+    /// end or where the line crosses a square's side or its cut.
+    mutating func lowestGround(from a: Map3DPoint, to b: Map3DPoint) -> Float {
+        var lowest = min(drawnGround(x: a.x, z: a.z), drawnGround(x: b.x, z: b.z))
+        let cell = Double(Land.cellLength)
+        let from = (u: (originX + Double(a.x) * Self.metre) / cell, v: (originY + Double(a.z) * Self.metre) / cell)
+        let to = (u: (originX + Double(b.x) * Self.metre) / cell, v: (originY + Double(b.z) * Self.metre) / cell)
+        // The lines of one family (the columns', the rows' or the cuts')
+        // crossed between `start` and `end`, in squares.
+        func crossings(_ start: Double, _ end: Double) {
+            let first = Int(min(start, end).rounded(.down)) + 1, last = Int(max(start, end).rounded(.up)) - 1
+            guard first <= last else { return }
+            for line in first...last {
+                let at = a + (b - a) * Float((Double(line) - start) / (end - start))
+                lowest = min(lowest, drawnGround(x: at.x, z: at.z))
+            }
+        }
+        crossings(from.u, to.u)
+        crossings(from.v, to.v)
+        crossings(from.u - from.v, to.u - to.v)
+        return lowest
     }
 
     /// Decision 765: what a building of `kind` (by its use) is drawn as,

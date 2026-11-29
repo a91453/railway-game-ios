@@ -18,31 +18,88 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     }
 
     func testNoFootIsSunkAndNoneFloats() throws {
+        for landmark in Self.plinthed {
+            let stood = try Self.built(landmark)
+            XCTAssertEqual(stood.foot, stood.high, accuracy: 0.05, "\(landmark.id): its foot on the highest ground under it")
+            XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.01,
+                                     "\(landmark.id): its base down below the lowest ground under it")
+        }
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT (decision 1053): a landmark that asked for
+    /// no base takes one of its own accord where its uphill side would be
+    /// in the ground: Kumamoto castle's keep (5 m from one side to the
+    /// other on the map's ground) and Kokura castle's (3.7 m).
+    func testALandmarkThatAskedForNoneTakesOneOnASlope() throws {
+        for id in ["kumamoto-castle-keep", "jp-castles-kokura"] {
+            let landmark = try XCTUnwrap(Map3DLandmarkRegistry.registration(id))
+            XCTAssertNil(landmark.plinth)
+            XCTAssertTrue(landmark.takesDefaultPlinth)
+            let stood = try Self.built(landmark)
+            XCTAssertGreaterThan(stood.high - stood.low, 3, id)
+            XCTAssertEqual(stood.foot, stood.high, accuracy: 0.1, "\(id): its foot on the highest ground under it")
+            XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.1, "\(id): its base down below the lowest ground under it")
+            XCTAssertTrue(stood.colours.contains(LandmarkMesh.plinthStone), "\(id): of stone")
+        }
+    }
+
+    /// One with a floor, a deck, a foot or a station of its own, and those
+    /// named to stand low, take none.
+    func testThoseThatStandTheirOwnWayTakeNone() throws {
+        for id in ["hk-peak-tower", "tw-bitan-bridge", "tw-miramar-wheel", "hakata-station", "jp-dazaifu-honden", "jp-bridges-tsujun",
+                   "jp-dazaifu-taiko-bridge", "tw-dragon-tiger-pagodas"] {
+            XCTAssertFalse(try XCTUnwrap(Map3DLandmarkRegistry.registration(id), id).takesDefaultPlinth, id)
+        }
+        XCTAssertTrue(LandmarkMesh.standingLow.allSatisfy { Map3DLandmarkRegistry.registration($0) != nil }, "each a landmark")
+    }
+
+    /// Where the floor goes and how deep the base: nowhere under half a
+    /// metre, the highest ground past it, six metres over the lowest at
+    /// most, never lower than it stood.
+    func testTheDefaultFooting() throws {
+        XCTAssertNil(LandmarkMesh.defaultFooting(heights: [10, 10.4], standing: 10))
+        XCTAssertNil(LandmarkMesh.defaultFooting(heights: [], standing: 10))
+        let hall = try XCTUnwrap(LandmarkMesh.defaultFooting(heights: [10, 11, 12], standing: 10))
+        XCTAssertEqual(hall.floor, 12)
+        XCTAssertEqual(hall.depth, 2 + LandmarkMesh.plinthTuck, accuracy: 1e-5)
+        let steep = try XCTUnwrap(LandmarkMesh.defaultFooting(heights: [10, 20], standing: 10))
+        XCTAssertEqual(steep.floor, 10 + LandmarkMesh.plinthMost)
+        XCTAssertEqual(steep.depth, LandmarkMesh.plinthMost + LandmarkMesh.plinthTuck, accuracy: 1e-5)
+        // Its body's corners lower than any ground under its foot (a round
+        // hall in its square box).
+        let round = try XCTUnwrap(LandmarkMesh.defaultFooting(heights: [10.2, 10.3], standing: 9))
+        XCTAssertEqual(round.floor, 10.3)
+        XCTAssertEqual(round.depth, 0.1 + LandmarkMesh.plinthTuck, accuracy: 1e-4)
+        // And higher than six metres over the lowest: it stays.
+        let high = try XCTUnwrap(LandmarkMesh.defaultFooting(heights: [0, 20], standing: 9))
+        XCTAssertEqual(high.floor, 9)
+    }
+
+    /// `landmark` built on Fukuoka's ground: how high its model's foot
+    /// was set and the lowest of what was built under it, the highest and
+    /// lowest drawn ground under its foot, and its colours.
+    static func built(_ landmark: Map3DLandmarkRegistration) throws -> (foot: Float, lowest: Float, high: Float, low: Float, colours: Set<UInt32>) {
         let ground = try FukuokaRailwaysTests.ground()
         var world = GameWorld.newOverseasGame(ground)
         try world.mapGround()
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let metre = Double(WorldCoordinate.unitsPerMetre)
-        for landmark in Self.plinthed {
-            let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            let region = WorldRegion(minX: at.x - 200 * metre, minY: at.y - 200 * metre, maxX: at.x + 200 * metre, maxY: at.y + 200 * metre)
-            var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
-            XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
-            let model = landmark.model(full: true)
-            let foot = try XCTUnwrap(model.footOutline(), landmark.id)
-            let top = try XCTUnwrap(model.vertices.map(\.z).max())
-            var built: [Map3DVertex] = []
-            for mesh in builder.nearMeshes.values {
-                for vertex in mesh.vertices where LandmarkMesh.contains(foot.ring, (x: vertex.x, y: -vertex.z)) { built.append(vertex) }
-            }
-            // Where its model's foot was set: its top's height less the model's.
-            let placed = try XCTUnwrap(built.map(\.y).max()) - top
-            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
-            let high = try XCTUnwrap(heights.max()), low = try XCTUnwrap(heights.min())
-            XCTAssertEqual(placed + foot.z, high, accuracy: 0.05, "\(landmark.id): its foot on the highest ground under it")
-            XCTAssertLessThanOrEqual(try XCTUnwrap(built.map(\.y).min()), low - LandmarkMesh.plinthTuck + 0.01,
-                                     "\(landmark.id): its base down below the lowest ground under it")
+        let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let region = WorldRegion(minX: at.x - 200 * metre, minY: at.y - 200 * metre, maxX: at.x + 200 * metre, maxY: at.y + 200 * metre)
+        var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
+        let model = landmark.model(full: true)
+        let foot = try XCTUnwrap(model.footOutline(), landmark.id)
+        let top = try XCTUnwrap(model.vertices.map(\.z).max())
+        var built: [Map3DVertex] = []
+        for mesh in builder.nearMeshes.values {
+            for vertex in mesh.vertices where LandmarkMesh.contains(foot.ring, (x: vertex.x, y: -vertex.z)) { built.append(vertex) }
         }
+        // Where its model's foot was set: its top's height less the model's.
+        let placed = try XCTUnwrap(built.map(\.y).max()) - top
+        let heights = LandmarkMesh.plinthSamples(foot.ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
+        return (placed + foot.z, try XCTUnwrap(built.map(\.y).min()), try XCTUnwrap(heights.max()), try XCTUnwrap(heights.min()),
+                Set(built.map(\.color)))
     }
 
     /// The outline round a model's foot is its convex hull, counter-clockwise.

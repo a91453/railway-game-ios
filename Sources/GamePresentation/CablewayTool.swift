@@ -83,6 +83,18 @@ public struct RealCableway: Hashable, Sendable {
     /// Decision 1040: the points of ``track`` its passing loop runs
     /// between, where the car going up meets the one coming down.
     public var passingLoop: ClosedRange<Int>?
+    /// Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): where each stop's station
+    /// really stands (OpenStreetMap's `aerialway=station`), for the 3D
+    /// map's halls, where ``stops`` are not there themselves; empty when
+    /// they are. ``stops`` stay as they were laid: a cable car is known by
+    /// its stops' cells (``matching(_:in:)``).
+    public var stations: [TrackPoint] = []
+
+    /// Where the 3D map stands each stop's hall: ``stations``, else the
+    /// stops' own places.
+    public var halls: [TrackPoint] {
+        stations.count == stops.count ? stations : stops.map { TrackPoint(latitude: $0.latitude, longitude: $0.longitude) }
+    }
 
     /// The Maokong Gondola: four stations and two angle stations, 4,033 m
     /// (gondola.taipei). Where the stops are: along the line of
@@ -107,7 +119,16 @@ public struct RealCableway: Hashable, Sendable {
         // (the app's `track_stations.geojson`): 413 m from the gondola's
         // Taipei Zoo stop, Muzha 404 m, so the nearest is not the one
         // riders change at.
-        meets: Stop(name: "動物園", englishName: "Taipei Zoo", latitude: 24.998333, longitude: 121.579402, boards: true)
+        meets: Stop(name: "動物園", englishName: "Taipei Zoo", latitude: 24.998333, longitude: 121.579402, boards: true),
+        // OpenStreetMap's `aerialway=station` nodes (osmtoday.com's Taiwan
+        // extract of 2026-11-29, ODbL): 281229842, 848228410, 848228319,
+        // 4909005413, 848228199, 848228278; the stops above are 2 to 50 m
+        // from them.
+        stations: [
+            TrackPoint(latitude: 24.9959573, longitude: 121.5762884), TrackPoint(latitude: 24.9919382, longitude: 121.5829967),
+            TrackPoint(latitude: 24.9901573, longitude: 121.5874945), TrackPoint(latitude: 24.9882953, longitude: 121.5921614),
+            TrackPoint(latitude: 24.9789312, longitude: 121.5896828), TrackPoint(latitude: 24.9691386, longitude: 121.5881712)
+        ]
     )
 
     /// Its stops on `world`'s map, or `nil` on a map not on the Earth or

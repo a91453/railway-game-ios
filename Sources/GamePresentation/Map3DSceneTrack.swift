@@ -84,6 +84,8 @@ extension Map3DScene.Builder {
                 let points = line.map { point($0) + Self.lifted }
                 // Decision 964: nor over a third rail or a rubber-tyred track.
                 if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(state.track.trackLines.count) }
+                // OHL-MAST-ON-DECK: what carries it, for its masts.
+                if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[state.track.trackLines.count] = viaduct }
                 state.track.trackLines.append((points, span.kind))
                 for piece in Self.pieces(of: points) {
                     addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
