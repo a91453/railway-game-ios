@@ -59,7 +59,7 @@ final class LoopsStraightBesidePlatformsTests: XCTestCase {
     /// Chikugo-Funagoya's, which leaves the second track (1.3 m, 3.9 m
     /// before) and Shin-Minamata's (0.6 m, 2.2 m before).
     /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12): Kumamoto's too (0.06 m,
-    /// 1.5 to 3.4 m before), its depot moved 50 m on along the line.
+    /// 1.5 to 3.4 m before), its depot moved 54.5 m on along the line.
     func testTheKyushuShinkansensLoopsRunStraight() throws {
         let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == KyushuShinkansenSouthTests.id } })

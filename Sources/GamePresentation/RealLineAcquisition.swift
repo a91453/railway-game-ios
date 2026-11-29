@@ -745,7 +745,7 @@ struct RealLineLayout {
     /// either side, ended within a metre of that end or past it (which
     /// one, by where the purchases before it had left the station: bought
     /// after the Relay Kamome it was refused where alone it was not). The
-    /// depot now stands 50 m further on along the line. The Nishi-Kyushu
+    /// depot now stands 54.5 m further on along the line. The Nishi-Kyushu
     /// Shinkansen's 150 m platforms lie on the straight (0.5 m and
     /// less), as they were.
     func ends(of line: RealBranchLine, at name: String? = nil) -> RealLineLayout {
