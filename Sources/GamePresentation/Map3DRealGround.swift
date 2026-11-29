@@ -34,6 +34,9 @@ extension Map3DScene.Builder {
         /// Decision 385: each of ``roadLines``' kind, and whether it is a
         /// link road.
         var roadKinds: [(kind: Map3DBaseMap.RoadKind, ramp: Bool)] = []
+        /// Decision 1052: whether each of ``roadLines`` is a bridge's (on a
+        /// deck, not on the ground).
+        var roadDecks: [Bool] = []
     }
 
     /// How far over the ground each part of the base map lies, in metres:
@@ -240,6 +243,7 @@ extension Map3DScene.Builder {
             state.baseMap.roadLines.append((road.points.map { Map3DPoint(Float($0.x), 0, Float($0.z)) },
                               road.kind.width(ramp: road.isRamp) / 2 + Self.sidewalk(of: road.kind)))
             state.baseMap.roadKinds.append((road.kind, road.isRamp))
+            state.baseMap.roadDecks.append(road.bridgeLevel > 0)
             if road.bridgeLevel == 0, !road.isRamp, road.kind != .motorway {
                 state.baseMap.groundRoadLines.append((road.points.map { Map3DPoint(Float($0.x), 0, Float($0.z)) }, road.kind))
             }
