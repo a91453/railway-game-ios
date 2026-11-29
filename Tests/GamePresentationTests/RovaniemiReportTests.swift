@@ -52,7 +52,7 @@ final class RovaniemiReportTests: XCTestCase {
         let fukuoka = environment["ROVANIEMI_CITY"] == "fk"
         let only = environment["ROVANIEMI_ONLY"].map { [$0.split(separator: "+").map(String.init)] }
         let all = hongKong ? [["hkmtr:SIL"], ["hkmtr:TCL"]]
-            : fukuoka ? [["fksubway:K", "fksubway:H", "fksubway:N"]]
+            : fukuoka ? [["fksubway:K", "fksubway:H"]]
             : [["vr:KJA"], ["vr:MUL"], ["vr:KJA", "vr:MUL"], ["vr:MUL", "vr:KJA"]]
         for var ids in only ?? all {
             let started = Date()

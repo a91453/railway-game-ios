@@ -108,8 +108,18 @@ public struct StationTransfers: Equatable, Sendable {
             for stop in Set(line.stops) where !(calling[stop] ?? []).contains(line.name) { calling[stop, default: []].append(line.name) }
         }
         var walks: [Walk] = []
+        // REVIEW-L40: only the stations near enough to walk to, or in this
+        // one's transfer group, are asked of the rule: it finds both
+        // stations by ID each time, so asking it of every station took the
+        // square of their number each time the station page was drawn.
+        let here = world.station(id: station)?.point
+        let grouped = Set(world.transferGroup(of: station)?.stations ?? [])
+        let farthest = GameWorld.walkingTransferMetres * WorldCoordinate.unitsPerMetre
         for other in world.stations where other.id != station && !other.isDepot {
-            guard let lines = calling[other.id], let walk = world.walkingTransfer(from: station, to: other.id) else { continue }
+            guard let here, let lines = calling[other.id] else { continue }
+            let dx = other.point.x - here.x, dy = other.point.y - here.y
+            guard grouped.contains(other.id) || (abs(dx) < farthest && abs(dy) < farthest) else { continue }
+            guard let walk = world.walkingTransfer(from: station, to: other.id) else { continue }
             walks.append(Walk(station: other.id, name: other.name, seconds: walk.seconds, lines: lines))
         }
         self.walks = Array(walks.sorted { ($0.seconds, $0.station) < ($1.seconds, $1.station) }.prefix(Self.walksShown))

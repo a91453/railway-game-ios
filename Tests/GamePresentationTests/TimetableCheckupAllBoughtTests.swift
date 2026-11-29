@@ -61,6 +61,22 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         )
     }
 
+    /// Buys the lines `ids` as a player does, in that order: each with
+    /// the lines it is sold with (decision 862), or by itself (decision
+    /// 1058: the Nanakuma Line, the Disneyland Resort Line), every one of
+    /// them among `ids`.
+    static func buyAsSold(_ ids: [String], in session: GameSession, file: StaticString = #filePath, line: UInt = #line) throws {
+        for id in ids where session.world.acquisition(of: id) == nil {
+            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, "\(id) on sale", file: file, line: line)
+            XCTAssertTrue(Set(bundle.lines.map(\.id)).isSubset(of: Set(ids)), "\(id) is sold with \(bundle.lines.map(\.id))", file: file, line: line)
+            let offer = session.realLineBundleOffer(for: bundle)
+            XCTAssertTrue(
+                session.acquireRealLines(offer), "\(bundle.lines.map(\.id)) not bought: \(offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")",
+                file: file, line: line
+            )
+        }
+    }
+
     // MARK: - The games
 
     private static func session(_ opened: GameWorld, rules: NewGameRules) throws -> GameSession {
@@ -204,9 +220,9 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         let fukuoka = Self.sharingGroups(in: try Self.fukuoka(rules: .simple))
         FileHandle.standardError.write(Data("TIMETABLE_CHECKUP sharing a station: Taiwan \(taiwan), Hong Kong \(hongKong), Rovaniemi \(rovaniemi), Fukuoka \(fukuoka)\n".utf8))
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
-        XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL", "hkmtr:DRL"]], "TimetableCheckupFullTests plays hk TCL+AEL+DRL, in this order")
+        XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H", "fksubway:N"], ["kumamotocity:A", "kumamotocity:B"], ["kyushushinkansen:KS", "kyushushinkansen:KS2"]],
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"], ["kyushushinkansen:KS", "kyushushinkansen:KS2"]],
                        "testFukuokaLines, testKumamotoTram and testFukuokaShinkansen play them")
     }
 
@@ -281,20 +297,27 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         }
     }
 
-    /// FUKUOKA-OPEN: Fukuoka's three lines, sold together (they share
-    /// Hakata and Nakasu-Kawabata), bought as a player buys them, under
-    /// both rules.
+    /// FUKUOKA-OPEN: Fukuoka's three subway lines, bought as a player
+    /// buys them, under both rules.
+    /// Decision 1058: the Kuko and Hakozaki Lines are sold together (the
+    /// real Hakozaki Line's trains run on to Meinohama) and the Nanakuma
+    /// Line, which only meets the Kuko Line at Hakata, by itself: the two
+    /// alone, the Nanakuma Line alone, and the three with it bought last
+    /// (the world the three sold together were) and first.
     func testFukuokaLines() throws {
         try full()
-        let ids = Self.sharingGroups(in: try Self.fukuoka(rules: .simple)).first ?? []
-        XCTAssertEqual(ids.count, 3)
+        let pair = Self.sharingGroups(in: try Self.fukuoka(rules: .simple)).first ?? []
+        XCTAssertEqual(pair, ["fksubway:K", "fksubway:H"])
+        let alone = "fksubway:N"
         for (label, rules) in Self.rules {
-            let name = "fukuoka \(ids.joined(separator: "+")) \(label)"
-            try check(name, {
-                let session = try Self.fukuoka(rules: rules)
-                try Self.buyTogether(ids, in: session)
-                return session.world
-            }())
+            for ids in [pair, [alone], pair + [alone], [alone] + pair] {
+                let name = "fukuoka \(ids.joined(separator: "+")) \(label)"
+                try check(name, {
+                    let session = try Self.fukuoka(rules: rules)
+                    try Self.buyAsSold(ids, in: session)
+                    return session.world
+                }())
+            }
         }
     }
 
