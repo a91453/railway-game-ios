@@ -255,8 +255,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// between its ends laid with four tracks (``overtakeStations``): the
     /// real ones are two side platforms on loops either side of two
     /// through tracks (Taoyuan, Hsinchu, Miaoli, Changhua, Yunlin, Chiayi,
-    /// Tainan), two islands and four tracks (Taipei), or two islands and
-    /// two through tracks (Taichung).
+    /// Tainan), two islands and four tracks (Taipei), or two islands
+    /// either side of two through tracks, six tracks (Taichung, laid so
+    /// since decision 1060: ``thsrTaichungLoops``).
     static let thsrFourTrackStations = ["台北", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南"]
 
     /// Decision 748: its stations (by their names in the timetable) whose
@@ -319,7 +320,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// is laid.
     static func realLoops(system: String, network: String, name: String, end: Bool) -> [(Double, Int, Bool)]? {
         if system == "thsr_sched", network == "THSR" {
-            guard end else { return nil }
+            guard end else { return name == "台中" ? thsrTaichungLoops : nil }
             return switch name {
             case "左營": thsrZuoyingLoops
             case "南港": thsrNangangLoops
@@ -400,6 +401,26 @@ public struct RealBranchLine: Hashable, Sendable {
         ]
     }()
 
+    /// THSR-TAICHUNG (decision 1060, 2026-11-30): the Taiwan High Speed
+    /// Rail's Taichung, two islands and six tracks, the two in the middle
+    /// through tracks with no platform (the railway's own plan, decision
+    /// 741's table: platforms 1A and 1B southbound, 2A and 2B northbound;
+    /// OpenStreetMap's ways 619247349 and 619247350, 12.4 m and 18.6 m
+    /// either side of the line's track): outside each main track a loop a
+    /// loop's offset out (6 m, as its other stations' loops, too near for
+    /// a platform between) and a second an island's width
+    /// (``RealLineAcquisition/islandSpacing``, 11 m) beyond it, a level
+    /// deeper so it moves out over a longer ramp, the island between the
+    /// two. The inner loops first: the stopping trains' platforms
+    /// (``RealLineLaying/routePreferences(_:stops:keepingRight:onLoops:)``),
+    /// 1B and 2A, as the real trains'; the outer ones a train takes when
+    /// its own is taken. It was laid as the stations of four tracks are,
+    /// a side platform outside each of two loops.
+    static let thsrTaichungLoops: [(Double, Int, Bool)] = {
+        let inner = RealWorldDemo.groundLoopOffset, outer = inner + RealLineAcquisition.islandSpacing
+        return [(inner, 1, false), (-inner, 1, true), (outer, 2, false), (-outer, 2, true)]
+    }()
+
     /// THSR-NANGANG-ISLANDS (decision 993 §11, 2026-11-29): Nangang, under
     /// the ground, three islands and six tracks as the railway's own plan
     /// has it (decision 741's table), all three south of the line's track
@@ -432,7 +453,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// stations (``thsrFourTrackStations``).
     static func realTracks(of id: String) -> [String: Int] {
         switch id {
-        case taiwanHighSpeedRail: Dictionary(uniqueKeysWithValues: thsrFourTrackStations.map { ($0, 4) })
+        // Decision 1060: Taichung's six.
+        case taiwanHighSpeedRail: Dictionary(uniqueKeysWithValues: thsrFourTrackStations.map { ($0, $0 == "台中" ? 6 : 4) })
         case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
@@ -3292,7 +3314,9 @@ extension RealLineLaying {
         var routes: [LineRoutePreference] = []
         for (stop, platforms) in platformsOf.sorted(by: { $0.key < $1.key }) where platforms.count > 1 {
             let between = stop > 0 && stop < stops - 1
-            let loops = onLoops && between && platforms.count == 4 ? 2 : 0
+            // Decision 1060: of a station's four loops (Taichung's), the
+            // first two, the inner ones.
+            let loops = onLoops && between && platforms.count >= 4 ? 2 : 0
             let (down, up) = between && keepingRight ? (1 + loops, loops) : (loops, stop == 0 ? 0 : 1 + loops)
             if stop > 0 { routes.append(LineRoutePreference(from: stop - 1, to: stop, platform: platforms[down])) }
             if stop < stops - 1 { routes.append(LineRoutePreference(from: stop + 1, to: stop, platform: platforms[up])) }

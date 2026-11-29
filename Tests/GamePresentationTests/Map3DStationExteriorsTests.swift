@@ -170,6 +170,94 @@ final class Map3DStationExteriorsTests: XCTestCase {
         XCTAssertEqual(clear.mesh.triangleCount, kit.mesh.triangleCount)
     }
 
+    /// The level faces of `mesh` looking down whose middle lies on a level
+    /// face looking up at the same height: two faces at one depth, which
+    /// flicker against each other where a cut shows them.
+    static func floorsOnRoofs(_ mesh: Map3DMesh) -> [Map3DPoint] {
+        func corners(_ t: Int) -> [Map3DVertex] { (0..<3).map { mesh.vertices[Int(mesh.indices[t * 3 + $0])] } }
+        func level(_ v: [Map3DVertex]) -> Int32? {
+            let y = Int32((v[0].y * 100).rounded())
+            return v.allSatisfy { Int32(($0.y * 100).rounded()) == y } ? y : nil
+        }
+        var tops: [Int32: [[Map3DVertex]]] = [:], floors: [(Int32, [Map3DVertex])] = []
+        for t in 0..<mesh.triangleCount {
+            let v = corners(t)
+            guard let y = level(v) else { continue }
+            if v[0].ny > 0.9 { tops[y, default: []].append(v) } else if v[0].ny < -0.9 { floors.append((y, v)) }
+        }
+        var found: [Map3DPoint] = []
+        for (y, v) in floors {
+            let area = abs((v[1].x - v[0].x) * (v[2].z - v[0].z) - (v[1].z - v[0].z) * (v[2].x - v[0].x)) / 2
+            guard area > 0.05, let over = tops[y] else { continue }
+            let (x, z) = ((v[0].x + v[1].x + v[2].x) / 3, (v[0].z + v[1].z + v[2].z) / 3)
+            let covered = over.contains { top in
+                let signs = (0..<3).map { k -> Float in
+                    let (p, q) = (top[k], top[(k + 1) % 3])
+                    let length = max(hypotf(q.x - p.x, q.z - p.z), 1e-6)
+                    return ((x - p.x) * (q.z - p.z) - (z - p.z) * (q.x - p.x)) / length
+                }
+                // A centimetre and more inside every side.
+                return signs.allSatisfy { $0 > 0.01 } || signs.allSatisfy { $0 < -0.01 }
+            }
+            if covered { found.append(Map3DPoint(x, v[0].y, z)) }
+        }
+        return found
+    }
+
+    /// Decision 1060 (THSR-TAICHUNG): a storey's floor on the roof of the
+    /// box it stands on is left out where the roof is, so a study cut
+    /// clear of the track shows no two faces at one depth (they flickered
+    /// at the Taichung High Speed Rail station, the author's 0.6.0 (155)
+    /// recording); what of the floor overhangs the roof stays.
+    func testAStoreysFloorOnARoofIsLeftOut() {
+        // Walls 40 m by 20 m, a glass storey 40 m by 24 m on them.
+        var kit = StationKitBuilder()
+        kit.box(0, 0, 0, 40, 20, 4, Map3DPalette.concrete)
+        kit.box(0, 4, 0, 40, 24, 3, Map3DPalette.glazing)
+        XCTAssertFalse(Self.floorsOnRoofs(kit.mesh).isEmpty, "as built: the storey's floor on the walls' roof")
+        func floorArea(_ mesh: Map3DMesh, at y: Float) -> Float {
+            (0..<mesh.triangleCount).reduce(Float(0)) { total, t in
+                let v = (0..<3).map { mesh.vertices[Int(mesh.indices[t * 3 + $0])] }
+                guard v.allSatisfy({ abs($0.y - y) < 0.005 }), v[0].ny < -0.9 else { return total }
+                return total + (v[1].position - v[0].position).cross(v[2].position - v[0].position).length / 2
+            }
+        }
+        XCTAssertEqual(floorArea(kit.mesh, at: 4), 40 * 24, accuracy: 0.5)
+        let without = Map3DStationExterior.withoutCoveredUndersides(kit.mesh)
+        XCTAssertTrue(Self.floorsOnRoofs(without).isEmpty)
+        XCTAssertEqual(floorArea(without, at: 4), 40 * 24 - 40 * 20, accuracy: 0.5, "the overhang either side stays")
+        XCTAssertEqual(floorArea(without, at: 0), 40 * 20, accuracy: 0.5, "the walls' own floor, on nothing, stays")
+        // Cut clear of a track across it: none in what is left either.
+        var room = Map3DTrainRoom()
+        room.add(line: [Map3DPoint(0, 0.3, -40), Map3DPoint(0, 0.3, 40)], half: Map3DTrainRoom.trackHalf, above: Map3DTrainRoom.trackAbove, ground: 0)
+        let cut = Map3DStationExterior.carved(kit.mesh, clearOf: room, ground: 0)
+        XCTAssertTrue(Self.floorsOnRoofs(cut.mesh).isEmpty)
+        XCTAssertGreaterThan(cut.kept, 0.5)
+        // Nothing on a roof: the mesh as it was.
+        var plain = StationKitBuilder()
+        plain.box(0, 0, 0, 40, 20, 4, Map3DPalette.concrete)
+        let same = Map3DStationExterior.withoutCoveredUndersides(plain.mesh)
+        XCTAssertEqual(same.vertices, plain.mesh.vertices)
+        XCTAssertEqual(same.indices, plain.mesh.indices)
+    }
+
+    /// Decision 1060: no study, near or far, keeps a floor on a roof once
+    /// it is cut; the Taichung High Speed Rail station's did as modelled.
+    func testNoStudyCutKeepsAFloorOnARoof() {
+        for study in Map3DExteriorStudy.allCases {
+            for detail in [Map3DExteriorStudy.LevelOfDetail.near, .far] {
+                var placed = Map3DMesh()
+                placed.append(study.sceneMesh(detail: detail), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
+                let cut = Map3DStationExterior.carved(placed, clearOf: Map3DTrainRoom(), ground: 0)
+                let left = Self.floorsOnRoofs(cut.mesh)
+                XCTAssertTrue(left.isEmpty, "\(study.rawValue) \(detail): \(left.count) floors on roofs, the first at \(left.first.map { "\($0)" } ?? "")")
+            }
+        }
+        var taichung = Map3DMesh()
+        taichung.append(Map3DExteriorStudy.batch1(.taichungHSR).sceneMesh(detail: .near), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
+        XCTAssertFalse(Self.floorsOnRoofs(taichung).isEmpty, "as modelled: the glass storey's floor on the walls' roof")
+    }
+
     /// Decision 625 續: a roof mostly over the track stands as its frame,
     /// ribs across the track every ``Map3DTrainRoom/frameSpacing`` metres,
     /// so the trains under it show; its area counts as left.
