@@ -294,6 +294,37 @@ final class Map3DRoadBridgeTests: XCTestCase {
         }
     }
 
+    /// Decision 1059 (黃竹坑): a road lifted over track on a low bank came
+    /// down under the viaduct beside it with a metre of room. Where its
+    /// deck or its way down would pass under a viaduct with less than a
+    /// road's room, the road stays on the ground and the bank opens over
+    /// it; under a viaduct high enough it goes over the bank as before.
+    func testARoadThatWouldRiseIntoAViaductStaysOnTheGround() throws {
+        let lift = Map3DScene.Builder.lift(of: .secondary)
+        for (viaduct, crossing) in [(Int64(33), Map3DRoadBridges.Crossing.underEmbankment), (50, .overEmbankment)] {
+            var world = try flatWorld(track: true, trackHeight: 23)
+            let nodes = try [64, 960].map { x in
+                try world.buildTrackNode(at: WorldCoordinate(x: Int64(x) * 64, y: Self.lineY + 40 * 64, z: viaduct * 64))
+            }
+            try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .elevated)
+            let builder = built(world, roads: [road([(500, 100), (500, 924)])])
+            XCTAssertEqual(builder.state.roadBridges.crossings, [crossing: 1, .underViaduct: 1], "a viaduct at \(viaduct) m")
+            let meshes = meshes(builder)
+            let under = try XCTUnwrap(roadTop(500, 552, in: meshes), "under the viaduct at \(viaduct) m")
+            let girder = try XCTUnwrap(builder.trackCover.pieces.first { $0.isViaduct })
+            let room = Float(viaduct) + Map3DScene.railLift - Map3DScene.Builder.bedDrop - girder.girderDepth - under
+            XCTAssertGreaterThanOrEqual(room, 4.6, "a viaduct at \(viaduct) m")
+            if crossing == .underEmbankment {
+                XCTAssertEqual(under, 20 + lift, accuracy: 0.01)
+                XCTAssertEqual(try XCTUnwrap(roadTop(500, 505, in: meshes)), 20 + lift, accuracy: 0.01, "beside the bank")
+                XCTAssertEqual(builder.state.roadBridges.openings.count, 1)
+                XCTAssertTrue(builder.state.roadBridges.joins.isEmpty)
+            } else {
+                XCTAssertGreaterThan(under, 20 + lift + 1, "still on its way down")
+            }
+        }
+    }
+
     /// HK-ROADS (the owner, 2026-11-18: 「青馬大橋都在海底了」): a deck is
     /// every bridge joined to it, and one that spanned the track in a
     /// cutting anywhere lost every lift, so 青馬大橋 and the interchanges at

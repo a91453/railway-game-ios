@@ -731,6 +731,7 @@ extension Map3DScene.Builder {
         // as it is laid when bought, at its grades in turn; not taut, as
         // each window would be pulled between its own ends.
         let smooth = viaduct == .highSpeed
+        let tram = RealBranchLine.streetTramStop(system: system) != nil
         let grades = system == "sanyoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
         var rise: TrackRise?
         for grade in grades where rise == nil {
@@ -766,10 +767,20 @@ extension Map3DScene.Builder {
             let under = rise.map { Float($0.ground[index] / Self.metre) } ?? drawn
             let inTunnel = height < under - Map3DRealTrains.tunnelDepth
                 || carried.contains { $0.kind == .tunnel && $0.range.contains(distance) && height < under }
-            let rail = Map3DPoint(flat.x, max(height, drawn), flat.z) + Self.lifted
+            var rail = Map3DPoint(flat.x, max(height, drawn), flat.z) + Self.lifted
             let lift = max(height, drawn) - drawn
             var kind: TrackSectionKind = inTunnel ? .tunnel : lift > Map3DRealTrains.viaductHeight ? .viaduct
                 : lift > Map3DRealTrains.embankmentHeight ? .embankment : .surface
+            // Decision 1055: a street tram's rails on the level lie in the
+            // surface of the road they run along.
+            if tram, kind == .surface {
+                let ahead = path.point(at: min(distance + Self.metre, path.length)), behind = path.point(at: max(distance - Self.metre, 0))
+                let dx = ahead.x - behind.x, dy = ahead.y - behind.y, span = (dx * dx + dy * dy).squareRoot()
+                if span > 0, let top = streetTop(at: Map3DBaseMap.Point(x: Double(flat.x), z: Double(flat.z)), along: (dx / span, dy / span)),
+                   abs(top - rail.y) < Map3DRoadBridges.embankment {
+                    rail.y = top
+                }
+            }
             // Decision 407: a railway's bridge over a river, its truss.
             if viaduct == .railway, kind == .viaduct || kind == .embankment, isOverWater(rail) { kind = .bridge }
             kinds.append(kind)
