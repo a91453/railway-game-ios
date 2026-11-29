@@ -84,7 +84,10 @@ extension Map3DScene.Builder {
             switch raised {
             case .end(let number):
                 let end = result.ends[number]
-                let out = (q.x - end.point.x) * end.outward.x + (q.z - end.point.z) * end.outward.z
+                // ROAD-STACK-RAMP: by the way along its roads, round their bends.
+                let way = end.ways.isEmpty ? nil : result.rampWay(end, at: q, along: nil)
+                if !end.ways.isEmpty, way == nil { return nil }
+                let out = way ?? (q.x - end.point.x) * end.outward.x + (q.z - end.point.z) * end.outward.z
                 guard out >= -1 else { return nil }
                 let fall = Float(max(out, 0)) - end.plateau
                 guard fall <= Map3DRoadBridges.longestRamp else { return nil }
@@ -122,6 +125,13 @@ extension Map3DScene.Builder {
             case .piece: []
             }
         }
+        // ROAD-STACK-RAMP: whether `p` lies at one of a piece's open ends.
+        func openEnd(of raised: Map3DRaisedRoad, at p: Point) -> Bool {
+            guard case .piece(let number) = raised else { return false }
+            let piece = result.pieces[number]
+            return piece.opens.first && distance(p, piece.points[0]) <= Map3DRoadBridges.join
+                || piece.opens.last && distance(p, piece.points[piece.points.count - 1]) <= Map3DRoadBridges.join
+        }
         // Where roads on the ground meet `raised`: a road's point within
         // ``Map3DRoadBridges/join`` of its line, or a road crossing it, as
         // (road, fractional index).
@@ -138,10 +148,13 @@ extension Map3DScene.Builder {
                     for column in low.column...high.column {
                         let key = Map3DScene.ChunkKey(column: column, row: row)
                         for (road, index) in result.groundPoints[key] ?? [] where !skip.contains(road) {
+                            let p = grounds[road].points[index]
                             // A road meets a bridge's deck only at its end:
                             // one passing under it is no junction.
-                            if isPiece, index != 0, index != grounds[road].points.count - 1 { continue }
-                            let p = grounds[road].points[index]
+                            // ROAD-STACK-RAMP: or at the deck's own open end
+                            // (熊本's 新代継橋 ends on a link road's point):
+                            // its deck stood 8 m over it there.
+                            if isPiece, index != 0, index != grounds[road].points.count - 1, !openEnd(of: raised, at: p) { continue }
                             guard Map3DRoadBridges.nearest(p, line.a, line.b).distance <= pad else { continue }
                             // And at one of the deck's own points (the
                             // node they share), not under its span.
@@ -236,16 +249,16 @@ extension Map3DScene.Builder {
                     }
                     guard fits else { continue }
                     let reach = Double(min(height / grade, Map3DRoadBridges.longestRamp)) + taper + Double(Map3DRoadBridges.half(kind)) + 4
-                    var end = Map3DRoadBridges.End(point: junction.point, outward: outward, half: Map3DRoadBridges.half(kind), rise: height, grade: grade,
-                                                   roads: result.runOn(from: junction.point, axis: outward, reach: reach, first: [junction.road]).filter { segment in
-                                                       // Only those ahead of it: one leaving the
-                                                       // junction the other way is not lifted, so is
-                                                       // met there in turn.
-                                                       let line = grounds[segment.road].points
-                                                       return [line[segment.index - 1], line[segment.index]].contains {
-                                                           ($0.x - junction.point.x) * outward.x + ($0.z - junction.point.z) * outward.z > 1
-                                                       }
-                                                   })
+                    // Only those ahead of it: one leaving the junction
+                    // the other way is not lifted, so is met there in
+                    // turn. ROAD-STACK-RAMP: by the way along them, round
+                    // their bends (``Map3DRoadBridges/rampWays(from:axis:reach:first:)``
+                    // leaves it only ahead).
+                    let (ways, merge) = result.rampWays(from: junction.point, axis: outward, reach: reach, first: [junction.road])
+                    var end = Map3DRoadBridges.End(point: junction.point, outward: outward, half: Map3DRoadBridges.half(kind), rise: height,
+                                                   grade: Map3DRoadBridges.merged(grade, rise: height, plateau: Float(taper), merge: merge),
+                                                   roads: ways.map { ($0.road, $0.index) })
+                    end.ways = ways.map { ($0.from, $0.to) }
                     end.plateau = Float(taper)
                     let low = Map3DRoadBridges.key(junction.point.x - reach, junction.point.z - reach)
                     let high = Map3DRoadBridges.key(junction.point.x + reach, junction.point.z + reach)
