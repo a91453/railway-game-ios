@@ -82,21 +82,25 @@ enum Map3DPlacementAuditBaseline {
     /// 19, D4 11 → 10, and R1 22 → 16 (#2893's platforms, which left
     /// these rows); D11 216 → 219, the streets meeting a filled street
     /// held up to it and coming down at the bed's ramp.
+    /// Hong Kong's D2 17 → 10 and D4 12 → 9 (黃竹坑), D7 34 → 35 and D11
+    /// 577 → 581 (its roads on their hillside, as the sample's); R1 10 →
+    /// 0, R2 1 → 0, Finland's R1 1 → 0 and Taiwan's R1 39 → 0 and R2 7 → 0
+    /// are #2893's platforms. Not measured again after #2901's airfields.
     static let whole: Counts = [
-        "R1": [.taiwan: 39, .hongKong: 10, .japan: 16, .finland: 1],
-        "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
+        "R1": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 0],
+        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 17, .japan: 19, .finland: 1],
+        "D2": [.taiwan: 4, .hongKong: 10, .japan: 19, .finland: 1],
         "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 10, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 9, .japan: 10, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 12, .finland: 1],
-        "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
+        "D7": [.taiwan: 10, .hongKong: 35, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
-        "D11": [.taiwan: 291, .hongKong: 577, .japan: 219, .finland: 44],
+        "D11": [.taiwan: 291, .hongKong: 581, .japan: 219, .finland: 44],
     ]
 }
