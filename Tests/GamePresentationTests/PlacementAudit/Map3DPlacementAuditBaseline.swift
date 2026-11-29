@@ -11,18 +11,20 @@
 /// measured (the base maps' monthly rebuild, a line put on sale) moves
 /// the counts either way: it writes the new numbers here and says why.
 ///
-/// ``sample`` was measured on `main` `da5fe1b` (2026-11-29: after phase
-/// 1, #2882, the base maps of OpenStreetMap of 2026-11-29, #2874, the
-/// piers kept off the roads, #2890, the grade cap, #2886, the street
-/// furniture's foot, #2892, and the fixed levels, #2895); ``whole`` on
-/// `157228e`, before the last four, and is measured again in the pull
-/// request after this one. Decision 1057 (WATER-LEVEL) then moved D10
-/// and D11 of ``sample``, and is what the whole audit's next measuring
-/// will show too: the water lies level, so the ground of a cell beside
-/// it falls to the water across that cell, and a road on the bank there
-/// (kept at the bank's height) stands more than 3 m over it at 24 more
-/// stretches (D10: Hong Kong 49 to 61, Japan 0 to 2, Finland 0 to 10);
-/// D11 Japan 20 to 19, Finland 44 to 45. The
+/// Measured on `main` `f5a806e` (2026-11-29: after phase 1, #2882, the
+/// base maps of OpenStreetMap of 2026-11-29, #2874, the piers kept off
+/// the roads, #2890, the grade cap, #2886, the street furniture's foot,
+/// #2892, the fixed levels, #2895, and Nangang's islands and the Kyushu
+/// Shinkansen's loops, #2885; ``whole``'s Hong Kong and Finland on
+/// `da5fe1b`, a pull request before, which changed neither). Decision 1057
+/// (WATER-LEVEL) then moved D4, D10 and D11, both measured again with it
+/// on `main` `8bf1d49`: the water lies level, so the ground of a cell
+/// beside it falls to the water across that cell, and a road on the
+/// bank there (kept at the bank's height) stands more than 3 m over it
+/// (D10 of ``sample``: Hong Kong 49 to 54, Japan 0 to 2, Finland 0 to
+/// 10; of ``whole``: Hong Kong 79 to 94, Japan 2 to 9, Finland 0 to 10);
+/// D4 of ``whole`` Hong Kong 12 to 13, Japan 10 to 11; D11 Japan 20 to
+/// 19 and 213 to 207, Finland 44 to 45 in both. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 enum Map3DPlacementAuditBaseline {
@@ -60,7 +62,7 @@ enum Map3DPlacementAuditBaseline {
         "D7": [.taiwan: 3, .hongKong: 21, .japan: 3, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
-        "D10": [.taiwan: 0, .hongKong: 61, .japan: 2, .finland: 10],
+        "D10": [.taiwan: 0, .hongKong: 54, .japan: 2, .finland: 10],
         "D11": [.taiwan: 55, .hongKong: 324, .japan: 19, .finland: 45],
     ]
 
@@ -69,17 +71,17 @@ enum Map3DPlacementAuditBaseline {
         "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
         "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
-        "R4": [.taiwan: 50, .hongKong: 8, .japan: 13, .finland: 1],
+        "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
         "D2": [.taiwan: 4, .hongKong: 17, .japan: 18, .finland: 1],
-        "D3": [.taiwan: 23, .hongKong: 3, .japan: 39, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 12, .japan: 9, .finland: 0],
+        "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 13, .japan: 11, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
         "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
-        "D7": [.taiwan: 159, .hongKong: 181, .japan: 222, .finland: 9],
+        "D7": [.taiwan: 10, .hongKong: 34, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
-        "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
-        "D11": [.taiwan: 291, .hongKong: 575, .japan: 213, .finland: 44],
+        "D10": [.taiwan: 6, .hongKong: 94, .japan: 9, .finland: 10],
+        "D11": [.taiwan: 291, .hongKong: 575, .japan: 207, .finland: 45],
     ]
 }

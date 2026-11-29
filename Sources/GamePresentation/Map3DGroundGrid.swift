@@ -95,8 +95,17 @@ public struct Map3DGroundGrid: Sendable {
     /// own.
     func settled(row: Int, column: Int, world: GameWorld) -> Float {
         // Decision 1057: a corner of the water by the scene's own rule.
-        if let water = levelling?.water,
-           let level = water.corner(row: row, column: column, of: Map3DWaterLevels.Source(world: world, file: file, grid: levelling?.waterGrid, dry: levelling?.dry ?? [])) { return level }
+        if let levelling, let water = levelling.water {
+            let source = Map3DWaterLevels.Source(world: world, file: file, grid: levelling.waterGrid, dry: levelling.dry)
+            if let level = water.corner(row: row, column: column, of: source) {
+                // But the world's own where a dry cell of the track holds it.
+                guard Map3DLevelledGround.trackHolds(row: row, column: column, held: levelling.held, isWater: { water.level(row: $0, column: $1, of: source) != nil })
+                else { return level }
+                return memo.raw(Map3DScene.ChunkKey(column: column, row: row)) {
+                    Map3DScene.Builder.steadyCorner(row: row, column: column, world: world, file: file)
+                }
+            }
+        }
         if let level = levels.height(row: row, column: column) { return level }
         let key = Map3DScene.ChunkKey(column: column, row: row)
         return memo.corner(key) {

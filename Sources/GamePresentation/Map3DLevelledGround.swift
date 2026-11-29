@@ -167,6 +167,18 @@ struct Map3DLevelledGround: Sendable {
         return wet(row, column)
     }
 
+    /// Decision 1057: whether a cell round corner (`row`, `column`) is one
+    /// of the track's (`held`) and dry: its corners stay the world's, the
+    /// water beside it running up to them as it did.
+    static func trackHolds(row: Int, column: Int, held: Set<Map3DScene.ChunkKey>, isWater: (Int, Int) -> Bool) -> Bool {
+        guard !held.isEmpty else { return false }
+        for (dr, dc) in [(-1, -1), (-1, 0), (0, -1), (0, 0)]
+        where held.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) && !isWater(row + dr, column + dc) {
+            return true
+        }
+        return false
+    }
+
     /// Whether a cell round corner (`row`, `column`) of `world` is water,
     /// as ``water`` tells it.
     static func isWet(row: Int, column: Int, world: GameWorld) -> Bool {
@@ -181,7 +193,12 @@ struct Map3DLevelledGround: Sendable {
     func corner(row: Int, column: Int, own: Float) -> Float {
         // Decision 1057: the water's corners by its own rule, the same
         // within the cells registered and past them.
-        if let waterLevels, let waterSource, let level = waterLevels.corner(row: row, column: column, of: waterSource) { return level }
+        if let waterLevels, let waterSource, let level = waterLevels.corner(row: row, column: column, of: waterSource) {
+            // But a corner of a dry cell the track runs through stays the
+            // world's: the track and its platforms lie at the world's
+            // height there, and stood in the air over a shore let down.
+            return Self.trackHolds(row: row, column: column, held: held) { waterLevels.level(row: $0, column: $1, of: waterSource) != nil } ? own : level
+        }
         if let level = fixed.height(row: row, column: column) { return level }
         guard !holds(row: row, column: column) else { return own }
         // Of the world's corner as every region reads it (decision 406),
