@@ -58,9 +58,12 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                     XCTAssertEqual(abs(xs.max()! + xs.min()!) / 2, 0, accuracy: 0.5, "\(id) centred east")
                     XCTAssertEqual(abs(ys.max()! + ys.min()!) / 2, 0, accuracy: 0.5, "\(id) centred north")
                 } else {
-                    // Decision 927: the far model may leave out a low part
-                    // (the Dragon and Tiger Pagodas' zigzag bridge), so it
-                    // stands within the near one's footprint, not over it.
+                    // Decision 927: the far model may leave out small
+                    // parts at its edge (the posts of the Dragon and Tiger
+                    // Pagodas' zigzag bridge), so it stands within the near
+                    // one's footprint, not over it; how far its middle may
+                    // be from the near one's is
+                    // ``testTheFarModelStandsWhereTheNearOneDoes``.
                     let half = (x: landmark.size.x / 2 + 0.5, y: landmark.size.y / 2 + 0.5)
                     XCTAssertTrue(xs.allSatisfy { abs($0) <= half.x } && ys.allSatisfy { abs($0) <= half.y }, "\(id) far within near")
                 }
@@ -71,6 +74,73 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             XCTAssertEqual(Set(near.vertices.map(\.color)), Set(landmark.palette), "\(id): every palette colour used, no other")
             XCTAssertTrue(landmark.glass.union(landmark.bandedGlass).allSatisfy(landmark.palette.indices.contains), "\(id) glass")
         }
+    }
+
+    /// LANDMARK-FAR-ORIGIN (decision 927, later): where the near model
+    /// gives way to the far one nothing moves and no long part comes from
+    /// nowhere. The scene sets both on one origin and one ground
+    /// (``Map3DScene/Builder/addHongKongLandmarks(frame:snapshot:)``), so
+    /// what is left to keep is the models themselves: the middle of the
+    /// far model's footprint within a metre of the near one's, its foot
+    /// and its top within 0.3 m (and the centimetre the models are kept
+    /// in). A far model without a part that reaches past the rest fails
+    /// here, as the Dragon and Tiger Pagodas' did without its 27 m zigzag
+    /// bridge (13.53 m) and Lalu Island's without its rafts (4.24 m):
+    /// write it with `glb_to_swift.py --far-keeps-outlying`.
+    func testTheFarModelStandsWhereTheNearOneDoes() {
+        for landmark in Map3DLandmarkRegistry.landmarks {
+            let near = landmark.model(full: true), far = landmark.model(full: false)
+            guard !near.vertices.isEmpty, !far.vertices.isEmpty else { continue }
+            let drift = Self.drift(near: near, far: far)
+            XCTAssertLessThanOrEqual(drift.level, 1.0, "\(landmark.id): its far model's footprint is not where its near one's is")
+            XCTAssertLessThanOrEqual(abs(drift.foot), 0.305, "\(landmark.id): its far model's foot")
+            XCTAssertLessThanOrEqual(abs(drift.top), 0.305, "\(landmark.id): its far model's top")
+        }
+        // The two it was written for keep the parts their far models had
+        // left out: the bridge to its west end, the rafts either side.
+        for id in ["tw-dragon-tiger-pagodas", "tw-lalu-island"] {
+            guard let landmark = Map3DLandmarkRegistry.registration(id) else { return XCTFail(id) }
+            let xs = landmark.model(full: false).vertices.map(\.x)
+            XCTAssertEqual(xs.max()! - xs.min()!, landmark.size.x, accuracy: 0.5, "\(id): its far model as long as its near one")
+        }
+    }
+
+    /// The rule catches a far model that left a part out, or was centred
+    /// on its own footprint (decision 927's `--centre`): a 10 m block with
+    /// a 30 m pier to its west, and the block alone.
+    func testAFarModelWithoutAnOutlyingPartIsCaught() {
+        func block(_ mesh: inout LandmarkMesh, x: ClosedRange<Float>, height: Float) {
+            let corners: [LandmarkMesh.P3] = [(x.lowerBound, -5, 0), (x.upperBound, -5, 0), (x.upperBound, 5, height), (x.lowerBound, 5, height)]
+            mesh.tri(corners[0], corners[1], corners[2], Map3DPalette.stone, LandmarkMesh.plain)
+            mesh.tri(corners[0], corners[2], corners[3], Map3DPalette.stone, LandmarkMesh.plain)
+        }
+        var near = LandmarkMesh(full: true), far = LandmarkMesh(full: false), whole = LandmarkMesh(full: false)
+        block(&near, x: 0...10, height: 20)
+        block(&near, x: -30...0, height: 1)
+        block(&far, x: 0...10, height: 19.5)
+        block(&whole, x: 0...10, height: 20)
+        block(&whole, x: -29.5...0, height: 1)
+        let cut = Self.drift(near: near, far: far)
+        XCTAssertEqual(cut.level, 15, accuracy: 0.001)
+        XCTAssertEqual(cut.top, -0.5, accuracy: 0.001)
+        XCTAssertEqual(cut.foot, 0, accuracy: 0.001)
+        XCTAssertEqual(Self.drift(near: near, far: whole).level, 0.25, accuracy: 0.001)
+    }
+
+    /// How far the far model's box is from the near one's: the middle of
+    /// its footprint (metres, level), its foot and its top (metres up).
+    static func drift(near: LandmarkMesh, far: LandmarkMesh) -> (level: Float, foot: Float, top: Float) {
+        func span(_ mesh: LandmarkMesh, _ value: (Map3DVertex) -> Float) -> (low: Float, high: Float) {
+            let values = mesh.vertices.map(value)
+            return (values.min() ?? 0, values.max() ?? 0)
+        }
+        func middle(_ mesh: LandmarkMesh, _ value: (Map3DVertex) -> Float) -> Float {
+            let reach = span(mesh, value)
+            return (reach.low + reach.high) / 2
+        }
+        let east = middle(far) { $0.x } - middle(near) { $0.x }, north = middle(far) { $0.y } - middle(near) { $0.y }
+        let nearUp = span(near) { $0.z }, farUp = span(far) { $0.z }
+        return ((east * east + north * north).squareRoot(), farUp.low - nearUp.low, farUp.high - nearUp.high)
     }
 
     /// Decision 1018's continuation: the landmarks' budgets, as the game

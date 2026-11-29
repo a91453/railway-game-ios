@@ -504,7 +504,16 @@ enum RealLineDepotLayout {
     /// the wye's foot stands.
     static let armReach = 70 * metre
     /// The lead's grade down to the yard: under GameCore's 4 %.
+    /// TRACK-GRADE-CAP (decision 1045, later): the steepest a depot's
+    /// lead and wye may climb, steeper than a main line's 2.5 %: a short
+    /// track a train takes slowly in and out of the yard, under the 3.5 %
+    /// Japan's technical standard allows a line only electric trains run
+    /// on, and a yard kept near the ground at a real depot's place.
     static let grade = 0.03
+    /// TRACK-GRADE-CAP: how far within ``grade`` of a node's height
+    /// another may stand `over` away: a unit less, for the rounding of
+    /// both heights to whole units (a 15 m lead was 30.3 ‰).
+    static func climb(over distance: Double) -> Double { max(0, grade * distance - 1) }
     /// Decision 549 (continued): how much further along its way a yard
     /// may move for its lead to climb clear over water.
     static let furthestYardShift = 240 * metre
@@ -596,8 +605,8 @@ extension RealLineDepotLayout {
         // the ground as that lets it (the chord, shorter than the track,
         // keeps the grade under); the yard's as ``yard`` sets it.
         func within(_ ranges: [(from: Int64, over: Double)], _ point: WorldVector) -> Int64? {
-            let low = ranges.map { Double($0.from) - grade * $0.over }.max()!
-            let high = ranges.map { Double($0.from) + grade * $0.over }.min()!
+            let low = ranges.map { Double($0.from) - climb(over: $0.over) }.max()!
+            let high = ranges.map { Double($0.from) + climb(over: $0.over) }.min()!
             guard low <= high else { return nil }
             return Int64(max(low, min(high, ground(point))).rounded())
         }
@@ -727,8 +736,8 @@ extension RealLineDepotLayout {
         // depot's sidings cross the Jingmei River.
         func placed(_ shift: Double) -> (yard: WorldVector, height: Double, clear: Bool) {
             let yard = points[1] + way * shift
-            let climb = grade * (yard - foot).length
-            let low = Double(footHeight) - climb, high = Double(footHeight) + climb
+            let reach = Self.climb(over: (yard - foot).length)
+            let low = Double(footHeight) - reach, high = Double(footHeight) + reach
             let step = TrackRise.spacing
             let ends = [(foot, yard)] + (0..<count).map { siding in
                 (0...1).map { yard + way * (Double($0) * far) + fan * (Double(ladder.offset(siding)) * spacing) }
@@ -896,7 +905,7 @@ extension RealLineDepotLayout {
             stride(from: -widest, through: widest, by: TrackRise.spacing).map { at(along, $0) }
         }.filter(water)
         let needed = wet.map { ground($0) + TrackRise.waterClearance }.max() ?? -.infinity
-        let climb = RealLineDepotLayout.grade * Fan.ramp
+        let climb = RealLineDepotLayout.climb(over: Fan.ramp)
         let height = Int64(max(Double(end.height) - climb, min(Double(end.height) + climb, max(ground(start), needed))).rounded())
 
         // Each side: its sign across the yard, its sidings, where its
