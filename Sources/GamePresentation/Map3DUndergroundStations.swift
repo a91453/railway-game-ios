@@ -97,8 +97,8 @@ struct Map3DUndergroundStations: Sendable {
     /// `snapshot`'s platforms in tunnels and their stations' boxes, `point`
     /// placing the world's points in the scene, the boxes' openings where
     /// `cover`'s tunnel pieces leave them.
-    init(_ snapshot: RailwaySnapshot, point: (WorldCoordinate) -> Map3DPoint, cover: Map3DTrackCover) {
-        let platforms = Self.lay(snapshot, point: point)
+    init(_ snapshot: RailwaySnapshot, point: (WorldCoordinate) -> Map3DPoint, cover: Map3DTrackCover, stopping: Map3DStoppingTracks = Map3DStoppingTracks()) {
+        let platforms = Self.lay(snapshot, point: point, stopping: stopping)
         var boxes = Self.boxes(platforms)
         for index in boxes.indices { boxes[index].openings = Self.openings(of: boxes[index], cover: cover) }
         self.platforms = platforms
@@ -111,32 +111,61 @@ struct Map3DUndergroundStations: Sendable {
     /// and the same way, far enough for one, an island halfway between the
     /// two; or on its right where only a track too near for an island
     /// runs on its left.
-    static func lay(_ snapshot: RailwaySnapshot, point: (WorldCoordinate) -> Map3DPoint) -> [Platform] {
+    ///
+    /// Decision 1060 (THSR-TAICHUNG): an island only with a platform
+    /// across with no track between the two (before, the nearest far
+    /// enough for one whatever lay between: at a station of two tracks
+    /// 5 m apart with a loop 6 m outside each, the High Speed Rail's
+    /// Taoyuan and Taipei, each track's island reached to the track two
+    /// across, over the one between, and the trains ran through it);
+    /// beside tracks on both sides, on the side with more room and no
+    /// wider than it, or not at all where neither has room for the
+    /// narrowest; at a high-speed station its edge as far from the rails
+    /// as on the ground (``Map3DScene/Builder/highSpeedPlatformEdge``),
+    /// and none beside a through track (`stopping`).
+    static func lay(_ snapshot: RailwaySnapshot, point: (WorldCoordinate) -> Map3DPoint, stopping: Map3DStoppingTracks = Map3DStoppingTracks()) -> [Platform] {
         let buried = snapshot.platforms.filter { $0.structure == .tunnel && $0.points.count > 1 }
         let lines = buried.map { $0.points.map { point($0) + Map3DScene.Builder.lifted } }
-        let edge = Map3DScene.Builder.platformEdge
-        var laid: [Platform] = []
-        for (index, platform) in buried.enumerated() {
+        // Each one's others of its station beside it at its level, the
+        // same way, within 15 m: which, and how far across.
+        let besides: [[(index: Int, lateral: Float)]] = buried.indices.map { index in
             let line = lines[index], middle = line[line.count / 2]
             let across = Map3DMesh.acrossDirections(line)[line.count / 2]
             let way = Map3DXRay.way(of: line)
-            let beside = buried.indices
-                .filter { $0 != index && buried[$0].platform.station == platform.platform.station }
+            return buried.indices
+                .filter { $0 != index && buried[$0].platform.station == buried[index].platform.station }
                 .filter { abs(lines[$0][lines[$0].count / 2].y - middle.y) <= Map3DXRay.sameLevel
                     && abs(Map3DXRay.way(of: lines[$0]).dot(way)) >= Map3DXRay.alongside }
-                .map { (lines[$0][lines[$0].count / 2] - middle).dot(across) }
-                .filter { abs($0) < 15 }
-            let partner = beside
-                .filter { abs($0) / 2 - edge >= Map3DScene.Builder.narrowestPlatform }
-                .min { abs($0) < abs($1) }
+                .map { (index: $0, lateral: (lines[$0][lines[$0].count / 2] - middle).dot(across)) }
+                .filter { abs($0.lateral) < 15 }
+        }
+        let through = Set(buried.indices.filter { index in
+            stopping.isThrough(station: buried[index].platform.station, edge: buried[index].platform.edge,
+                               others: besides[index].map { (edge: buried[$0.index].platform.edge, lateral: $0.lateral) })
+        })
+        var laid: [Platform] = []
+        for (index, platform) in buried.enumerated() where !through.contains(index) {
+            let line = lines[index]
             let station = platform.platform.station, track = platform.platform.edge
+            let edge = stopping.fast.contains(station) ? Map3DScene.Builder.highSpeedPlatformEdge : Map3DScene.Builder.platformEdge
+            let beside = besides[index].filter { buried[$0.index].platform.edge != track }
+            let partner = beside
+                .filter { !through.contains($0.index) && abs($0.lateral) / 2 - edge >= Map3DScene.Builder.narrowestPlatform }
+                .map(\.lateral)
+                .min { abs($0) < abs($1) }
+                .flatMap { partner in beside.contains { $0.lateral * partner > 0 && abs($0.lateral) < abs(partner) - 0.5 } ? nil : partner }
             if let partner {
                 // Its half, from the edge by its track to the middle.
                 let half = abs(partner) / 2 - edge, side: Float = partner >= 0 ? 1 : -1
                 laid.append(Platform(station: station, edge: track, line: line, offset: side * (edge + half / 2), width: half, island: true))
             } else {
-                let width = Map3DScene.Builder.platformWidth
-                let side: Float = beside.contains { $0 < 0 } && !beside.contains { $0 > 0 } ? 1 : -1
+                // The room on each side, to the next track's own edge.
+                func room(_ side: Float) -> Float {
+                    beside.filter { $0.lateral * side > 0 }.map { abs($0.lateral) - 2 * edge }.min() ?? .infinity
+                }
+                let side: Float = room(-1) == .infinity ? -1 : room(1) == .infinity ? 1 : room(1) > room(-1) ? 1 : -1
+                let width = min(Map3DScene.Builder.platformWidth, room(side))
+                guard width >= Map3DScene.Builder.narrowestPlatform else { continue }
                 laid.append(Platform(station: station, edge: track, line: line, offset: side * (edge + width / 2), width: width, island: false))
             }
         }

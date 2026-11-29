@@ -214,6 +214,8 @@ final class Map3DSharedBuild: @unchecked Sendable {
     struct UndergroundKey: Equatable {
         let track: Int, platforms: Int
         let originX: Double, originY: Double
+        /// Decision 1060: the high-speed stations' stopping tracks.
+        var stopping = Map3DStoppingTracks()
 
         init(_ snapshot: RailwaySnapshot, originX: Double, originY: Double) {
             track = Map3DTrackSamples.mark(of: snapshot)
@@ -232,9 +234,10 @@ final class Map3DSharedBuild: @unchecked Sendable {
     /// from the whole network and the whole track cover, the same
     /// whatever the region, so those kept when they are of it, or made
     /// (and kept, when none were).
-    func undergroundStations(of snapshot: RailwaySnapshot, originX: Double, originY: Double,
+    func undergroundStations(of snapshot: RailwaySnapshot, originX: Double, originY: Double, stopping: Map3DStoppingTracks = Map3DStoppingTracks(),
                              make: () -> Map3DUndergroundStations) -> Map3DUndergroundStations {
-        let key = UndergroundKey(snapshot, originX: originX, originY: originY)
+        var key = UndergroundKey(snapshot, originX: originX, originY: originY)
+        key.stopping = stopping
         lock.lock()
         defer { lock.unlock() }
         if let underground, underground.key == key { return underground.stations }

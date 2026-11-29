@@ -22,10 +22,14 @@ extension TimetableCheckupBudgets {
     /// peak gap of +12 min (31.7 against 20 at Zuoying at 19:26); with
     /// Taipei to Tainan four tracks, the stopping trains at the side
     /// platforms (THSR-SALE, 2026-11-26), none, 38 (the worst 26.7 min),
-    /// 9 and +11.7 min (31.7 against 20 at Zuoying at 19:26). Simple
-    /// rules have no line of it: it is not sold without block sections.
+    /// 9 and +11.7 min (31.7 against 20 at Zuoying at 19:26). Decision
+    /// 1060 (THSR-PLATFORMS, 2026-11-30): Taichung laid with six tracks
+    /// and two islands moved the realistic day to none not sent, 37 late
+    /// (the worst 26.7 min), 7 late out of a depot (of 55, worst 10.7 min)
+    /// and a peak gap of +13.7 min (33.7 against 20.0 at Nangang at 07:58).
+    /// Simple rules have no line of it: it is not sold without block sections.
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 38, lateOutOfDepot: 9, peakGapMinutes: 12),
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 7, peakGapMinutes: 14),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
