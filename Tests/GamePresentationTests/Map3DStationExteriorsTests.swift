@@ -167,7 +167,10 @@ final class Map3DStationExteriorsTests: XCTestCase {
         // Nothing in the way: all of it.
         let clear = Map3DStationExterior.carved(kit.mesh, clearOf: Map3DTrainRoom(), ground: 0)
         XCTAssertEqual(clear.kept, 1)
-        XCTAssertEqual(clear.mesh.triangleCount, kit.mesh.triangleCount)
+        // (Decision 1060: but the slab's underside where it lies on the
+        // posts' tops, cut round them.)
+        XCTAssertEqual(clear.mesh.triangleCount, Map3DStationExterior.withoutCoveredUndersides(kit.mesh).triangleCount)
+        XCTAssertGreaterThanOrEqual(clear.mesh.triangleCount, kit.mesh.triangleCount)
     }
 
     /// The level faces of `mesh` looking down whose middle lies on a level

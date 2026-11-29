@@ -110,8 +110,10 @@ extension Map3DScene {
         builder.trackCover = trackCover ?? Map3DTrackCover(snapshot, builder: &builder)
         // Decision 876 (later): once for the scene and the blocks built with its
         // track cover, not again for each block.
-        builder.state.underground.undergroundStations = builder.shared.undergroundStations(of: snapshot, originX: originX, originY: originY) {
-            Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover)
+        // Decision 1060: none beside a high-speed station's through tracks.
+        let stopping = Map3DStoppingTracks(world: world)
+        builder.state.underground.undergroundStations = builder.shared.undergroundStations(of: snapshot, originX: originX, originY: originY, stopping: stopping) {
+            Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.time("track cover")
         // Decision 238: the city twice, in full and simplified for afar.
