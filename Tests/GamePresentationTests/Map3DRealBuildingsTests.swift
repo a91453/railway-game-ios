@@ -171,6 +171,159 @@ final class Map3DRealBuildingsTests: XCTestCase {
         XCTAssertEqual(Map3DScene(world: blank, cityTiles: areas).chunks.map(\.mesh.vertices), Map3DScene(world: blank).chunks.map(\.mesh.vertices))
     }
 
+    // MARK: - Foundations (BUILDING-FOOT-SKIRT)
+
+    /// A world 1,024 m square with nothing on it.
+    private func bare() throws -> GameWorld {
+        try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+                      clock: GameClock(speed: .normal))
+    }
+
+    /// A builder on a valley's side: the ground falls 10 m a 64 m square
+    /// to the valley's floor 32 m east of the scene's origin and rises
+    /// again beyond it, falls 2 m a square to the north, and is uneven
+    /// from 128 m beyond the valley on (so its squares there are not flat).
+    private func slope() throws -> Map3DScene.Builder {
+        var world = try bare()
+        let side = GroundBlock.side
+        let heights = (0..<side * side).map { at -> Int16 in
+            let row = at / side, column = at % side
+            return Int16(40 + 10 * abs(column - 8) + 2 * row + (column >= 10 ? (row * 3 + column) % 3 : 0))
+        }
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: heights))])
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        return Map3DScene.Builder(originX: 480 * metre, originY: 544 * metre, region: WorldRegion(bounds: world.bounds), world: world)
+    }
+
+    /// The same scene on level ground at the sea.
+    private func level(as sloped: Map3DScene.Builder) throws -> Map3DScene.Builder {
+        Map3DScene.Builder(originX: sloped.originX, originY: sloped.originY, region: sloped.region, world: try bare())
+    }
+
+    private static let block = [Map3DPoint(-6, 0, -9), Map3DPoint(6, 0, -9), Map3DPoint(6, 0, 9), Map3DPoint(-6, 0, 9)]
+    /// An L, which no box is drawn for from afar.
+    private static let ell = [Map3DPoint(-8, 0, -9), Map3DPoint(8, 0, -9), Map3DPoint(8, 0, 0), Map3DPoint(0, 0, 0), Map3DPoint(0, 0, 9),
+                              Map3DPoint(-8, 0, 9)]
+
+    func testTheLowestGroundAlongAWallIsTheLowestThere() throws {
+        var builder = try slope()
+        var dips = 0
+        // Walls long enough to cross the 64 m squares' sides and cuts.
+        for turn in 0..<24 {
+            let angle = Float(turn) * .pi / 12
+            let a = Map3DPoint(Float(turn * 13 % 97) - 48, 0, Float(turn * 29 % 89) - 44)
+            let b = a + Map3DPoint(cos(angle), 0, sin(angle)) * Float(40 + turn * 7)
+            let found = builder.lowestGround(from: a, to: b)
+            var sampled = Float.infinity
+            let steps = Int((b - a).length / 0.05)
+            for step in 0...steps {
+                let p = a + (b - a) * (Float(step) / Float(steps))
+                sampled = min(sampled, builder.drawnGround(x: p.x, z: p.z))
+            }
+            // No reading along the wall is under it, and it is the ground
+            // somewhere on the wall (the slopes here are under 1 in 1).
+            XCTAssertLessThanOrEqual(found, sampled + 0.001, "wall \(turn)")
+            XCTAssertGreaterThan(found, sampled - 0.06, "wall \(turn)")
+            let ends = min(builder.drawnGround(x: a.x, z: a.z), builder.drawnGround(x: b.x, z: b.z))
+            if found < ends - 0.3 { dips += 1 }
+        }
+        // Some of them lowest between their ends (a valley crossed).
+        XCTAssertGreaterThan(dips, 0)
+    }
+
+    func testABuildingOnASlopeStandsOnAFoundation() throws {
+        var sloped = try slope()
+        let floor = sloped.ground(x: sloped.originX, y: sloped.originY)
+        let footing = try XCTUnwrap(sloped.realFooting([[Self.block]], floor: floor), "level ground")
+        let low = try XCTUnwrap(footing.lows[0][0].min())
+        XCTAssertLessThan(low, floor - 1, "a slope of over 1 m under an 18 m block")
+        XCTAssertEqual(footing.foot, low - Map3DScene.Builder.footTuck)
+        let tolerance = Map3DScene.Builder.footTolerance, founded = footing.lows[0][0].filter { $0 < floor - tolerance }.count
+        // Not every wall: the side in the hill has none.
+        XCTAssertTrue((1..<4).contains(founded), "\(footing.lows)")
+
+        sloped.target = .near
+        sloped.addRealBuilding([[Self.block]], ground: floor, height: 12.8, storeys: 4, kind: .shophouse)
+        var flat = try level(as: sloped)
+        XCTAssertNil(flat.realFooting([[Self.block]], floor: 0))
+        flat.target = .near
+        flat.addRealBuilding([[Self.block]], ground: 0, height: 12.8, storeys: 4, kind: .shophouse)
+        let on = sloped.nearMeshes.values.reduce(into: Map3DMesh()) { $0.append($1) }
+        let off = flat.nearMeshes.values.reduce(into: Map3DMesh()) { $0.append($1) }
+        // The foundation: a plain quad under each wall the ground falls
+        // away from, from the floor down to the foot.
+        let foot = Map3DScene.Builder.footColour
+        let base = on.vertices.filter { $0.color == foot }
+        XCTAssertEqual(base.count, founded * 4)
+        XCTAssertEqual(on.triangleCount, off.triangleCount + founded * 2)
+        XCTAssertEqual(base.map(\.y).min() ?? .nan, footing.foot, accuracy: 0.001)
+        XCTAssertEqual(base.map(\.y).max() ?? .nan, floor, accuracy: 0.001)
+        XCTAssertEqual(on.vertices.map(\.y).min() ?? .nan, footing.foot, accuracy: 0.001)
+        XCTAssertTrue(base.allSatisfy { abs($0.ny) < 0.001 })
+        // The rest as on level ground, `floor` higher: floor, windows,
+        // roof and what stands on it.
+        let rest = on.vertices.filter { $0.color != foot }
+        XCTAssertEqual(rest.count, off.vertices.count)
+        for (a, b) in zip(rest, off.vertices) {
+            XCTAssertEqual(a.y, b.y + floor, accuracy: 0.001)
+            XCTAssertEqual(a.x, b.x)
+            XCTAssertEqual(a.z, b.z)
+            XCTAssertEqual(a.color, b.color)
+            XCTAssertEqual(a.layer, b.layer)
+            XCTAssertEqual(a.v, b.v, accuracy: 0.001)
+        }
+    }
+
+    func testFromAfarABuildingOnASlopeReachesDownWithNoTriangleMore() throws {
+        for (name, ring) in [("a box", Self.block), ("an outline", Self.ell)] {
+            var sloped = try slope()
+            let floor = sloped.ground(x: sloped.originX, y: sloped.originY)
+            let footing = try XCTUnwrap(sloped.realFooting([[ring]], floor: floor), name)
+            var flat = try level(as: sloped)
+            // Each left out from afar by its own size (decision 709).
+            (sloped.target, sloped.sizesFar) = (.far, true)
+            (flat.target, flat.sizesFar) = (.far, true)
+            sloped.addRealBuilding([[ring]], ground: floor, height: 12.8, storeys: 4, kind: .shophouse)
+            flat.addRealBuilding([[ring]], ground: 0, height: 12.8, storeys: 4, kind: .shophouse)
+            let on = sloped.farMeshes.values.reduce(into: Map3DMesh()) { $0.append($1) }
+            let off = flat.farMeshes.values.reduce(into: Map3DMesh()) { $0.append($1) }
+            XCTAssertEqual(on.triangleCount, off.triangleCount, name)
+            XCTAssertEqual(on.vertices.count, off.vertices.count, name)
+            XCTAssertFalse(on.vertices.contains { $0.color == Map3DScene.Builder.footColour }, name)
+            XCTAssertEqual(on.vertices.map(\.y).min() ?? .nan, footing.foot, accuracy: 0.001, name)
+            XCTAssertEqual(on.vertices.map(\.y).max() ?? .nan, (off.vertices.map(\.y).max() ?? .nan) + floor, accuracy: 0.001, name)
+            // No larger a thing for its foundation: left out from as far.
+            let ranks = (on: sloped.farParts.values.flatMap { $0 }.map(\.rank), off: flat.farParts.values.flatMap { $0 }.map(\.rank))
+            XCTAssertFalse(ranks.on.isEmpty, name)
+            XCTAssertEqual(ranks.on, ranks.off, name)
+        }
+    }
+
+    func testAStationsCanopyStandsItsPillarsOnTheSlope() throws {
+        var sloped = try slope()
+        let floor = sloped.ground(x: sloped.originX, y: sloped.originY)
+        // 80 m by 60 m: a canopy (over 4,000 m²) on pillars 24 m apart.
+        let ring = [Map3DPoint(-40, 0, -30), Map3DPoint(40, 0, -30), Map3DPoint(40, 0, 30), Map3DPoint(-40, 0, 30)]
+        sloped.target = .near
+        sloped.addRealBuilding([[ring]], ground: floor, height: 14, storeys: 2, kind: .transport)
+        let mesh = sloped.nearMeshes.values.reduce(into: Map3DMesh()) { $0.append($1) }
+        // No wall's foundation under an open canopy; each pillar that
+        // stands over lower ground reaches into it.
+        XCTAssertFalse(mesh.vertices.contains { $0.color == Map3DScene.Builder.footColour })
+        var lowered = 0
+        for x: Float in [-36, -12, 12, 36] {
+            for z: Float in [-24, 0, 24] {
+                let under = sloped.drawnGround(x: x, z: z)
+                let pillar = mesh.vertices.filter { abs($0.x - x) < 0.7 && abs($0.z - z) < 0.7 && $0.y < floor + 12 }
+                let foot = try XCTUnwrap(pillar.map(\.y).min(), "no pillar at \(x), \(z)")
+                let sunk = under < floor - Map3DScene.Builder.footTolerance
+                XCTAssertEqual(foot, sunk ? under - Map3DScene.Builder.footTuck : floor, accuracy: 0.001, "the pillar at \(x), \(z)")
+                if sunk { lowered += 1 }
+            }
+        }
+        XCTAssertGreaterThan(lowered, 0)
+    }
+
     func testNoRealBuildingStandsWhereTheTrackRuns() throws {
         let area = try Self.area("kaohsiung")
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 22.6394, longitudeDegrees: 120.3024))
