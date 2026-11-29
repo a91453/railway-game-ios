@@ -116,4 +116,25 @@ final class Map3DTramStreetTests: XCTestCase {
         XCTAssertNil(builder.streetTop(at: Map3DBaseMap.Point(x: 300, z: 701), along: (0, 1)), "across it")
         XCTAssertNil(builder.streetTop(at: Map3DBaseMap.Point(x: 300, z: 600), along: (1, 0)), "off every road")
     }
+
+    /// A station whose platforms are all street tram stops draws no
+    /// building; one with an ordinary platform does, as before.
+    func testAStreetTramsStopHasNoStationBuilding() {
+        func footprints(tramStops: [Bool]) -> Int {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(minX: -100_000, minY: -100_000, maxX: 100_000, maxY: 100_000),
+                                             world: GameWorld.newGame())
+            let line = [Map3DPoint(-30, 1, 0), Map3DPoint(30, 1, 0)]
+            builder.state.platforms.laidPlatforms = tramStops.enumerated().map { number, stop in
+                Map3DScene.Builder.LaidPlatform(station: StationID(rawValue: 7), line: line.map { $0 + Map3DPoint(0, 0, Float(number) * 8) }, offset: 3.5,
+                                                width: 3.2, structure: .surface, tramStop: stop)
+            }
+            builder.state.track.trackLines = [(line, TrackSectionKind.surface)]
+            _ = builder.addStations(GameWorld.newGame().railwaySnapshot(), frame: nil)
+            return builder.state.stations.houseFootprints.count
+        }
+        XCTAssertGreaterThan(footprints(tramStops: [false]), 0)
+        XCTAssertEqual(footprints(tramStops: [true]), 0)
+        XCTAssertEqual(footprints(tramStops: [true, true]), 0)
+        XCTAssertGreaterThan(footprints(tramStops: [true, false]), 0, "a station with a platform of its own keeps its building")
+    }
 }
