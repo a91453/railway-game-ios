@@ -3264,13 +3264,80 @@ extension RealLineLaying {
         let xs = path.points.map(\.x), ys = path.points.map(\.y)
         guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return [] }
         let box = (x: (minX - crossingReach)...(maxX + crossingReach), y: (minY - crossingReach)...(maxY + crossingReach))
+        // Spatial grid over `path`'s segments expanded by `crossingReach`,
+        // preserving ascending segment order so nearest-segment ties match
+        // `WorldPath.nearest(_:)` to the bit without scanning every segment.
+        struct Cell: Hashable { let x: Int; let y: Int }
+        let cellSize = 256.0 * RealLineAcquisition.metre
+        let invCell = 1.0 / cellSize
+        var grid: [Cell: [Int]] = [:]
+        for index in 0..<max(0, path.points.count - 1) {
+            let a = path.points[index], b = path.points[index + 1]
+            let cx0 = Int(((min(a.x, b.x) - crossingReach) * invCell).rounded(.down))
+            let cx1 = Int(((max(a.x, b.x) + crossingReach) * invCell).rounded(.down))
+            let cy0 = Int(((min(a.y, b.y) - crossingReach) * invCell).rounded(.down))
+            let cy1 = Int(((max(a.y, b.y) + crossingReach) * invCell).rounded(.down))
+            for cx in cx0...cx1 {
+                for cy in cy0...cy1 {
+                    grid[Cell(x: cx, y: cy), default: []].append(index)
+                }
+            }
+        }
+        func nearest(to point: WorldVector, in segments: [Int]) -> (along: Double, away: Double) {
+            var best = (along: 0.0, away: Double.infinity)
+            let px = point.x, py = point.y
+            path.points.withUnsafeBufferPointer { points in
+                path.distances.withUnsafeBufferPointer { distances in
+                    for index in segments {
+                        let ax = points[index].x, ay = points[index].y
+                        let alongX = points[index + 1].x - ax, alongY = points[index + 1].y - ay
+                        let squared = alongX * alongX + alongY * alongY
+                        let t = squared > 0 ? max(0, min(1, ((px - ax) * alongX + (py - ay) * alongY) / squared)) : 0
+                        let dx = ax + alongX * t - px, dy = ay + alongY * t - py
+                        let away = (dx * dx + dy * dy).squareRoot()
+                        if away < best.away {
+                            best = (distances[index] + t * (distances[index + 1] - distances[index]), away)
+                        }
+                    }
+                }
+            }
+            return best
+        }
         for edge in network.edges {
-            guard let from = network.node(edge.from), let to = network.node(edge.to),
+            guard let from = network.node(edge.from), let to = network.node(edge.to) else { continue }
+            var eMinX = Double(min(from.position.x, to.position.x))
+            var eMaxX = Double(max(from.position.x, to.position.x))
+            var eMinY = Double(min(from.position.y, to.position.y))
+            var eMaxY = Double(max(from.position.y, to.position.y))
+            if case .cubic(let c1, let c2) = edge.curve {
+                eMinX = min(eMinX, Double(min(c1.x, c2.x)))
+                eMaxX = max(eMaxX, Double(max(c1.x, c2.x)))
+                eMinY = min(eMinY, Double(min(c1.y, c2.y)))
+                eMaxY = max(eMaxY, Double(max(c1.y, c2.y)))
+            }
+            guard eMaxX >= box.x.lowerBound, eMinX <= box.x.upperBound,
+                  eMaxY >= box.y.lowerBound, eMinY <= box.y.upperBound else { continue }
+            let ecx0 = Int((eMinX * invCell).rounded(.down))
+            let ecx1 = Int((eMaxX * invCell).rounded(.down))
+            let ecy0 = Int((eMinY * invCell).rounded(.down))
+            let ecy1 = Int((eMaxY * invCell).rounded(.down))
+            var hitsGrid = false
+            outer: for cx in ecx0...ecx1 {
+                for cy in ecy0...ecy1 {
+                    if grid[Cell(x: cx, y: cy)] != nil {
+                        hitsGrid = true
+                        break outer
+                    }
+                }
+            }
+            guard hitsGrid,
                   let geometry = TrackGeometry(from: from.position, to: to.position, curve: edge.curve, profile: edge.profile) else { continue }
             for distance in stride(from: Int64(0), through: geometry.length, by: Int(step)) {
                 let position = geometry.location(at: distance).position
-                guard box.x.contains(Double(position.x)), box.y.contains(Double(position.y)) else { continue }
-                let near = path.nearest(WorldVector(position.plan))
+                let px = Double(position.x), py = Double(position.y)
+                guard box.x.contains(px), box.y.contains(py),
+                      let segments = grid[Cell(x: Int((px * invCell).rounded(.down)), y: Int((py * invCell).rounded(.down)))] else { continue }
+                let near = nearest(to: WorldVector(position.plan), in: segments)
                 guard near.away <= crossingReach, near.along > 0, near.along < path.length else { continue }
                 let other = Double(position.z)
                 let level = rise.height(at: near.along) >= other
@@ -3410,28 +3477,30 @@ extension RealLineLaying {
         // Decision 828: the state pays for the track of a line on its
         // track, so its price is the stations, depots and trains.
         let stateTrack = RealBranchLine.runsOnStateTrack(realLine: acquisition.realLine)
-        if stateTrack {
-            try world.layStateTrack(lay)
-        } else {
-            try lay(&world)
+        try world.deferringTrackFouling { (world: inout GameWorld) throws(GameError) in
+            if stateTrack {
+                try world.layStateTrack(lay)
+            } else {
+                try lay(&world)
+            }
         }
         /// The edge `at` is on and how far along it.
-        func edge(_ at: RealLineAcquisition.PieceAt) throws(GameError) -> (TrackEdgeID, Int64) {
+        func edge(_ at: RealLineAcquisition.PieceAt, in network: RailwayNetwork) throws(GameError) -> (TrackEdgeID, Int64) {
             guard acquisition.pieces.indices.contains(at.piece) else { throw .invalidTrackGeometry }
             let distances = acquisition.pieces[at.piece].distances, built = edges[at.piece]
             guard !built.isEmpty, distances.count == built.count + 1 else { throw .invalidTrackGeometry }
             let index = max(0, min(built.count - 1, distances.lastIndex { $0 <= at.distance } ?? 0))
             let a = distances[index], b = distances[index + 1]
-            let length = Double(world.network.edge(built[index])?.length ?? 0)
+            let length = Double(network.edge(built[index])?.length ?? 0)
             return (built[index], Int64(((at.distance - a) / max(b - a, 1) * length).rounded()))
         }
         // Where a platform (and a train standing at it) `length` long from
         // `at` starts: moved back to end a metre short of its edge's end
         // when it would run past it, as the edge on the inside of a curve
         // can be a little shorter than the plan's stretch it was fitted to.
-        func berth(_ at: RealLineAcquisition.PieceAt, length: Int64) throws(GameError) -> (TrackEdgeID, Int64) {
-            let (on, offset) = try edge(at)
-            let edgeLength = world.network.edge(on)?.length ?? 0
+        func berth(_ at: RealLineAcquisition.PieceAt, length: Int64, in network: RailwayNetwork) throws(GameError) -> (TrackEdgeID, Int64) {
+            let (on, offset) = try edge(at, in: network)
+            let edgeLength = network.edge(on)?.length ?? 0
             guard offset + length > edgeLength else { return (on, offset) }
             return (on, max(0, edgeLength - length - Int64(RealLineAcquisition.metre)))
         }
@@ -3451,11 +3520,13 @@ extension RealLineLaying {
         }
         // Each stop's platforms, the main track's first.
         var platformsOf: [Int: [TrackPlatform]] = [:]
-        for platform in acquisition.platforms {
-            guard stations.indices.contains(platform.stop) else { throw .invalidTrackGeometry }
-            let (on, offset) = try berth(platform.at, length: platform.length)
-            try world.addTrackPlatform(stations[platform.stop], on: on, from: offset, to: offset + platform.length)
-            platformsOf[stations.count - 1 - platform.stop, default: []].append(TrackPlatform(station: stations[platform.stop], edge: on, start: offset, end: offset + platform.length))
+        try world.deferringTrackFouling { (world: inout GameWorld) throws(GameError) in
+            for platform in acquisition.platforms {
+                guard stations.indices.contains(platform.stop) else { throw .invalidTrackGeometry }
+                let (on, offset) = try berth(platform.at, length: platform.length, in: world.network)
+                try world.addTrackPlatform(stations[platform.stop], on: on, from: offset, to: offset + platform.length)
+                platformsOf[stations.count - 1 - platform.stop, default: []].append(TrackPlatform(station: stations[platform.stop], edge: on, start: offset, end: offset + platform.length))
+            }
         }
         GameSession.readLand(roundStationsOf: &world, population: population, places: places, water: water, coverage: coverage)
 
@@ -3505,9 +3576,11 @@ extension RealLineLaying {
         var depots: [StationID] = []
         for depot in [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? []) {
             let station = try world.buildStation(named: depot.name, at: depot.at)
-            for at in depot.platforms {
-                let (on, offset) = try berth(at, length: depot.length)
-                try world.addTrackPlatform(station.id, on: on, from: offset, to: offset + depot.length)
+            try world.deferringTrackFouling { (world: inout GameWorld) throws(GameError) in
+                for at in depot.platforms {
+                    let (on, offset) = try berth(at, length: depot.length, in: world.network)
+                    try world.addTrackPlatform(station.id, on: on, from: offset, to: offset + depot.length)
+                }
             }
             try world.setStationDepot(station.id, to: true)
             depots.append(station.id)
@@ -3534,7 +3607,7 @@ extension RealLineLaying {
                 guard world.network.platforms.contains(platform) else { throw .invalidTrackGeometry }
                 (on, at) = (platform.edge, platform.start)
             } else {
-                (on, at) = try berth(start.at, length: length)
+                (on, at) = try berth(start.at, length: length, in: world.network)
             }
             let edgeLength = world.network.edge(on)?.length ?? 0
             let offset = start.forward ? at + length : edgeLength - at
