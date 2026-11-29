@@ -1,0 +1,75 @@
+/// PLACEMENT-AUDIT: the counts ``Map3DPlacementAuditTests`` holds the
+/// scene to, `main`'s, one a category a country (what each counts: that
+/// class's comment). A count over its number is a change for the worse
+/// (red); one under it is a fix, and the pull request that makes it
+/// lowers the number here (red until it does), so that it cannot come
+/// back unseen. The test's log prints every count (`PLACEMENT-AUDIT`
+/// lines) and which to lower. Each phase of the repair plan
+/// (`railway-assets-private-2`
+/// `docs/audits/road-height-placement-2026-11-29/PLAN.md`) brings its
+/// categories to its target. A pull request that changes what is
+/// measured (the base maps' monthly rebuild, a line put on sale) moves
+/// the counts either way: it writes the new numbers here and says why.
+///
+/// First measured on `main` `157228e` (2026-11-29: after phase 1,
+/// #2882, and the base maps of OpenStreetMap of 2026-11-29, #2874). The
+/// audits' own numbers (``audit``) were counted by another tool over
+/// other samples (the pull request that added this compares them).
+enum Map3DPlacementAuditBaseline {
+    typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
+
+    /// The categories counted, in the order the log prints them.
+    static let counted = ["R1", "R2", "R3", "R4", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11"]
+
+    /// The categories this test cannot count, and why: they are held to
+    /// the audits' numbers by the pull requests of phase 5, with fixtures
+    /// of their own.
+    static let uncounted: [String: String] = [
+        "R5": "stations and track off OpenStreetMap by more than 3 m; needs an OpenStreetMap extract CI does not have; audit 499",
+        "D12": "road width and lanes off OpenStreetMap; the base map keeps neither (phase 5); audit 146",
+    ]
+
+    /// The two audits' numbers, for the log.
+    static let audit: [String: Int] = [
+        "R1": 68, "R2": 14, "R3": 3, "R4": 12, "R5": 499, "D1": 20, "D2": 0, "D3": 25, "D4": 6, "D5": 38, "D6": 11, "D7": 171,
+        "D8": 2, "D9": 127, "D10": 75, "D11": 310, "D12": 146,
+    ]
+
+    /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
+    static let sample: Counts = [
+        "R1": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
+        "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
+        "R4": [.taiwan: 8, .hongKong: 5, .japan: 2, .finland: 1],
+        "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
+        "D2": [.taiwan: 0, .hongKong: 12, .japan: 5, .finland: 1],
+        "D3": [.taiwan: 0, .hongKong: 3, .japan: 0, .finland: 0],
+        "D4": [.taiwan: 0, .hongKong: 5, .japan: 1, .finland: 0],
+        "D5": [.taiwan: 0, .hongKong: 0, .japan: 50, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
+        "D7": [.taiwan: 48, .hongKong: 92, .japan: 22, .finland: 9],
+        "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
+        "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
+        "D10": [.taiwan: 0, .hongKong: 49, .japan: 0, .finland: 0],
+        "D11": [.taiwan: 55, .hongKong: 324, .japan: 20, .finland: 44],
+    ]
+
+    /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
+    static let whole: Counts = [
+        "R1": [.taiwan: 39, .hongKong: 10, .japan: 22, .finland: 1],
+        "R2": [.taiwan: 7, .hongKong: 1, .japan: 0, .finland: 0],
+        "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
+        "R4": [.taiwan: 50, .hongKong: 8, .japan: 13, .finland: 1],
+        "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
+        "D2": [.taiwan: 4, .hongKong: 17, .japan: 18, .finland: 1],
+        "D3": [.taiwan: 23, .hongKong: 3, .japan: 39, .finland: 0],
+        "D4": [.taiwan: 4, .hongKong: 12, .japan: 9, .finland: 0],
+        "D5": [.taiwan: 1, .hongKong: 7, .japan: 66, .finland: 2],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 1],
+        "D7": [.taiwan: 159, .hongKong: 181, .japan: 222, .finland: 9],
+        "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
+        "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
+        "D10": [.taiwan: 6, .hongKong: 79, .japan: 2, .finland: 0],
+        "D11": [.taiwan: 291, .hongKong: 575, .japan: 213, .finland: 44],
+    ]
+}
