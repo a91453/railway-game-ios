@@ -1190,6 +1190,8 @@ final class Map3DSceneCache {
         // The ground the world has not read yet, from the heights file,
         // so the blocks it has read do not stand up as cliffs.
         let heights = session.heights
+        // Decision 1057: the whole map's water, for its level.
+        let water = session.water
         // Decision 811: the land cover, for the countryside and its forests.
         let landCover = world.geoAnchor == nil ? nil : session.landCover
         // Decision 326: the real railways, for where the real track has no
@@ -1253,7 +1255,7 @@ final class Map3DSceneCache {
                                           heights: heights, landCover: landCover,
                                           lineBands: Map3DLineBands(world: world, palette: palette), railways: railways,
                                           temples: BaseMapFiles.temples(temples),
-                                          noBuild: BaseMapFiles.noBuildLand(noBuild, airfields: airfields),
+                                          noBuild: BaseMapFiles.noBuildLand(noBuild, airfields: airfields), water: water,
                                           facades: facades)
             let read = clock.now
             let scene = source.scene(focus: centre)
@@ -1307,6 +1309,8 @@ struct Map3DChunkSource: Sendable {
     let railways: RealRailways?
     let temples: RealTemples?
     let noBuild: RealNoBuildLand?
+    /// Decision 1057: the whole map's water, for its level.
+    let water: WaterGrid?
     /// Decision 610 續 (review L12-1): whether the real buildings' street
     /// fronts are built (``Map3DQuality/scenesKeepFacades``).
     let facades: Bool
@@ -1314,7 +1318,7 @@ struct Map3DChunkSource: Sendable {
     func scene(focus: (x: Double, y: Double)?) -> Map3DScene {
         Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
                    footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                   facades: facades)
+                   water: water, facades: facades)
     }
 
     /// Decision 517 續 (PR 3b): the same files for `world`, its track,
@@ -1322,7 +1326,7 @@ struct Map3DChunkSource: Sendable {
     func with(_ world: GameWorld, lineBands: Map3DLineBands) -> Map3DChunkSource {
         Map3DChunkSource(world: world, snapshot: world.railwaySnapshot(), skyline: CitySkyline(world: world), baseMap: baseMap,
                          cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
-                         temples: temples, noBuild: noBuild, facades: facades)
+                         temples: temples, noBuild: noBuild, water: water, facades: facades)
     }
 
     /// Decision 517 續 (PR 3b): `old` with its chunks at `keys` built
@@ -1331,7 +1335,7 @@ struct Map3DChunkSource: Sendable {
     func scene(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene) -> Map3DScene {
         Map3DScene(rebuilding: keys, of: old, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
                    footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                   detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades)
+                   water: water, detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades)
     }
 
     /// Decision 359 (續): with the scene's `trackCover`, which lays the
@@ -1341,7 +1345,7 @@ struct Map3DChunkSource: Sendable {
                 detailAhead: Map3DPoint? = nil) -> [Map3DScene.Chunk] {
         Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
                           footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                          trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades)
+                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades)
     }
 }
 

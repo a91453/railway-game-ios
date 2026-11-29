@@ -137,7 +137,8 @@ extension Map3DScene {
     public init(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene, world: GameWorld, snapshot: RailwaySnapshot? = nil,
                 skyline: CitySkyline? = nil, baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil,
                 heights: HeightGrid? = nil, landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil,
-                temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil, detail: Map3DPoint? = nil, facades: Bool = true) {
+                temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil, detail: Map3DPoint? = nil,
+                facades: Bool = true) {
         region = old.region
         footprintTiles = footprints
         originX = old.originX
@@ -148,6 +149,11 @@ extension Map3DScene {
         // initializer does before it lays the city.
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
         builder.detail = detail
+        builder.state.water.grid = water
+        // Decision 1057: a runway's cells are no water's.
+        if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
+            builder.keepRunwaysDry(fields, frame: frame, under: snapshot)
+        }
         // Decision 737: levelled as the whole scene was.
         builder.levelGround(under: snapshot)
         // Decision 1056: and its airfields' ground fixed as the whole scene's.
@@ -186,7 +192,7 @@ extension Map3DScene {
             let part = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (area, originX, originY), baseMap: baseMap,
                                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands,
                                   railways: railways,
-                                  temples: temples, noBuild: noBuild, trackCover: cover, detail: detail, facades: facades,
+                                  temples: temples, noBuild: noBuild, water: water, trackCover: cover, detail: detail, facades: facades,
                                   studies: Self.studyRegion(world: world, scene: region))
             let wanted = Set(block)
             built += part.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }

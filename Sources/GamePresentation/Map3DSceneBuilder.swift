@@ -421,15 +421,22 @@ extension Map3DScene {
             let firstRow = Int((region.minY / cell).rounded(.down)) - 2, lastRow = Int((region.maxY / cell).rounded(.up)) + 2
             guard firstColumn <= lastColumn, firstRow <= lastRow else { return }
             let world = world, file = fileGround
+            // Decision 1057: the water of the whole map, read or not.
+            let waterLevels = Map3DWaterLevels(), waterSource = Map3DWaterLevels.Source(world: world, file: file, grid: state.water.grid, dry: state.water.dry)
             corners = CornerHeights(region: region)
+            state.water.banks = CornerHeights(region: region)
             levelling = Map3DLevelledGround(
                 held: held, rows: firstRow...lastRow, columns: firstColumn...lastColumn,
                 lastRow: Int((Double(bounds.height) / cell).rounded(.down)), lastColumn: Int((Double(bounds.width) / cell).rounded(.down)),
                 raw: { Self.steadyCorner(row: $0, column: $1, world: world, file: file) },
-                water: { Map3DLevelledGround.isWet(row: $0, column: $1, world: world) }
+                water: { waterLevels.isWet(row: $0, column: $1, of: waterSource) }
             )
             // Decision 1054: the levels fixed before the ground was levelled.
             if !state.levels.isEmpty { levelling?.fixed = state.levels }
+            // Decision 1057: the water level, its cells here fixed levels.
+            levelling?.waterLevels = waterLevels
+            levelling?.waterSource = waterSource
+            fixWater()
         }
 
         /// Decision 406: the drawn ground (``drawnGround(x:z:)``) at scene

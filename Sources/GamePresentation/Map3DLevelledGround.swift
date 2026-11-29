@@ -71,6 +71,11 @@ struct Map3DLevelledGround: Sendable {
     var fixed = Map3DFixedLevels() {
         didSet { memo = Memo() }
     }
+    /// Decision 1057: the heights of the world's water (``Map3DWaterLevels``)
+    /// and what they are worked out of: a corner a water cell touches is at
+    /// its water's height, not the world's own.
+    var waterLevels: Map3DWaterLevels?
+    var waterSource: Map3DWaterLevels.Source?
     /// The corners worked out, shared by the scene's copies of this
     /// ground: ``Map3DScene/Builder/ground(x:y:)`` reads them far past the
     /// kept ones (a real line's whole window).
@@ -162,6 +167,34 @@ struct Map3DLevelledGround: Sendable {
         return wet(row, column)
     }
 
+    /// Decision 1057: the height of corner (`row`, `column`) where a cell
+    /// round it is one of the `dry` ones (a runway's) with a level of
+    /// ground among `fixed`: that level's there, whatever water touches
+    /// the corner (the runway keeps its plane to its edge, and the water
+    /// beside it comes up to it as to a sea wall); `nil` elsewhere.
+    static func dryLevel(row: Int, column: Int, dry: Set<Map3DScene.ChunkKey>, fixed: Map3DFixedLevels) -> Float? {
+        guard !dry.isEmpty, !fixed.isEmpty else { return nil }
+        let cell = Double(Land.cellLength)
+        for (dr, dc) in [(-1, -1), (-1, 0), (0, -1), (0, 0)] where dry.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) {
+            if let level = fixed.level(row: row + dr, column: column + dc), level.kind == .ground {
+                return level.height(x: Double(column) * cell, y: Double(row) * cell)
+            }
+        }
+        return nil
+    }
+
+    /// Decision 1057: whether a cell round corner (`row`, `column`) is one
+    /// of the track's (`held`) and dry: its corners stay the world's, the
+    /// water beside it running up to them as it did.
+    static func trackHolds(row: Int, column: Int, held: Set<Map3DScene.ChunkKey>, isWater: (Int, Int) -> Bool) -> Bool {
+        guard !held.isEmpty else { return false }
+        for (dr, dc) in [(-1, -1), (-1, 0), (0, -1), (0, 0)]
+        where held.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) && !isWater(row + dr, column + dc) {
+            return true
+        }
+        return false
+    }
+
     /// Whether a cell round corner (`row`, `column`) of `world` is water,
     /// as ``water`` tells it.
     static func isWet(row: Int, column: Int, world: GameWorld) -> Bool {
@@ -169,11 +202,20 @@ struct Map3DLevelledGround: Sendable {
             || world.isWater(row: row, column: column - 1) || world.isWater(row: row, column: column)
     }
 
-    /// The drawn height of corner (`row`, `column`): a fixed level's
-    /// (decision 1054); else `own` (the world's there, as the caller
+    /// The drawn height of corner (`row`, `column`): its water's
+    /// (decision 1057); a fixed level's (decision 1054); else `own` (the world's there, as the caller
     /// reads it) where it is held, else the mean of the dry corners round
     /// it, at most ``reach`` from the world's.
     func corner(row: Int, column: Int, own: Float) -> Float {
+        // Decision 1057: the water's corners by its own rule, the same
+        // within the cells registered and past them.
+        if let waterSource, let level = Self.dryLevel(row: row, column: column, dry: waterSource.dry, fixed: fixed) { return level }
+        if let waterLevels, let waterSource, let level = waterLevels.corner(row: row, column: column, of: waterSource) {
+            // But a corner of a dry cell the track runs through stays the
+            // world's: the track and its platforms lie at the world's
+            // height there, and stood in the air over a shore let down.
+            return Self.trackHolds(row: row, column: column, held: held) { waterLevels.level(row: $0, column: $1, of: waterSource) != nil } ? own : level
+        }
         if let level = fixed.height(row: row, column: column) { return level }
         guard !holds(row: row, column: column) else { return own }
         // Of the world's corner as every region reads it (decision 406),
