@@ -26,8 +26,9 @@
 /// D4 of ``whole`` Hong Kong and Japan one more each; D11 Finland 44
 /// to 45 in both, and of ``whole`` Japan five fewer. After #2896 the
 /// sample and ``whole``'s Hong Kong and Finland were measured again on
-/// `main` `8d876f0`; ``whole``'s Japan (D4 11, D10 9, D11 214) is
-/// #2896's numbers with this decision's differences, not measured. The
+/// `main` `8d876f0`; after #2910 (`main` `77bae0b`) the sample and
+/// ``whole``'s Japan (D2 20, D3 4, D4 11, D6 11, D10 9, D11 215) were
+/// measured again and match this table. The
 /// audits' own numbers (``audit``) were counted by another tool over
 /// other samples (the pull request that added this compares them).
 ///
@@ -103,15 +104,15 @@ enum Map3DPlacementAuditBaseline {
         "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
         "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
         "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 10, .japan: 19, .finland: 1],
-        "D3": [.taiwan: 0, .hongKong: 1, .japan: 3, .finland: 0],
+        "D2": [.taiwan: 4, .hongKong: 10, .japan: 20, .finland: 1],
+        "D3": [.taiwan: 0, .hongKong: 1, .japan: 4, .finland: 0],
         "D4": [.taiwan: 4, .hongKong: 10, .japan: 11, .finland: 0],
         "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 12, .finland: 1],
+        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
         "D7": [.taiwan: 10, .hongKong: 35, .japan: 10, .finland: 9],
         "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
         "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
         "D10": [.taiwan: 6, .hongKong: 94, .japan: 9, .finland: 10],
-        "D11": [.taiwan: 291, .hongKong: 581, .japan: 214, .finland: 45],
+        "D11": [.taiwan: 291, .hongKong: 581, .japan: 215, .finland: 45],
     ]
 }
