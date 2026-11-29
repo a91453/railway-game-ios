@@ -169,8 +169,9 @@ extension Map3DScene.Builder {
     /// Decision 331: `temples` in the scene, laid on the world by `frame`,
     /// nearest the scene's middle first, each the first way it faces
     /// clear of track, platforms and roads and on no cell in `cleared` or
-    /// another's; within ``templeTriangles``, and ``templeChunkTriangles``
-    /// a chunk. Returns the 64 m cells they stand on, which keep no city
+    /// another's, on ground it can stand on (``templeFooting(_:)``); within
+    /// ``templeTriangles``, and ``templeChunkTriangles`` a chunk. Returns
+    /// the 64 m cells they stand on, which keep no city
     /// lot. `models` and `animals` (decision 1035's measure) stand in for
     /// ``templeModels`` and the squares' dogs and pigeons.
     mutating func addTemples(_ temples: RealTemples, frame: RealWorldFrame, clearOf cleared: Set<Map3DScene.ChunkKey>,
@@ -188,36 +189,65 @@ extension Map3DScene.Builder {
         var taken = Set<Map3DScene.ChunkKey>(), triangles = 0, chunkTriangles: [Map3DScene.ChunkKey: Int] = [:]
         var stood: [(size: RealTemples.Size, centre: Map3DPoint, foot: Map3DPoint, facing: Map3DPoint, chunk: Map3DScene.ChunkKey)] = []
         for temple in near {
-            guard let model = models[temple.size] else { continue }
             let centre = point(x: temple.place.x, y: temple.place.y, height: 0)
-            let chunk = key(of: centre), cost = model.triangles
-            guard triangles + cost <= Self.templeTriangles, chunkTriangles[chunk, default: 0] + cost <= Self.templeChunkTriangles else { continue }
-            // REVIEW-L33: not inside a registered landmark (decision 928's
-            // Wen Wu Temple stands on a mapped temple's point).
-            guard !underLandmark(centre) else { continue }
-            for facing in Self.templeFacings {
-                let footprint = Self.templeFootprint(model, centre: centre, facing: facing)
-                let cells = cells(under: footprint)
-                guard cleared.isDisjoint(with: cells), taken.isDisjoint(with: cells), !onPlacedGround(footprint),
-                      !underLandmark(outline: footprint), isClear(footprint, facing: facing)
-                else { continue }
-                let foot = Map3DPoint(centre.x, footprint.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0, centre.z)
-                target = .close
-                mesh(at: centre) { $0.append(model.mesh, at: foot, forward: facing) }
-                stood.append((temple.size, centre, foot, facing, chunk))
-                let hall = foot + facing * model.hall.x + Map3DPoint(0, Self.templeHallFloor, 0)
-                for level in [Target.near, .far] {
-                    target = level
-                    mesh(at: centre) { mesh in
-                        mesh.addBox(base: hall, forward: facing, length: model.hall.length, width: model.hall.width, height: model.hall.height,
-                                    top: Map3DPalette.templeRoof, side: Map3DPalette.templeWall)
+            let chunk = key(of: centre)
+            // LANDMARK-PLINTH-DEFAULT: its own size, and a smaller one only
+            // where every way that one could face is too steep.
+            sizes: for size in Self.templeSizes(from: temple.size) {
+                guard let model = models[size] else { break }
+                let cost = model.triangles
+                guard triangles + cost <= Self.templeTriangles, chunkTriangles[chunk, default: 0] + cost <= Self.templeChunkTriangles else { break }
+                // REVIEW-L33: not inside a registered landmark (decision 928's
+                // Wen Wu Temple stands on a mapped temple's point).
+                guard !underLandmark(centre) else { break }
+                var steep = false
+                for facing in Self.templeFacings {
+                    let footprint = Self.templeFootprint(model, centre: centre, facing: facing)
+                    let cells = cells(under: footprint)
+                    guard cleared.isDisjoint(with: cells), taken.isDisjoint(with: cells), !onPlacedGround(footprint),
+                          !underLandmark(outline: footprint), isClear(footprint, facing: facing)
+                    else { continue }
+                    guard let footing = templeFooting(footprint) else {
+                        steep = true
+                        continue
                     }
+                    let plinth = footing.bottom == nil ? 0 : Self.templePlinthTriangles
+                    guard triangles + cost + plinth <= Self.templeTriangles,
+                          chunkTriangles[chunk, default: 0] + cost + plinth <= Self.templeChunkTriangles else { break sizes }
+                    let foot = Map3DPoint(centre.x, footing.floor, centre.z)
+                    target = .close
+                    mesh(at: centre) { mesh in
+                        // Its square on a stone base down into the lowest
+                        // ground under it.
+                        if let bottom = footing.bottom {
+                            mesh.addBox(base: Map3DPoint(centre.x, bottom, centre.z), forward: facing, length: model.length, width: model.width,
+                                        height: foot.y - bottom, top: LandmarkMesh.plinthStone, side: LandmarkMesh.plinthStone, capped: false)
+                        }
+                        mesh.append(model.mesh, at: foot, forward: facing)
+                    }
+                    stood.append((size, centre, foot, facing, chunk))
+                    let hall = foot + facing * model.hall.x + Map3DPoint(0, Self.templeHallFloor, 0)
+                    for level in [Target.near, .far] {
+                        target = level
+                        mesh(at: centre) { mesh in
+                            // And the hall's box on as much of that base as
+                            // is under it.
+                            if let bottom = footing.bottom {
+                                mesh.addBox(base: Map3DPoint(hall.x, bottom, hall.z), forward: facing, length: model.hall.length,
+                                            width: model.hall.width, height: hall.y - bottom, top: LandmarkMesh.plinthStone,
+                                            side: LandmarkMesh.plinthStone, capped: false)
+                            }
+                            mesh.addBox(base: hall, forward: facing, length: model.hall.length, width: model.hall.width, height: model.hall.height,
+                                        top: Map3DPalette.templeRoof, side: Map3DPalette.templeWall)
+                        }
+                    }
+                    target = .base
+                    taken.formUnion(cells)
+                    triangles += cost + plinth
+                    chunkTriangles[chunk, default: 0] += cost + plinth
+                    break sizes
                 }
-                target = .base
-                taken.formUnion(cells)
-                triangles += cost
-                chunkTriangles[chunk, default: 0] += cost
-                break
+                guard steep else { break }
             }
         }
         // Decision 1035: then the dogs and pigeons of the squares that have
@@ -234,6 +264,50 @@ extension Map3DScene.Builder {
             chunkTriangles[temple.chunk, default: 0] += cost
         }
         return taken
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT: the triangles of the stone base under a
+    /// temple's square on a slope (four walls; its top is under the square).
+    static let templePlinthTriangles = 8
+
+    /// LANDMARK-PLINTH-DEFAULT: the sizes a temple of `size` may be drawn
+    /// in, in turn: its own, then each smaller one, for the ground that is
+    /// too steep under the larger whichever way it faces.
+    static func templeSizes(from size: RealTemples.Size) -> [RealTemples.Size] {
+        let all: [RealTemples.Size] = [.large, .temple, .small]
+        return Array(all[(all.firstIndex(of: size) ?? 0)...])
+    }
+
+    /// LANDMARK-PLINTH-DEFAULT (decision 1053): how a temple stands on
+    /// the ground `footprint` (``templeFootprint(_:centre:facing:)``'s
+    /// corners): the height of its square, and the foot of the stone base
+    /// under it, ``LandmarkMesh/plinthTuck`` under the lowest ground,
+    /// where it stands on one. As it always did, on the lowest ground at
+    /// its four corners, where the highest ground under it is less than
+    /// ``LandmarkMesh/plinthLeast`` over that; from that on, on the highest
+    /// (the uphill half of its square, its burner and lions with it, was
+    /// under the ground: 8,284 of Taiwan's 19,201 temples by half a metre
+    /// or more, 2026-11-29). `nil` where the ground falls more than
+    /// ``LandmarkMesh/plinthMost`` across it: no temple stands there this
+    /// way round.
+    mutating func templeFooting(_ footprint: [Map3DPoint]) -> (floor: Float, bottom: Float?)? {
+        // The corners and eight steps each way between them (under 4 m
+        // apart under the largest).
+        var high = -Float.infinity, low = Float.infinity
+        for i in 0...8 {
+            let u = Float(i) / 8
+            let near = footprint[0] + (footprint[1] - footprint[0]) * u, far = footprint[3] + (footprint[2] - footprint[3]) * u
+            for j in 0...8 {
+                let at = near + (far - near) * (Float(j) / 8)
+                let height = drawnGround(x: at.x, z: at.z)
+                high = max(high, height)
+                low = min(low, height)
+            }
+        }
+        guard high - low <= LandmarkMesh.plinthMost else { return nil }
+        let corners = footprint.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? low
+        guard high - corners >= LandmarkMesh.plinthLeast else { return (corners, nil) }
+        return (high, low - LandmarkMesh.plinthTuck)
     }
 
     /// The 64 m cells under the ground `footprint`'s corners span.
