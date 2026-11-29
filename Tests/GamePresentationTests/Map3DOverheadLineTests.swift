@@ -421,8 +421,11 @@ final class Map3DOverheadLineTests: XCTestCase {
         var b = built(roads)
         let rails = 23 + Map3DScene.railLift
         let soffit = try XCTUnwrap(b.roadSoffit(over: Map3DPoint(512, rails, 512)), "a road bridge over the track")
-        XCTAssertLessThan(soffit, rails + Builder.contactHeight, "its girder is lower than the wires ran")
-        XCTAssertGreaterThan(soffit, rails + Builder.lowestContact + Builder.bridgeContactDrop, "and high enough for them under it")
+        // Decision 375 (後來, ROAD-OVER-TRACK-CLEARANCE): its girder is
+        // over the wires (it was under the contact wire, and they hung
+        // lower under it), and still under a mast's top.
+        XCTAssertGreaterThan(soffit, rails + Builder.messengerHeight + Builder.wireThickness / 2, "its girder is over the wires")
+        XCTAssertLessThan(soffit, rails + Builder.mastTop + Builder.bridgeClear, "and lower than a mast's top")
         let bridges = b.lowBridges(over: try XCTUnwrap(Map3DStreetLife.Path(b.state.track.trackLines[0].points)))
         XCTAssertEqual(bridges.count, 1)
         let half = Map3DRoadBridges.half(.secondary)
@@ -444,8 +447,9 @@ final class Map3DOverheadLineTests: XCTestCase {
         let brackets = line.filter { $0.color == Map3DPalette.mastSteel && abs($0.x - 512) <= half + 0.3 && $0.y > soffit - 0.2 }
         XCTAssertFalse(brackets.isEmpty)
         let contacts = b.state.overhead.wires.flatMap { [$0.from, $0.to] }.filter { abs($0.x - 512) <= half + 0.3 }.map(\.y)
-        XCTAssertEqual(contacts.min() ?? 0, soffit - Builder.bridgeContactDrop, accuracy: 0.01)
-        XCTAssertEqual(contacts.max() ?? 0, soffit - Builder.bridgeMessengerDrop, accuracy: 0.01)
+        // The wires at their own heights under it: no lower than they run.
+        XCTAssertEqual(contacts.min() ?? 0, rails + Builder.contactHeight, accuracy: 0.01)
+        XCTAssertEqual(contacts.max() ?? 0, rails + Builder.messengerHeight, accuracy: 0.01)
         // What the audit reads agrees: no wire's end in the girder.
         XCTAssertFalse(b.state.overhead.wires.isEmpty)
         for wire in b.state.overhead.wires {

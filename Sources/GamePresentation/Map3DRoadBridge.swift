@@ -344,10 +344,17 @@ struct Map3DRoadBridges: Sendable {
     /// metres: the road crossed has a width, and the deck stands at its
     /// full height over all of it.
     static let dipClear: Double = 10
-    /// What a road must leave over the rails' bed (decision 375's
-    /// bridge over a cutting: a train and its wires), and under a viaduct
-    /// (the girder, then Taiwan's 4.6 m clearance for a road).
-    static let overTrack: Float = Map3DTrenches.bridgeDepth
+    /// How far over the rails' bed a road's surface crosses the track
+    /// (decision 375's bridge over a cutting: a train and its wires,
+    /// ``Map3DTrenches/bridgeDepth``, under the bridge's own girder), and
+    /// what a road must leave under a viaduct (the girder, then Taiwan's
+    /// 4.6 m clearance for a road).
+    /// Decision 375 (後來, ROAD-OVER-TRACK-CLEARANCE): the girder's depth
+    /// is the bridge's own and is added. At 6.5 m from the bed to the
+    /// road's surface the girder's underside (``Map3DElevatedLook/roadBridge``,
+    /// 1.6 m, drawn 0.04 m under the surface) stood 4.5 m over the rails,
+    /// under the contact wire (5.2 m).
+    static let overTrack: Float = Map3DTrenches.bridgeDepth + Map3DElevatedLook.roadBridge.girderDepth + 0.04
     /// (Decision 407: each viaduct's own girder, ``Map3DTrackCover/Piece/underViaduct``.)
     static let underViaduct: Float = Map3DScene.Builder.girderDepth + 4.6
     /// The longest ramp down from a bridge's end, metres: within
@@ -389,6 +396,14 @@ struct Map3DRoadBridges: Sendable {
         let tx = Double(track.b.x - track.a.x), tz = Double(track.b.z - track.a.z)
         let lengths = (dx * dx + dz * dz).squareRoot() * (tx * tx + tz * tz).squareRoot()
         guard lengths > 1e-9, abs(dx * tx + dz * tz) / lengths >= alongTrack else { return false }
+        // Decision 375 (後來, ROAD-OVER-TRACK-CLEARANCE): a first-level
+        // bridge with room under the girder passes under, kept under it
+        // (nothing lies between the ground and the first level, and the
+        // viaduct is the level over it). At the first level's 9 m
+        // (ELEVATED-ROAD-HEIGHT; 6 m when this was written) the roads
+        // under the Danhai light rail's viaduct, 8–9 m of room over them,
+        // rode over it, 22 m up and through its trains.
+        if level <= 1, room >= 0 { return false }
         return rise(ofLevel: level) > room
     }
 

@@ -52,6 +52,31 @@ final class Map3DRoadBridgeTests: XCTestCase {
         Map3DTrenchTests.heights(over: x, z, in: meshes, colours: [Map3DPalette.road(kind)]).max()
     }
 
+    /// Decision 375 (後來, ROAD-OVER-TRACK-CLEARANCE): the girder of a road
+    /// bridge over the track is over a train's contact wire, and a
+    /// first-level bridge along a viaduct with room under its girder
+    /// passes under it (the Danhai light rail's six, lifted over the
+    /// viaduct and through its trains).
+    func testARoadOverTheTrackKeepsItsGirderOverTheWireAndAFirstLevelPassesUnderAViaduct() {
+        let girder = Map3DRoadBridges.overTrack - 0.04 - Map3DElevatedLook.roadBridge.girderDepth
+        XCTAssertGreaterThanOrEqual(girder, Map3DTrenches.bridgeDepth, "the girder's underside over the bed")
+        XCTAssertGreaterThan(girder - Map3DScene.Builder.bedDrop, Map3DScene.Builder.messengerHeight, "over the wires")
+        var track = Map3DTrackCover.Piece(a: Map3DPoint(0, 30, 0), b: Map3DPoint(16, 30, 0), groundA: 15, groundB: 15,
+                                          opensBefore: false, opensAfter: false, isTunnel: false)
+        track.isViaduct = true
+        let a = Map3DBaseMap.Point(x: 0, z: 2), b = Map3DBaseMap.Point(x: 16, z: 3)
+        for room: Float in [0, 3, 8.1, 9.4] {
+            XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: b, level: 1, track: track, room: room), "a first level with \(room) m under the girder")
+        }
+        // No room under it (a bridge the railway shares), and a higher
+        // level than the room: over the track, as before.
+        XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: b, level: 1, track: track, room: -2))
+        XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: b, level: 2, track: track, room: 8.1))
+        XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: b, level: 2, track: track, room: 16))
+        // Across the track, not along it: never.
+        XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: Map3DBaseMap.Point(x: 2, z: 20), level: 2, track: track, room: 3))
+    }
+
     /// The owner's question: a road bridge over track on the ground clears
     /// a train and its wires, and runs down to the ground at a road's
     /// grade on both sides; piers hold it up, clear of the track, and its
