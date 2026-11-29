@@ -104,7 +104,7 @@ final class Map3DSeeThroughTests: XCTestCase {
         XCTAssertEqual(frame.carsSeenThrough(following: nil), [a, c, b])
         XCTAssertEqual(frame.carsSeenThrough(following: .train(own)), [a, b])
         XCTAssertEqual(frame.carsSeenThrough(following: .train(other)), [c])
-        XCTAssertEqual(frame.carsSeenThrough(following: .bus(BusID(rawValue: 1))), [])
+        XCTAssertEqual(frame.carsSeenThrough(following: .bus(BusID(route: BusRouteID(rawValue: 1), run: 0))), [])
         // The other line's car behind a roof: cut free, whole following.
         let camera = Map3DCamera(target: car, distance: 134, viewport: (402, 874))
         let roof = camera.eye + (c + Map3DPoint(0, Map3DSeeThrough.bodyMiddle, 0) - camera.eye) * 0.9
