@@ -39,6 +39,130 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 156: everything after 154's card (155 went out without a card of its own).
+        Entry(
+            id: "2026-11-29-156",
+            items: [
+                Line(
+                    english: "Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.",
+                    chinese: "自己蓋的捷運站可在車站頁選月台門（全高、半高或不裝），3D 地圖照著畫。"
+                ),
+                Line(
+                    english: "The station page lists the stations within walking distance, with the minutes to walk and the lines there.",
+                    chinese: "車站頁「轉乘」列出走得到的車站、步行幾分與那裡的路線。"
+                ),
+                Line(
+                    english: "The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.",
+                    chinese: "車種型錄的車卡會說這款車適合哪種線；從路線打開時，還會說這條線每天多少人次付得起固定開銷。"
+                ),
+                Line(
+                    english: "On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.",
+                    chinese: "日本地圖的地面站、橋上站、木造站房與跨站天橋換上新外型。"
+                ),
+                Line(
+                    english: "City buses on the 3D streets are now low-floor buses drawn in the same style as the other buses.",
+                    chinese: "3D 街上的市區公車換成和其他公車同一種畫風的低地板公車。"
+                ),
+                Line(
+                    english: "The schools, hospitals, department stores, tower hotels and amusement parks you build have new looks on the 3D map.",
+                    chinese: "自己蓋的國小、醫院、百貨、高塔飯店與遊樂園在 3D 地圖換上新外型。"
+                ),
+                Line(
+                    english: "Chu-Kuang coaches, the E500, the push-pull Tze-Chiang, EMU500 and EMU3000 now wear their real colours; the old colours can be chosen on a line's page.",
+                    chinese: "莒光號客車、E500、推拉式自強號、EMU500、EMU3000 改成真車顏色，原本的顏色可在路線頁選。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.",
+                    chinese: "熊本市電買下後再加的電車，也和其他電車一樣最高 40 km/h。"
+                ),
+                Line(
+                    english: "When a line opens while you are building, the map stays where you are working.",
+                    chinese: "在建造時有路線通車，地圖會停在你正在做的地方。"
+                ),
+                Line(
+                    english: "On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.",
+                    chinese: "3D 地圖上，公車和汽車在山坡路與高架上會貼著路面，不再陷進路裡或浮在路上。"
+                ),
+                Line(
+                    english: "Cable car stations in the 3D map stand on the ground with a base on slopes, and towers are tall enough for cabins to clear hills and roofs.",
+                    chinese: "3D 地圖的纜車站落在地面、坡地有基座，塔柱會加高，車廂不再穿過山坡和屋頂。"
+                ),
+                Line(
+                    english: "A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.",
+                    chinese: "股道在高架上的機廠，廠房跟著股道的高度並補上基座，不再掉在橋下的地面。"
+                ),
+                Line(
+                    english: "Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.",
+                    chinese: "3D 地圖的高架道路上下層各走各的高度，引道順著彎路下坡，路面的斷層少了很多。"
+                ),
+                Line(
+                    english: "Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.",
+                    chinese: "3D 地圖上芬蘭的木屋和公寓，拉遠時屋頂高度不再忽高忽低。"
+                ),
+                Line(
+                    english: "Newly bought high-speed lines (the Shinkansen lines and the Taiwan High Speed Rail) keep an even grade: their viaducts no longer rise and fall with the ground.",
+                    chinese: "新買的新幹線與台灣高鐵，高架不再跟著地面上下起伏，軌道平順多了。"
+                ),
+                Line(
+                    english: "Buildings on a hillside stand on foundations down to the ground, no longer with their downhill side in the air.",
+                    chinese: "山坡上的房子補上基礎接到地面，下坡那一側不再懸空。"
+                ),
+                Line(
+                    english: "A newly bought Kyushu Shinkansen has its Kumamoto platforms where the real ones are, about 100 m south of where they were.",
+                    chinese: "新買的九州新幹線，熊本站月台放在真實的位置（比原本偏南約 100 公尺）。"
+                ),
+                Line(
+                    english: "Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.",
+                    chinese: "熊本市電的電停和車門一樣高了，彎道內側的電停往後退，不再壓到電車。"
+                ),
+                Line(
+                    english: "Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.",
+                    chinese: "坡地上的廟宇和地標改站在石基座上，上坡那一側不再埋進地面。"
+                ),
+                Line(
+                    english: "A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.",
+                    chinese: "有一段開不過去的路線，地圖上照樣畫出能開的段，路線頁會說是哪一段。"
+                ),
+                Line(
+                    english: "The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.",
+                    chinese: "香港的山頂纜車可以跟車了，軌道也畫出道床、枕木與鋼軌。"
+                ),
+                Line(
+                    english: "Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.",
+                    chinese: "3D 地圖的月台不再浮空：坡地與路堤上有牆落到地面，高架月台有橋面托著；路塹的邊坡也不再切進月台。"
+                ),
+                Line(
+                    english: "In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.",
+                    chinese: "立體地圖裡，跨過軌道的公路橋高過架空線；淡海輕軌高架下的公路留在高架下面，不再抬到軌道上。"
+                ),
+                Line(
+                    english: "A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.",
+                    chinese: "路線頁每一段的進路選項改開成自己的清單，遊戲進行中不再跳回最上面或重複出現。"
+                ),
+                Line(
+                    english: "Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.",
+                    chinese: "3D 地圖的路燈、電線桿、號誌、站牌和行道樹站在人行道或地面上，不再浮在空中或站在車道裡。"
+                ),
+                Line(
+                    english: "A newly bought Taiwan High Speed Rail has three island platforms at Zuoying and at Nangang, so every track has a platform.",
+                    chinese: "新買的台灣高鐵，左營、南港都是三座島式月台，每一股都有月台。"
+                ),
+                Line(
+                    english: "In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.",
+                    chinese: "立體地圖裡，高架上的電桿站回橋面，不再懸在橋外；電車線從公路橋下面穿過。"
+                ),
+                Line(
+                    english: "Airports on the 3D map have flat ground: each runway lies on one level.",
+                    chinese: "3D 地圖的機場地面是平的：每條跑道在同一個平面上。"
+                ),
+                Line(
+                    english: "The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.",
+                    chinese: "龍虎塔拉遠看也有九曲橋。"
+                ),
+            ],
+        ),
         // 149–154: everything after 148's card (150 and 151 shipped
         // it; 152 and 153 went out without a card of their own).
         Entry(

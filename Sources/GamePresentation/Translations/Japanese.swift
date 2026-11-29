@@ -424,6 +424,7 @@ Airport MRT Type 1000	空港MRT 1000型
 Airport passengers, flights and destinations	空港の旅客数・便数・就航地
 Airports	空港
 Airports and open land	空港と空地
+Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
@@ -610,6 +611,7 @@ Building: book value {0}, in full at half full = {1}	建物：簿価 {0}、入�
 Buildings	建物
 Buildings (daily)	建物（日次）
 Buildings and side businesses	建物と付帯事業
+Buildings on a hillside stand on foundations down to the ground, no longer with their downhill side in the air.	斜面の建物に地面まで届く基礎が付き、下り側が宙に浮かなくなりました。
 Buildings sold	建物売却額
 Builds once trains carry passengers from the station nearby.	近くの駅から列車が乗客を運ぶようになると建ちます。
 Built an X crossover	X形渡り線を建設しました
@@ -670,6 +672,7 @@ Cabin	ゴンドラ
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ
 Cable car	ロープウェイ
+Cable car stations in the 3D map stand on the ground with a base on slopes, and towers are tall enough for cabins to clear hills and roofs.	3D地図のロープウェイ駅が地面に建ち、斜面では基礎が付きました。支柱も高くなり、ゴンドラが山肌や屋根を突き抜けなくなりました。
 Cable car {0}	ロープウェイ{0}
 Cable cars up close	ロープウェイを間近で
 Cableway fares	ロープウェイ運賃
@@ -1100,6 +1103,7 @@ Finish	完了
 Finland	フィンランド
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
+Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
 First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
@@ -1365,6 +1369,8 @@ In depot	留置中
 In depot / off track	車両基地／線路外
 In iCloud	iCloudに保存済み
 In stop order	停車順
+In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.	3D表示で、線路をまたぐ道路橋が架線より高くなり、淡海ライトレールの高架下の道路は高架の下に収まるようになりました。
+In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.	3D表示で、高架上の架線柱が橋の外に浮かず橋面に立つようになり、架線は道路橋の下を通るようになりました。
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 Income	損益計算書
@@ -1985,6 +1991,7 @@ On a trip: try again when it finishes	運行中：便が終わってから再試
 On approach	進入中
 On sale · {0}	販売中 · {0}
 On show	展示中
+On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
@@ -2183,6 +2190,7 @@ Platform {0} · {1}	{0}番線 · {1}
 Platform {0}: add a platform track	{0}番線：ホームの線路を追加
 Platform {0}: lengthen (now {1})	{0}番線：延長（現在{1}）
 Platforms	ホーム
+Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.	3D地図のホームが宙に浮かず、地面か高架の上に載るようになりました。切通しの法面もホームに食い込まなくなりました。
 Play	試聴
 Play Again	もう一度
 Play or pause	再生・一時停止
@@ -2745,6 +2753,7 @@ Stops you on the mark. At most half the bonus.	停止位置に止めます。ボ
 Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.	電停、電停名と時刻表：熊本市交通局のGTFSデータ、CC BY 2.1 JP、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは熊本市交通局とは関係ありません。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Subsidiaries (daily)	子会社（日次）
@@ -2915,6 +2924,7 @@ Teal locomotive, navy coaches	青緑の機関車、紺の客車
 Temple	寺院
 Temple square	寺院前広場
 Temples	寺廟
+Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.	斜面の寺社やランドマークが石の基壇の上に建ち、上り側が地面に埋まらなくなりました。
 Temples have dragons on their roofs and dragon columns at their gates, shrines a Tudigong figure, and some squares a dog and pigeons. Elevated stations with shops have a row of shops under the viaduct.	廟の屋根には剪黏の双龍、門には龍柱が立ち、土地公廟には土地公が祀られ、廟の広場には犬や鳩がいることもあります。店舗のある高架駅は高架下に店が並びます。
 Term Loans	定期借入
 Term loans	定期借入
@@ -2979,6 +2989,7 @@ The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
+The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.	龍虎塔はズームアウトしても九曲橋が見えるようになりました。
 The English line and station names are compiled by {0}.	英語の路線名と駅名は{0}がまとめたものです。
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
@@ -3113,6 +3124,7 @@ The route menus are under Advanced in Lines.	経路メニューは「路線」�
 The same seed draws the same towns and events, so a map can be shared. Digits only, up to 10 of them.	同じシードなら同じ町とイベントになるので、地図を共有できます。数字のみ、最大10桁。
 The save could not be read or written. Try again.	セーブデータを読み書きできませんでした。もう一度お試しください。
 The schools, hospitals, department stores and tower hotels you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテルが、3D地図で新しい外観になりました。
+The schools, hospitals, department stores, tower hotels and amusement parks you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテル、遊園地が、3D地図で新しい外観になりました。
 The screen's pace on this device lately:	この端末の最近の画面ペース：
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。

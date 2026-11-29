@@ -1,2 +1,0 @@
-en: Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.
-zh: 熊本市電買下後再加的電車，也和其他電車一樣最高 40 km/h。

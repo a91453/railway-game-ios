@@ -1,2 +1,0 @@
-en: Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.
-zh: 3D 地圖上芬蘭的木屋和公寓，拉遠時屋頂高度不再忽高忽低。
