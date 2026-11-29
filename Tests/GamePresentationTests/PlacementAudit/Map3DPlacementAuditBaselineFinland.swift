@@ -1,0 +1,39 @@
+/// Finland placement-audit baseline counts for ``Map3DPlacementAuditBaseline``.
+/// See `Map3DPlacementAuditBaseline.swift` for history and update rules.
+extension Map3DPlacementAuditBaseline {
+    static let sampleFinland = CountryCounts(
+        r1: 0,
+        r2: 0,
+        r3: 0,
+        r4: 0,
+        d1: 1,
+        d2: 1,
+        d3: 0,
+        d4: 0,
+        d5: 2,
+        d6: 1,
+        d7: 9,
+        d8: 0,
+        d9: 5,
+        d10: 10,
+        d11: 45
+    )
+
+    static let wholeFinland = CountryCounts(
+        r1: 0,
+        r2: 0,
+        r3: 0,
+        r4: 0,
+        d1: 1,
+        d2: 1,
+        d3: 0,
+        d4: 0,
+        d5: 2,
+        d6: 1,
+        d7: 9,
+        d8: 0,
+        d9: 5,
+        d10: 10,
+        d11: 45
+    )
+}

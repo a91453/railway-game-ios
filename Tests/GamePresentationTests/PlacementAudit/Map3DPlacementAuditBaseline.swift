@@ -11,6 +11,15 @@
 /// measured (the base maps' monthly rebuild, a line put on sale) moves
 /// the counts either way: it writes the new numbers here and says why.
 ///
+/// Layout: per-country baselines live in their own sibling files so pull
+/// requests touching different countries do not conflict on the same file,
+/// and every metric in ``CountryCounts`` sits on its own line so edits to
+/// different categories within one country rarely conflict either:
+/// - `Map3DPlacementAuditBaselineTaiwan.swift`
+/// - `Map3DPlacementAuditBaselineHongKong.swift`
+/// - `Map3DPlacementAuditBaselineJapan.swift`
+/// - `Map3DPlacementAuditBaselineFinland.swift`
+///
 /// Measured on `main` `f5a806e` (2026-11-29: after phase 1, #2882, the
 /// base maps of OpenStreetMap of 2026-11-29, #2874, the piers kept off
 /// the roads, #2890, the grade cap, #2886, the street furniture's foot,
@@ -42,6 +51,36 @@
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 
+    /// Per-country counts for every category in ``counted``, one metric per
+    /// field so edits to different metrics in the same country rarely
+    /// conflict and missing categories are caught at compile time.
+    struct CountryCounts: Sendable {
+        let r1: Int
+        let r2: Int
+        let r3: Int
+        let r4: Int
+        let d1: Int
+        let d2: Int
+        let d3: Int
+        let d4: Int
+        let d5: Int
+        let d6: Int
+        let d7: Int
+        let d8: Int
+        let d9: Int
+        let d10: Int
+        let d11: Int
+
+        var byCategory: [String: Int] {
+            [
+                "R1": r1, "R2": r2, "R3": r3, "R4": r4,
+                "D1": d1, "D2": d2, "D3": d3, "D4": d4,
+                "D5": d5, "D6": d6, "D7": d7, "D8": d8,
+                "D9": d9, "D10": d10, "D11": d11,
+            ]
+        }
+    }
+
     /// The categories counted, in the order the log prints them.
     static let counted = ["R1", "R2", "R3", "R4", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11"]
 
@@ -59,6 +98,29 @@ enum Map3DPlacementAuditBaseline {
         "D8": 2, "D9": 127, "D10": 75, "D11": 310, "D12": 146,
     ]
 
+    private static func assemble(
+        taiwan: CountryCounts,
+        hongKong: CountryCounts,
+        japan: CountryCounts,
+        finland: CountryCounts
+    ) -> Counts {
+        let byCountry: [(Map3DPlacementAuditTests.Country, [String: Int])] = [
+            (.taiwan, taiwan.byCategory),
+            (.hongKong, hongKong.byCategory),
+            (.japan, japan.byCategory),
+            (.finland, finland.byCategory),
+        ]
+        var result: Counts = [:]
+        for category in counted {
+            var row: [Map3DPlacementAuditTests.Country: Int] = [:]
+            for (country, values) in byCountry {
+                row[country] = values[category]
+            }
+            result[category] = row
+        }
+        return result
+    }
+
     /// Each pull request's sample (``Map3DPlacementAuditTests/sample``).
     /// Decisions 1055 and 1059 (#2896): Japan's D5 50 → 16 and D6 11 → 9
     /// (the street filled up to the tram's rails, no station house at a
@@ -67,26 +129,12 @@ enum Map3DPlacementAuditBaseline {
     /// their hillside now, 12–14 % where their class allows 9 %: the
     /// cliffs D2 counted are four stretches of D11 (324 → 328) and one
     /// street light of D7 (21 → 22), the only numbers raised.
-    static let sample: Counts = [
-        // R1: the height plan's phase 3 (#2893) hangs a platform's walls
-        // to the ground, and the count is of the wall's foot since: Hong
-        // Kong 1 to 0. Japan's 3 are on Kumamoto's city tram, as before.
-        "R1": [.taiwan: 0, .hongKong: 0, .japan: 3, .finland: 0],
-        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
-        "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
-        "R4": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
-        "D1": [.taiwan: 0, .hongKong: 8, .japan: 1, .finland: 1],
-        "D2": [.taiwan: 0, .hongKong: 5, .japan: 7, .finland: 1],
-        "D3": [.taiwan: 0, .hongKong: 1, .japan: 0, .finland: 0],
-        "D4": [.taiwan: 0, .hongKong: 2, .japan: 1, .finland: 0],
-        "D5": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 9, .finland: 1],
-        "D7": [.taiwan: 3, .hongKong: 22, .japan: 3, .finland: 9],
-        "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
-        "D9": [.taiwan: 4, .hongKong: 26, .japan: 7, .finland: 5],
-        "D10": [.taiwan: 0, .hongKong: 54, .japan: 2, .finland: 10],
-        "D11": [.taiwan: 55, .hongKong: 328, .japan: 20, .finland: 45],
-    ]
+    static let sample: Counts = assemble(
+        taiwan: sampleTaiwan,
+        hongKong: sampleHongKong,
+        japan: sampleJapan,
+        finland: sampleFinland
+    )
 
     /// The nightly whole audit (``Map3DPlacementAuditTests/whole``).
     /// #2896 (decisions 1055 and 1059), measured on `main` `55bdaf5` with
@@ -98,21 +146,10 @@ enum Map3DPlacementAuditBaseline {
     /// 577 → 581 (its roads on their hillside, as the sample's); R1 10 →
     /// 0, R2 1 → 0, Finland's R1 1 → 0 and Taiwan's R1 39 → 0 and R2 7 → 0
     /// are #2893's platforms. Not measured again after #2901's airfields.
-    static let whole: Counts = [
-        "R1": [.taiwan: 0, .hongKong: 0, .japan: 16, .finland: 0],
-        "R2": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
-        "R3": [.taiwan: 0, .hongKong: 20, .japan: 0, .finland: 0],
-        "R4": [.taiwan: 2, .hongKong: 0, .japan: 1, .finland: 0],
-        "D1": [.taiwan: 1, .hongKong: 15, .japan: 2, .finland: 1],
-        "D2": [.taiwan: 4, .hongKong: 10, .japan: 20, .finland: 1],
-        "D3": [.taiwan: 0, .hongKong: 1, .japan: 4, .finland: 0],
-        "D4": [.taiwan: 4, .hongKong: 10, .japan: 11, .finland: 0],
-        "D5": [.taiwan: 1, .hongKong: 7, .japan: 31, .finland: 2],
-        "D6": [.taiwan: 0, .hongKong: 0, .japan: 11, .finland: 1],
-        "D7": [.taiwan: 10, .hongKong: 35, .japan: 10, .finland: 9],
-        "D8": [.taiwan: 0, .hongKong: 0, .japan: 0, .finland: 0],
-        "D9": [.taiwan: 56, .hongKong: 67, .japan: 25, .finland: 5],
-        "D10": [.taiwan: 6, .hongKong: 94, .japan: 9, .finland: 10],
-        "D11": [.taiwan: 291, .hongKong: 581, .japan: 215, .finland: 45],
-    ]
+    static let whole: Counts = assemble(
+        taiwan: wholeTaiwan,
+        hongKong: wholeHongKong,
+        japan: wholeJapan,
+        finland: wholeFinland
+    )
 }
