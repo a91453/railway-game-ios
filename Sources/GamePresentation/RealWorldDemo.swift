@@ -772,12 +772,14 @@ struct WorldPath: Sendable {
         return low > 0 ? low - 1 : nil
     }
 
-    /// The way the path runs at `distance`: along its chord 25 m either
-    /// way, which smooths out the kinks of a surveyed line.
+    /// The way the path runs at `distance`: along its chord
+    /// ``tangentReach`` either way, which smooths out the kinks of a
+    /// surveyed line.
     func tangent(at distance: Double) -> WorldVector {
-        let reach = 25.0 * Double(WorldCoordinate.unitsPerMetre)
-        return (point(at: distance + reach) - point(at: distance - reach)).unit
+        (point(at: distance + Self.tangentReach) - point(at: distance - Self.tangentReach)).unit
     }
+    /// How far either way ``tangent(at:)`` looks.
+    static let tangentReach = 25.0 * Double(WorldCoordinate.unitsPerMetre)
 
     /// How far along the path its point nearest `point` lies.
     func project(_ point: WorldVector) -> Double {

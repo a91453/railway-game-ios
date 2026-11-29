@@ -1833,6 +1833,8 @@ No trains on {0}	{0}に列車なし
 No trains ran on this day.	この日に走った列車はありません。
 No trains run until the morning. Runs the game at top speed until just before the first one leaves.	朝まで列車は走りません。始発の直前まで最高速度でゲームを進めます。
 No two stations of a real line are in view here.	ここには同じ実在路線の駅が2つ以上表示されていません。
+No way for trains on {0}: check that the track into and out of these stations joins up.	列車が{0}を通れません：これらの駅に出入りする線路がつながっているか確認してください。
+No way for trains on {0}: check that the track into and out of these stations joins up. The map shows the rest of the line.	列車が{0}を通れません：これらの駅に出入りする線路がつながっているか確認してください。地図には残りの区間を表示しています。
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
 No whole day run yet.	まだ丸1日運行していません。
 No year has closed yet.	まだ締めた年度がありません。

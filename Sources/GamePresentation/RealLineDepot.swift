@@ -343,11 +343,14 @@ struct RealLineDepotSite: Sendable {
     /// further south (`tools/fukuoka-map/kyushu-shinkansen/depot.json`),
     /// past the stretch the game sells; so ``junction`` and ``yard`` are
     /// the game's own. JR Kyushu publishes no stabling plan; its sidings
-    /// hold the line's eight trains, one each.
+    /// hold the line's eight trains, one each. PLATFORM-OSM-ALIGN
+    /// (2026-11-29): moved 104 m on along the line with Kumamoto, which
+    /// now stands at the middle of its real platforms, not their north
+    /// end (`build_kyushu_shinkansen.end_at_kumamotos_middle`).
     static let kumamoto = RealLineDepotSite(
         line: "kyushushinkansen:KS", english: "Kumamoto Depot", chinese: "熊本車輛基地",
-        junction: (32.788870, 130.687550),
-        yard: ((32.788383, 130.687278), (32.785904, 130.686023)),
+        junction: (32.788017, 130.687091),
+        yard: ((32.787521, 130.686840), (32.785036, 130.685604)),
         sidings: 8, beyond: "熊本", compact: true
     )
 
@@ -986,7 +989,7 @@ extension RealLineDepotLayout {
             distances.append(distances[distances.count - 1] + (WorldVector(b.plan) - WorldVector(a.plan)).length)
         }
         let ground = curves.indices.flatMap { index -> [PlanPoint] in
-            let surveyed = TrackGeometry(from: points[index], to: points[index + 1], curve: curves[index]).map(NetworkBuilding.surveyedPoints(of:)) ?? []
+            let surveyed = TrackGeometry(from: points[index], to: points[index + 1], curve: curves[index]).map(NetworkBuilding.groundCover(of:)) ?? []
             return [points[index].plan, points[index + 1].plan] + surveyed
         }
         return RealLineAcquisition.Piece(

@@ -8,8 +8,10 @@ import GameCore
 /// stairs down to an underpass on each platform. The local studio's parts
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/station-footbridge-2026-11/revision-4`,
-/// #301; lessons in `docs/studio/lessons/station-footbridge.md`), written
-/// in with `tools/train-models/glb_to_swift.py` (``encoded``).
+/// #301; since decision 936's later note of 2026-11-29 `revision-5`, #730,
+/// whose Fukuoka parts are redrawn and the rest byte for byte the same;
+/// lessons in `docs/studio/lessons/station-footbridge.md`), written in
+/// with `tools/train-models/glb_to_swift.py` (``encoded``).
 ///
 /// The models' own space: metres, +x along the platform (a tower's stairs
 /// climb that way), +y across the tracks, +z up. A tower's origin is its
@@ -23,8 +25,11 @@ import GameCore
 enum Map3DStationFootbridge {
     /// Which of the studio's three looks: Taiwan Railway's (a green roof
     /// over a row of windows, round piers), the MTR's ground stations'
-    /// (glass and white steel), Fukuoka's (the owner's earlier models'
-    /// steel and sheet roof).
+    /// (glass and white steel), Fukuoka's (since decision 936's later note
+    /// a flat steel-grey roof with a green skylight crown, a band of dark
+    /// glass over a timber band, white piers: the over-track station's
+    /// family, decision 1043, no longer the owner's earlier models' sheet
+    /// roof and trusses).
     enum Style: String, CaseIterable, Sendable {
         case taiwan = "tw", hongKong = "hk", japan = "jp"
 
@@ -61,10 +66,13 @@ enum Map3DStationFootbridge {
 
     /// The colours of the mesh's palette indices, in the order given to
     /// `glb_to_swift.py`: wall, roof, frame, glass, deck, dark, brick,
-    /// canopy, white; each a colour the game already has (decision 891).
+    /// canopy, white, and for Fukuoka's parts since `revision-5` timber,
+    /// shadedGlass and arcade; each a colour the game already has
+    /// (decision 891).
     static let meshPalette: [UInt32] = [
         Map3DPalette.tileWhite, Map3DPalette.hallRoofs[1], Map3DPalette.steel, Map3DPalette.glazing, Map3DPalette.concrete,
         Map3DPalette.dark, Map3DPalette.redBrick, Map3DPalette.canopy, Map3DPalette.tankSteel,
+        Map3DPalette.timber, Map3DPalette.shadedGlass, Map3DPalette.arcade,
     ]
 
     static let models: [String: Map3DModelPack.Model] = {

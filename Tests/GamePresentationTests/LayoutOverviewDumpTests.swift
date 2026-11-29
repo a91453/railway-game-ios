@@ -60,5 +60,36 @@ final class LayoutOverviewDumpTests: XCTestCase {
         wooden.japanese = true
         wooden.genericHouse(station(.regional, tier: 3), expansion: nil)
         try write(wooden.mesh, pad: nil, side: 0, to: directory.appendingPathComponent("station-jp-wooden.bin"))
+        // Decision 936: Fukuoka's footbridge over two tracks between two
+        // side platforms, near and far.
+        for far in [false, true] {
+            try write(footbridge(.japan, far: far), pad: nil, side: 0,
+                      to: directory.appendingPathComponent("footbridge-jp\(far ? "-far" : "").bin"))
+        }
+    }
+
+    /// A footbridge as `Map3DScene.Builder` lays one: a tower on each of
+    /// two side platforms 10.8 m apart, the spans between them, a wall at
+    /// each end, a pier between the tracks.
+    private func footbridge(_ style: Map3DStationFootbridge.Style, far: Bool) throws -> Map3DMesh {
+        typealias Bridge = Map3DStationFootbridge
+        let stair = try XCTUnwrap(Bridge.model(style, .stair, far: far)), span = try XCTUnwrap(Bridge.model(style, .span, far: far))
+        let pier = try XCTUnwrap(Bridge.model(style, .pier, far: far)), end = try XCTUnwrap(Bridge.model(style, .end, far: far))
+        let forward = Map3DPoint(1, 0, 0), right = Map3DPoint(0, 0, 1), top = Map3DScene.Builder.platformHeight
+        let leftward: Float = Map3DPoint.up.cross(forward).dot(right) >= 0 ? 1 : -1
+        func at(_ lateral: Float, _ height: Float) -> Map3DPoint { Map3DPoint(0, height, 0) + right * lateral }
+        let towers: [Float] = [-5.4, 5.4]
+        var mesh = Map3DMesh()
+        for tower in towers { Bridge.add(stair, to: &mesh, at: at(tower, top) - forward * Bridge.corridorAxis, forward: forward) }
+        let spans = Bridge.spans(from: towers[0], to: towers[1])
+        for number in 0..<spans.count {
+            let lateral = towers[0] + Bridge.towerHalfWidth + spans.length * (Float(number) + 0.5)
+            Bridge.add(span, to: &mesh, at: at(lateral, top + Bridge.deck), forward: forward, stretch: spans.length / Bridge.spanLength)
+        }
+        let outer = Bridge.towerHalfWidth + Bridge.endHalf
+        Bridge.add(end, to: &mesh, at: at(towers[0] - outer, top + Bridge.deck), forward: forward * -leftward)
+        Bridge.add(end, to: &mesh, at: at(towers[1] + outer, top + Bridge.deck), forward: forward * leftward)
+        Bridge.add(pier, to: &mesh, at: at(0, 0), forward: forward)
+        return mesh
     }
 }
