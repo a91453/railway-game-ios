@@ -4,22 +4,24 @@ import GameCore
 import XCTest
 
 /// `tools/layout-overview/`: writes the meshes the game draws for the
-/// player's school and hospital on their plots and for the small station
+/// player's school, hospital, hotels and department stores on their
+/// plots and for the small station
 /// kinds, for `render.py` to draw with a depth buffer. Does nothing unless
 /// `LAYOUT_OVERVIEW_DIR` names a directory (it is a tool, not a check).
 final class LayoutOverviewDumpTests: XCTestCase {
     /// The mesh as `render.py` reads it: little-endian counts, each vertex
     /// x, y (up), z, normal, colour (`Map3DVertex.color`), layer, then the
     /// indices; then the ground pad's colour (0 for none) and the plot's
-    /// side in metres.
-    private func write(_ mesh: Map3DMesh, pad: UInt32?, side: Float, to url: URL) throws {
+    /// side in metres. `roof`, when given, stands for the player's roof
+    /// colour the game swaps by the building.
+    private func write(_ mesh: Map3DMesh, pad: UInt32?, side: Float, roof: UInt32? = nil, to url: URL) throws {
         var data = Data()
         func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
         put(UInt32(mesh.vertices.count))
         put(UInt32(mesh.indices.count))
         for v in mesh.vertices {
             for value in [v.x, v.y, v.z, v.nx, v.ny, v.nz] { put(value) }
-            put(v.color)
+            put(roof != nil && v.color == Map3DPalette.playerRoof ? roof! : v.color)
             put(v.layer)
         }
         for index in mesh.indices { put(index) }
@@ -37,11 +39,19 @@ final class LayoutOverviewDumpTests: XCTestCase {
         guard let path = ProcessInfo.processInfo.environment["LAYOUT_OVERVIEW_DIR"] else { throw XCTSkip("LAYOUT_OVERVIEW_DIR not set") }
         let directory = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for kind in [PlacedBuildingKind.school, .hospital] {
+        // Decision 398's sequel: the hotel and department store too, each
+        // studio model's colour groups and far versions.
+        for kind in [PlacedBuildingKind.school, .hospital, .hotel, .departmentStore, .amusementPark] {
             // 3,072 world units are a school's 46 m (Map3DPlayerSchoolHospitalTests).
             let side = Float(kind.side) * 46 / 3_072
             for (look, layout) in try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[kind]).enumerated() {
-                try write(layout.mesh, pad: layout.pad, side: side, to: directory.appendingPathComponent("\(kind)-\(look).bin"))
+                // A layout whose roofs go by the building, its roofs in the first colour.
+                try write(layout.mesh, pad: layout.pad, side: side, roof: layout.recolours ? Map3DScene.Builder.placedRoofs[0] : nil,
+                          to: directory.appendingPathComponent("\(kind)-\(look).bin"))
+                for (group, variant) in layout.variants.enumerated() {
+                    try write(variant.mesh, pad: layout.pad, side: side, to: directory.appendingPathComponent("\(kind)-\(look)-\(group).bin"))
+                    try write(variant.far, pad: layout.pad, side: side, to: directory.appendingPathComponent("\(kind)-\(look)-\(group)-far.bin"))
+                }
             }
         }
         let stations: [(String, Map3DStationKit.Profile, Int, StationExpansion?, Bool)] = [

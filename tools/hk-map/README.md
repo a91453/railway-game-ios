@@ -13,7 +13,7 @@
 | 下一班列車 | 港鐵開放資料「下一班列車」，`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=<綫>&sta=<站>` | 同上 |
 
 | `hkg_pop_2025_CN_1km_R2025A_UA_v1.tif` | WorldPop，香港 2025，constrained，30 角秒（約 1 公里）一格，R2025A v1（和台灣的 `taiwan_population.json` 同一個系列），`https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/HKG/v1/1km_ua/constrained/hkg_pop_2025_CN_1km_R2025A_UA_v1.tif`（12 KB） | CC BY 4.0，WorldPop |
-| `Building_Outline_Public_v20261020_Building_converted.geojson` | 地政總署 Building（建物外形、`BaseHeight`／`TopHeight`），經 CSDI 提供，資料集 `landsd_rcd_1637211194312_35158`；下載的 zip `https://static.csdi.gov.hk/csdi-webpage/download/common/c0623f7db229af2dfb5bdfe62a8fdbc9d094d459b50baa200da4ddbe4e6b5c62`（73,920,546 B，SHA-256 `7f47f7cc…9f44`，資料版本 v20261020，2026-11-13 下載；網址是內容雜湊，資料更新後要從 metadata 重新取） | CSDI 使用條款及免責聲明；知識產權屬香港特別行政區政府與地政總署（決策 729） |
+| `Building_Outline_Public_v20261119_Building_converted.geojson` | 地政總署 Building（建物外形、`BaseHeight`／`TopHeight`），經 CSDI 提供，資料集 `landsd_rcd_1637211194312_35158`；下載的 zip `https://static.csdi.gov.hk/csdi-webpage/download/common/9152204b4c8736668f976ce622dae6278201d2ff7c495bc731d99dfbcdf9add9`（74,346,366 B，SHA-256 `54dc8013…5443`，資料版本 v20261119，2026-11-29 下載；之前是 v20261020，2026-11-13 下載；網址是內容雜湊，資料更新後要從 metadata 重新取） | CSDI 使用條款及免責聲明；知識產權屬香港特別行政區政府與地政總署（決策 729） |
 | 土地利用網格（`build_hk_landcover.py`） | 規劃署「2025 年土地利用網格」（10 m，EPSG:2326），CSDI 資料集 `pland_rcd_1754559265139_25057`，經地圖服務 `https://portal.csdi.gov.hk/server/rest/services/common/pland_rcd_1754559265139_25057/MapServer` 取（2026-11-17）；四張圖的 SHA-256 與灰階對代碼的表在 `hk_sources.json` | DATA.GOV.HK 使用條款及條件；香港特別行政區政府規劃署（決策 835） |
 | `Digital Terrain Model.tif` | 地政總署數碼地形模型（5 m，HK1980 方格網 EPSG:2326），經空間數據共享平台（CSDI）提供，資料集 `landsd_rcd_1638158088368_93806`；下載的 zip `https://static.csdi.gov.hk/csdi-webpage/download/common/e9a836d098a3a9ccf55a7f61f69a93e71923c722fb94ddf7b36be83a67b99140`（24,206,651 B，SHA-256 `6dbcdfb5…1af`，2026-11-13 下載；網址是內容雜湊，資料更新後要從 metadata 重新取） | CSDI 使用條款及免責聲明；知識產權屬香港特別行政區政府與地政總署（決策 726） |
 
@@ -60,7 +60,9 @@ swift test --skip-build --filter "HongKongRailwaysTests|HongKongMapTests|HongKon
 #    外形與高度：地政總署 Building 的 GeoJSON zip（約 74 MB，解開約 550 MB，只用 *_Building_converted.geojson）；
 #    用途：osmtoday 的 asia/china/hong_kong.pbf（約 44 MB），pip install osmium。
 #    雲端容器連 static.csdi.gov.hk 會 403，在作者的 Mac 上下載。
-curl -L -o /tmp/hk/hk_buildings.zip https://static.csdi.gov.hk/csdi-webpage/download/common/c0623f7db229af2dfb5bdfe62a8fdbc9d094d459b50baa200da4ddbe4e6b5c62
+#    新版的網址從 metadata 取：curl -s https://portal.csdi.gov.hk/geoportal/rest/metadata/item/landsd_rcd_1637211194312_35158/xml，
+#    GEOJSON 那一個 download/common/<雜湊>（2026-11-29 起雲端也連得到 static.csdi.gov.hk）。
+curl -L -o /tmp/hk/hk_buildings.zip https://static.csdi.gov.hk/csdi-webpage/download/common/9152204b4c8736668f976ce622dae6278201d2ff7c495bc731d99dfbcdf9add9
 unzip -d /tmp/hk/buildings /tmp/hk/hk_buildings.zip
 python3 -I tools/hk-map/build_hk_buildings.py /tmp/hk/buildings/Building_Outline_Public_*_Building_converted.geojson \
   /tmp/hk/osm/hong_kong.pbf RailwayGameApp/Resources/MapPacks/hongkong
