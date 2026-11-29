@@ -432,14 +432,16 @@ final class Map3DOverheadLineTests: XCTestCase {
             XCTAssertLessThanOrEqual(vertex.y, over + 0.001, "at x \(vertex.x): under the girder")
         }
         XCTAssertGreaterThan(under, 0, "the wires run on under the bridge")
-        XCTAssertTrue(mastTops(b.closeMeshes).allSatisfy { abs($0.x - 512) > half }, "no mast under the bridge")
-        XCTAssertFalse(mastTops(b.closeMeshes).isEmpty)
-        // A bracket under the girder at each edge, the contact wire 0.3 m
-        // under it.
-        let brackets = line.filter { $0.color == Map3DPalette.mastSteel && abs($0.y - (soffit - Builder.tunnelBracketDepth / 2)) < 0.06 && abs($0.x - 512) <= half + 0.3 }
+        XCTAssertTrue(b.state.overhead.masts.allSatisfy { abs($0.rails.x - 512) > half }, "no mast under the bridge")
+        XCTAssertGreaterThan(b.state.overhead.masts.count, 20)
+        // A bracket under the girder at each edge (the deck comes down
+        // along its road from over the track's middle, so a little under
+        // its height there), the contact wire 0.3 m under the girder.
+        let brackets = line.filter { $0.color == Map3DPalette.mastSteel && abs($0.x - 512) <= half + 0.3 && $0.y > soffit - 0.2 }
         XCTAssertFalse(brackets.isEmpty)
-        let wire = wires(b.closeMeshes).filter { abs($0.x - 512) < 1 }
-        XCTAssertEqual(wire.map(\.y).min() ?? 0, soffit - Builder.bridgeContactDrop - Builder.wireThickness / 2, accuracy: 0.05)
+        let contacts = b.state.overhead.wires.flatMap { [$0.from, $0.to] }.filter { abs($0.x - 512) <= half + 0.3 }.map(\.y)
+        XCTAssertEqual(contacts.min() ?? 0, soffit - Builder.bridgeContactDrop, accuracy: 0.01)
+        XCTAssertEqual(contacts.max() ?? 0, soffit - Builder.bridgeMessengerDrop, accuracy: 0.01)
         // What the audit reads agrees: no wire's end in the girder.
         XCTAssertFalse(b.state.overhead.wires.isEmpty)
         for wire in b.state.overhead.wires {

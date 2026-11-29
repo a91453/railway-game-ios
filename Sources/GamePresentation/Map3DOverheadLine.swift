@@ -316,8 +316,10 @@ extension Map3DScene.Builder {
             let piece = state.roadBridges.pieces[number]
             let a = piece.points[index - 1], b = piece.points[index]
             let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
-            guard length > 0, Map3DRoadBridges.nearest(at, a, b).distance <= Double(Map3DRoadBridges.half(piece.kind, ramp: piece.isRamp)) else { continue }
-            let surface = roadSurface(at: at, along: (dx / length, dz / length), onDeck: true)
+            // The deck is level across: as high as its road's middle there.
+            let on = Map3DRoadBridges.nearest(at, a, b)
+            guard length > 0, on.distance <= Double(Map3DRoadBridges.half(piece.kind, ramp: piece.isRamp)) else { continue }
+            let surface = roadSurface(at: on.point, along: (dx / length, dz / length), onDeck: true)
             guard surface.kind == .deck else { continue }
             let top = surface.height + Self.lift(of: piece.kind)
             let under = top - 0.04 - Map3DElevatedLook.roadBridge.girderDepth
@@ -546,9 +548,13 @@ extension Map3DScene.Builder {
                 }
                 // OHL-MAST-ON-DECK: under a road's bridge, from its girder;
                 // at the face of one too low, nothing.
-                if support.hold == .hanger, let soffit = roadSoffit(over: p) {
-                    addHanger(at: p, roof: soffit - Self.tunnelBracketDepth / 2, right: right, contact: contact)
-                    continue
+                if support.hold == .hanger {
+                    // Its bar under the girder at both its ends: a deck
+                    // comes down along its road from where it crosses.
+                    let reach = right * Self.tunnelBracketHalfWidth
+                    if let soffit = [p, p - reach, p + reach].compactMap({ roadSoffit(over: $0) }).min() {
+                        addHanger(at: p, roof: soffit - Self.tunnelBracketDepth / 2, right: right, contact: contact)
+                    }
                 }
                 if support.hold != .mast { continue }
                 // Where another line ends, its mast holds this one's wire.
