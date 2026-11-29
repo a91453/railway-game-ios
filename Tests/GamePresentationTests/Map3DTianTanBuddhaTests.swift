@@ -20,15 +20,23 @@ final class Map3DTianTanBuddhaTests: XCTestCase {
             var builder = Map3DScene.Builder(originX: place.x, originY: place.y, region: region, world: world, heights: heights)
             XCTAssertEqual(builder.addHongKongLandmarks(frame: frame), [landmark.id])
             let near = builder.nearMeshes.values.flatMap(\.vertices)
-            XCTAssertEqual(near.count, landmark.model(full: true).vertices.count)
-            let foot = try XCTUnwrap(near.map(\.y).min()), top = try XCTUnwrap(near.map(\.y).max())
-            XCTAssertEqual(top - foot, landmark.size.z, accuracy: 0.01)
-            // The ground under the corners of its footprint: its foot on
-            // the lowest, so no side stands in the air.
-            let xs = near.map(\.x), zs = near.map(\.z)
-            let under = [(xs.min()!, zs.min()!), (xs.max()!, zs.min()!), (xs.min()!, zs.max()!), (xs.max()!, zs.max()!)]
-                .map { builder.drawnGround(x: $0.0, z: $0.1) }
-            XCTAssertEqual(foot, under.min()!, accuracy: 0.01, "\(landmark.id): \(under)")
+            // LANDMARK-PLINTH-DEFAULT (decision 1053): Ngong Ping's ground
+            // rises under each, so each takes a stone base under its model.
+            let model = landmark.model(full: true)
+            XCTAssertGreaterThan(near.count, model.vertices.count, landmark.id)
+            let outline = try XCTUnwrap(model.footOutline(), landmark.id)
+            let lowest = try XCTUnwrap(near.map(\.y).min()), top = try XCTUnwrap(near.map(\.y).max())
+            // Where its model's foot was set: its top's height less the model's.
+            let foot = top - (try XCTUnwrap(model.vertices.map(\.z).max())) + outline.z
+            let under = LandmarkMesh.plinthSamples(outline.ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
+            let high = try XCTUnwrap(under.max()), low = try XCTUnwrap(under.min())
+            // Its floor on the highest ground under it, six metres over the
+            // lowest at most (the Buddha's whole foot is out of the ground;
+            // the monastery's hall, on steeper ground, is left to
+            // LANDMARK-SITE-FIX).
+            XCTAssertEqual(foot, min(high, low + LandmarkMesh.plinthMost), accuracy: 0.1, "\(landmark.id): \(low)...\(high)")
+            // Its base down below the lowest, so no side stands in the air.
+            XCTAssertLessThanOrEqual(lowest, low - LandmarkMesh.plinthTuck + 0.1, "\(landmark.id): \(low)...\(high)")
             // Ngong Ping's plateau, some 440 to 480 m up.
             XCTAssertTrue((430...490).contains(foot), "\(landmark.id): \(foot)")
         }

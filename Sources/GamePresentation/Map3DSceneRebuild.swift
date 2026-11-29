@@ -139,6 +139,7 @@ extension Map3DScene {
                 heights: HeightGrid? = nil, landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil,
                 temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil, detail: Map3DPoint? = nil, facades: Bool = true) {
         region = old.region
+        footprintTiles = footprints
         originX = old.originX
         originY = old.originY
         let snapshot = snapshot ?? world.railwaySnapshot()

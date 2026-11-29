@@ -275,4 +275,188 @@ final class Map3DOverheadLineTests: XCTestCase {
             for system in map.systems { XCTAssertTrue(Map3DScene.wiredSystems.contains(system), "\(map) \(system)") }
         }
     }
+
+    // MARK: - OHL-MAST-ON-DECK
+
+    /// What a mast is made of, close up: its steel and its footing's top
+    /// (a box's sides are shaded, so not of the palette's colour).
+    private func mastParts(_ b: Builder) -> [Map3DVertex] {
+        b.closeMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.mastSteel || $0.color == Map3DPalette.concrete }
+    }
+
+    /// The placement audit of 2026-11-29 (O4): a mast stood 2.45 m from
+    /// the rails' middle on any deck, its footing out to 2.75 m: 0.55 m
+    /// past the edge of a metro's or a light rail's viaduct (4.4 m wide)
+    /// and 0.25 m past a railway's (5 m). It stands in the parapet's line.
+    func testOnANarrowViaductAMastStandsInTheParapetsLineNotOffTheDeck() {
+        for (viaduct, offset) in [(Map3DViaduct.metro, Float(2.025)), (.railway, 2.325)] {
+            var b = builder(kind: .viaduct)
+            b.state.overhead.viaducts[0] = viaduct
+            b.addOverheadLine()
+            let half = viaduct.look().deckWidth / 2
+            let masts = mastTops(b.closeMeshes)
+            XCTAssertEqual(masts.count, 11, "\(viaduct): as many masts as on the ground")
+            XCTAssertTrue(masts.allSatisfy { abs(abs($0.z) - offset) < 0.001 }, "\(viaduct): \(masts.map(\.z))")
+            let parts = mastParts(b)
+            XCTAssertFalse(parts.isEmpty)
+            XCTAssertLessThanOrEqual(parts.map { abs($0.z) }.max() ?? .infinity, half + 0.001, "\(viaduct): nothing of a mast past the deck's edge")
+            // Its plinth within the parapet, its top just over the
+            // parapet's.
+            let plinth = parts.filter { $0.color == Map3DPalette.concrete }
+            let deck = Map3DScene.railLift - Builder.bedDrop
+            XCTAssertEqual(plinth.count, 11 * 4, "each plinth's top")
+            XCTAssertTrue(plinth.allSatisfy { abs($0.y - (deck + Map3DViaduct.parapetHeight + Builder.mastPlinthCap)) < 0.001 })
+            XCTAssertGreaterThanOrEqual(plinth.map { abs($0.z) }.min() ?? 0, half - Map3DViaduct.parapetWidth - 0.001, "inside the parapet")
+            // What the audit reads says the same.
+            XCTAssertEqual(b.state.overhead.masts.count, 11)
+            XCTAssertTrue(b.state.overhead.masts.allSatisfy { $0.deck == half && $0.reach <= half && abs($0.foot.y - deck) < 0.001 })
+            // The wires where they were.
+            XCTAssertTrue(wires(b.closeMeshes).allSatisfy { abs($0.z) < Builder.wireStagger + 0.1 })
+        }
+    }
+
+    /// Where the deck is wide enough for its footing a mast stands where it
+    /// did: the high-speed line's viaduct (8.5 m) and a railway's truss
+    /// bridge (its sides out to 2.775 m).
+    func testOnAWideDeckAndOnATrussAMastStandsWhereItDid() {
+        for (viaduct, kind) in [(Map3DViaduct.highSpeed, TrackSectionKind.viaduct), (.railway, .bridge)] {
+            var b = builder(kind: kind)
+            b.state.overhead.viaducts[0] = viaduct
+            b.addOverheadLine()
+            let masts = mastTops(b.closeMeshes)
+            XCTAssertEqual(masts.count, 11)
+            XCTAssertTrue(masts.allSatisfy { abs(abs($0.z) - Builder.mastOffset) < 0.001 }, "\(viaduct) over \(kind): \(masts.map(\.z))")
+            let reach = Builder.deckReach(viaduct, over: kind)
+            XCTAssertLessThanOrEqual(mastParts(b).map { abs($0.z) }.max() ?? .infinity, reach + 0.001)
+            XCTAssertTrue(b.state.overhead.masts.allSatisfy { $0.deck == reach && $0.reach <= reach })
+        }
+        XCTAssertEqual(Builder.mastOffset(onDeck: 4.25), Builder.mastOffset)
+        XCTAssertEqual(Builder.mastOffset(onDeck: 2.2), 2.025, accuracy: 0.0001)
+    }
+
+    /// On the ground the audit reads no deck, and the mast is where
+    /// decision 326 stood it.
+    func testOnTheGroundAMastIsOnNoDeck() {
+        var b = builder()
+        b.addOverheadLine()
+        XCTAssertEqual(b.state.overhead.masts.count, 11)
+        XCTAssertTrue(b.state.overhead.masts.allSatisfy { $0.deck == nil && abs($0.reach - (Builder.mastOffset + 0.3)) < 0.001 })
+        XCTAssertEqual(b.state.overhead.wires.count, 30, "ten spans: a contact wire and the messenger's two halves each")
+    }
+
+    /// The supports under a road bridge (the placement audit's O5): one
+    /// under each edge, the wires as low as its girder needs and coming
+    /// down to it from 12 m out; under one too low for a wire, none.
+    func testTheWiresSupportsUnderARoadBridge() {
+        typealias Support = Builder.WireSupport
+        let regular: [Float] = [0, 40, 80, 120]
+        XCTAssertEqual(Builder.wireSupports(regular, under: []), regular.map { Support(distance: $0) })
+        // 4.8 m under its girder: the contact wire 0.3 m under it, the
+        // messenger 0.1 m.
+        let bridge = Builder.LowBridge(from: 50, to: 62, room: 4.8)
+        XCTAssertTrue(bridge.passes)
+        let under = Builder.wireSupports(regular, under: [bridge])
+        XCTAssertEqual(under.map(\.distance), [0, 40, 50, 62, 80, 120])
+        XCTAssertEqual(under.map(\.hold), [.mast, .mast, .hanger, .hanger, .mast, .mast])
+        XCTAssertEqual(under[2].contact, 4.5, accuracy: 0.001)
+        XCTAssertEqual(under[2].messenger, 4.7, accuracy: 0.001)
+        XCTAssertEqual(under[3].contact, 4.5, accuracy: 0.001)
+        // 10 m out, most of the way back up; 18 m out, as in the open.
+        XCTAssertEqual(under[1].contact, 4.5 + 0.7 * 10 / 12, accuracy: 0.001)
+        XCTAssertEqual(under[1].messenger, 4.7 + 1.2 * 10 / 12, accuracy: 0.001)
+        XCTAssertFalse(under[4].lowered)
+        XCTAssertFalse(under[0].lowered)
+        // A regular support within 2 m of an edge gives way to it, and one
+        // under the bridge hangs from it.
+        let wide = Builder.wireSupports(regular, under: [Builder.LowBridge(from: 39, to: 85, room: 6.5)])
+        XCTAssertEqual(wide.map(\.distance), [0, 39, 80, 85, 120])
+        XCTAssertEqual(wide.map(\.hold), [.mast, .hanger, .hanger, .hanger, .mast])
+        XCTAssertFalse(wide[1].lowered, "6.5 m under the girder: no mast, the wires as high as in the open")
+        // 3.9 m under its girder: lower than a pantograph runs. The wire
+        // ends a metre short of its faces.
+        let low = Builder.LowBridge(from: 30, to: 62, room: 3.9)
+        XCTAssertFalse(low.passes)
+        let cut = Builder.wireSupports(regular, under: [low])
+        XCTAssertEqual(cut.count, 7)
+        for (support, distance) in zip(cut, [Float(0), 30 - Builder.bridgeFace, 40, 46, 62 + Builder.bridgeFace, 80, 120]) { XCTAssertEqual(support.distance, distance, accuracy: 0.001) }
+        XCTAssertEqual(cut.map(\.hold), [.mast, .anchor, .cut, .cut, .anchor, .mast, .mast])
+        // A narrow one too: no wire spans it from face to face.
+        XCTAssertEqual(Builder.wireSupports(regular, under: [Builder.LowBridge(from: 50, to: 53, room: 3.9)]).map(\.hold),
+                       [.mast, .mast, .anchor, .cut, .anchor, .mast, .mast])
+        XCTAssertEqual(cut[1].contact, Builder.lowestContact + (Builder.contactHeight - Builder.lowestContact) * Builder.bridgeFace / Builder.bridgeApproach,
+                       accuracy: 0.001)
+    }
+
+    /// The placement audit's O5: a road bridge holds its deck 6.5 m over
+    /// the rails' bed and its girder is 1.6 m deep, so the wires (5.2 and
+    /// 5.9 m over the rails) ran through the girder, and a mast under it
+    /// (6.4 m) through the road. Under it the wires hang from the girder
+    /// and no mast stands.
+    func testUnderARoadBridgeTheWiresHangFromItsGirderAndNoMastStands() throws {
+        // `Map3DRoadBridgeTests`' world: flat ground 20 m over the sea, a
+        // track along z 512 m from x 64 m to 960 m, here 3 m over the
+        // ground (over track on the ground a bridge's 9 m clears a mast),
+        // a road across it at x 512 m whose middle 84 m is a bridge.
+        var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                  economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+        let side = GroundBlock.side
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        let nodes = try [64, 960].map { x in try world.buildTrackNode(at: WorldCoordinate(x: Int64(x) * 64, y: 32_768, z: 23 * 64)) }
+        try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .automatic)
+        let bounds = Map3DBaseMap.Bounds(minX: 0, minZ: 0, maxX: 1_024, maxZ: 1_024)
+        func road(_ points: [(Double, Double)], level: Int = 0) -> Map3DBaseMap.Road {
+            Map3DBaseMap.Road(kind: .secondary, isRamp: false, points: points.map { Map3DBaseMap.Point(x: $0.0, z: $0.1) }, bounds: bounds, bridgeLevel: level)
+        }
+        let roads = [road([(512, 300), (512, 470)]), road([(512, 470), (512, 554)], level: 1), road([(512, 554), (512, 724)])]
+        func built(_ roads: [Map3DBaseMap.Road]) -> Builder {
+            let snapshot = world.railwaySnapshot()
+            var b = Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+            b.trackCover = Map3DTrackCover(snapshot, builder: &b)
+            b.addGround()
+            _ = b.addBaseMap(Map3DBaseMap(roads: roads))
+            _ = b.addTrack(snapshot)
+            b.addOverheadLine()
+            return b
+        }
+        var b = built(roads)
+        let rails = 23 + Map3DScene.railLift
+        let soffit = try XCTUnwrap(b.roadSoffit(over: Map3DPoint(512, rails, 512)), "a road bridge over the track")
+        XCTAssertLessThan(soffit, rails + Builder.contactHeight, "its girder is lower than the wires ran")
+        XCTAssertGreaterThan(soffit, rails + Builder.lowestContact + Builder.bridgeContactDrop, "and high enough for them under it")
+        let bridges = b.lowBridges(over: try XCTUnwrap(Map3DStreetLife.Path(b.state.track.trackLines[0].points)))
+        XCTAssertEqual(bridges.count, 1)
+        let half = Map3DRoadBridges.half(.secondary)
+        XCTAssertEqual(bridges[0].to - bridges[0].from, 2 * half, accuracy: 0.6, "from its one edge to its other")
+        // Nothing of the line in or over the girder.
+        let line = b.closeMeshes.values.flatMap(\.vertices).filter { [Map3DPalette.overheadWire, Map3DPalette.mastSteel].contains($0.color) }
+        var under = 0
+        for vertex in line {
+            guard let over = b.roadSoffit(over: Map3DPoint(vertex.x, rails, vertex.z)) else { continue }
+            under += 1
+            XCTAssertLessThanOrEqual(vertex.y, over + 0.001, "at x \(vertex.x): under the girder")
+        }
+        XCTAssertGreaterThan(under, 0, "the wires run on under the bridge")
+        XCTAssertTrue(b.state.overhead.masts.allSatisfy { abs($0.rails.x - 512) > half }, "no mast under the bridge")
+        XCTAssertGreaterThan(b.state.overhead.masts.count, 20)
+        // A bracket under the girder at each edge (the deck comes down
+        // along its road from over the track's middle, so a little under
+        // its height there), the contact wire 0.3 m under the girder.
+        let brackets = line.filter { $0.color == Map3DPalette.mastSteel && abs($0.x - 512) <= half + 0.3 && $0.y > soffit - 0.2 }
+        XCTAssertFalse(brackets.isEmpty)
+        let contacts = b.state.overhead.wires.flatMap { [$0.from, $0.to] }.filter { abs($0.x - 512) <= half + 0.3 }.map(\.y)
+        XCTAssertEqual(contacts.min() ?? 0, soffit - Builder.bridgeContactDrop, accuracy: 0.01)
+        XCTAssertEqual(contacts.max() ?? 0, soffit - Builder.bridgeMessengerDrop, accuracy: 0.01)
+        // What the audit reads agrees: no wire's end in the girder.
+        XCTAssertFalse(b.state.overhead.wires.isEmpty)
+        for wire in b.state.overhead.wires {
+            for end in [wire.from, wire.to] {
+                if let over = b.roadSoffit(over: end) { XCTAssertLessThanOrEqual(end.y + Builder.wireThickness / 2, over + 0.001) }
+            }
+        }
+        // And with no bridge, the line as it was.
+        var open = built([road([(512, 300), (512, 470)]), road([(512, 554), (512, 724)])])
+        XCTAssertNil(open.roadSoffit(over: Map3DPoint(512, rails, 512)))
+        XCTAssertEqual(wires(open.closeMeshes).map(\.y).max() ?? 0, rails + Builder.messengerHeight + Builder.wireThickness / 2, accuracy: 0.05)
+        XCTAssertTrue(open.state.overhead.wires.allSatisfy { $0.from.y >= rails + Builder.contactHeight - 0.5 })
+    }
 }

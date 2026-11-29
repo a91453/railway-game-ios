@@ -14,7 +14,9 @@ extension Map3DScene.Builder {
     /// The squares of the world's placed buildings that reach the region.
     static func placedSquares(_ world: GameWorld, region: WorldRegion, originX: Double, originY: Double) -> [PlacedSquare] {
         let c = PlacedBuildingRules.clearance
-        return world.placedBuildings.compactMap { building in
+        // Decision 575 續 (CABLEWAY-FOOT-CLEARANCE): and the ground the
+        // cable cars' halls stand on.
+        return Map3DCableways.hallSquares(world, region: region, originX: originX, originY: originY) + world.placedBuildings.compactMap { building in
             let minX = Double(building.minX - c), minY = Double(building.minY - c)
             let maxX = Double(building.maxX + c), maxY = Double(building.maxY + c)
             guard maxX >= region.minX, minX <= region.maxX, maxY >= region.minY, minY <= region.maxY else { return nil }

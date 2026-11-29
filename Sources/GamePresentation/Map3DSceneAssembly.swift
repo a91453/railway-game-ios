@@ -56,6 +56,7 @@ extension Map3DScene {
          trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil) {
         (region, originX, originY) = frame
+        self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
         // layer below (MAP3D-ASSEMBLY-TIDY); `nil` on a map not of the
         // real world.

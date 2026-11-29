@@ -2,8 +2,11 @@ import Foundation
 import GameCore
 
 // Decision 575 續 (CABLEMAP): the player's cable cars in the 3D map. Each
-// stop's hall stands on the ground at its cell's middle, towers stand
-// evenly along each span (no farther apart than ``towerSpacing``), the two
+// stop's hall stands on the ground at its cell's middle (a real cable
+// car's where its station is), on a plinth where the ground falls away;
+// towers stand along each span (no farther apart than ``towerSpacing``),
+// as tall as the ground and the roofs under them need (CABLEWAY-FOOT-
+// CLEARANCE, `Map3DCablewayClearance.swift`); the two
 // ropes hang between them a little sagged, and the cabins of
 // ``CablewayCabins`` ride them: outbound on the rope to the right of the
 // way to the last stop, back on the other. Decision 358's rule for what is
@@ -35,14 +38,20 @@ public struct Map3DCableways: Sendable {
         let foot: Map3DPoint
         let along: Map3DPoint
         let kind: Map3DCableCar.Station
+        /// CABLEWAY-FOOT-CLEARANCE: the lowest ground under it, which its
+        /// plinth reaches down to; its foot's own height with none.
+        var low: Float? = nil
     }
 
     /// One span: its supports' rope points (the middle line between the
-    /// two ropes, the first and last in the halls), evenly apart; the
-    /// towers' feet between; the way along it and its left.
+    /// two ropes, the first and last in the halls) and how far along the
+    /// span each is (0–1); the towers' feet between and their heights; the
+    /// way along it and its left.
     struct Span: Sendable {
         let supports: [Map3DPoint]
+        let shares: [Float]
         let towers: [Map3DPoint]
+        let towerHeights: [Float]
         let along: Map3DPoint
         let left: Map3DPoint
     }
@@ -237,47 +246,45 @@ public struct Map3DCableways: Sendable {
     /// How many pieces a rope between two supports is drawn in.
     public static let ropePieces = 6
 
+    /// The cable cars of `world` laid in `scene`, clear of the roofs of
+    /// the real buildings it was built from (``Map3DScene/footprintTiles``).
     public init(world: GameWorld, scene: Map3DScene) {
+        self.init(world: world, scene: scene, footprints: scene.footprintTiles)
+    }
+
+    /// The cable cars of `world` laid in `scene`, clear of the roofs of
+    /// `footprints`' buildings.
+    init(world: GameWorld, scene: Map3DScene, footprints: FootprintTiles?) {
         self.world = world
         cableways = world.cableways
-        func foot(_ plan: PlanPoint) -> Map3DPoint {
-            let flat = scene.point(worldX: Double(plan.x), worldY: Double(plan.y), height: 0)
-            return Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world), flat.z)
+        func ground(_ x: Float, _ z: Float) -> Float { scene.drawnGround.height(x: x, z: z, world: world) }
+        // CABLEWAY-FOOT-CLEARANCE: every gondola's halls, then the roofs
+        // under their spans but those the halls stand on.
+        let gondolas = world.cableways.filter { $0.kind == .aerial && $0.stops.count >= 2 }
+        var places: [CablewayID: [HallPlace]] = [:]
+        var legs: [(Map3DPoint, Map3DPoint)] = []
+        for cableway in gondolas {
+            let halls = Self.hallPlaces(of: cableway, in: world)
+            places[cableway.id] = halls
+            let flat = halls.map { scene.point(worldX: $0.x, worldY: $0.y, height: 0) }
+            legs += zip(flat, flat.dropFirst()).map { ($0, $1) }
+        }
+        var roofs = Map3DCableRoofs()
+        if let footprints, !legs.isEmpty {
+            let squares = Self.hallSquares(world, region: WorldRegion(bounds: world.bounds), originX: scene.originX, originY: scene.originY)
+            roofs = Map3DCableRoofs(tiles: footprints, world: world, scene: scene, legs: legs, squares: squares)
         }
         lines = world.cableways.compactMap { cableway in
             guard cableway.stops.count >= 2 else { return nil }
             if cableway.kind == .funicular { return Self.funicular(cableway, world: world, scene: scene) }
-            let feet = cableway.stops.map { foot($0.cell.middle) }
-            func direction(_ leg: Int) -> Map3DPoint {
-                let d = feet[leg + 1] - feet[leg]
-                return Map3DPoint(d.x, 0, d.z).normalized ?? Map3DPoint(1, 0, 0)
+            let halls = (places[cableway.id] ?? []).map { place -> Hall in
+                let flat = scene.point(worldX: place.x, worldY: place.y, height: 0)
+                let along = Map3DPoint(place.along.x, 0, place.along.z)
+                let floor = Self.hallFloor(at: flat, along: along, kind: place.kind, ground: ground)
+                return Hall(foot: Map3DPoint(flat.x, floor.floor, flat.z), along: along, kind: place.kind, low: floor.low)
             }
-            let last = feet.count - 1
-            let halls = feet.indices.map { stop -> Hall in
-                if stop == 0 { return Hall(foot: feet[0], along: -direction(0), kind: .terminal) }
-                if stop == last { return Hall(foot: feet[last], along: direction(last - 1), kind: .terminal) }
-                let both = direction(stop - 1) + direction(stop)
-                let along = Map3DPoint(both.x, 0, both.z).normalized ?? direction(stop)
-                return cableway.stops[stop].boards ? Hall(foot: feet[stop], along: along, kind: .through)
-                    : Hall(foot: feet[stop], along: direction(stop - 1), kind: .corner)
-            }
-            let spans = (0..<last).map { leg -> Span in
-                let a = feet[leg], b = feet[leg + 1]
-                let along = direction(leg), left = Map3DPoint(along.z, 0, -along.x)
-                let flat = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
-                let pieces = max(1, Int((flat / Self.towerSpacing).rounded(.up)))
-                var supports = [a + Map3DPoint(0, Map3DCableCar.stationRopeHeight, 0)]
-                var towers: [Map3DPoint] = []
-                for i in 1..<pieces {
-                    let t = Float(i) / Float(pieces)
-                    let p = a + (b - a) * t
-                    let tower = Map3DPoint(p.x, scene.drawnGround.height(x: p.x, z: p.z, world: world), p.z)
-                    towers.append(tower)
-                    supports.append(tower + Map3DPoint(0, Map3DCableCar.ropeHeight(ofTower: Map3DCableCar.towerHeight), 0))
-                }
-                supports.append(b + Map3DPoint(0, Map3DCableCar.stationRopeHeight, 0))
-                return Span(supports: supports, towers: towers, along: along, left: left)
-            }
+            guard halls.count == cableway.stops.count else { return nil }
+            let spans = (0..<(halls.count - 1)).map { Self.span(from: halls[$0].foot, to: halls[$0 + 1].foot, ground: ground, roofs: roofs) }
             return Line(id: cableway.id, cableway: cableway, halls: halls, spans: spans, look: Self.look(of: cableway, in: world))
         }
     }
@@ -341,9 +348,10 @@ public struct Map3DCableways: Sendable {
     /// The rope's middle line `share` (0–1) along `span`, sagging between
     /// supports.
     static func ropePoint(_ span: Span, share: Float) -> Map3DPoint {
-        let pieces = span.supports.count - 1
-        let at = min(max(share, 0), 1) * Float(pieces)
-        let i = min(Int(at), pieces - 1), s = at - Float(i)
+        let at = min(max(share, 0), 1)
+        var i = 0
+        while i + 2 < span.shares.count, span.shares[i + 1] <= at { i += 1 }
+        let s = min(max((at - span.shares[i]) / max(span.shares[i + 1] - span.shares[i], 0.000_001), 0), 1)
         let a = span.supports[i], b = span.supports[i + 1]
         let sag = Map3DPoint(b.x - a.x, 0, b.z - a.z).length * sagShare
         return a + (b - a) * s + Map3DPoint(0, -4 * sag * s * (1 - s), 0)
@@ -359,6 +367,19 @@ public struct Map3DCableways: Sendable {
         let x = b - a
         let z = (x.cross(left)).normalized ?? Map3DPoint(0, 1, 0)
         return Map3DInstance(model: index, transform: [x.x, x.y, x.z, 0, left.x, left.y, left.z, 0, z.x, z.y, z.z, 0, a.x, a.y, a.z, 1],
+                             stripe: (1, 1, 1))
+    }
+
+    /// CABLEWAY-FOOT-CLEARANCE: `hall`'s plinth: the metre cube `index`
+    /// stretched to its plan, from its floor down to ``plinthFooting``
+    /// under `low`.
+    static func plinth(_ index: Int, under hall: Hall, low: Float) -> Map3DInstance {
+        let plan = Map3DCableCar.plinthPlan(hall.kind), left = Map3DPoint(hall.along.z, 0, -hall.along.x)
+        let at = hall.foot + hall.along * ((plan.along.lowerBound + plan.along.upperBound) / 2)
+            + left * ((plan.left.lowerBound + plan.left.upperBound) / 2)
+        let x = hall.along * (plan.along.upperBound - plan.along.lowerBound), y = left * (plan.left.upperBound - plan.left.lowerBound)
+        let depth = hall.foot.y - low + plinthFooting
+        return Map3DInstance(model: index, transform: [x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, 0, depth, 0, 0, at.x, at.y, at.z, 1],
                              stripe: (1, 1, 1))
     }
 
@@ -385,6 +406,17 @@ public struct Map3DCableways: Sendable {
         /// `nil` in a pack without them, which then draws no track.
         let funicularBed: Int?
         let funicularTrack: Int?
+        /// CABLEWAY-FOOT-CLEARANCE: the taller towers by their heights
+        /// (``Map3DCableCar/towerHeights``) and a hall's plinth; none in a
+        /// pack without them, which then draws ``tower`` and no plinth.
+        let towers: [(height: Float, near: Int, far: Int)]
+        let plinth: Int?
+
+        /// The tower of `height`: the shortest that tall, else ``tower``.
+        func tower(height: Float) -> (near: Int, far: Int) {
+            guard height > Map3DCableCar.towerHeight, let taller = towers.first(where: { $0.height >= height - 0.01 }) else { return tower }
+            return (taller.near, taller.far)
+        }
 
         init?(_ pack: Map3DModelPack) {
             func pair(_ name: String) -> (near: Int, far: Int)? {
@@ -428,6 +460,10 @@ public struct Map3DCableways: Sendable {
             }
             funicularBed = pack.index(of: Map3DCableCar.funicularBedName)
             funicularTrack = pack.index(of: Map3DCableCar.funicularTrackName)
+            towers = Map3DCableCar.towerHeights.dropFirst().compactMap { height in
+                pair(Map3DCableCar.towerName(height: height)).map { (height, $0.near, $0.far) }
+            }
+            plinth = pack.index(of: Map3DCableCar.plinthName)
             self.cabin = cabin
             self.tower = tower
             self.hall = hall
@@ -490,22 +526,28 @@ public struct Map3DCableways: Sendable {
                 let d = (hall.foot - eye).length
                 guard d < far, let pair = models.hall[hall.kind] else { continue }
                 frame.instances.append(Self.placed(d < near ? pair.near : pair.far, at: hall.foot, along: hall.along))
+                // CABLEWAY-FOOT-CLEARANCE: its plinth, down to the lowest
+                // ground under it.
+                if let low = hall.low, hall.foot.y - low > 0.1, let plinth = models.plinth {
+                    frame.instances.append(Self.plinth(plinth, under: hall, low: low))
+                }
             }
             if let track = line.track {
                 funicular(line, track: track, models: models, second: second, eye: eye, near: near, far: far, into: &frame)
                 continue
             }
             for span in line.spans {
-                for tower in span.towers {
+                for (tower, height) in zip(span.towers, span.towerHeights) {
                     let d = (tower - eye).length
                     guard d < far else { continue }
-                    frame.instances.append(Self.placed(d < near ? models.tower.near : models.tower.far, at: tower, along: span.along))
+                    let pair = models.tower(height: height)
+                    frame.instances.append(Self.placed(d < near ? pair.near : pair.far, at: tower, along: span.along))
                 }
                 for side: Float in [-1, 1] {
                     let offset = span.left * (side * Map3DCableCar.ropeSpacing / 2)
                     for support in 0..<(span.supports.count - 1) {
-                        let first = Float(support) / Float(span.supports.count - 1)
-                        let share = 1 / Float(span.supports.count - 1)
+                        let first = span.shares[support]
+                        let share = span.shares[support + 1] - first
                         let middle = Self.ropePoint(span, share: first + share / 2)
                         guard (middle - eye).length < far else { continue }
                         var from = Self.ropePoint(span, share: first)
