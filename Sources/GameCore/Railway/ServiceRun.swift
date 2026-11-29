@@ -32,11 +32,12 @@ public struct ServiceRun: Sendable {
     /// empty unless the world has ``GameWorld/curveSpeedLimits`` on. Kept
     /// with the run, so its curve stays the same whatever is built after.
     public let limits: [TrackSpeedLimit]
-    /// The curve under ``limits`` worked out once, for the performance it
-    /// was worked out for (decision 217): building one takes a while, and a
+    /// The run's curve worked out once, for the performance it was worked
+    /// out for (decision 217): building one under limits, or one that
+    /// comes up to its stop slowly (decision 1061), takes a while, and a
     /// run's curve is asked of at every second. Not part of the run: never
     /// saved, and ignored by `==`.
-    private var solved: (curve: LimitedRunningCurve, performance: TrainPerformance)?
+    private var solved: (curve: RunCurve, performance: TrainPerformance)?
 
     public init(start: GameTime, length: Int64, seconds: Int64, limits: [TrackSpeedLimit] = []) {
         self.start = start
@@ -45,11 +46,10 @@ public struct ServiceRun: Sendable {
         self.limits = limits
     }
 
-    /// This run with its curve for `performance` worked out and kept, when
-    /// it is under limits (decision 217).
+    /// This run with its curve for `performance` worked out and kept
+    /// (decisions 217 and 1061).
     func solving(for performance: TrainPerformance) -> ServiceRun {
-        guard !limits.isEmpty, solved?.performance != performance,
-              case .limited(let curve)? = curve(for: performance) else { return self }
+        guard solved?.performance != performance, let curve = curve(for: performance) else { return self }
         var run = self
         run.solved = (curve, performance)
         return run
@@ -72,7 +72,7 @@ public struct ServiceRun: Sendable {
     /// The curve `performance` builds for the run, or `nil` if it builds
     /// none (a saved run always has one; see ``Train``'s decoder).
     public func curve(for performance: TrainPerformance) -> RunCurve? {
-        if let solved, solved.performance == performance { return .limited(solved.curve) }
+        if let solved, solved.performance == performance { return solved.curve }
         return RunCurve(length: length, duration: seconds * 1000, performance: performance, limits: limits)
     }
 

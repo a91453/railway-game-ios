@@ -344,7 +344,10 @@ public enum RunCurve: Hashable, Sendable {
     /// it builds none. Limits at or above the top speed change nothing.
     public init?(length: Int64, duration: Int64, performance: TrainPerformance, limits: [TrackSpeedLimit]) {
         let binding = Self.binding(limits, below: performance)
-        if binding.isEmpty {
+        if let approach = Self.approach(length: length, duration: duration, performance: performance, limits: binding),
+           let curve = LimitedRunningCurve(length: length, duration: duration, performance: performance, limits: binding + [approach]) {
+            self = .limited(curve)
+        } else if binding.isEmpty {
             guard let curve = RunningCurve(length: length, duration: duration, performance: performance) else { return nil }
             self = .plain(curve)
         } else {
@@ -371,6 +374,66 @@ public enum RunCurve: Hashable, Sendable {
         let binding = binding(limits, below: performance)
         guard !binding.isEmpty else { return RunningCurve(length: length, duration: duration, performance: performance) != nil }
         return LimitedRunningCurve.fastest(length: length, performance: performance, limits: binding).map { $0 <= duration << 16 } ?? false
+    }
+
+    /// The speed a train with time to spare comes up to its stop at, in
+    /// percent of its top speed (decision 1061): the share of its cruise
+    /// speed the reference's high-speed trains coast down to before they
+    /// brake (`PERF_HSR`'s `coast.rho`).
+    public static let approachSpeedPercent: Int64 = 45
+    /// The approach is at most one part in this many of the run (decision
+    /// 1061): a run with more time to spare than that takes cruises below
+    /// its top speed as well.
+    public static let approachShare: Int64 = 4
+
+    /// Decision 1061: where a run of `length` world units has more than
+    /// `duration` milliseconds needs (a real timetable's, or a realistic
+    /// leg's recovery margin), the train does not spread the time over the
+    /// whole run at a lower cruise speed. It runs the open line at its top
+    /// speed and spends the time coming up to its stop: the last stretch of
+    /// the run at ``approachSpeedPercent`` of its top speed, as long as
+    /// makes the run take its time, and no longer than one part in
+    /// ``approachShare`` of it (the cruise speed gives way for the rest).
+    /// The stretch as a limit of the run, or `nil` when the run has no
+    /// second to spare (one timed at its least second is as it was), when
+    /// it can be done at the approach speed throughout (the stretch would
+    /// change nothing), or when its usual rates build no curve.
+    static func approach(length: Int64, duration: Int64, performance: TrainPerformance, limits: [TrackSpeedLimit]) -> TrackSpeedLimit? {
+        let kmh = performance.topSpeed * approachSpeedPercent / 100
+        let longest = length / approachShare
+        guard (1...RunningCurve.maximumLength).contains(length), (1...RunningCurve.maximumDuration).contains(duration),
+              (1...RunningCurve.maximumRate).contains(performance.acceleration),
+              (1...RunningCurve.maximumRate).contains(performance.braking),
+              kmh >= 1, longest >= 1 else { return nil }
+        let top = LimitedRunningCurve.speed(kmh: min(performance.topSpeed, LimitedRunningCurve.maximumSpeed))
+        let slow = LimitedRunningCurve.speed(kmh: min(kmh, LimitedRunningCurve.maximumSpeed))
+        guard slow >= 1, slow < top else { return nil }
+        let whole = duration << 16
+        func time(_ limits: [TrackSpeedLimit], cap: Int64) -> Int64 {
+            LimitedRunningCurve.phases(zones: LimitedRunningCurve.zones(length: length, limits: limits), cap: cap,
+                                       acceleration: performance.acceleration, braking: performance.braking)
+                .reduce(0) { $0 + $1.elapsed }
+        }
+        func stretch(_ distance: Int64) -> TrackSpeedLimit {
+            TrackSpeedLimit(start: length - distance, end: length, speed: kmh)
+        }
+        // A second to spare at the least, and not so many that the whole
+        // run is slower than the approach.
+        guard time(limits, cap: top) + (1000 << 16) <= whole, time(limits, cap: slow) > whole else { return nil }
+        if time(limits + [stretch(longest)], cap: top) <= whole { return stretch(longest) }
+        // The longest stretch the run still keeps its time with, to within
+        // 1/4096 of the longest allowed; the curve's own cap takes up what
+        // is left (a fraction of a km/h).
+        var (low, high) = (Int64(0), longest)
+        while high - low > max(1, longest >> 12) {
+            let middle = (low + high) / 2
+            if time(limits + [stretch(middle)], cap: top) <= whole {
+                low = middle
+            } else {
+                high = middle
+            }
+        }
+        return low >= 1 ? stretch(low) : nil
     }
 
     /// The limits below `performance`'s top speed.
