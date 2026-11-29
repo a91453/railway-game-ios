@@ -235,6 +235,7 @@ A deleted save cannot be brought back.	削除したセーブデータは元に�
 A depot cannot be a line's stop: trains only wait there out of service.	車両基地は路線の停車駅にできません：列車は回送で待機するだけです。
 A depot has no shops and cannot be expanded.	車両基地には店舗を置けず、拡張もできません。
 A depot keeps a line's trains out of service: they leave it before the first train and go back after the last. No line stops there, and no line runs over its sidings.	車両基地は路線の列車を営業外で留置する場所です：始発前に出庫し、最終列車のあとに戻ります。路線は停車できず、その留置線も走れません。
+A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.	留置線が高架上にある車両基地は、建屋が留置線と同じ高さに土台付きで建つようになり、高架下の地面には建たなくなりました。
 A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か所です。
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
 A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
@@ -244,6 +245,7 @@ A friend who opens it can start a game from your network or just look round it.	
 A friend's network you are only looking at is not saved. Open the file again and start a new game from it to keep it.	見ているだけの友達の路線網は保存されません。残すには、ファイルをもう一度開き、そこからニューゲームを始めてください。
 A game keeps its rules to the end.	ルールは最後まで変更できません。
 A guideway and other track can't cross on the level. Make this stretch elevated or a tunnel to pass over or under it.	軌道桁と他の線路は平面交差できません。この区間を高架かトンネルにして、上か下を越えてください。
+A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.	路線ページの各区間の経路設定が専用のリストで開くようになり、ゲームの進行中に先頭へ戻ったり、同じ行が重複したりしなくなりました。
 A line calls at two stations or more, and not at the same station twice in a row. A ring calls at three or more, and not at the same station first and last.	路線は2駅以上に停車し、同じ駅に続けて停車できません。環状線は3駅以上に停車し、最初と最後を同じ駅にできません。
 A line code is one to three letters A–Z or digits.	路線記号はA–Zの英字か数字で1〜3文字です。
 A line keeps its trains at this depot: untick it on that line's depots first.	路線がこの車両基地に列車を置いています：先にその路線の車両基地でチェックを外してください。
@@ -252,6 +254,7 @@ A line needs two stations. Tap Build, then Station, then your track.	路線に�
 A line opens between 00:00 and 23:59 and closes after it opens, by 06:00 the next morning.	路線の運行開始は00:00〜23:59で、終了は開始より後、翌朝06:00までです。
 A line runs between stations. Lay track under Build, then put a station at each end.	路線は駅と駅の間を走ります。「建設」で線路を敷き、両端に駅を置いてください。
 A line runs from 0 to 1,000 trains at each level.	路線の各時間帯の列車数は0〜1,000本です。
+A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
@@ -265,6 +268,8 @@ A new language shows the next time the game opens.	新しい言語は次にゲ�
 A new map each time.	毎回新しい地図。
 A new stretch of track	新しい線路区間
 A new train joined the fleet: {0}	新型車両が仲間入り：{0}
+A newly bought Kyushu Shinkansen has its Kumamoto platforms where the real ones are, about 100 m south of where they were.	新しく買収する九州新幹線は、熊本駅のホームが実際の位置（これまでより約100 m南）になりました。
+A newly bought Taiwan High Speed Rail has three island platforms at Zuoying and at Nangang, so every track has a platform.	新しく買収する台湾高速鉄道は、左営駅と南港駅が島式ホーム3面になり、すべての線路にホームが付きます。
 A passing loop and a signal station here. Lines that stop there can pass each other.	ここに待避線と信号場。そこに停まる路線は行き違いができます。
 A passing loop lets them pass halfway. In Network, choose Loop and tap the single track: it adds a second track there with a signal station.	待避線があれば途中で行き違えます。「路線網」で「待避線」を選んで単線をタップすると、2本目の線路と信号場が加わります。
 A path through the game for your first days. Each step is ticked as soon as it is done.	最初の数日の進め方です。各ステップは達成するとすぐにチェックが付きます。
@@ -421,6 +426,7 @@ Airports	空港
 Airports and open land	空港と空地
 Airports on this map	この地図の空港
 Alishan Forest Railway	阿里山森林鉄道
+Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
 All day	終日
 All five badges: the winter keepsake card is yours.	バッジ5個コンプリート：冬の記念カードを獲得しました。
@@ -491,6 +497,7 @@ Attached: {0}, with the save this game started from, the {1} things done since (
 Attribution	出典
 Auto	自動
 Auto gauge	自動軌間
+Automated shuttle	自動運転シャトル
 Automatic	自動
 Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0})	自動（{0}）
@@ -525,8 +532,12 @@ Best: {0} {1}, {2}	最高記録：{0}日、{2}
 Between 0% and 100% of riders can switch to scooters or cars.	バイクや車に乗り換える利用者の割合は0%〜100%です。
 Big maps run more smoothly: Hong Kong with everything bought at rush hour, and Taiwan with everything bought under realistic rules.	大きな地図が軽くなりました：香港をすべて買った後のラッシュ時と、台湾をすべて買ったリアルルールです。
 Bigger concourse	コンコース拡張
+Black	黒
+Black face	黒い前面
 Blank Map	白紙の地図
 Block signals, curve speed limits, punctuality, crowded doors, train prices, building materials and weather all count, passengers who wait too long leave, and income tax is paid once a year.	閉塞信号、カーブの速度制限、定時運行、ドアの混雑、車両価格、建設資材、天気がすべて影響し、待ちすぎた乗客は去り、所得税は年に1回払います。
+Blue	青
+Blue Train sightseeing train	藍皮解憂号
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
@@ -563,6 +574,7 @@ Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
+Brown	茶
 Build	建設
 Build Cable Car	ロープウェイを建設
 Build Cable Car · {0}	ロープウェイを建設 · {0}
@@ -721,6 +733,12 @@ Chooses where to watch the train from; the horn and the photo are here too.	列�
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
 Christmas	クリスマス
 Christmas livery	クリスマス塗装
+Chu-Kuang coaches	莒光号客車
+Chu-Kuang coaches, the E500, the push-pull Tze-Chiang, EMU500 and EMU3000 now wear their real colours; the old colours can be chosen on a line's page.	莒光号客車、E500、プッシュプル自強号、EMU500、EMU3000が実車の塗装になりました。これまでの塗装は路線ページで選べます。
+Chu-Kuang, E200 locomotive	莒光号（E200電気機関車）
+Chu-Kuang, E500 locomotive	莒光号（E500電気機関車）
+Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
+Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
 Chuseok	チュソク
 Cities	都市
 City	都市
@@ -729,6 +747,7 @@ City airport	都市の空港
 City airport up close	都市空港を間近で
 City bus routes	市内バス路線
 City bus {0}	市内バス{0}系統
+City buses on the 3D streets are now low-floor buses drawn in the same style as the other buses.	3Dの街を走る路線バスが、ほかのバスと同じ画風のノンステップバスになりました。
 City demand: homes {0} · shops {1} · work {2}	都市の需要：住宅 {0} · 商業 {1} · 職場 {2}
 City request	都市からの依頼
 City requests	都市からの依頼
@@ -826,6 +845,7 @@ Custom	カスタム
 Custom performance	カスタム性能
 DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
 DR1000 railcar	DR1000形気動車
+DR3100 diesel Tze-Chiang	DR3100 気動車自強号
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
 Danhai light rail train	淡海ライトレール車両
 Dark	ダーク
@@ -947,6 +967,10 @@ Due in {0} min	{0}分後に到着
 Dusk	夕暮れ
 E	東
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
+E500 and Chu-Kuang coaches	E500と莒光号客車
+EMU100 Tze-Chiang	EMU100 自強号
+EMU3000	EMU3000
+EMU500	EMU500
 EMU500 / 800 / 900 local	EMU500／800／900 区間車
 EMU500 local	EMU500 区間車
 EMU800 local	EMU800 区間車
@@ -986,6 +1010,7 @@ Eid al-Fitr	断食明け祭
 Eighth	8分音符
 Electric train recordings	電車の録音
 Elevated	高架
+Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
 Elsewhere	その他
 Emergency brake	非常ブレーキ
@@ -1114,6 +1139,8 @@ Follows the train from above and behind.	列車を後ろ上方から追います
 Follows the train from behind.	列車を後ろから追います。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
 Forecast	予報
+Formosa Star sightseeing train	環島之星
+Formosa Star's E500	環島之星のE500
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Free	空き
 Free play	フリープレイ
@@ -1215,6 +1242,8 @@ Got it	了解
 Grand station hall	大駅舎
 Grand temple	大寺院
 Granny Peng	彭阿婆
+Green	緑
+Grey	グレー
 Ground	地面
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
 Grow the town round {0}	{0}周辺の町を育てる
@@ -1223,6 +1252,7 @@ Guideway	軌道桁
 Guishan recording	亀山の録音
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
+Hai-Feng sightseeing train	海風号
 Half	2分音符
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
 Half-height	可動式ホーム柵
@@ -1262,6 +1292,7 @@ High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed rail	高速鉄道
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
+High-speed set	高速鉄道車両
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
 Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
 Hold train	列車を止める
@@ -1347,6 +1378,7 @@ Income tax (daily): {0}% of each day's profit beyond {1}, paid at midnight	所�
 Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
+Indigo	藍
 Industry	工業
 Intensity	利用密度
 Interchange bell	乗換駅のベル
@@ -1379,6 +1411,7 @@ Its stops reach up to {0} trips a day, about {1} min door to station	停留所�
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
+JR West’s Sanyo Shinkansen from Hakata to Kokura, with its two stations’ names in Chinese, English and Japanese, at estimated times.	博多〜小倉間のJR西日本山陽新幹線で、2駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
@@ -1398,12 +1431,15 @@ Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年�
 Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
+Keikyu New 1000	京急新1000形
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
 Kind	種類
 Kindergarten	幼稚園
 Kumamoto City Tram	熊本市電
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
+Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。
+Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.	熊本市電を買ったあとで追加した電車も、ほかの電車と同じく最高40 km/hで走ります。
 Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kyushu Shinkansen	九州新幹線
@@ -1436,6 +1472,7 @@ Lantern Festival	元宵節ランタン祭り
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Large city	大都市
+Large metro	大型地下鉄
 Largest first	多い順
 Last	前期
 Last 30 days	過去30日
@@ -1497,6 +1534,10 @@ Licence	ライセンス
 Licences	ライセンス
 Light	ライト
 Light Rail	ライトレール
+Light blue	水色
+Light green	薄緑
+Light metro	小型地下鉄
+Light monorail	小型モノレール
 Line	路線
 Line #{0}	路線 #{0}
 Line Code	路線記号
@@ -1507,6 +1548,7 @@ Line {0} of {1}	路線{0}／{1}
 Line {0}, {1} riding of {2}	{0}線、乗車{1}／定員{2}
 Line's default	路線の既定
 Line: {0}	路線：{0}
+Linear-motor metro	リニア地下鉄
 Lines	路線
 Lines: {0}	路線：{0}
 Link all three towns by rail	3つの町すべてを鉄道で結ぶ
@@ -1559,6 +1601,7 @@ Made for mountain lines: it climbs track other trains cannot.	山岳路線専用
 Made order	作成順
 Made the track double	複線化しました
 Maglev guideway	リニア用ガイドウェイ
+Maglev train	リニアモーターカー
 Main Line	本線
 Maintenance	保守費
 Make a Postcard	ポストカードを作る
@@ -1590,6 +1633,7 @@ Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
 Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
+Medium metro	中型地下鉄
 Meet	行き違い
 Meets {0} station	{0}駅に接続
 Megalopolis	メガロポリス
@@ -1608,8 +1652,10 @@ Mia	Mia
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midsummer	夏至祭
+Midsummer Formosa steam train	仲夏宝島号
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
 Milestones: Shiqiuling, Twatutia, the Tamsui bridge, Hsinchu · steam trains only, 50 a car	マイルストーン：獅球嶺、大稲埕、淡水河の橋、新竹 · 蒸気列車のみ、1両50人
+Ming-Ri sightseeing train	鳴日号
 Minimize Tutorial	チュートリアルを最小化
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: city and county bus routes, stops of routes, route shapes and schedules. 	台湾交通部 Transport Data eXchange（TDX）、2026年：市内・県内バスの路線、路線の停留所順、路線形状、時刻表。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: highway bus routes, stops of routes, route shapes, schedules and fares. 	台湾交通部 Transport Data eXchange（TDX）、2026年：公路客運の路線、路線の停留所順、路線形状、時刻表、運賃。
@@ -1621,6 +1667,7 @@ Minutes between trains	運転間隔（分）
 Money	財務
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
 Monorail beam	跨座式モノレール軌道桁
+Monorail train	モノレール
 Month	月
 Month {0} Report…	{0}か月目のレポート…
 Month {0} against the month before	{0}か月目と前月の比較
@@ -1650,6 +1697,7 @@ Moves alongside the train, showing all of it.	列車と並んで動き、全体�
 Moves only while it waits at {0}	{0}で発車待ちのときのみ移動可
 Mr Chou	周社長
 Mr Walsh	ウォルシュさん
+Multi-door metro	多扉地下鉄
 Museum	博物館
 Museum Road	博物館前
 Music	音楽
@@ -1679,6 +1727,8 @@ National Land Surveying and Mapping Center, Ministry of the Interior, 2026: Taiw
 National Religion Information Network	全国宗教資訊網
 National Travel Survey	交通手段利用状況調査
 Nature Kit, City Kit (Industrial) and Car Kit by Kenney (kenney.nl), under CC0 1.0 (public domain dedication).	Kenney（kenney.nl）の Nature Kit、City Kit (Industrial)、Car Kit、CC0 1.0（パブリックドメイン提供）に基づき利用。
+Navy	紺
+Navy coaches	紺の客車
 Near	近景
 Near a park + {0}	公園に近い + {0}
 Near your buildings + {0}	自社建物に近い + {0}
@@ -1711,6 +1761,7 @@ New Taipei Metro operating statistics	新北MRTの営業統計
 New Taipei building permits	新北市建築執照
 New Taipei · opened August 1967, Taiwan's first passenger cable car	新北 · 1967年8月開業、台湾初の旅客用ロープウェイ
 New Town	ニュータウン
+New Tze-Chiang	新自強号
 New Year	元日
 New Year's Eve countdown	年越しカウントダウン
 New best! {0}	新記録！{0}
@@ -1721,6 +1772,7 @@ New track {0} above the ground	新線路：地上{0}
 New track {0} below the ground	新線路：地下{0}
 New train: {0}	新型車両：{0}
 Newest first	新しい順
+Newly bought high-speed lines (the Shinkansen lines and the Taiwan High Speed Rail) keep an even grade: their viaducts no longer rise and fall with the ground.	新しく買収する高速鉄道（新幹線と台湾高速鉄道）は勾配がなめらかになり、高架が地面に合わせて上下しなくなりました。
 News	ニュース
 News log only	ニュース記録のみ
 Next	次へ
@@ -1938,6 +1990,7 @@ On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
+On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
 On the Japan map, small island-platform stations and enlarged ground stations have their station building over the tracks, with stairs down to the platforms.	日本地図の島式ホームの小さな駅と拡張した地上駅は、線路の上に駅舎を構える橋上駅舎になり、階段でホームへ降ります。
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
@@ -2018,6 +2071,7 @@ Operating ratio at most	営業係数の上限
 Operation	運行状況
 Operations	運行
 Operations Section Chief	運輸区長
+Orange	オレンジ
 Ordinary track	普通の線路
 Other	その他
 Other Americas	その他の南北アメリカ
@@ -2107,6 +2161,7 @@ Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to m
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pingxi Line	平渓線
+Pink	ピンク
 Place	地名
 Place {0} Here	{0}をここに置く
 Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きました。
@@ -2161,6 +2216,9 @@ Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Punctuality	定時率
+Purple	紫
+Push-pull Tze-Chiang	プッシュプル自強号
+Push-pull Tze-Chiang (E1000)	プッシュプル自強号（E1000）
 Pushing back from its stand	プッシュバック中
 Put It on Every Line With This Train	同じ列車の全路線に適用
 Put It on Every Passenger Line	全旅客路線に適用
@@ -2227,6 +2285,7 @@ Rebuild the line as real?	この路線を実在どおりに改築しますか？
 Rebuild {0} {1} ({2})	{0}駅を改築（{2}）
 Rebuilt: {0} has its passing tracks and the express trains run.	改良完了：{0}に待避線ができ、急行が走ります。
 Recent	最近
+Red	赤
 Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
@@ -2383,6 +2442,7 @@ Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
 Santa's sleigh	サンタのそり
 Sanying Line train	三鶯線の車両
+Sanyo Shinkansen	山陽新幹線
 Save	保存
 Save As	名前を付けて保存
 Save As…	名前を付けて保存…
@@ -2445,7 +2505,9 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 787	787系
 Series 800	800系
+Series 885	885系
 Service	運行
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
@@ -2455,6 +2517,7 @@ Sets the fastest its trains are planned to run.	この路線の列車の計画�
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
+Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
 Shaping the ground	地形を作成中
 Share Network	路線網を共有
@@ -2539,6 +2602,7 @@ Skip to Morning · {0}	朝までスキップ · {0}
 Skipping to {0} · Stop	{0}までスキップ中 · 停止
 Sky Lantern Festival: day {0} of each year, {1} days, crowds at Shifen and Pingxi	天灯祭り：毎年{0}日目から{1}日間、十分と平渓に人が押し寄せます
 Skyline	スカイライン
+Slate face, teal line	灰紫の前面、青緑の帯
 Slowing down on the runway	滑走路で減速中
 Small city	小都市
 Small station bell	小駅のベル
@@ -2634,6 +2698,7 @@ Stationmaster	駅長
 Stations	駅
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels, viaducts and line colours: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Fukuoka City Transportation Bureau or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは福岡市交通局および日本国政府とは関係ありません。
+Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with West Japan Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは西日本旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations of lines you buy line up with the real platforms, and Tainan's 1936 station building stands where it really is.	買収した路線の駅は実際のホームの位置にそろい、台南の1936年の駅舎は本来の場所に移りました。
 Stations playing it go back to each line's own.	このメロディを使う駅は各路線のメロディに戻ります。
@@ -2642,6 +2707,7 @@ Stations tapped for a new line after its ends, or added to a line, go where the 
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口
 Stays on track {0}	線路 {0} にとどまる
+Steam train	蒸気列車
 Steep slope (over 30%): the city does not build here	急斜面（30%超）：都市は開発しません
 Steep slope, over 30%	急斜面（30%超）
 Steepest {0}‰	最急{0}‰
@@ -2696,6 +2762,8 @@ Switches now take time to throw. A train waits for them before it moves.	分岐�
 Sync Now	今すぐ同期
 Syncing with iCloud…	iCloudと同期中…
 System: {0}, {1}	システム：{0}、{1}
+TEMU1000 Taroko	TEMU1000 太魯閣号
+TEMU2000 Puyuma	TEMU2000 普悠瑪号
 TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
 TRA open data	台鉄オープンデータ
@@ -2712,6 +2780,7 @@ Tainan usage permits	台南市使用執照
 Taipei	台北
 Taipei Metro	台北MRT
 Taipei Metro C371	台北MRT C371
+Taipei Metro C381	台北MRT C381
 Taipei Metro entries and exits	台北MRTの駅別入場・出場
 Taipei Metro {0}	台北MRT {0}
 Taipei building permit map	台北市建築執照套絵図
@@ -2841,6 +2910,8 @@ Taxes payable	未払税金
 Taxiing to its stand	スポットへ地上走行中
 Taxiing to the runway	滑走路へ地上走行中
 Teachers' Day	教師節
+Teal	青緑
+Teal locomotive, navy coaches	青緑の機関車、紺の客車
 Temple	寺院
 Temple square	寺院前広場
 Temples	寺廟
@@ -2921,6 +2992,7 @@ The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines,
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
+The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。
 The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a day and a year's net profit of {1}. The Sky Lantern Festival brings crowds to Shifen and Pingxi: get trains ready for it!	平渓線は私たちの路線になりました。石炭輸送のために造られ、赤字が続いています。1日の利用者{0}人、年間純利益{1}を達成しましょう。天灯祭りには十分と平渓に人が押し寄せます。列車を備えておきましょう！
 The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.	紅線、橘線、環状ライトレール。各路線の色で描きます。
 The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 885 and 787 series trains, and at Takeo-Onsen it meets the N700S Kamome across the platform.	日本地図でリレーかもめ（博多〜武雄温泉、885系・787系）を買えます。武雄温泉では同じホームの向かいでN700S かもめに乗り換えます。
@@ -3007,6 +3079,7 @@ The line runs only {0} {1} now (headway or track limits it)	現在の運行は{0
 The line runs only {0} {1} now: run {2}	現在の運行は{0}本のみ：{2}本運行にする
 The line starts at {0}. Tap its last station on the map.	路線は{0}から始まります。地図で最後の駅をタップしてください。
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
+The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
@@ -3039,6 +3112,7 @@ The roads haven't grown this far yet: a station road reaches at most 512 m.	道�
 The route menus are under Advanced in Lines.	経路メニューは「路線」の「詳細」にあります。
 The same seed draws the same towns and events, so a map can be shared. Digits only, up to 10 of them.	同じシードなら同じ町とイベントになるので、地図を共有できます。数字のみ、最大10桁。
 The save could not be read or written. Try again.	セーブデータを読み書きできませんでした。もう一度お試しください。
+The schools, hospitals, department stores and tower hotels you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテルが、3D地図で新しい外観になりました。
 The screen's pace on this device lately:	この端末の最近の画面ペース：
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
@@ -3049,6 +3123,7 @@ The station has not been full often enough lately, so expanding would not carry 
 The station is already at its largest.	この駅はすでに最大規模です。
 The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
+The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
 The test game could not start.	テストゲームを開始できませんでした。
@@ -3074,6 +3149,7 @@ The track would run off the map. Pick points farther from the edge.	線路が地
 The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
+The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
 The trains pay for themselves in about {0} {1}	約{0}日で購入費を回収
 The trains wait at the first station and leave one by one. Change counts per time of day below.	列車は始発駅で待機し、1本ずつ発車します。時間帯ごとの本数は下で変更できます。
 The tutorial's card no longer covers what its step points at, such as your cash on an iPad.	チュートリアルのカードが、そのステップで見るところ（iPadの現金など）を隠さなくなりました。
@@ -3415,6 +3491,7 @@ What the latest update brought	最新アップデートの内容
 What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
 What's New	新機能
+When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
@@ -3433,6 +3510,7 @@ Where your stations reach	駅から行ける場所
 Which line the track follows	線路がたどる路線
 Which stretches of the TRA, the High Speed Rail, the metros and the light rails are on bridges and viaducts or in tunnels: the demos’ track and the track you trace along a real railway rise and dip to match.	台鉄・高鉄・MRT・ライトレールのどの区間が橋や高架、トンネルにあるか：デモの線路と、実在の鉄道に沿って引いた線路はこれに合わせて上下します。
 Which track does a train take?	列車はどの線路を通りますか？
+White	白
 White high-speed train	白い高速列車
 Whole network	路線網全体
 Why it loses money	赤字の理由
@@ -3468,6 +3546,7 @@ Year {0} appraisal	{0}年目の評価
 Year {0} closed: net profit {1}; appraisal {2}	{0}年目の決算：純利益{1}、評価{2}
 Year {0} · {1} {2} ({3})	{0}年目 · {1}{2}日（{3}）
 Year-end closings	年度決算
+Yellow	黄
 Yesterday	昨日
 Yesterday {0}	昨日 {0}
 Yesterday {0} boarded · {1} got off	昨日 乗車{0}人 · 降車{1}人
@@ -3509,6 +3588,7 @@ Your lines	自分の路線
 Your map is {0}. It stays this size.	地図は{0}で、この広さのままです。
 Your museum	あなたの博物館
 Your new stations are joined by track. Open Lines with this line ready, {0} stations.	新しい駅が線路でつながりました。この路線（{0}駅）を用意して「路線」を開きます。
+Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.	自分で建てた地下鉄の駅に、3D地図でホームドアを付けられます。駅ページでフルスクリーン型、可動式ホーム柵、なしから選べます。
 Your route	自社路線
 Your saves are in your iCloud (synced {0}), so you can go on playing on your other iPhone or iPad.	セーブデータはiCloudにあります（{0}に同期）。他のiPhoneやiPadでも続きを遊べます。
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
