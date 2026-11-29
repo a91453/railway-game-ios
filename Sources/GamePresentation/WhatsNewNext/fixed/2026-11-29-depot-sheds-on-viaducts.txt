@@ -1,0 +1,2 @@
+en: A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.
+zh: 股道在高架上的機廠，廠房跟著股道的高度並補上基座，不再掉在橋下的地面。
