@@ -105,8 +105,11 @@ public struct Map3DTrackCover: Sendable {
                 if span.kind != .tunnel {
                     // Height plan, phase 3: beside a platform, a side
                     // whose ground would lie over the platform is cut
-                    // too, though the track itself lies clear of it.
-                    let beside = Map3DTrenches.besidePlatform(line, platforms: platforms[alignment.edge.id] ?? [])
+                    // too, though the track itself lies clear of it
+                    // (on the ground: a viaduct's platform is on its
+                    // deck, over the ground).
+                    let raised = span.kind == .viaduct || span.kind == .bridge
+                    let beside = Map3DTrenches.besidePlatform(line, platforms: raised ? [] : platforms[alignment.edge.id] ?? [])
                     var buried = [(minus: Bool, plus: Bool)](repeating: (false, false), count: line.count)
                     var over = grounds
                     if beside.contains(true) {
