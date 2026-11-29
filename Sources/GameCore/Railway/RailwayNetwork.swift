@@ -220,6 +220,13 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// The spans of every edge (see ``spans(of:length:)``), worked out
     /// again whenever an edge or a platform changes, never saved.
     private var edgeSpans: [TrackEdgeID: [TrackSpan]]
+    /// Nesting depth of deferred fouling updates (see ``beginDeferringFouling()``).
+    /// Always zero outside a batch track edit, never saved.
+    private var foulingDeferralDepth = 0
+    /// Nodes whose neighbourhood's fouling must be refreshed once deferral ends.
+    private var deferredFoulingNodes: Set<TrackNodeID> = []
+    /// Edges whose fouling must be refreshed once deferral ends.
+    private var deferredFoulingEdges: Set<TrackEdgeID> = []
 
     /// An empty network, handing out numbers from 1.
     public init() {
@@ -334,14 +341,14 @@ public struct RailwayNetwork: Hashable, Sendable {
     mutating func addPlatform(_ platform: TrackPlatform) {
         platforms.insert(platform, at: platforms.firstIndex { platform < $0 } ?? platforms.count)
         recutSpans(of: platform.edge)
-        foulingSpans = foulingAfterChange(to: [platform.edge])
+        updateFouling(edges: [platform.edge])
     }
 
     /// Removes the platform at `index` of ``platforms``.
     mutating func removePlatform(at index: Int) {
         let platform = platforms.remove(at: index)
         recutSpans(of: platform.edge)
-        foulingSpans = foulingAfterChange(to: [platform.edge])
+        updateFouling(edges: [platform.edge])
     }
 
     /// Decision 687: the platform at `index` of ``platforms`` becomes
@@ -351,7 +358,7 @@ public struct RailwayNetwork: Hashable, Sendable {
         platforms.remove(at: index)
         platforms.insert(platform, at: platforms.firstIndex { platform < $0 } ?? platforms.count)
         recutSpans(of: platform.edge)
-        foulingSpans = foulingAfterChange(to: [platform.edge])
+        updateFouling(edges: [platform.edge])
     }
 
     /// Works out the spans of edge `id` again, or forgets them once it is
@@ -530,7 +537,13 @@ public struct RailwayNetwork: Hashable, Sendable {
         attach(id, direction: geometry.endDirection, at: to)
         recutSpans(of: id)
         // Ways along the track through the new edge are shorter now.
-        foulingSpans = foulingAfterChange(to: edgesNear(from, to).union([id]))
+        if foulingDeferralDepth > 0 {
+            deferredFoulingNodes.insert(from)
+            deferredFoulingNodes.insert(to)
+            deferredFoulingEdges.insert(id)
+        } else {
+            foulingSpans = foulingAfterChange(to: edgesNear(from, to).union([id]))
+        }
         return id
     }
 
@@ -551,7 +564,7 @@ public struct RailwayNetwork: Hashable, Sendable {
             Self.join(&nodes[nodeIndex].ends)
         }
         if updatingFouling {
-            foulingSpans = foulingAfterChange(to: changed)
+            updateFouling(edges: changed)
         }
     }
 
@@ -666,7 +679,44 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// Decision 691: works out the fouling again between every pair of
     /// edges with one of `changed` in it.
     mutating func refreshFouling(of changed: Set<TrackEdgeID>) {
-        foulingSpans = foulingAfterChange(to: changed)
+        updateFouling(edges: changed)
+    }
+
+    /// Updates ``foulingSpans`` for `changed`, or records them until the
+    /// enclosing batch finishes (``beginDeferringFouling()``).
+    private mutating func updateFouling(edges changed: Set<TrackEdgeID>) {
+        if foulingDeferralDepth > 0 {
+            deferredFoulingEdges.formUnion(changed)
+        } else {
+            foulingSpans = foulingAfterChange(to: changed)
+        }
+    }
+
+    /// Defers ``foulingSpans`` recomputation until the matching
+    /// ``endDeferringFouling(flushing:)`` call so a batch of track edits
+    /// computes fouling once instead of after every edge.
+    mutating func beginDeferringFouling() {
+        foulingDeferralDepth += 1
+    }
+
+    /// Ends a ``beginDeferringFouling()`` scope. When the outermost scope
+    /// ends and `flushing` is `true`, recomputes ``foulingSpans`` for all
+    /// edges and node neighbourhoods touched during the batch.
+    mutating func endDeferringFouling(flushing: Bool = true) {
+        precondition(foulingDeferralDepth > 0, "endDeferringFouling() without beginDeferringFouling()")
+        foulingDeferralDepth -= 1
+        guard foulingDeferralDepth == 0 else { return }
+        let nodes = deferredFoulingNodes
+        var changed = deferredFoulingEdges
+        deferredFoulingNodes.removeAll()
+        deferredFoulingEdges.removeAll()
+        guard flushing else { return }
+        if !nodes.isEmpty {
+            changed.formUnion(edgesNear(nodes))
+        }
+        if !changed.isEmpty {
+            foulingSpans = foulingAfterChange(to: changed)
+        }
     }
 
     /// Sets the spacing exemptions to `pairs`: the pairs of edges too close

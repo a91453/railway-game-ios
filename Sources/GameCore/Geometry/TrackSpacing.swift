@@ -503,10 +503,19 @@ extension RailwayNetwork {
     /// the same box ``ClearanceShape`` has, without sampling the curve.
     func planBox(of edge: TrackEdge) -> PlanBox? {
         guard let from = node(edge.from), let to = node(edge.to) else { return nil }
-        let corners = [from.position.plan, to.position.plan] + edge.curve.controlPoints
+        var minX = min(from.position.x, to.position.x)
+        var maxX = max(from.position.x, to.position.x)
+        var minY = min(from.position.y, to.position.y)
+        var maxY = max(from.position.y, to.position.y)
+        if case .cubic(let c1, let c2) = edge.curve {
+            minX = min(minX, min(c1.x, c2.x))
+            maxX = max(maxX, max(c1.x, c2.x))
+            minY = min(minY, min(c1.y, c2.y))
+            maxY = max(maxY, max(c1.y, c2.y))
+        }
         return PlanBox(
-            minimum: PlanPoint(x: corners.map(\.x).min()!, y: corners.map(\.y).min()!),
-            maximum: PlanPoint(x: corners.map(\.x).max()!, y: corners.map(\.y).max()!),
+            minimum: PlanPoint(x: minX, y: minY),
+            maximum: PlanPoint(x: maxX, y: maxY),
             lowest: min(from.position.z, to.position.z), highest: max(from.position.z, to.position.z)
         )
     }

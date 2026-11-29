@@ -39,5 +39,6 @@ extension Map3DScene.Builder {
         var roadBed = Map3DRoadBed()
         var crossings = Map3DCrossings()
         var levels = Map3DFixedLevels()
+        var water = WaterState()
     }
 }

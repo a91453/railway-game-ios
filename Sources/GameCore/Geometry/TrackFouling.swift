@@ -82,6 +82,35 @@ extension RailwayNetwork {
         return Set(edges.filter { near.contains($0.from) || near.contains($0.to) }.map(\.id))
     }
 
+    /// ``edgesNear(_:_:)`` for a batch of nodes at once, with one multi-source
+    /// search within ``foulingLength``.
+    func edgesNear(_ starts: Set<TrackNodeID>) -> Set<TrackEdgeID> {
+        guard !starts.isEmpty else { return [] }
+        var settled: [TrackNodeID: Int64] = Dictionary(uniqueKeysWithValues: starts.map { ($0, 0) })
+        var frontier: [TrackNodeID: Int64] = [:]
+        for start in starts {
+            for end in node(start)?.ends ?? [] {
+                guard let edge = edge(end.edge) else { continue }
+                let other = edge.from == start ? edge.to : edge.from
+                let next = edge.length
+                guard settled[other] == nil, next <= Self.foulingLength, next < frontier[other] ?? Int64.max else { continue }
+                frontier[other] = next
+            }
+        }
+        while let (current, distance) = frontier.min(by: { ($0.value, $0.key) < ($1.value, $1.key) }) {
+            frontier[current] = nil
+            settled[current] = distance
+            for end in node(current)?.ends ?? [] {
+                guard let edge = edge(end.edge) else { continue }
+                let other = edge.from == current ? edge.to : edge.from
+                let next = distance + edge.length
+                guard settled[other] == nil, next <= Self.foulingLength, next < frontier[other] ?? Int64.max else { continue }
+                frontier[other] = next
+            }
+        }
+        return Set(edges.filter { settled[$0.from] != nil || settled[$0.to] != nil }.map(\.id))
+    }
+
     /// Adds to `fouling` the spans that foul each other of every pair of
     /// edges at least one of which is in `changed`.
     private func addFouling(of changed: Set<TrackEdgeID>, to fouling: inout [TrackSpan: Set<TrackSpan>]) {

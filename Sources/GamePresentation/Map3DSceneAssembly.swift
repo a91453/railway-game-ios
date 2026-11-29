@@ -53,7 +53,7 @@ extension Map3DScene {
     init(world: GameWorld, snapshot: RailwaySnapshot?, skyline: CitySkyline?, frame: (region: WorldRegion, originX: Double, originY: Double),
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
-         trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
+         water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
@@ -65,6 +65,8 @@ extension Map3DScene {
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
         builder.detail = detail
         builder.detailAhead = detailAhead
+        // Decision 1057: the whole map's water, for its level.
+        builder.state.water.grid = water
         builder.studyRegion = studies
         builder.state.facades.buildsFacades = facades
         // Decision 876: a part of a scene, built with the scene's track
@@ -78,6 +80,8 @@ extension Map3DScene {
         builder.streetLife.region = builder.look.streets
         builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
         let snapshot = snapshot ?? world.railwaySnapshot()
+        // Decision 1057: a runway's cells are no water's.
+        if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.keepRunwaysDry(fields, frame: worldFrame, under: snapshot) }
         // Decision 737: the ground levelled before anything is laid on it.
         builder.levelGround(under: snapshot)
         // Decision 1056: the airfields' ground at their runways' planes.
@@ -110,8 +114,10 @@ extension Map3DScene {
         builder.trackCover = trackCover ?? Map3DTrackCover(snapshot, builder: &builder)
         // Decision 876 (later): once for the scene and the blocks built with its
         // track cover, not again for each block.
-        builder.state.underground.undergroundStations = builder.shared.undergroundStations(of: snapshot, originX: originX, originY: originY) {
-            Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover)
+        // Decision 1060: none beside a high-speed station's through tracks.
+        let stopping = Map3DStoppingTracks(world: world)
+        builder.state.underground.undergroundStations = builder.shared.undergroundStations(of: snapshot, originX: originX, originY: originY, stopping: stopping) {
+            Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.time("track cover")
         // Decision 238: the city twice, in full and simplified for afar.

@@ -1,0 +1,2 @@
+en: With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.
+zh: 開著低耗電模式時，高畫質的 3D 地圖跟不上會先少畫一點，不再掉格。

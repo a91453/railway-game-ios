@@ -50,10 +50,21 @@ public struct Map3DSceneBuildTime: Hashable, Sendable {
     public struct Step: Hashable, Sendable {
         public let name: String
         public let seconds: Double
+        /// Decision 1063: the seconds of it the building thread worked;
+        /// `nil` when not measured. Far less than ``seconds`` when the
+        /// step waited: the app in the background, the processor busy.
+        public let workingSeconds: Double?
 
-        public init(name: String, seconds: Double) {
+        public init(name: String, seconds: Double, workingSeconds: Double? = nil) {
             self.name = name
             self.seconds = seconds
+            self.workingSeconds = workingSeconds
+        }
+
+        /// Whether it waited more than it worked: a second or more, of
+        /// which the thread worked less than half.
+        public var mostlyWaited: Bool {
+            workingSeconds.map { seconds >= 1 && $0 < seconds / 2 } ?? false
         }
     }
 
@@ -85,7 +96,11 @@ public struct Map3DSceneBuildTime: Hashable, Sendable {
         let total = readSeconds + buildSeconds + (showSeconds ?? 0)
         times += language.text(" (total \(s(total)))", "（共 \(s(total))）")
         if !slowest.isEmpty {
-            let steps = slowest.map { "\($0.name) \(s($0.seconds))" }.joined(separator: ", ")
+            let steps = slowest.map { step in
+                "\(step.name) \(s(step.seconds))"
+                    + (step.mostlyWaited ? language.text(" (working \(s(step.workingSeconds ?? 0)), the rest waiting)",
+                                                         "（實際運算 \(s(step.workingSeconds ?? 0))，其餘在等）") : "")
+            }.joined(separator: ", ")
             times += language.text("; slowest: \(steps)", "；最慢：\(steps)")
         }
         var size = language.text("\(edges) edges, \(chunks) chunks, \(triangles) triangles", "\(edges) 段軌道、\(chunks) 區塊、\(triangles) 三角形")

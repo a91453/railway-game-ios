@@ -30,6 +30,8 @@ extension Map3DScene.Builder {
         let middles = platforms.map { point($0.points[$0.points.count / 2]) }
         let others = snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(point)) }
         let fast = world.highSpeedStations
+        // Decision 1060: none beside a high-speed station's through tracks.
+        let through = throughPlatforms(of: platforms, middles: middles)
         // Decision 947: beside a guideway, level with its cars' doors
         // and clear of its widest car.
         let guided = guideways(of: snapshot).edges
@@ -40,11 +42,15 @@ extension Map3DScene.Builder {
         for (index, platform) in platforms.enumerated() {
             guard platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
             let line = platform.points.map { point($0) + Self.lifted }
+            if through.contains(index) {
+                state.platforms.platformLines.append(line) // Decision 263: no street over it.
+                continue
+            }
             let middle = middles[index]
             let guideway = guided[platform.platform.edge]
             let edge = guideway?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
             let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != platform.platform.edge }.map(\.1))
-            let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge)
+            let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge, through: through)
             let side = placing.side, curved = placing.curved, partner = placing.partner
             var width = placing.width
             // Decision 1033: a street tram's stop, low and unroofed, the
@@ -141,7 +147,7 @@ extension Map3DScene.Builder {
     /// width (an island's half on this track's side), an island's widths
     /// along a curve, and whether it is an island with a partner across.
     func platformPlacing(_ index: Int, of platforms: [RailwaySnapshot.Platform], middles: [Map3DPoint], line: [Map3DPoint], near: [Float],
-                         edge: Float) -> (side: Float, width: Float, curved: [Float]?, partner: Bool) {
+                         edge: Float, through: Set<Int> = []) -> (side: Float, width: Float, curved: [Float]?, partner: Bool) {
         let platform = platforms[index], middle = middles[index]
         let across = Map3DMesh.acrossDirections(line)[line.count / 2]
         // The other platforms of its station across the nearest
@@ -150,6 +156,7 @@ extension Map3DScene.Builder {
         // them, the platform beside across it too near for one.
         let candidates: [(index: Int, lateral: Float)] = platforms.indices
             .filter { $0 != index && platforms[$0].platform.station == platform.platform.station && platforms[$0].platform.edge != platform.platform.edge }
+            .filter { !through.contains($0) }
             .map { (index: $0, lateral: (middles[$0] - middle).dot(across)) }
         let wide = Self.narrowestPlatform / 2 + edge
         let partner = candidates
@@ -179,6 +186,24 @@ extension Map3DScene.Builder {
         return (side, width, curved, partner != nil)
     }
 
+    /// Decision 1060 (THSR-TAICHUNG): which of `platforms` (`middles`,
+    /// each one's middle in the scene) stand beside a high-speed
+    /// station's through track (``Map3DStoppingTracks``) and are not drawn.
+    func throughPlatforms(of platforms: [RailwaySnapshot.Platform], middles: [Map3DPoint]) -> Set<Int> {
+        let stopping = Map3DStoppingTracks(world: world)
+        guard !stopping.named.isEmpty else { return [] }
+        var through: Set<Int> = []
+        for (index, platform) in platforms.enumerated() where stopping.fast.contains(platform.platform.station) {
+            let line = platform.points.map { point($0) }
+            let across = Map3DMesh.acrossDirections(line)[line.count / 2]
+            let others = platforms.indices
+                .filter { $0 != index && platforms[$0].platform.station == platform.platform.station }
+                .map { (edge: platforms[$0].platform.edge, lateral: (middles[$0] - middles[index]).dot(across)) }
+            if stopping.isThrough(station: platform.platform.station, edge: platform.platform.edge, others: others) { through.insert(index) }
+        }
+        return through
+    }
+
     /// Height plan, phase 3: the platforms on `edge` that are not in a
     /// tunnel, each with its rails' line and the side of them it stands
     /// on, as ``addPlatforms(_:)`` places it (`others`, every edge's
@@ -189,12 +214,13 @@ extension Map3DScene.Builder {
         let middles = platforms.map { point($0.points[$0.points.count / 2]) }
         let fast = world.highSpeedStations
         let guided = guideways(of: snapshot).edges
-        return platforms.indices.filter { platforms[$0].platform.edge == edge }.map { index in
+        let through = throughPlatforms(of: platforms, middles: middles)
+        return platforms.indices.filter { platforms[$0].platform.edge == edge && !through.contains($0) }.map { index in
             let platform = platforms[index]
             let line = platform.points.map { point($0) + Self.lifted }
             let reach = guided[edge]?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
             let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != edge }.map(\.1))
-            return (line, platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: reach).side)
+            return (line, platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: reach, through: through).side)
         }
     }
 
@@ -440,5 +466,51 @@ extension Map3DScene.Builder {
         for (point, distance) in zip(path.points, path.distances) where distance > from && distance < to { points.append(point) }
         points.append(path.at(to).point)
         return points
+    }
+}
+
+/// Decision 1060 (THSR-TAICHUNG, 2026-11-30): the tracks the trains are
+/// sent to at each high-speed station (those a line's route preference
+/// names, its alternates too), which tells its through tracks: a track
+/// none names with one named on either side of it (the Taiwan High Speed
+/// Rail's two main tracks between the loops its stopping trains take,
+/// decision 993). The real stations have no platform there, and the map
+/// draws none: before, a strip 2.5 m wide stood between each loop and
+/// the through track beside it, on the wrong side of the stopping train,
+/// and under the ground (Taoyuan, Taipei) an island was laid from each
+/// track to the one two across, over the track between (the author,
+/// 2026-11-30: the trains seemed to hit Taoyuan's platform).
+struct Map3DStoppingTracks: Hashable, Sendable {
+    struct Track: Hashable, Sendable {
+        let station: StationID
+        let edge: TrackEdgeID
+    }
+
+    var fast: Set<StationID> = []
+    var named: Set<Track> = []
+
+    /// None.
+    init() {}
+
+    init(world: GameWorld) {
+        fast = world.highSpeedStations
+        guard !fast.isEmpty else { return }
+        for line in world.lines {
+            for route in line.routePreferences + line.patterns.flatMap(\.routePreferences) {
+                for platform in [route.platform] + route.alternates where fast.contains(platform.station) {
+                    named.insert(Track(station: platform.station, edge: platform.edge))
+                }
+            }
+        }
+    }
+
+    /// Whether the track `edge` at `station` is a through track: none
+    /// names it, and of the station's other platforms' tracks (`others`,
+    /// each how far across it, positive on its right) one named lies on
+    /// either side.
+    func isThrough(station: StationID, edge: TrackEdgeID, others: [(edge: TrackEdgeID, lateral: Float)]) -> Bool {
+        guard fast.contains(station), !named.contains(Track(station: station, edge: edge)) else { return false }
+        let stopping = others.filter { named.contains(Track(station: station, edge: $0.edge)) }
+        return stopping.contains { $0.lateral > 0 } && stopping.contains { $0.lateral < 0 }
     }
 }

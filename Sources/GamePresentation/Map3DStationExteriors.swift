@@ -472,7 +472,7 @@ struct Map3DTrainRoom {
 
     /// `polygon` cut by the plane `f = 0` (`f` linear in the vertex's
     /// place): the part where `f ≤ 0`, then where `f ≥ 0`.
-    private static func cut(_ polygon: [Map3DVertex], by f: (Map3DVertex) -> Float) -> ([Map3DVertex], [Map3DVertex]) {
+    static func cut(_ polygon: [Map3DVertex], by f: (Map3DVertex) -> Float) -> ([Map3DVertex], [Map3DVertex]) {
         guard polygon.count >= 3 else { return ([], []) }
         let values = polygon.map(f)
         if values.allSatisfy({ $0 <= 0 }) { return (polygon, []) }
@@ -507,8 +507,9 @@ extension Map3DStationExterior {
     /// of a part that stands.
     static func carved(_ mesh: Map3DMesh, clearOf room: Map3DTrainRoom, ground: Float,
                        frameSpacing: Float = Map3DTrainRoom.frameSpacing) -> (mesh: Map3DMesh, kept: Float) {
+        guard mesh.triangleCount > 0 else { return (mesh, 1) }
+        let mesh = withoutCoveredUndersides(mesh)
         let count = mesh.triangleCount
-        guard count > 0 else { return (mesh, 1) }
         // The parts: triangles joined through corners at the same place.
         var parent = Array(0..<count)
         func root(_ i: Int) -> Int {
@@ -636,6 +637,84 @@ extension Map3DStationExterior {
             }
         }
         return (Map3DMesh(vertices: vertices, indices: indices), total > 0 ? min(left / total, 1) : 1)
+    }
+
+    /// Decision 1060 (THSR-TAICHUNG): `mesh` without what of each level
+    /// face looking down lies on a level face looking up at the same
+    /// height (to the centimetre): a box's floor on the roof of the box
+    /// it stands on (a hall's glass storey on its walls, at the Taichung
+    /// High Speed Rail station 11.82 and 19.02 m up), a storey on its
+    /// footprint's slab. Whole, a study's boxes hide those pairs inside
+    /// them; cut clear of the track they stand open, the map draws both
+    /// sides of every face, and the two, of different colours at one
+    /// depth, flickered against each other as the camera moved (the
+    /// author's 0.6.0 (155) recording). The face looking up stays, and
+    /// what of the floor overhangs it.
+    static func withoutCoveredUndersides(_ mesh: Map3DMesh) -> Map3DMesh {
+        func corners(_ triangle: Int) -> [Map3DVertex] { (0..<3).map { mesh.vertices[Int(mesh.indices[triangle * 3 + $0])] } }
+        func level(_ v: [Map3DVertex]) -> Int32? {
+            let y = Int32((v[0].y * 100).rounded())
+            return v.allSatisfy { Int32(($0.y * 100).rounded()) == y } ? y : nil
+        }
+        struct Top { let a: Map3DVertex, b: Map3DVertex, c: Map3DVertex, min: (x: Float, z: Float), max: (x: Float, z: Float) }
+        var tops: [Int32: [Top]] = [:], undersides: [Int: Int32] = [:]
+        for triangle in 0..<mesh.triangleCount {
+            let v = corners(triangle)
+            guard let y = level(v) else { continue }
+            if v[0].ny > 0.9 {
+                // Counter-clockwise from above, so each side's outside is
+                // on its right.
+                let turn = (v[1].x - v[0].x) * (v[2].z - v[0].z) - (v[1].z - v[0].z) * (v[2].x - v[0].x)
+                guard abs(turn) > 1e-6 else { continue }
+                let (b, c) = turn > 0 ? (v[1], v[2]) : (v[2], v[1])
+                tops[y, default: []].append(Top(
+                    a: v[0], b: b, c: c, min: (v.map(\.x).min()!, v.map(\.z).min()!), max: (v.map(\.x).max()!, v.map(\.z).max()!)
+                ))
+            } else if v[0].ny < -0.9 {
+                undersides[triangle] = y
+            }
+        }
+        guard undersides.values.contains(where: { tops[$0] != nil }) else { return mesh }
+        var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+        vertices.reserveCapacity(mesh.vertices.count)
+        indices.reserveCapacity(mesh.indices.count)
+        for triangle in 0..<mesh.triangleCount {
+            let v = corners(triangle)
+            var pieces = [v]
+            if let y = undersides[triangle], let over = tops[y] {
+                let (x0, x1, z0, z1) = (v.map(\.x).min()!, v.map(\.x).max()!, v.map(\.z).min()!, v.map(\.z).max()!)
+                for top in over where top.min.x < x1 && top.max.x > x0 && top.min.z < z1 && top.max.z > z0 {
+                    pieces = pieces.flatMap { piece -> [[Map3DVertex]] in
+                        var left: [[Map3DVertex]] = [], inside = piece
+                        for (p, q) in [(top.a, top.b), (top.b, top.c), (top.c, top.a)] {
+                            // Positive outside the top, past this side.
+                            let (within, out) = Map3DTrainRoom.cut(inside) { ($0.x - p.x) * (q.z - p.z) - ($0.z - p.z) * (q.x - p.x) }
+                            if out.count >= 3 { left.append(out) }
+                            inside = within
+                            if inside.count < 3 { break }
+                        }
+                        // Nothing of it on the top: as it was, not cut up.
+                        return inside.count < 3 || isSliver(inside) ? [piece] : left
+                    }
+                    if pieces.isEmpty { break }
+                }
+            }
+            for piece in pieces where piece.count >= 3 {
+                for k in 1..<(piece.count - 1) {
+                    let (a, b, c) = (piece[0], piece[k], piece[k + 1])
+                    if pieces.count > 1 || piece.count > 3, isSliver(a.position, b.position, c.position) { continue }
+                    indices += [0, 1, 2].map { UInt32(vertices.count + $0) }
+                    vertices += [a, b, c]
+                }
+            }
+        }
+        return Map3DMesh(vertices: vertices, indices: indices)
+    }
+
+    /// Whether the convex `polygon` is a sliver, every triangle of its fan
+    /// one (``isSliver(_:_:_:)``).
+    static func isSliver(_ polygon: [Map3DVertex]) -> Bool {
+        (1..<(polygon.count - 1)).allSatisfy { isSliver(polygon[0].position, polygon[$0].position, polygon[$0 + 1].position) }
     }
 
     /// Decision 625 續: the share of a part over the room from which it

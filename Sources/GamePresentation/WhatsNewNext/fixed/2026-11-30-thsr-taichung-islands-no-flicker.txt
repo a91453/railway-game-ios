@@ -1,0 +1,2 @@
+en: The High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.
+zh: 高鐵台中站改成真實的兩座島式月台、六股軌道；立體地圖裡被軌道穿過的車站建築不再閃爍。
