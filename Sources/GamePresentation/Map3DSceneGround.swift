@@ -13,7 +13,8 @@ extension Map3DScene.Builder {
         let cell = Double(Land.cellLength)
         let own = worldGround(x: Double(column) * cell, y: Double(row) * cell)
         // Decision 737: the levelled ground on a real-world map.
-        let height = levelling?.corner(row: row, column: column, own: own) ?? own
+        // Decision 1054: a fixed level's height before either.
+        let height = settledCorner(row: row, column: column, own: own)
         corners[row, column] = height
         return height
     }
@@ -125,15 +126,17 @@ extension Map3DScene.Builder {
         let firstRow = Int((region.minY / cell).rounded(.down)), lastRow = Int((region.maxY / cell).rounded(.up)) - 1
         guard firstColumn <= lastColumn, firstRow <= lastRow else {
             return Map3DGroundGrid(originX: originX, originY: originY, firstRow: 0, firstColumn: 0, rows: 0, columns: 0, heights: [],
-                                   file: fileGround)
+                                   file: fileGround, levels: state.levels, levelling: levelling.map(Map3DGroundGrid.Levelling.init))
         }
         var heights: [Float] = []
         heights.reserveCapacity((lastRow - firstRow + 2) * (lastColumn - firstColumn + 2))
         for row in firstRow...(lastRow + 1) {
             for column in firstColumn...(lastColumn + 1) { heights.append(groundCorner(row: row, column: column)) }
         }
+        // Decision 1054: with what settles the corners past them as these.
         return Map3DGroundGrid(originX: originX, originY: originY, firstRow: firstRow, firstColumn: firstColumn,
-                               rows: lastRow - firstRow + 2, columns: lastColumn - firstColumn + 2, heights: heights, file: fileGround)
+                               rows: lastRow - firstRow + 2, columns: lastColumn - firstColumn + 2, heights: heights, file: fileGround,
+                               levels: state.levels, levelling: levelling.map(Map3DGroundGrid.Levelling.init))
     }
 
     /// `points` laid on the drawn ground, ``Map3DShadow/lift`` over it.

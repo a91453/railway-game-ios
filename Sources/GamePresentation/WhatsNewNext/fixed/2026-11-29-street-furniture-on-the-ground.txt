@@ -1,0 +1,2 @@
+en: Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.
+zh: 3D 地圖的路燈、電線桿、號誌、站牌和行道樹站在人行道或地面上，不再浮在空中或站在車道裡。

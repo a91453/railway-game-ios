@@ -46,6 +46,11 @@ struct Map3DRoadBed: Sendable {
         let onBridge: Bool
         /// Half its bed: its lanes and a pavement, metres.
         let half: Double
+        /// Half its lanes, metres (its bed's, where it has no pavement),
+        /// and how far over its bed they are drawn
+        /// (``Map3DScene/Builder/lift(of:)``).
+        let lanes: Double
+        let lift: Float
         let points: [Point]
         /// How far each point lies along it from the first, metres.
         let distances: [Double]
@@ -187,6 +192,74 @@ struct Map3DRoadBed: Sendable {
         return best.map { ($0.piece, $0.index, $0.travelled, $0.level) }
     }
 
+    /// What one road draws at a point its bed reaches: its height before
+    /// any rise, the way the road runs there, and, where it is the road's
+    /// lanes, how far inside their edge the point lies, metres, and the
+    /// level way out of them.
+    struct Top: Sendable {
+        let height: Float
+        /// The point of the road's line nearest it, where the road's rise
+        /// is asked (a road is drawn across at its middle's height).
+        let on: Point
+        let way: (x: Double, z: Double)
+        let lane: (inside: Double, out: Point)?
+        /// Whether the point lies past the road's end, in the half width
+        /// its strips run on: drawn at the end's height only where no
+        /// road goes on from it (where one does, toward that one's). Past
+        /// a stretch's end within the road, a point counts only round the
+        /// outside of the bend there, at the bend's height.
+        let past: Bool
+    }
+
+    /// Decision 865's later note (STREET-FURNITURE-FOOT): what every road
+    /// whose bed reaches level point `p` (a bridge's when `onDeck`, else
+    /// those on the ground) draws there: its lanes (``Piece/lift`` over
+    /// its bed) or the pavement beside them
+    /// (``Map3DScene/Builder/sidewalkLift`` over it), before its rise
+    /// (``Map3DScene/Builder/roadRise(at:along:onDeck:)``); none where no
+    /// road's bed reaches. Every one of them, not the nearest road's as
+    /// ``level(at:along:onDeck:beyond:)``: where two beds overlap, each
+    /// road is drawn at its own height and the higher covers the other,
+    /// so what stands there stands on the higher, or in its lanes
+    /// (``Map3DScene/Builder/roadside(at:onDeck:)``).
+    func tops(at p: Point, onDeck: Bool) -> [Top] {
+        var result: [Top] = []
+        for (number, index) in cells[Self.key(p.x, p.z)] ?? [] {
+            let piece = pieces[number]
+            guard piece.onBridge == onDeck else { continue }
+            let a = piece.points[index - 1], b = piece.points[index]
+            let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+            guard length > 0.01 else { continue }
+            let near = Map3DRoadBridges.nearest(p, a, b)
+            guard near.distance <= piece.half else { continue }
+            let travelled = piece.distances[index - 1] + ((near.point.x - a.x) * dx + (near.point.z - a.z) * dz) / length
+            let inLanes = near.distance <= piece.lanes
+            let height = Self.level(along: piece.along, levels: piece.levels, at: travelled) + (inLanes ? piece.lift : Map3DScene.Builder.sidewalkLift)
+            // Out of its lanes: away from its line, or to its left on it.
+            let out = near.distance > 0.01
+                ? Point(x: (p.x - near.point.x) / near.distance, z: (p.z - near.point.z) / near.distance) : Point(x: dz / length, z: -dx / length)
+            // A strip is drawn where the point lies beside a stretch;
+            // past a stretch's end only round the outside of a bend (its
+            // join, at the bend's height) and past the road's own end.
+            let share = ((p.x - a.x) * dx + (p.z - a.z) * dz) / (length * length)
+            var past = false
+            if share < 0 || share > 1 {
+                let joint = share < 0 ? index - 1 : index
+                if joint == 0 || joint == piece.points.count - 1 {
+                    past = true
+                } else {
+                    // The stretch the other side of the bend: beside it,
+                    // that one is the strip there.
+                    let c = piece.points[joint], d = piece.points[share < 0 ? joint - 1 : joint + 1]
+                    guard (p.x - c.x) * (d.x - c.x) + (p.z - c.z) * (d.z - c.z) < 0 else { continue }
+                }
+            }
+            result.append(Top(height: height, on: near.point, way: (dx / length, dz / length), lane: inLanes ? (piece.lanes - near.distance, out) : nil,
+                              past: past))
+        }
+        return result
+    }
+
     /// Which of a bed's samples (`along` metres along it, at `levels`) are
     /// its bends: every `fixed` one (the first and the last are), and
     /// between each two of them those the line through the bends kept
@@ -277,16 +350,19 @@ extension Map3DScene.Builder {
             for p in points { box = (min(box.minX, p.x), min(box.minZ, p.z), max(box.maxX, p.x), max(box.maxZ, p.z)) }
             return box.maxX >= low.x && box.minX <= high.x && box.maxZ >= low.z && box.minZ <= high.z
         }
-        let lines: [(half: Double, onBridge: Bool, points: [Point])] =
-            map.groundRoads.filter { near($0.points) }.map { (Bed.half($0.kind, ramp: $0.isRamp), false, $0.points) }
-            + map.bridges.map { (Bed.half($0.kind, ramp: $0.isRamp), true, $0.points) }
+        let lines: [(half: Double, lanes: Double, lift: Float, onBridge: Bool, points: [Point])] =
+            map.groundRoads.filter { near($0.points) }.map {
+                (Bed.half($0.kind, ramp: $0.isRamp), Double($0.kind.width(ramp: $0.isRamp) / 2), Self.lift(of: $0.kind), false, $0.points)
+            }
+            + map.bridges.map { (Bed.half($0.kind, ramp: $0.isRamp), Double($0.kind.width(ramp: $0.isRamp) / 2), Self.lift(of: $0.kind), true, $0.points) }
         for line in lines where line.points.count >= 2 {
             var distances = [0.0]
             for (a, b) in zip(line.points, line.points.dropFirst()) {
                 distances.append(distances.last! + ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot())
             }
             guard distances.last! > 0.01 else { continue }
-            result.pieces.append(.init(onBridge: line.onBridge, half: line.half, points: line.points, distances: distances))
+            result.pieces.append(.init(onBridge: line.onBridge, half: line.half, lanes: line.lanes, lift: line.lift, points: line.points,
+                                       distances: distances))
         }
         guard !result.pieces.isEmpty else { return result }
         // Each piece's samples: its points, and between them the whole
