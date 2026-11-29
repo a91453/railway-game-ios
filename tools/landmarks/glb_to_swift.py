@@ -43,7 +43,12 @@ tool
   indices (UInt16) and material index (UInt8), little-endian
   (``Map3DLandmarkRegistration`` reads it);
 - stops when a model brings its own ground plate (`ground_plate.py`,
-  OLD-PORT-AUDIT), unless `--allow-ground-plate` says it belongs.
+  OLD-PORT-AUDIT), unless `--allow-ground-plate` says it belongs;
+- with `--far-keeps-outlying N`, gives a far model the near model's parts
+  of N triangles or more that reach over a metre beyond the far model's
+  own footprint (LANDMARK-FAR-ORIGIN: a bridge or a raft the studio left
+  out of the far model would appear from nowhere as the camera comes
+  close).
 """
 
 import argparse
@@ -253,6 +258,83 @@ def without_parts_south_of(south, points, norths, triangles):
     return [t for t in triangles if lowest[find((t[3], t[0]))] >= south]
 
 
+def decoded(data):
+    """A registered landmark's encoded model as its points (centimetres
+    east, north and up) and its triangles (three indices and a material)."""
+    count = struct.unpack_from("<H", data, 0)[0]
+    points = [struct.unpack_from("<hhH", data, 2 + 6 * i) for i in range(count)]
+    at = 2 + 6 * count
+    triangles = [struct.unpack_from("<HHHB", data, at + 2 + 7 * i) for i in range(struct.unpack_from("<H", data, at)[0])]
+    return points, triangles
+
+
+def parts_of(triangles):
+    """`triangles` by part, in the order each part first comes: a part is
+    the triangles of one material joined through shared vertices."""
+    parent = {}
+
+    def find(a):
+        parent.setdefault(a, a)
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b, c, paint in triangles:
+        parent[find((paint, b))] = find((paint, a))
+        parent[find((paint, c))] = find((paint, a))
+    parts = {}
+    for triangle in triangles:
+        parts.setdefault(find((triangle[3], triangle[0])), []).append(triangle)
+    return list(parts.values())
+
+
+# How far beyond the far model's footprint (centimetres) a near part reaches
+# before `--far-keeps-outlying` carries it: a rim the far model drew a few
+# centimetres narrower is not a part it left out.
+OUTLYING = 100
+
+
+def with_outlying_parts(far, near, least):
+    """LANDMARK-FAR-ORIGIN (decision 927, later): the encoded `far` model
+    with the encoded `near` model's parts of `least` triangles or more that
+    reach more than ``OUTLYING`` beyond `far`'s own footprint, as the near
+    model has them; and how many parts and triangles that is. Both are in
+    the near model's frame (`--centre` moves every model by the first
+    one's middle), so a carried part stands where the near model has it."""
+    points, triangles = decoded(far)
+    near_points, near_triangles = decoded(near)
+    points, triangles = list(points), list(triangles)
+    low = [min(p[k] for p in points) - OUTLYING for k in (0, 1)]
+    high = [max(p[k] for p in points) + OUTLYING for k in (0, 1)]
+    index = {p: i for i, p in enumerate(points)}
+
+    def at(i):
+        p = near_points[i]
+        if p not in index:
+            index[p] = len(points)
+            points.append(p)
+        return index[p]
+
+    carried = 0
+    before = len(triangles)
+    for part in parts_of(near_triangles):
+        reach = [near_points[i] for t in part for i in t[:3]]
+        if len(part) < least or all(low[k] <= p[k] <= high[k] for p in reach for k in (0, 1)):
+            continue
+        carried += 1
+        triangles += [(at(a), at(b), at(c), paint) for a, b, c, paint in part]
+    if len(points) > 65535 or len(triangles) > 65535:
+        raise SystemExit("too many vertices or triangles with the near model's outlying parts")
+    out = bytearray(struct.pack("<H", len(points)))
+    for p in points:
+        out += struct.pack("<hhH", *p)
+    out += struct.pack("<H", len(triangles))
+    for triangle in triangles:
+        out += struct.pack("<HHHB", *triangle)
+    return bytes(out), len(points), len(triangles), carried, len(triangles) - before
+
+
 def mesh_file(enum, materials, source, models, tool="tools/landmarks/glb_to_swift.py"):
     """A registered landmark's mesh file (decision 895): `models` is
     (name, encoded bytes, vertices, triangles) for each."""
@@ -314,6 +396,11 @@ def main():
                         help="apply each node's translation, rotation and scale (one mesh placed twice, as the Dragon and "
                              "Tiger Pagodas' two towers), rather than refuse a transformed node")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
+    parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
+                        help="give each later (far) model the first (near) model's parts of this many triangles or more that "
+                             "reach over a metre beyond the far model's own footprint, so a low part the studio left out of "
+                             "it (the Dragon and Tiger Pagodas' zigzag bridge, Lalu Island's rafts) does not appear from "
+                             "nowhere where the two change over (LANDMARK-FAR-ORIGIN)")
     parser.add_argument("glbs", nargs="*")
     a = parser.parse_args()
     if a.legacy:
@@ -348,6 +435,9 @@ def main():
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south)
         name = os.path.splitext(os.path.basename(path))[0]
+        if a.outlying is not None and models:
+            data, v, t, parts, more = with_outlying_parts(data, models[0][1], a.outlying)
+            print(f"{name}: {parts} of the near model's outlying parts kept, {more} triangles")
         ground_plate.check(data, name, allow=a.allow_ground_plate)
         print(f"{name}: {v} vertices, {t} triangles, {len(data)} bytes")
         models.append((name, data, v, t))
