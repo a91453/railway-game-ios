@@ -2003,7 +2003,17 @@ extension Map3DScene.Builder {
         var nearest: [Int: (distance: Double, piece: Int)] = [:]
         if let closest = candidates.min(by: { ($0.distance, $0.piece) < ($1.distance, $1.piece) }) {
             let level = bridges.pieces[closest.piece].level
-            for found in candidates where bridges.pieces[found.piece].level == level {
+            // But every level's on a deck a suspension bridge's cables
+            // carry (decision 869): that is one deck at one height, the
+            // cables hung from its road, and the lower deck's roads
+            // (青馬大橋's sheltered carriageways, `layer` 2 under its
+            // `layer` 3) lie in it. Which bridges are one deck depends on
+            // which of their ends a scene holds, so a scene amid the span
+            // stood them at their own level, 15 m under the deck with no
+            // pier to stand on, and one holding the ends lifted them into
+            // it: a chunk built apart finds what the whole scene does.
+            let hung = candidates.contains { bridges.pieces[$0.piece].level != level } && hangsFromCables(x: Float(p.x), z: Float(p.z))
+            for found in candidates where hung || bridges.pieces[found.piece].level == level {
                 if let kept = nearest[found.deck], (kept.distance, kept.piece) <= (found.distance, found.piece) { continue }
                 nearest[found.deck] = (found.distance, found.piece)
             }
