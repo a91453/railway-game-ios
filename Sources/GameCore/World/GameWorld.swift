@@ -544,11 +544,13 @@ public struct GameWorld: Equatable, Sendable {
         // chain laid towards track it ends at is laid at its gauge.
         let network = self.network
         let joined = plans.lazy.flatMap { [$0.from, $0.to] }.compactMap { network.gauge(at: $0) }.first
+        after.network.beginDeferringFouling()
         for plan in plans {
             built.append(try after.buildTrackEdge(from: plan.from, to: plan.to, curve: plan.curve, profile: plan.profile,
                                                   structure: plan.structure, mountain: plan.mountain, system: plan.system,
                                                   gauge: plan.gauge ?? (plan.mountain ? nil : joined), checksSpacing: false))
         }
+        after.network.endDeferringFouling()
         for id in built {
             if let other = after.network.firstTooClose(existing: id, besides: []) {
                 throw .trackTooClose(other)
@@ -557,6 +559,25 @@ public struct GameWorld: Equatable, Sendable {
         self = after
         abandonUnservedPassengers()
         return built
+    }
+
+    /// Runs `body` while deferring ``RailwayNetwork`` fouling recomputation
+    /// until `body` returns, so laying a whole line's edges and platforms
+    /// updates fouling once instead of after every edge. Callers must not
+    /// query fouling (e.g. place or route trains) inside `body`.
+    public mutating func deferringTrackFouling<Result>(
+        _ body: (inout GameWorld) throws(GameError) -> Result
+    ) throws(GameError) -> Result {
+        network.beginDeferringFouling()
+        do throws(GameError) {
+            let result = try body(&self)
+            network.endDeferringFouling(flushing: true)
+            return result
+        } catch {
+            // Inside `editTrackAsOne`, the caller's draft is discarded on throw.
+            network.endDeferringFouling(flushing: trackEditDepth == 0)
+            throw error
+        }
     }
 
     private mutating func buildTrackEdge(
