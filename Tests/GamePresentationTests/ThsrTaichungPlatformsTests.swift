@@ -21,7 +21,7 @@ final class ThsrTaichungPlatformsTests: XCTestCase {
         let world = session.world
         let line = try XCTUnwrap(world.lines.max { $0.stops.count < $1.stops.count })
         let stop = try XCTUnwrap(line.stops.first { world.station(id: $0)?.name == "台中" })
-        let station = try XCTUnwrap(world.station(id: stop))
+        XCTAssertNotNil(world.station(id: stop))
         XCTAssertEqual(world.network.platforms(of: stop).count, 6)
         // The two main tracks 5 m apart, a loop 6 m outside each and a
         // second an island's width (11 m) beyond it, each straight beside
