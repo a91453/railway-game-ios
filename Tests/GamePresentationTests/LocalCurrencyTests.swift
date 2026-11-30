@@ -22,25 +22,25 @@ final class LocalCurrencyTests: XCTestCase {
         XCTAssertEqual(Money(900_000_000).usDollarReferenceText(in: .english), "≈\u{00A0}US$300,000")
     }
 
-    func testMapRegionDetectionForAllFourCountries() {
+    func testMapRegionDetectionForAllFourCountries() throws {
         // Generated / Taiwan maps default to TWD.
         XCTAssertEqual(DisplayCurrency.forMap(of: GameWorld.newGame()), .twd)
-        let taipei = GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000, metersPerUnit: 1)
+        let taipei = try XCTUnwrap(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
         XCTAssertEqual(DisplayCurrency.forAnchor(taipei), .twd)
 
         // Hong Kong (Central).
-        let hongKong = GeoAnchor(latitude: 222_819_000, longitude: 1_141_581_000, metersPerUnit: 1)
+        let hongKong = try XCTUnwrap(GeoAnchor(latitude: 222_819_000, longitude: 1_141_581_000))
         XCTAssertEqual(DisplayCurrency.forAnchor(hongKong), .hkd)
 
         // Japan (Fukuoka / Hakata and Tokyo).
-        let fukuoka = GeoAnchor(latitude: 335_900_000, longitude: 1_304_206_000, metersPerUnit: 1)
-        let tokyo = GeoAnchor(latitude: 356_812_000, longitude: 1_397_671_000, metersPerUnit: 1)
+        let fukuoka = try XCTUnwrap(GeoAnchor(latitude: 335_900_000, longitude: 1_304_206_000))
+        let tokyo = try XCTUnwrap(GeoAnchor(latitude: 356_812_000, longitude: 1_397_671_000))
         XCTAssertEqual(DisplayCurrency.forAnchor(fukuoka), .jpy)
         XCTAssertEqual(DisplayCurrency.forAnchor(tokyo), .jpy)
 
         // Finland (Rovaniemi and Helsinki).
-        let rovaniemi = GeoAnchor(latitude: 665_039_000, longitude: 257_294_000, metersPerUnit: 1)
-        let helsinki = GeoAnchor(latitude: 601_699_000, longitude: 249_384_000, metersPerUnit: 1)
+        let rovaniemi = try XCTUnwrap(GeoAnchor(latitude: 665_039_000, longitude: 257_294_000))
+        let helsinki = try XCTUnwrap(GeoAnchor(latitude: 601_699_000, longitude: 249_384_000))
         XCTAssertEqual(DisplayCurrency.forAnchor(rovaniemi), .eur)
         XCTAssertEqual(DisplayCurrency.forAnchor(helsinki), .eur)
 
@@ -182,11 +182,11 @@ final class LocalCurrencyTests: XCTestCase {
     }
 
     @MainActor
-    func testGameSessionApplyCurrencyDisplayModeSwitchesImmediately() {
+    func testGameSessionApplyCurrencyDisplayModeSwitchesImmediately() throws {
         let twd = DisplayCurrency.twd.symbol
         let jpy = DisplayCurrency.jpy.symbol
         var world = GameWorld.newGame()
-        world.setGeoAnchor(GeoAnchor(latitude: 335_900_000, longitude: 1_304_206_000, metersPerUnit: 1))
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitude: 335_900_000, longitude: 1_304_206_000)))
         let session = GameSession(world: world, language: .traditionalChinese)
 
         XCTAssertEqual(session.mapCurrency, .jpy)
