@@ -363,8 +363,9 @@ extension Map3DScene.Builder {
     /// real-world map (`frame`), the real stations' recipes.
     /// With `shops` false, the shop streets wait for
     /// ``addShopStreets()``, after the streets they keep clear of. No
-    /// building of the profiles in `drawnElsewhere` (decision 370: Taipei
-    /// Main Station's, where its landmark stands).
+    /// building of the profiles in `drawnElsewhere` (decision 370,
+    /// KAOHSIUNG-KIT-OVERLAP: Taipei and Kaohsiung Main Stations, where
+    /// their landmarks stand).
     mutating func addStations(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?, shops: Bool = true,
                               drawnElsewhere: Set<Map3DStationKit.Profile> = []) -> Set<Map3DScene.ChunkKey> {
         let saved = target

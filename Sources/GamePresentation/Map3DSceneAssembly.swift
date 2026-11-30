@@ -186,11 +186,13 @@ extension Map3DScene {
         // furniture or city lot on it, but the real buildings round it stay.
         let turntable = worldFrame.map { builder.addRoundhouseTurntable(frame: $0) } ?? []
         // Decision 321: the stations' canopies and buildings from the
-        // station kit, a plaza where a building stands; Taipei's the
-        // landmark, where it stands (decision 370).
+        // station kit, a plaza where a building stands; Taipei's and
+        // Kaohsiung's are the landmarks, where they stand (decision 370,
+        // KAOHSIUNG-KIT-OVERLAP).
         // Decision 699: nor does a building stand on a runway.
+        let drawnElsewhere = Set(landmarks.keys.compactMap(\.stationKitProfile))
         let stationCells = builder.addStations(snapshot, frame: worldFrame, shops: false,
-                                               drawnElsewhere: landmarks[.taipeiMainStation] == nil ? [] : [.taipei])
+                                               drawnElsewhere: drawnElsewhere)
         let stations = cleared.union(stationCells).union(runways)
         // MRT-SHELL-CLEAR-OUTLINE: the real buildings are cleared by the
         // runways and what has no outline of its own; the track and the
