@@ -114,7 +114,7 @@ extension RealLineLaying {
     /// it leaves the track past, the platform track it leaves, both ways;
     /// at those before it, the platforms the other line's trains take
     /// between the same two stations.
-    static func routesOnTrack(of joins: RealLineAcquisition.Joining, stations: [StationID], in world: GameWorld) throws(GameError) -> [LineRoutePreference] {
+    static func routesOnTrack(of joins: RealLineAcquisition.Joining, stations: [StationID], keepingRight: Bool = true, in world: GameWorld) throws(GameError) -> [LineRoutePreference] {
         // SANYO-HAKATA-SHARED (decision 1032): at its first stop, the
         // other line's platforms it takes there, both ways (its trains
         // turn back on them).
@@ -144,15 +144,16 @@ extension RealLineLaying {
         }
         guard stations.indices.contains(joins.stop),
               let other = world.acquisition(of: joins.line)?.line.flatMap({ world.line(id: $0) }),
-              let outbound = platform(at: joins.at), let inbound = joins.inbound.map(platform(at:)) ?? outbound
+              let first = platform(at: joins.at), let second = joins.inbound.map(platform(at:)) ?? first
         else { throw .invalidTrackGeometry }
         let lineStops = Array(stations.reversed())
         let leaving = lineStops.count - 1 - joins.stop
-        // GRADE-CROSSING-SHALUN: coming back from its terminal's side
-        // (`leaving - 1`), the near platform track; toward it, the one
-        // across the station.
+        // GRADE-CROSSING-SHALUN / decision 1067: coming back from its
+        // terminal's side (`leaving - 1`), on the second track (`inbound`,
+        // near) when keeping right, or on the first (`at`, across) when
+        // keeping left; toward its terminal (`leaving + 1`), the other.
         var routes = [leaving - 1, leaving + 1].filter { lineStops.indices.contains($0) }.map {
-            LineRoutePreference(from: $0, to: leaving, platform: $0 < leaving ? inbound : outbound)
+            LineRoutePreference(from: $0, to: leaving, platform: ($0 < leaving) == keepingRight ? second : first)
         }
         let before = Set(stations.prefix(joins.stop))
         for route in other.routePreferences where other.stops.indices.contains(route.from) && other.stops.indices.contains(route.to) {
@@ -393,12 +394,15 @@ extension RealBranchLine {
         guard isUrban, after == nil, let first = runs.stops.first, let last = runs.stops.last else { return runs }
         var joined = runs
         let layout = stationLayout
-        for other in Self.urbanLines where other.shares == id && Self.leavesAt(system: other.system, network: other.network) != nil {
-            guard let full = Self.metroRuns(of: "\(Self.dataSystem(of: other.system)):\(other.network)", after: nil, in: railways) else { continue }
+        for other in Self.urbanLines + Self.overseasLines where other.shares == id && Self.leavesAt(system: other.system, network: other.network) != nil {
+            let otherId = "\(Self.dataSystem(of: other.system)):\(other.network)"
+            guard let full = railways.metroRuns["\(otherId) through \(id)"] ?? Self.metroRuns(of: otherId, after: nil, in: railways) else { continue }
+            let endLayout = layout.ends(of: self, at: first)
             for name in Set([first, last]) {
                 guard let theirs = full.overnight[name], theirs > 0 else { continue }
-                let most = 1 + RealLineLaying.endStationSides(of: self, name: name, loops: 0, layout: layout).count
-                let wanted = min(most, (runs.overnight[name] ?? 0) + theirs)
+                let stationLayout = name == first ? endLayout : layout.ends(of: self, at: name)
+                let most = 1 + RealLineLaying.endStationSides(of: self, name: name, loops: 0, layout: stationLayout).count
+                let wanted = min(most, max(runs.tracks[name] ?? 1, runs.overnight[name] ?? 0) + theirs)
                 joined.tracks[name] = max(runs.tracks[name] ?? 1, wanted)
             }
         }
