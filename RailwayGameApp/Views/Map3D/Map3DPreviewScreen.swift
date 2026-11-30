@@ -83,6 +83,9 @@ struct Map3DPreviewScreen: View {
     @State private var trainLabels = Map3DTrainLabelState()
     /// Decision 517 續: the station tapped and where its tag stands.
     @State private var stationTag = Map3DStationTagState()
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): the tapped building, landmark
+    /// or station highlighted with a 3D wireframe and compact info card.
+    @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
     /// Decision 403 (續二): the photo of the 3D map just taken, to share.
     @State private var photo = Map3DPhotoState()
@@ -121,6 +124,7 @@ struct Map3DPreviewScreen: View {
         let driver = self.driver
         let driving = session.manualDrivePhase
         let ambient = ambientScreen?.ambient
+        let activeBuilding = activeBuildingCard(language: language, ambient: ambient)
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
@@ -129,6 +133,7 @@ struct Map3DPreviewScreen: View {
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
+                      buildingWireframe: activeBuilding?.wireframe,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
@@ -147,6 +152,15 @@ struct Map3DPreviewScreen: View {
                     leave { plan in openStation(plan, rename) }
                 }
                 .ignoresSafeArea()
+            }
+            // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): compact building info
+            // card for tapped buildings, landmarks, demolition previews (and
+            // stations when the station tag sheet is unavailable).
+            if let activeBuilding,
+               activeBuilding.category != .station || openStation == nil || stationTag.station == nil {
+                Map3DBuildingCardOverlay(card: activeBuilding, language: language) {
+                    buildingCard = nil
+                }
             }
             // Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
             // directional destination labels while exploring freely.
@@ -745,26 +759,50 @@ struct Map3DPreviewScreen: View {
         return nil
     }
 
-    /// Decision 517 續: a tap at `point` seen by `camera` does to the
-    /// station under it what a tap on the 2D map does: selects it, its tag
-    /// under it; elsewhere lets go. Not while following a train.
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): active building highlight —
+    /// track-laying demolition preview takes priority over a tapped building,
+    /// and hides during vehicle follow, manual drive, ambient or photo mode.
+    private func activeBuildingCard(language: DisplayLanguage, ambient: AmbientScreen?) -> Map3DBuildingCard? {
+        guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
+              !session.isFollowingVehicle, session.manualDrivePhase == nil else {
+            return nil
+        }
+        if let scene, let preview = session.networkPreview, !preview.cleared.isEmpty {
+            return Map3DBuildingInspector.demolitionPreview(
+                cleared: preview.cleared,
+                cost: preview.costParts?.demolition,
+                in: session.map3DWorld,
+                scene: scene,
+                language: language
+            )
+        }
+        return buildingCard
+    }
+
+    /// Decision 517 續 & Decision 1080: a tap at `point` seen by `camera` does
+    /// to the station under it what a tap on the 2D map does (with 3D wireframe
+    /// highlight); tapping a building or landmark highlights it with a 3D
+    /// wireframe and compact info card; tapping empty space dismisses both.
     private func tapped(_ camera: Map3DCamera, at point: CGPoint) {
         guard let scene, !session.isFollowingVehicle else { return }
         // Decision 400 (FOLLOWBUS): a bus under the finger is followed.
         if session.tool == .select, session.tutorial == nil,
            let bus = feed.bus(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followBus(bus)
             return
         }
         // Decision 583 (CABLEFOLLOW): and a cable car cabin.
         if session.tool == .select, session.tutorial == nil,
            let cabin = feed.cabin(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followCabin(cabin)
             return
         }
         // Decision 585 PR-4 (FERRYFOLLOW): and a ferry boat.
         if session.tool == .select, session.tutorial == nil,
            let boat = feed.ferryBoat(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followFerryBoat(boat)
             return
         }
@@ -775,14 +813,26 @@ struct Map3DPreviewScreen: View {
         let overStation = hit.flatMap { session.stationUnderMap3D(at: $0, reach: Map3DTap.reach(at: $0.point, camera: camera)) } != nil
         if session.tool == .select, session.tutorial == nil,
            let aircraft = feed.aircraft(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene, tight: overStation) {
+            buildingCard = nil
             session.followAircraft(aircraft.state)
             return
         }
-        guard let hit else { return }
+        guard let hit else {
+            buildingCard = nil
+            return
+        }
+        let language = DisplayLanguage.app
         let id = session.tapMap3D(at: hit, reach: Map3DTap.reach(at: hit.point, camera: camera))
         let space = Map3DPick.Space(scene: scene)
         let anchor = id.flatMap { Map3DTap.anchor(of: $0, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)) }
         stationTag.show(id, at: anchor, seenBy: camera)
+        if let id {
+            buildingCard = Map3DBuildingInspector.inspectStation(id, in: session.map3DWorld, scene: scene, language: language)
+        } else if session.tool == .select, session.tutorial == nil {
+            buildingCard = Map3DBuildingInspector.inspect(at: hit, in: session.map3DWorld, scene: scene, placeNames: session.placeNames, language: language)
+        } else {
+            buildingCard = nil
+        }
     }
 
     #if DEBUG
@@ -2236,6 +2286,9 @@ private struct Map3DView: UIViewRepresentable {
     let airportMarks: Map3DAirportMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
+    /// a tapped building, landmark, station or track-laying demolition preview.
+    let buildingWireframe: Map3DBuildingWireframe.Mesh?
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
@@ -2358,6 +2411,7 @@ private struct Map3DView: UIViewRepresentable {
                 context.coordinator.xrayVersion = xrayFor
                 view.xray = xrayFor == nil ? nil : built.map { Map3DXRay(scene: $0.scene, snapshot: $0.source.snapshot) }
             }
+            view.buildingWireframe = follow == nil ? buildingWireframe : nil
             feed.followedFerry = followedFerry
             if let id = followedTrain, follow?.view == .station, let scene {
                 follow?.lookout = Map3DFollow.lookout(of: id, in: world, scene: scene)
@@ -2935,6 +2989,90 @@ private struct Map3DCompassEdgeLabelsOverlay: View {
         case .left: .leading
         case .right: .trailing
         }
+    }
+}
+
+/// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): compact glass card at the
+/// bottom of the 3D map showing the tapped building's name, usage category,
+/// estimated floors and height (or a demolition warning when previewing track).
+private struct Map3DBuildingCardOverlay: View {
+    let card: Map3DBuildingCard
+    let language: DisplayLanguage
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: card.isDemolitionPreview ? "exclamationmark.triangle.fill" : card.category.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .frame(width: 28, height: 28)
+                    .background(accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: card.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Text(verbatim: card.categoryLabel)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(accentColor)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(accentColor.opacity(0.14), in: Capsule())
+                    }
+
+                    Text(verbatim: card.metricsText)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .monospacedDigit()
+
+                    if let subtitle = card.subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+
+                    if let notice = card.demolitionNotice {
+                        Text(verbatim: notice)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Palette.metroRed)
+                            .lineLimit(2)
+                    }
+                }
+
+                if !card.isDemolitionPreview {
+                    Button(action: dismiss) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: language.text("Dismiss building info", "收起建物資訊")))
+                    .accessibilityIdentifier("map3D.buildingCard.dismiss")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(accentColor.opacity(card.isDemolitionPreview ? 0.55 : 0.28), lineWidth: 1)
+            )
+            .frame(maxWidth: 340)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("map3D.buildingCard")
+        }
+    }
+
+    private var accentColor: Color {
+        card.isDemolitionPreview ? Palette.metroRed : Color(red: 0.20, green: 0.68, blue: 0.92)
     }
 }
 

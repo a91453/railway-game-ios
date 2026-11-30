@@ -54,16 +54,17 @@ public enum StatusBarWidths {
     /// -8,888.8 萬", every balance under 1 億), and from 1 億 that of the
     /// 億 with at least four digits before the point and two after it
     /// ("NT$ -8,888.88 億"), so passing 1 億 never narrows the bar.
-    public static func moneyText(_ balance: Money, in language: DisplayLanguage) -> String {
-        let size = balance.wholeDollars.magnitude
+    public static func moneyText(_ balance: Money, in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        let size = currency.wholeUnits(from: balance.amount).magnitude
+        let symbol = currency.symbol
         guard language == .traditionalChinese else {
-            let digits = balance.moneyText.filter(\.isNumber).count
-            return Money.currencySymbol + " -" + eights(max(7, min(digits, 18))).groupedText
+            let digits = balance.moneyText(in: currency).filter(\.isNumber).count
+            return symbol + " -" + eights(max(7, min(digits, 18))).groupedText
         }
         // Under 1 億 once rounded to the thousand, the cash is in 萬.
-        guard (size + 500) / 1_000 >= 100_000 else { return Money.currencySymbol + " -8,888.8 萬" }
+        guard (size + 500) / 1_000 >= 100_000 else { return symbol + " -8,888.8 萬" }
         let yi = (size + 500_000) / 100_000_000
-        return Money.currencySymbol + " -" + eights(max(4, min(String(yi).count, 16))).groupedText + ".88 億"
+        return symbol + " -" + eights(max(4, min(String(yi).count, 16))).groupedText + ".88 億"
     }
 
     private static func eights(_ count: Int) -> Int64 {
