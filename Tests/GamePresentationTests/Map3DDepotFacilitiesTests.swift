@@ -258,7 +258,127 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
     /// The triangles each adds: printed for the decision.
     func testTheTriangleReport() {
         let kit = Map3DDepotYardKit.System.allCases.map { "\($0.rawValue) \(triangles(Map3DDepotYardKit.shedMesh(system: $0, tracks: 2, bays: 3)))–\(triangles(Map3DDepotYardKit.shedMesh(system: $0, tracks: 4, bays: Map3DDepotYardKit.maxBays)))" }
+        let parts = Map3DDepotParts.Part.allCases.map { part in
+            let near = (Map3DDepotParts.model(part, far: false)?.vertices.count ?? 0) / 3
+            let far = (Map3DDepotParts.model(part, far: true)?.vertices.count ?? 0) / 3
+            return "\(part.rawValue) \(near)/\(far)"
+        }
         print("depot yard shed near \(kit.joined(separator: ", "));",
-              "turntable near \(triangles(Map3DDepotFacilities.turntable)), far \(triangles(Map3DDepotFacilities.turntableFar))")
+              "turntable near \(triangles(Map3DDepotFacilities.turntable)), far \(triangles(Map3DDepotFacilities.turntableFar));",
+              "depot parts \(parts.joined(separator: ", "))")
+    }
+
+    /// Decision 785 (continued): the four studio depot parts
+    /// (`depot-parts-2026-11/revision-2`) decode with exact triangle counts,
+    /// bounds, unit normals, and palette slots, and their through-track
+    /// envelopes clear trains when aligned by `trackAlignedOriginY`.
+    func testTheStudioDepotParts() throws {
+        let expected: [(part: Map3DDepotParts.Part, near: Int, far: Int, height: Float)] = [
+            (.trainWash, 688, 324, 5.6),
+            (.inspectionShed, 1180, 392, 8.1),
+            (.crewDorm, 1700, 672, 12.6),
+            (.trackBase, 1856, 604, 7.1),
+        ]
+        let palette = Set(Map3DDepotParts.meshPalette)
+        for item in expected {
+            let near = try XCTUnwrap(Map3DDepotParts.model(item.part, far: false), item.part.rawValue)
+            let far = try XCTUnwrap(Map3DDepotParts.model(item.part, far: true), "\(item.part.rawValue)-far")
+            XCTAssertEqual(near.vertices.count / 3, item.near, item.part.rawValue)
+            XCTAssertEqual(far.vertices.count / 3, item.far, "\(item.part.rawValue)-far")
+            XCTAssertLessThan(far.vertices.count * 2, near.vertices.count, "\(item.part.rawValue) far < half near")
+            let b = item.part.planBounds
+            for (tag, model) in [("near", near), ("far", far)] {
+                XCTAssertEqual(model.minimum.x, b.minX, accuracy: 0.02, "\(item.part.rawValue) \(tag) minX")
+                XCTAssertEqual(model.maximum.x, b.maxX, accuracy: 0.02, "\(item.part.rawValue) \(tag) maxX")
+                XCTAssertEqual(model.minimum.y, b.minY, accuracy: 0.02, "\(item.part.rawValue) \(tag) minY")
+                XCTAssertEqual(model.maximum.y, b.maxY, accuracy: 0.02, "\(item.part.rawValue) \(tag) maxY")
+                XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, "\(item.part.rawValue) \(tag) minZ")
+                XCTAssertEqual(model.maximum.z, item.height, accuracy: 0.02, "\(item.part.rawValue) \(tag) maxZ")
+                for v in model.vertices {
+                    let n = (v.nx * v.nx + v.ny * v.ny + v.nz * v.nz).squareRoot()
+                    XCTAssertEqual(n, 1, accuracy: 0.01)
+                    XCTAssertTrue(palette.contains(v.color))
+                }
+            }
+        }
+
+        // Ruling d75575c68069: through-track alignment keeps inspection shed
+        // floor (0.15 m) and pit (0.17 m) below rail top while clearing trains.
+        let railTop = Map3DScene.railLift
+        let originY = Map3DDepotParts.trackAlignedOriginY(railTop: railTop)
+        XCTAssertLessThan(originY + Map3DDepotParts.inspectionShedFloorTop, railTop - 0.15)
+        XCTAssertLessThan(originY + Map3DDepotParts.inspectionShedPitTop, railTop - 0.15)
+        XCTAssertGreaterThan(originY + Map3DDepotParts.inspectionShedClearHeight, railTop + Map3DTrains.carHeight + 1.0)
+        XCTAssertGreaterThan(originY + Map3DDepotParts.inspectionShedClearHeight, railTop + 4.2)
+        XCTAssertGreaterThan(originY + Map3DDepotParts.trainWashClearHeight, railTop + Map3DTrains.carHeight + 0.5)
+        XCTAssertGreaterThan(originY + Map3DDepotParts.trainWashClearHeight, railTop + 4.2)
+        XCTAssertGreaterThan(Map3DDepotParts.trainWashClearHalfWidth, Map3DTrains.carWidth / 2 + 0.5)
+        XCTAssertGreaterThan(Map3DDepotParts.inspectionShedClearHalfWidth, Map3DTrains.carWidth / 2 + 0.5)
+
+        // Verify no triangle of trainWash enters its clear envelope |y| < 2.1, z < 4.8.
+        for far in [false, true] {
+            let wash = try XCTUnwrap(Map3DDepotParts.model(.trainWash, far: far))
+            for i in stride(from: 0, to: wash.vertices.count, by: 3) {
+                let tri = wash.vertices[i..<(i + 3)]
+                let cx = tri.map(\.x).reduce(0, +) / 3
+                let cy = tri.map(\.y).reduce(0, +) / 3
+                let cz = tri.map(\.z).reduce(0, +) / 3
+                XCTAssertFalse(abs(cx) < 8.0 && abs(cy) < Map3DDepotParts.trainWashClearHalfWidth - 0.01 && cz < Map3DDepotParts.trainWashClearHeight - 0.01,
+                               "trainWash far=\(far) intrudes clear corridor at (\(cx), \(cy), \(cz))")
+            }
+            // Verify no triangle of inspectionShed enters doorways (z 0..5.2) or interior above pit (z 0.17..5.2).
+            let shed = try XCTUnwrap(Map3DDepotParts.model(.inspectionShed, far: far))
+            for i in stride(from: 0, to: shed.vertices.count, by: 3) {
+                let tri = shed.vertices[i..<(i + 3)]
+                let cx = tri.map(\.x).reduce(0, +) / 3
+                let cy = tri.map(\.y).reduce(0, +) / 3
+                let cz = tri.map(\.z).reduce(0, +) / 3
+                let inDoor = abs(cx) >= 12.7 && abs(cy) < Map3DDepotParts.inspectionShedClearHalfWidth - 0.01 && cz < Map3DDepotParts.inspectionShedClearHeight - 0.01
+                let inInterior = abs(cx) < 12.7 && abs(cy) < Map3DDepotParts.inspectionShedClearHalfWidth - 0.01
+                    && cz > Map3DDepotParts.inspectionShedPitTop + 0.01 && cz < Map3DDepotParts.inspectionShedClearHeight - 0.01
+                XCTAssertFalse(inDoor || inInterior,
+                               "inspectionShed far=\(far) intrudes clear envelope at (\(cx), \(cy), \(cz))")
+            }
+        }
+    }
+
+    /// Decision 785 (continued): a depot scene places the four studio parts
+    /// (near and far LODs) around the yard and on its clear lead track.
+    func testADepotPlacesItsStudioParts() throws {
+        var world = GameWorld(
+            bounds: try WorldBounds(width: 65_536, height: 16_384), economy: GameEconomy(balance: 10_000_000, costs: testCosts),
+            clock: GameClock(now: GameTime(minutes: 600), speed: .paused)
+        )
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 16_384, y: 8_192))
+        let edge = try world.buildTrackEdge(from: a, to: b)
+        let west = try world.buildStation(named: "West", at: PlanPoint(x: 3_072, y: 8_704)).id
+        try world.addTrackPlatform(west, on: edge, from: 1_024, to: 5_120)
+        let session = GameSession(world: world)
+        session.selectTool(.network)
+        session.setNetworkMode(.depot)
+        session.tapNetwork(at: PlanPoint(x: 16_400, y: 8_200), reach: 64)
+        session.addDepotYard()
+        let withDepot = session.world
+        let depot = try XCTUnwrap(withDepot.stations.first(where: \.isDepot))
+
+        var builder = builder(withDepot)
+        let snapshot = withDepot.railwaySnapshot()
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        _ = builder.addTrack(snapshot)
+        builder.addPlatforms(snapshot)
+        let beforeNear = triangles(builder.nearMeshes)
+        let beforeFar = triangles(builder.farMeshes)
+        _ = builder.addStations(snapshot, frame: nil)
+
+        let sidings = try XCTUnwrap(snapshot.platforms.filter { $0.platform.station == depot.id }
+            .compactMap { Map3DStreetLife.Path($0.points.map { builder.point($0) })?.length }.max())
+        let bays = Map3DDepotYardKit.bays(forSiding: sidings)
+        let mainShedNear = triangles(Map3DDepotYardKit.shedMesh(system: .taiwanRail, tracks: 2, bays: bays))
+        let partsNear = 688 + 1180 + 1700 + 1856
+        let partsFar = 324 + 392 + 672 + 604
+        // Near and far meshes include the main shed, West station, and all four depot parts.
+        XCTAssertGreaterThanOrEqual(triangles(builder.nearMeshes) - beforeNear, mainShedNear + partsNear)
+        XCTAssertGreaterThanOrEqual(triangles(builder.farMeshes) - beforeFar, partsFar)
     }
 }

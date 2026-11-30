@@ -6,12 +6,110 @@ import GameCore
 // passenger building, and at the Changhua Roundhouse (attraction t071) a
 // turntable, the only one: a modern depot has none.
 //
-// Both are the private reference's Railway Facilities Pack 01
+// Decision 785 (continued, 2026-11-30): four studio depot parts from
+// `a91453/railway-assets-private-2`
+// `game-art-previews/docs/art/depot-parts-2026-11/revision-2` (#808
+// `a7848491`; lessons in `docs/studio/lessons/depot-parts.md`) join the
+// depot yard: a through-track train wash (`depot-train-wash`), a
+// single-track inspection shed (`depot-inspection-shed`), a crew
+// dormitory (`depot-crew-dorm`), and a track maintenance base
+// (`depot-track-base`), each with a near and `-far` LOD mesh encoded by
+// `tools/train-models/glb_to_swift.py` in `Map3DDepotPartsMesh.swift`.
+//
+// Both earlier recipes are the private reference's Railway Facilities Pack 01
 // (`Railway/railway-asset-pipeline-2026-10-22/tools/railway-asset-pipeline/railway_facilities_pack01.py`,
 // `build_shed` and `build_turntable`), its boxes and sizes laid again here
 // as native recipes in the station kit's builder; no mesh, texture or file
 // of the pack is read. The pack's axes are x front, y left, z up from the
 // box's middle; the kit's x front, y up from the box's foot, z right.
+
+/// Decision 785 (continued): the four studio depot facility parts
+/// (`depot-parts-2026-11/revision-2`), each encoded in native model space
+/// (`+x` along track, `+y` left, `+z` up, ground at `z = 0`, origin at the
+/// main body's plan centre) in `Map3DDepotPartsMesh.swift`.
+public enum Map3DDepotParts {
+    public enum Part: String, CaseIterable, Sendable {
+        case trainWash = "depot-train-wash"
+        case inspectionShed = "depot-inspection-shed"
+        case crewDorm = "depot-crew-dorm"
+        case trackBase = "depot-track-base"
+
+        /// Horizontal bounds `(minX, maxX, minY, maxY)` in model space (metres).
+        public var planBounds: (minX: Float, maxX: Float, minY: Float, maxY: Float) {
+            switch self {
+            case .trainWash: (-8.0, 8.0, -3.4, 4.2)
+            case .inspectionShed: (-13.35, 13.35, -4.15, 4.15)
+            case .crewDorm: (-9.0, 9.0, -7.0, 5.12)
+            case .trackBase: (-9.3, 9.3, -5.3, 8.7)
+            }
+        }
+    }
+
+    /// Palette in the exact order given to `tools/train-models/glb_to_swift.py`:
+    /// wallConcrete, claddingLight, roofSilver, concrete, steel, canopyBlue,
+    /// safetyYellow, glazingDark, dark, timber, railTop. Every slot comes
+    /// directly from ``Map3DPalette``.
+    public static let meshPalette: [UInt32] = [
+        Map3DPalette.concreteWalls[0],
+        Map3DPalette.hallWalls[0],
+        Map3DPalette.hallRoofs[2],
+        Map3DPalette.concrete,
+        Map3DPalette.steel,
+        Map3DPalette.canopy,
+        Map3DPalette.platformEdge,
+        Map3DPalette.shadedGlass,
+        Map3DPalette.dark,
+        Map3DPalette.timber,
+        Map3DPalette.railTop,
+    ]
+
+    /// Through-track clear envelope of `depot-train-wash` (metres in model space).
+    public static let trainWashClearHalfWidth: Float = 2.1
+    public static let trainWashClearHeight: Float = 4.8
+
+    /// Through-track clear envelope and interior floor/pit heights of
+    /// `depot-inspection-shed` (ruling `d75575c68069`: origin `z = 0` is
+    /// ground; doorways clear `4.6 × 5.2 m`; interior concrete floor top
+    /// `z = 0.15 m`, inspection pit band top `z = 0.17 m`).
+    public static let inspectionShedClearHalfWidth: Float = 2.3
+    public static let inspectionShedClearHeight: Float = 5.2
+    public static let inspectionShedFloorTop: Float = 0.15
+    public static let inspectionShedPitTop: Float = 0.17
+
+    /// Vertical origin (`y` in scene space) for a through-track depot part
+    /// straddling a track whose rail top sits at `railTop`.
+    ///
+    /// Placing the model's `z = 0` datum at `railTop - bedDrop` (the foot of
+    /// the ballast/track bed, 0.35 m under the rail head) keeps the
+    /// inspection shed's concrete floor (`+0.15 m`) and pit band (`+0.17 m`)
+    /// cleanly below rail top (0.20 m and 0.18 m below, never covering rails)
+    /// while giving 4.85 m of doorway/interior clearance above rail top for
+    /// `inspectionShed` and 4.45 m for `trainWash` — clearing both generic
+    /// (`3.65 m`) and studio (`≤ 4.2 m`) trains.
+    public static func trackAlignedOriginY(railTop: Float, bedDrop: Float? = nil) -> Float {
+        railTop - (bedDrop ?? Map3DScene.Builder.bedDrop)
+    }
+
+    /// Decoded near or `far` model for `part`.
+    public static func model(_ part: Part, far: Bool = false) -> Map3DModelPack.Model? {
+        let name = part.rawValue + (far ? "-far" : "")
+        guard let text = encoded[name],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+    }
+
+    /// World-space 4-corner footprint of `part` placed at `origin` facing `forward`.
+    public static func footprint(for part: Part, at origin: Map3DPoint, forward: Map3DPoint) -> [Map3DPoint] {
+        let b = part.planBounds
+        let left = Map3DPoint.up.cross(forward)
+        return [
+            origin + forward * b.maxX - left * (-b.minY),
+            origin + forward * b.maxX + left * b.maxY,
+            origin + forward * b.minX + left * b.maxY,
+            origin + forward * b.minX - left * (-b.minY),
+        ]
+    }
+}
 
 /// The depot's maintenance shed and the roundhouse's turntable.
 public enum Map3DDepotFacilities {
@@ -324,7 +422,209 @@ extension Map3DScene.Builder {
         let corners = Map3DMesh.footprint(centre: foot, forward: facing, length: wide, width: depth)
         state.stations.houseFootprints.append(corners)
         state.stations.depotSheds[id] = (corners, base ?? floor)
-        return cells(under: corners)
+        var used = cells(under: corners)
+        used.formUnion(addDepotParts(
+            path: path, middle: middle,
+            shedBack: back, shedOut: out, shedFacing: facing, shedWide: wide, shedDepth: depth,
+            track: track
+        ))
+        return used
+    }
+
+    /// Decision 785 (continued): places the four studio depot facility parts
+    /// (`depot-parts-2026-11/revision-2`) around a depot yard:
+    /// - `trainWash` and `inspectionShed` straddle straight, clear depot lead
+    ///   tracks aligned at ``Map3DDepotParts/trackAlignedOriginY(railTop:bedDrop:)``
+    ///   so trains pass through without clipping walls or covering rails
+    ///   (ruling `d75575c68069`); `inspectionShed` falls back to the depot lot
+    ///   when no clear single-track span is available.
+    /// - `crewDorm` and `trackBase` stand on the depot lot beside the main shed,
+    ///   clear of tracks, roads, and existing footprints.
+    private mutating func addDepotParts(
+        path: Map3DStreetLife.Path,
+        middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+        shedBack: Map3DPoint, shedOut: Map3DPoint, shedFacing: Map3DPoint,
+        shedWide: Float, shedDepth: Float, track: Float?
+    ) -> Set<Map3DScene.ChunkKey> {
+        var used = Set<Map3DScene.ChunkKey>()
+        var occupied = state.stations.houseFootprints
+
+        func emit(_ part: Map3DDepotParts.Part, at origin: Map3DPoint, forward: Map3DPoint,
+                  floor: Float, low: Float, shadow: Bool) {
+            let foot = Map3DPoint(origin.x, floor, origin.z)
+            let base = Map3DDepotFacilities.baseFoot(floor: floor, low: low)
+            let b = part.planBounds
+            let left = Map3DPoint.up.cross(forward)
+            let midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2
+            let len = b.maxX - b.minX, wid = b.maxY - b.minY
+            let boxCentre = foot + forward * midX + left * midY
+            let saved = target
+            defer { target = saved }
+            for (level, far) in [(Target.near, false), (.far, true)] {
+                target = level
+                guard let model = Map3DDepotParts.model(part, far: far) else { continue }
+                mesh(at: foot) { mesh in
+                    Map3DStationFootbridge.add(model, to: &mesh, at: foot, forward: forward)
+                    if let base {
+                        if part == .trainWash {
+                            // Two side plinths under the wash frames only,
+                            // leaving the central |Y| < 2.1 m track corridor open.
+                            for (y0, y1) in [(-3.4 as Float, -2.1 as Float), (2.1 as Float, 4.2 as Float)] {
+                                let c = foot + left * ((y0 + y1) / 2)
+                                mesh.addBox(base: Map3DPoint(c.x, base, c.z), forward: forward,
+                                            length: len, width: y1 - y0, height: floor - base,
+                                            top: Map3DPalette.concrete, side: Map3DPalette.concrete, capped: false)
+                            }
+                        } else {
+                            mesh.addBox(base: Map3DPoint(boxCentre.x, base, boxCentre.z), forward: forward,
+                                        length: len, width: wid, height: floor - base,
+                                        top: Map3DPalette.concrete, side: Map3DPalette.concrete, capped: false)
+                        }
+                    }
+                }
+                if !far, shadow {
+                    addShadow(centre: boxCentre, forward: forward, length: len, width: wid, spread: 2, darkness: 0.28)
+                }
+            }
+            let fp = Map3DDepotParts.footprint(for: part, at: foot, forward: forward)
+            occupied.append(fp)
+            used.formUnion(cells(under: fp))
+        }
+
+        func placeSideLot(_ part: Map3DDepotParts.Part, candidates: [(origin: Map3DPoint, forward: Map3DPoint)]) -> Bool {
+            for c in candidates {
+                let fp = Map3DDepotParts.footprint(for: part, at: c.origin, forward: c.forward)
+                guard isClearOfTrack(fp), isClearOfRoads(fp), !Self.overlaps(fp, occupied) else { continue }
+                let ground = drawnGround(x: c.origin.x, z: c.origin.z)
+                let heights = Map3DDepotFacilities.samples(fp).map { drawnGround(x: $0.x, z: $0.z) }
+                let low = heights.min() ?? ground, high = heights.max() ?? ground
+                let floor = Map3DDepotFacilities.shedFloor(track: track ?? ground, low: low, high: high)
+                emit(part, at: c.origin, forward: c.forward, floor: floor, low: low, shadow: true)
+                return true
+            }
+            return false
+        }
+
+        // 1. Side-lot crew dormitory (-Y entrance canopy faces toward the yard).
+        let dormForward = shedOut.cross(.up).normalized ?? shedFacing
+        _ = placeSideLot(.crewDorm, candidates: [
+            (shedBack + shedOut * 8.0 + shedFacing * (shedWide / 2 + 4 + 9.0), dormForward),
+            (shedBack + shedOut * 8.0 - shedFacing * (shedWide / 2 + 4 + 9.0), dormForward),
+            (shedBack + shedOut * (shedDepth + 4 + 7.0), dormForward),
+        ])
+
+        // 2. Side-lot track maintenance base (+X roller shutters face the throat).
+        let tbLeft = Map3DPoint.up.cross(shedFacing)
+        let tbOutOffset: Float = tbLeft.dot(shedOut) >= 0 ? 6.3 : 9.7
+        let tbBehindOffset: Float = shedDepth + 4 + (tbLeft.dot(shedOut) >= 0 ? 5.3 : 8.7)
+        _ = placeSideLot(.trackBase, candidates: [
+            (shedBack + shedOut * tbOutOffset - shedFacing * (shedWide / 2 + 4 + 9.3), shedFacing),
+            (shedBack + shedOut * tbOutOffset + shedFacing * (shedWide / 2 + 4 + 9.3), shedFacing),
+            (shedBack + shedOut * tbBehindOffset, shedFacing),
+        ])
+
+        // 3. Through-track train wash on a straight, clear depot lead track.
+        if let spot = findDepotTrackSpot(
+            part: .trainWash, sidingHalf: path.length / 2, middle: middle.point,
+            facing: shedFacing, out: shedOut, occupied: occupied
+        ) {
+            let fp = Map3DDepotParts.footprint(for: .trainWash, at: spot.origin, forward: spot.forward)
+            let heights = Map3DDepotFacilities.samples(fp).map { drawnGround(x: $0.x, z: $0.z) }
+            let low = heights.min() ?? drawnGround(x: spot.origin.x, z: spot.origin.z)
+            let floor = Map3DDepotParts.trackAlignedOriginY(railTop: spot.origin.y)
+            emit(.trainWash, at: spot.origin, forward: spot.forward, floor: floor, low: low, shadow: false)
+        }
+
+        // 4. Through-track single-bay inspection shed on a straight, clear lead track
+        //    (falling back to the depot lot beside the main shed when no clear span fits).
+        if let spot = findDepotTrackSpot(
+            part: .inspectionShed, sidingHalf: path.length / 2, middle: middle.point,
+            facing: shedFacing, out: shedOut, occupied: occupied
+        ) {
+            let fp = Map3DDepotParts.footprint(for: .inspectionShed, at: spot.origin, forward: spot.forward)
+            let heights = Map3DDepotFacilities.samples(fp).map { drawnGround(x: $0.x, z: $0.z) }
+            let low = heights.min() ?? drawnGround(x: spot.origin.x, z: spot.origin.z)
+            let floor = Map3DDepotParts.trackAlignedOriginY(railTop: spot.origin.y)
+            emit(.inspectionShed, at: spot.origin, forward: spot.forward, floor: floor, low: low, shadow: false)
+        } else {
+            _ = placeSideLot(.inspectionShed, candidates: [
+                (shedBack + shedOut * (shedDepth + 4 + 4.15) + shedFacing * (shedWide / 2 - 13.35), shedFacing),
+                (shedBack + shedOut * (shedDepth + 4 + 4.15) - shedFacing * (shedWide / 2 - 13.35), shedFacing),
+            ])
+        }
+
+        return used
+    }
+
+    /// Finds the closest straight, non-tunnel track span on the depot's throat/lead
+    /// where `part` can straddle the rails without colliding with adjacent tracks,
+    /// platforms, roads, or `occupied` footprints.
+    private func findDepotTrackSpot(
+        part: Map3DDepotParts.Part, sidingHalf: Float, middle: Map3DPoint,
+        facing: Map3DPoint, out: Map3DPoint, occupied: [[Map3DPoint]]
+    ) -> (origin: Map3DPoint, forward: Map3DPoint)? {
+        let b = part.planBounds
+        let length = b.maxX - b.minX, halfLength = length / 2
+        let halfLeft = b.maxY, halfRight = -b.minY
+        let maxSide = max(halfLeft, halfRight)
+        var best: (along: Float, origin: Map3DPoint, forward: Map3DPoint)?
+
+        for line in state.track.trackLines where line.kind != .tunnel {
+            guard let trackPath = Map3DStreetLife.Path(line.points), trackPath.length >= length + 4 else { continue }
+            var s = halfLength + 2
+            while s <= trackPath.length - halfLength - 2 {
+                defer { s += 10 }
+                let at = trackPath.at(s), p = at.point
+                let d = p - middle
+                let along = d.dot(facing), across = abs(d.dot(out))
+                guard along > sidingHalf + 8, along < sidingHalf + 160, across < 40 else { continue }
+                if let best, along >= best.along { continue }
+                // Orient +Y (left) toward the depot's outer side so the wash's
+                // control box faces outward.
+                let flatAlong = Map3DPoint(at.along.x, 0, at.along.z).normalized ?? facing
+                let left0 = Map3DPoint.up.cross(flatAlong)
+                let dir = left0.dot(out) >= 0 ? flatAlong : -flatAlong
+                let left = Map3DPoint.up.cross(dir)
+
+                // Straightness & level check over the part's full length.
+                var straight = true
+                for dt in [-halfLength, -halfLength / 2, halfLength / 2, halfLength] {
+                    let q = trackPath.at(s + dt).point
+                    if abs((q - p).dot(left)) > 0.35 || abs(q.y - p.y) > 0.35 {
+                        straight = false
+                        break
+                    }
+                }
+                guard straight else { continue }
+
+                // Must not overlap any non-tunnel platform slab.
+                let hitsPlatform = state.platforms.laidPlatforms.contains { laid in
+                    laid.structure != .tunnel && laid.line.contains { q in
+                        let dq = q - p
+                        return abs(dq.dot(dir)) < halfLength + 2
+                            && abs(dq.dot(left)) < maxSide + abs(laid.offset) + laid.width / 2 + 1
+                    }
+                }
+                guard !hitsPlatform else { continue }
+
+                // Must clear all adjacent tracks (points outside the host centerline).
+                let hitsOtherTrack = state.track.trackLines.contains { other in
+                    other.kind != .tunnel && other.points.contains { q in
+                        let dq = q - p
+                        guard abs(dq.dot(dir)) < halfLength + 2 else { return false }
+                        let ly = dq.dot(left)
+                        if abs(ly) < 1.0 { return false }
+                        return ly > 0 ? ly < halfLeft + 1.5 : -ly < halfRight + 1.5
+                    }
+                }
+                guard !hitsOtherTrack else { continue }
+
+                let fp = Map3DDepotParts.footprint(for: part, at: p, forward: dir)
+                guard isClearOfRoads(fp), !Self.overlaps(fp, occupied) else { continue }
+                best = (along, p, dir)
+            }
+        }
+        return best.map { ($0.origin, $0.forward) }
     }
 
     /// Decision 441: on a real-world map, the Changhua Roundhouse's
