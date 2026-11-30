@@ -3,10 +3,11 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 873 (TW-BRIDGES): 淡江大橋 was two carriageways on piers
-/// across the river's mouth. Its mast stands between them, 180 m over the
-/// road, the stays run from it down to the deck's middle in two planes,
-/// and no pier stands under the spans they carry.
+/// Decision 873 (TW-BRIDGES) & Decision 1069 (TW-CABLE-STAYED-MORE):
+/// 淡江大橋, 高屏溪斜張橋, 新北大橋, and 大直橋 on Taiwan's base map.
+/// Each mast has its own silhouette and palette colours, its stays fan down
+/// to the deck in chunk-consistent pieces, and no pier stands under the
+/// spans the stays carry.
 final class Map3DCableStayedBridgeTests: XCTestCase {
     private typealias Bridge = Map3DSuspensionBridge
 
@@ -15,17 +16,18 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
                                     options: .alwaysMapped))
     }
 
-    /// A game at the river's mouth, a scene `reach` metres round the
-    /// point `station` metres along 淡江大橋 from its mast (towards 八里),
-    /// with the app's base map (its roads and their bridges) when `road`.
-    private func scene(station: Float = 137, reach: Double = 900, road: Bool = true) throws -> (builder: Map3DScene.Builder, bridge: Bridge.Placed) {
-        let mast = Bridge.danjiang.towers[0]
+    /// A game centred at `bridge`'s mast, a scene `reach` metres round the
+    /// point `station` metres along `bridge` from its mast, with the app's
+    /// base map when `road`.
+    private func scene(for target: Bridge = .danjiang, station: Float? = nil, reach: Double = 900, road: Bool = true) throws -> (builder: Map3DScene.Builder, bridge: Bridge.Placed) {
+        let mast = target.towers[0]
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: mast.latitude, longitudeDegrees: mast.longitude)))
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let origin = frame.worldPosition(latitude: mast.latitude, longitude: mast.longitude)
-        let placed = try XCTUnwrap(Bridge.danjiang.placed(frame: frame, origin: origin))
-        let middle = placed.point(along: station, across: 0)
+        let placed = try XCTUnwrap(target.placed(frame: frame, origin: origin))
+        let atStation = station ?? (placed.hung.lowerBound + placed.hung.upperBound) / 2
+        let middle = placed.point(along: atStation, across: 0)
         let at = (x: origin.x + Double(middle.x) * metre, y: origin.y + Double(middle.z) * metre)
         let region = WorldRegion(minX: at.x - reach * metre, minY: at.y - reach * metre, maxX: at.x + reach * metre, maxY: at.y + reach * metre)
         var builder = Map3DScene.Builder(originX: origin.x, originY: origin.y, region: region, world: world, heights: nil)
@@ -38,13 +40,36 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
     /// The spans as published: 450 m from the mast towards 八里, 175 m
     /// behind it, both carried by the stays.
     func testTheSpansAsPublished() throws {
-        let (_, bridge) = try scene(road: false)
+        let (_, bridge) = try scene(for: .danjiang, station: 137, road: false)
         XCTAssertEqual(bridge.span, 450, accuracy: 3)
         XCTAssertEqual(bridge.hung, -175...bridge.span)
         XCTAssertEqual(bridge.ends, -175...bridge.span)
         // Towards 八里: south and a little west.
         XCTAssertGreaterThan(bridge.along.z, 0.9)
         XCTAssertLessThan(bridge.along.x, 0)
+    }
+
+    /// Decision 1069: 高屏溪斜張橋 (330 m + 180 m ESE), 新北大橋 (200 m +
+    /// 200 m ESE), and 大直橋 (172 m + 60 m N) spans and bearings as published.
+    func testNewBridgesSpansAsPublished() throws {
+        let (_, gaoping) = try scene(for: .gaoping, road: false)
+        XCTAssertEqual(gaoping.span, 330, accuracy: 4)
+        XCTAssertEqual(gaoping.hung, -180...gaoping.span)
+        // Towards 屏東: east and south.
+        XCTAssertGreaterThan(gaoping.along.x, 0.85)
+        XCTAssertGreaterThan(gaoping.along.z, 0.35)
+
+        let (_, newTaipei) = try scene(for: .newTaipei, road: false)
+        XCTAssertEqual(newTaipei.span, 200, accuracy: 4)
+        XCTAssertEqual(newTaipei.hung, -200...newTaipei.span)
+        // Across 二重疏洪道: east and slightly south.
+        XCTAssertGreaterThan(newTaipei.along.x, 0.95)
+
+        let (_, dazhi) = try scene(for: .dazhi, road: false)
+        XCTAssertEqual(dazhi.span, 172, accuracy: 4)
+        XCTAssertEqual(dazhi.hung, -60...dazhi.span)
+        // Across 基隆河 towards 大直: almost due north (-z).
+        XCTAssertLessThan(dazhi.along.z, -0.95)
     }
 
     /// The stays: 27 pairs to the main span and 20 behind the mast (the
@@ -80,11 +105,53 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
         }
     }
 
+    /// Decision 1069: stays and mast profiles for 高屏溪斜張橋, 新北大橋,
+    /// and 大直橋: monotonic fan, no crossing stays, gapless pieces, and
+    /// distinct mast geometries.
+    func testNewBridgesStaysAndMastProfiles() throws {
+        let specs: [(name: String, bridge: Bridge, mainCount: Int, backCount: Int, totalHeight: Float)] = [
+            ("高屏溪斜張橋", .gaoping, 14, 14, 183.5),
+            ("新北大橋", .newTaipei, 13, 13, 135.75),
+            ("大直橋", .dazhi, 13, 5, 70),
+        ]
+        for spec in specs {
+            let look = try XCTUnwrap(spec.bridge.stays)
+            XCTAssertEqual(look.road + look.top, spec.totalHeight, accuracy: 0.05, spec.name)
+            let stays = look.stays
+            XCTAssertEqual(stays.filter { $0.anchor > 0 }.count, spec.mainCount, spec.name)
+            XCTAssertEqual(stays.filter { $0.anchor < 0 }.count, spec.backCount, spec.name)
+            for side in [stays.filter { $0.anchor > 0 }, stays.filter { $0.anchor < 0 }] {
+                for (near, far) in zip(side, side.dropFirst()) {
+                    XCTAssertGreaterThan(abs(far.anchor), abs(near.anchor), spec.name)
+                    XCTAssertGreaterThan(far.hold, near.hold, spec.name)
+                }
+            }
+            for stay in stays {
+                XCTAssertLessThan(stay.start, abs(stay.anchor) - 5, "\(spec.name) stay \(stay)")
+                XCTAssertEqual(look.height(of: stay, at: stay.start), stay.hold, accuracy: 0.01, spec.name)
+                XCTAssertEqual(look.height(of: stay, at: abs(stay.anchor)), Map3DCableStays.anchorRise, accuracy: 0.01, spec.name)
+                let pieces = look.pieces(of: stay)
+                XCTAssertFalse(pieces.isEmpty, spec.name)
+                XCTAssertEqual(pieces.first?.from, stay.start, spec.name)
+                XCTAssertEqual(try XCTUnwrap(pieces.last?.to), abs(stay.anchor), accuracy: 0.01, spec.name)
+                for (piece, next) in zip(pieces, pieces.dropFirst()) { XCTAssertEqual(piece.to, next.from, spec.name) }
+            }
+        }
+        // Inverted-Y legs converge to 0 across at the crotch.
+        XCTAssertGreaterThan(Map3DCableStays.gaoping.legAcrossOffset(at: 0), 18)
+        XCTAssertEqual(Map3DCableStays.gaoping.legAcrossOffset(at: 92), 0, accuracy: 0.01)
+        XCTAssertGreaterThan(Map3DCableStays.newTaipei.legAcrossOffset(at: 0), 20)
+        XCTAssertEqual(Map3DCableStays.newTaipei.legAcrossOffset(at: 64), 0, accuracy: 0.01)
+        // Fishing-rod mast leans backward along -along.
+        XCTAssertEqual(Map3DCableStays.dazhi.mastAlongOffset(at: 0), 0, accuracy: 0.01)
+        XCTAssertEqual(Map3DCableStays.dazhi.mastAlongOffset(at: 60), -18, accuracy: 0.01)
+    }
+
     /// On the map: the mast between the carriageways, 180 m over the
     /// road and down to the river; the stays down to the deck; one deck
     /// from edge to edge; nothing under the spans down to the water.
     func testOnTaiwansMap() throws {
-        var (builder, bridge) = try scene()
+        var (builder, bridge) = try scene(for: .danjiang, station: 137)
         let look = try XCTUnwrap(bridge.bridge.stays)
         let deck = try XCTUnwrap(builder.suspendedDeck(bridge, at: 0))
         XCTAssertGreaterThan(deck.road, 5)
@@ -152,13 +219,82 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
         print("Map3DCableStayedBridgeTests: 淡江大橋 road \(deck.road) m, carriageways \(deck.left)…\(deck.right) m, \(added) triangles")
     }
 
+    /// Decision 1069: 高屏溪斜張橋, 新北大橋, and 大直橋 on Taiwan's base map:
+    /// deck continuous under all hung spans, mast reaches published height over
+    /// road, unique mast silhouette verified, stays reach anchorages, and no
+    /// road piers stand under the hung spans.
+    func testNewBridgesOnTaiwansMap() throws {
+        let cases: [(name: String, bridge: Bridge, reach: Double)] = [
+            ("高屏溪斜張橋", .gaoping, 700),
+            ("新北大橋", .newTaipei, 600),
+            ("大直橋", .dazhi, 500),
+        ]
+        for entry in cases {
+            var (builder, bridge) = try scene(for: entry.bridge, reach: entry.reach)
+            let look = try XCTUnwrap(bridge.bridge.stays)
+            let deck = try XCTUnwrap(builder.suspendedDeck(bridge, at: 0), "\(entry.name) deck at mast")
+            XCTAssertGreaterThanOrEqual(deck.road, look.road - 0.5, "\(entry.name) road height")
+
+            // Continuous road bridge under the entire hung range.
+            var station = bridge.hung.lowerBound
+            while station <= bridge.hung.upperBound {
+                let here = try XCTUnwrap(builder.suspendedDeck(bridge, at: station), "\(entry.name) deck at \(station)")
+                XCTAssertGreaterThan(here.road, 5, "\(entry.name) deck raised at \(station)")
+                station += 25
+            }
+
+            let before = builder.meshes.values.reduce(0) { $0 + $1.indices.count }
+            builder.addSuspensionBridges()
+            let added = (builder.meshes.values.reduce(0) { $0 + $1.indices.count } - before) / 3
+            XCTAssertGreaterThan(added, 500, "\(entry.name) triangles")
+            XCTAssertLessThan(added, 9_000, "\(entry.name) triangles")
+
+            let all = builder.meshes.values.flatMap(\.vertices).map { (at: bridge.station(x: $0.x, z: $0.z), y: $0.y) }
+            // Mast top height over road.
+            XCTAssertEqual(try XCTUnwrap(all.map(\.y).max()), deck.road + look.top, accuracy: 1.0, "\(entry.name) mast top")
+
+            switch look.style {
+            case .invertedY(_, let roadAcross, _, _):
+                // Legs straddle the carriageways outside the deck at road level.
+                XCTAssertLessThan(deck.right, roadAcross - 1, "\(entry.name) right carriageway clear of leg")
+                XCTAssertGreaterThan(deck.left, -(roadAcross - 1), "\(entry.name) left carriageway clear of leg")
+                let atRoad = all.filter { abs($0.y - deck.road) < 0.5 && abs($0.at.along) < 8 }.map { abs($0.at.across) }
+                XCTAssertGreaterThan(try XCTUnwrap(atRoad.max()), roadAcross - 3, "\(entry.name) inverted-Y legs apart at road")
+                let peak = all.filter { abs($0.y - deck.road - look.top) < 0.5 }.map { abs($0.at.across) }
+                XCTAssertLessThan(try XCTUnwrap(peak.max()), 3, "\(entry.name) inverted-Y merged at top")
+            case .fishingRod(let lean, _):
+                // Peak leans backward along -along.
+                let peak = all.filter { abs($0.y - deck.road - look.top) < 0.5 }.map(\.at.along)
+                XCTAssertLessThan(try XCTUnwrap(peak.max()), -lean + 3, "\(entry.name) fishing-rod leans backward")
+            case .twinAlong:
+                break
+            }
+
+            // Farthest stays reach their anchorages.
+            for anchor in [look.reach.main, -look.reach.back] {
+                let here = try XCTUnwrap(builder.suspendedDeck(bridge, at: anchor), "\(entry.name) anchor deck at \(anchor)")
+                XCTAssertTrue(all.contains { abs($0.at.along - anchor) < 1.5 && abs($0.at.across) <= look.plane.deck + 1.5 && abs($0.y - here.road - Map3DCableStays.anchorRise) < 1.5 },
+                              "\(entry.name) stay anchored at \(anchor)")
+            }
+
+            // No road piers standing under the hung spans clear of the mast.
+            let under = all.filter {
+                $0.at.along > bridge.hung.lowerBound + 15 && $0.at.along < bridge.hung.upperBound - 15
+                    && abs($0.at.along) > 25 && abs($0.at.across) < 10
+                    && $0.y < deck.road - 8 && $0.y > 0.5
+            }
+            XCTAssertTrue(under.isEmpty, "\(entry.name): \(under.count) pier vertices under hung spans")
+            print("Map3DCableStayedBridgeTests: \(entry.name) road \(deck.road) m, carriageways \(deck.left)…\(deck.right) m, \(added) triangles")
+        }
+    }
+
     /// A chunk built apart draws what the whole scene does: a scene round
     /// the middle of the main span, the mast not in it, holds its stays
     /// where the whole scene draws them.
     func testASceneAmidTheSpanHoldsItsStays() throws {
-        var (whole, bridge) = try scene()
+        var (whole, bridge) = try scene(for: .danjiang, station: 137)
         whole.addSuspensionBridges()
-        var (part, _) = try scene(station: 225, reach: 160)
+        var (part, _) = try scene(for: .danjiang, station: 225, reach: 160)
         part.addSuspensionBridges()
         let road = try XCTUnwrap(whole.suspendedDeck(bridge, at: 225)).road
         func stays(_ builder: Map3DScene.Builder) -> [Float] {
@@ -174,7 +310,7 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
     /// Without the base map's road there is no deck, so no bridge; and
     /// none on Hong Kong's map, as 青馬大橋 is not on Taiwan's.
     func testNoBridgeWithoutItsRoadOrOffItsMap() throws {
-        var (builder, _) = try scene(road: false)
+        var (builder, _) = try scene(for: .danjiang, station: 137, road: false)
         builder.addSuspensionBridges()
         XCTAssertTrue(builder.meshes.isEmpty)
         XCTAssertEqual(builder.suspensionBridges().map(\.bridge.towers.first?.latitude), [Bridge.danjiang.towers[0].latitude])
