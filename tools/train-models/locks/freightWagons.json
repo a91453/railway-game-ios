@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train freightWagons (Map3DFreightWagons): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
-  "lampCount" : 14,
-  "lamps" : "dde23982eb120ff2",
+  "lampCount" : 22,
+  "lamps" : "2d6ddda9368d9d04",
   "models" : {
     "set-FREIGHTBULK-car" : {
       "hash" : "b5da52f64582a7b3",
@@ -58,6 +58,38 @@
     "set-FREIGHTEMPTYFar-tail" : {
       "hash" : "ff7e05cec50ac9f4",
       "triangles" : 772
+    },
+    "set-FREIGHTMIXED-car" : {
+      "hash" : "8cf136571a554d40",
+      "triangles" : 1720
+    },
+    "set-FREIGHTMIXED-centre" : {
+      "hash" : "87ab2a494e2b5332",
+      "triangles" : 1360
+    },
+    "set-FREIGHTMIXED-fourth" : {
+      "hash" : "fbbe05694c3f0a94",
+      "triangles" : 1424
+    },
+    "set-FREIGHTMIXED-tail" : {
+      "hash" : "e5c322eeb9d616e4",
+      "triangles" : 3284
+    },
+    "set-FREIGHTMIXEDFar-car" : {
+      "hash" : "10317b134a6f7bea",
+      "triangles" : 816
+    },
+    "set-FREIGHTMIXEDFar-centre" : {
+      "hash" : "58ae461b2e196b8c",
+      "triangles" : 628
+    },
+    "set-FREIGHTMIXEDFar-fourth" : {
+      "hash" : "bb9fdfce2de0f8e3",
+      "triangles" : 696
+    },
+    "set-FREIGHTMIXEDFar-tail" : {
+      "hash" : "1052d38379c6cdd4",
+      "triangles" : 1016
     }
   }
 }
