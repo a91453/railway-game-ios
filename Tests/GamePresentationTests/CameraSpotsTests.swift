@@ -130,11 +130,11 @@ final class CameraSpotsTests: XCTestCase {
         let bounds = try WorldBounds(width: 16_384 * 64, height: 16_384 * 64)
         let economy = GameEconomy(balance: 1_000_000_000_000)
 
-        var taipei = try GameWorld(bounds: bounds, economy: economy)
+        var taipei = GameWorld(bounds: bounds, economy: economy)
         taipei.setGeoAnchor(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
-        var hongKong = try GameWorld(bounds: bounds, economy: economy)
+        var hongKong = GameWorld(bounds: bounds, economy: economy)
         hongKong.setGeoAnchor(GeoAnchor(latitude: 223_193_000, longitude: 1_141_694_000))
-        let blank = try GameWorld(bounds: bounds, economy: economy)
+        let blank = GameWorld(bounds: bounds, economy: economy)
 
         let taipeiKey = CameraSpotStore.mapKey(for: taipei)
         let hongKongKey = CameraSpotStore.mapKey(for: hongKong)

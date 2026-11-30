@@ -264,6 +264,7 @@ struct MapView: View {
     /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
     @State private var cameraSpots: [CameraSpot] = []
     @State private var showsCameraSpots = false
+    @State private var cameraSpotsProjection: PlanCamera?
     /// Decision 220: the busiest trips of the station whose panel a hold
     /// opened, worked out off the main actor, and how much of each arc is
     /// drawn yet (drawn out once, or whole at once with Reduce Motion).
@@ -876,6 +877,7 @@ struct MapView: View {
                                     language: session.language,
                                     accessibilityID: "map.cameraSpots"
                                 ) {
+                                    cameraSpotsProjection = projection
                                     refreshCameraSpots()
                                     showsCameraSpots = true
                                 }
@@ -1246,29 +1248,16 @@ struct MapView: View {
                 openedCamera = OpenedCamera(camera: reopened, at: opened.at)
                 camera = reopened
             }
-            .onChange(of: CameraSpotStore.mapKey(for: session.world), initial: true) { _, _ in
-                refreshCameraSpots()
             }
-            .onChange(of: screen.showsMap3D) { _, shown in
-                if !shown { refreshCameraSpots() }
-            }
-            .sheet(isPresented: $showsCameraSpots) {
-                CameraSpotsSheet(
-                    spots: cameraSpots,
-                    suggestedName: suggestedCameraSpotName(for: projection),
-                    canSaveCurrent: true,
-                    language: session.language,
-                    onSaveCurrent: { saveCurrentCameraSpot(from: projection) },
-                    onJump: { spot in
-                        if session.isFollowingVehicle { session.stopFollowingTrain() }
-                        camera = spot.camera2D(from: projection)
-                        session.mapDidMove()
-                    },
-                    onRename: renameCameraSpot,
-                    onDelete: deleteCameraSpot
-                )
-            }
-            }
+        }
+        .onChange(of: CameraSpotStore.mapKey(for: session.world), initial: true) { _, _ in
+            refreshCameraSpots()
+        }
+        .onChange(of: screen.showsMap3D) { _, shown in
+            if !shown { refreshCameraSpots() }
+        }
+        .sheet(isPresented: $showsCameraSpots) {
+            cameraSpotsSheet()
         }
         // Decision 379: what follows a tick here is timed for the frame
         // readout.
@@ -1758,6 +1747,31 @@ struct MapView: View {
     }
 
     // MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+    private func cameraSpotsSheet() -> some View {
+        let activeProjection = cameraSpotsProjection ?? camera
+        let suggested = activeProjection.map { suggestedCameraSpotName(for: $0) }
+            ?? CameraSpotStore.defaultName(place: currentPlace, existingCount: cameraSpots.count, language: session.language)
+        return CameraSpotsSheet(
+            spots: cameraSpots,
+            suggestedName: suggested,
+            canSaveCurrent: activeProjection != nil,
+            language: session.language,
+            onSaveCurrent: {
+                if let activeProjection {
+                    saveCurrentCameraSpot(from: activeProjection)
+                }
+            },
+            onJump: { spot in
+                guard let activeProjection else { return }
+                if session.isFollowingVehicle { session.stopFollowingTrain() }
+                camera = spot.camera2D(from: activeProjection)
+                session.mapDidMove()
+            },
+            onRename: renameCameraSpot,
+            onDelete: deleteCameraSpot
+        )
+    }
 
     private var cameraSpotMapKey: String {
         CameraSpotStore.mapKey(for: session.world)
