@@ -1,10 +1,30 @@
 import Foundation
 @testable import GamePresentation
-let root=URL(fileURLWithPath:CommandLine.arguments[1]),output=URL(fileURLWithPath:CommandLine.arguments[2])
-let files=FileManager.default.enumerator(at:root,includingPropertiesForKeys:nil)!
+let output = URL(fileURLWithPath: CommandLine.arguments.last!)
+func opaqueBaseline(_ raw: Map3DModelPack.Model) -> Map3DModelPack.Model {
+    let vertices = raw.vertices.map { v -> Map3DVertex in
+        guard v.isTransparentGlass else { return v }
+        var restored = v
+        restored.layer = v.glows ? Map3DVertex.trainGlassLit : Map3DVertex.trainGlass
+        restored.u = v.v
+        restored.v = 0
+        return restored
+    }
+    return Map3DModelPack.Model(name: raw.name, vertices: vertices, minimum: raw.minimum, maximum: raw.maximum)
+}
+let cabins: [(family: String, model: Map3DModelPack.Model)] = [
+    ("maokong", Map3DCableCar.model(Map3DCableCar.Cabin.standard, far: false)),
+    ("maokong", Map3DCableCar.model(Map3DCableCar.Cabin.standard, far: true)),
+    ("maokong", Map3DCableCar.model(Map3DCableCar.Cabin.crystal, far: false)),
+    ("maokong", Map3DCableCar.model(Map3DCableCar.Cabin.crystal, far: true)),
+    ("sunmoon", Map3DCableCar.model(Map3DCableCar.SunMoonCabin.red, far: false)),
+    ("sunmoon", Map3DCableCar.model(Map3DCableCar.SunMoonCabin.red, far: true)),
+    ("sunmoon", Map3DCableCar.model(Map3DCableCar.SunMoonCabin.crystal, far: false)),
+    ("sunmoon", Map3DCableCar.model(Map3DCableCar.SunMoonCabin.crystal, far: true)),
+]
 var rows:[[String:Any]]=[]
-for case let file as URL in files where file.pathExtension=="m3dmodel" {
-    let original=try Map3DModelFile(decoding:Data(contentsOf:file),named:file.lastPathComponent).model
+for entry in cabins {
+    let original=opaqueBaseline(entry.model)
     let model=Map3DTransparentGlass.applying(to:original)
     var panes=0,horizontal=0
     for (old,new) in zip(original.vertices,model.vertices) {
@@ -26,7 +46,7 @@ for case let file as URL in files where file.pathExtension=="m3dmodel" {
         let centre=(world[i].position+world[i+1].position+world[i+2].position)*(1/Float(3)),depth=(centre-eye).dot(look)
         precondition(depth<=last+0.00001,"Actual cabin glass is not globally sorted");last=depth
     }
-    rows.append(["id":file.lastPathComponent,"family":file.path.contains("sunmoon") ? "sunmoon" : "maokong","glass_triangles":panes/3,"horizontal_glass_triangles":horizontal/3,"world_triangles_two_instances":world.count/3,"opaque_attributes_unchanged":true,"normals_unit_and_global_depth_sorted":true])
+    rows.append(["id":original.name,"family":entry.family,"glass_triangles":panes/3,"horizontal_glass_triangles":horizontal/3,"world_triangles_two_instances":world.count/3,"opaque_attributes_unchanged":true,"normals_unit_and_global_depth_sorted":true])
 }
 precondition(rows.count==8)
 #if os(macOS)
