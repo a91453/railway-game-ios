@@ -57,16 +57,16 @@ final class TrackStructureComparisonTests: XCTestCase {
         XCTAssertEqual(elevated.annualOperatingDelta, Money(-20_000 * 100))
         // Extra 200,000 saved at 20,000/yr = 10 years.
         XCTAssertEqual(elevated.paybackYears, 10)
-        XCTAssertEqual(elevated.annualCostText(in: .english), "-$ 20,000/yr")
-        XCTAssertEqual(elevated.annualCostText(in: .traditionalChinese), "-$ 20,000/年")
+        XCTAssertEqual(elevated.annualCostText(in: .english), "-\(Money(20_000 * 100).moneyText)/yr")
+        XCTAssertEqual(elevated.annualCostText(in: .traditionalChinese), "-\(Money(20_000 * 100).moneyText)/年")
         XCTAssertEqual(elevated.noteText(in: .english), "~10 yr payback")
         XCTAssertEqual(elevated.noteText(in: .traditionalChinese), "約 10 年回本")
 
         let tunnel = comparison.options[2]
         XCTAssertEqual(tunnel.annualOperatingDelta, Money(10_000 * 100))
         XCTAssertNil(tunnel.paybackYears)
-        XCTAssertEqual(tunnel.annualCostText(in: .english), "+$ 10,000/yr")
-        XCTAssertEqual(tunnel.annualCostText(in: .traditionalChinese), "+$ 10,000/年")
+        XCTAssertEqual(tunnel.annualCostText(in: .english), "+\(Money(10_000 * 100).moneyText)/yr")
+        XCTAssertEqual(tunnel.annualCostText(in: .traditionalChinese), "+\(Money(10_000 * 100).moneyText)/年")
         XCTAssertEqual(tunnel.noteText(in: .traditionalChinese), "不受地表地形限制")
 
         // When surface is unavailable, the cheapest available option becomes baseline.
