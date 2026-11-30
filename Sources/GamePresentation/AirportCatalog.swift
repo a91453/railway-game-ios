@@ -224,6 +224,13 @@ public enum AirportCatalog {
         Place(key: "iki", chinese: "壹岐機場", english: "Iki Airport",
               latitude: 33.749943, longitude: 129.783969, yearlyPassengers: 30_859, yearlyFlights: 1_322, firstHour: 8, lastHour: 19,
               isAbroad: true),
+        // Decision 1070 (KAGOSHIMA-PACK): Kagoshima Airport on the mainland,
+        // from the same survey (5,820,535 passengers, 31,584 landings in 2025),
+        // open 07:00 to 22:00. Domestic terminal: OpenStreetMap way 291304968.
+        // Tanegashima, Yakushima and Amami's island airports are off the map.
+        Place(key: "koj", chinese: "鹿兒島機場", english: "Kagoshima Airport",
+              latitude: 31.801238, longitude: 130.715993, yearlyPassengers: 5_820_535, yearlyFlights: 63_168, firstHour: 7, lastHour: 22,
+              isAbroad: true),
     ]
 
     /// Where `place`'s flights go: its main destinations in its order,
