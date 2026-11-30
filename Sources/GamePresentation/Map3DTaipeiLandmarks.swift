@@ -139,6 +139,16 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// middle some 200 m across, with the city's blocks between them (the
     /// whole rectangle, 672 m by 340 m, left those blocks bare).
     var clearsOnlyUnderItself: Bool { self == .kaohsiungMainStation }
+    /// The station kit profile this landmark stands for, so the kit's
+    /// own building gives way where the landmark stands (decision 370,
+    /// KAOHSIUNG-KIT-OVERLAP).
+    var stationKitProfile: Map3DStationKit.Profile? {
+        switch self {
+        case .taipeiMainStation: .taipei
+        case .kaohsiungMainStation: .kaohsiung
+        default: nil
+        }
+    }
     /// How near its model (metres) a cell is cleared with it.
     static let shapeMargin: Float = 6
 

@@ -775,6 +775,64 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(walls(Map3DScene(world: world)), expected)
     }
 
+    /// KAOHSIUNG-KIT-OVERLAP: a station at or beside Kaohsiung Main Station
+    /// takes the `.kaohsiung` kit profile, whose 148 × 138 m green-canopy
+    /// house must give way where the Kaohsiung Main Station landmark stands
+    /// (both for a surface station beside its body and an underground station
+    /// beneath it).
+    func testTheKitsKaohsiungGivesWay() throws {
+        let kaohsiungAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: Map3DTaipeiLandmark.kaohsiungMainStation.latitude,
+                                                      longitudeDegrees: Map3DTaipeiLandmark.kaohsiungMainStation.longitude))
+        let start = GameWorld.newGame(anchor: kaohsiungAnchor)
+        let empty = Map3DScene(world: start)
+        // 200 m south of the landmark's centre: clear of its 142 m half-width
+        // body so the landmark stands, yet within the kit's 300 m realReach.
+        let off = Int64(200 * WorldCoordinate.unitsPerMetre), across = Int64(3_000 * WorldCoordinate.unitsPerMetre)
+        let y = Int64(empty.originY) - off, x = Int64(empty.originX)
+        let world = try newGameLine(through: [PlanPoint(x: x - across, y: y), PlanPoint(x: x, y: y), PlanPoint(x: x + across, y: y)], in: start)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let (region, originX, originY) = Map3DScene.frame(world: world, focus: nil)
+        var builder = Map3DScene.Builder(originX: originX, originY: originY, region: region, world: world, heights: nil)
+        let snapshot = world.railwaySnapshot()
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        _ = builder.addTrack(snapshot)
+        builder.addPlatforms(snapshot)
+        // Without drawnElsewhere, the kit builds its own Kaohsiung house near
+        // the middle; with `.kaohsiung` in drawnElsewhere, it gives way.
+        var kit = builder
+        let all = kit.addStations(snapshot, frame: frame)
+        XCTAssertNotNil(builder.addTaipeiLandmarks(frame: frame)[.kaohsiungMainStation])
+        let others = builder.addStations(snapshot, frame: frame, drawnElsewhere: [.kaohsiung])
+        XCTAssertTrue(others.isStrictSubset(of: all))
+        let middle = builder.chunk(of: builder.point(x: frame.middleX, y: frame.middleY, height: 0))
+        func near(_ cells: Set<Map3DScene.ChunkKey>) -> Bool {
+            cells.contains { abs($0.column - middle.column) <= 8 && abs($0.row - middle.row) <= 8 }
+        }
+        XCTAssertTrue(near(all), "the kit's Kaohsiung, by the middle")
+        XCTAssertFalse(near(others))
+
+        // In the assembled scene, the landmark stands and the kit's green
+        // canopy does not overlap it.
+        let scene = Map3DScene(world: world)
+        let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
+        let expectedCanopy = (landmark.model(full: true).vertices + landmark.model(full: false).vertices)
+            .filter { $0.color == Self.canopyGrass }.count
+        let actualCanopy = scene.chunks.reduce(0) {
+            $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == Self.canopyGrass }.count
+        }
+        XCTAssertEqual(actualCanopy, expectedCanopy)
+
+        let kitCanopyColor = Map3DLook.colour(Map3DPalette.gymGreen, strength: Map3DStationKit.houseLook)
+        let nearChunks = scene.chunks.filter { abs($0.column) <= 1 && abs($0.row) <= 1 }
+        XCTAssertFalse(nearChunks.isEmpty)
+        let kitCanopyVertices = nearChunks.reduce(0) { total, chunk in
+            let near = chunk.mesh.vertices.filter { $0.color == kitCanopyColor }.count
+            let far = chunk.farWithBoxes.vertices.filter { $0.color == kitCanopyColor }.count
+            return total + near + far
+        }
+        XCTAssertEqual(kitCanopyVertices, 0, "the kit's Kaohsiung green canopy must not be drawn when the landmark stands")
+    }
+
     private func walls(_ scene: Map3DScene) -> Int {
         scene.chunks.reduce(0) { $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == Self.wall }.count }
     }

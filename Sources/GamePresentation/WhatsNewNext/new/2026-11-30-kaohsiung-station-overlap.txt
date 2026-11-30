@@ -1,0 +1,2 @@
+en: Fixed the station kit's green canopy overlapping the Kaohsiung Main Station landmark in the 3D map.
+zh: 修正 3D 地圖中高雄車站地標與套件站房綠天棚重疊的問題。
