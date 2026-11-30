@@ -10,7 +10,7 @@ final class Map3DTEMU1000Tests: XCTestCase {
         XCTAssertEqual(all.triangleCount, Map3DTEMU1000.order.reduce(0) { $0 + Map3DTEMU1000.model($1).triangleCount })
         // The studio's eight cars pass one model file's limit, as the
         // TEMU2000's do.
-        XCTAssertGreaterThan(all.triangleCount, Map3DModelFile.maximumTriangles)
+        XCTAssertGreaterThan(all.triangleCount, Map3DModelPack.Model.maximumTriangles)
         XCTAssertEqual(Map3DTEMU1000.order.first, .trailing)
         XCTAssertEqual(Map3DTEMU1000.order.last, .leading)
         XCTAssertEqual(Map3DTEMU1000.order.filter { $0 == .pantograph }.count, 2)

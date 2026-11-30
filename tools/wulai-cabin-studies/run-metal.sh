@@ -3,7 +3,6 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 output="${1:?output directory}"
-fixtures="${2:?fixture directory (produce from the pinned cabin recipes)}"
 swift_version="$(swift --version 2>&1)"
 printf '%s\n' "$swift_version"
 [[ "$swift_version" =~ Swift\ version\ 6\.4([.[:space:]]|$) ]] || { echo 'Swift 6.4 required' >&2; exit 1; }
@@ -29,4 +28,4 @@ root=Path(sys.argv[1]);text=(root/'RailwayGameApp/Views/Map3D/Map3DMetalView.swi
 Path(sys.argv[2]).write_text('import Foundation\nimport Metal\nimport ImageIO\nimport CoreGraphics\nimport UniformTypeIdentifiers\n@testable import GamePresentation\n'+block+'\n'+(root/'tools/wulai-cabin-studies/verify-metal.swift.txt').read_text())
 PY
 swiftc -swift-version 6 -warnings-as-errors "${sdk_flags[@]}" "${includes[@]}" "$work/main.swift" "${objects[@]}" -o "$work/verify"
-"$work/verify" "$work/map.metallib" "$output" "$fixtures"
+"$work/verify" "$work/map.metallib" "$output"

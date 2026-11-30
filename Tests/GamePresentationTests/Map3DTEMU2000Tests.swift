@@ -26,7 +26,7 @@ final class Map3DTEMU2000Tests: XCTestCase {
         // Revision-2's eight cars pass one model file's limit; the export
         // tools write the formation as an assembly of the units instead
         // (`tools/temu2000/assembly-spec.json`).
-        XCTAssertGreaterThan(formation.triangleCount, Map3DModelFile.maximumTriangles)
+        XCTAssertGreaterThan(formation.triangleCount, Map3DModelPack.Model.maximumTriangles)
         // Decision 905: the studio's wheel flanges 25 mm below the rail.
         XCTAssertEqual(formation.minimum.z, -0.025, accuracy: 0.012)
         // 168.39 m is the coupled train envelope; visible carbody ends can

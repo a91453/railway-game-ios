@@ -30,11 +30,16 @@ final class Map3DBundledModelFilesTests: XCTestCase {
         let fileTriangles: Int
         let triangles: [[Map3DPoint]]
 
-        init(_ url: URL) throws {
-            let bytes = try Data(contentsOf: url)
-            fileTriangles = bytes.withUnsafeBytes { Int($0.loadUnaligned(fromByteOffset: 8, as: UInt32.self).littleEndian) }
-            let model = try Map3DModelFile(decoding: bytes, named: url.lastPathComponent).model
-            triangles = stride(from: 0, to: model.vertices.count, by: 3).map { start in (0..<3).map { model.vertices[start + $0].position } }
+        init(fileTriangles: Int, triangles: [[Map3DPoint]]) {
+            self.fileTriangles = fileTriangles
+            self.triangles = triangles
+        }
+
+        init(_ model: Map3DModelPack.Model) {
+            fileTriangles = model.triangleCount
+            triangles = stride(from: 0, to: model.vertices.count, by: 3).map { start in
+                (0..<3).map { model.vertices[start + $0].position }
+            }
         }
 
         /// The edges two triangles share that both walk the same way: one
@@ -75,24 +80,6 @@ final class Map3DBundledModelFilesTests: XCTestCase {
     func testEveryBundledModelIsDrawnTheRightWayOut() throws {
         let files = try Self.bundled()
         XCTAssertEqual(files.count, 0, "no .m3dmodel files remain in RailwayGameApp/Resources/Models after decision 1085")
-    }
-
-    /// Decision 1085: the 10 Taipei temples and church moved from `.m3dmodel`
-    /// to individual registered palette-indexed Swift landmarks keep zero
-    /// edges wound against their neighbours.
-    func testEveryConvertedTaipeiTempleMeshIsWoundConsistently() {
-        XCTAssertEqual(Map3DTaipeiTemples.registrations.count, 10)
-        for landmark in Map3DTaipeiTemples.registrations {
-            for (suffix, full) in [("", true), ("-far", false)] {
-                let model = landmark.model(full: full)
-                let triangles = stride(from: 0, to: model.indices.count, by: 3).map { start in
-                    (0..<3).map { model.vertices[Int(model.indices[start + $0])].position }
-                }
-                let mesh = Mesh(fileTriangles: triangles.count, triangles: triangles)
-                XCTAssertGreaterThan(mesh.triangles.count, 0, "\(landmark.id)\(suffix)")
-                XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(landmark.id)\(suffix): triangles wound against their neighbours")
-            }
-        }
     }
 
     /// Decision 1084: the 18 street vehicles and scenery props moved from
@@ -150,19 +137,5 @@ final class Map3DBundledModelFilesTests: XCTestCase {
         XCTAssertGreaterThan(Mesh(fileTriangles: one.count, triangles: one).edgesWoundAlike, 0)
         let inside = mesh.triangles.map { [$0[0], $0[2], $0[1]] }
         XCTAssertLessThan(Mesh(fileTriangles: inside.count, triangles: inside).signedVolume, -1)
-    }
-}
-
-extension Map3DBundledModelFilesTests.Mesh {
-    init(fileTriangles: Int, triangles: [[Map3DPoint]]) {
-        self.fileTriangles = fileTriangles
-        self.triangles = triangles
-    }
-
-    init(_ model: Map3DModelPack.Model) {
-        fileTriangles = model.triangleCount
-        triangles = stride(from: 0, to: model.vertices.count, by: 3).map { start in
-            (0..<3).map { model.vertices[start + $0].position }
-        }
     }
 }

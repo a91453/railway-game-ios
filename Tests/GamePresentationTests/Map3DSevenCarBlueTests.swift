@@ -17,7 +17,7 @@ final class Map3DSevenCarBlueTests: XCTestCase {
             }
         }
         XCTAssertEqual(index,formation.vertices.count)
-        XCTAssertLessThan(formation.triangleCount,Map3DModelFile.maximumTriangles)
+        XCTAssertLessThan(formation.triangleCount,Map3DModelPack.Model.maximumTriangles)
         for id in ["metro-four-leading","lrt-seven-formation","lrt-five-formation","urban-three-leading"] { XCTAssertNotNil(Map3DModelPack.standard.index(of:id)) }
     }
     func testActualDoorAndWindowPanesHaveTheReferenceRhythm() {

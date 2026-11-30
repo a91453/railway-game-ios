@@ -20,7 +20,7 @@ final class Map3DDetailKitTests: XCTestCase {
         models += Map3DDetailKit.Example.allCases.map { Map3DDetailKit.model(for:$0) }
         for m in models {
             XCTAssertGreaterThan(m.triangleCount,0,m.name)
-            XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelFile.maximumTriangles,m.name)
+            XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelPack.Model.maximumTriangles,m.name)
             XCTAssertTrue(m.vertices.contains { $0.nz < -0.5 },m.name+" has no underside")
             for v in m.vertices {
                 XCTAssertTrue([v.x,v.y,v.z,v.nx,v.ny,v.nz].allSatisfy(\.isFinite),m.name)
