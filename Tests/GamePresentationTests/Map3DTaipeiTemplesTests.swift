@@ -53,4 +53,21 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
         let temples = RealTemples(temples: [.init(latitude: longshan.latitude, longitude: longshan.longitude, size: .large)])
         XCTAssertTrue(builder.addTemples(temples, frame: frame, clearOf: []).isEmpty)
     }
+
+    /// Decisions 1085 & 1086: all 10 Taipei temples and church (20 near and
+    /// far meshes) keep zero edges wound against their neighbours.
+    func testEveryConvertedTaipeiTempleMeshIsWoundConsistently() {
+        XCTAssertEqual(Map3DTaipeiTemples.registrations.count, 10)
+        for landmark in Map3DTaipeiTemples.registrations {
+            for (suffix, full) in [("", true), ("-far", false)] {
+                let model = landmark.model(full: full)
+                let triangles = stride(from: 0, to: model.indices.count, by: 3).map { start in
+                    (0..<3).map { model.vertices[Int(model.indices[start + $0])].position }
+                }
+                let mesh = Map3DBundledModelFilesTests.Mesh(fileTriangles: triangles.count, triangles: triangles)
+                XCTAssertGreaterThan(mesh.triangles.count, 0, "\(landmark.id)\(suffix)")
+                XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(landmark.id)\(suffix): triangles wound against their neighbours")
+            }
+        }
+    }
 }
