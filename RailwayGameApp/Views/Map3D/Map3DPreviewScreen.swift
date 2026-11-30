@@ -76,6 +76,9 @@ struct Map3DPreviewScreen: View {
     /// Decision 1074 (CURRENT-PLACE-NAME): nearest station, street or place
     /// under the 3D camera's focus.
     @State private var currentPlace = Map3DCurrentPlaceState()
+    /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
+    /// directional destination labels matching the camera heading.
+    @State private var edgeLabels = Map3DCompassEdgeLabelsState()
     @State private var cameraLink = Map3DCameraLink()
     @State private var trainLabels = Map3DTrainLabelState()
     /// Decision 517 續: the station tapped and where its tag stands.
@@ -119,7 +122,7 @@ struct Map3DPreviewScreen: View {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
                       feed: feed, trainLabels: trainLabels,
-                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, cameraLink: cameraLink, quality: quality.drawn,
+                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
@@ -141,6 +144,11 @@ struct Map3DPreviewScreen: View {
                     leave { plan in openStation(plan, rename) }
                 }
                 .ignoresSafeArea()
+            }
+            // Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
+            // directional destination labels while exploring freely.
+            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen, !session.isFollowingVehicle, driving == nil {
+                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
             }
             if built == nil {
                 ProgressView()
@@ -216,7 +224,7 @@ struct Map3DPreviewScreen: View {
                             Map3DPhotoModeButton(language: language, open: openPhotoMode)
                         }
                         if !session.isFollowingVehicle {
-                            Map3DCompassButton(state: compass)
+                            Map3DCompassButton(state: compass, language: language)
                         }
                     }
                     Spacer(minLength: 8)
@@ -2113,6 +2121,8 @@ private struct Map3DView: UIViewRepresentable {
     let compass: Map3DCompassState
     /// Decision 1074 (CURRENT-PLACE-NAME): nearest place under the camera focus.
     let currentPlace: Map3DCurrentPlaceState
+    /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): distant edge destination labels.
+    let edgeLabels: Map3DCompassEdgeLabelsState
     /// Decision 313: where the screen reads the camera, for the 2D button.
     let cameraLink: Map3DCameraLink
     let quality: Map3DQuality
@@ -2143,7 +2153,7 @@ private struct Map3DView: UIViewRepresentable {
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(compass: compass, currentPlace: currentPlace)
+        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
     }
 
     /// Decision 230: the train models, made in code once.
@@ -2187,6 +2197,7 @@ private struct Map3DView: UIViewRepresentable {
         view.onCamera = { [weak coordinator = context.coordinator] camera, time in
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
+            coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
         }
         view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
         view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
@@ -2376,7 +2387,9 @@ private struct Map3DView: UIViewRepresentable {
         #endif
         context.coordinator.showHeading()
         context.coordinator.placeContext = (scene: scene, world: world, railways: railways, placeNames: placeNames, language: language)
-        context.coordinator.updateCurrentPlace(camera: view.camera, at: CACurrentMediaTime(), force: first)
+        let now = CACurrentMediaTime()
+        context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: first)
+        context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: first)
     }
 
     #if DEBUG
@@ -2481,15 +2494,18 @@ private struct Map3DView: UIViewRepresentable {
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
+        private let edgeLabels: Map3DCompassEdgeLabelsState
         private var placeTracker = CurrentPlaceNameTracker()
+        private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
         var placeContext: (scene: Map3DScene, world: GameWorld, railways: RealRailways?, placeNames: PlaceNames?, language: DisplayLanguage)?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
 
-        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState) {
+        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState) {
             self.compass = compass
             self.currentPlace = currentPlace
+            self.edgeLabels = edgeLabels
             super.init()
             compass.turnNorth = { [weak self] reduceMotion in
                 guard self?.view?.following == nil else { return }
@@ -2516,6 +2532,26 @@ private struct Map3DView: UIViewRepresentable {
             }
         }
 
+        /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): updates the edge-of-screen
+        /// directional destination labels when the camera moves or rotates.
+        func updateCompassEdgeLabels(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if edgeLabelsTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                heading: camera.heading,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                edgeLabels.labels = edgeLabelsTracker.current
+            }
+        }
+
         /// Tells the compass the way the camera faces now.
         func showHeading() {
             guard let view else { return }
@@ -2533,6 +2569,7 @@ private struct Map3DView: UIViewRepresentable {
             guard let rule = MotionRule.turnNorth.running(reduceMotion: reduceMotion) else {
                 view.camera = view.camera.turnedNorth(from: view.camera.heading, progress: 1)
                 showHeading()
+                updateCompassEdgeLabels(camera: view.camera, at: CACurrentMediaTime(), force: true)
                 return
             }
             northTurn = (view.camera.heading, CACurrentMediaTime(), rule.seconds)
@@ -2546,7 +2583,10 @@ private struct Map3DView: UIViewRepresentable {
             let progress = Float((link.timestamp - turn.began) / turn.seconds)
             view.camera = view.camera.turnedNorth(from: turn.start, progress: progress)
             showHeading()
-            if progress >= 1 { stopTurningNorth() }
+            if progress >= 1 {
+                stopTurningNorth()
+                updateCompassEdgeLabels(camera: view.camera, at: link.timestamp, force: true)
+            }
         }
 
         private func stopTurningNorth() {
@@ -2728,13 +2768,92 @@ private struct Map3DCurrentPlaceBadge: View {
     }
 }
 
-/// Decision 269, later: the 3D map's compass, only while the map does not
-/// face north, as in Apple Maps. A round button the size of the close
-/// button above it; the needle, red to the north and white to the south
-/// (MapLibre's compass, the reference's map), points where north is on
-/// the screen. A tap turns the map back.
+/// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): mirrors the distant edge
+/// destination labels for the 3D camera so updates redraw only the edge
+/// overlay, not the whole 3D map screen.
+@MainActor
+@Observable
+final class Map3DCompassEdgeLabelsState {
+    var labels: Map3DCompassEdgeLabels = .empty
+}
+
+/// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle directional destination
+/// pills along the top, left and right edges of the 3D map, clear of toolbars,
+/// the clock and ``Map3DCurrentPlaceBadge``, and non-interactive.
+private struct Map3DCompassEdgeLabelsOverlay: View {
+    let state: Map3DCompassEdgeLabelsState
+    let language: DisplayLanguage
+
+    var body: some View {
+        let labels = state.labels
+        if !labels.isEmpty {
+            VStack(spacing: 0) {
+                if let ahead = labels.ahead {
+                    edgePill(ahead, accessibilityID: "map3D.edgeLabel.ahead")
+                        .padding(.top, CGFloat(HUDMargins.edge) + 2)
+                }
+                Spacer(minLength: 0)
+                HStack(alignment: .center, spacing: 8) {
+                    if let left = labels.left {
+                        edgePill(left, accessibilityID: "map3D.edgeLabel.left")
+                    }
+                    Spacer(minLength: 0)
+                    if let right = labels.right {
+                        edgePill(right, accessibilityID: "map3D.edgeLabel.right")
+                    }
+                }
+                .padding(.horizontal, CGFloat(HUDMargins.edge))
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func edgePill(_ label: Map3DCompassEdgeLabels.Label, accessibilityID: String) -> some View {
+        HStack(spacing: 4) {
+            if label.edge != .right {
+                Image(systemName: label.edge.symbolName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Text(verbatim: label.text)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            if label.edge == .right {
+                Image(systemName: label.edge.symbolName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .glassBackground(in: Capsule())
+        .opacity(0.86)
+        .frame(maxWidth: 140, alignment: alignment(for: label.edge))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label.accessibilityLabel(in: language)))
+        .accessibilityIdentifier(accessibilityID)
+    }
+
+    private func alignment(for edge: Map3DCompassEdgeLabels.Edge) -> Alignment {
+        switch edge {
+        case .ahead: .center
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+}
+
+/// Decision 269, later & Decision 1077: the 3D map's compass, only while the
+/// map does not face north, as in Apple Maps. A round button the size of the
+/// close button above it; the needle, red to the north and white to the south
+/// (MapLibre's compass, the reference's map), points where north is on the
+/// screen. A tap resets the camera back to north.
 private struct Map3DCompassButton: View {
     let state: Map3DCompassState
+    let language: DisplayLanguage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -2755,7 +2874,8 @@ private struct Map3DCompassButton: View {
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: DisplayLanguage.app.text("Turn to north", "轉回北方")))
+            .accessibilityLabel(Text(verbatim: language.text("Turn to north", "轉回北方")))
+            .accessibilityHint(Text(verbatim: language.text("Resets the camera to face north.", "一鍵將鏡頭轉回正北。")))
             .accessibilityIdentifier("map3D.compass")
         }
     }
