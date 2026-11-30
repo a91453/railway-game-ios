@@ -209,8 +209,13 @@ extension Map3DSceneMemoryTests {
         // decks 43; 366 with the first-level bridges under a viaduct
         // alone): the roads lifted over the high-speed line's bank come
         // down 27 m further each side, past more side streets.
+        // Decision 1065 (amending decision 607): each side street meeting
+        // a ramp standing 0.5–4.5 m over the ground gets its own join
+        // dropping back at its road class's side-street grade (5–11 %)
+        // along its bends, 269 (ramps 289 → 179, a deck and the ground
+        // 46 → 47, two decks 43).
         XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 378, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        XCTAssertLessThanOrEqual(all.count, 270, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

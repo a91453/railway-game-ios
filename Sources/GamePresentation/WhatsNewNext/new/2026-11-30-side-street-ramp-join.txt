@@ -1,0 +1,2 @@
+en: Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.
+zh: 接上高架與跨線橋引道的側街改成順著短坡接上引道，路口不再出現半層樓的台階。

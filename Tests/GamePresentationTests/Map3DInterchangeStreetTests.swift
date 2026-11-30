@@ -60,9 +60,12 @@ final class Map3DInterchangeStreetTests: XCTestCase {
         // beside their own, the other carriageway of a divided street:
         // nothing stands in a road's lanes. The bus stop under the raised
         // link road stays (a deck overhead).
-        XCTAssertGreaterThanOrEqual(count(front, tree), 30, "the trees along the street across the picture")
+        // Decision 1065 (amending decision 607): 276 trees within 600 m
+        // and 29 in front (1 tree on a side street lifted to meet a ramp;
+        // bus stops 2 / 8 and bus lanes 25,912 m unchanged).
+        XCTAssertGreaterThanOrEqual(count(front, tree), 29, "the trees along the street across the picture")
         XCTAssertGreaterThanOrEqual(count(front, busStop), 2, "its bus stops")
-        XCTAssertGreaterThanOrEqual(count(near, tree), 277)
+        XCTAssertGreaterThanOrEqual(count(near, tree), 276)
         XCTAssertGreaterThanOrEqual(count(near, busStop), 8)
         XCTAssertGreaterThanOrEqual(busLanes, 25_700, "the buses' lanes")
     }

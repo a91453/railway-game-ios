@@ -25,7 +25,7 @@ extension Map3DPlacementAuditBaseline {
         r3: 0,
         r4: 2,
         d1: 1,
-        d2: 4,
+        d2: 2,
         d3: 0,
         d4: 4,
         d5: 1,
@@ -34,6 +34,6 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 56,
         d10: 6,
-        d11: 291
+        d11: 296
     )
 }
