@@ -56,7 +56,7 @@ extension GameWorld {
     /// A train following others short of it takes its route as before.
     func approachLimit(of train: Train, holding held: Int64, _ envelopes: AuthorityEnvelopes) -> Int64? {
         guard let limit = approachLimit(of: train, envelopes) else { return nil }
-        return (blockSections && envelopes.length > Self.approachReach) || held >= limit ? limit : nil
+        return blockSections || held >= limit ? limit : nil
     }
 
     /// Decision 294: `candidate`, about to set off, with its route held
@@ -127,6 +127,7 @@ extension GameWorld {
         let length = envelopes.length
         guard length > Self.homeReach + RailwayNetwork.junctionZone, !train.isDeadheading, case .travellingToStop(let stop, let cycle)? = train.execution,
               train.timetable[stop].reverses || train.call(after: stop, cycle: cycle) == nil,
+              !blockSections || !startedBeyondApproachReach(train, remaining: length),
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
               line.runs.allSatisfy({ $0.isWhole(of: line) })
                   || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges
@@ -146,6 +147,27 @@ extension GameWorld {
         }
         guard let limit, limit > Self.homeReach else { return nil }
         return limit
+    }
+
+    /// Whether `train`'s current leg started farther than ``approachReach``
+    /// from its stop: such a leg uses decision 294's ``approachHold`` while
+    /// beyond ``approachReach`` and takes all its route once within it, not
+    /// decision 849's ``homeLimit(of:_:)``.
+    private func startedBeyondApproachReach(_ train: Train, remaining: Int64) -> Bool {
+        guard case .onEdge(let traversal, let offset)? = train.position,
+              let edgeLength = network.edge(traversal.edge)?.length else { return false }
+        let travelledOnEdge = traversal.direction == .forward ? offset : edgeLength - offset
+        var total = remaining + travelledOnEdge
+        if total > Self.approachReach { return true }
+        // `edges[cursor - 1]` is the edge `train.position` is already on once
+        // `cursor > 0`, so only edges strictly before it were travelled whole.
+        for edge in train.movement.edges.prefix(max(0, train.movement.cursor - 1)) {
+            if let len = network.edge(edge)?.length {
+                total += len
+                if total > Self.approachReach { return true }
+            }
+        }
+        return false
     }
 
     /// The farthest a train may go along `stretch` (from its start, the way

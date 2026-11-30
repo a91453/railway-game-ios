@@ -44,8 +44,18 @@ extension GameWorld {
         }
         let envelope = cover(of: bodyStretches(of: candidate) + route.stretches)
         if let holder = holder(of: envelope, except: candidate.id, holders: trackHolders(memo: &memo)) {
-            if following, route.moves, let train = followingAuthority(of: candidate, route: envelope, memo: &memo) {
-                return .granted(train)
+            if following, route.moves {
+                // Decision 849 / 1064: with block sections, a train following
+                // another toward a station's home signal still stops at that
+                // home signal instead of taking the throat far off.
+                let limit: Int64 = if blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
+                    approachLimit(of: candidate, authorityEnvelopes(of: candidate, along: route.stretches)) ?? .max
+                } else {
+                    .max
+                }
+                if let train = followingAuthority(of: candidate, route: envelope, limit: limit, memo: &memo) {
+                    return .granted(train)
+                }
             }
             return .held(by: holder)
         }
