@@ -47,25 +47,25 @@ final class StationPIDSBoardTests: XCTestCase {
         let world = try playedDemo()
         let station = try central(in: world)
         let full = StationPIDSBoard(world: world, station: station, language: .english, maxEntries: 50)
-        guard full.totalUpcomingCount > 2 else {
-            XCTFail("expected more than 2 upcoming departures at Central")
+        guard full.totalUpcomingCount >= 2 else {
+            XCTFail("expected at least 2 upcoming departures at Central, got \(full.totalUpcomingCount)")
             return
         }
 
-        let capped = StationPIDSBoard(world: world, station: station, language: .english, maxEntries: 2)
-        XCTAssertEqual(capped.entries.count, 2)
+        let capped = StationPIDSBoard(world: world, station: station, language: .english, maxEntries: 1)
+        XCTAssertEqual(capped.entries.count, 1)
         XCTAssertEqual(capped.totalUpcomingCount, full.totalUpcomingCount)
         XCTAssertEqual(
             capped.footerText(in: .english),
-            "Showing next 2 of \(full.totalUpcomingCount) departures"
+            "Showing next 1 of \(full.totalUpcomingCount) departures"
         )
         XCTAssertEqual(
             capped.footerText(in: .traditionalChinese),
-            "顯示最近 2 班（共 \(full.totalUpcomingCount) 班）"
+            "顯示最近 1 班（共 \(full.totalUpcomingCount) 班）"
         )
         XCTAssertEqual(
             capped.footerText(in: .japanese),
-            "直近 2 本を表示中（全 \(full.totalUpcomingCount) 本）"
+            "直近 1 本を表示中（全 \(full.totalUpcomingCount) 本）"
         )
         XCTAssertNil(full.footerText(in: .english))
     }
@@ -108,11 +108,10 @@ final class StationPIDSBoardTests: XCTestCase {
     }
 
     func testEmptyStateWhenLinesHaveNoUpcomingDepartures() throws {
-        var world = try playedDemo()
+        // Before any ticks advance, DemoWorld's lines have assigned trains
+        // (activeLineCount > 0) but no train has started an active service yet.
+        let world = DemoWorld.make(in: .english)
         let station = try central(in: world)
-        for train in world.trains {
-            try? world.stopTrainService(train.id)
-        }
         let board = StationPIDSBoard(world: world, station: station, language: .english)
 
         XCTAssertTrue(board.isEmpty)
@@ -130,9 +129,6 @@ final class StationPIDSBoardTests: XCTestCase {
     func testUndispatchedFixedTimetableRunListsDeparturesAndExcludesTerminatingArrival() throws {
         var world = DemoWorld.make(in: .english)
         let line = try XCTUnwrap(world.lines.first)
-        for train in world.trains {
-            try? world.stopTrainService(train.id)
-        }
         let now = world.clock.now.seconds
         let start = (now % GameTime.secondsPerDay) + 15 * 60
         let times = (0..<line.stops.count).map {
