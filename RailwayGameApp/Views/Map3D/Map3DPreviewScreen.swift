@@ -73,6 +73,9 @@ struct Map3DPreviewScreen: View {
     #endif
     @State private var feed = Map3DTrainFeed()
     @State private var compass = Map3DCompassState()
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest station, street or place
+    /// under the 3D camera's focus.
+    @State private var currentPlace = Map3DCurrentPlaceState()
     @State private var cameraLink = Map3DCameraLink()
     @State private var trainLabels = Map3DTrainLabelState()
     /// Decision 517 續: the station tapped and where its tag stands.
@@ -116,9 +119,9 @@ struct Map3DPreviewScreen: View {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
                       feed: feed, trainLabels: trainLabels,
-                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, cameraLink: cameraLink, quality: quality.drawn,
+                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
-                      departure: departure, world: session.map3DWorld, modelsReady: modelsReady,
+                      departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
@@ -244,6 +247,12 @@ struct Map3DPreviewScreen: View {
                         // Decision 645 (B5): the 3D map covers the 2D
                         // map's clock, so it shows the same one here.
                         Map3DClock(session: session)
+                        // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
+                        // street or place under the camera focus; hidden with
+                        // the rest of this VStack in photo and ambient modes.
+                        if !Self.screenshotClean {
+                            Map3DCurrentPlaceBadge(state: currentPlace, language: language)
+                        }
                     }
                     if let stats, !Self.screenshotClean {
                         Button {
@@ -2102,6 +2111,8 @@ private struct Map3DView: UIViewRepresentable {
     let farOut: ((Map3DCamera) -> Void)?
     /// Decision 269, later: the way the map faces, for the compass.
     let compass: Map3DCompassState
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest place under the camera focus.
+    let currentPlace: Map3DCurrentPlaceState
     /// Decision 313: where the screen reads the camera, for the 2D button.
     let cameraLink: Map3DCameraLink
     let quality: Map3DQuality
@@ -2111,6 +2122,9 @@ private struct Map3DView: UIViewRepresentable {
     /// flown to at its platform, in `world`.
     let departure: Map3DNextDeparture?
     let world: GameWorld
+    let railways: RealRailways?
+    let placeNames: PlaceNames?
+    let language: DisplayLanguage
     /// Whether ``Map3DTrainModels`` has made them (decision 546: the scene
     /// is shown before).
     let modelsReady: Bool
@@ -2129,7 +2143,7 @@ private struct Map3DView: UIViewRepresentable {
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(compass: compass)
+        Coordinator(compass: compass, currentPlace: currentPlace)
     }
 
     /// Decision 230: the train models, made in code once.
@@ -2170,7 +2184,10 @@ private struct Map3DView: UIViewRepresentable {
         FrameTimeBenchRunner.shared.view3D = view
         // Decision 358: the chunks ahead of the camera, built as it moves.
         context.coordinator.streamer.view = view
-        view.onCamera = { [weak coordinator = context.coordinator] camera, time in coordinator?.streamer.step(camera, at: time) }
+        view.onCamera = { [weak coordinator = context.coordinator] camera, time in
+            coordinator?.streamer.step(camera, at: time)
+            coordinator?.updateCurrentPlace(camera: camera, at: time)
+        }
         view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
         view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
         view.trainGroundBuilt = { [weak coordinator = context.coordinator] rail in coordinator?.streamer.isBuiltInFull(round: rail) ?? true }
@@ -2358,6 +2375,8 @@ private struct Map3DView: UIViewRepresentable {
         if first, let camera = Self.screenshotCamera(in: scene, of: world, viewport: view.camera.viewport) { view.camera = camera }
         #endif
         context.coordinator.showHeading()
+        context.coordinator.placeContext = (scene: scene, world: world, railways: railways, placeNames: placeNames, language: language)
+        context.coordinator.updateCurrentPlace(camera: view.camera, at: CACurrentMediaTime(), force: first)
     }
 
     #if DEBUG
@@ -2461,16 +2480,39 @@ private struct Map3DView: UIViewRepresentable {
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         private let compass: Map3DCompassState
+        private let currentPlace: Map3DCurrentPlaceState
+        private var placeTracker = CurrentPlaceNameTracker()
+        var placeContext: (scene: Map3DScene, world: GameWorld, railways: RealRailways?, placeNames: PlaceNames?, language: DisplayLanguage)?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
 
-        init(compass: Map3DCompassState) {
+        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState) {
             self.compass = compass
+            self.currentPlace = currentPlace
             super.init()
             compass.turnNorth = { [weak self] reduceMotion in
                 guard self?.view?.following == nil else { return }
                 self?.turnNorth(reduceMotion: reduceMotion)
+            }
+        }
+
+        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval.
+        func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if placeTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                currentPlace.place = placeTracker.current
             }
         }
 
@@ -2658,6 +2700,32 @@ final class Map3DCompassState {
     var facesNorth = true
     /// Turns the map back to north; with Reduce Motion at once.
     @ObservationIgnored var turnNorth: ((_ reduceMotion: Bool) -> Void)?
+}
+
+/// Decision 1074 (CURRENT-PLACE-NAME): mirrors the nearest station, street or
+/// place name under the 3D camera's focus so updating it redraws only the
+/// badge, not the whole 3D map screen.
+@MainActor
+@Observable
+final class Map3DCurrentPlaceState {
+    var place: CurrentPlaceName?
+}
+
+/// Decision 1074 (CURRENT-PLACE-NAME): 3D HUD badge under the clock showing
+/// the camera focus's current station, street or place name.
+private struct Map3DCurrentPlaceBadge: View {
+    let state: Map3DCurrentPlaceState
+    let language: DisplayLanguage
+
+    var body: some View {
+        if let place = state.place {
+            CurrentPlacePill(
+                place: place,
+                language: language,
+                accessibilityID: "map3D.currentPlace"
+            )
+        }
+    }
 }
 
 /// Decision 269, later: the 3D map's compass, only while the map does not

@@ -1,0 +1,2 @@
+en: The 2D and 3D maps now show the nearest station, street or place name under the camera focus.
+zh: 2D 與 3D 地圖移動鏡頭時，角落會顯示目前焦點所在的站名、路名或地名。
