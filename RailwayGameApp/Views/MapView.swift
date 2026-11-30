@@ -257,6 +257,10 @@ struct MapView: View {
     @State private var stationLabels = StationLabels()
     /// The whole map, small (decision 116), worked out with the lines' map.
     @State private var miniMap: MiniMap?
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest station, street or place
+    /// name under the camera's focus, throttled by ``CurrentPlaceNameTracker``.
+    @State private var currentPlace: CurrentPlaceName?
+    @State private var placeTracker = CurrentPlaceNameTracker()
     /// Decision 220: the busiest trips of the station whose panel a hold
     /// opened, worked out off the main actor, and how much of each arc is
     /// drawn yet (drawn out once, or whole at once with Reduce Motion).
@@ -859,21 +863,32 @@ struct MapView: View {
                             .transition(.scale.combined(with: .opacity))
                         } else if coverTrailing == 0, session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).showsMapExtras,
                                   // Decision 803: nor while a building tool is out.
-                                  session.buildModeChrome().showsMiniMap,
-                                  miniMap?.isShown(beside: projection.visibleRegion) ?? false {
-                            // Decision 568: not while a new line is picked,
-                            // where the pill went over it.
-                            // Decision 116: the whole map, small; it gives
-                            // way to a layer's legend, which needs the height,
-                            // and to the details card or a panel at the
-                            // trailing side: beside them it would stand in
-                            // the middle of a phone's map, under the finger.
-                            // Not while it has nothing to draw or the view
-                            // shows all of it (``MiniMap/isShown(beside:)``).
-                            MiniMapView(map: miniMap, visible: projection.visibleRegion, language: session.language) { point in
-                                if session.isFollowingVehicle { session.stopFollowingTrain() }
-                                camera = projection.centered(atX: point.x, y: point.y)
-                                session.mapDidMove()
+                                  session.buildModeChrome().showsMiniMap {
+                            // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
+                            // street or place name under the camera focus, clear of
+                            // the tutorial overlay, legend, tools and minimap.
+                            if session.tutorial == nil, let currentPlace {
+                                CurrentPlacePill(
+                                    place: currentPlace,
+                                    language: session.language,
+                                    accessibilityID: "map.currentPlace"
+                                )
+                            }
+                            if miniMap?.isShown(beside: projection.visibleRegion) ?? false {
+                                // Decision 568: not while a new line is picked,
+                                // where the pill went over it.
+                                // Decision 116: the whole map, small; it gives
+                                // way to a layer's legend, which needs the height,
+                                // and to the details card or a panel at the
+                                // trailing side: beside them it would stand in
+                                // the middle of a phone's map, under the finger.
+                                // Not while it has nothing to draw or the view
+                                // shows all of it (``MiniMap/isShown(beside:)``).
+                                MiniMapView(map: miniMap, visible: projection.visibleRegion, language: session.language) { point in
+                                    if session.isFollowingVehicle { session.stopFollowingTrain() }
+                                    camera = projection.centered(atX: point.x, y: point.y)
+                                    session.mapDidMove()
+                                }
                             }
                         }
                         // Decision 300: under a phone's panel they stand
@@ -927,6 +942,19 @@ struct MapView: View {
                 }
                 .onChange(of: session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).foldsLegend, initial: true) { _, folds in
                     legendFoldsWhileDrawing = folds
+                }
+                .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.world.stations.count, language: session.language), initial: true) { _, _ in
+                    if placeTracker.update(
+                        worldX: projection.centerX,
+                        worldY: projection.centerY,
+                        at: ProcessInfo.processInfo.systemUptime,
+                        world: session.world,
+                        railways: session.railways,
+                        placeNames: session.placeNames,
+                        language: session.language
+                    ) {
+                        currentPlace = placeTracker.current
+                    }
                 }
                 .overlay(alignment: .bottomLeading) {
                     // On a phone's bottom row, one above the other beside the
@@ -3973,4 +4001,58 @@ private final class FrameReadoutLink: NSObject {
 /// (``FrameCostMeter``) while it is worked out.
 func timed<Content: View>(_ part: FrameCostPart, @ViewBuilder _ content: () -> Content) -> Content {
     FrameCostMeter.shared.measure(part, content)
+}
+
+/// Quantized 2D camera focus key so ``MapView`` only checks
+/// ``CurrentPlaceNameTracker`` when the focus moves by at least a grid step,
+/// the station count changes or the display language changes.
+private struct CurrentPlaceFocusKey: Equatable {
+    let cellX: Int
+    let cellY: Int
+    let stationCount: Int
+    let language: DisplayLanguage
+
+    init(camera: PlanCamera, stationCount: Int, language: DisplayLanguage) {
+        let step = CurrentPlaceName.defaultMinimumMoveMetres * Double(WorldCoordinate.unitsPerMetre)
+        cellX = Int((camera.centerX / step).rounded(.towardZero))
+        cellY = Int((camera.centerY / step).rounded(.towardZero))
+        self.stationCount = stationCount
+        self.language = language
+    }
+}
+
+/// Decision 1074 (CURRENT-PLACE-NAME): compact capsule showing the nearest
+/// station, street or place name for the map camera's focus. Shared between
+/// the 2D map (beside the minimap / corner controls) and the 3D map (under the
+/// clock, hidden automatically in photo and ambient modes).
+struct CurrentPlacePill: View {
+    let place: CurrentPlaceName
+    let language: DisplayLanguage
+    let accessibilityID: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: place.symbolName)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.primary)
+            Text(verbatim: place.primary)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            if let secondary = place.secondary {
+                Text(verbatim: secondary)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .glassBackground(in: Capsule())
+        .frame(maxWidth: 220, alignment: .trailing)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: place.accessibilityLabel(in: language)))
+        .accessibilityIdentifier(accessibilityID)
+    }
 }

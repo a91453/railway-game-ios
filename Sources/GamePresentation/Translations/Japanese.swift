@@ -844,6 +844,7 @@ Crowd surge	大規模イベント
 Crowded · {0}	混雑 · {0}人
 Crystal cabin	クリスタルキャビン
 Current cargo {0} t · Rated load {1} t	現在の積載 {0} t · 定格積載 {1} t
+Current location: {0}	現在地：{0}
 Current passengers {0} · Rated capacity {1}	現在の乗客 {0} · 定員 {1}
 Curve ahead: {0} km/h	前方カーブ：{0} km/h
 Curve limit {0} km/h	曲線制限 {0} km/h
