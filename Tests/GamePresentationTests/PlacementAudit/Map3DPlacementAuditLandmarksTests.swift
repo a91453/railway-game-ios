@@ -28,7 +28,8 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// and the rest of their uphill side stays in the ground.
     static let stillSunk: Set<String> = [
         "hk-chi-lin-nunnery", "hk-che-kung-temple", "hk-po-lin-hall", "fgs-main-hall", "tw-cien-pagoda",
-        "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari", "fgs-big-buddha",
+        // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in.
+        "fukuoka-gas-holder-701217744", "kumamoto-castle-keep", "jp-shrines-yutoku-inari", "fgs-big-buddha",
     ]
 
     /// A new game's builder `half` metres round a place of `map`.
