@@ -156,6 +156,41 @@ enum Map3DNeiwanStation {
     ]
 }
 
+/// Decision 945 (continued): Ershui's station, the Jiji Line's junction
+/// on the West Coast Line, from the local studio
+/// (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-ershui-shuili-2026-11/revision-2`,
+/// #807; lessons in `docs/studio/lessons/tw-stations-ershui-shuili.md`),
+/// in place of the kit's `regional` building: the 1933 flat-roofed
+/// concrete station with its raised clerestory hall between two lower
+/// wings, warm ochre plinth and horizontal bands, and four white columns
+/// under the front portico (no roof sign, no lettering).
+enum Map3DErshuiStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// terrazzo, ochreTrim, columnWhite, roofGrey, concrete, glazingDark,
+    /// dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.terrazzo, Map3DPalette.crates[5], Map3DPalette.sidewalk, Map3DPalette.arcade,
+        Map3DPalette.concrete, Map3DDepotFacilities.glass, Map3DPalette.dark,
+    ]
+}
+
+/// Decision 945 (continued): Shuili's station on the Jiji Line, from the
+/// same studio ticket, in place of the kit's `halt`: the two-storey pale
+/// pink-beige symmetrical house with its stepped gable topped in red brick
+/// coping over a grey triangular pediment, red brick shoulder panels and
+/// plinth, ten white-mullioned upper windows, and a low pitched front
+/// canopy on four square posts (no lettering).
+enum Map3DShuiliStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// pinkWall, redBrick, gableGrey, terrazzo, columnWhite, roofGrey,
+    /// concrete, glazingDark, dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.houseWalls[2].color, Map3DPalette.redBrick, Map3DPalette.portal, Map3DPalette.terrazzo,
+        Map3DPalette.sidewalk, Map3DPalette.arcade, Map3DPalette.concrete, Map3DDepotFacilities.glass, Map3DPalette.dark,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -173,6 +208,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 945.
     case hexing = "station-tra_sched-23c52cff"
     case neiwan = "station-tra_sched-9d27c592"
+    /// Decision 945 (continued).
+    case ershui = "station-tra_sched-d598592a"
+    case shuili = "station-tra_sched-7ee31358"
 
     /// How far behind the origin the platform side's clear line is.
     static let platformLine: Float = 6
@@ -187,6 +225,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .checheng: "station-checheng"
         case .hexing: "station-hexing"
         case .neiwan: "station-neiwan"
+        case .ershui: "station-ershui"
+        case .shuili: "station-shuili"
         }
     }
 
@@ -200,6 +240,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .checheng: Map3DChechengStation.meshPalette
         case .hexing: Map3DHexingStation.meshPalette
         case .neiwan: Map3DNeiwanStation.meshPalette
+        case .ershui: Map3DErshuiStation.meshPalette
+        case .shuili: Map3DShuiliStation.meshPalette
         }
     }
 
@@ -215,6 +257,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .checheng: Map3DChechengStation.encoded[name]
         case .hexing: Map3DHexingStation.encoded[name]
         case .neiwan: Map3DNeiwanStation.encoded[name]
+        case .ershui: Map3DErshuiStation.encoded[name]
+        case .shuili: Map3DShuiliStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
