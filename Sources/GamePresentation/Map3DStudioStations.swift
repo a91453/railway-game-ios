@@ -191,6 +191,24 @@ enum Map3DShuiliStation {
     ]
 }
 
+/// Decision 945 (continued): Ruifang's station, the Yilan / Pingxi / Shen'ao
+/// Line junction, from the local studio (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-ruifang-2026-11/revision-2`,
+/// #829; lessons in `docs/studio/lessons/tw-stations-ruifang.md`), in place
+/// of the kit's `regional` building: the flat-roofed pink-brick station
+/// flanked by two lower wings, four stepped vertical pebble-trim ribs rising
+/// above the parapet, seven recessed high clerestory windows, and a
+/// chamfered four-column portico on darker brown plinths under a wide front
+/// canopy (no lettering or roof signs).
+enum Map3DRuifangStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// pinkBrick, trunk, pebbleTrim, concrete, roof, dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.redBrick, Map3DPalette.trunk, Map3DPalette.arcade,
+        Map3DPalette.concrete, Map3DPalette.roof, Map3DPalette.dark,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -211,6 +229,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 945 (continued).
     case ershui = "station-tra_sched-d598592a"
     case shuili = "station-tra_sched-7ee31358"
+    case ruifang = "station-tra_sched-ed6aa4c3"
 
     /// How far behind the origin the platform side's clear line is.
     static let platformLine: Float = 6
@@ -227,6 +246,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .neiwan: "station-neiwan"
         case .ershui: "station-ershui"
         case .shuili: "station-shuili"
+        case .ruifang: "station-ruifang"
         }
     }
 
@@ -242,6 +262,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .neiwan: Map3DNeiwanStation.meshPalette
         case .ershui: Map3DErshuiStation.meshPalette
         case .shuili: Map3DShuiliStation.meshPalette
+        case .ruifang: Map3DRuifangStation.meshPalette
         }
     }
 
@@ -259,6 +280,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .neiwan: Map3DNeiwanStation.encoded[name]
         case .ershui: Map3DErshuiStation.encoded[name]
         case .shuili: Map3DShuiliStation.encoded[name]
+        case .ruifang: Map3DRuifangStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)

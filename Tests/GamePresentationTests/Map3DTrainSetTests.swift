@@ -25,7 +25,8 @@ final class Map3DTrainSetTests: XCTestCase {
                                           Map3DFreightWagons.bulkKey, Map3DFreightWagons.bulkKey + "Far"]
     /// Decision 1033's cement train, behind the R200 too, its wagons as
     /// tall as a container wagon's load.
-    static let freight: [String] = ["FREIGHT", "FREIGHTFar", Map3DFreightWagons.cementKey, Map3DFreightWagons.cementKey + "Far"]
+    static let freight: [String] = ["FREIGHT", "FREIGHTFar", Map3DFreightWagons.cementKey, Map3DFreightWagons.cementKey + "Far",
+                                    Map3DFreightWagons.mixedKey, Map3DFreightWagons.mixedKey + "Far"]
         + lowFreight.sorted()
 
     /// Every set's cars are in the pack: a car's length and width, on the
@@ -203,6 +204,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     // bogies' housing on its roof, 4.72 m, each standing on the rail.
                     : ["MONORAIL", "MONORAILFar"].contains(set.key) ? 5.0...5.2
                     : ["SKYRAIL", "SKYRAILFar"].contains(set.key) ? 4.6...4.8
+                    // Mixed scenic freight: the low-sided timber gondola stands 2.68 m.
+                    : name == set.fourthName && [Map3DFreightWagons.mixedKey, Map3DFreightWagons.mixedKey + "Far"].contains(set.key) ? 2.6...2.8
                     // Decision 837: a bare flat wagon (its hand brake and tail
                     // lamp the highest) and the hopper wagons of stone (3.21 m,
                     // its later note), lower than a container wagon.
