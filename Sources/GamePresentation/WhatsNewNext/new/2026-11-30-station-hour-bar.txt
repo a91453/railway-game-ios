@@ -1,0 +1,2 @@
+en: Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.
+zh: 車站面板新增 24 小時客流條，一眼看出尖峰與空窗時段並附白話經營提示。

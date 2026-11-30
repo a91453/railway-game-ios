@@ -1870,6 +1870,10 @@ struct StationPanel: View {
     private func flowSection(_ flow: StationFlow) -> some View {
         let now = session.world.clock.now.minuteOfDay / 60
         return Section {
+            // Decision 1073 (FUSE-HOUR-BAR): 24-hour ridership strip and
+            // plain-language operating hint at a glance.
+            StationHourBarView(bar: StationHourBar(flow: flow), now: now, language: session.language)
+                .accessibilityIdentifier("station.flow.hourBar")
             HourlyBarChart(title: "Entries", spec: flow.chart(.entries, in: session.language), hours: flow.entries, now: now, language: session.language)
                 .accessibilityIdentifier("station.flow.entries")
             HourlyBarChart(title: "Exits", spec: flow.chart(.exits, in: session.language), hours: flow.exits, now: now, language: session.language)
@@ -2191,6 +2195,123 @@ private struct HourlyBarChart: View {
             }
         }
         .accessibilityChartDescriptor(ChartAudioGraph(spec: spec))
+    }
+}
+
+/// Decision 1073 (FUSE-HOUR-BAR): compact 24-hour ridership strip (00–23)
+/// showing busy, steady, quiet and empty hours by both bar height and colour,
+/// with a plain-language operating hint below.
+private struct StationHourBarView: View {
+    let bar: StationHourBar
+    let now: Int
+    let language: DisplayLanguage
+    @State private var picked: Int?
+    @ScaledMetric(relativeTo: .caption) private var barMaxHeight: CGFloat = 24
+
+    var body: some View {
+        let shown = picked ?? min(max(now, 0), 23)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: StationHourBar.title(in: language))
+                .font(.subheadline.weight(.semibold))
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(bar.slots) { slot in
+                    VStack(spacing: 2) {
+                        Spacer(minLength: 0)
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(fill(for: slot.level))
+                            .frame(height: barHeight(for: slot.level))
+                            .overlay {
+                                if slot.hour == shown {
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .strokeBorder(Theme.textPrimary, lineWidth: 1)
+                                }
+                            }
+                        Circle()
+                            .fill(slot.hour == shown ? Theme.textPrimary : Color.clear)
+                            .frame(width: 3, height: 3)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: barMaxHeight + 5, maxHeight: barMaxHeight + 5)
+                    .contentShape(Rectangle())
+                    .onTapGesture { picked = slot.hour }
+                }
+            }
+            HStack {
+                Text(verbatim: "00")
+                Spacer()
+                Text(verbatim: "06")
+                Spacer()
+                Text(verbatim: "12")
+                Spacer()
+                Text(verbatim: "18")
+                Spacer()
+                Text(verbatim: "23")
+            }
+            .font(.caption2)
+            .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 10) {
+                ForEach([StationHourBar.Level.high, .medium, .low, .empty], id: \.self) { level in
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(fill(for: level))
+                            .frame(width: 8, height: legendHeight(for: level))
+                        Text(verbatim: level.title(in: language))
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+            }
+            Text(verbatim: bar.hourDetail(shown, in: language))
+                .font(.caption.weight(.semibold))
+            Label {
+                Text(verbatim: bar.hint.text(in: language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: bar.hint.symbol)
+                    .font(.caption)
+                    .foregroundStyle(Theme.primary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: StationHourBar.title(in: language)))
+        .accessibilityValue(Text(verbatim: "\(bar.hourDetail(shown, in: language)). \(bar.summaryText(in: language))"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: picked = (shown + 1) % 24
+            case .decrement: picked = (shown + 23) % 24
+            @unknown default: break
+            }
+        }
+    }
+
+    private func barHeight(for level: StationHourBar.Level) -> CGFloat {
+        switch level {
+        case .high: barMaxHeight
+        case .medium: barMaxHeight * 0.65
+        case .low: barMaxHeight * 0.38
+        case .empty: max(3, barMaxHeight * 0.16)
+        }
+    }
+
+    private func legendHeight(for level: StationHourBar.Level) -> CGFloat {
+        switch level {
+        case .high: 10
+        case .medium: 7
+        case .low: 5
+        case .empty: 3
+        }
+    }
+
+    private func fill(for level: StationHourBar.Level) -> Color {
+        switch level {
+        case .high: Theme.chartBlue
+        case .medium: Theme.chartAqua
+        case .low: Theme.chartBlue.opacity(0.35)
+        case .empty: Theme.panelBorder
+        }
     }
 }
 

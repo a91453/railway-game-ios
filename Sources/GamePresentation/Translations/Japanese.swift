@@ -155,6 +155,7 @@ extension TranslationTable {
 19-seat commuter	19席のコミューター機
 19-seat twin propeller	19席の双発プロペラ機
 2021 Population Census	2021年人口センサス
+24-hour ridership	24時間の利用者推移
 25.3 m long · 170 passengers	全長25.3 m · 定員170人
 2D Map	平面地図
 2D beat (the main thread waking for a frame, not when it reached the screen)	2Dビート（メインスレッドがフレームのために起動した間隔で、画面表示の時刻ではありません）
@@ -643,6 +644,7 @@ Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
 Business: trading well, it sells for at least what you paid = {0}	事業価値：好調のため購入額以上で売却 = {0}
 Business: {0} × its profit of the last 12 months = {1}	事業価値：直近12か月の利益 × {0} = {1}
 Busy	混んでいる
+Busy {0}	混雑 {0}
 Buy 1 train	列車1本を購入
 Buy Line	路線を買収
 Buy a tile next to one you own.	所有している区画の隣を購入してください。
@@ -1003,6 +1005,7 @@ Each trip takes on {0} of the train's room: every departure pays its running cos
 Each type of train your company owns goes on show the next day and raises the museum's stars.	会社が保有する列車の種類はそれぞれ翌日から展示され、博物館の星が増えます。
 Earlier Autosaves	以前の自動保存
 Earlier Versions	以前のバージョン
+Early morning is quiet here. Homes or offices nearby can build up the morning rush.	この駅は早朝〜午前が静かです。周辺に住宅やオフィスを増やすと朝ラッシュが育ちます。
 Earned the company nothing: score over {0} to earn	会社への収益なし：{0}点を超えると獲得
 Earned the company {0} · {1} aboard	会社に{0}の収益 · 乗客{1}人
 Earthwork	土工
@@ -1100,6 +1103,7 @@ Festival	祭り
 Few	少
 Few people live beyond walking distance of a station along it.	沿線で駅まで歩けない場所に住む人はわずかです。
 Few people ride between its stops.	停留所間の利用者はわずかです。
+Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
 Files that could not be read	読み込めなかったファイル
 Financing activities	財務活動
@@ -1665,6 +1669,7 @@ Metropolis	大都会
 Mia	Mia
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
+Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
 Midsummer	夏至祭
 Midsummer Formosa steam train	仲夏宝島号
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
@@ -1851,6 +1856,7 @@ No real line could be laid here.	ここには実在の路線を敷けません�
 No record of yesterday yet	昨日の記録はまだありません
 No requests this month. New ones come on the 1st.	今月の依頼はありません。新しい依頼は1日に届きます。
 No requests yet. Tap ▶︎: the city asks before long.	まだ依頼はありません。▶︎をタップすると、まもなく都市から依頼が来ます。
+No riders here yet. Connect this station to a line or wait for the area to grow.	この駅にはまだ利用者がいません。路線をつなぐか、周辺の発展を待ちましょう。
 No road a bus can take joins these two stops.	この2つの停留所の間にバスが通れる道路がありません。
 No road a bus can take joins this stop to the station.	この停留所と駅の間にバスが通れる道路がありません。
 No road joins these stops: put them on roads that meet.	これらの停留所を結ぶ道路がありません：つながった道路に置いてください。
@@ -2380,6 +2386,7 @@ Riders a car	1両の定員
 Riders a day	1日の利用者
 Riders a day on each stretch, both ways. Tap a row for its fullest hour.	各区間の1日の利用者（上下合計）。行をタップすると最も混む時間帯を表示します。
 Riders are counted once the clock has run: the fares show then.	利用者は時間が進んでから数えられ、そのとき運賃が表示されます。
+Riders are well spread from morning to night, so trains stay useful all day.	この駅は朝から夜まで利用がバランスよく分散しており、終日ダイヤを活かせます。
 Riders between stops	駅間の利用者
 Riders by day	日別利用者
 Riders by day chart	日別利用者数のグラフ
@@ -2728,6 +2735,7 @@ Stations tapped for a new line after its ends, or added to a line, go where the 
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口
 Stays on track {0}	線路 {0} にとどまる
+Steady	普通
 Steam train	蒸気列車
 Steep slope (over 30%): the city does not build here	急斜面（30%超）：都市は開発しません
 Steep slope, over 30%	急斜面（30%超）
@@ -4203,6 +4211,7 @@ yesterday {0}	昨日{0}人
 {0} · {1} storeys	{0} · {1}階建て
 {0} · {1} there · {2} back	{0} · 行き{1} · 帰り{2}
 {0} · {1} {2}	{0} · {1}旅客
+{0} · {1} {2} · {3}	{0} · {1}人 · {3}
 {0} · {1} · about {2} min	{0} · {1} · 約{2}分
 {0} → {1}	{0} → {1}
 {0} → {1}, {2}‰ at its steepest	{0} → {1}、最急{2}‰
