@@ -945,13 +945,6 @@
 			path = Licenses;
 			sourceTree = "<group>";
 		};
-		93D629298219A6A6B0BF11BA /* Models */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
 		A1765EA1CC06988CA8C37FF3 = {
 			isa = PBXGroup;
 			children = (
@@ -1098,7 +1091,6 @@
 				A0EEF6BF7DEFF9BA44F2679A /* InfoPlist.strings */,
 				8382CA8983A43BE4B8E22C4F /* Licenses */,
 				5983417AAC9DD4A270355DFB /* Map3D */,
-				93D629298219A6A6B0BF11BA /* Models */,
 				4CB77118C92643756920F780 /* RealBuses */,
 				FDFCACAB9AE2FFDF43EF7A64 /* RealCoaches */,
 				4129AFF36D68297713804A78 /* RealRailways */,
