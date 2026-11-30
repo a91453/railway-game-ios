@@ -17,11 +17,11 @@ for (i, format, offset) in [(0,MTLVertexFormat.float3,0),(1,.float3,12),(2,.ucha
 descriptor.layouts[0].stride=MemoryLayout<Map3DVertex>.stride
 let identity: [Float] = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
 @MainActor func uniforms(matrix: [Float] = identity, eye: Map3DPoint = Map3DPoint(0,0,5), night: Float = 0) -> [Float] {
-    var u=[Float](repeating:0,count:128);u.replaceSubrange(0..<16,with:matrix)
+    var u=[Float](repeating:0,count:148);u.replaceSubrange(0..<16,with:matrix)
     u[17]=1;u[24]=0.925;u[25]=0.871;u[26]=0.806;u[28]=0.6;u[29]=0.6;u[30]=0.6
     u[36]=eye.x;u[37]=eye.y;u[38]=eye.z;u[40]=1000;u[41]=2000;u[43]=100;u[45]=night
-    u[96]=1;u[99]=1;u[100]=0.35;u[101]=0.55;u[102]=0.75;u[32]=0.50;u[33]=0.65;u[34]=0.80
-    u.replaceSubrange(108..<124,with:identity);return u
+    u[112]=1;u[115]=1;u[116]=0.35;u[117]=0.55;u[118]=0.75;u[32]=0.50;u[33]=0.65;u[34]=0.80
+    u.replaceSubrange(124..<140,with:identity);u.replaceSubrange(144..<148,with:[1,1,1,night]);return u
 }
 @MainActor func buffer<T>(_ data: [T]) -> MTLBuffer? { guard !data.isEmpty else { return nil };return data.withUnsafeBytes { b in b.baseAddress.flatMap { device.makeBuffer(bytes:$0,length:b.count,options:.storageModeShared) } } }
 @MainActor func pipeline(_ fragment: String, samples: Int) throws -> MTLRenderPipelineState {

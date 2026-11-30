@@ -348,5 +348,7 @@ public enum Map3DTrainLights {
                 })
             }
         }
+        // Decision 1083: warm amber ground pool ahead of each running train's nose.
+        Map3DNightGlow.addTrainHeadlightPools(to: &frame, lights: lights)
     }
 }

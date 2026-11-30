@@ -2016,6 +2016,7 @@ final class Map3DMetalView: MTKView {
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
             + Map3DSunShadow.rows(sun, lighting: shown)
+            + Map3DNightGlow.grade(for: shown).floats
     }
 
     /// Decision 485: watches the main run loop while the view is in a
