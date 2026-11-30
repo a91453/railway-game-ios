@@ -349,6 +349,9 @@ public struct GameWorld: Equatable, Sendable {
     /// The scenario being played, its goals and how far they are met
     /// (decision 86), or `nil`: a game without goals.
     public internal(set) var scenario: ScenarioState?
+    /// The optional long-term career goal chosen for a new game (decision
+    /// 1072), or `nil`: no deadline and no failure state.
+    public internal(set) var careerGoal: CareerGoalState?
     /// The tiles of the map the company owns, when it buys its map as it
     /// grows (decision 160), or `nil`: it may build anywhere in the world.
     /// Off in a new world and in saves from before it; the app's new blank
@@ -3525,7 +3528,7 @@ extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
         case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
-        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario
+        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
     }
@@ -3698,6 +3701,7 @@ extension GameWorld: Codable {
         transferGroups = container.contains(.transferGroups) ? try container.decode([TransferGroup].self, forKey: .transferGroups) : []
         nextTransferGroupID = container.contains(.nextTransferGroupID) ? try container.decode(Int.self, forKey: .nextTransferGroupID) : 1
         scenario = try container.decodeIfPresent(ScenarioState.self, forKey: .scenario)
+        careerGoal = try container.decodeIfPresent(CareerGoalState.self, forKey: .careerGoal)
         placedBuildings = container.contains(.placedBuildings) ? try container.decode([PlacedBuilding].self, forKey: .placedBuildings) : []
         nextPlacedBuildingID = container.contains(.nextPlacedBuildingID) ? try container.decode(Int.self, forKey: .nextPlacedBuildingID) : 1
         zones = container.contains(.zones) ? try container.decode(Zoning.self, forKey: .zones) : Zoning()
@@ -3972,6 +3976,7 @@ extension GameWorld: Codable {
             try container.encode(nextTransferGroupID, forKey: .nextTransferGroupID)
         }
         try container.encodeIfPresent(scenario, forKey: .scenario)
+        try container.encodeIfPresent(careerGoal, forKey: .careerGoal)
         if !placedBuildings.isEmpty {
             try container.encode(placedBuildings, forKey: .placedBuildings)
         }
@@ -4229,7 +4234,7 @@ extension GameWorld: Codable {
                 return "Train \(train.id.rawValue)'s service times are after the clock."
             }
         }
-        if let problem = trafficProblem() ?? passengerProblem() ?? riderProblem() ?? accountsProblem() ?? scenarioProblem() ?? demandEventProblem()
+        if let problem = trafficProblem() ?? passengerProblem() ?? riderProblem() ?? accountsProblem() ?? scenarioProblem() ?? careerGoalProblem() ?? demandEventProblem()
             ?? townGrowthProblem() {
             return problem
         }

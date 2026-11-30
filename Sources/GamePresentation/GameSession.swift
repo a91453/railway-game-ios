@@ -670,6 +670,48 @@ public final class GameSession {
         scenarioJustEnded = false
     }
 
+    /// Whether the game's optional career goal has been reached and its
+    /// one-time celebration and credits moment has not been dismissed yet
+    /// (decision 1072).
+    public var careerGoalCelebrationPending: Bool {
+        world.careerGoal?.isAchieved == true && world.careerGoal?.creditsShown == false
+    }
+
+    /// Progress of the game's optional career goal, or `nil` when none was
+    /// chosen (decision 1072).
+    public var careerGoalProgress: CareerGoalProgress? {
+        let remaining = (world.geoAnchor != nil && railways != nil) ? buyableRealLines.count : nil
+        return CareerGoalProgress(world: world, remainingAcquirableRealLines: remaining, in: language)
+    }
+
+    /// Celebration summary for an achieved career goal, or `nil` until it is
+    /// reached (decision 1072).
+    public var careerGoalCelebration: CareerGoalCelebration? {
+        let remaining = (world.geoAnchor != nil && railways != nil) ? buyableRealLines.count : nil
+        return CareerGoalCelebration(world: world, remainingAcquirableRealLines: remaining, in: language)
+    }
+
+    /// Marks the career goal's one-time celebration and credits as shown so it
+    /// will not pop up again (decision 1072).
+    public func dismissCareerGoalCelebration() {
+        guard world.careerGoal?.isAchieved == true, world.careerGoal?.creditsShown == false else { return }
+        world.markCareerGoalCreditsShown()
+    }
+
+    /// Checks ``CareerGoal/acquireAllRealLines`` against the map's remaining
+    /// buyable real lines (decision 1072).
+    public func checkAcquireAllRealLinesCareerGoal() {
+        guard world.careerGoal?.goal == .acquireAllRealLines,
+              world.careerGoal?.achievedDay == nil,
+              world.geoAnchor != nil,
+              railways != nil else { return }
+        let remaining = buyableRealLines.count
+        world.judgeCareerGoal(remainingAcquirableRealLines: remaining)
+        if world.careerGoal?.achievedDay != nil {
+            playSound?(.goalMet)
+        }
+    }
+
     /// The line the line panel shows: an ID only, never a copy of the line.
     /// Read the line itself through ``selectedLine``.
     public private(set) var selectedLineID: LineID?
@@ -2535,6 +2577,9 @@ public final class GameSession {
         if !endedBefore, world.scenario?.outcome != nil {
             scenarioJustEnded = true
         }
+        if worldBefore.careerGoal?.achievedDay == nil, world.careerGoal?.achievedDay != nil {
+            playSound?(.goalMet)
+        }
         // Decision 175: the secretary room reads what the step changed.
         meter.measure(.stepNews) {
             observeNews(closedBefore: closedBefore)
@@ -2545,6 +2590,7 @@ public final class GameSession {
             meter.measure(.stepMidnight) {
                 // Decision 509: before the achievements, which say theirs last.
                 noteZonedCellsBuiltOn()
+                checkAcquireAllRealLinesCareerGoal()
                 onMidnight?()
             }
         }

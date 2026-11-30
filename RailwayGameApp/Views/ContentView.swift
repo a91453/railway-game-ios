@@ -395,6 +395,21 @@ struct ContentView: View {
                 .gameSheetDetents()
                 .coversTheMap(session)
             }
+            // Decision 1072: one-time celebration and credits when the player's
+            // optional long-term career goal is reached; closing lets them keep
+            // playing and never shows it again.
+            .sheet(isPresented: Binding(
+                get: {
+                    session.careerGoalCelebrationPending
+                        && session.lastLineAcquired == nil
+                        && session.shownRealLineOffer == nil
+                        && session.preparingRealLine == nil
+                },
+                set: { if !$0 { session.dismissCareerGoalCelebration() } }
+            )) {
+                CareerGoalCelebrationSheet(session: session)
+                    .coversTheMap(session)
+            }
             .onChange(of: screen.panel) { old, new in
                 // The report or the goals that were shown have been seen.
                 if old == .yearEnd { session.dismissYearEnd() }
