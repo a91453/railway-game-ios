@@ -1,2 +1,0 @@
-en: Depots now feature four new 3D facilities in the 3D map: a through-track train wash, a single-track inspection shed, a crew dormitory, and a track maintenance base.
-zh: 機廠在 3D 地圖上新增自動洗車機、單股檢修庫、乘務員宿舍與保線基地四項設施模型。

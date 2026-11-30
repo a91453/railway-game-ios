@@ -1,2 +1,0 @@
-en: Improved realistic-mode punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau), and Tung Chung lines by keeping following trains behind the home signal until they near the terminus throat.
-zh: 寫實模式下修正跟馳進站列車提前鎖定終點站咽喉的問題，大幅提升香港南港島綫、東鐵綫（落馬洲）與東涌綫的尖峰準點率。

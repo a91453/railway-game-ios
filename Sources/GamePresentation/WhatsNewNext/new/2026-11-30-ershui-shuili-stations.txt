@@ -1,2 +1,0 @@
-en: Jiji Line's Ershui and Shuili stations now have their real-life station buildings in the 3D map.
-zh: 集集線二水站與水里站在 3D 地圖上換成對照真實站房製作的專屬站體。

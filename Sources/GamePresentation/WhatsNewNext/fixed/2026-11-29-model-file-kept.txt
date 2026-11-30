@@ -1,2 +1,0 @@
-en: Opening the 3D map no longer rewrites the train models to storage at every launch.
-zh: 開 3D 地圖不再每次啟動都把列車模型重寫進儲存空間。
