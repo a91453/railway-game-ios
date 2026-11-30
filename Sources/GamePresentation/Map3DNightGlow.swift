@@ -118,8 +118,8 @@ public enum Map3DNightGlow {
 
     // MARK: - Train headlight warm amber ground pool
 
-    /// Warm amber colour for train headlight ground pools (`0xFFC266`).
-    public static let headlightPoolColour = Map3DColor.rgb(0xFFC266)
+    /// Warm amber colour for train headlight ground pools (``Map3DPalette/amberHeadlightPool``).
+    public static let headlightPoolColour = Map3DPalette.amberHeadlightPool
     /// Peak opacity of a train headlight ground pool at full night (0...1).
     public static let headlightPoolStrength: Float = 0.48
     /// Distance in metres ahead of the train nose where the pool centre sits.
