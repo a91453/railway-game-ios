@@ -412,6 +412,7 @@ After you build two stations joined by track, Build offers their line in one tap
 Against stop order	停車順と逆
 Ah-Kun's letter home	阿坤から家族への手紙
 Ah-Shui	阿水
+Ahead: {0}	前方：{0}
 Air fares	航空運賃
 Air routes	航空路線
 Air routes (daily)	航空路線（日次）
@@ -1539,6 +1540,7 @@ Leaving {0}	{0}を出発
 Left a full station	満員の駅から去った
 Left behind (times)	乗り残し（回）
 Left {0} min ago	{0}分前に発車
+Left: {0}	左：{0}
 Leisure	レジャー
 Length	長さ
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
@@ -2364,6 +2366,7 @@ Request given up: {0}. The city trusts you a star less.	依頼を断念しまし
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
+Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
 Residents	住民
 Residents and jobs within 800 m of a station: {0} (straight-line estimate)	駅から800 m以内の住民と雇用：{0}（直線距離による推定）
@@ -2410,6 +2413,7 @@ Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
+Right: {0}	右：{0}
 Ring	環状
 Rises with your best day's riders, track, stations, net worth, people near stations, operating ratio and trains on time.	最多利用者数の日、線路、駅、純資産、駅周辺の住民、営業係数、定時運行率で上がります。
 Road	道路
@@ -3331,6 +3335,7 @@ Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Le
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
 Tourists ride to a sight from a station within 800 m. A souvenir shop, a hotel or a sightseeing train calling nearby raises its stars, and more of them come.	観光客は名所から800 m以内の駅まで列車で来ます。近くに土産物店やホテルができたり観光列車が停車したりすると星が増え、観光客も増えます。
+Toward {0}	{0}方面
 Tower	タワーホテル
 Towers	高層
 Town	町
