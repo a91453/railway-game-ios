@@ -1,2 +1,2 @@
-en: You can now save up to 10 camera viewpoint bookmarks per map (with auto-detected place names) and jump right back to them from the 3D map, Photo Mode, or 2D map.
-zh: 現在每張地圖最多可儲存 10 個「景點鏡位書籤」（自動帶入目前地名），在 3D 地圖、拍照模式與 2D 地圖都能一鍵跳回並重新命名或刪除。
+en: Save up to 10 camera spots per map (with auto-detected place names) and jump back from 2D, 3D, or Photo Mode.
+zh: 新增景點鏡位書籤：每圖最多存 10 個鏡位（自動帶入地名），支援 2D、3D 與拍照模式一鍵跳回。
