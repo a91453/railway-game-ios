@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tpe-temple-tianhou: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tpe-temple-tianhou" : {
+      "hash" : "70df6f65c78be836",
+      "triangles" : 683
+    },
+    "tpe-temple-tianhou-far" : {
+      "hash" : "7c3dc064e4480a5b",
+      "triangles" : 260
+    }
+  }
+}

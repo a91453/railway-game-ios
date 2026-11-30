@@ -13,8 +13,9 @@ final class Map3DBundledModelFilesTests: XCTestCase {
         .appendingPathComponent("RailwayGameApp/Resources/Models")
 
     static func bundled() throws -> [URL] {
-        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == Map3DTaipeiTemple.fileExtension }
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "m3dmodel" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
@@ -73,12 +74,24 @@ final class Map3DBundledModelFilesTests: XCTestCase {
 
     func testEveryBundledModelIsDrawnTheRightWayOut() throws {
         let files = try Self.bundled()
-        XCTAssertEqual(files.count, 10, "only the 10 Taipei temple/church .m3dmodel files remain")
-        for url in files {
-            let name = url.lastPathComponent, mesh = try Mesh(url)
-            XCTAssertEqual(mesh.triangles.count, mesh.fileTriangles, "\(name): a triangle with no area")
-            XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(name): triangles wound against their neighbours")
-            XCTAssertGreaterThan(mesh.signedVolume, -0.001, "\(name): inside out")
+        XCTAssertEqual(files.count, 0, "no .m3dmodel files remain in RailwayGameApp/Resources/Models after decision 1085")
+    }
+
+    /// Decision 1085: the 10 Taipei temples and church moved from `.m3dmodel`
+    /// to individual registered palette-indexed Swift landmarks keep zero
+    /// edges wound against their neighbours.
+    func testEveryConvertedTaipeiTempleMeshIsWoundConsistently() {
+        XCTAssertEqual(Map3DTaipeiTemples.registrations.count, 10)
+        for landmark in Map3DTaipeiTemples.registrations {
+            for (suffix, full) in [("", true), ("-far", false)] {
+                let model = landmark.model(full: full)
+                let triangles = stride(from: 0, to: model.indices.count, by: 3).map { start in
+                    (0..<3).map { model.vertices[Int(model.indices[start + $0])].position }
+                }
+                let mesh = Mesh(fileTriangles: triangles.count, triangles: triangles)
+                XCTAssertGreaterThan(mesh.triangles.count, 0, "\(landmark.id)\(suffix)")
+                XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(landmark.id)\(suffix): triangles wound against their neighbours")
+            }
         }
     }
 

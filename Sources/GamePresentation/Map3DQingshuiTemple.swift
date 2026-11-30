@@ -1,0 +1,19 @@
+/// Decisions 725 & 1085: 艋舺清水巖祖師廟, from the Taipei City Government
+/// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
+/// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
+/// 108004.kmz). Shape only, painted in the game's softened temple palette
+/// and registered as an individual landmark (decision 895).
+enum Map3DQingshuiTemple {
+    static let palette: [UInt32] = [
+        Map3DPalette.taipeiTempleOpeningDark, Map3DPalette.taipeiTempleRidgeGreen, Map3DPalette.taipeiTempleWallDarkwood, Map3DPalette.taipeiTempleSoffitDark,
+        Map3DPalette.taipeiTempleRoofSlate, Map3DPalette.taipeiTemplePavingGrey, Map3DPalette.taipeiTempleWallStone, Map3DPalette.taipeiTempleColumnDeep,
+        Map3DPalette.taipeiTempleRoofTerracotta,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "tpe-temple-qingshui", map: "taiwan",
+        latitude: 25.0402380, longitude: 121.5028041,
+        palette: palette,
+        encoded: encoded,
+        size: (46.36, 39.18, 11.95))
+}
