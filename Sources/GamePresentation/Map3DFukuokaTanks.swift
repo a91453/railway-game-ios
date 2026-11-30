@@ -1,23 +1,32 @@
-/// Decision 924: Fukuoka's spherical gas holders and water towers where
-/// OpenStreetMap maps them (`man_made=gasometer`, `man_made=water_tower`),
-/// drawn as the owner's earlier version drew them (SwiftRailMac's
-/// ガスタンク `item_a14610e919ffb965d418ca71` and 給水タンク
-/// `item_2cedf43508c08f24c37b0c88`), as registered landmarks (decision
-/// 895), so the surveyed outline under each is not drawn again. The
-/// models are `tools/old-models/old_tanks.py`'s (``encoded``): the gas
-/// holders at two sizes (the large ones as PLATEAU measures Saibu Gas's
-/// two at 37 m, the smaller ones beside them 21 m), the water towers 21 m
-/// (原団地給水塔 30 m, its `height`). Outlines under 4 m across, and the
-/// water "towers" over 9 m across (service reservoirs on the ground), are
-/// left as they are.
+/// Decision 924 / 1018 (續 7): Fukuoka's spherical gas holders and water towers
+/// where OpenStreetMap maps them (`man_made=gasometer`, `man_made=water_tower`),
+/// rebuilt in the local studio (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/old-port-fukuoka-tanks-2026-11/revision-2`;
+/// lessons in `docs/studio/lessons/old-port-fukuoka-tanks.md`), as registered
+/// landmarks (decision 895), so the surveyed outline under each is not drawn
+/// again. Gas holders come at two sizes (35.81 m as PLATEAU measures Saibu
+/// Gas's two, and 21.49 m at 0.6×), water towers at two sizes (20.98 m at 0.7×,
+/// and 原団地給水塔 29.97 m at 1.0×). Outlines under 4 m across, and the water
+/// "towers" over 9 m across (service reservoirs on the ground), are left as
+/// they are.
 enum Map3DFukuokaTanks {
-    /// A gas holder's sphere and its legs: the factory tanks' white and
-    /// the water tank's stand (the same slots the game's yard tanks use).
-    static let gasPalette: [UInt32] = [Map3DPalette.tankWhite, Map3DPalette.tankStand]
-    /// A water tower's tank, and its legs, braces, catwalk and ladder
-    /// (the bays between the legs are open cross braces, not panels:
-    /// decision 924's later note).
-    static let waterPalette: [UInt32] = [Map3DPalette.steel, Map3DPalette.tankStand]
+    /// Gas holder palette (`revision-2`): tankWhite, tankStand, trimBlue,
+    /// tankSteel, concrete, steel (sphere, 10 vertical legs + spiral stairs +
+    /// top valves, equatorial handrail, catwalk/platform, octagonal plinth,
+    /// 10-bay X cross-braces).
+    static let gasPalette: [UInt32] = [
+        Map3DPalette.tankWhite, Map3DPalette.tankStand, Map3DPalette.trimBlue,
+        Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.steel,
+    ]
+    /// Water tower palette (`revision-1`/`revision-2`): concrete, stone,
+    /// tankWhite, trimBlue, tankSteel, tankStand, dark, glazing (solid
+    /// concrete plinth/shaft, buttress ribs/rings, tank, blue band, cap/pipes,
+    /// stand trim, access door, stairwell windows).
+    static let waterPalette: [UInt32] = [
+        Map3DPalette.concrete, Map3DPalette.stone, Map3DPalette.tankWhite,
+        Map3DPalette.trimBlue, Map3DPalette.tankSteel, Map3DPalette.tankStand,
+        Map3DPalette.dark, Map3DPalette.glazing,
+    ]
 
     /// The model `name`'s near and far meshes under the landmark `id`'s
     /// names (one model stands in several places).

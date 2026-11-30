@@ -1,30 +1,24 @@
-# 儲煤台（決策 767）
+# 給炭台（決策 767、決策 1018 續 7）
 
-3D 地圖老磚廠空地上的高架儲煤台：紅磚煤槽架在兩排石柱上，槽裡堆著煤，一端有輸送帶從地面斜上來。這是遊戲作者自己做的模型，來自作者舊版的「建築一般」#001。
+3D 地圖老磚廠空地上的高架給炭台：6 孔穿透紅磚結構拱廊、1:8 緩斜坡與連續木棧道、台座上 3 座鋼漏斗與煤堆、軌道面（`+X`）3 座卸煤斜溜槽。模型由本地工作室從頭建立（`railway-assets-private-2` `game-art-previews/docs/art/old-port-coal-bunker-2026-11/revision-2`）。
 
 ```sh
 # 從 repo 根目錄；Node 22；先在 tools/glb-to-m3dmodel 跑過 npm ci --ignore-scripts
 node tools/coal-bunker/build.mjs [--output RailwayGameApp/Resources/Models/coal-bunker.m3dmodel]
 ```
 
-`source/b001-b.glb` 已經是平塗版本。它來自作者本機工作室的試做 b001（B 版），經過三輪 Codex 審查，作法如下：
-
-- 沿用作者原本的白模，拿掉貼圖與 UV，三角形位置不動。
-- 為了照部位上色，切了一些面，並在輸送帶加上橫條：251 → 679 個三角形。
-- 每個顏色一個材質，材質名稱就是色票值。
-
-`build.mjs` 依材質名稱，把顏色換成 3D 地圖已有的顏色：
+`source/old-port-coal-bunker.glb` 材質名稱即為 `Map3DPalette` 格位名，`build.mjs` 依格位名寫入對應 sRGB 色碼：
 
 | 材質 | 部位 | 遊戲的顏色 |
 |---|---|---|
-| `#C9CCD5` | 煤槽的牆 | `Map3DPalette.brick` `#B8735A`（老磚廠廠房的磚） |
-| `#CFCBC2` | 柱子 | `Map3DPalette.granite` `#D3CDC1` |
-| `#8A9099` | 槽底、輸送帶 | 鋼灰 `#8A9099`，不變 |
-| `#2B2F36` | 煤 | `#2B2F36`，不變 |
-| `#2F6DB5` | 輸送帶兩端 | 木頭 `#8E6E52`（櫃台、纜車用的木色） |
+| `brick` | 6 孔穿透結構紅磚拱廊 | `Map3DPalette.brick` `#B8735A` |
+| `stone` | 底部石材基座 | `Map3DPalette.stone` `#BFBBB2` |
+| `concrete` | 台座壓頂與 1:8 緩斜坡板 | `Map3DPalette.concrete` `#CFCBC2` |
+| `dark` | 煤堆、溜槽內底煤面 | `Map3DPalette.dark` `#2B2F36` |
+| `steel` | 漏斗、卸煤溜槽、斜撐、門形架與吊運樑 | `Map3DPalette.steel` `#8A9099` |
+| `timber` | 連續運煤木棧道地板 | `Map3DPalette.timber` `#9A7657` |
+| `timberSiding` | 連續運煤木棧道側板 | `Map3DPalette.timberSiding` `#4E392F` |
 
-換好色以後，交給 `tools/glb-to-m3dmodel/bridge.mjs` 轉檔（`manifest.json`）。設定是 `front: "+z"`，所以長邊在模型的 +x。產出 679 個三角形、5 色，大小 31.51 × 11.00 × 8.91 m。重跑會逐位元相同。
+換好色以後，交給 `tools/glb-to-m3dmodel/bridge.mjs` 轉檔（`manifest.json`）。設定是 `front: "+z"`，所以長邊在模型的 +x。產出 600 個三角形、7 色，大小 31.50 × 10.80 × 8.50 m。重跑會逐位元相同。
 
-5 色能逐色保留，是靠 `glb-to-m3dmodel` 的修正：8 色以內的平塗模型不經過 median cut。在那之前，鋼灰和藍會被混成一色。
-
-檔案讀不到時，改畫 `Map3DModelPack.standard` 裡同尺寸的程式替身（`Map3DSceneryProp.coalBunker`）：一樣是石柱、磚槽、煤和斜的輸送帶。
+檔案讀不到時，改畫 `Map3DModelPack.standard` 裡同尺寸的程式替身（`Map3DSceneryProp.coalBunker`）。
