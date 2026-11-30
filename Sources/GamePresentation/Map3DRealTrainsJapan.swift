@@ -26,6 +26,10 @@ extension Map3DRealTrains {
             // 8000, six cars (the "Kamome"); decision 998 (continued): in
             // its own livery.
             if id == "NK" { return Formation(key: Map3DN700SKamome.key, cars: Map3DN700SKamome.cars) }
+            // Decision 1066 (SHINKANSEN-THROUGH): the Mizuho and Sakura
+            // through trains run only the eight-car N700 7000/8000 sets
+            // (the 800 series does not run onto the Sanyo Shinkansen).
+            if id == "THROUGH" { return Formation(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars) }
             return Formation(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars, alternate: Map3DKyushu800.key)
         case "jrkyushu":
             // Decision 1028 (continued): the Relay Kamome's 885 series,
