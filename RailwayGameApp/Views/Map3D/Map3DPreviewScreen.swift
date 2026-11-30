@@ -2156,28 +2156,15 @@ private struct Map3DView: UIViewRepresentable {
         Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
     }
 
-    /// Decision 230: the train models, made in code once.
-    // The evening trucks (decision 437) and the conifers,
-    // bushes and tanks (decision 458) from their files, or the code-made
-    // ones. K1-1, K2-4: made off the main thread (the screen's
-    // `modelsReady`), never first read in `makeUIView`.
+    /// Decision 230 / 1084: the 3D map's model pack, built in code once
+    /// (every vehicle and scenery prop is now a palette-indexed Swift mesh
+    /// in ``Map3DModelPack/standard``; no `.m3dmodel` files are read here).
+    // K1-1, K2-4: made off the main thread (the screen's `modelsReady`),
+    // never first read in `makeUIView`.
     // Decision 608: made once, by ``Map3DTrainModels``, which keeps
     // them on the GPU (``Map3DUploadedModels``), not held here.
     nonisolated static func makeModels() -> Map3DModelPack? {
-        let pack = Map3DSceneryProp.pack(Map3DGarbageTruck.pack(
-        .standard,
-        files: Map3DGarbageTruck.fileNames.compactMapValues { Bundle.main.url(forResource: $0, withExtension: Map3DGarbageTruck.fileExtension) }),
-        files: Dictionary(uniqueKeysWithValues: Map3DSceneryProp.allCases.compactMap { prop in
-            Bundle.main.url(forResource: prop.fileName, withExtension: Map3DSceneryProp.fileExtension).map { (prop, $0) }
-        }))
-        // Decision 743: Hong Kong's double-decker, minibus and taxi.
-        let hongKong = Map3DHongKongVehicles.pack(pack, files: Map3DHongKongVehicles.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DHongKongVehicles.fileExtension)
-        })
-        // Decision 838: Taiwan's saloon, SUV, van and yellow taxi.
-        return Map3DTaiwanCars.pack(hongKong, files: Map3DTaiwanCars.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DTaiwanCars.fileExtension)
-        })
+        .standard
     }
 
     func makeUIView(context: Context) -> UIView {
