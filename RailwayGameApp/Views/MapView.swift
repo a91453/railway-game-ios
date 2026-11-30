@@ -261,6 +261,10 @@ struct MapView: View {
     /// name under the camera's focus, throttled by ``CurrentPlaceNameTracker``.
     @State private var currentPlace: CurrentPlaceName?
     @State private var placeTracker = CurrentPlaceNameTracker()
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
+    @State private var cameraSpots: [CameraSpot] = []
+    @State private var showsCameraSpots = false
+    @State private var cameraSpotsProjection: PlanCamera?
     /// Decision 220: the busiest trips of the station whose panel a hold
     /// opened, worked out off the main actor, and how much of each arc is
     /// drawn yet (drawn out once, or whole at once with Reduce Motion).
@@ -864,6 +868,20 @@ struct MapView: View {
                         } else if coverTrailing == 0, session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).showsMapExtras,
                                   // Decision 803: nor while a building tool is out.
                                   session.buildModeChrome().showsMiniMap {
+                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+                            // spots button, hidden during tutorials, panels and
+                            // building tools so it never disturbs layout tests.
+                            if session.tutorial == nil {
+                                CameraSpotsButton(
+                                    count: cameraSpots.count,
+                                    language: session.language,
+                                    accessibilityID: "map.cameraSpots"
+                                ) {
+                                    cameraSpotsProjection = projection
+                                    refreshCameraSpots()
+                                    showsCameraSpots = true
+                                }
+                            }
                             // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
                             // street or place name under the camera focus, clear of
                             // the tutorial overlay, legend, tools and minimap.
@@ -1231,6 +1249,15 @@ struct MapView: View {
                 camera = reopened
             }
             }
+        }
+        .onChange(of: CameraSpotStore.mapKey(for: session.world), initial: true) { _, _ in
+            refreshCameraSpots()
+        }
+        .onChange(of: screen.showsMap3D) { _, shown in
+            if !shown { refreshCameraSpots() }
+        }
+        .sheet(isPresented: $showsCameraSpots) {
+            cameraSpotsSheet()
         }
         // Decision 379: what follows a tick here is timed for the frame
         // readout.
@@ -1717,6 +1744,73 @@ struct MapView: View {
             let point = projection.screenPoint(of: place)
             return CGRect(x: origin.x + CGFloat(point.x) - radius, y: origin.y + CGFloat(point.y) - radius, width: 2 * radius, height: 2 * radius)
         }
+    }
+
+    // MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+    private func cameraSpotsSheet() -> some View {
+        let activeProjection = cameraSpotsProjection ?? camera
+        let suggested = activeProjection.map { suggestedCameraSpotName(for: $0) }
+            ?? CameraSpotStore.defaultName(place: currentPlace, existingCount: cameraSpots.count, language: session.language)
+        return CameraSpotsSheet(
+            spots: cameraSpots,
+            suggestedName: suggested,
+            canSaveCurrent: activeProjection != nil,
+            language: session.language,
+            onSaveCurrent: {
+                if let activeProjection {
+                    saveCurrentCameraSpot(from: activeProjection)
+                }
+            },
+            onJump: { spot in
+                guard let activeProjection else { return }
+                if session.isFollowingVehicle { session.stopFollowingTrain() }
+                camera = spot.camera2D(from: activeProjection)
+                session.mapDidMove()
+            },
+            onRename: renameCameraSpot,
+            onDelete: deleteCameraSpot
+        )
+    }
+
+    private var cameraSpotMapKey: String {
+        CameraSpotStore.mapKey(for: session.world)
+    }
+
+    private func refreshCameraSpots() {
+        cameraSpots = CameraSpotStore.load(for: cameraSpotMapKey)
+    }
+
+    private func suggestedCameraSpotName(for projection: PlanCamera) -> String {
+        let resolvedPlace = currentPlace ?? CurrentPlaceName.resolve(
+            worldX: projection.centerX,
+            worldY: projection.centerY,
+            world: session.world,
+            railways: session.railways,
+            placeNames: session.placeNames,
+            language: session.language
+        )
+        return CameraSpotStore.defaultName(
+            place: resolvedPlace,
+            existingCount: cameraSpots.count,
+            language: session.language
+        )
+    }
+
+    private func saveCurrentCameraSpot(from projection: PlanCamera) {
+        let name = suggestedCameraSpotName(for: projection)
+        let spot = CameraSpot.capture(from: projection, name: name)
+        if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+            cameraSpots = updated
+        }
+    }
+
+    private func renameCameraSpot(_ spot: CameraSpot, to newName: String) {
+        cameraSpots = CameraSpotStore.renameAndSave(id: spot.id, to: newName, for: cameraSpotMapKey)
+    }
+
+    private func deleteCameraSpot(_ spot: CameraSpot) {
+        cameraSpots = CameraSpotStore.removeAndSave(id: spot.id, for: cameraSpotMapKey)
     }
 
     /// The camera a game opens on (Stage E1): what it has built, or the
