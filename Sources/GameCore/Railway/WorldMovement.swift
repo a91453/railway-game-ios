@@ -417,7 +417,11 @@ extension GameWorld {
             if approachesStandingTrain(train, along: route, holders: holders!) { continue }
             let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders!))
             let free = longestAuthority(envelopes, from: held, clearBase: clear.base(envelopes.base), clear: clear.stretch)
-            let authority = min(followingAuthority(envelopes, free: free), limit ?? .max)
+            let authority: Int64 = if let limit, free >= limit {
+                limit
+            } else {
+                min(followingAuthority(envelopes, free: free), limit ?? .max)
+            }
             guard authority > held else { continue }
             trains[index].reservation = reservation(train.reservation, extending: envelopes, from: held, to: authority)
             extended = true
@@ -440,8 +444,9 @@ extension GameWorld {
         let holders = trackHolders(memo: &memo)
         return zip(trains, authorities).contains { train, authority in
             guard let (held, envelopes) = authority else { return false }
-            if let limit = approachLimit(of: train, holding: held, envelopes), held >= limit { return false }
-            let reach = reachToExtend(envelopes, beyond: held) ?? .max
+            let limit = approachLimit(of: train, holding: held, envelopes)
+            if let limit, held >= limit { return false }
+            let reach = min(reachToExtend(envelopes, beyond: held) ?? .max, limit ?? .max)
             let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders))
             return isAuthority(envelopes, to: reach, clearBase: clear.base(envelopes.base), clear: clear.stretch)
                 && !approachesStandingTrain(train, along: followingCover(of: train, envelopes, memo: &memo), holders: holders)
