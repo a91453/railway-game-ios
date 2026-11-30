@@ -131,9 +131,12 @@ for raw in wulaiModels {
     let transform:[Float]=[1,0,0,0, 0,0,-1,0, 0,1,0,0, 0,0,0,1]
     let opaque=model.vertices.map {v in Map3DVertex(Map3DPoint(v.x,v.z,-v.y),normal:Map3DPoint(v.nx,v.nz,-v.ny),color:v.color,u:v.u,v:v.v,layer:v.layer)}
     for (bottom,night) in [(false,Float(0)),(true,0),(false,1),(true,1)] {
-        let eye=bottom ? Map3DPoint(0,-8,0) : Map3DPoint(5,2,5),target=Map3DPoint(0,-2.3,0)
+        // Wulai cabins have a solid underside tray and vertical side windows
+        // (no glass floor), so the low camera looks up at an angle where both
+        // the underside and the side glazing are visible.
+        let eye=bottom ? Map3DPoint(5,-7,4) : Map3DPoint(5,2,5),target=Map3DPoint(0,-3.0,0)
         let look=(target-eye).normalized!,reference=abs(look.y)>0.99 ? Map3DPoint(0,0,-1) : Map3DPoint(0,1,0)
-        let right=look.cross(reference).normalized!,up=right.cross(look).normalized!,centre=Map3DPoint(0,-2.3,0),radius:Float=4.0,depth:Float=20
+        let right=look.cross(reference).normalized!,up=right.cross(look).normalized!,centre=Map3DPoint(0,-3.0,0),radius:Float=4.0,depth:Float=20
         let m:[Float]=[right.x/radius,up.x/radius,-look.x/depth,0, right.y/radius,up.y/radius,-look.y/depth,0, right.z/radius,up.z/radius,-look.z/depth,0, -right.dot(centre)/radius,-up.dot(centre)/radius,0.5+look.dot(centre)/depth,1]
         let vertices=cache.vertices(instances:[Map3DInstance(model:0,transform:transform,stripe:(1,1,1))],eye:eye,toward:target)
         let picture=try render(opaque:opaque,glass:vertices,u:uniforms(matrix:m,eye:eye,night:night),samples:1,side:512)
