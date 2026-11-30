@@ -97,6 +97,23 @@ final class ApproachRunTests: XCTestCase {
         XCTAssertEqual(curve.distance(at: 1_020_000), length)
     }
 
+    /// Short legs (under ``RunCurve/approachMinimumLength``) and urban
+    /// metros (under ``RunCurve/approachMinimumTopSpeed``, even on a 25 km
+    /// depot deadhead run such as Siu Ho Wan to Hong Kong at the default
+    /// ``TrainPerformance/standard`` 110 km/h) keep their single cruise
+    /// speed so peak-hour block clearance does not regress.
+    func testAShortOrMetroRunIsAsItWas() throws {
+        for (length, performance) in [(10_000 * metre, TrainPerformance.express),
+                                      (25_000 * metre, TrainPerformance.metro),
+                                      (25_000 * metre, TrainPerformance.standard)] {
+            let least = try XCTUnwrap(RunCurve.leastSeconds(length: length, performance: performance, limits: []))
+            let seconds = least + (least * GameWorld.recoveryMarginPercent + 99) / 100
+            XCTAssertNil(RunCurve.approach(length: length, duration: seconds * 1000, performance: performance, limits: []))
+            XCTAssertEqual(RunCurve(length: length, duration: seconds * 1000, performance: performance, limits: []),
+                           RunningCurve(length: length, duration: seconds * 1000, performance: performance).map(RunCurve.plain))
+        }
+    }
+
     /// Under a curve limit on the way the run keeps to both.
     func testACurveLimitOnTheWayStillHolds() throws {
         let length = 60_000 * metre

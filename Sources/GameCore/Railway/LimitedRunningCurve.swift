@@ -385,8 +385,24 @@ public enum RunCurve: Hashable, Sendable {
     /// 1061): a run with more time to spare than that takes cruises below
     /// its top speed as well.
     public static let approachShare: Int64 = 4
+    /// Runs shorter than this (15 km) keep their single cruise speed
+    /// (decision 1061): on short suburban legs a slow approach holds the
+    /// home block longer and cascades into peak-hour delays, whereas
+    /// intercity and high-speed open-line runs are longer than this.
+    public static let approachMinimumLength: Int64 = 15_000 * WorldCoordinate.unitsPerMetre
+    /// Trains slower than this (120 km/h) keep their single cruise speed
+    /// (decision 1061): urban metro lines default to ``TrainPerformance/standard``
+    /// (110 km/h) or ``TrainPerformance/metro`` (80 km/h) and run dense
+    /// headways—even on long depot deadhead runs such as Siu Ho Wan to Hong
+    /// Kong (~25 km), where the Tung Chung Line's realistic checkup went
+    /// from 11 to 20/21 late—so they must clear approach blocks promptly
+    /// rather than crawling in. Express (120–135 km/h) and high-speed
+    /// (300 km/h) trains qualify.
+    public static let approachMinimumTopSpeed: Int64 = 120
 
-    /// Decision 1061: where a run of `length` world units has more than
+    /// Decision 1061: where a run of `length` world units (at least
+    /// ``approachMinimumLength``) by a mainline or high-speed train
+    /// (`topSpeed` at least ``approachMinimumTopSpeed``) has more time than
     /// `duration` milliseconds needs (a real timetable's, or a realistic
     /// leg's recovery margin), the train does not spread the time over the
     /// whole run at a lower cruise speed. It runs the open line at its top
@@ -394,14 +410,18 @@ public enum RunCurve: Hashable, Sendable {
     /// the run at ``approachSpeedPercent`` of its top speed, as long as
     /// makes the run take its time, and no longer than one part in
     /// ``approachShare`` of it (the cruise speed gives way for the rest).
-    /// The stretch as a limit of the run, or `nil` when the run has no
-    /// second to spare (one timed at its least second is as it was), when
-    /// it can be done at the approach speed throughout (the stretch would
-    /// change nothing), or when its usual rates build no curve.
+    /// The stretch as a limit of the run, or `nil` when the run is shorter
+    /// than ``approachMinimumLength``, when the train is slower than
+    /// ``approachMinimumTopSpeed``, when it has no second to spare (one
+    /// timed at its least second is as it was), when it can be done at the
+    /// approach speed throughout (the stretch would change nothing), or
+    /// when its usual rates build no curve.
     static func approach(length: Int64, duration: Int64, performance: TrainPerformance, limits: [TrackSpeedLimit]) -> TrackSpeedLimit? {
         let kmh = performance.topSpeed * approachSpeedPercent / 100
         let longest = length / approachShare
-        guard (1...RunningCurve.maximumLength).contains(length), (1...RunningCurve.maximumDuration).contains(duration),
+        guard performance.topSpeed >= approachMinimumTopSpeed,
+              length >= approachMinimumLength,
+              (1...RunningCurve.maximumLength).contains(length), (1...RunningCurve.maximumDuration).contains(duration),
               (1...RunningCurve.maximumRate).contains(performance.acceleration),
               (1...RunningCurve.maximumRate).contains(performance.braking),
               kmh >= 1, longest >= 1 else { return nil }
