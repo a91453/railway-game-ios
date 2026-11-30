@@ -1,2 +1,0 @@
-en: A road lifted over low track no longer runs into the viaduct beside it; it passes under the track instead.
-zh: 被抬高跨過軌道的馬路不再撞進旁邊的高架，改從軌道下方穿過。

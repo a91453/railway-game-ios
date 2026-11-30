@@ -41,7 +41,7 @@ public enum WhatsNew {
     public static let entries: [Entry] = [
         // 156: everything after 154's card (155 went out without a card of its own).
         Entry(
-            id: "2026-11-29-156",
+            id: "2026-11-30-156",
             items: [
                 Line(
                     english: "Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.",
@@ -70,6 +70,26 @@ public enum WhatsNew {
                 Line(
                     english: "Chu-Kuang coaches, the E500, the push-pull Tze-Chiang, EMU500 and EMU3000 now wear their real colours; the old colours can be chosen on a line's page.",
                     chinese: "莒光號客車、E500、推拉式自強號、EMU500、EMU3000 改成真車顏色，原本的顏色可在路線頁選。"
+                ),
+                Line(
+                    english: "The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.",
+                    chinese: "福岡七隈線、香港迪士尼綫改成可以單獨收購，不用和其他線一起買。"
+                ),
+                Line(
+                    english: "Depots on the 3D map now have four new facilities: a train wash, an inspection shed, a crew dormitory, and a track maintenance base.",
+                    chinese: "機廠在 3D 地圖上新增自動洗車機、單股檢修庫、乘務員宿舍與保線基地四種設施外觀。"
+                ),
+                Line(
+                    english: "Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.",
+                    chinese: "集集線二水站與水里站在 3D 地圖上換成照真實站房製作的站體。"
+                ),
+                Line(
+                    english: "On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.",
+                    chinese: "日本地圖新增熊本城長塀與熊本市役所，並翻新福岡球形瓦斯槽、給水塔與老磚廠給炭台的外觀。"
+                ),
+                Line(
+                    english: "High-speed and intercity express trains with time to spare in their timetable now hold their top speed on long open stretches and slow down approaching the station, still arriving on time.",
+                    chinese: "時刻表留有餘裕的高鐵、新幹線與長途快車，在長距離開闊路段會跑滿最高時速，快進站前再放慢，依然準點到站。"
                 ),
             ],
             fixes: [
@@ -160,6 +180,58 @@ public enum WhatsNew {
                 Line(
                     english: "The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.",
                     chinese: "龍虎塔拉遠看也有九曲橋。"
+                ),
+                Line(
+                    english: "With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.",
+                    chinese: "開著低耗電模式時，高畫質的 3D 地圖跟不上會先少畫一點，不再掉格。"
+                ),
+                Line(
+                    english: "Opening the 3D map no longer rewrites the train models to storage at every launch.",
+                    chinese: "開 3D 地圖不再每次啟動都把列車模型重寫進儲存空間。"
+                ),
+                Line(
+                    english: "A road lifted over low track no longer runs into the viaduct beside it; it passes under the track instead.",
+                    chinese: "被抬高跨過軌道的馬路不再撞進旁邊的高架，改從軌道下方穿過。"
+                ),
+                Line(
+                    english: "While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.",
+                    chinese: "選新路線的車站或教學進行中，點路線的一段會再打開可走的軌道清單。"
+                ),
+                Line(
+                    english: "A street tram's rails lie level with the road they run in, no longer on a raised strip down its middle.",
+                    chinese: "路面電車的軌道和馬路同一個高度，不再像路中間的一道土堤。"
+                ),
+                Line(
+                    english: "The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.",
+                    chinese: "高鐵台中站改成真實的兩座島式月台、六股軌道；立體地圖裡被軌道穿過的車站建築不再閃爍。"
+                ),
+                Line(
+                    english: "On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.",
+                    chinese: "3D 地圖的高雄車站站房不再與高雄車站地標重疊。"
+                ),
+                Line(
+                    english: "In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.",
+                    chinese: "寫實模式下，香港南港島綫、東鐵綫（落馬洲）與東涌綫的尖峰準點率大幅改善，後車不再提早卡住終點站進路。"
+                ),
+                Line(
+                    english: "Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.",
+                    chinese: "接上高架與跨線橋引道的側街改成平順斜坡接上，路口不再出現半層樓的台階。"
+                ),
+                Line(
+                    english: "Buying long real lines such as the Kyushu and Sanyo Shinkansen is now much faster.",
+                    chinese: "收購九州新幹線、山陽新幹線等真實路線的速度大幅加快。"
+                ),
+                Line(
+                    english: "Seas, lakes and rivers on the 3D map now have a flat water surface.",
+                    chinese: "3D 地圖的海、湖泊與河面現在是平的。"
+                ),
+                Line(
+                    english: "At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.",
+                    chinese: "熊本站的九州新幹線待避線拉直，無論先買哪一條路線都能順利收購。"
+                ),
+                Line(
+                    english: "When following a train on the 3D map, only the train you are following shows through buildings and terrain.",
+                    chinese: "在 3D 地圖跟車時，只有正在跟的那班車會透視顯示，其他列車不再跟著透視。"
                 ),
             ],
         ),

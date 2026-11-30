@@ -293,6 +293,7 @@ A report on the year only: it gives and takes no money.	この1年の成績表�
 A road already reaches this station.	この駅にはすでに道路がつながっています。
 A road can't be built on this steep slope.	この急斜面には道路を敷けません。
 A road can't go here: water or a slope too steep.	ここには道路を敷けません：水面か急すぎる斜面です。
+A road lifted over low track no longer runs into the viaduct beside it; it passes under the track instead.	低い線路をまたぐよう持ち上げられた道路が、隣の高架にぶつからず線路の下を通るようになりました。
 A road now reaches {0}, for {1}.	{0}に道路が通じました（{1}）。
 A route flies its real flights; you choose how many and how big the aircraft are. Airports stay the city's: each landing pays the airport a fee.	航空路線は実在の便を運航し、便数と機材の大きさを選べます。空港は都市のもので、着陸ごとに空港へ料金を払います。
 A save exported from this or another device. It opens as soon as it is read.	この端末や他の端末から書き出したセーブデータです。読み込むとすぐに開きます。
@@ -306,6 +307,7 @@ A station for {0}	{0}に駅を
 A station has a platform on that track. Remove the platform first: in Network, choose Remove, tap that track and tap “Remove platform”.	その線路に駅のホームがあります。先にホームを撤去してください：「路線網」で「撤去」を選び、その線路をタップして「ホームを撤去」をタップします。
 A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
+A street tram's rails lie level with the road they run in, no longer on a raised strip down its middle.	路面電車の線路が道路と同じ高さになり、道路の中央に盛り上がった土手のように見えなくなりました。
 A target headway must be between 2 minutes and 24 hours.	目標の運転間隔は2分〜24時間です。
 A terminal with four boarding bridges, a control tower and a hangar	搭乗橋4基のターミナル、管制塔、格納庫
 A tile of the map can be bought for {0}. Open Expand on the map.	地図1区画を{0}で購入できます。地図の「拡張」を開いてください。
@@ -485,6 +487,7 @@ Assign to a Line	路線に配属
 Assign to line…	路線に割り当て…
 Assist	アシスト中
 Assistant Stationmaster	助役
+At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
@@ -659,6 +662,7 @@ Buy {0} {1} for {2} and run {3} every {4} min? Each costs its keep every day.	�
 Buy {0}…	{0}を買収…
 Buying it first takes up {0} that lines removed before left.	購入時、以前削除した路線が残した{0}を先に撤去します。
 Buying it first takes up {0} the line left when it was removed.	購入時、この路線の削除時に残った{0}を先に撤去します。
+Buying long real lines such as the Kyushu and Sanyo Shinkansen is now much faster.	九州新幹線や山陽新幹線など、実在路線の買収が大幅に速くなりました。
 Buying this route also opens the {0} map: you can start a new game there.	この航空路線を買うと{0}の地図も開き、そこで新しいゲームを始められます。
 By county	県市別
 By date	日付順
@@ -907,6 +911,7 @@ Depot sidings	車両基地の留置線
 Depot {0}	車両基地 {0}
 Depots	所属車両基地
 Depots (daily)	車両基地（日次）
+Depots on the 3D map now have four new facilities: a train wash, an inspection shed, a crew dormitory, and a track maintenance base.	3D地図の車両基地に、自動洗車機・単線検修庫・乗務員宿舎・保線基地の4つの施設外観が加わりました。
 Depreciation	減価償却費
 Depreciation and write-offs	減価償却と除却
 Deselect All	すべて選択解除
@@ -1030,6 +1035,7 @@ Enter a name.	名前を入力してください。
 Entering depot	入庫中
 Entries	入場
 Equity	純資産
+Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -1290,6 +1296,7 @@ High-Speed Rail	高速鉄道
 High-rises	高層ビル
 High-speed	高速鉄道
 High-speed 700T and 700 Series	高鉄700T型と700系
+High-speed and intercity express trains with time to spare in their timetable now hold their top speed on long open stretches and slow down approaching the station, still arriving on time.	時刻表に余裕のある新幹線・高鉄・長距離急行は、見通しの良い長い区間で最高速度を維持し、駅の手前で減速して定刻どおりに到着します。
 High-speed crossovers and station tracks are drawn whole again.	高速線の渡り線と駅構内の線路が欠けずに描かれるようになりました。
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
@@ -1368,6 +1375,7 @@ In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
 In iCloud	iCloudに保存済み
+In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
 In stop order	停車順
 In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.	3D表示で、線路をまたぐ道路橋が架線より高くなり、淡海ライトレールの高架下の道路は高架の下に収まるようになりました。
 In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.	3D表示で、高架上の架線柱が橋の外に浮かず橋面に立つようになり、架線は道路橋の下を通るようになりました。
@@ -1991,10 +1999,12 @@ On a trip: try again when it finishes	運行中：便が終わってから再試
 On approach	進入中
 On sale · {0}	販売中 · {0}
 On show	展示中
+On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
+On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
 On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
@@ -2059,6 +2069,7 @@ OpenFreeMap © OpenMapTiles Data from OpenStreetMap. The map data is © OpenStre
 OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
+Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
 Opens it in 3D.	3Dで開きます。
@@ -2475,6 +2486,7 @@ Search lines or stations	路線・駅を検索
 Search stations	駅を検索
 Search trains or lines	列車・路線を検索
 Search: extend a line, loan, fares…	検索：路線延長、借入金、運賃…
+Seas, lakes and rivers on the 3D map now have a flat water surface.	3D地図の海・湖・川の水面が平らになりました。
 Seats	座席
 Second Class	二等駅
 Second copy of a game	同じゲームのコピー
@@ -2578,6 +2590,7 @@ Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
 Shun Feng 166	順風166号
 Side	側
 Side platform	相対式ホーム
+Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
 Sight	名所
 Sights	観光地
 Sightseeing chime	観光地のチャイム
@@ -3000,6 +3013,7 @@ The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, 
 The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names in Chinese, English and Japanese. Its trains call at every station, at estimated times.	博多〜熊本間の九州新幹線で、7駅の駅名は中国語・英語・日本語です。列車は各駅に停車し、推定の時刻で走ります。
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
+The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
@@ -3010,6 +3024,7 @@ The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
+The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
 The Train Pack’s high-speed train on the 3D map, white with two blue lines: a model the game’s author made.	トレインパックの3D地図の高速列車（白い車体に青い2本線）：ゲーム作者が作ったモデル。
 The Wenhu, Tamsui–Xinyi (with the Xinbeitou branch), Songshan–Xindian (with the Xiaobitan branch), Zhonghe–Xinlu and Bannan Lines, each in its own colour.	文湖線、淡水信義線（新北投支線を含む）、松山新店線（小碧潭支線を含む）、中和新蘆線、板南線。各路線の色で描きます。
 The Western Trunk, Mountain, Coast, Chengzhui, Pingtung, South-Link, Taitung, North-Link and Yilan Lines, and six branch lines: Pingxi, Shenao, Neiwan, Liujia, Jiji and Shalun, all in TRA blue. On a real-world map you can buy the six branch lines, and their trains keep TRA’s real times.	縦貫線、山線、海線、成追線、屏東線、南廻線、台東線、北廻線、宜蘭線と、平渓・深澳・内湾・六家・集集・沙崙の6支線。すべて台鉄ブルーで描きます。実在の地図ではこの6支線を購入でき、列車は台鉄の実際の時刻で走ります。
@@ -3504,6 +3519,7 @@ What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
 What's New	新機能
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
+When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
@@ -3522,6 +3538,7 @@ Where your stations reach	駅から行ける場所
 Which line the track follows	線路がたどる路線
 Which stretches of the TRA, the High Speed Rail, the metros and the light rails are on bridges and viaducts or in tunnels: the demos’ track and the track you trace along a real railway rise and dip to match.	台鉄・高鉄・MRT・ライトレールのどの区間が橋や高架、トンネルにあるか：デモの線路と、実在の鉄道に沿って引いた線路はこれに合わせて上下します。
 Which track does a train take?	列車はどの線路を通りますか？
+While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
 White high-speed train	白い高速列車
 Whole network	路線網全体
@@ -3534,6 +3551,7 @@ Window	窓側
 Winter Event {0}	冬のイベント {0}
 Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。バッジ獲得：{1}。
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
+With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
 With a passing loop	待避線1か所付き
 With a train	列車1本付き
 With a train and a passing loop	列車1本と待避線1か所付き
