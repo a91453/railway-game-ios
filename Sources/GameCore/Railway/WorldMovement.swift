@@ -277,13 +277,13 @@ extension GameWorld {
         return { k in TrainMovement.distance(at: rate, fromSecond: second, toSecond: second + k) }
     }
 
-    /// Works out and keeps the curve of each run under curve limits that
-    /// has none yet (decision 217, ``ServiceRun/solving(for:)``): once, as
+    /// Works out and keeps the curve of each run that has none yet
+    /// (decisions 217 and 1061, ``ServiceRun/solving(for:)``): once, as
     /// a step begins, rather than for every run a train is offered and
     /// then not given.
     mutating func solveRuns() {
         for index in trains.indices {
-            guard let run = trains[index].times?.run, !run.limits.isEmpty else { continue }
+            guard let run = trains[index].times?.run else { continue }
             let solved = run.solving(for: trains[index].performance)
             trains[index].times?.run = solved
         }

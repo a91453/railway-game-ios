@@ -584,10 +584,16 @@ final class HighSpeedDemoTests: XCTestCase {
         // Decision 1045 (later): on the High Speed Rail's taut profile set
         // 10 is no longer held up (0 s late, within the general rule) and
         // set 15 is 126 s late, not 180.
-        let heldUp: [TrainID: Int64] = [TrainID(rawValue: 15): 126]
+        // Decision 1061 (TRAIN-TOP-SPEED): with open-line runs holding
+        // 300 km/h and spending their margin on the approach, set 15 is no
+        // longer held up (0 s late, within the general rule), while set 6
+        // waits 3 minutes longer entering stop 4 (444 s late leaving it vs
+        // 360 s with the limits off, 24 s over the minute allowance) and
+        // catches back up to the same arrival minute (240 s late) at stop 5.
+        let heldUp: [TrainID: Int64] = [TrainID(rawValue: 6): 444]
         for (train, late) in on {
             if let measured = heldUp[train] {
-                XCTAssertEqual(late, measured, "train \(train.rawValue), held up behind set 27")
+                XCTAssertEqual(late, measured, "train \(train.rawValue), held up entering stop 4")
             } else {
                 XCTAssertLessThanOrEqual(late, (off[train] ?? 0) + GameTime.secondsPerMinute, "train \(train.rawValue)")
             }
