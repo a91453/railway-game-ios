@@ -15,7 +15,9 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
                             Map3DDazaifuTaikoBridge.registration, Map3DMunakataTaisha.registration, Map3DYutokuInari.registration,
                             Map3DAoiAsoShrine.registration, Map3DTsujunBridge.registration, Map3DTenmonBridge.registration,
                             // Decision 1018 (continued 5).
-                            Map3DYoshinogariSanctuary.registration, Map3DYoshinogariWatchtower.registration, Map3DMandaPit.registration]
+                            Map3DYoshinogariSanctuary.registration, Map3DYoshinogariWatchtower.registration, Map3DMandaPit.registration,
+                            // Decision 1018 (continued 7).
+                            Map3DKumamotoNagabei.registration, Map3DKumamotoCityHall.registration]
 
     func scene(round landmark: Map3DLandmarkRegistration, half: Double = 400)
         throws -> (builder: Map3DScene.Builder, frame: RealWorldFrame, region: WorldRegion, ground: OverseasGround) {

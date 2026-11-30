@@ -85,7 +85,7 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
         case .tank: (9.76, 4.4, 3.26)
         case .postBoxes: (1.04, 0.43, 1.15)
         case .busStopPole: (0.59, 0.58, 2.8)
-        case .coalBunker: (31.51, 11.0, 8.91)
+        case .coalBunker: (31.50, 10.80, 8.50)
         }
     }
 

@@ -550,6 +550,47 @@ final class Map3DRoadBridgeTests: XCTestCase {
         XCTAssertTrue(names.contains("國六 國姓高架橋 P11"))
         XCTAssertEqual(Map3DRoadBridges.tallestFreewayBridges.map(\.deck).max(), 265.55)
     }
+
+    /// Decision 1065 (amending decision 607): a side street meeting a ramp
+    /// standing 0.5–4.5 m over the ground rises to the ramp's height at the
+    /// junction and drops back to the ground at its road class's grade once
+    /// past the ramp's half-width, without turning into a bridge deck (no
+    /// girder); a street meeting a ramp higher than 4.5 m stays on the ground
+    /// to pass under.
+    func testASideStreetMeetingARampRampsDownAtItsGrade() throws {
+        typealias Point = Map3DBaseMap.Point
+        let world = try flatWorld(track: false)
+        // A one-level bridge over a cross street at x = 350, ending at x = 500
+        // (6 m high at its end after its end-dip) with a 6 % ramp along x = 500...700.
+        // At x = 550 the ramp stands ~3 m over the ground (inside 0.5–4.5 m);
+        // at x = 510 it stands ~5.4 m (above 4.5 m, so a street there passes under).
+        var builder = built(world, roads: [
+            road([(350, 420), (350, 580)]),
+            road([(200, 500), (500, 500)], level: 1),
+            road([(500, 500), (510, 500), (550, 500), (700, 500)]),
+            road([(550, 500), (550, 512), (590, 560)], kind: .minor),
+            road([(510, 460), (510, 540)], kind: .minor),
+        ])
+        let rampAt550 = builder.roadRise(at: Point(x: 550, z: 500), along: (1, 0), onDeck: false).rise
+        XCTAssertGreaterThan(rampAt550, 1.5)
+        XCTAssertLessThan(rampAt550, 4.5)
+        // Side street at the junction matches the ramp and is not a bridge deck.
+        let sideAtJunction = builder.roadRise(at: Point(x: 550, z: 500), along: (0, 1), onDeck: false)
+        XCTAssertEqual(sideAtJunction.rise, rampAt550, accuracy: 0.05)
+        XCTAssertFalse(sideAtJunction.onBridge)
+        // Past the ramp's half-width, it drops at its road class's side-street
+        // grade (11 % for minor) and continues smoothly round its bend.
+        let plateau = Map3DRoadBridges.half(.secondary, ramp: false)
+        let grade = Map3DRoadBridges.sideStreetGrade(.minor)
+        let at512 = builder.roadRise(at: Point(x: 550, z: 512), along: (0, 1), onDeck: false).rise
+        XCTAssertEqual(at512, max(0, rampAt550 - grade * max(0, 12 - plateau)), accuracy: 0.05)
+        // Far along the bend it is back on the ground.
+        XCTAssertEqual(builder.roadRise(at: Point(x: 590, z: 560), along: (40 / 62.5, 48 / 62.5), onDeck: false).rise, 0, accuracy: 0.01)
+        // Where the ramp stands higher than 4.5 m (at x = 510), the cross street stays on the ground.
+        let rampAt510 = builder.roadRise(at: Point(x: 510, z: 500), along: (1, 0), onDeck: false).rise
+        XCTAssertGreaterThan(rampAt510, 4.5)
+        XCTAssertEqual(builder.roadRise(at: Point(x: 510, z: 500), along: (0, 1), onDeck: false).rise, 0, accuracy: 0.01)
+    }
 }
 
 /// Decision 391 on the real map, beside the memory test that opens the

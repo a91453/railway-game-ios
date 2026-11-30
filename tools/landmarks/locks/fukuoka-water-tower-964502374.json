@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark fukuoka-water-tower-964502374: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fukuoka-water-tower-964502374" : {
-      "hash" : "45ee917a9ac72d79",
-      "triangles" : 650
+      "hash" : "395444c8b6cacb15",
+      "triangles" : 644
     },
     "fukuoka-water-tower-964502374-far" : {
-      "hash" : "da07476a33974b4d",
-      "triangles" : 168
+      "hash" : "d578fcb1f52d04c5",
+      "triangles" : 164
     }
   }
 }

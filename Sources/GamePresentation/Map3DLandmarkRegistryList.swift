@@ -98,5 +98,7 @@ extension Map3DLandmarkRegistry {
         Map3DYoshinogariWatchtower.registration,
         Map3DMandaPit.registration,
         Map3DPengwanBridge.registration,
+        Map3DKumamotoNagabei.registration,
+        Map3DKumamotoCityHall.registration,
     ]
 }

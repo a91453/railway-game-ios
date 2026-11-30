@@ -50,6 +50,23 @@ extension Map3DRoadBridges {
     /// falls to keep under one; steeper, it is not ramped at all.
     static let underDeck: Float = 5.5
     static let steepestSpread: Float = 0.12
+    /// Decision 1065: the band of heights over the ground (metres) where a
+    /// side street meeting a ramp gets its own join: lower is flush enough,
+    /// higher passes under.
+    static let sideStreetRise: ClosedRange<Float> = 0.5...4.5
+
+    /// Decision 1065: the grade each road class falls back to the ground at
+    /// from a ramp junction: steep enough to land quickly without taking away
+    /// street trees or bus stops, yet within each class's D11 grade limit
+    /// (5–12 %).
+    static func sideStreetGrade(_ kind: Map3DBaseMap.RoadKind) -> Float {
+        switch kind {
+        case .motorway, .trunk: 0.05
+        case .primary, .secondary: 0.06
+        case .tertiary: 0.08
+        case .minor, .service: 0.11
+        }
+    }
 
     /// The points of `road` from its point at fractional index `at` (a
     /// point `i` is `i`, a share `t` of the way to the next `i + t`) on to
@@ -268,6 +285,216 @@ extension Map3DScene.Builder {
                     result.ends.append(end)
                 }
             }
+        }
+    }
+
+    /// Decision 1065 (amending decision 607): where a side street on the
+    /// ground meets a ramp (an ``Map3DRoadBridges/End`` or a track-crossing
+    /// ``Map3DRoadBridges/Join``) standing 0.5–4.5 m over the ground, lift
+    /// that side street alone at the junction to the ramp's height and drop
+    /// it back to the ground at 15 % (``Map3DRoadBridges/sideStreetGrade``)
+    /// once past the ramp's half-width, following its own bends via ``Map3DRoadBridges/Join/ways``.
+    mutating func joinSideStreets(into result: inout Map3DRoadBridges) {
+        typealias Point = Map3DBaseMap.Point
+        func distance(_ a: Point, _ b: Point) -> Double { ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot() }
+        let grounds = result.grounds
+        guard !grounds.isEmpty, !result.ends.isEmpty || !result.joins.isEmpty else { return }
+        let pad = Map3DRoadBridges.join
+        let band = Map3DRoadBridges.sideStreetRise
+        let hasEmbedded = trackCover.pieces.contains(where: \.isEmbedded)
+        func hasEmbeddedTrack(_ segments: [(road: Int, index: Int)]) -> Bool {
+            guard hasEmbedded else { return false }
+            for segment in segments {
+                let road = grounds[segment.road]
+                let a = road.points[segment.index - 1], b = road.points[segment.index]
+                let reach = Double(road.kind.width(ramp: road.isRamp) / 2 + Map3DTrackKind.embeddedWidth / 2)
+                let low = Map3DTrackCover.key(x: Float(min(a.x, b.x) - reach), z: Float(min(a.z, b.z) - reach))
+                let high = Map3DTrackCover.key(x: Float(max(a.x, b.x) + reach), z: Float(max(a.z, b.z) + reach))
+                for row in low.row...high.row {
+                    for column in low.column...high.column {
+                        for track in trackCover.cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                            let piece = trackCover.pieces[track]
+                            guard piece.isEmbedded else { continue }
+                            let c = Point(x: Double(piece.a.x), z: Double(piece.a.z)), d = Point(x: Double(piece.b.x), z: Double(piece.b.z))
+                            if Map3DRoadBridges.nearest(c, a, b).distance <= reach || Map3DRoadBridges.nearest(d, a, b).distance <= reach
+                                || Map3DRoadBridges.crossing(a, b, c, d) != nil {
+                                return true
+                            }
+                        }
+                    }
+                }
+            }
+            return false
+        }
+        var best: [String: Map3DRoadBridges.Join] = [:]
+        func record(road: Int, at: Double, point: Point, rampRise: Float, rampHalf: Float) {
+            guard band.contains(rampRise) else { return }
+            let key = "\(road) \(Int((point.x * 2).rounded())) \(Int((point.z * 2).rounded()))"
+            if let existing = best[key], existing.height >= rampRise { return }
+            let line = grounds[road].points
+            guard line.count >= 2 else { return }
+            let half = Map3DRoadBridges.half(grounds[road].kind, ramp: grounds[road].isRamp)
+            let grade = Map3DRoadBridges.sideStreetGrade(grounds[road].kind)
+            let plateau = rampHalf
+            let reach = plateau + rampRise / grade
+            let limit = Double(reach)
+            var segments: [(road: Int, index: Int)] = []
+            var ways: [(from: Double, to: Double)] = []
+            var visited = Set([road])
+            let low = Int(at.rounded(.down)), share = at - Double(low)
+            func continueFrom(point endPoint: Point, dir: Point, start: Double) {
+                guard start < limit else { return }
+                let lowCell = Map3DRoadBridges.key(endPoint.x - pad, endPoint.z - pad)
+                let highCell = Map3DRoadBridges.key(endPoint.x + pad, endPoint.z + pad)
+                for row in lowCell.row...highCell.row {
+                    for column in lowCell.column...highCell.column {
+                        for (other, otherIndex) in result.groundPoints[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where !visited.contains(other) {
+                            let otherLine = grounds[other].points
+                            guard distance(otherLine[otherIndex], endPoint) <= pad else { continue }
+                            var aligned = false
+                            for neighbor in [otherIndex - 1, otherIndex + 1] where neighbor >= 0 && neighbor < otherLine.count {
+                                let dx = otherLine[neighbor].x - otherLine[otherIndex].x
+                                let dz = otherLine[neighbor].z - otherLine[otherIndex].z
+                                let len = (dx * dx + dz * dz).squareRoot()
+                                if len > 0.01, abs((dx * dir.x + dz * dir.z) / len) >= 0.9 { aligned = true; break }
+                            }
+                            guard aligned else { continue }
+                            visited.insert(other)
+                            walkBackward(of: other, from: otherIndex, start: start, allowContinue: false)
+                            walkForward(of: other, from: otherIndex + 1, start: start, allowContinue: false)
+                        }
+                    }
+                }
+            }
+            func walkBackward(of current: Int, from index: Int, start: Double, allowContinue: Bool) {
+                let pts = grounds[current].points
+                var travelled = start
+                var i = index
+                var lastDir: Point?
+                while i >= 1, travelled < limit {
+                    let length = distance(pts[i - 1], pts[i])
+                    if length > 0.01 { lastDir = Point(x: (pts[i - 1].x - pts[i].x) / length, z: (pts[i - 1].z - pts[i].z) / length) }
+                    segments.append((current, i))
+                    ways.append((-(travelled + length), -travelled))
+                    travelled += length
+                    i -= 1
+                }
+                if allowContinue, i == 0, travelled < limit, let dir = lastDir {
+                    continueFrom(point: pts[0], dir: dir, start: travelled)
+                }
+            }
+            func walkForward(of current: Int, from index: Int, start: Double, allowContinue: Bool) {
+                let pts = grounds[current].points
+                var travelled = start
+                var i = index
+                var lastDir: Point?
+                while i < pts.count, travelled < limit {
+                    let length = distance(pts[i - 1], pts[i])
+                    if length > 0.01 { lastDir = Point(x: (pts[i].x - pts[i - 1].x) / length, z: (pts[i].z - pts[i - 1].z) / length) }
+                    segments.append((current, i))
+                    ways.append((travelled, travelled + length))
+                    travelled += length
+                    i += 1
+                }
+                if allowContinue, i == pts.count, travelled < limit, let dir = lastDir {
+                    continueFrom(point: pts[pts.count - 1], dir: dir, start: travelled)
+                }
+            }
+            if share > 1e-6, low + 1 < line.count {
+                let length = distance(line[low], line[low + 1])
+                segments.append((road, low + 1))
+                ways.append((-share * length, (1 - share) * length))
+                walkBackward(of: road, from: low, start: share * length, allowContinue: true)
+                walkForward(of: road, from: low + 2, start: (1 - share) * length, allowContinue: true)
+            } else {
+                let vertex = min(max(Int(at.rounded()), 0), line.count - 1)
+                walkBackward(of: road, from: vertex, start: 0, allowContinue: true)
+                walkForward(of: road, from: vertex + 1, start: 0, allowContinue: true)
+            }
+            guard !segments.isEmpty, !hasEmbeddedTrack(segments) else { return }
+            var join = Map3DRoadBridges.Join(point: point, along: Point(x: 1, z: 0), half: half, height: rampRise,
+                                             plateau: plateau, grade: grade, reach: reach, roads: segments)
+            join.ways = ways
+            join.isBridge = false
+            best[key] = join
+        }
+        func scan(a: Point, b: Point, rampHalf: Float, skip: Set<Int>, riseAt: (Point) -> Float?) {
+            let low = Map3DRoadBridges.key(min(a.x, b.x) - pad, min(a.z, b.z) - pad)
+            let high = Map3DRoadBridges.key(max(a.x, b.x) + pad, max(a.z, b.z) + pad)
+            var seenPoints = Set<String>()
+            var seenCrossings = Set<String>()
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    let key = Map3DScene.ChunkKey(column: column, row: row)
+                    for (road, index) in result.groundPoints[key] ?? [] where !skip.contains(road) {
+                        let tag = "\(road) \(index)"
+                        guard seenPoints.insert(tag).inserted else { continue }
+                        let p = grounds[road].points[index]
+                        guard Map3DRoadBridges.nearest(p, a, b).distance <= pad, let r = riseAt(p) else { continue }
+                        record(road: road, at: Double(index), point: p, rampRise: r, rampHalf: rampHalf)
+                    }
+                    for (road, index) in result.groundCells[key] ?? [] where !skip.contains(road) {
+                        let tag = "\(road) \(index)"
+                        guard seenCrossings.insert(tag).inserted else { continue }
+                        let points = grounds[road].points
+                        guard let share = Map3DRoadBridges.crossing(points[index - 1], points[index], a, b) else { continue }
+                        let p = Point(x: points[index - 1].x + (points[index].x - points[index - 1].x) * share,
+                                      z: points[index - 1].z + (points[index].z - points[index - 1].z) * share)
+                        guard let r = riseAt(p) else { continue }
+                        record(road: road, at: Double(index - 1) + share, point: p, rampRise: r, rampHalf: rampHalf)
+                    }
+                }
+            }
+        }
+        for end in result.ends {
+            let skip = Set(end.roads.map(\.road))
+            let hasWays = end.ways.count == end.roads.count
+            for (slot, segment) in end.roads.enumerated() {
+                let rampRoad = grounds[segment.road]
+                let a = rampRoad.points[segment.index - 1], b = rampRoad.points[segment.index]
+                let dx = b.x - a.x, dz = b.z - a.z, squared = dx * dx + dz * dz
+                guard squared > 1e-9 else { continue }
+                let rampHalf = Map3DRoadBridges.half(rampRoad.kind, ramp: rampRoad.isRamp)
+                let way = hasWays ? end.ways[slot] : nil
+                scan(a: a, b: b, rampHalf: rampHalf, skip: skip) { p in
+                    let out: Double
+                    if let way {
+                        let t = min(max(((p.x - a.x) * dx + (p.z - a.z) * dz) / squared, 0), 1)
+                        out = way.from + (way.to - way.from) * t
+                    } else {
+                        out = (p.x - end.point.x) * end.outward.x + (p.z - end.point.z) * end.outward.z
+                    }
+                    guard out >= -1 else { return nil }
+                    let fall = Float(max(out, 0)) - end.plateau
+                    guard fall <= Map3DRoadBridges.longestRamp else { return nil }
+                    return end.rise - end.grade * max(fall, 0)
+                }
+            }
+        }
+        let existingJoins = result.joins
+        for join in existingJoins {
+            let skip = Set(join.roads.map(\.road))
+            for segment in join.roads {
+                let rampRoad = grounds[segment.road]
+                let a = rampRoad.points[segment.index - 1], b = rampRoad.points[segment.index]
+                let rampHalf = Map3DRoadBridges.half(rampRoad.kind, ramp: rampRoad.isRamp)
+                scan(a: a, b: b, rampHalf: rampHalf, skip: skip) { p in
+                    let out = Float(abs((p.x - join.point.x) * join.along.x + (p.z - join.point.z) * join.along.z))
+                    guard out <= join.reach else { return nil }
+                    return join.height - join.grade * max(0, out - join.plateau) - drawnGround(x: Float(p.x), z: Float(p.z))
+                }
+            }
+        }
+        for join in best.values.sorted(by: { ($0.point.x, $0.point.z, $0.height) < ($1.point.x, $1.point.z, $1.height) }) {
+            let reach = Double(join.reach + join.half) + 4
+            let low = Map3DRoadBridges.key(join.point.x - reach, join.point.z - reach)
+            let high = Map3DRoadBridges.key(join.point.x + reach, join.point.z + reach)
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    result.joinCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(result.joins.count)
+                }
+            }
+            result.joins.append(join)
         }
     }
 }
