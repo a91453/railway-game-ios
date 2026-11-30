@@ -22,7 +22,7 @@ final class Map3DTHSR700TTailAlignmentTests: XCTestCase {
         world.setRealCarLengths(realCarLengths)
         let start = try world.buildTrackNode(at: WorldCoordinate(x: 6_400, y: 16_384, z: 0))
         let end = try world.buildTrackNode(at: WorldCoordinate(x: 6_400 + 2_000 * WorldCoordinate.unitsPerMetre, y: 16_384, z: 30 * WorldCoordinate.unitsPerMetre))
-        let edge = try world.buildTrackEdge(from: start, to: end)
+        let edge = try world.buildTrackEdge(from: start, to: end, structure: .elevated, gauge: .shinkansen)
         // Even TrainID (rawValue 2) ensures Map3DTrainSet.variant stays on the 700T ("highSpeed").
         _ = try world.purchaseTrain(named: "Placeholder", as: .highSpeed)
         let train = try world.purchaseTrain(named: "THSR 700T", as: .highSpeed).id
@@ -134,8 +134,8 @@ final class Map3DTHSR700TTailAlignmentTests: XCTestCase {
         let n0 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000, y: 20_000))
         let n1 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000 + 300 * u, y: 20_000))
         let n2 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000 + 600 * u, y: 20_000 + 100 * u))
-        let e1 = try world.buildTrackEdge(from: n0, to: n1)
-        let e2 = try world.buildTrackEdge(from: n1, to: n2)
+        let e1 = try world.buildTrackEdge(from: n0, to: n1, gauge: .shinkansen)
+        let e2 = try world.buildTrackEdge(from: n1, to: n2, gauge: .shinkansen)
 
         _ = try world.purchaseTrain(named: "Placeholder", as: .highSpeed)
         let train = try world.purchaseTrain(named: "Legacy 700T", as: .highSpeed).id
