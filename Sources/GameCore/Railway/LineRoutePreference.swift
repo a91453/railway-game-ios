@@ -253,7 +253,7 @@ extension GameWorld {
             guard keepLeft, let shortest,
                   let kept = path(from: start, toStation: platform.station, length: length, eligible: fitting, keepingLeft: true, memo: &memo),
                   kept.traversals != shortest.traversals,
-                  crossovers(on: kept) <= crossovers(on: shortest) else { return shortest }
+                  crossovers(on: kept) < crossovers(on: shortest) else { return shortest }
             return kept
         }
         // A train returning from a passing place may rejoin later in the
