@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kumamoto-city-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kumamoto-city-hall" : {
+      "hash" : "4a53d8892fcd5ed4",
+      "triangles" : 1720
+    },
+    "kumamoto-city-hall-far" : {
+      "hash" : "dc636016f29f9df8",
+      "triangles" : 652
+    }
+  }
+}

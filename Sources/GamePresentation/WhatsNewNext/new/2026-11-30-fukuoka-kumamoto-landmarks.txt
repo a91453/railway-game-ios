@@ -1,0 +1,2 @@
+en: Added Kumamoto Castle's Nagabei wall and Kumamoto City Hall on the Fukuoka map, and refreshed the Fukuoka gas holders, water towers, and brick-yard coal bunkers.
+zh: 九州地圖新增熊本城長塀與熊本市役所，並翻新福岡球形瓦斯槽、給水塔與老磚廠給炭台外觀。
