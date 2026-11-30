@@ -1061,7 +1061,9 @@ extension Map3DScene.Builder {
         // chunk built apart raises it as the whole scene does (its last
         // hold gives way to the ground within ``Map3DBaseMap/bridgeReach``).
         for landmark in suspensionBridges() {
-            guard let height = landmark.bridge.stays?.road else { continue }
+            guard let clearance = landmark.bridge.stays?.road else { continue }
+            let channel = landmark.point(along: landmark.span / 2, across: 0)
+            let height = drawnGround(x: channel.x, z: channel.z) + clearance
             let reach = Double(Map3DSuspensionBridge.corridor), spacing: Float = 25
             var holds: [Point] = [], raised = Set<Int>()
             var station = landmark.hung.lowerBound
