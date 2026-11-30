@@ -156,9 +156,6 @@ extension Map3DScene {
         // Decision 941 (later): the real map's roads crossing the track on
         // the level, the player's and the real lines', at level crossings.
         if real != nil { builder.addRealLevelCrossings() }
-        // Decision 407: the viaducts, each pair of tracks on its piers.
-        builder.addViaducts()
-        builder.mark("viaducts")
         // Decision 370: Taipei 101 and Taipei Main Station, clear of the
         // track; on ground no real building, temple, scene or city lot
         // takes.
@@ -193,6 +190,10 @@ extension Map3DScene {
         let drawnElsewhere = Set(landmarks.keys.compactMap(\.stationKitProfile))
         let stationCells = builder.addStations(snapshot, frame: worldFrame, shops: false,
                                                drawnElsewhere: drawnElsewhere)
+        // Decision 407 & 1068: the viaducts, each pair of tracks on its piers
+        // (after stations so elevated stations omit inner piers and add end piers).
+        builder.addViaducts()
+        builder.mark("viaducts")
         let stations = cleared.union(stationCells).union(runways)
         // MRT-SHELL-CLEAR-OUTLINE: the real buildings are cleared by the
         // runways and what has no outline of its own; the track and the

@@ -308,6 +308,11 @@ extension Map3DScene.Builder {
         /// Decision 1043: the stations whose building stands over their
         /// tracks (``Map3DOldOvertrack``), with no footbridge of their own.
         var overtracks: [StationID: PlacedOvertrack] = [:]
+        /// Decision 1068: the elevated stations using the redesigned
+        /// under-viaduct house or 76 m roofed box (``Map3DOldElevatedStation``),
+        /// and their pier-exclusion zones.
+        var elevatedStations: [StationID: PlacedElevatedStation] = [:]
+        var elevatedPierExclusions: [ElevatedPierExclusion] = []
     }
 
     /// A platform as ``addPlatforms(_:)`` laid it: its line at the rails'
@@ -454,10 +459,47 @@ extension Map3DScene.Builder {
                 for (index, range) in placed.keepOut { state.stationCrossings.crossingKeepOut[index] = range }
             }
         }
-        addCanopies(skipping: Set(shells.keys).union(underLandmarks))
+        // Decision 1068: in Japan, elevated stations use the studio's
+        // redesigned under-viaduct house or 76 m roofed box (island / side),
+        // and omit game piers inside the station (adding one outside each end).
+        var roofedElevated = Set<StationID>()
+        if look.buildings == .japan {
+            var partial = Set<StationID>(), underground = Set<StationID>()
+            for platform in snapshot.platforms where platform.points.count > 1 {
+                if platform.structure == .tunnel { underground.insert(platform.platform.station); continue }
+                if !platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) { partial.insert(platform.platform.station) }
+            }
+            var byStation: [StationID: [Int]] = [:]
+            for (index, platform) in state.platforms.laidPlatforms.enumerated() { byStation[platform.station, default: []].append(index) }
+            let tracks = state.track.trackLines.filter { $0.kind != .tunnel }.compactMap { Map3DStreetLife.Path($0.points) }
+            let hsEdges = highSpeedTrack()
+            let skipped = Set(shells.keys).union(underLandmarks)
+            for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) {
+                let platforms = indices.map { state.platforms.laidPlatforms[$0] }
+                guard !platforms.isEmpty, platforms.allSatisfy({ ($0.structure == .elevated || $0.structure == .bridge) && !$0.tramStop }),
+                      !underground.contains(id), !partial.contains(id), !skipped.contains(id),
+                      let game = self.world.station(id: id), !game.isDepot,
+                      let longest = platforms.compactMap({ Map3DStreetLife.Path($0.line) }).max(by: { $0.length < $1.length }) else { continue }
+                let middle = longest.at(longest.length / 2)
+                let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
+                let station = Map3DStationKit.recipe(for: id, at: at, layout: .elevated, frame: frame)
+                guard !drawnElsewhere.contains(station.profile), Map3DStudioStation(rawValue: station.id) == nil,
+                      exterior(for: id, profile: station.profile, at: anchors[id] ?? middle.point) == nil else { continue }
+                let highSpeed = station.profile == .highSpeed
+                    || Map3DViaduct(system: station.system) == .highSpeed
+                    || platforms.contains { $0.edge.map { hsEdges.contains($0) } == true }
+                guard let placed = planElevatedStation(id, indices: indices, tracks: tracks,
+                                                       highSpeed: highSpeed, expansion: game.expansion) else { continue }
+                state.stations.elevatedStations[id] = placed
+                state.stations.elevatedPierExclusions.append(placed.pierExclusion)
+                if placed.plan.kind.isRoofed { roofedElevated.insert(id) }
+            }
+        }
+        let roofedStations = Set(shells.keys).union(underLandmarks).union(roofedElevated)
+        addCanopies(skipping: roofedStations)
         // Decision 1020: a station landmark roofs its platforms as a shell
         // does: no kit canopy's columns or hung signs, no footbridge.
-        state.stations.shellRoofed = Set(shells.keys).union(underLandmarks)
+        state.stations.shellRoofed = roofedStations
         let tunnels = snapshot.platforms.filter { platform in
             platform.structure == .tunnel && platform.points.count > 1
                 && platform.points.contains { contains(x: Double($0.x), y: Double($0.y)) }
@@ -523,6 +565,9 @@ extension Map3DScene.Builder {
             } else if let placed = state.stations.overtracks[id] {
                 // Decision 1043: its building over its tracks.
                 outlined.formUnion(outlining { $0.addOvertrack(placed) })
+            } else if let placed = state.stations.elevatedStations[id] {
+                // Decision 1068: its elevated station house or 76 m roofed box.
+                outlined.formUnion(outlining { $0.addElevatedStation(placed) })
             } else if !open.isEmpty, open.allSatisfy(\.tramStop) {
                 // Decision 1055: a street tram's stop is its low platform
                 // in the road and nothing else: no building, no entrance
