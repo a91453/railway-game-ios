@@ -140,7 +140,7 @@ extension Map3DTrainSet {
     /// each its own length: the cab car, middle cars, the cab car turned
     /// round at the back. The ends' lamp lenses lit.
     static func kyushu800() -> Map3DTrainSet {
-        Map3DTrainSet(key: Map3DKyushu800.key, ownLengths: true) {
+        Map3DTrainSet(key: Map3DKyushu800.key, ownLengths: true, fixedCars: Map3DKyushu800.cars) {
             func model(_ unit: Map3DKyushu800.Unit) -> Map3DModelPack.Model {
                 // A unit that fails to decode draws as a plain car of its
                 // length rather than nothing.
