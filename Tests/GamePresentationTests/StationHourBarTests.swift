@@ -105,7 +105,17 @@ final class StationHourBarTests: XCTestCase {
             isShape: true
         )
         let weekendBar = StationHourBar(flow: weekendFlow)
-        XCTAssertEqual(weekendBar.hint, .quietMorning)
+        // Non-tidal weekend keeps morning (44.7%), midday (75.8%) and night (47.5%) all above 42%.
+        XCTAssertEqual(weekendBar.hint, .balanced)
+
+        let tidalWeekendFlow = StationFlow(
+            entries: GameWorld.shared(residential.dailyTrips, by: residential.departureShape(tidal: false), tidal: true, weekend: true),
+            exits: GameWorld.shared(residential.dailyTrips, by: residential.arrivalShape(tidal: false), tidal: true, weekend: true),
+            isShape: true
+        )
+        let tidalWeekendBar = StationHourBar(flow: tidalWeekendFlow)
+        // Tidal weekend (decision 319) starts late: morning averages 31.1% of peak.
+        XCTAssertEqual(tidalWeekendBar.hint, .quietMorning)
     }
 
     func testAllTextsExistInEnglishChineseAndJapaneseWithoutForbiddenTerms() {
