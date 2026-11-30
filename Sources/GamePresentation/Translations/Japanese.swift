@@ -107,6 +107,7 @@ extension TranslationTable {
  · {0} {1}	 · ループ{0}か所
 +{0} min	+{0}分
 +{0} more	ほか{0}件
++{0}/yr	+{0}/年
 , 	、
 , and a crossover at each end	、両端に渡り線
 , and a crossover beside it	、横に渡り線
@@ -131,6 +132,7 @@ extension TranslationTable {
 , {0} built again	、再構築 {0}
 , {0} frames not on screen	、画面に出なかったフレーム{0}
 , {0} km/h in {1}	、{1}先 {0} km/h制限
+-{0}/yr	-{0}/年
 .	。
 . 	。
 . Due at the end of month {0}: {1}	。{0}月末に納付：{1}
@@ -773,6 +775,7 @@ Clear search	検索をクリア
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
+Clears ground roads	地上道路をふさがない
 Climbing away	上昇中
 Close	閉じる
 Close Route	航路を廃止
@@ -1608,6 +1611,7 @@ Low	閑散
 Low-rise	低層
 Lower	下げる
 Lower {0} {1}	{0}を{1}下げる
+Lowest build cost	建設費が最安
 Lunar New Year	春節
 MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
@@ -2520,6 +2524,7 @@ Select a line first.	先に路線を選んでください。
 Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
 Select the station to send {0} to.	{0}を送る駅を選んでください。
+Selected	選択中
 Sell	売却
 Sell Route	路線を売却
 Sell day passes at {0}	1日乗車券を{0}で販売
@@ -2561,6 +2566,7 @@ Short games that teach one thing each: build, run, and earn up to 3 stars	1つ�
 Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.	昨夜は建材不足で、町の成長は4分の1でした。建て替えには31〜169 t、新しい区画には16 tが必要です。
 Short of building materials	建設資材が不足
 Short of building materials: {0}	建材不足：{0}
+Short of cash	資金不足
 Short working 	区間運転 
 Short, {0} to go	手前、あと{0}
 Shorter than the train	列車より短い
@@ -2777,6 +2783,7 @@ Straight	直線
 Straight on from the track	線路からまっすぐ延長
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Structure comparison	構造の比較
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用
@@ -3443,8 +3450,10 @@ Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報�
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
+Unavailable here	この区間は不可
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
+Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -4245,6 +4254,7 @@ yesterday {0}	昨日{0}人
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。
 {0}.{1} km	{0}.{1} km
 {0}.{1} km left	残り {0}.{1} km
+{0}/yr	{0}/年
 {0}/{1}	{0}/{1}
 {0}: 	{0}：
 {0}: +{1}% demand on every line, starts in {2} day{3}, lasts {4} day{5}	{0}：全路線で需要+{1}%、{2}日後から{4}日間
@@ -4286,6 +4296,8 @@ yesterday {0}	昨日{0}人
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
 {0}’s platforms now take {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
+~1 yr payback	約1年で回収
+~{0} yr payback	約{0}年で回収
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. ESA WorldCover 10 m 2021 v200, under CC BY 4.0. Simplified for the game.	© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium。ESA WorldCover 10 m 2021 v200、CC BY 4.0 に基づき利用。ゲーム用に簡略化しています。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the tiles and the tool that makes them come with the app. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルと、それを作るツールはアプリに同梱しています。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
