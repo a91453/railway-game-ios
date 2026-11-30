@@ -22,8 +22,9 @@ final class MoneyTextSourceTests: XCTestCase {
 
     /// Lines that may keep a `$` of their own, with why.
     private static let allowed = [
-        // The one place the sign is written.
-        "public static let currencySymbol = \"NT$\"",
+        // The one place each currency sign is defined (decision 1079).
+        "case .twd: \"NT$\"",
+        "case .hkd: \"HK$\"",
         // The US dollar reference beside large amounts, and the sentence
         // that names both currencies (decision 523).
         "return \"≈\\u{00A0}US$\" + dollars.groupedText",

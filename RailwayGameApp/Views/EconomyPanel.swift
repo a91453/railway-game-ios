@@ -272,7 +272,8 @@ struct EconomyPanel: View {
     }
 
     private var balanceSection: some View {
-        Section {
+        let currency = session.displayCurrency
+        return Section {
             HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -288,14 +289,14 @@ struct EconomyPanel: View {
                         .foregroundStyle(Theme.textSecondary)
                     // Decision 200: "∞" with unlimited funds. Decision 523,
                     // continued: in 萬 or 億 in Chinese, every dollar under it.
-                    Text(verbatim: session.world.economy.cashText(in: session.language))
+                    Text(verbatim: session.world.economy.cashText(in: session.language, currency: currency))
                         .font(.title3.weight(.bold))
                         .foregroundStyle(session.world.economy.showsInTheRed ? Theme.error : Theme.textPrimary)
                         .monospacedDigit()
                     // Decision 523: a rough US dollar figure under the
-                    // balance, English only.
+                    // balance, English only (when showing NT$).
                     if !session.world.economy.unlimitedFunds,
-                       let reference = session.world.economy.balance.usDollarReferenceText(in: session.language) {
+                       let reference = session.world.economy.balance.usDollarReferenceText(in: session.language, currency: currency) {
                         Text(verbatim: reference)
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
@@ -303,8 +304,8 @@ struct EconomyPanel: View {
                             .accessibilityIdentifier("economy.balance.usd")
                     }
                     if !session.world.economy.unlimitedFunds,
-                       session.world.economy.balance.compactText(in: session.language) != session.world.economy.balance.moneyText {
-                        Text(verbatim: session.world.economy.balance.moneyText)
+                       session.world.economy.balance.compactText(in: session.language, currency: currency) != session.world.economy.balance.moneyText(in: currency) {
+                        Text(verbatim: session.world.economy.balance.moneyText(in: currency))
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                             .monospacedDigit()
@@ -313,8 +314,8 @@ struct EconomyPanel: View {
                 }
             }
             .padding(.vertical, 4)
-            // Decision 523: the currency, said once in English.
-            if let note = Money.currencyNoteText(in: session.language) {
+            // Decision 523 / 1079: the currency note.
+            if let note = Money.currencyNoteText(in: session.language, currency: currency) {
                 Text(verbatim: note)
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
