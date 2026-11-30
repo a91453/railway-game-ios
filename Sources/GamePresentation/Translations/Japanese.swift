@@ -107,6 +107,7 @@ extension TranslationTable {
  · {0} {1}	 · ループ{0}か所
 +{0} min	+{0}分
 +{0} more	ほか{0}件
++{0}/yr	+{0}/年
 , 	、
 , and a crossover at each end	、両端に渡り線
 , and a crossover beside it	、横に渡り線
@@ -131,6 +132,7 @@ extension TranslationTable {
 , {0} built again	、再構築 {0}
 , {0} frames not on screen	、画面に出なかったフレーム{0}
 , {0} km/h in {1}	、{1}先 {0} km/h制限
+-{0}/yr	-{0}/年
 .	。
 . 	。
 . Due at the end of month {0}: {1}	。{0}月末に納付：{1}
@@ -204,6 +206,7 @@ extension TranslationTable {
 ; longest {0} at {1} s ({2})	；最長 {0}（{1}秒時点、{2}）
 ; median {0}, p95 {1}, p99 {2}	；中央値 {0}、p95 {1}、p99 {2}
 ; slowest: {0}	；最遅：{0}
+< 1 min	まもなく
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
 A Network for You	あなたへの路線網
@@ -673,6 +676,7 @@ By distance · 1 step, {0}	距離制 · 1段階、{0}
 By distance · {0} steps from {1}	距離制 · {0}段階、{1}から
 By name	名前順
 By the water + {0}	水辺 + {0}
+CONCOURSE DEPARTURES	コンコース発車案内
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
 Cabin	ゴンドラ
@@ -775,6 +779,7 @@ Clear search	検索をクリア
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
+Clears ground roads	地上道路をふさがない
 Climbing away	上昇中
 Close	閉じる
 Close Route	航路を廃止
@@ -910,6 +915,8 @@ Department of Civil Affairs, Taipei City Government: Taipei religious buildings 
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
 Department store	百貨店
+Departure	発車
+Departure Board (TV)	発車案内板（TV）
 Departure melody	発車メロディ
 Depot	車両基地
 Depot sidings	車両基地の留置線
@@ -1563,6 +1570,7 @@ Light metro	小型地下鉄
 Light monorail	小型モノレール
 Line	路線
 Line #{0}	路線 #{0}
+Line & Train	路線・種別
 Line Code	路線記号
 Line code {0}	路線記号 {0}
 Line name	路線名
@@ -1580,6 +1588,7 @@ Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
 Lists what needs you.	対応が必要なことを一覧にします。
+Live Departure Board	発車案内板
 Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
@@ -1612,6 +1621,7 @@ Low	閑散
 Low-rise	低層
 Lower	下げる
 Lower {0} {1}	{0}を{1}下げる
+Lowest build cost	建設費が最安
 Lunar New Year	春節
 MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
@@ -1823,9 +1833,12 @@ Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night market	夜市
+No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
+No Upcoming Departures	発車予定の列車はありません
 No accounts yet	まだ明細がありません
+No active line serves this station yet. Assign a line and trains to see live departures here.	この駅に停車する運行中の路線はまだありません。路線と列車を割り当てると、ここに発車案内が表示されます。
 No boats: it does not sail.	船がないため運航していません。
 No buses: it does not run.	バスなし：運休中です。
 No buses: the route does not run.	バスなし：路線は運行しません。
@@ -1901,6 +1914,7 @@ No train	列車なし
 No train in the next {0} min. Next at {1}.	{0}分以内に列車はありません。次は{1}。
 No train is due in the next three hours.	今後3時間に到着する列車はありません。
 No train is running yet.	まだ走っている列車がありません。
+No train is scheduled to depart in the next three hours.	今後3時間にこの駅を発車する列車はありません。
 No train matches.	該当する列車はありません。
 No train ran: the line pays for its stations and route all the same.	列車が運行しませんでした：駅と路線の費用はそれでもかかります。
 No train runs between these stations right now. Check that lines join them and have trains in service.	現在この2駅間を走る列車はありません。路線が両駅を結び、列車が運行中か確認してください。
@@ -2007,6 +2021,7 @@ On Hong Kong’s map, how many people live and work round each station, which se
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
@@ -2500,6 +2515,7 @@ Saves the 3D view as a picture to share.	3Dの画面を共有用の写真とし�
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saving…	保存中…
 Scenic	観光
+Scheduled service	定期便
 School	学校
 School · about {0} {1} ride here today, in the morning and home after school	学校 · 今日は約{0}人の生徒が利用（朝に通学、放課後に帰宅）
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
@@ -2536,6 +2552,7 @@ Select a line first.	先に路線を選んでください。
 Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
 Select the station to send {0} to.	{0}を送る駅を選んでください。
+Selected	選択中
 Sell	売却
 Sell Route	路線を売却
 Sell day passes at {0}	1日乗車券を{0}で販売
@@ -2577,6 +2594,7 @@ Short games that teach one thing each: build, run, and earn up to 3 stars	1つ�
 Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.	昨夜は建材不足で、町の成長は4分の1でした。建て替えには31〜169 t、新しい区画には16 tが必要です。
 Short of building materials	建設資材が不足
 Short of building materials: {0}	建材不足：{0}
+Short of cash	資金不足
 Short working 	区間運転 
 Short, {0} to go	手前、あと{0}
 Shorter than the train	列車より短い
@@ -2594,6 +2612,7 @@ Show the layer buttons	レイヤーボタンを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show: {0}	表示：{0}
+Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
 Shown while you build, so you can see where to put stations. Morning shows where people head to, evening where they head home. Coverage shows the homes and workplaces near a station, and those no station reaches yet. Tap the button in the corner to hide it.	建設中に表示され、駅を置く場所の目安になります。「朝」は人々が向かう先、「夕方」は帰る先を示します。「カバー」は駅の近くの住宅と職場、まだ駅が届いていない所を示します。隅のボタンで隠せます。
 Shows every step and how to do it.	すべてのステップとやり方を表示します。
@@ -2754,6 +2773,7 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口
+Status	状況
 Stays on track {0}	線路 {0} にとどまる
 Steady	普通
 Steam train	蒸気列車
@@ -2796,6 +2816,7 @@ Straight	直線
 Straight on from the track	線路からまっすぐ延長
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Structure comparison	構造の比較
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用
@@ -3463,8 +3484,10 @@ Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報�
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
+Unavailable here	この区間は不可
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
+Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -4266,6 +4289,7 @@ yesterday {0}	昨日{0}人
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。
 {0}.{1} km	{0}.{1} km
 {0}.{1} km left	残り {0}.{1} km
+{0}/yr	{0}/年
 {0}/{1}	{0}/{1}
 {0}: 	{0}：
 {0}: +{1}% demand on every line, starts in {2} day{3}, lasts {4} day{5}	{0}：全路線で需要+{1}%、{2}日後から{4}日間
@@ -4307,6 +4331,8 @@ yesterday {0}	昨日{0}人
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
 {0}’s platforms now take {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
+~1 yr payback	約1年で回収
+~{0} yr payback	約{0}年で回収
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. ESA WorldCover 10 m 2021 v200, under CC BY 4.0. Simplified for the game.	© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium。ESA WorldCover 10 m 2021 v200、CC BY 4.0 に基づき利用。ゲーム用に簡略化しています。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the tiles and the tool that makes them come with the app. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルと、それを作るツールはアプリに同梱しています。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。

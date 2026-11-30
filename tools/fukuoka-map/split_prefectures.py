@@ -65,6 +65,9 @@ PARTS = (
     # Decision 997: Nagasaki Prefecture, the map's west edge moved to take
     # it in.
     ('fukuoka-nagasaki', '長崎県'),
+    # Decision 1070: Kagoshima Prefecture, the map's south edge moved to take
+    # in its mainland.
+    ('fukuoka-kagoshima', '鹿児島県'),
 )
 FILES = ('basemap.pmtiles', 'buildings.pmtiles')
 # The cells the parts are looked up in, in degrees, and how far the

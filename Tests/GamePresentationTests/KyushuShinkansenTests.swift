@@ -97,8 +97,9 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(listing.bundle.lines.map(\.id), [Self.id, KyushuShinkansenSouthTests.id])
         XCTAssertTrue(listing.isBuyable)
         // Decision 997: the tiles laid again from the four prefectures'
-        // middle, so Fukuoka's first four lie some 1.5 km further off.
-        XCTAssertEqual(Double(listing.metres), 2_577, accuracy: 50, "Hakata, from the middle of the first land")
+        // middle; decision 1070: and again from the five prefectures'
+        // middle (south to Kagoshima), so Hakata lies some 3.2 km off.
+        XCTAssertEqual(Double(listing.metres), 3_241, accuracy: 50, "Hakata, from the middle of the first land")
         XCTAssertEqual(session.world.mapExpansion?.owned.count, 4)
 
         let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })

@@ -66,13 +66,13 @@ import overseas_ground  # noqa: E402
 # grid, which population.json was on before decision 1000.
 GRID_CORNER = {'north': 34.0333335332, 'west': 129.34166542930004, 'cellDegrees': 0.0083333333}
 # The extract's box (west, south, east, north), as cut with osmium.
-BOX = (129.30, 32.05, 131.37, 34.07)
+BOX = (129.30, 30.94, 131.37, 34.07)
 SEA_MARGIN = 0.05
 GSI_CREDIT = '国土地理院の標高タイルを加工して作成'
 GSI_TERMS = '国土地理院コンテンツ利用規約 (https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html), compatible with CC BY 4.0'
 ATAGOYAMA = (33.5856, 130.3347, 68)
 KINPOZAN = (32.8140, 130.6388, 665)
-DOWNLOADED = '2026-11-25'
+DOWNLOADED = '2026-11-30'
 CHECK_METRES = 25
 RECORD = os.path.join(HERE, 'fukuoka_sources.json')
 

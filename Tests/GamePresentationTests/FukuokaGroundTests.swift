@@ -52,26 +52,26 @@ final class FukuokaGroundTests: XCTestCase {
         XCTAssertFalse(water.isWater(latitude: 33.5300, longitude: 130.4700), "the south-east corner, inland")
     }
 
-    /// The people, the 2020 census's: some 9.5 million on the map of Fukuoka,
-    /// Saga, Kumamoto and Nagasaki Prefectures and the corners of their
-    /// neighbours (decisions 991 and 997), some 1.7 million of them on the
-    /// map as it was first, Fukuoka's 17.6 by 22.2 km.
+    /// The people, the 2020 census's: some 11.2 million on the map of Fukuoka,
+    /// Saga, Kumamoto, Nagasaki and Kagoshima Prefectures and the corners of
+    /// their neighbours (decisions 991, 997 and 1070), some 1.7 million of
+    /// them on the map as it was first, Fukuoka's 17.6 by 22.2 km.
     func testThePeople() throws {
         let population = try XCTUnwrap(try FukuokaRailwaysTests.ground().population)
-        XCTAssertTrue((8_500_000...9_800_000).contains(population.total), "\(population.total)")
+        XCTAssertTrue((10_500_000...12_000_000).contains(population.total), "\(population.total)")
         let fukuoka = population.cells(north: 33.72, south: 33.52, west: 130.29, east: 130.48)
             .filter { (33.52...33.72).contains($0.centerLatitude) && (130.29...130.48).contains($0.centerLongitude) }
             .reduce(0) { $0 + $1.count }
         XCTAssertTrue((1_400_000...2_000_000).contains(fukuoka), "\(fukuoka)")
     }
 
-    /// Decision 1000: the jobs, the 2021 economic census's, some 4.5
+    /// Decision 1000: the jobs, the 2021 economic census's, some 5.3
     /// million of them; within 800 m of Tenjin and of Hakata many more
     /// work than live, and round Meinohama many more live than work.
     func testTheJobs() throws {
         let population = try XCTUnwrap(try FukuokaRailwaysTests.ground().population)
         XCTAssertTrue(population.hasJobs)
-        XCTAssertTrue((4_000_000...5_000_000).contains(population.totalJobs), "\(population.totalJobs)")
+        XCTAssertTrue((4_800_000...5_800_000).contains(population.totalJobs), "\(population.totalJobs)")
         func around(_ latitude: Double, _ longitude: Double) throws -> (residents: Int, jobs: Int) {
             let radius = StationDemand.catchmentRadius
             let residents = try XCTUnwrap(population.people(within: radius, ofLatitude: latitude, longitude: longitude))
@@ -120,6 +120,25 @@ final class FukuokaGroundTests: XCTestCase {
         }
         XCTAssertTrue(water.isWater(latitude: 32.9500, longitude: 129.8500), "Omura Bay")
         XCTAssertEqual(heights.height(latitude: 32.9500, longitude: 129.8500), 0, "Omura Bay")
+    }
+
+    /// Decision 1070: the ground reaches Kagoshima Prefecture's mainland,
+    /// south to Cape Sata. Mount Kaimon (924 m) rises at the tip of the
+    /// Satsuma Peninsula, the towns by the stations are low and dry,
+    /// Kagoshima Airport sits on its plateau (~270 m), and Kinko Bay is sea.
+    func testTheGroundReachesKagoshima() throws {
+        let (heights, water) = try ground()
+        XCTAssertEqual(top(heights, 31.1800, 130.5284), 924, accuracy: 40, "Mount Kaimon")
+        for (name, latitude, longitude, range) in [
+            ("Kagoshima-Chuo Station", 31.5838, 130.5414, 0.0...30.0), ("Ibusuki Station", 31.2368, 130.6427, 0...30),
+            ("Kokubu Station", 31.7437, 130.7634, 0...30), ("Nishi-Oyama Station", 31.1903, 130.5765, 20...100),
+            ("Kagoshima Airport", 31.8012, 130.7160, 230...310),
+        ] {
+            XCTAssertFalse(water.isWater(latitude: latitude, longitude: longitude), name)
+            XCTAssertTrue(range.contains(heights.height(latitude: latitude, longitude: longitude)), "\(name): \(heights.height(latitude: latitude, longitude: longitude))")
+        }
+        XCTAssertTrue(water.isWater(latitude: 31.5000, longitude: 130.6500), "Kinko Bay")
+        XCTAssertEqual(heights.height(latitude: 31.5000, longitude: 130.6500), 0, "Kinko Bay")
     }
 
     /// The ground across the edges the map had (33.52°N and 130.48°E) has
