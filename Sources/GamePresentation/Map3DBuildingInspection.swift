@@ -661,7 +661,7 @@ public enum Map3DBuildingInspector {
                 let side: Float = landmark.area > 0
                     ? min(64, max(18, Float(sqrt(landmark.area))))
                     : 24
-                let (floors, height) = estimatedDimensions(for: landmark.kind)
+                let (_, height) = estimatedDimensions(for: landmark.kind)
                 let footprint = Map3DBuildingWireframe.rectangleFootprint(
                     centerX: pt.x,
                     centerZ: pt.z,
