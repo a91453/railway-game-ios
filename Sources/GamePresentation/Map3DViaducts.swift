@@ -488,6 +488,49 @@ extension Map3DScene.Builder {
         }
     }
 
+    /// Decision 1068: removes viaduct piers inside any elevated station's
+    /// exclusion zone and adds one boundary pier just outside each end on
+    /// every passing viaduct piece (precedents: decisions 869, 1035).
+    private func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
+                                             of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
+        let exclusions = state.stations.elevatedPierExclusions
+        guard !exclusions.isEmpty else { return requests }
+        var kept = requests.filter { req in !exclusions.contains { $0.contains(req.top) } }
+        for ex in exclusions {
+            for (pieceIndex, piece) in pieces.enumerated() where piece.line.count > 1 {
+                let passes = piece.line.contains { ex.contains($0) }
+                    || zip(piece.line, piece.line.dropFirst()).contains { ex.contains(($0 + $1) * 0.5) }
+                guard passes else { continue }
+                let look = piece.viaduct.look(over: piece.kind)
+                for sign: Float in [-1, 1] {
+                    let target = sign * ex.endPierAlong
+                    for i in 1..<piece.line.count {
+                        let a = piece.line[i - 1], b = piece.line[i]
+                        let da = (a.x - ex.origin.x) * ex.forward.x + (a.z - ex.origin.z) * ex.forward.z
+                        let db = (b.x - ex.origin.x) * ex.forward.x + (b.z - ex.origin.z) * ex.forward.z
+                        guard (da - target) * (db - target) <= 0, abs(db - da) > 1e-4 else { continue }
+                        let t = (target - da) / (db - da)
+                        let p = a + (b - a) * t
+                        let across = abs((p.x - ex.origin.x) * ex.left.x + (p.z - ex.origin.z) * ex.left.z)
+                        guard across <= ex.halfWidth + 2 else { continue }
+                        let top = p + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0)
+                        let foot = ground(at: p)
+                        guard top.y - foot > 0.5 else { break }
+                        let nearExisting = kept.contains {
+                            $0.piece == pieceIndex && hypot($0.top.x - top.x, $0.top.z - top.z) < 8
+                        }
+                        if !nearExisting {
+                            kept.append(Map3DViaducts.Pier(top: top, foot: foot, forward: b - a, kind: piece.kind,
+                                                           viaduct: piece.viaduct, piece: pieceIndex, owned: piece.owned))
+                        }
+                        break
+                    }
+                }
+            }
+        }
+        return kept
+    }
+
     /// Decision 407: `requests`' piers, each with the one of the track
     /// beside it (the same kind, running the same way, within
     /// ``Map3DViaduct/neighbourReach`` across and half a span along) as
@@ -498,6 +541,7 @@ extension Map3DScene.Builder {
     /// requests stand under), else stood beside the road under a wider
     /// cap, else made a portal over the road (`Map3DPierRoads.swift`).
     mutating func addPiers(_ requests: [Map3DViaducts.Pier], of pieces: [Map3DViaducts.Piece] = []) {
+        let requests = adjustedForElevatedStations(requests, of: pieces)
         // Decision 709: under their decks seen from above, so left out
         // from afar (the decks and the track on them never are).
         let outer = sizing
