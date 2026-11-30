@@ -149,6 +149,23 @@ public struct RealBranchLine: Hashable, Sendable {
         return streetTramPerformance(system: String(bought.realLine.split(separator: ":").first ?? ""))
     }
 
+    /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): top operating speed of a
+    /// high-speed system — 260 km/h on the Kyushu Shinkansen (and Nishi-Kyushu
+    /// Shinkansen, Seibi Shinkansen design speed) versus 300 km/h on the Sanyo
+    /// Shinkansen and Taiwan High Speed Rail. Keeps ``TrainPerformance/highSpeed``'s
+    /// acceleration, braking and coast so ``TrainPerformance/isHighSpeed`` stays
+    /// `true`.
+    static func highSpeedPerformance(system: String) -> TrainPerformance {
+        guard system == "kyushushinkansen" else { return .highSpeed }
+        let base = TrainPerformance.highSpeed
+        return TrainPerformance(
+            acceleration: base.acceleration, braking: base.braking, topSpeed: 260,
+            alternativeAcceleration: base.alternativeAcceleration,
+            alternativeBraking: base.alternativeBraking,
+            coast: base.coast
+        )
+    }
+
     static func platformLength(cars: Int, of type: TrainType?, real: Bool) -> Int64 {
         let standard = Int64(cars + 1) * Train.carLength
         return type == .highSpeed ? max(standard, DemoRealLines.platformLength(cars: cars, of: type, carLength: Train.carLength, real: real)) : standard
@@ -188,14 +205,19 @@ public struct RealBranchLine: Hashable, Sendable {
     /// and Karashimachō as the real ones do): with none, a tram turned
     /// there ran back on the other way's track, met the next one head on,
     /// and was pushed back a stop at a time.
-    var turnsBackBetween: Bool { isTaoyuanAirport || isTaiwanHighSpeedRail || Self.streetTramStop(system: system) != nil }
+    /// Decision 1082: and the Kyushu Shinkansen (`KS`), whose Hakata–Kumamoto
+    /// and Kumamoto–Kagoshima-Chuo short turns reverse at Kumamoto and whose
+    /// Tsubame 301 starts/ends at Sendai out of Sendai Sidings.
+    var turnsBackBetween: Bool {
+        isTaoyuanAirport || isTaiwanHighSpeedRail || id == "kyushushinkansen:KS" || Self.streetTramStop(system: system) != nil
+    }
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
-    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11): the Kyushu Shinkansen's
-    /// two lines, whose loops reach further so they run straight beside
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
+    /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
-    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == "kyushushinkansen:KS2" }
+    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
@@ -362,15 +384,24 @@ public struct RealBranchLine: Hashable, Sendable {
             case "博多": [
                 (island, 1, false), (-between, 1, false), (-(between + island), 2, false), (-(2 * between + island), 3, false), (-(2 * (between + island)), 4, false),
             ]
-            // Kumamoto: the first track's island on its right, the other
-            // a track's spacing to the left.
-            case "熊本": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): Kagoshima-Chuo is an
+            // elevated terminal with two island platforms and four tracks (島式
+            // 2 面 4 線, 11–14 番線, 8-car, turnaround crossover on the Hakata
+            // side), laid as Nagasaki's.
+            case "鹿兒島中央": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
             default: nil
             }
         }
         return switch name {
         case "新鳥栖": [(island, 1, false), (-island, 1, true)]
         case "筑後船小屋": [(-island, 1, true)]
+        // Decision 1082: Kumamoto is now an intermediate through station with
+        // its real two island platforms and four tracks (島式 2 面 4 線,
+        // 11–14 番線), as Shin-Tosu; the temporary Kumamoto yard is retired.
+        case "熊本": [(island, 1, false), (-island, 1, true)]
+        // Shin-Minamata: one island on the up side (tracks 11/12) and one side
+        // platform on the down side (track 13), 2 面 3 線.
+        case "新水俁": [(island, 1, false)]
         default: nil
         }
     }
@@ -455,7 +486,7 @@ public struct RealBranchLine: Hashable, Sendable {
         switch id {
         // Decision 1060: Taichung's six.
         case taiwanHighSpeedRail: Dictionary(uniqueKeysWithValues: thsrFourTrackStations.map { ($0, $0 == "台中" ? 6 : 4) })
-        case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4]
+        case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
         default: [:]
@@ -3540,9 +3571,14 @@ extension RealLineLaying {
         // planned at high speed, which makes it a high-speed line
         // (decision 168): its riders pay the high-speed fare, and its
         // stations draw the long trips of the people round them.
-        if acquisition.trainType == .highSpeed { try world.setLinePerformance(line.id, to: .highSpeed) }
-        // Decision 1041: street trams planned and run at their 40 km/h.
+        // Decision 1082: Kyushu Shinkansen runs at 260 km/h (Sanyo & THSR stay 300 km/h).
         let realSystem = String(acquisition.realLine.split(separator: ":").first ?? "")
+        let highSpeedPerformance = acquisition.trainType == .highSpeed ? RealBranchLine.highSpeedPerformance(system: realSystem) : nil
+        if let highSpeedPerformance { try world.setLinePerformance(line.id, to: highSpeedPerformance) }
+        // Decision 1082: populate Kyushu Shinkansen 2025-04-01 real fares
+        // (by operating km, 1 TWD = 4.8 JPY) for all present Kyushu stations.
+        if realSystem == "kyushushinkansen" { try KyushuShinkansenFares.apply(to: &world) }
+        // Decision 1041: street trams planned and run at their 40 km/h.
         let tramPerformance = RealBranchLine.streetTramPerformance(system: realSystem)
         if let tramPerformance { try world.setLinePerformance(line.id, to: tramPerformance) }
         // Decision 535 (continued, KLRT): a ring, before its runs; each
@@ -3601,6 +3637,9 @@ extension RealLineLaying {
                 train = try world.purchaseTrain(named: start.name).id
             }
             try world.setTrainCars(train, to: acquisition.cars)
+            if let highSpeedPerformance, highSpeedPerformance != .highSpeed {
+                try world.setTrainPerformance(train, to: highSpeedPerformance)
+            }
             if let tramPerformance { try world.setTrainPerformance(train, to: tramPerformance) }
             let on: TrackEdgeID, at: Int64
             if let platform = start.onPlatform {

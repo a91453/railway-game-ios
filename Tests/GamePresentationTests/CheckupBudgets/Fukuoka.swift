@@ -40,11 +40,14 @@ extension TimetableCheckupBudgets {
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        // Decision 1030: with Kumamoto to Shin-Minamata, sold with it
-        // (2026-11-27: its own 42 runs all 0 under both rules; the 2
-        // minutes are Hakata–Kumamoto's, as before).
-        "fukuoka kyushushinkansen:KS+KS2 simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
-        "fukuoka kyushushinkansen:KS+KS2 realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
+        // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
+        // Sendai depots, retiring KS2 and the temporary Kumamoto yard).
+        // Measured 2026-11-30 realistic: 108 runs, not sent 0, late 0
+        // (worst 4.7 min), late out of depot 0 (worst 3.7 min), peak gap
+        // +2.7 min (26.7 against 24.0 at Hakata 07:48).
+        "fukuoka kyushushinkansen:KS simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "fukuoka kyushushinkansen:KS realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         // Decision 998: the Nishi-Kyushu Shinkansen bought alone from Nagasaki (2026-11-26: all 0).
         "fukuoka kyushushinkansen:NK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka kyushushinkansen:NK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
@@ -52,11 +55,9 @@ extension TimetableCheckupBudgets {
         "fukuoka jrkyushu:RK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka jrkyushu:RK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1029: the Sanyo Shinkansen, on sale under the realistic
-        // rules only; decision 1032: bought after the Kyushu Shinkansen,
-        // whose Hakata platforms it stops at, the lines played together
-        // (2026-11-27: all 0 but the Kyushu Shinkansen's own peak gap of
-        // +2 minutes, as bought alone above).
-        "fukuoka kyushushinkansen:KS+KS2+sanyoshinkansen:SY realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // rules only; decision 1032 / 1082: bought after the unified Kyushu
+        // Shinkansen, whose Hakata platforms it stops at, played together.
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at

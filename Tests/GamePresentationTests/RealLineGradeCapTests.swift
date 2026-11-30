@@ -86,12 +86,12 @@ final class RealLineGradeCapTests: XCTestCase {
         XCTAssertEqual(steep.map(\.description), [])
     }
 
-    /// Fukuoka's map: the Nanakuma Line (Hashimoto's depot lead), both
-    /// halves of the Kyushu Shinkansen (Kumamoto's depots) and the Sanyo
+    /// Fukuoka's map: the Nanakuma Line (Hashimoto's depot lead), the
+    /// unified Kyushu Shinkansen (Tomiai and Sendai depots) and the Sanyo
     /// Shinkansen, sharing Hakata with it.
     func testFukuokaLinesKeepToTheirGrade() throws {
         let session = try FukuokaRailwaysTests.fukuoka(balance: Money(1_000_000_000_000))
-        let steep = steepEdges(session, buying: ["fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:KS2", "sanyoshinkansen:SY"])
+        let steep = steepEdges(session, buying: ["fksubway:N", "kyushushinkansen:KS", "sanyoshinkansen:SY"])
         XCTAssertEqual(steep.map(\.description), [])
     }
 
