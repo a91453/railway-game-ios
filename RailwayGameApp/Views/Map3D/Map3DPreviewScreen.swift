@@ -88,6 +88,9 @@ struct Map3DPreviewScreen: View {
     @State private var photo = Map3DPhotoState()
     /// Decision 987 (PHOTO-MODE): the photo mode while it is open.
     @State private var photoMode = Map3DPhotoModeState()
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
+    @State private var cameraSpots: [CameraSpot] = []
+    @State private var showsCameraSpots = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 437: plays the evening garbage truck's tune.
     @Environment(GameAudio.self) private var audio: GameAudio?
@@ -222,6 +225,16 @@ struct Map3DPreviewScreen: View {
                         // player drives or a lesson points at the map.
                         if driving == nil, session.tutorial == nil {
                             Map3DPhotoModeButton(language: language, open: openPhotoMode)
+                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+                            // spots for this map; hidden in clean screenshots.
+                            if !Self.screenshotClean {
+                                CameraSpotsButton(
+                                    count: cameraSpots.count,
+                                    language: language,
+                                    accessibilityID: "map3D.cameraSpots",
+                                    open: openCameraSpots
+                                )
+                            }
                         }
                         if !session.isFollowingVehicle {
                             Map3DCompassButton(state: compass, language: language)
@@ -353,7 +366,8 @@ struct Map3DPreviewScreen: View {
             .putAway(photoMode.isOpen)
             if photoMode.isOpen, ambient == nil {
                 Map3DPhotoBar(state: photoMode, session: session, isReady: scene != nil,
-                              go: goToPhotoSpot, shoot: shootPhoto, close: closePhotoMode)
+                              savedSpotCount: cameraSpots.count, go: goToPhotoSpot,
+                              openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -464,6 +478,7 @@ struct Map3DPreviewScreen: View {
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
+            refreshCameraSpots()
         }
         .onDisappear {
             // Decision 987: a train the photo mode followed is let go.
@@ -482,6 +497,83 @@ struct Map3DPreviewScreen: View {
         .sheet(item: $photo.snapshot) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
         }
+        .sheet(isPresented: $showsCameraSpots) {
+            CameraSpotsSheet(
+                spots: cameraSpots,
+                suggestedName: suggestedCameraSpotName(language: language),
+                canSaveCurrent: scene != nil && cameraLink.camera != nil,
+                language: language,
+                onSaveCurrent: { saveCurrentCameraSpot(language: language) },
+                onJump: jumpToCameraSpot,
+                onRename: renameCameraSpot,
+                onDelete: deleteCameraSpot
+            )
+        }
+    }
+
+    // MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+    private var cameraSpotMapKey: String {
+        CameraSpotStore.mapKey(for: session.map3DWorld)
+    }
+
+    private func refreshCameraSpots() {
+        cameraSpots = CameraSpotStore.load(for: cameraSpotMapKey)
+    }
+
+    private func openCameraSpots() {
+        refreshCameraSpots()
+        showsCameraSpots = true
+    }
+
+    private func suggestedCameraSpotName(language: DisplayLanguage) -> String {
+        let resolvedPlace: CurrentPlaceName?
+        if let existing = currentPlace.place {
+            resolvedPlace = existing
+        } else if let scene, let camera = cameraLink.camera {
+            let worldPos = scene.worldPosition(of: camera.target)
+            resolvedPlace = CurrentPlaceName.resolve(
+                worldX: worldPos.x,
+                worldY: worldPos.y,
+                world: session.map3DWorld,
+                railways: session.railways,
+                placeNames: session.placeNames,
+                language: language
+            )
+        } else {
+            resolvedPlace = nil
+        }
+        return CameraSpotStore.defaultName(
+            place: resolvedPlace,
+            existingCount: cameraSpots.count,
+            language: language
+        )
+    }
+
+    private func saveCurrentCameraSpot(language: DisplayLanguage) {
+        guard let scene, let camera = cameraLink.camera else { return }
+        let name = suggestedCameraSpotName(language: language)
+        let spot = CameraSpot.capture(from: camera, in: scene, name: name)
+        if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+            cameraSpots = updated
+        }
+    }
+
+    private func jumpToCameraSpot(_ spot: CameraSpot) {
+        guard let scene, let view = cameraLink.view else { return }
+        let world = session.map3DWorld
+        leavePhotoFollow()
+        view.fly(reduceMotion: reduceMotion) { camera in
+            spot.camera3D(from: camera, in: scene, world: world)
+        }
+    }
+
+    private func renameCameraSpot(_ spot: CameraSpot, to newName: String) {
+        cameraSpots = CameraSpotStore.renameAndSave(id: spot.id, to: newName, for: cameraSpotMapKey)
+    }
+
+    private func deleteCameraSpot(_ spot: CameraSpot) {
+        cameraSpots = CameraSpotStore.removeAndSave(id: spot.id, for: cameraSpotMapKey)
     }
 
     /// Decision 403 (續二): the 3D map as drawn next, without the cards

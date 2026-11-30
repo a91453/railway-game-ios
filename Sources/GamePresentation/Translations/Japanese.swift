@@ -686,6 +686,7 @@ Cableway fares	ロープウェイ運賃
 Cableway running costs	ロープウェイ運行費
 Cableways (daily)	ロープウェイ（日次）
 Calls at	停車
+Camera Spots	ビューポイント
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
 Can't cross other track on the level	他の線路と平面交差できません
@@ -1440,6 +1441,7 @@ Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
 Join your stations into a line	駅を結んで路線にする
 Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接続します（費用なし）。
+Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kaohsiung Metro	高雄MRT
@@ -1710,6 +1712,7 @@ Most people this close walk or ride	この近さでは多くの人が徒歩や�
 Mountain	山岳
 Move Stops	停留所を変更
 Move down	後ろへ移動
+Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
 Move up	前へ移動
 Moves alongside the aircraft, showing all of it.	機体の横を並んで移動し、全体を映します。
@@ -1733,7 +1736,9 @@ N700 / Series 800	N700／800系
 N700S	N700S
 N700S Kamome	N700S かもめ
 N700ST	N700ST
+NE	北東
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
+NW	北西
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
@@ -1818,6 +1823,7 @@ Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night market	夜市
+No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
 No accounts yet	まだ明細がありません
 No boats: it does not sail.	船がないため運航していません。
@@ -2345,6 +2351,7 @@ Removed {0} and sold its {1} {2} for {3}.	{0}を削除し、列車{1}本を{3}�
 Removed {0}.	{0}を削除しました。
 Rename	名前を変更
 Rename Line	路線名を変更
+Rename Spot	視点の名前を変更
 Rename Station	駅名を変更
 Rename the station	駅名を変更
 Renamed {0} to {1}.	{0}を{1}に改名しました。
@@ -2468,6 +2475,8 @@ Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
 Rush {0}	ラッシュ {0}
 S	南
+SE	南東
+SW	南西
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
@@ -2478,8 +2487,11 @@ Save	保存
 Save As	名前を付けて保存
 Save As…	名前を付けて保存…
 Save Bus Route	バス路線を保存
+Save Current View	現在の視点を保存
 Save Options	セーブのオプション
+Save and jump back to your favorite viewpoints on this map.	この地図のお気に入り視点を保存してワンタップで移動できます。
 Save, Export or Go Back	保存・書き出し・戻る
+Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
 Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
@@ -2670,6 +2682,9 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Spot name	視点の名前
+Spot {0}	視点 {0}
+Spots	視点
 Staff	人件費
 Staff (daily)	人件費（日次）
 Stall alley	屋台通り
@@ -3465,6 +3480,7 @@ Unlimited funds: building and buying cost nothing. Fares and costs are still cou
 Unlimited: building and buying cost nothing, and fares, costs, passengers and towns follow the usual rules. Games with unlimited funds do not count for achievements.	無制限：建設・購入は無料で、運賃・費用・乗客・町は通常のルールに従います。資金無制限のゲームは実績の対象外です。
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
+Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
 Up to {0} trains of this line are at {1} at once, but the list has {2} platforms: the others wait at the stop before.	この路線の列車は{1}に同時に最大{0}本いますが、一覧のホームは{2}面です：残りは手前の駅で待ちます。
 Up to {0} while following in 3D	3D追従時は最大{0}
