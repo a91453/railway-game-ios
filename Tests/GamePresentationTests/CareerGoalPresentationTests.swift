@@ -49,7 +49,7 @@ final class CareerGoalPresentationTests: XCTestCase {
         XCTAssertNotNil(session.careerGoalProgress)
 
         // Advance one full day through GameSession so midnight judgement runs.
-        session.advance(ticks: Int(GameTime.secondsPerDay))
+        session.advance(ticks: Int(GameTime.minutesPerDay) + 1)
 
         XCTAssertTrue(session.careerGoalCelebrationPending)
         XCTAssertTrue(playedCues.contains(.goalMet))
@@ -65,7 +65,7 @@ final class CareerGoalPresentationTests: XCTestCase {
 
         // Another day passing does not re-trigger celebration or sound.
         playedCues.removeAll()
-        session.advance(ticks: Int(GameTime.secondsPerDay))
+        session.advance(ticks: Int(GameTime.minutesPerDay) + 1)
         XCTAssertFalse(session.careerGoalCelebrationPending)
         XCTAssertFalse(playedCues.contains(.goalMet))
     }

@@ -17,7 +17,9 @@ final class CareerGoalTests: XCTestCase {
     }
 
     private func advanceOneDay(_ world: inout GameWorld) throws {
-        try world.advance(ticks: Int(GameTime.minutesPerDay))
+        // Midnight settlement runs at the start of 00:00 on the next day, so
+        // starting from 00:00 requires minutesPerDay + 1 (1,441) ticks.
+        try world.advance(ticks: Int(GameTime.minutesPerDay) + 1)
     }
 
     func testNoCareerGoalNeverTriggersAndOmitsKeyInJSON() throws {
