@@ -78,17 +78,38 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     /// The Shuishe pier's turn: its head towards the lake (south-east),
     /// along OpenStreetMap's pier (way 528958442).
     private static let pierRotation: Float = -133.6
+    /// Decision 1075: Ita Thao pier's turn (head towards north-north-west,
+    /// perpendicular to the Ita Thao shoreline into the lake) and Xuanguang
+    /// pier's turn (head towards north-west, out from below Xuanguang Temple
+    /// towards Lalu Island).
+    private static let itaThaoPierRotation: Float = 30.0
+    private static let xuanguangPierRotation: Float = 50.0
+
+    /// A pier with three tour boats in a row 14 m apart off its head, each
+    /// turned 0.05 rad more than the last (the earlier scene's layout).
+    private static func pierWithBoats(
+        name: String, boatPrefix: String, latitude: Double, longitude: Double, rotation: Float
+    ) -> [Map3DSunMoonLandmark] {
+        [
+            Map3DSunMoonLandmark(name: name, model: .pier, latitude: latitude, longitude: longitude,
+                                 rotation: rotation, lift: 0.45, shoreEnd: rampEnd),
+        ] + [Float(-16), -2, 12].enumerated().map { index, x in
+            Map3DSunMoonLandmark(name: "\(boatPrefix)-\(index)", model: .boat, latitude: latitude, longitude: longitude,
+                                 rotation: rotation, offset: (x, 20), turn: 0.05 * Float(index - 1) * 180 / .pi,
+                                 shoreEnd: rampEnd)
+        }
+    }
 
     /// The models where they stand.
     ///
-    /// - The pier: 30 m out from the shore end of OpenStreetMap's way
+    /// - Shuishe pier: 30 m out from the shore end of OpenStreetMap's way
     ///   528958442 at 水社碼頭, 0.45 m over the water (the earlier scene's
     ///   pier at y 0.55 over water at 0.1). The base map's shore is
     ///   drawn coarser than OpenStreetMap's (tens of metres off
     ///   here), so the pier and its boats are moved along the pier until
     ///   its shore end is at the shore as drawn.
     ///   Behind it the scene's timber ramp to the shore (``rampMiddle``).
-    /// - The boats: three in a row 14 m apart off the pier's head, each
+    /// - The boats: three in a row 14 m apart off each pier's head, each
     ///   turned 0.05 rad more than the last (the earlier scene's
     ///   `[-58, -44, -30]` at z 18 beside a pier at x -42, z 35; 3 m
     ///   farther out here, where the Blender pier's head, longer than the
@@ -108,17 +129,23 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     ///   (OpenStreetMap's node 3605024438), as the earlier scene's stood
     ///   66 m west of its pier, turned 0.5 rad from it, on a base as wide as
     ///   its roof (the earlier scene's was 8 m).
-    static let all: [Map3DSunMoonLandmark] = [
-        Map3DSunMoonLandmark(name: "shuishe-pier", model: .pier, latitude: 23.864247, longitude: 120.911915, rotation: pierRotation, lift: 0.45, shoreEnd: rampEnd),
-    ] + [Float(-16), -2, 12].enumerated().map { index, x in
-        Map3DSunMoonLandmark(name: "boat-\(index)", model: .boat, latitude: 23.864247, longitude: 120.911915, rotation: pierRotation,
-                             offset: (x, 20), turn: 0.05 * Float(index - 1) * 180 / .pi, shoreEnd: rampEnd)
-    } + [
-        Map3DSunMoonLandmark(name: "wenwu-temple", model: .temple, latitude: 23.869939, longitude: 120.927681, rotation: -57.2,
-                             base: (17.4, 13.3), terraces: 2, stairs: 8, sink: 1),
-        Map3DSunMoonLandmark(name: "shore-pavilion", model: .pavilion, latitude: 23.863852, longitude: 120.911119,
-                             rotation: pierRotation + 0.5 * 180 / .pi, base: (2.5, 2.5)),
-    ]
+    /// - Decision 1075 (SUNMOON-MORE-PIERS): Ita Thao pier (伊達邵碼頭,
+    ///   on the south-east shore near the Sun Moon Lake Ropeway station,
+    ///   30 m out from the Ita Thao pier plaza shoreline; Tourism Bureau
+    ///   A12-00430 / Wikipedia Ita Thao Pier) and Xuanguang pier (玄光寺碼頭,
+    ///   on the north-west shore below Xuanguang Temple facing Lalu Island;
+    ///   Wikipedia 23°51′10.1″N 120°54′47.4″E / Tourism Bureau A12-00429),
+    ///   each with three tour boats and the same ``shoreSlide`` attachment.
+    static let all: [Map3DSunMoonLandmark] =
+        pierWithBoats(name: "shuishe-pier", boatPrefix: "boat", latitude: 23.864247, longitude: 120.911915, rotation: pierRotation)
+        + [
+            Map3DSunMoonLandmark(name: "wenwu-temple", model: .temple, latitude: 23.869939, longitude: 120.927681, rotation: -57.2,
+                                 base: (17.4, 13.3), terraces: 2, stairs: 8, sink: 1),
+            Map3DSunMoonLandmark(name: "shore-pavilion", model: .pavilion, latitude: 23.863852, longitude: 120.911119,
+                                 rotation: pierRotation + 0.5 * 180 / .pi, base: (2.5, 2.5)),
+        ]
+        + pierWithBoats(name: "ita-thao-pier", boatPrefix: "ita-thao-boat", latitude: 23.849250, longitude: 120.929950, rotation: itaThaoPierRotation)
+        + pierWithBoats(name: "xuanguang-pier", boatPrefix: "xuanguang-boat", latitude: 23.852806, longitude: 120.913167, rotation: xuanguangPierRotation)
 
     /// The game's colour of each of the models' materials, in
     /// `tools/landmarks/glb_to_swift.py`'s `SUN_MOON` order: all
