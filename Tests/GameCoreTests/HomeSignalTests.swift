@@ -129,6 +129,76 @@ final class HomeSignalTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
+    /// Decision 1064: with block sections, a train that sets off following
+    /// another toward a stop within ``GameWorld/approachReach`` still stops
+    /// at the station's home signal (short of J) instead of extending past
+    /// it into J once the leading train clears, and reaches Z on time.
+    func testWithBlockSectionsAFollowingTrainStopsAtItsHomeSignalToo() throws {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 1_024_000, height: 16_384), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
+            clock: GameClock(now: GameTime(minutes: 595), speed: .normal)
+        )
+        let p = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
+        let j = try world.buildTrackNode(at: WorldCoordinate(x: 577_024, y: 8_192))
+        let z1 = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 8_192))
+        let z2 = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 9_216))
+        let p2 = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 9_216))
+        let m = try world.buildTrackNode(at: WorldCoordinate(x: 33_024, y: 8_192))
+        try world.buildTrackEdge(from: p, to: m)    // e1 (P platform 1)
+        try world.buildTrackEdge(from: p2, to: m)   // e2 (P platform 2)
+        try world.buildTrackEdge(from: m, to: j)    // e3 (8.5 km plain line)
+        try world.buildTrackEdge(from: j, to: z1)   // e4 (Z1)
+        try world.buildTrackEdge(from: j, to: z2)   // e5 (Z2)
+        let pStation = try world.buildStation(named: "P", at: PlanPoint(x: 4_096, y: 8_704)).id
+        let z1Station = try world.buildStation(named: "Z1", at: PlanPoint(x: 605_000, y: 6_144)).id
+        let z2Station = try world.buildStation(named: "Z2", at: PlanPoint(x: 605_000, y: 11_264)).id
+        try world.addTrackPlatform(pStation, on: .edge(1), from: 2_048, to: 10_240)
+        try world.addTrackPlatform(pStation, on: .edge(2), from: 2_048, to: 10_240)
+        for (station, edge) in [(z1Station, 4), (z2Station, 5)] {
+            let length = try XCTUnwrap(world.trackEdge(.edge(edge))?.length)
+            try world.addTrackPlatform(station, on: .edge(edge), from: length - 10_240, to: length - 2_048)
+        }
+        let lineA1 = try world.createLine(named: "A1", stops: [pStation, z1Station]).id
+        let lineA2 = try world.createLine(named: "A2", stops: [pStation, z2Station]).id
+        try world.setLineRuns(lineA1, to: [LineRun(from: 0, to: 1, times: [at(600), at(606)])])
+        try world.setLineRuns(lineA2, to: [LineRun(from: 0, to: 1, times: [at(602), at(608)])])
+        func train(_ name: String, on edge: Int, line: LineID) throws -> TrainID {
+            let id = try world.purchaseTrain(named: name).id
+            try world.setTrainCars(id, to: 2)
+            try world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(edge), direction: .forward), offset: 10_240))
+            try world.setTrainContinuation(id, along: [], stoppingAt: 10_240)
+            try world.setTrainMovementRate(id, to: 4_096)
+            try world.assignTrain(id, to: line)
+            return id
+        }
+        let a1 = try train("A1", on: 1, line: lineA1)
+        let a2 = try train("A2", on: 2, line: lineA2)
+        try world.setTrafficControl(true)
+        world.setBlockSections(true)
+
+        var single = world, batched = world
+        var a1AtZ: GameTime?, a2AtZ: GameTime?, sawA2HeldShortOfJ = false
+        for _ in 595..<615 {
+            try single.advance(ticks: 1)
+            if a1AtZ == nil, single.stationsStoppedAt(by: a1).contains(z1Station) { a1AtZ = single.clock.now }
+            if a2AtZ == nil, single.stationsStoppedAt(by: a2).contains(z2Station) { a2AtZ = single.clock.now }
+            if let t2 = single.train(id: a2), case .travellingToStop? = t2.execution,
+               single.routeLength(of: t2) > GameWorld.homeReach + GameWorld.throatReach {
+                let env = single.authorityEnvelopes(of: t2)
+                let hl = single.homeLimit(of: t2, env)
+                XCTAssertFalse(single.reservedResources(of: a2).contains(.node(j)),
+                               "following train A2 must not reserve throat J while far from it (minute \(single.clock.now.minute), routeLen=\(single.routeLength(of: t2)), authLeft=\(String(describing: single.authorityLeft(of: t2))), homeLimit=\(String(describing: hl)))")
+                sawA2HeldShortOfJ = true
+            }
+        }
+        XCTAssertTrue(sawA2HeldShortOfJ, "A2 ran far from J")
+        XCTAssertNotNil(a1AtZ, "A1 reached Z1")
+        XCTAssertLessThanOrEqual(try XCTUnwrap(a2AtZ, "A2 reached Z2").minute, 610)
+        XCTAssertEqual(WorldInvariants.violations(in: single), [])
+        try batched.advance(ticks: 20)
+        XCTAssertEqual(batched, single)
+    }
+
     /// The same, a minute at a time and at once.
     func testABatchMatchesMinutes() throws {
         let scene = try makeScene()
