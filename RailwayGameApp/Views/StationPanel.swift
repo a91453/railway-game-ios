@@ -57,6 +57,8 @@ struct StationPanel: View {
     @State private var journey: JourneyPlan?
     /// Decision 770: the real island stations' card, opened from here.
     @State private var showsIslandList = false
+    /// Decision 1076: the concourse live departure board ("TV mode").
+    @State private var showsPIDSBoard = false
     /// The option whose rides are listed (``JourneyPlan/Option/id``).
     @State private var openJourneyOption: String?
     @State private var choosingDestination = false
@@ -104,6 +106,20 @@ struct StationPanel: View {
                 ToolbarItem(placement: .topBarLeading) {
                     stationMenu
                 }
+                if session.selectedStation != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            showsPIDSBoard = true
+                        } label: {
+                            Label {
+                                Text(verbatim: StationPIDSBoard.openButtonTitle(in: session.language))
+                            } icon: {
+                                Image(systemName: "tv")
+                            }
+                        }
+                        .accessibilityIdentifier("station.pids.open")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         screen.panel = nil
@@ -113,6 +129,11 @@ struct StationPanel: View {
             }
             .safeAreaInset(edge: .bottom) {
                 StatusBanner(session: session, announces: false)
+            }
+        }
+        .fullScreenCover(isPresented: $showsPIDSBoard) {
+            if let station = session.selectedStation {
+                StationPIDSBoardView(session: session, stationID: station.id)
             }
         }
         .onAppear(perform: renameIfAsked)
@@ -528,6 +549,17 @@ struct StationPanel: View {
                 }
             }
             .accessibilityIdentifier("station.board")
+            Button {
+                showsPIDSBoard = true
+            } label: {
+                Label {
+                    Text(verbatim: StationPIDSBoard.openButtonTitle(in: language))
+                } icon: {
+                    Image(systemName: "tv")
+                        .foregroundStyle(Theme.primary)
+                }
+            }
+            .accessibilityIdentifier("station.board.openPIDS")
         }
     }
 
@@ -2269,3 +2301,323 @@ struct ModeShiftRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Decision 1076 (SMALLSF-STATION-PIDS): full-screen concourse live departure
+/// board ("TV mode") in dark high-contrast ``Theme`` colours. Reads directly
+/// from `session.world` so the clock, countdowns and delay badges stay live.
+private struct StationPIDSBoardView: View {
+    let session: GameSession
+    let stationID: StationID
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    var body: some View {
+        let language = session.language
+        let board = StationPIDSBoard(world: session.world, station: stationID, language: language)
+        ZStack {
+            Theme.background
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                headerBar(board: board, language: language)
+                Divider()
+                    .overlay(Theme.panelBorder)
+                if let reason = board.emptyReason {
+                    emptyView(reason: reason, language: language)
+                } else {
+                    boardContent(board: board, language: language)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("station.pids.board")
+    }
+
+    private func headerBar(board: StationPIDSBoard, language: DisplayLanguage) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(Theme.primary)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                    Text(verbatim: StationPIDSBoard.concourseSubtitle(in: language))
+                        .font(.caption.weight(.bold))
+                        .tracking(1.1)
+                        .foregroundStyle(Theme.primary)
+                        .lineLimit(1)
+                }
+                Text(verbatim: board.stationName)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("station.pids.stationName")
+            }
+            Spacer(minLength: 8)
+            Text(verbatim: board.currentTimeText)
+                .font(.title2.monospacedDigit().weight(.bold))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Theme.panelBorder, lineWidth: 1)
+                )
+                .accessibilityIdentifier("station.pids.clock")
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.panel, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.panelBorder, lineWidth: 1))
+            }
+            .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 36, height: 36)))
+            .accessibilityLabel(Text(verbatim: StationPIDSBoard.closeTitle(in: language)))
+            .accessibilityIdentifier("station.pids.close")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+
+    private func boardContent(board: StationPIDSBoard, language: DisplayLanguage) -> some View {
+        let isWide = horizontalSizeClass == .regular
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if isWide {
+                    wideColumnHeaders(language: language)
+                }
+                LazyVStack(spacing: 10) {
+                    ForEach(board.entries) { entry in
+                        if isWide {
+                            wideRow(entry, language: language)
+                        } else {
+                            compactRow(entry, language: language)
+                        }
+                    }
+                }
+                if let footer = board.footerText(in: language) {
+                    Text(verbatim: footer)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, 4)
+                        .accessibilityIdentifier("station.pids.footer")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+        }
+    }
+
+    private func wideColumnHeaders(language: DisplayLanguage) -> some View {
+        HStack(spacing: 14) {
+            Text(verbatim: StationPIDSBoard.departureColumnTitle(in: language))
+                .frame(width: 98, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.lineColumnTitle(in: language))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.destinationColumnTitle(in: language))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.platformColumnTitle(in: language))
+                .frame(width: 84, alignment: .center)
+            Text(verbatim: StationPIDSBoard.statusColumnTitle(in: language))
+                .frame(width: 144, alignment: .trailing)
+        }
+        .font(.caption.weight(.bold))
+        .foregroundStyle(Theme.textSecondary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+    }
+
+    private func wideRow(_ entry: StationPIDSBoard.Entry, language: DisplayLanguage) -> some View {
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        return HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lineColor)
+                .frame(width: 5)
+                .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: entry.departureTimeText)
+                    .font(.title3.monospacedDigit().weight(.bold))
+                    .foregroundStyle(entry.status.isDelayed ? Theme.warning : Theme.textPrimary)
+                HStack(spacing: 4) {
+                    if let scheduled = entry.scheduledTimeText {
+                        Text(verbatim: scheduled)
+                            .strikethrough()
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text(verbatim: entry.countdownText(in: language))
+                        .foregroundStyle(entry.status.isUrgent ? Theme.primary : Theme.textSecondary)
+                }
+                .font(.caption.monospacedDigit().weight(.semibold))
+            }
+            .frame(width: 90, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    LineCodeBadge(code: entry.lineCode, color: lineColor, size: .small)
+                    Text(verbatim: entry.lineName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                }
+                Text(verbatim: trainSubtitle(entry))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(verbatim: entry.destinationText(in: language))
+                .font(.headline.weight(.bold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            platformBadge(entry.platformNumber, language: language)
+                .frame(width: 84, alignment: .center)
+
+            statusBadge(entry.status, language: language)
+                .frame(width: 144, alignment: .trailing)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(entry.status.isUrgent ? Theme.primary.opacity(0.6) : Theme.panelBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.accessibilitySummary(in: language)))
+        .accessibilityIdentifier("station.pids.row")
+    }
+
+    private func compactRow(_ entry: StationPIDSBoard.Entry, language: DisplayLanguage) -> some View {
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        return HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lineColor)
+                .frame(width: 5)
+                .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: entry.departureTimeText)
+                        .font(.title3.monospacedDigit().weight(.bold))
+                        .foregroundStyle(entry.status.isDelayed ? Theme.warning : Theme.textPrimary)
+                    if let scheduled = entry.scheduledTimeText {
+                        Text(verbatim: scheduled)
+                            .font(.caption.monospacedDigit())
+                            .strikethrough()
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text(verbatim: entry.countdownText(in: language))
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(entry.status.isUrgent ? Theme.primary : Theme.textSecondary)
+                    Spacer(minLength: 4)
+                    statusBadge(entry.status, language: language)
+                }
+                HStack(alignment: .center, spacing: 8) {
+                    Text(verbatim: entry.destinationText(in: language))
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let number = entry.platformNumber {
+                        platformBadge(number, language: language)
+                    }
+                }
+                HStack(spacing: 6) {
+                    LineCodeBadge(code: entry.lineCode, color: lineColor, size: .small)
+                    Text(verbatim: entry.lineName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    Text(verbatim: "·")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(verbatim: trainSubtitle(entry))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(entry.status.isUrgent ? Theme.primary.opacity(0.6) : Theme.panelBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.accessibilitySummary(in: language)))
+        .accessibilityIdentifier("station.pids.row")
+    }
+
+    private func trainSubtitle(_ entry: StationPIDSBoard.Entry) -> String {
+        if entry.trainName.isEmpty {
+            return entry.trainTypeText
+        }
+        return "\(entry.trainTypeText) · \(entry.trainName)"
+    }
+
+    @ViewBuilder
+    private func platformBadge(_ number: Int?, language: DisplayLanguage) -> some View {
+        if let number {
+            Text(verbatim: language.text("Platform \(number)", "第 \(number) 月台"))
+                .font(.caption.monospacedDigit().weight(.bold))
+                .foregroundStyle(Theme.onAccent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .fixedSize()
+        } else {
+            Text(verbatim: "—")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+        }
+    }
+
+    private func statusBadge(_ status: StationPIDSBoard.Status, language: DisplayLanguage) -> some View {
+        let tint: Color = switch status {
+        case .boarding, .arriving: Theme.primary
+        case .onTime: Theme.success
+        case .delayed(let minutes, _): minutes >= 5 ? Theme.error : Theme.warning
+        }
+        return Text(verbatim: status.badgeText(in: language))
+            .font(.caption.monospacedDigit().weight(.bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(tint.opacity(0.16), in: Capsule())
+            .overlay(Capsule().strokeBorder(tint.opacity(0.45), lineWidth: 1))
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private func emptyView(reason: StationPIDSBoard.EmptyReason, language: DisplayLanguage) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: reason == .noOperatingLines ? "tram.fill" : "clock")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
+            Text(verbatim: reason.title(in: language))
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+            Text(verbatim: reason.detail(in: language))
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.pids.empty")
+    }
+}
+
