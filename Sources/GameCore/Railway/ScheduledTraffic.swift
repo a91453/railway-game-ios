@@ -881,8 +881,8 @@ extension GameWorld {
                         if physical {
                             guard preferredTrafficSharesCorridor(&plan, ia, from: p.ai, to: q.ai, ib, from: p.bi, to: q.bi) else { continue }
                         } else {
-                            guard a.points[p.ai].berth.traversal == b.points[p.bi].berth.traversal,
-                                  a.points[q.ai].berth.traversal == b.points[q.bi].berth.traversal else { continue }
+                            guard sameTrafficCorridor(&plan, ia, p.ai, ib, p.bi),
+                                  sameTrafficCorridor(&plan, ia, q.ai, ib, q.bi) else { continue }
                         }
                         let slow = d0 < 0 ? ia : ib, fast = d0 < 0 ? ib : ia
                         let l = plan.services[slow], f = plan.services[fast]
@@ -987,7 +987,7 @@ extension GameWorld {
         if physical {
             guard preferredTrafficSharesCorridor(&plan, ia, from: point.ai, to: next.ai, ib, from: point.bi, to: next.bi) else { return nil }
         } else {
-            guard a.points[next.ai].berth.traversal == b.points[next.bi].berth.traversal else { return nil }
+            guard sameTrafficCorridor(&plan, ia, next.ai, ib, next.bi) else { return nil }
         }
         let l = plan.services[slow], f = plan.services[fast]
         guard l.train.execution != nil else { return nil }

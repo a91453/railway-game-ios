@@ -121,10 +121,13 @@ extension GameWorld {
     func trafficStraightBerth(_ service: TrafficService, at j: Int) -> Berth {
         let points = service.points, point = points[j]
         guard keepLeft, j > 0 else { return point.berth }
+        if !point.calls, !isPassingLoop(edge: point.berth.traversal.edge) { return point.berth }
         let start = trafficDeparture(service, at: j - 1, berth: points[j - 1].berth)
+        let nonLoops = Set(berths(of: point.station, length: service.train.length).filter { !isPassingLoop(edge: $0.traversal.edge) })
         guard case .onEdge(let first, _) = start,
               let path = trafficPath(from: start, toStation: point.station, length: service.train.length,
-                                     berthPenalty: [:], edgePenalty: [:], keepingLeft: false) else { return point.berth }
+                                     berthPenalty: [:], edgePenalty: [:],
+                                     eligible: nonLoops.isEmpty ? nil : nonLoops, keepingLeft: false) else { return point.berth }
         let last = path.traversals.last ?? first
         guard let length = network.edge(last.edge)?.length else { return point.berth }
         return Berth(traversal: last, offset: path.end ?? length)
