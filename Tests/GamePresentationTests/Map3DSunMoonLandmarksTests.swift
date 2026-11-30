@@ -251,8 +251,8 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
             let anchor = self.origin(pierLandmark, builder, frame)
             let slide = builder.shoreSlide(anchor: anchor, front: pierLandmark.front, end: Landmark.rampEnd)
             let slid = anchor + pierLandmark.front * slide
-            let deckGround = [Float(-15), -7.5, 0, 7.5, 15].map {
-                let p = slid + pierLandmark.front * $0
+            let deckGround: Float = [Float(-15), -7.5, 0, 7.5, 15].map { along -> Float in
+                let p = slid + pierLandmark.front * along
                 return builder.drawnGround(x: p.x, z: p.z)
             }.max() ?? 0
             // Sun Moon Lake full water level is 748.5 m (drawn lake grid ~746 m).
