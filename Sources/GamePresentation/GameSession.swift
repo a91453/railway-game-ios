@@ -874,6 +874,8 @@ public final class GameSession {
     public internal(set) var networkEndRaise: Int64 = 0
     /// ``networkHeightCard``'s fixes, kept for the draft they were found for.
     @ObservationIgnored var networkHeightFixMemo: (key: NetworkHeightFixKey, fixes: [NetworkHeightFix])?
+    /// ``networkStructureComparison``, kept for the draft it was worked out for (decision 1078).
+    @ObservationIgnored var networkStructureComparisonMemo: (key: NetworkStructureComparisonKey, comparison: TrackStructureComparison, affordable: [Bool])?
     /// While a finger draws track (decision 102): the end picked before the
     /// drag began, which a cancelled drag puts back.
     @ObservationIgnored var networkDragEndBefore: NetworkAnchor??

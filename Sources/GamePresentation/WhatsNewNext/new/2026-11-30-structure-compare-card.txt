@@ -1,0 +1,2 @@
+en: Track building now shows a side-by-side comparison card for surface, elevated, and tunnel costs and annual upkeep, with one-tap switching.
+zh: 鋪軌預覽新增「結構比較」卡，並排顯示地面、高架與隧道造價、年維護費與優點，點一下即可切換。
