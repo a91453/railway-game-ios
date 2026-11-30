@@ -217,12 +217,12 @@ extension Map3DTrains {
     static func paintFamilies(on line: LineID, in world: GameWorld, locked: Set<String>) -> [TrainPaintFamily] {
         guard let line = world.line(id: line), !line.isFreight, !TrainPaintFamily.all.isEmpty else { return [] }
         // Decision 536: a real line bought, its own stock.
-        let bought = world.acquisitions.first { $0.kind == .railway && $0.line == line.id }
-            .flatMap { RealLineStock.setKey(ofRealLine: $0.realLine) }
+        let realLine = world.acquisitions.first { $0.kind == .railway && $0.line == line.id }?.realLine
         var found: Set<Int> = []
         for id in line.assignedTrains {
             guard let train = world.train(id: id) else { continue }
-            let key = bought ?? Map3DTrainSet.key(type: train.type, performance: train.performance)
+            let key = realLine.flatMap { RealLineStock.setKey(ofRealLine: $0, number: id.rawValue) }
+                ?? Map3DTrainSet.key(type: train.type, performance: train.performance)
             let drawn = Map3DTrainSet.variant(of: key, number: id.rawValue, locked: locked)
             guard let set = Map3DTrainSet.set(forKey: drawn, count: max(train.cars, 1), locked: locked),
                   let family = TrainPaintFamily.index(ofSet: set.key) else { continue }

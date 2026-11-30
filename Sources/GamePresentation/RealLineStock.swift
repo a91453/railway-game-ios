@@ -8,26 +8,44 @@ import GameCore
 /// the line later. Only how they look and what they are called: their
 /// performance, type and cars stay GameCore's, as bought.
 public enum RealLineStock {
+    /// The formation (``Map3DRealTrains/Formation``) of the real line `id`
+    /// (``LineAcquisition/realLine``, `"tra:NEIWAN"`), `nil` for a line the
+    /// game has no set of its own for.
+    static func formation(ofRealLine id: String) -> Map3DRealTrains.Formation? {
+        guard let colon = id.firstIndex(of: ":") else { return nil }
+        let system = String(id[..<colon]), network = String(id[id.index(after: colon)...])
+        let name = system == "tra" ? RealBranchLine.names[network]?.chinese ?? network : network
+        let formation = Map3DRealTrains.formation(system: system, id: network, name: name)
+        return formation.key.isEmpty ? nil : formation
+    }
+
     /// The set key the trains of the real line `id`
     /// (``LineAcquisition/realLine``, `"tra:NEIWAN"`) are drawn as, `nil`
     /// for a line the game has no set of its own for.
     static func setKey(ofRealLine id: String) -> String? {
-        guard let colon = id.firstIndex(of: ":") else { return nil }
-        let system = String(id[..<colon]), network = String(id[id.index(after: colon)...])
-        let name = system == "tra" ? RealBranchLine.names[network]?.chinese ?? network : network
-        let key = Map3DRealTrains.formation(system: system, id: network, name: name).key
-        return key.isEmpty ? nil : key
+        formation(ofRealLine: id)?.key
+    }
+
+    /// The set key train number `number` of the real line `id` is drawn as:
+    /// its ``Map3DRealTrains/Formation/alternate`` for odd-numbered trains
+    /// (matching ``Map3DRealTrains/formation(of:system:number:locked:)``),
+    /// otherwise its primary key.
+    static func setKey(ofRealLine id: String, number: Int) -> String? {
+        guard let formation = formation(ofRealLine: id) else { return nil }
+        return formation.alternate.map { number % 2 != 0 ? $0 : formation.key } ?? formation.key
     }
 
     /// The set key each train on a line `world` bought is drawn as
-    /// (``setKey(ofRealLine:)``), by train: every train the line has,
+    /// (``setKey(ofRealLine:number:)``), by train: every train the line has,
     /// those it was bought with and those put on it since.
     static func setKeys(in world: GameWorld) -> [TrainID: String] {
         var keys: [TrainID: String] = [:]
         for acquisition in world.acquisitions where acquisition.kind == .railway {
             guard let id = acquisition.line, let line = world.line(id: id),
-                  let key = setKey(ofRealLine: acquisition.realLine) else { continue }
-            for train in line.assignedTrains { keys[train] = key }
+                  let formation = formation(ofRealLine: acquisition.realLine) else { continue }
+            for train in line.assignedTrains {
+                keys[train] = formation.alternate.map { train.rawValue % 2 != 0 ? $0 : formation.key } ?? formation.key
+            }
         }
         return keys
     }
@@ -43,6 +61,7 @@ public enum RealLineStock {
         case "danhaiLRT": language.text("Danhai light rail train", "淡海輕軌列車")
         case "ankengLRT": language.text("Ankeng light rail train", "安坑輕軌列車")
         case "metroC371": language.text("Taipei Metro C371", "北捷 C371")
+        case "metroC381": language.text("Taipei Metro C381", "北捷 C381")
         case "wenhu": language.text("Wenhu Line train", "文湖線列車")
         case Map3DTrainSet.wenhuVAL256Key: language.text("Wenhu Line VAL256", "文湖線 VAL256")
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line Type 370", "文湖線 370 型")
@@ -54,6 +73,7 @@ public enum RealLineStock {
         // (decisions 977, 978 and 998).
         case Map3DN700S.key: language.text("N700S", "N700S")
         case Map3DN700ST.key: language.text("N700ST", "N700ST")
+        case Map3DSeries700.key: language.text("Series 700", "700 系")
         case Map3DKyushuN700.key: language.text("N700", "N700")
         case Map3DKyushu800.key: language.text("Series 800", "800 系")
         case Map3DN700SKamome.key: language.text("N700S Kamome", "N700S かもめ")
@@ -76,6 +96,8 @@ public enum RealLineStock {
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line VAL256 / Type 370", "文湖線 VAL256／370 型")
         case "klrtCitadis": language.text("Kaohsiung light rail CAF / Citadis", "高雄輕軌 CAF／Citadis")
         case Map3DKyushuN700.key: language.text("N700 / Series 800", "N700／800 系")
+        case Map3DN700S.key: language.text("N700S / Series 700", "N700S／700 系")
+        case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         default: name(ofSet: key, in: language)
         }
     }

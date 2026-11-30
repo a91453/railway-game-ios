@@ -1741,6 +1741,7 @@ N	北
 N700	N700
 N700 / Series 800	N700／800系
 N700S	N700S
+N700S / Series 700	N700S／700系
 N700S Kamome	N700S かもめ
 N700ST	N700ST
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
@@ -2554,9 +2555,11 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 700	700系
 Series 787	787系
 Series 800	800系
 Series 885	885系
+Series 885 / 787	885／787系
 Service	運行
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
