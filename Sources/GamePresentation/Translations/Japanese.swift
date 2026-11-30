@@ -379,6 +379,8 @@ Achievement unlocked: {0} and {1} more	実績解除：{0}ほか{1}件
 Achievements	実績
 Achievements {0}/{1}	実績 {0}/{1}
 Achievements {0}/{1}: not counted with unlimited funds	実績 {0}/{1}：資金無制限では対象外
+Acquire all real lines	マップ上の実在路線をすべて買収
+Acquire every real railway line available for sale on this map.	このマップで買収可能な実在鉄道路線をすべて買収します。
 Across from {0}	{0}の向かい
 Across the platform, {0} min	対面乗り換え {0}分
 Actual	実績
@@ -443,6 +445,7 @@ All its flights are domestic.	すべて国内線です。
 All its flights are international or cross-strait.	すべて国際線・両岸路線です。
 All lines	全路線
 All lines on time, last {0} days: {1} (Taiwan Railway, past year: {2})	全路線の直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
+All lines profitable ({0}+ lines)	全線黒字（運行路線 {0} 本以上）
 All linked	すべて接続済み
 All map layers	すべての地図レイヤー
 All on time	全列車定刻
@@ -595,7 +598,9 @@ Build Road · {0}	道路を敷く · {0}
 Build Station	駅を建設
 Build Station Road · {0} m · {1}	駅前道路を敷く · {0} m · {1}
 Build a cable car with the building tools' Cable car mode: tap its stations, or lay a real one (Maokong, Sun Moon Lake, Wulai, Ngong Ping) where the map has it. Near Sun Moon Lake, Wulai or Ngong Ping its cabins are that line's own.	「建物ツール」の「ロープウェイ」モードで建設：駅をタップするか、地図にある実在のロープウェイ（猫空、日月潭、烏来、昂坪）を敷きます。日月潭、烏来、昂坪の近くでは、その路線独自のゴンドラになります。
+Build a company with net worth of at least {0}.	会社の純資産を {0} 以上にします。
 Build a depot and rest the trains there at night.	車両基地を建設し、夜は列車をそこで休ませます。
+Build a railway museum and exhibit {0} different train types.	鉄道博物館を建て、{0} 種類の車両を展示します。
 Build a {0}	{0}を建てる
 Build here	ここに建設
 Build on a map of a real place	実在の場所の地図で建設
@@ -700,6 +705,8 @@ Cancel	キャンセル
 Cancel closing	閉鎖を取り消す
 Cannot run the line from here: check the track to {0}	ここから路線を運行できません：{0}までの線路を確認
 Care centre	医療介護センター
+Career Goal Reached	経営目標を達成しました
+Career goal	経営目標
 Cargo Load	積載率
 Carry freight between two freight yards.	2つの貨物ヤードの間で貨物を運びます。
 Carry {0} riders in a day to buy one more tile.	もう1区画買うには、1日に{0}人を運んでください。
@@ -807,6 +814,9 @@ Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
 Collection	図鑑
 Colour	色
+Company Milestone	経営の記録
+Company equity	純資産
+Company equity {0}	純資産 {0}
 Company name	会社名
 Company rank	会社の格付け
 Company worth (equity)	企業価値（純資産）
@@ -844,6 +854,7 @@ Created {0} with {1} stops and a train, for {2}.	{0}を作成しました（{1}�
 Created {0} with {1} stops and {2} trains, for {3}.	{0}を作成しました（{1}駅、列車{2}本、{3}）。
 Created {0} with {1} stops.	{0}を作成しました（{1}駅）。
 Created {0} with {1} stops. Set how many trains it runs.	{0}を作成しました（停車駅{1}）。運行する列車数を設定してください。
+Credits	クレジット
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。
 Crosses a track: go over, under, or join it	線路と交差：越える・くぐる・接続する
 Crosses {0} tracks on the flat: trains go straight across.	{0}本の線路と平面交差します：列車は直進のみです。
@@ -1211,6 +1222,7 @@ Fukuoka’s map	福岡の地図
 Fukuoka’s people	福岡の人口
 Fukuoka’s terrain	福岡の地形
 Full	満員
+Full railway museum	鉄道博物館の展示を満杯にする
 Full-height	フルスクリーン型ホームドア
 Fullest Day {0} at {1}%	最混雑：{0}日目、{1}%
 Fullest hour	最混雑時間帯
@@ -1272,6 +1284,7 @@ Green	緑
 Grey	グレー
 Ground	地面
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
+Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
 Grow the town round {0}	{0}周辺の町を育てる
 Grown from {0} to {1} trips a day · {2} yesterday	1日{0}→{1}旅客に増加 · 昨日{2}
 Guideway	軌道桁
@@ -1738,6 +1751,7 @@ Mr Walsh	ウォルシュさん
 Multi-door metro	多扉地下鉄
 Museum	博物館
 Museum Road	博物館前
+Museum exhibits	博物館の展示
 Music	音楽
 Music Volume	音楽の音量
 Music © 2026 {0}. All rights reserved. Instrument samples: Salamander Grand Piano V3 by Alexander Holm, under CC BY 3.0, changed (one microphone, levels and tone); VS Chamber Orchestra: Community Edition by Versilian Studios, under CC0 1.0; GeneralUser GS by S. Christian Collins, under the GeneralUser GS License v2.0.	音楽 © 2026 {0}. All rights reserved. 楽器サンプル：Alexander HolmのSalamander Grand Piano V3、CC BY 3.0、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。S. Christian CollinsのGeneralUser GS、GeneralUser GS License v2.0。
@@ -1877,6 +1891,7 @@ No platform here: see the Network panel	ここにホームは置けません：�
 No platform yet. Add one with the network tool.	ホームがまだありません。路線網ツールで追加してください。
 No real branch line runs through this map.	この地図を通る実在の支線はありません。
 No real line could be laid here.	ここには実在の路線を敷けませんでした。
+No real lines on sale on this map	このマップに買収可能な実在路線はありません
 No record of yesterday yet	昨日の記録はまだありません
 No requests this month. New ones come on the 1st.	今月の依頼はありません。新しい依頼は1日に届きます。
 No requests yet. Tap ▶︎: the city asks before long.	まだ依頼はありません。▶︎をタップすると、まもなく都市から依頼が来ます。
@@ -1946,6 +1961,7 @@ Nobody rides this line yet.	この路線にはまだ乗客がいません。
 Node #{0}	ノード #{0}
 Non-stop 	直行 
 None	なし
+None (Open Play)	なし（自由経営）
 None of the autosaves can be loaded.	どの自動保存も読み込めません。
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
@@ -2026,6 +2042,7 @@ On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place 
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。
+On a real-world map, acquire every real railway line available for sale.	実景マップで、買収可能な実在鉄道路線をすべて買収します。
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
@@ -2115,12 +2132,14 @@ Opens the train types to choose the type of its cars: how many passengers each c
 Opens your company's rank.	会社の格付けを開きます。
 Operating	運行費
 Operating activities	営業活動
+Operating lines	運行中の路線
 Operating profit	営業利益
 Operating ratio	営業係数
 Operating ratio at most	営業係数の上限
 Operation	運行状況
 Operations	運行
 Operations Section Chief	運輸区長
+Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
 Orange	オレンジ
 Ordinary track	普通の線路
 Other	その他
@@ -2236,6 +2255,7 @@ Platforms	ホーム
 Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.	3D地図のホームが宙に浮かず、地面か高架の上に載るようになりました。切通しの法面もホームに食い込まなくなりました。
 Play	試聴
 Play Again	もう一度
+Play at your own pace with no long-term milestone.	長期目標を設けず、自分のペースで自由に経営します。
 Play or pause	再生・一時停止
 Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
@@ -2246,6 +2266,7 @@ Population	人口
 Population by village	村里別の人口
 Population density (people/km²): {0}	人口密度（人／km²）：{0}
 Population grid	人口メッシュ
+Population {0}	都市人口 {0} 人
 Potential	潜在需要
 Power	力行
 Power {0}	力行{0}
@@ -2307,6 +2328,7 @@ Rate a year	年利
 Rate {0} / min	レート {0}／分
 Re-form the line's trains	路線の列車を組み替える
 Reach half the residents and jobs	住民と職場の半分をカバー
+Reached on Day {0}	{0} 日目に達成
 Reading the real-world data…	実在の地図データを読み込み中…
 Reading the roads	道路を読み込み中
 Reading the save	セーブデータを読み込み中
@@ -2315,6 +2337,7 @@ Real	実在
 Real branch lines are for sale on real-world maps.	実在の支線は実在の地図で購入できます。
 Real flights	実在の便数
 Real island stations	実際は島式ホームの駅
+Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
 Real station {0}	実在の駅 {0}
@@ -2468,6 +2491,7 @@ Rovaniemi’s weather	ロヴァニエミの天気
 Rules	ルール
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
+Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
 Run driven by hand	手動運転の便
 Run more trains, or longer ones.	列車を増やすか、長い列車にしましょう。
 Run on {0}	{0}で運行
@@ -3517,6 +3541,7 @@ Version: {0}	バージョン：{0}
 Viaduct	高架
 Viaducts and bridges	高架と橋
 View	視点
+View Celebration & Credits	達成記念とクレジットを再表示
 Village	村
 Visitors by sight	観光地の来訪者数
 Visitors of {0}{1} ride it	{0}{1}の観光客が利用します
@@ -3650,6 +3675,7 @@ You own every real branch line on this map.	この地図の実在の支線はす
 You own that tile already.	その区画はすでに所有しています。
 You own the whole map.	地図全体を所有しています。
 You own this tile already.	このマスはすでに所有しています。
+You reached your long-term goal. Thank you for running this railway — close this screen anytime to keep playing.	長期の経営目標を達成しました。鉄道の運営お疲れさまでした。この画面を閉じて引き続きプレイできます。
 You removed the map of {0}. Download it again in Settings to play here.	{0}の地図を削除しました。ここで遊ぶには「設定」から再ダウンロードしてください。
 You start with about 33 by 33 km round {0} and buy the rest of the map as your railway grows.	{0}周辺の約33 × 33 kmから始め、鉄道の成長に合わせて残りの地図を買い足します。
 You start with {0} of land. You can buy land later to grow it.	最初の土地は{0}です。あとで土地を買って広げられます。
@@ -3733,6 +3759,7 @@ buy this air route	この航空路線を買収
 buy this land	この土地を買う
 buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
+career goal: {0}	経営目標：{0}
 change the aircraft	機材を変更
 change the train's type	車種を変更
 change this bus route	このバス路線を変更
@@ -3943,9 +3970,12 @@ yesterday {0}	昨日{0}人
 {0} ({1}: {2})	{0}（{1}：{2}）
 {0} - Fork	{0} - 分岐
 {0} / {1} calls a day	1日{0}/{1}回停車
+{0} / {1} operating lines profitable	運行路線の黒字 {0} / {1} 本
+{0} / {1} real lines acquired	実在路線 {0} / {1} 本を買収済み
 {0} / {1} residents	住民 {0}/{1}人
 {0} / {1} t	{0}/{1} t
 {0} / {1} tourists	観光客 {0}/{1}人
+{0} / {1} train types on show	{0} / {1} 種類を展示中
 {0} / {1} trips a day	1日{0}/{1}旅客
 {0} Leave anyway? What you did since the last save will be lost.	{0}それでも終了しますか？前回の保存以降の進行は失われます。
 {0} Map	{0}の地図
@@ -4145,6 +4175,7 @@ yesterday {0}	昨日{0}人
 {0} plays each line's own melody again.	{0}の発車メロディを路線ごとに戻しました。
 {0} points	{0}点
 {0} point{1} to {2}	あと{0}ポイントで{2}
+{0} real lines acquired	実在路線 {0} 本を買収済み
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
 {0} riders/km	{0}人／km
