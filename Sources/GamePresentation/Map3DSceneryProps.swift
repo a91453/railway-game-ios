@@ -5,20 +5,15 @@ import GameCore
 // plazas and the open ground beside the line, and the horizontal tanks of
 // the factories' yards. Recombined from three Kenney models (CC0: Nature
 // Kit's `tree_pineTallA` and `plant_bushLarge`, City Kit Industrial's
-// `detail-tank`) by `tools/kenney-props/` and converted by
-// `tools/glb-to-m3dmodel/`; the app bundles them as
-// `Resources/Models/kenney-*.m3dmodel` and reads them once, as the city
-// bus (``Map3DCityBus``). Each has a code-made stand-in of the same size
-// in ``Map3DModelPack/standard``, drawn where its file cannot be read;
-// both are drawn as instances near the camera, as the street furniture
-// (``Map3DProp``).
+// `detail-tank`) by `tools/kenney-props/`.
 //
-// Decision 467: a pair of post boxes, red and green, and a bus stop's sign
-// on its own pole, the first of the owner's Meshy street props
-// (`meshy-batch-2026-10`, text-to-3D, so the data-source page says they
-// are generated), simplified and recoloured by `tools/meshy-props/`; the
-// app bundles them as `Resources/Models/meshy-*.m3dmodel`, read as the
-// Kenney ones.
+// Decision 467 / 940 / 1084: Taiwan's red and green post boxes (studio
+// rebuild, decision 940), Taiwan's single-pole bus stop sign (studio
+// rebuild `tw-bus-stop-pole-2026-11/revision-1`, decision 1084), and the
+// elevated coal bunker (decision 767 / 1018 續 7). All nine are stored as
+// palette-indexed Swift meshes (`Map3DSceneryPropsMesh.swift` and
+// `Map3DTaiwanBusStopPoleMesh.swift`), drawn as instances near the camera,
+// as the street furniture (``Map3DProp``).
 
 /// A piece of scenery and its model.
 public enum Map3DSceneryProp: String, CaseIterable, Sendable {
@@ -34,11 +29,13 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
     case bushesLarge
     /// A horizontal storage tank on its saddles and pad.
     case tank
-    /// Decision 467: Taiwan's post boxes by a bus stop, red (prompt mail)
-    /// and green (ordinary mail) side by side, their slots toward the road.
+    /// Decision 467 / 940: Taiwan's post boxes by a bus stop, red (prompt
+    /// mail) and green (ordinary mail) side by side, their slots toward
+    /// the road.
     case postBoxes
-    /// Decision 467: a bus stop's sign on its own pole, where the pavement
-    /// has no room for a shelter, its face along the street.
+    /// Decision 467 / 1084: Taiwan's single-pole bus stop sign, where the
+    /// pavement has no room for a shelter (`tw-bus-stop-pole-2026-11`
+    /// revision-1, 248 triangles).
     case busStopPole
     /// Decision 767: the game author's elevated coal bunker, its brick bin
     /// on stone piers and its conveyor, in an old brick plant's yard.
@@ -54,8 +51,9 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
     /// The model's name in ``Map3DModelPack``.
     public var modelName: String { "scenery-" + rawValue }
 
-    /// The file's name (and ``fileExtension``) in the app's resources.
-    public var fileName: String {
+    /// The mesh's key in ``encoded`` (or ``BusStopPole/encoded`` for
+    /// ``busStopPole``).
+    var meshName: String {
         switch self {
         case .pineTall: "kenney-pine-tall"
         case .pine: "kenney-pine"
@@ -63,18 +61,14 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
         case .bushes: "kenney-bushes"
         case .bushesLarge: "kenney-bushes-large"
         case .tank: "kenney-tank"
-        case .postBoxes: "meshy-post-boxes"
-        case .busStopPole: "meshy-bus-stop-pole"
+        case .postBoxes: "tw-post-boxes"
+        case .busStopPole: "tw-bus-stop-pole"
         case .coalBunker: "coal-bunker"
         }
     }
 
-    public static let fileExtension = "m3dmodel"
-
-    /// Its size, metres: along its +x, across (+y) and up, the size the
-    /// file's model comes in (`tools/kenney-props/`, `tools/meshy-props/`),
-    /// which both it and the stand-in are fitted to (the post boxes'
-    /// from `tools/tw-post-boxes/`, decision 940).
+    /// Its size, metres: along its +x, across (+y) and up, which the
+    /// decoded mesh is fitted to.
     public var size: (length: Float, width: Float, height: Float) {
         switch self {
         case .pineTall: (3.1, 3.14, 12.48)
@@ -89,28 +83,54 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
         }
     }
 
-    /// Decision 467: the colours `tools/meshy-props/` writes and the
-    /// stand-ins use (the post boxes' red and green, decision 940's
-    /// `tools/tw-post-boxes/` too; the sign's face, frame and post).
+    /// Decision 467 / 940: the post boxes' red, green and white trim.
     static let postRed = Map3DColor.rgb(0xC8382E)
     static let postGreen = Map3DColor.rgb(0x2E8B4E)
     static let signWhite = Map3DColor.rgb(0xF2F3F1)
-    static let signFrame = Map3DColor.rgb(0x3F6FA8)
-    static let poleSteel = Map3DColor.rgb(0x9AA0A8)
-    /// Decision 767: the colours `tools/coal-bunker/` writes and the
-    /// stand-in uses: the old plants' brick, granite piers, steel, coal and
-    /// timber.
+    /// Decision 767: the colours of the coal bunker: brick, granite/stone,
+    /// steel, coal and timber.
     static let bunkerBrick = Map3DPalette.brick
     static let bunkerStone = Map3DPalette.granite
     static let bunkerSteel = Map3DPalette.steel
     static let bunkerCoal = Map3DPalette.dark
     static let bunkerWood = Map3DColor.rgb(0x8E6E52)
 
-    /// The colour of the file's leaves, which takes the instance's colour
-    /// (alpha 0), so each tree and clump is its own green: the conifers'
-    /// crown and the bushes' embankment green, as `tools/kenney-props/`
-    /// writes them.
-    static let leaves: Set<UInt32> = [Map3DPalette.crown, Map3DPalette.embankment]
+    /// The colours of the mesh's palette indices in `Map3DSceneryPropsMesh.swift`:
+    /// trunk, crown (tinted), embankment (tinted), tankStand, rollerDoor,
+    /// tankWhite, brick, stone, concrete, dark, steel, timber, timberSiding,
+    /// postRed, postGreen, signWhite.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.trunk,
+        Map3DPalette.crown & 0x00FF_FFFF,
+        Map3DPalette.embankment & 0x00FF_FFFF,
+        Map3DPalette.tankStand,
+        Map3DPalette.rollerDoor,
+        Map3DPalette.tankWhite,
+        Map3DPalette.brick,
+        Map3DPalette.stone,
+        Map3DPalette.concrete,
+        Map3DPalette.dark,
+        Map3DPalette.steel,
+        Map3DPalette.timber,
+        Map3DPalette.timberSiding,
+        postRed,
+        postGreen,
+        signWhite,
+    ]
+
+    /// Decision 1084: studio Taiwan single-pole bus stop sign
+    /// (`a91453/railway-assets-private-2`
+    /// `game-art-previews/docs/art/tw-bus-stop-pole-2026-11/revision-1`;
+    /// lessons in `docs/studio/lessons/tw-bus-stop-pole.md`), converted by
+    /// `tools/train-models/glb_to_swift.py`.
+    enum BusStopPole {
+        /// Palette order: hoodBlue, boxBlue, nameBlue, screenGrey,
+        /// routeGrey, drumWhite, poleWhite, steelGrey. All in ``Map3DPalette``.
+        static let palette: [UInt32] = [
+            Map3DPalette.canopy, Map3DPalette.tankBlue, Map3DPalette.containers[1], Map3DPalette.bridge,
+            Map3DPalette.mtrCharcoal, Map3DPalette.sidewalk, Map3DPalette.tileWhite, Map3DPalette.steel,
+        ]
+    }
 
     /// The conifers' greens, one picked for each tree: deeper and bluer
     /// than the street trees' (``Map3DProp/greens``), as a hillside of
@@ -119,111 +139,22 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
     /// The bushes' greens: the street trees' with a deeper one.
     public static let bushGreens: [UInt32] = [0x5C9A48, 0x4E8C40, 0x6AA650].map { Map3DLook.colour(Map3DColor.rgb($0)) }
 
-    /// The stand-in, in the pack's space (+x along, +y left, +z up, its
-    /// foot at the origin), the size of the file's.
+    /// The raw decoded mesh before fitting (for geometry verification tests).
+    func rawMesh() -> Map3DModelPack.Model {
+        let (text, palette): (String?, [UInt32]) = self == .busStopPole
+            ? (BusStopPole.encoded[meshName], BusStopPole.palette)
+            : (Self.encoded[meshName], Self.meshPalette)
+        guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: modelName, palette: palette)
+        else { preconditionFailure("Map3DSceneryProp: missing encoded mesh for \(self)") }
+        return decoded
+    }
+
+    /// Decision 1084: the model decoded from its palette-indexed Swift
+    /// mesh and fitted to ``size`` (+x along, +y left, +z up, its foot at
+    /// the origin).
     func model() -> Map3DModelPack.Model {
-        var mesh = Map3DMesh()
-        // Built in the scene's axes (x, y up, z).
-        switch self {
-        case .pineTall, .pine, .pineYoung:
-            let tiers = self == .pineTall ? 5 : self == .pine ? 3 : 2
-            let trunk: Float = self == .pineTall ? 3.2 : self == .pine ? 2.0 : 0.9
-            mesh.addCylinder(base: .zero, radius: 0.2, height: trunk + 0.6, sides: 6, top: Map3DPalette.trunk, side: Map3DPalette.trunk)
-            let crown = size.height - trunk, step = crown / Float(tiers + 1)
-            for tier in 0..<tiers {
-                let share = 1 - Float(tier) / Float(tiers + 1)
-                let base = trunk + step * Float(tier), top = tier == tiers - 1 ? size.height : base + step * 1.6
-                Self.addCone(&mesh, base: base, top: top, radius: size.length / 2 * share)
-            }
-        case .bushes, .bushesLarge:
-            let two: [(Map3DPoint, Float)] = [(Map3DPoint(-0.4, 0.4, 0), 0.6), (Map3DPoint(0.6, 0.3, 0.2), 0.45)]
-            let three: [(Map3DPoint, Float)] = [(Map3DPoint(-0.5, 0.5, -0.3), 0.75), (Map3DPoint(0.8, 0.4, 0.3), 0.6), (Map3DPoint(-0.4, 0.35, 0.8), 0.5)]
-            let lumps = self == .bushes ? two : three
-            for (centre, radius) in lumps { Map3DProp.addLump(&mesh, centre: centre, radius: radius) }
-        case .tank:
-            let size = size
-            mesh.addBox(base: .zero, forward: Map3DPoint(1, 0, 0), length: size.length, width: size.width, height: 0.15,
-                        top: Map3DPalette.concrete, side: Map3DPalette.concrete)
-            for x: Float in [-0.35, 0, 0.35] {
-                mesh.addBox(base: Map3DPoint(x * size.length, 0.15, 0), forward: Map3DPoint(1, 0, 0), length: 0.5, width: 2.2, height: 0.8,
-                            top: Map3DPalette.tankStand, side: Map3DPalette.tankStand)
-            }
-            mesh.addBox(base: Map3DPoint(0, 0.5, 0), forward: Map3DPoint(1, 0, 0), length: size.length * 0.85, width: 2.8, height: size.height - 0.5,
-                        top: Map3DPalette.tankWhite, side: Map3DPalette.tankWhite)
-        case .postBoxes:
-            // Decision 940: the studio's shape, a square box on a short
-            // post on a flat foot, all in the body's colour, under a
-            // wider lid; a dark slot on each one's front (toward the
-            // road, scene −z).
-            let along = Map3DPoint(1, 0, 0)
-            for (x, body) in [(Float(-0.29), Self.postRed), (0.29, Self.postGreen)] {
-                mesh.addBox(base: Map3DPoint(x, 0, 0), forward: along, length: 0.26, width: 0.26, height: 0.02, top: body, side: body)
-                mesh.addBox(base: Map3DPoint(x, 0.02, 0), forward: along, length: 0.09, width: 0.09, height: 0.49, top: body, side: body)
-                mesh.addBox(base: Map3DPoint(x, 0.51, 0), forward: along, length: 0.42, width: 0.36, height: 0.58, top: body, side: body)
-                mesh.addBox(base: Map3DPoint(x, 1.09, 0), forward: along, length: 0.46, width: 0.43, height: 0.06, top: body, side: body)
-                mesh.addBox(base: Map3DPoint(x, 0.95, -0.185), forward: along, length: 0.32, width: 0.02, height: 0.05,
-                            top: Self.signWhite, side: Map3DPalette.dark)
-            }
-        case .busStopPole:
-            // A post on a round foot, the tall board on it.
-            mesh.addCylinder(base: .zero, radius: 0.29, height: 0.08, sides: 8, top: Self.poleSteel, side: Self.poleSteel)
-            mesh.addCylinder(base: Map3DPoint(0, 0.08, 0), radius: 0.05, height: 0.5, sides: 6, top: Self.poleSteel, side: Self.poleSteel)
-            mesh.addBox(base: Map3DPoint(0, 0.55, 0), forward: Map3DPoint(1, 0, 0), length: 0.12, width: 0.5, height: size.height - 0.55,
-                        top: Self.signFrame, side: Self.signFrame)
-            mesh.addBox(base: Map3DPoint(0, 0.65, 0), forward: Map3DPoint(1, 0, 0), length: 0.14, width: 0.42, height: size.height - 0.75,
-                        top: Self.signFrame, side: Self.signWhite)
-        case .coalBunker:
-            // The file's parts (tools/coal-bunker/): the bin over the
-            // last 25 m on two rows of piers, coal heaped in it, and the
-            // conveyor rising to it from the ground at the other end.
-            let along = Map3DPoint(1, 0, 0), bin: Float = 25.26, binMiddle = size.length / 2 - bin / 2, floor: Float = 5.8
-            for index in 0..<6 {
-                for z: Float in [-4.6, 4.6] {
-                    let x = binMiddle - bin / 2 + 1 + Float(index) * (bin - 2) / 5
-                    mesh.addBox(base: Map3DPoint(x, 0, z), forward: along, length: 0.9, width: 0.9, height: floor,
-                                top: Self.bunkerStone, side: Self.bunkerStone)
-                }
-            }
-            mesh.addBox(base: Map3DPoint(binMiddle, floor, 0), forward: along, length: bin, width: size.width, height: size.height - floor - 0.1,
-                        top: Self.bunkerSteel, side: Self.bunkerBrick)
-            mesh.addBox(base: Map3DPoint(binMiddle + 2, size.height - 0.4, 0), forward: along, length: bin * 0.6, width: size.width * 0.6, height: 0.4,
-                        top: Self.bunkerCoal, side: Self.bunkerCoal)
-            let foot = -size.length / 2, head = binMiddle - bin / 2 + 2, rise: Float = 6.8
-            for (y, colour) in [(Float(0.5), Self.bunkerCoal), (0, Self.bunkerSteel)] {
-                mesh.addQuad(Map3DPoint(foot, y, -1), Map3DPoint(foot, y, 1), Map3DPoint(head, rise + y, 1), Map3DPoint(head, rise + y, -1), color: colour)
-                mesh.addQuad(Map3DPoint(foot, y, 1), Map3DPoint(foot, y, -1), Map3DPoint(head, rise + y, -1), Map3DPoint(head, rise + y, 1), color: colour)
-            }
-            mesh.addBox(base: Map3DPoint(head - 0.5, 0, 0), forward: along, length: 1, width: 2, height: rise, top: Self.bunkerWood, side: Self.bunkerWood)
-        }
-        return Self.fitted(Map3DModelPack.Model.flat(named: modelName, from: mesh), to: size, named: modelName)
-    }
-
-    /// A six-sided cone from `base` to `top` (scene y), its colour the
-    /// instance's.
-    static func addCone(_ mesh: inout Map3DMesh, base: Float, top: Float, radius: Float) {
-        let leaf = Map3DPalette.crown & 0x00FF_FFFF
-        let apex = Map3DPoint(0, top, 0), middle = Map3DPoint(0, base, 0)
-        let ring = (0..<6).map { index -> Map3DPoint in
-            let angle = Float(index) * 2 * Float.pi / 6
-            return Map3DPoint(cosf(angle) * radius, base, sinf(angle) * radius)
-        }
-        for index in 0..<6 {
-            let next = (index + 1) % 6
-            mesh.addFacet([apex, ring[next], ring[index]], color: leaf)
-            mesh.addFacet([middle, ring[index], ring[next]], color: leaf)
-        }
-    }
-
-    /// The model from `file`, fitted to ``size``, its leaves the
-    /// instance's colour and its other colours in the model look, as the
-    /// street furniture's (``Map3DLook/restyle(_:)``).
-    func model(from file: Map3DModelFile) -> Map3DModelPack.Model {
-        let fitted = Self.fitted(file.model, to: size, named: modelName)
-        return Map3DModelPack.Model(name: modelName, vertices: fitted.vertices.map { vertex in
-            var vertex = vertex
-            vertex.color = Self.leaves.contains(vertex.color | 0xFF00_0000) ? vertex.color & 0x00FF_FFFF : Map3DLook.colour(vertex.color)
-            return vertex
-        }, minimum: fitted.minimum, maximum: fitted.maximum)
+        Self.fitted(rawMesh(), to: size, named: modelName)
     }
 
     /// `model` stretched to `size` (as ``Map3DCityBus/model(from:)``
@@ -240,19 +171,6 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
         let half = Map3DPoint(size.length / 2, size.width / 2, 0)
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: Map3DPoint(-half.x, -half.y, 0),
                                     maximum: Map3DPoint(half.x, half.y, size.height))
-    }
-
-    /// `pack` with each piece read from `files` in place of its stand-in,
-    /// where its file can be read and has some size; the stand-in stays
-    /// where it cannot.
-    public static func pack(_ pack: Map3DModelPack, files: [Map3DSceneryProp: URL]) -> Map3DModelPack {
-        var pack = pack
-        for (prop, url) in files.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            guard let data = try? Data(contentsOf: url), let file = try? Map3DModelFile(decoding: data, named: prop.fileName),
-                  Map3DCityBus.canFit(file.model) else { continue }
-            pack = pack.replacing(prop.model(from: file))
-        }
-        return pack
     }
 }
 
