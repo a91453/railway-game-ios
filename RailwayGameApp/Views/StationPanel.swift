@@ -2390,7 +2390,7 @@ private struct StationPIDSBoardView: View {
                 if isWide {
                     wideColumnHeaders(language: language)
                 }
-                LazyVStack(spacing: 10) {
+                VStack(spacing: 10) {
                     ForEach(board.entries) { entry in
                         if isWide {
                             wideRow(entry, language: language)
