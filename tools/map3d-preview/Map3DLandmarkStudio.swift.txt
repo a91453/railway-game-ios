@@ -82,6 +82,7 @@ final class Map3DLandmarkStudio: XCTestCase {
                 + [Map3DSunShadow.blobStrength(lighting, drawn: false), lighting.lights, 0, 0] + Map3DLighting.nightWindowRows
                 + Map3DReflection.rows(sky: Map3DSky(lighting), sunLight: lighting.sunLight, quality: .automatic, seconds: 0, reduceMotion: false)
                 + Map3DSunShadow.rows(nil, lighting: lighting)
+                + Map3DNightGlow.grade(for: lighting).floats
         }
         // Seven views: the front, the front's two quarters, the sides, the
         // back, and the front from high up.
