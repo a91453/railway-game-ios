@@ -10,7 +10,7 @@ final class Map3DTourismEMU500Tests: XCTestCase {
                 let far=Map3DTourismEMU500.model(fleet,role,far:true)
                 XCTAssertNotNil(pack.index(of:near.name));XCTAssertNotNil(pack.index(of:far.name))
                 XCTAssertNil(Map3DModelPack.standard.index(of:near.name))
-                XCTAssertLessThanOrEqual(near.triangleCount,Map3DModelFile.maximumTriangles)
+                XCTAssertLessThanOrEqual(near.triangleCount,Map3DModelPack.Model.maximumTriangles)
                 XCTAssertLessThan(far.triangleCount*2,near.triangleCount)
                 XCTAssertEqual(near.minimum,far.minimum);XCTAssertEqual(near.maximum,far.maximum)
                 XCTAssertEqual(near.minimum.z,0,accuracy:0.00001)

@@ -79,23 +79,14 @@ public struct Map3DVertex: Hashable, Sendable {
     public static let transparentGlassLit: Float = -17
     public var isTransparentGlass: Bool { layer == Self.transparentGlass || layer == Self.transparentGlassLit }
 
-    /// Decision 653: painted by its model's own texture (``Map3DModelTexture``,
-    /// a `.m3dmodel` of version 2), `u`, `v` where in it (0 to 1 across,
-    /// from its top-left corner, repeating), tinted by the colour.
-    public static let modelTexture: Float = -18
-    /// Decision 653: ``modelTexture``, and lit from within at night as
-    /// ``glowing`` is.
-    public static let modelTextureLit: Float = -19
     /// Decision 721: no texture, and the player's line after dark: the
     /// night does not dim it and it is lit a little more (``Map3DNight``).
     /// A slab track's bed, a platform's edge line.
     public static let nightLit: Float = -20
-    /// Decision 653: whether the vertex is painted by its model's texture.
-    public var isModelTextured: Bool { layer < -17.5 && layer > -19.5 }
 
     /// Whether the vertex is lit from within at night.
     public var glows: Bool {
-        (layer < -1.5 && layer > -2.5) || (layer < -14.5 && layer > -15.5) || layer == Self.transparentGlassLit || layer == Self.modelTextureLit
+        (layer < -1.5 && layer > -2.5) || (layer < -14.5 && layer > -15.5) || layer == Self.transparentGlassLit
     }
     /// Decision 450: whether the vertex is a train's glass or stainless body.
     public var isTrainMaterial: Bool { layer < -12.5 && layer > -15.5 }

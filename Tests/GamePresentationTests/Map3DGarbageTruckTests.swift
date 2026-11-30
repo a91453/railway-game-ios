@@ -185,20 +185,17 @@ final class Map3DGarbageTruckTests: XCTestCase {
         }
     }
 
-    /// The models the app bundles: the studio's rebuild of the owner's Meshy batch (decision 908).
-    static let bundled: [Map3DStreetModel: URL] = Dictionary(uniqueKeysWithValues: Map3DGarbageTruck.fileNames.map { model, name in
-        (model, URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("RailwayGameApp/Resources/Models/\(name).\(Map3DGarbageTruck.fileExtension)"))
-    })
-
-    func testBundledTrucksReplaceTheBoxBuiltOnes() throws {
-        let pack = Map3DGarbageTruck.pack(Map3DModelPack.standard, files: Self.bundled)
-        XCTAssertEqual(pack.models.count, Map3DModelPack.standard.models.count)
+    /// Decision 908 / 1084: the studio's rebuilds of the evening trucks live
+    /// directly in `Map3DModelPack.standard` as palette-indexed Swift meshes.
+    func testTrucksInStandardPackAreDecodedStudioMeshes() throws {
+        let pack = Map3DModelPack.standard
+        let expectedTriangles: [Map3DStreetModel: Int] = [.garbageTruck: 796, .recyclingTruck: 1148]
         for model in [Map3DStreetModel.garbageTruck, .recyclingTruck] {
             let index = try XCTUnwrap(Map3DStreetLife.models[model])
-            let read = pack.models[index], built = Map3DModelPack.standard.models[index]
+            let read = pack.models[index]
             XCTAssertEqual(read.name, model.modelName)
-            XCTAssertGreaterThan(read.vertices.count, built.vertices.count * 3, "\(model)")
+            // Studio mesh plus headlamps, tail lamps (and amber beacon on garbage truck).
+            XCTAssertGreaterThan(read.triangleCount, expectedTriangles[model]!, "\(model)")
             let extent = read.maximum - read.minimum
             XCTAssertEqual(extent.x, Map3DGarbageTruck.size.length, accuracy: 0.2)
             XCTAssertEqual(extent.y, Map3DGarbageTruck.size.width, accuracy: 0.2)
@@ -209,9 +206,5 @@ final class Map3DGarbageTruckTests: XCTestCase {
             XCTAssertTrue(colours.isSubset(of: Map3DGarbageTruck.studioColours), "\(model)")
             XCTAssertTrue(colours.contains(model == .garbageTruck ? Map3DGarbageTruck.yellow : Map3DPalette.sidewalk), "\(model)")
         }
-        // A file that cannot be read leaves the box-built one.
-        let missing = Map3DGarbageTruck.pack(Map3DModelPack.standard, files: [.garbageTruck: URL(fileURLWithPath: "/nonexistent")])
-        let index = try XCTUnwrap(Map3DStreetLife.models[.garbageTruck])
-        XCTAssertEqual(missing.models[index].vertices.count, Map3DModelPack.standard.models[index].vertices.count)
     }
 }

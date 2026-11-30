@@ -840,7 +840,10 @@ extension Map3DScene.Builder {
         // meeting over it.
         let island = Float(PlatformTrackLayout.island.spacing) / Float(WorldCoordinate.unitsPerMetre) / 2
         let platformHalf = max(Self.highSpeedPlatformEdge + Self.platformWidth, island) + 0.5
-        for platform in snapshot.platforms where platform.structure != .tunnel && platform.points.count > 1 {
+        let surfacePlatforms = snapshot.platforms.filter { $0.structure != .tunnel && $0.points.count > 1 }
+        let platformMiddles = surfacePlatforms.map { point($0.points[$0.points.count / 2]) }
+        let through = throughPlatforms(of: surfacePlatforms, middles: platformMiddles)
+        for (index, platform) in surfacePlatforms.enumerated() where !through.contains(index) {
             let line = platform.points.map { point($0) + Self.lifted }
             for run in runs(line) {
                 room.add(line: run, half: platformHalf, above: Map3DTrainRoom.platformAbove, ground: ground)

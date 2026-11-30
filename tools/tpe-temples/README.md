@@ -11,13 +11,17 @@ texture colour reaches the game.
 ```sh
 sh tools/tpe-temples/fetch.sh /tmp/tpe-kmz            # download, check, unzip
 (cd tools/glb-to-m3dmodel && npm ci --ignore-scripts)  # meshoptimizer, pinned there
-node tools/tpe-temples/build.mjs /tmp/tpe-kmz/x RailwayGameApp/Resources/Models
+node tools/tpe-temples/build.mjs /tmp/tpe-kmz/x Sources/GamePresentation
+LANDMARK_LOCKS_WRITE=1 swift test --filter Map3DLandmarkRegistryTests
 ```
 
-`build.mjs` writes `tpe-*.m3dmodel` (version 1, no texture) and
-`placements.json` (each model's point, triangles, simplifier error and
-bounds; not bundled). The app's copies are those files; `Map3DTaipeiTemple`
-holds the points.
+Decision 1085 (`docs/decisions/1085.md`): `build.mjs` writes each temple as an
+individual Decision 895 registered landmark (`Map3D<Landmark>.swift` +
+`Map3D<Landmark>Mesh.swift`, near and far palette-indexed LODs, centred at the
+origin with `latitude`/`longitude` shifted to the footprint centre). The
+softened temple palette lives in `Map3DTaipeiTemples.swift` (`extension
+Map3DPalette`) and each landmark is listed in `Map3DLandmarkRegistryList.swift`
+with its lock file in `tools/landmarks/locks/tpe-*.json`.
 
 | File | What it does |
 |---|---|

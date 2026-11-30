@@ -9,7 +9,6 @@ on:
     paths:
       - '**/*.glb'
       - '**/*.gltf'
-      - 'tools/glb-to-m3dmodel/**'
       - 'tools/kenney-props/**'
       - 'tools/gltf-validate/**'
       - '.github/workflows/gltf-validate.yml'
@@ -18,7 +17,6 @@ on:
     paths:
       - '**/*.glb'
       - '**/*.gltf'
-      - 'tools/glb-to-m3dmodel/**'
       - 'tools/kenney-props/**'
       - 'tools/gltf-validate/**'
       - '.github/workflows/gltf-validate.yml'

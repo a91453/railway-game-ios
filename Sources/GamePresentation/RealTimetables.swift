@@ -457,6 +457,7 @@ public struct RealLineRuns: Sendable, Equatable {
             struct Line: Decodable {
                 let id: String
                 let after: String?
+                let through: String?
             }
 
             let lines: [Line]
@@ -464,7 +465,9 @@ public struct RealLineRuns: Sendable, Equatable {
         struct Files: Decodable {
             let lines: [File]
         }
-        let names = try JSONDecoder().decode(Metros.self, from: data).lines.map { line in line.after.map { "\(line.id) after \($0)" } ?? line.id }
+        let names = try JSONDecoder().decode(Metros.self, from: data).lines.map { line in
+            line.after.map { "\(line.id) after \($0)" } ?? line.through.map { "\(line.id) through \($0)" } ?? line.id
+        }
         let files = try JSONDecoder().decode(Files.self, from: data).lines
         var lines: [String: RealLineRuns] = [:]
         for (name, file) in zip(names, files) {

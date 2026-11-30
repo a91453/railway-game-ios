@@ -42,6 +42,9 @@ struct Map3DUniforms {
     float4 glint;
     float4x4 sunMatrix;
     float4 sunShadow;
+    // Decision 1083 (SMALLSF-NIGHT-GLOW): global RGB colour temperature
+    // multiplier (xyz) and warm-amber ground glow intensity (w).
+    float4 colourGrade;
 };
 
 struct Map3DVertexOut {
@@ -61,8 +64,6 @@ struct Map3DVertexOut {
 
 // Opt-in native glass only. Existing trainGlass/steel retain their old pass.
 static bool map3dIsTransparentGlass(float layer) { return layer < -15.5 && layer > -17.5; }
-// Decision 653: Map3DVertex.isModelTextured.
-static bool map3dIsModelTextured(float layer) { return layer < -17.5 && layer > -19.5; }
 
 vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DVertexOut out;
@@ -103,11 +104,8 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], consta
     bool glowing = layer < -1.5 && layer > -2.5;
     bool material = layer < -12.5 && layer > -15.5;
     bool transparent = map3dIsTransparentGlass(layer);
-    // Decision 653: a file-made model painted by its own texture
-    // (Map3DVertex.modelTexture, modelTextureLit), its u, v where.
-    bool painted = map3dIsModelTextured(layer);
-    out.surfaceAt = (transparent || painted) ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
-    out.layer = (glowing || material || transparent || painted) ? layer : -1.0;
+    out.surfaceAt = transparent ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
+    out.layer = (glowing || material || transparent) ? layer : -1.0;
     out.plane = 0.0;
     out.lit = car.stripe.a - 1.0;
     return out;
@@ -218,6 +216,16 @@ constant float stockLit = 0.30;
 constant float2 nightFall = {0.45, 0.60};
 float map3dNightFall(float lights) { return smoothstep(nightFall.x, nightFall.y, lights); }
 
+// Decision 1083 (SMALLSF-NIGHT-GLOW): global colour temperature & warm amber
+// ground glow constants (Map3DNightGlow in GamePresentation holds the same
+// numbers; tools/map3d-preview draws the same).
+constant float keptGradeMix = 0.45;
+constant float fogGradeMix = 0.50;
+constant float3 amberPoolTint = {1.0, 0.72, 0.34};
+constant float poolAmberMix = 0.55;
+constant float poolAlphaBoost = 0.18;
+constant float streetAmberMix = 0.65;
+
 // Decision 357: `sunSeen` the share of the sun that reaches it.
 // Decision 370: `soft`, the model look's light (the city, its trains and
 // vehicles): mostly sky, a little sun, its shadows at 55 %, following the
@@ -242,12 +250,16 @@ float4 map3dLit(float3 base, float3 glow, float4 mirrored, float3 normal, float3
         light = ambient + uniforms.sunColor.rgb * sun;
     }
     float3 lit = mix(base * light, mirrored.rgb, mirrored.a);
+    // Decision 1083: smooth global colour temperature by sun elevation; kept
+    // tracks and trains relax the grade so rails and stock remain legible.
+    lit *= mix(uniforms.colourGrade.rgb, float3(1.0), kept * keptGradeMix);
     float far = distance(world, uniforms.eye.xyz);
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
     // Decision 349: and the haze on the ground on the way.
     float3 way = (world - uniforms.eye.xyz) / max(far, 1e-3);
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way, far, uniforms.fog.z, uniforms.fog.w));
-    return float4(map3dFinish(mix(lit, uniforms.fogColor.rgb, fog) + glow * (1.0 - fog * 0.7)), 1.0);
+    float3 fogTint = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
+    return float4(map3dFinish(mix(lit, fogTint, fog) + glow * (1.0 - fog * 0.7)), 1.0);
 }
 
 // Decision 356: glass and water mirror the sky, the sun and at night the
@@ -355,7 +367,8 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         glow = base * 1.3 * lights;
     }
     float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
-    float3 streetLight = float3(1.0, 0.84, 0.60) * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky));
+    float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
+    float3 streetLight = lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky));
     if (in.layer < -10.5 && in.layer > -11.5) {
         glow += base * streetLight * map3dRoadPool(in.world.xz);
     }
@@ -555,26 +568,10 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
-// Decision 653: `model` is the texture of the model drawn (a white texel
-// for any other draw). A painted fragment takes its texel times its
-// colour, then is shaded as a plain one, or one lit at night (the sun's
-// shadow and the night's glow as any model's); a texel less than half
-// opaque (a railing's or a pantograph's gaps) is not drawn.
 fragment float4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                              texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
-                              texture2d<float> model [[texture(2)]]) {
+                              texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     // Glass must not write opaque colour or depth before its sorted pass.
     if (map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
-    if (map3dIsModelTextured(in.layer)) {
-        constexpr sampler painting(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(8));
-        float4 texel = model.sample(painting, in.surfaceAt);
-        if (texel.a < 0.5) { discard_fragment(); }
-        Map3DVertexOut painted = in;
-        painted.color = in.color * texel.rgb;
-        painted.layer = in.layer < -18.5 ? -2.0 : -1.0;
-        painted.surfaceAt = float2(0.0);
-        return map3dShade(painted, uniforms, surfaces, sunShadow);
-    }
     return map3dShade(in, uniforms, surfaces, sunShadow);
 }
 
@@ -741,7 +738,10 @@ vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant 
 fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, distance(in.world, uniforms.eye.xyz));
     if (any(in.light > 0.0)) {
-        return float4(in.light, in.darkness * uniforms.shade.y * (1.0 - fog));
+        float warm = uniforms.colourGrade.w;
+        float3 poolColour = mix(in.light, amberPoolTint, warm * poolAmberMix);
+        float alpha = min(in.darkness * (1.0 + warm * poolAlphaBoost), 0.92) * uniforms.shade.y * (1.0 - fog);
+        return float4(poolColour, alpha);
     }
     // Decision 370: the model look's shadows, lighter.
     return float4(0.10, 0.12, 0.20, in.darkness * uniforms.shade.x * 0.65 * (1.0 - fog));

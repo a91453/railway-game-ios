@@ -209,6 +209,9 @@ public enum Map3DPalette {
     /// Decision 370: the centre line in the icon's warm yellow #FFC86B; the
     /// platform edge keeps the safety yellow #F2C94C.
     public static let centreLine = Map3DColor.rgb(0xFFC86B)
+    /// Decision 1083 (`SMALLSF-NIGHT-GLOW`): warm amber ground glow pool cast
+    /// ahead of running train headlights after dark.
+    public static let amberHeadlightPool = Map3DColor.rgb(0xFFC266)
 
     /// Row house walls: `city_world_reference`'s shophouse palette (white
     /// 4, #F2E2D6 2, #E0D0C8 1, #D6C2B0 1) and four tile colours common in

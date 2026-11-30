@@ -17,7 +17,7 @@ final class Map3DFourCarMetroTests: XCTestCase {
             XCTAssertNotNil(Map3DModelPack.standard.index(of:part.name))
         }
         XCTAssertEqual(index,formation.vertices.count)
-        XCTAssertLessThan(formation.triangleCount,Map3DModelFile.maximumTriangles)
+        XCTAssertLessThan(formation.triangleCount,Map3DModelPack.Model.maximumTriangles)
     }
     func testActualWheelDiscsShowFourAxlesPerCarAndSixteenPerFormation() {
         for model in Map3DFourCarMetro.Unit.allCases.map({ Map3DFourCarMetro.model($0) })+[Map3DFourCarMetro.formation()] {

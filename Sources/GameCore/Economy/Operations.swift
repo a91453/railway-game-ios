@@ -515,6 +515,8 @@ extension GameWorld {
         closeYear(endingWith: day)
         // Decision 86: the goals are judged once the day is settled.
         judgeScenario(endingWith: day)
+        // Decision 1072: the optional long-term career goal is judged at midnight too.
+        judgeCareerGoal(endingWith: day)
         // Decision 160: the best day, for the tiles of the map it opens.
         recordBestDay(endingWith: day)
     }

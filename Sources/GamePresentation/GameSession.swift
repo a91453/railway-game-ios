@@ -654,6 +654,25 @@ public final class GameSession {
     /// What happens when a month closes (the settings).
     public var monthlyReportMode: MonthlyReportMode = .openAndPause
 
+    /// Decision 1079 (LOCAL-CURRENCY): the currency currently displayed for
+    /// this session's map, observed by SwiftUI views so switching between
+    /// automatic map currency and always NT$ in Settings updates the HUD and
+    /// panels immediately.
+    public private(set) var displayCurrency: DisplayCurrency = .twd
+
+    /// The local currency of this session's map (regardless of user override).
+    public var mapCurrency: DisplayCurrency {
+        DisplayCurrency.forMap(of: storedWorld)
+    }
+
+    /// Applies `mode` to both this session and the active display currency
+    /// state so every formatted money string updates immediately.
+    public func applyCurrencyDisplayMode(_ mode: CurrencyDisplayMode, persist: Bool = false) {
+        if persist { mode.save() }
+        DisplayCurrency.setActive(mapCurrency: mapCurrency, mode: mode)
+        displayCurrency = DisplayCurrency.active
+    }
+
     /// What the log last saw of the world, to tell what is new.
     @ObservationIgnored var newsWatch: NewsWatch
     /// Set while the session writes a message of its own into the log in
@@ -668,6 +687,48 @@ public final class GameSession {
     /// The player has seen how the scenario ended.
     public func dismissScenarioEnd() {
         scenarioJustEnded = false
+    }
+
+    /// Whether the game's optional career goal has been reached and its
+    /// one-time celebration and credits moment has not been dismissed yet
+    /// (decision 1072).
+    public var careerGoalCelebrationPending: Bool {
+        world.careerGoal?.isAchieved == true && world.careerGoal?.creditsShown == false
+    }
+
+    /// Progress of the game's optional career goal, or `nil` when none was
+    /// chosen (decision 1072).
+    public var careerGoalProgress: CareerGoalProgress? {
+        let remaining = (world.geoAnchor != nil && railways != nil) ? buyableRealLines.count : nil
+        return CareerGoalProgress(world: world, remainingAcquirableRealLines: remaining, in: language)
+    }
+
+    /// Celebration summary for an achieved career goal, or `nil` until it is
+    /// reached (decision 1072).
+    public var careerGoalCelebration: CareerGoalCelebration? {
+        let remaining = (world.geoAnchor != nil && railways != nil) ? buyableRealLines.count : nil
+        return CareerGoalCelebration(world: world, remainingAcquirableRealLines: remaining, in: language)
+    }
+
+    /// Marks the career goal's one-time celebration and credits as shown so it
+    /// will not pop up again (decision 1072).
+    public func dismissCareerGoalCelebration() {
+        guard world.careerGoal?.isAchieved == true, world.careerGoal?.creditsShown == false else { return }
+        world.markCareerGoalCreditsShown()
+    }
+
+    /// Checks ``CareerGoal/acquireAllRealLines`` against the map's remaining
+    /// buyable real lines (decision 1072).
+    public func checkAcquireAllRealLinesCareerGoal() {
+        guard world.careerGoal?.goal == .acquireAllRealLines,
+              world.careerGoal?.achievedDay == nil,
+              world.geoAnchor != nil,
+              railways != nil else { return }
+        let remaining = buyableRealLines.count
+        world.judgeCareerGoal(remainingAcquirableRealLines: remaining)
+        if world.careerGoal?.achievedDay != nil {
+            playSound?(.goalMet)
+        }
     }
 
     /// The line the line panel shows: an ID only, never a copy of the line.
@@ -1476,6 +1537,7 @@ public final class GameSession {
         // gets its own holidays and weather.
         let world = CountryLookup.withMapCountry(AttractionCatalog.withSights(AirportCatalog.withAirports(Self.withCityRidership(world))))
         self.storedWorld = world
+        self.displayCurrency = CurrencyDisplayMode.saved.resolved(for: DisplayCurrency.forMap(of: world))
         self.commandLog = CommandLog(start: world)
         self.language = language
         let suggested = Self.suggestedStationName(for: world, in: language)
@@ -2537,6 +2599,9 @@ public final class GameSession {
         if !endedBefore, world.scenario?.outcome != nil {
             scenarioJustEnded = true
         }
+        if worldBefore.careerGoal?.achievedDay == nil, world.careerGoal?.achievedDay != nil {
+            playSound?(.goalMet)
+        }
         // Decision 175: the secretary room reads what the step changed.
         meter.measure(.stepNews) {
             observeNews(closedBefore: closedBefore)
@@ -2547,6 +2612,7 @@ public final class GameSession {
             meter.measure(.stepMidnight) {
                 // Decision 509: before the achievements, which say theirs last.
                 noteZonedCellsBuiltOn()
+                checkAcquireAllRealLinesCareerGoal()
                 onMidnight?()
             }
         }

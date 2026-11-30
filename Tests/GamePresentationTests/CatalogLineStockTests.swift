@@ -52,12 +52,15 @@ final class CatalogLineStockTests: XCTestCase {
         XCTAssertEqual(session.lineTrackMemo[line]?.revision, revision)
     }
 
-    /// The Kyushu and Nishi-Kyushu Shinkansen's sets have names.
+    /// The Kyushu, Sanyo and Nishi-Kyushu Shinkansen's sets have names.
     func testTheShinkansenSetsHaveNames() {
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S")
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S")
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DSeries700.key, in: .traditionalChinese), "700 系")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S／700 系")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKyushuN700.key, in: .traditionalChinese), "N700／800 系")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu800.key, in: .english), "Series 800")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700SKamome.key, in: .traditionalChinese), "N700S かもめ")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DN700SKamome.key, in: .english), "N700S Kamome")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKyushu885.key, in: .traditionalChinese), "885／787 系")
     }
 }

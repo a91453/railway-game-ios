@@ -50,16 +50,16 @@
       "triangles" : 20
     },
     "life-doubleDecker" : {
-      "hash" : "d2d780a2f86eb765",
-      "triangles" : 160
+      "hash" : "b2aa558d2e03a1a",
+      "triangles" : 2488
     },
     "life-minibus" : {
-      "hash" : "81b1d2b5331f6398",
-      "triangles" : 120
+      "hash" : "d13db08497d53658",
+      "triangles" : 2224
     },
     "life-taxi" : {
-      "hash" : "d25dcdcebe924a1e",
-      "triangles" : 120
+      "hash" : "5e50609b17645d0d",
+      "triangles" : 2086
     },
     "life-commuterStanding" : {
       "hash" : "8311a94fb5a3e41a",
@@ -882,8 +882,8 @@
       "triangles" : 2212
     },
     "life-car" : {
-      "hash" : "c85604c786fe7ca4",
-      "triangles" : 110
+      "hash" : "488db22fced678f9",
+      "triangles" : 986
     },
     "life-coachBus" : {
       "hash" : "ed823eef367fbf12",
@@ -898,8 +898,8 @@
       "triangles" : 612
     },
     "life-garbageTruck" : {
-      "hash" : "70a63df64e2b81c4",
-      "triangles" : 140
+      "hash" : "560c57ed520af8ef",
+      "triangles" : 846
     },
     "life-lowFloorBus" : {
       "hash" : "282e0ae07ead859e",
@@ -914,8 +914,8 @@
       "triangles" : 2627
     },
     "life-recyclingTruck" : {
-      "hash" : "fea92d6400f1e1c9",
-      "triangles" : 150
+      "hash" : "a5966cfd67bdbfbc",
+      "triangles" : 1188
     },
     "life-scooter" : {
       "hash" : "38b2dd0d16d8f93c",
@@ -942,16 +942,16 @@
       "triangles" : 768
     },
     "life-van" : {
-      "hash" : "4ce5aebc8b8efc90",
-      "triangles" : 110
+      "hash" : "c68b3043d8f7ae64",
+      "triangles" : 1036
     },
     "life-suv" : {
-      "hash" : "2863993cf6dea264",
-      "triangles" : 110
+      "hash" : "bec9fed93d76c5b9",
+      "triangles" : 1094
     },
     "life-yellowTaxi" : {
-      "hash" : "6beac4d4ad5f851a",
-      "triangles" : 120
+      "hash" : "f5c2e4cedacc0468",
+      "triangles" : 1026
     },
     "life-walking" : {
       "hash" : "f644b2057fec536d",
@@ -2122,40 +2122,40 @@
       "triangles" : 2058
     },
     "scenery-bushes" : {
-      "hash" : "9a6c6ddad8ed8cce",
-      "triangles" : 40
+      "hash" : "90b9e019d7e044d0",
+      "triangles" : 120
     },
     "scenery-bushesLarge" : {
-      "hash" : "358666eecf84c0f3",
-      "triangles" : 60
+      "hash" : "4b44a919233c65e4",
+      "triangles" : 180
     },
     "scenery-busStopPole" : {
-      "hash" : "3bff96f2cccef641",
-      "triangles" : 58
+      "hash" : "19447c99953ee1b1",
+      "triangles" : 248
     },
     "scenery-coalBunker" : {
-      "hash" : "e1a819f6ad135fbf",
-      "triangles" : 158
+      "hash" : "c79c7eb63d5e6849",
+      "triangles" : 600
     },
     "scenery-pine" : {
-      "hash" : "6dceff20a8a24fa4",
-      "triangles" : 52
+      "hash" : "7ca58052d0c02450",
+      "triangles" : 88
     },
     "scenery-pineTall" : {
-      "hash" : "9044b2c554b041ec",
-      "triangles" : 76
+      "hash" : "265e9a786f986215",
+      "triangles" : 136
     },
     "scenery-pineYoung" : {
-      "hash" : "17471054d7dfed49",
-      "triangles" : 40
+      "hash" : "1650134dcfcb6dfa",
+      "triangles" : 64
     },
     "scenery-postBoxes" : {
-      "hash" : "9b28ca46cecabfc0",
-      "triangles" : 100
+      "hash" : "b4305d31ec60d68a",
+      "triangles" : 352
     },
     "scenery-tank" : {
-      "hash" : "2d6d09ff2fa2f42c",
-      "triangles" : 50
+      "hash" : "558d1cd86311315f",
+      "triangles" : 332
     },
     "set-ankengLRT-head" : {
       "hash" : "e0a22502111ff747",

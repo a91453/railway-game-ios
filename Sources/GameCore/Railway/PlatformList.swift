@@ -34,8 +34,27 @@ extension GameWorld {
         guard let position = candidate.position, let named = platformList(of: candidate, stop: stop, memo: &memo) else { return nil }
         var departures: [Train] = []
         for (index, platform) in named.list.enumerated() {
-            let leg = index == 0 ? named.preference : LineRoutePreference(from: named.preference.from, to: named.preference.to, platform: platform)
-            guard let path = preferredPath(from: position, preference: leg, length: candidate.length, memo: &memo) else { continue }
+            let path: TrainPath?
+            if index == 0 {
+                path = preferredPath(from: position, preference: named.preference, length: candidate.length, memo: &memo)
+            } else if !named.preference.tracks.isEmpty, keepLeft {
+                // Decision 1066: a leg whose primary route names an explicit
+                // walk (`tracks`) keeps left for its alternate platforms too
+                // instead of falling back to the global `<` crossover rule
+                // (which can pick a shorter oncoming track on a curve).
+                if network.platforms.contains(platform), platform.length >= candidate.length, let lastEdge = network.edge(platform.edge) {
+                    let fitting = Set(berths(of: platform.station, length: candidate.length).filter { berth in
+                        berth.traversal.edge == platform.edge && (berth.traversal.direction == .forward ? berth.offset == platform.end : berth.offset == lastEdge.length - platform.start)
+                    })
+                    path = self.path(from: position, toStation: platform.station, length: candidate.length, eligible: fitting, keepingLeft: true, memo: &memo)
+                } else {
+                    path = nil
+                }
+            } else {
+                let leg = LineRoutePreference(from: named.preference.from, to: named.preference.to, platform: platform)
+                path = preferredPath(from: position, preference: leg, length: candidate.length, memo: &memo)
+            }
+            guard let path else { continue }
             departures.append(rerouted(candidate, along: path, stop: stop, cycle: cycle))
         }
         return departures

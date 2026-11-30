@@ -152,7 +152,9 @@ struct Map3DPhotoBar: View {
     let session: GameSession
     /// Whether the scene is up, so there is somewhere to go.
     let isReady: Bool
+    let savedSpotCount: Int
     let go: (PhotoSpot) -> Void
+    let openSpots: () -> Void
     let shoot: () -> Void
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -223,14 +225,38 @@ struct Map3DPhotoBar: View {
         .sensoryFeedback(.success, trigger: state.saved)
     }
 
-    /// The three spots, each written out: a `ForEach`'s row closure in a
+    /// The spots, each written out: a `ForEach`'s row closure in a
     /// `ViewThatFits` would be measured off the main thread (CRASH101).
     private func spots(language: DisplayLanguage, named: Bool) -> some View {
         HStack(spacing: 8) {
             spotButton(.train, language: language, named: named)
             spotButton(.station, language: language, named: named)
             spotButton(.skyline, language: language, named: named)
+            bookmarksButton(language: language, named: named)
         }
+    }
+
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): opens saved camera spots directly
+    /// from Photo Mode.
+    private func bookmarksButton(language: DisplayLanguage, named: Bool) -> some View {
+        Button(action: openSpots) {
+            Label {
+                Text(verbatim: language.text("Spots", "鏡位"))
+            } icon: {
+                Image(systemName: savedSpotCount > 0 ? "bookmark.fill" : "bookmark")
+            }
+            .labelStyle(Map3DPhotoSpotLabelStyle(named: named))
+            .font(.headline)
+            .lineLimit(1)
+            .padding(.horizontal, named ? 14 : 0)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+        }
+        .disabled(!isReady)
+        .accessibilityLabel(Text(verbatim: language.text("Camera Spots", "景點鏡位")))
+        .accessibilityHint(Text(verbatim: language.text("Save and jump back to your favorite viewpoints on this map.",
+                                                        "儲存並一鍵跳回這張地圖上收藏的鏡頭視角。")))
+        .accessibilityIdentifier("map3D.photoMode.spots")
     }
 
     private func spotButton(_ spot: PhotoSpot, language: DisplayLanguage, named: Bool) -> some View {
@@ -318,5 +344,228 @@ private struct Map3DPhotoNotice: View {
         .padding(.vertical, 8)
         .glassBackground(in: Capsule())
         .accessibilityIdentifier("map3D.photoMode.notice")
+    }
+}
+
+// MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+/// Circular glass button opening the saved camera spots sheet on the 3D or 2D
+/// map (decision 1081).
+struct CameraSpotsButton: View {
+    let count: Int
+    let language: DisplayLanguage
+    let accessibilityID: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Image(systemName: count > 0 ? "bookmark.fill" : "bookmark")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .accessibilityLabel(Text(verbatim: language.text("Camera Spots", "景點鏡位")))
+        .accessibilityHint(Text(verbatim: language.text("Save and jump back to your favorite viewpoints on this map.",
+                                                        "儲存並一鍵跳回這張地圖上收藏的鏡頭視角。")))
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+/// Sheet listing up to 10 saved camera spots for the current map, allowing the
+/// player to save the current viewpoint, jump back in one tap, rename or delete
+/// bookmarks (decision 1081).
+struct CameraSpotsSheet: View {
+    let spots: [CameraSpot]
+    let suggestedName: String
+    let canSaveCurrent: Bool
+    let language: DisplayLanguage
+    let onSaveCurrent: () -> Void
+    let onJump: (CameraSpot) -> Void
+    let onRename: (CameraSpot, String) -> Void
+    let onDelete: (CameraSpot) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var renamingSpot: CameraSpot?
+    @State private var renameDraft = ""
+
+    private var isFull: Bool {
+        spots.count >= CameraSpotStore.maximumSpots
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button {
+                        onSaveCurrent()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "bookmark.badge.plus")
+                                .font(.title3)
+                                .foregroundStyle(isFull || !canSaveCurrent ? Theme.textSecondary : Theme.primary)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: language.text("Save Current View", "儲存目前鏡位"))
+                                    .font(.headline)
+                                    .foregroundStyle(isFull || !canSaveCurrent ? Theme.textSecondary : Theme.textPrimary)
+                                Text(verbatim: suggestedName)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Text(verbatim: "\(spots.count)/\(CameraSpotStore.maximumSpots)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .disabled(isFull || !canSaveCurrent)
+                    .accessibilityIdentifier("cameraSpots.saveCurrent")
+                } footer: {
+                    if isFull {
+                        Text(verbatim: language.text(
+                            "Up to 10 spots per map. Delete one to save a new view.",
+                            "每張地圖最多儲存 10 個鏡位，刪除舊書籤後可再新增。"
+                        ))
+                    }
+                }
+
+                Section {
+                    if spots.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "bookmark")
+                                .font(.title2)
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(verbatim: language.text("No Saved Spots Yet", "尚未儲存景點鏡位"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text(verbatim: language.text(
+                                "Move the camera to a view you like and tap Save Current View.",
+                                "將鏡頭移到喜歡的構圖，點「儲存目前鏡位」即可一鍵跳回。"
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                    } else {
+                        ForEach(spots) { spot in
+                            HStack(spacing: 10) {
+                                Button {
+                                    onJump(spot)
+                                    dismiss()
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: spot.savedIn3D ? "camera.viewfinder" : "map")
+                                            .font(.body)
+                                            .foregroundStyle(Theme.primary)
+                                            .frame(width: 24)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(verbatim: spot.name)
+                                                .font(.body.weight(.medium))
+                                                .foregroundStyle(Theme.textPrimary)
+                                                .lineLimit(1)
+                                            Text(verbatim: spot.summaryText(in: language))
+                                                .font(.caption)
+                                                .foregroundStyle(Theme.textSecondary)
+                                                .lineLimit(1)
+                                        }
+                                        Spacer(minLength: 4)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(Text(verbatim: language.text("Jumps the camera to this viewpoint.", "將鏡頭跳轉到這個視角。")))
+                                .accessibilityIdentifier("cameraSpots.jump.\(spot.id.uuidString)")
+
+                                Button {
+                                    renameDraft = spot.name
+                                    renamingSpot = spot
+                                } label: {
+                                    Image(systemName: "pencil")
+                                        .font(.subheadline)
+                                        .frame(width: 32, height: 32)
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(Text(verbatim: language.text("Rename", "重新命名")))
+
+                                Button(role: .destructive) {
+                                    onDelete(spot)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.subheadline)
+                                        .frame(width: 32, height: 32)
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(Text(verbatim: language.text("Delete", "刪除")))
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    onDelete(spot)
+                                } label: {
+                                    Label {
+                                        Text(verbatim: language.text("Delete", "刪除"))
+                                    } icon: {
+                                        Image(systemName: "trash")
+                                    }
+                                }
+                                Button {
+                                    renameDraft = spot.name
+                                    renamingSpot = spot
+                                } label: {
+                                    Label {
+                                        Text(verbatim: language.text("Rename", "重新命名"))
+                                    } icon: {
+                                        Image(systemName: "pencil")
+                                    }
+                                }
+                                .tint(Theme.primary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text(verbatim: language.text("Saved Spots", "已儲存的鏡位"))
+                }
+            }
+            .navigationTitle(Text(verbatim: language.text("Camera Spots", "景點鏡位")))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                    .accessibilityIdentifier("cameraSpots.done")
+                }
+            }
+            .alert(
+                Text(verbatim: language.text("Rename Spot", "重新命名鏡位")),
+                isPresented: Binding(
+                    get: { renamingSpot != nil },
+                    set: { if !$0 { renamingSpot = nil } }
+                ),
+                presenting: renamingSpot
+            ) { spot in
+                TextField(
+                    language.text("Spot name", "鏡位名稱"),
+                    text: $renameDraft
+                )
+                Button(role: .cancel) {
+                    renamingSpot = nil
+                } label: {
+                    Text(verbatim: language.text("Cancel", "取消"))
+                }
+                Button {
+                    onRename(spot, renameDraft)
+                    renamingSpot = nil
+                } label: {
+                    Text(verbatim: language.text("Save", "儲存"))
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
