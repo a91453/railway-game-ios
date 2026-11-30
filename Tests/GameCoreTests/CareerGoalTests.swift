@@ -17,7 +17,7 @@ final class CareerGoalTests: XCTestCase {
     }
 
     private func advanceOneDay(_ world: inout GameWorld) throws {
-        try world.advance(ticks: Int(GameTime.secondsPerDay))
+        try world.advance(ticks: Int(GameTime.minutesPerDay))
     }
 
     func testNoCareerGoalNeverTriggersAndOmitsKeyInJSON() throws {
@@ -85,7 +85,9 @@ final class CareerGoalTests: XCTestCase {
 
     func testFullMuseumGoalRequiresAllCountableExhibits() throws {
         var world = try makeManagedWorld()
-        world.setTourism([])
+        world.setTourism([
+            Attraction(id: AttractionID(rawValue: 1), name: "x", englishName: "x", point: PlanPoint(x: 120_000, y: 2_000), kind: .town, baseStars: 300)
+        ])
         try world.setCareerGoal(.fullMuseum)
 
         // Build a railway museum with fewer than 12 exhibits.
