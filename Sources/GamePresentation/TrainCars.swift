@@ -209,7 +209,7 @@ public enum TrainCars {
             if ahead.length >= lead {
                 spine = ahead.points(from: 0, to: lead).reversed()
             } else {
-                spine = [TrainMotion.Point(x: head.x + forward.x * lead, y: head.y + forward.y * lead)]
+                spine = [TrainMotion.Point(x: head.x + forward.x * lead, y: head.y + forward.y * lead, z: head.z)]
             }
         }
         var rear = body
@@ -219,7 +219,7 @@ public enum TrainCars {
         if laid < needed, let tail = spine.last {
             let back = backward(rear) ?? TrainMotion.Point(x: -forward.x, y: -forward.y)
             let rest = needed - laid
-            spine.append(TrainMotion.Point(x: tail.x + back.x * rest, y: tail.y + back.y * rest))
+            spine.append(TrainMotion.Point(x: tail.x + back.x * rest, y: tail.y + back.y * rest, z: tail.z))
         }
         return TrainMotion.Trail(spine)
     }

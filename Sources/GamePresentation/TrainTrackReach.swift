@@ -26,15 +26,25 @@ enum TrainTrackReach {
     /// lays ahead of its head (``turnRoom(of:in:)``).
     static let ahead = Int64(1.5 * TrainCars.drawnCarLength)
 
+    /// How much track past its tail `train`'s drawn cars need, in world
+    /// units: at least ``behind`` (two standard cars), and more when a long
+    /// train's cars are drawn longer than its GameCore pitch (for example a
+    /// 12-car 700T in a save without real car lengths).
+    static func behind(for train: Train) -> Int64 {
+        let drawn = Int64((Double(train.cars) * TrainCars.carLength(pitch: Double(train.carPitch))).rounded(.up))
+        let extra = max(0, drawn - train.length) + Int64(TrainCars.drawnCarLength)
+        return max(behind, extra)
+    }
+
     /// Train `train`'s centre line from its head back along its body and
-    /// then ``behind`` further along the track it came by, head first, as
+    /// then ``behind(for:)`` further along the track it came by, head first, as
     /// ``GameWorld/bodyPath(of:)`` walks it: the same points over its body.
     /// Shorter where the track ends; empty for a train not placed.
     static func back(of train: Train, in world: GameWorld) -> [WorldCoordinate] {
         guard let position = train.position, let head = world.location(of: position),
               case .onEdge(var traversal, var start) = position else { return [] }
         var points = [head.position]
-        var remaining = train.length + behind
+        var remaining = train.length + behind(for: train)
         var trail = train.trailEdges.makeIterator()
         while remaining > 0, let geometry = world.trackGeometry(of: traversal.edge) {
             let end = max(0, start - remaining)
