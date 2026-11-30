@@ -1,14 +1,14 @@
 {
-  "input": "source/b001-b.glb",
+  "input": "source/old-port-coal-bunker.glb",
   "modelId": "coal-bunker",
-  "nodes": ["CoalBunker_VariantB"],
+  "nodes": ["CoalBunker"],
   "front": "+z",
   "units": "meters",
   "recolorLightPaint": false,
   "source": {
     "kind": "non-ai",
-    "reference": "the game author's own elevated coal bunker (building #001 of the author's earlier version), recoloured in the author's local studio (trial b001, variant B)",
-    "revision": "tools/coal-bunker/source/b001-b.glb",
+    "reference": "elevated brick-arcade coal bunker built in the local studio (railway-assets-private-2 game-art-previews/docs/art/old-port-coal-bunker-2026-11/revision-2)",
+    "revision": "tools/coal-bunker/source/old-port-coal-bunker.glb",
     "license": "the game author's own work, used in the game and its public repository with the author's permission",
     "attribution": "the game's author"
   }

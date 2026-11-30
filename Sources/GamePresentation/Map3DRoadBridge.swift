@@ -213,6 +213,16 @@ struct Map3DRoadBridges: Sendable {
         /// Review H4: the segments of its road and those running on from
         /// it, which alone it lifts.
         var roads: [(road: Int, index: Int)] = []
+        /// Decision 1065: for a side street meeting a ramp, signed arc-length
+        /// from `point` along each segment of ``roads`` (metres, so it follows
+        /// bends smoothly and reaches 0 at ``reach`` even on sloped ground);
+        /// `height` is then its rise over the ground at `point`. Empty: a
+        /// track-crossing join (deck over its plateau, `height` over the sea).
+        var ways: [(from: Double, to: Double)] = []
+        /// Decision 1065: whether its plateau is a bridge deck (over the
+        /// track, with a girder and piers) or a side street meeting a ramp
+        /// on an embankment (retaining walls only).
+        var isBridge = true
     }
 
     /// How a road on the ground meets the track out of a tunnel.
@@ -639,9 +649,21 @@ struct Map3DRoadBridges: Sendable {
     /// on the ground, as review H4 has it, not lifted where the two
     /// overlap and dropped where they part (台中's 站區一路, 3–8 m).
     func rampWay(_ end: End, at p: Map3DBaseMap.Point, along: (x: Double, z: Double)?) -> Double? {
-        // The nearest road on the ground running along `along` there.
+        wayAlong(end.roads, ways: end.ways, at: p, along: along)
+    }
+
+    /// ROAD-STACK-RAMP & decision 1065: how far along `roads` (whose segments
+    /// carry signed distances `ways` from the ramp's or side-street join's
+    /// origin) `p` lies, metres, if `p` is on one of them and it is the
+    /// nearest road running along `along` there.
+    func wayAlong(_ roads: [(road: Int, index: Int)], ways: [(from: Double, to: Double)],
+                  at p: Map3DBaseMap.Point, along: (x: Double, z: Double)?) -> Double? {
+        // The nearest road on the ground running along `along` there, and the
+        // closest alignment within 0.25 m of it so a road crossing at 10°–25°
+        // does not pick up the other road's height at the crossing point.
+        let cell = groundCells[Self.key(p.x, p.z)] ?? []
         var nearest = Double.infinity
-        for (number, index) in groundCells[Self.key(p.x, p.z)] ?? [] {
+        for (number, index) in cell {
             let line = grounds[number].points
             let a = line[index - 1], b = line[index]
             let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
@@ -649,16 +671,31 @@ struct Map3DRoadBridges: Sendable {
             if let along, abs(dx * along.x + dz * along.z) / length < 0.9 { continue }
             nearest = min(nearest, Self.nearest(p, a, b).distance)
         }
+        var bestDot = 0.0
+        if let along {
+            for (number, index) in cell {
+                let line = grounds[number].points
+                let a = line[index - 1], b = line[index]
+                let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+                guard length > 1e-6 else { continue }
+                let dot = abs(dx * along.x + dz * along.z) / length
+                guard dot >= 0.9, Self.nearest(p, a, b).distance <= nearest + 0.25 else { continue }
+                bestDot = max(bestDot, dot)
+            }
+        }
         var best: Double?
-        for (segment, way) in zip(end.roads, end.ways) {
+        for (segment, way) in zip(roads, ways) {
             let road = grounds[segment.road], a = road.points[segment.index - 1], b = road.points[segment.index]
             let dx = b.x - a.x, dz = b.z - a.z, squared = dx * dx + dz * dz
             guard squared > 1e-9 else { continue }
             let off = Self.nearest(p, a, b).distance
             guard off <= Double(Self.half(road.kind, ramp: road.isRamp)) + 0.5, off <= nearest + 0.25 else { continue }
-            if let along, abs(dx * along.x + dz * along.z) / squared.squareRoot() < 0.9 { continue }
+            if let along {
+                let dot = abs(dx * along.x + dz * along.z) / squared.squareRoot()
+                guard dot >= 0.9, dot >= bestDot - 0.005 else { continue }
+            }
             let t = min(max(((p.x - a.x) * dx + (p.z - a.z) * dz) / squared, 0), 1)
-            let here = way.from + (way.to - way.from) * t
+            let here = abs(way.from + (way.to - way.from) * t)
             best = min(best ?? here, here)
         }
         return best
@@ -1196,6 +1233,7 @@ extension Map3DScene.Builder {
             result.ends.append(made)
         }
         spreadRamps(into: &result)
+        joinSideStreets(into: &result)
         return result
     }
 
@@ -2109,15 +2147,26 @@ extension Map3DScene.Builder {
         }
         // Decision 391 (續篇二): a road on the ground lifted over the
         // track, on its deck across the track's ground.
+        // Decision 1065: or a side street meeting a ramp (`!join.ways.isEmpty`),
+        // following its own bends back to the ground at 15 %.
         for number in onDeck ? [] : bridges.joinCells[key] ?? [] {
             let join = bridges.joins[number]
+            if !join.ways.isEmpty {
+                guard let out = bridges.wayAlong(join.roads, ways: join.ways, at: p, along: along) else { continue }
+                let distance = Float(out)
+                guard distance <= join.reach else { continue }
+                let rise = join.height - join.grade * max(0, distance - join.plateau)
+                guard rise > 0 else { continue }
+                best = (max(best.rise, rise), best.onBridge || (join.isBridge && distance <= join.plateau))
+                continue
+            }
             let vx = p.x - join.point.x, vz = p.z - join.point.z
             let out = Float(abs(vx * join.along.x + vz * join.along.z))
             guard out <= join.reach, Float(abs(vx * join.along.z - vz * join.along.x)) <= join.half + 0.5 + 0.1 * max(0, out - join.plateau) else { continue }
             if let along, abs(along.x * join.along.x + along.z * join.along.z) < 0.9 { continue }
             let rise = join.height - join.grade * max(0, out - join.plateau) - ground()
             guard rise > 0, bridges.isOn(p, join.roads) else { continue }
-            best = (max(best.rise, rise), best.onBridge || out <= join.plateau)
+            best = (max(best.rise, rise), best.onBridge || (join.isBridge && out <= join.plateau))
         }
         // Decision 834: a motorway on its profile: a deck no lower, a road
         // on the ground lifted over it (a deck once its girder is clear)

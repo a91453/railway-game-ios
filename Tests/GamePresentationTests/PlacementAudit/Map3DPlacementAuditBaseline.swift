@@ -48,6 +48,16 @@
 /// bank where it runs in the street), its D4 10 → 11 and D11 213 → 216,
 /// Hong Kong's D11 575 → 577; the price of the clearance, as the
 /// interchanges' count (`Map3DInterchangeTests`, 370 → 378).
+///
+/// Decision 1065 (amending decision 607, 2026-11-30): each side street
+/// meeting a ramp at 0.5–4.5 m gets its own join dropping back to the
+/// ground at 5–11 % (skipping embedded streetcar roads, so D5 is
+/// unchanged). D2 falls across Taiwan (4 → 2), Hong Kong (10 → 2, sample
+/// 5 → 0) and Finland (1 → 0 in both); Hong Kong's D7 falls (35 → 32) and
+/// its sample D11 falls (328 → 323). On sloped hillsides a side street's
+/// ramp grade adds to the terrain's own slope, nudging whole D11 slightly
+/// (Taiwan 291 → 296, Hong Kong 581 → 587, Japan 215 → 217, sample
+/// 20 → 27, Finland 45 → 48 in both).
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

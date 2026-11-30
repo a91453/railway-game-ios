@@ -7,7 +7,7 @@ extension Map3DPlacementAuditBaseline {
         r3: 0,
         r4: 0,
         d1: 1,
-        d2: 1,
+        d2: 0,
         d3: 0,
         d4: 0,
         d5: 2,
@@ -16,7 +16,7 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 5,
         d10: 10,
-        d11: 45
+        d11: 48
     )
 
     static let wholeFinland = CountryCounts(
@@ -25,7 +25,7 @@ extension Map3DPlacementAuditBaseline {
         r3: 0,
         r4: 0,
         d1: 1,
-        d2: 1,
+        d2: 0,
         d3: 0,
         d4: 0,
         d5: 2,
@@ -34,6 +34,6 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 5,
         d10: 10,
-        d11: 45
+        d11: 48
     )
 }

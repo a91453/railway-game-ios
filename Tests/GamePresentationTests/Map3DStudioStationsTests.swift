@@ -4,7 +4,8 @@ import XCTest
 
 /// Decision 929: Pingxi's and Rinan's stations are the studio's own models;
 /// decision 932: Jingtong's and Checheng's too; decision 937: Shanjia's and
-/// Shifen's too; decision 945: Hexing's and Neiwan's too.
+/// Shifen's too; decision 945: Hexing's and Neiwan's, and Ershui's and
+/// Shuili's too.
 final class Map3DStudioStationsTests: XCTestCase {
     private func station(_ id: String) throws -> Map3DStationKit.Station {
         try XCTUnwrap(Map3DStationKit.stations.first { $0.id == id })
@@ -28,6 +29,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .shanjia: (3140, 476, 41.75, 18.5), .shifen: (2132, 640, 45, 6.25),
             .jingtong: (1612, 736, 19.02, 5.85), .checheng: (2980, 724, 25.68, 8.8),
             .hexing: (1476, 648, 12.06, 5.26), .neiwan: (1864, 748, 24.36, 9.04),
+            .ershui: (2454, 1022, 26.0, 5.4), .shuili: (2910, 1050, 24.0, 9.6),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -58,6 +60,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-49f63912").name, "車埕")
         XCTAssertEqual(try station("station-tra_sched-23c52cff").name, "合興")
         XCTAssertEqual(try station("station-tra_sched-9d27c592").name, "內灣")
+        XCTAssertEqual(try station("station-tra_sched-d598592a").name, "二水")
+        XCTAssertEqual(try station("station-tra_sched-7ee31358").name, "水里")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -184,6 +188,47 @@ final class Map3DStudioStationsTests: XCTestCase {
         for colour in [Map3DPalette.timberSiding, CableParts.Paint.green] {
             XCTAssertTrue(neiwan.vertices.contains { $0.color == colour })
         }
+    }
+
+    /// Decision 945 (continued): Ershui and Shuili on the Jiji Line are no
+    /// longer the kit's generic `regional` and `halt` buildings. Ershui is
+    /// the flat-roofed terrazzo station with warm ochre (`crates[5]`) trim
+    /// and four white portico columns; Shuili is the taller two-storey pale
+    /// pink-beige station with its red-brick-coped stepped gable and grey
+    /// triangular pediment; in the far versions too.
+    func testErshuiAndShuiliAreNotTheirGenericRecipes() throws {
+        XCTAssertEqual(try station(Map3DStudioStation.ershui.rawValue).profile, .regional)
+        XCTAssertEqual(try station(Map3DStudioStation.shuili.rawValue).profile, .halt)
+        for own in [Map3DStudioStation.ershui, .shuili] {
+            var recipe = StationKitBuilder()
+            recipe.house(try recipeTwin(of: own.rawValue))
+            var kit = StationKitBuilder()
+            kit.house(try station(own.rawValue))
+            XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount, own.name)
+        }
+        for far in [false, true] {
+            let ershui = try XCTUnwrap(Map3DStudioStation.ershui.model(far: far))
+            let shuili = try XCTUnwrap(Map3DStudioStation.shuili.model(far: far))
+            for colour in [Map3DPalette.terrazzo, Map3DPalette.crates[5], Map3DPalette.sidewalk, Map3DPalette.arcade] {
+                XCTAssertTrue(ershui.vertices.contains { $0.color == colour }, "far \(far)")
+            }
+            for colour in [Map3DPalette.houseWalls[2].color, Map3DPalette.redBrick, Map3DPalette.portal,
+                           Map3DPalette.terrazzo, Map3DPalette.arcade] {
+                XCTAssertTrue(shuili.vertices.contains { $0.color == colour }, "far \(far)")
+            }
+            XCTAssertFalse(ershui.vertices.contains { $0.color == Map3DPalette.redBrick })
+            XCTAssertFalse(shuili.vertices.contains { $0.color == Map3DPalette.crates[5] })
+            XCTAssertGreaterThan(shuili.maximum.z, ershui.maximum.z + 4)
+            // Shuili's stepped gable top sits above the second floor at the front,
+            // capped in red brick coping over the grey pediment.
+            let top = shuili.vertices.filter { $0.z > 9.0 }
+            XCTAssertFalse(top.isEmpty)
+            XCTAssertTrue(top.contains { $0.color == Map3DPalette.redBrick })
+            XCTAssertLessThan(top.map(\.y).max() ?? 99, 0)
+        }
+        // Shuili's white-mullioned upper windows close up.
+        let shuili = try XCTUnwrap(Map3DStudioStation.shuili.model())
+        XCTAssertTrue(shuili.vertices.contains { $0.color == Map3DPalette.sidewalk })
     }
 
     /// The platform side's clear line on x 7, where the kit's buildings

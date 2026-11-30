@@ -7,8 +7,8 @@
   - #2887：`main` 從 #2882 起紅的 `Map3DSuspensionBridgeTests.testASceneAmidTheSpanHoldsItsCables`（決策 391 的補正：纜索吊著的橋面不分層）。
   - D3 高架墩不落在車道上（決策 1052，`Map3DPierRoads.swift`、`addPiers(_:of:)`）。木柵 11 → 0、新光路 25 → 0、黃竹坑 5 → 0、烏日 7 → 0。
 - 下一串（規劃4 工作串「修完鐵路道路交會處剩下四項」，分支 `claude/project-thread-4y94gb`，#2896；壓縮一次後不接新工作）做完：D5 的平面段與 D6 熊本 10 處（決策 1055）、D4 黃竹坑（決策 1059）。
-- **還沒做**（下面各有量到的數字與想好的做法；評分在 assets-2 `docs/priorities/RAIL-ROAD-CROSSINGS.md`）：D5 剩下的兩種（橋下、縱斷面）、D6 羅瓦涅米站房、支路高差（要先改決策 607 的裁定）、青馬大橋下層車道。
-- 存檔版本、golden schema、GameCore、fixture：都沒動。決策 1052、1055、1059 已用。
+- **還沒做**（下面各有量到的數字與想好的做法；評分在 assets-2 `docs/priorities/RAIL-ROAD-CROSSINGS.md`）：D5 剩下的兩種（橋下、縱斷面）、D6 羅瓦涅米站房、青馬大橋下層車道。
+- 存檔版本、golden schema、GameCore、fixture：都沒動。決策 1052、1055、1059、1065 已用。
 
 ## 怎麼量
 
@@ -61,11 +61,9 @@ PROBE_MAP=fukuoka PROBE_START=2 PROBE_BUY=kumamotocity:A,kumamotocity:B PROBE_TO
 
 **剩 1 處沒做**：羅瓦涅米車站 (66.49784,25.70526) 一條巷弄切進站房 0.5 m。一般車站的站房放置（`addHouse`）沒有避開底圖的路；要修的話在選站房位置時避開車道，或讓巷弄在站房外框前截斷。
 
-### #2882 留下的支路高差（`Map3DInterchangeTests` 的門檻 370）
+### #2882 留下的支路高差（`Map3DInterchangeTests` 的門檻 370 → 378 → 270）
 
-沒做。引道現在沿彎道一路下坡，碰到的支路照決策 607 留在地面，兩者相差 0.5～4.5 m 的地方從 257 增加到 370（決策 391 的 ROAD-STACK-RAMP 一節；370 裡引道 280、橋面與地面 47、兩座橋面 43）。這是路對路，不是路對軌。
-
-這不是漏修，是決策 607 的裁定（遊戲規劃第 51 任，2026-11-06：「接上匝道或引道的側街留在地面，因為真實裡它們就在地面」）。要把數字降下來就得改這個裁定，所以沒有在這一串動手。想到的做法：側街在接上引道的那個端點取引道當地的高度，再用路基的坡度（15%）降回自己的地面，像決策 865 路基「相交的路同高」那樣。引道的高度是 `roadRise` 的 `joins` 與 `ends` 算的，不在路基裡，所以要在 `Map3DRoadJunctions.swift` 的 `spreadRamps(into:)` 之後，替每條側街補一個只抬它自己的 `Join`（`roads` 只列那條側街，`plateau` 取引道半寬，`grade` 0.15，高出地面不到 0.5 m 或超過 4.5 m 的不補）。風險：側街另一頭再接的巷子又會差一階（要不要再傳一層）、路燈與車流讀 `roadRise` 會跟著上來（應該是對的）、場景大小不變。動手前先請規劃確認要不要改 607 的裁定。量法：`swift test --filter Map3DInterchangeTests`（`ROADIX_ALL=1` 印每一處）。
+**做完了**（決策 1065，分支 `agy/road-junction-compromise`）：補正決策 607 採折衷案，在 `Map3DRoadJunctions.swift` 的 `spreadRamps(into:)` 後新增 `joinSideStreets(into:)`，替接上引道（高出地面 0.5–4.5 m、不含嵌入式市電軌道）的側街補一個只抬該側街自己的 `Join`（`plateau` 取引道半寬、`isBridge = false`、`Join.ways` 沿彎道平滑歸零、各路種坡度 5/6/8/11% 守住 D11）。`Map3DInterchangeTests` 從 378 降到 269（引道 289 → 179、橋面與地面 46 → 47、兩座橋面 43），門檻收緊至 270；四國放置偏差 D2 同步下降（台 4→2、港 10→2、芬 1→0）。
 
 ### 青馬大橋的下層車道
 
