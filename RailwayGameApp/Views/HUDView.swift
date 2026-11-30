@@ -250,8 +250,9 @@ private struct HUDCash: View {
 
     /// The balance in dollars, as before decision 200.
     private var balance: some View {
-        // Decision 523, continued: in 萬 or 億 in Chinese.
-        let text = session.world.economy.balance.compactText(in: session.language)
+        // Decision 523, continued: in 萬 or 億 in Chinese; decision 1079: local currency.
+        let currency = session.displayCurrency
+        let text = session.world.economy.balance.compactText(in: session.language, currency: currency)
         let isNegative = session.world.economy.balance < .zero
         return Button {
             screen.panel = .economy
@@ -263,7 +264,7 @@ private struct HUDCash: View {
                 Text(text)
                     .foregroundStyle(isNegative ? Theme.error : Theme.textPrimary)
                     // Decision 251: until the amount gains an eighth digit.
-                    .modifier(WidestTextRoom(StatusBarWidths.moneyText(session.world.economy.balance, in: session.language)))
+                    .modifier(WidestTextRoom(StatusBarWidths.moneyText(session.world.economy.balance, in: session.language, currency: currency)))
                 // Decision 175: a challenge that is lost to the red says how
                 // long is left.
                 if let days = session.world.insolvencyCountdown {

@@ -654,6 +654,25 @@ public final class GameSession {
     /// What happens when a month closes (the settings).
     public var monthlyReportMode: MonthlyReportMode = .openAndPause
 
+    /// Decision 1079 (LOCAL-CURRENCY): the currency currently displayed for
+    /// this session's map, observed by SwiftUI views so switching between
+    /// automatic map currency and always NT$ in Settings updates the HUD and
+    /// panels immediately.
+    public private(set) var displayCurrency: DisplayCurrency = .twd
+
+    /// The local currency of this session's map (regardless of user override).
+    public var mapCurrency: DisplayCurrency {
+        DisplayCurrency.forMap(of: storedWorld)
+    }
+
+    /// Applies `mode` to both this session and the active display currency
+    /// state so every formatted money string updates immediately.
+    public func applyCurrencyDisplayMode(_ mode: CurrencyDisplayMode, persist: Bool = false) {
+        if persist { mode.save() }
+        DisplayCurrency.setActive(mapCurrency: mapCurrency, mode: mode)
+        displayCurrency = DisplayCurrency.active
+    }
+
     /// What the log last saw of the world, to tell what is new.
     @ObservationIgnored var newsWatch: NewsWatch
     /// Set while the session writes a message of its own into the log in
@@ -1476,6 +1495,7 @@ public final class GameSession {
         // gets its own holidays and weather.
         let world = CountryLookup.withMapCountry(AttractionCatalog.withSights(AirportCatalog.withAirports(Self.withCityRidership(world))))
         self.storedWorld = world
+        self.displayCurrency = CurrencyDisplayMode.saved.resolved(for: DisplayCurrency.forMap(of: world))
         self.commandLog = CommandLog(start: world)
         self.language = language
         let suggested = Self.suggestedStationName(for: world, in: language)

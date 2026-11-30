@@ -457,6 +457,7 @@ Along {0} of road already there, free	既存の道路沿い{0}、無料
 Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
+Always {0}	常に{0}
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
@@ -512,6 +513,7 @@ Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0})	自動（{0}）
 Automatic colour	自動配色
 Automatic: {0}	自動：{0}
+Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
 Back	戻る
@@ -936,6 +938,7 @@ Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via th
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
 Dispatched by line	路線で配車
+Display Currency	表示通貨
 Disruptions	変動要因
 Distance fares from {0}	距離制運賃 {0}から
 Division Director	部長
@@ -1335,6 +1338,7 @@ Hong Kong	香港
 Hong Kong International Airport	香港国際空港
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
+Hong Kong dollars	香港ドル
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
@@ -1443,6 +1447,7 @@ Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
+Japanese yen	日本円
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
 Join your stations into a line	駅を結んで路線にする
@@ -1662,6 +1667,7 @@ Market	商店街
 Market square	市場広場
 Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
+Match map (auto)	マップに合わせる（自動）
 Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
 Medium metro	中型地下鉄
@@ -1793,6 +1799,7 @@ New Taipei Metro	新北MRT
 New Taipei Metro operating statistics	新北MRTの営業統計
 New Taipei building permits	新北市建築執照
 New Taipei · opened August 1967, Taiwan's first passenger cable car	新北 · 1967年8月開業、台湾初の旅客用ロープウェイ
+New Taiwan dollars	台湾ドル
 New Town	ニュータウン
 New Tze-Chiang	新自強号
 New Year	元日
@@ -2249,6 +2256,7 @@ Previous Line	前の路線
 Price	価格
 Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
+Prices are shown in {0} ({1}) at a fixed reference rate; switch back to {2} in Settings.	金額は固定参考レートで{0}（{1}）表示されます。設定から{2}に戻せます。
 Primary school	小学校
 Problem: {0}	問題：{0}
 Profit	損益
@@ -3748,6 +3756,7 @@ east	東
 east side	東側
 embankment	盛土
 ends here	当駅止まり
+euros	ユーロ
 expand the station	駅を拡張
 fares	運賃
 fares {0}	運賃{0}

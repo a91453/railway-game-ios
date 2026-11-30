@@ -33,22 +33,36 @@ public struct IncomePulse: Hashable, Sendable {
     /// Whether it is a loss (decision 177): shown in red.
     public var isLoss: Bool { amount < .zero }
 
-    /// What the pill floats: "+$ 1,234" for money in, "−$40k" (rounded to
-    /// the thousand from $10,000, else to the dollar) for a loss.
-    public var text: String {
-        guard isLoss else { return "+\(amount.moneyText)" }
-        let dollars = Int64(amount.amount.magnitude / 100)
-        let symbol = Money.currencySymbol
-        return dollars >= 10_000 ? "\u{2212}\(symbol)\((dollars + 500) / 1_000)k" : "\u{2212}\(symbol)\(dollars.groupedText)"
+    /// What the pill floats in `currency`: "+NT$ 1,234" for money in,
+    /// "−NT$40k" (rounded to the thousand from 10,000, else to the unit) for
+    /// a loss.
+    public func text(in currency: DisplayCurrency) -> String {
+        guard isLoss else { return "+\(amount.moneyText(in: currency))" }
+        let symbol = currency.symbol
+        if currency == .twd {
+            let dollars = Int64(amount.amount.magnitude / 100)
+            return dollars >= 10_000 ? "\u{2212}\(symbol)\((dollars + 500) / 1_000)k" : "\u{2212}\(symbol)\(dollars.groupedText)"
+        }
+        let units = currency.wholeUnits(from: amount.amount).magnitude
+        if units >= 10_000 {
+            return "\u{2212}\(symbol)\((units + 500) / 1_000)k"
+        }
+        return "\u{2212}\(symbol)\(currency.formattedUnsignedNumber(from: amount.amount).text)"
     }
 
-    /// ``text`` as the Chinese interface floats it (decision 523,
-    /// continued): money in, or a loss, from NT$10,000 in 萬 or 億
-    /// (``Money/compactText(in:)``): "+NT$ 1.2 萬", "−NT$ 4 萬"; in
-    /// English, ``text``.
-    public func text(in language: DisplayLanguage) -> String {
-        guard language == .traditionalChinese else { return text }
-        var compact = amount.compactText(in: language)
+    /// What the pill floats: "+NT$ 1,234" for money in, "−NT$40k" (rounded to
+    /// the thousand from 10,000, else to the dollar) for a loss.
+    public var text: String {
+        text(in: .active)
+    }
+
+    /// ``text(in:)`` as the Chinese interface floats it (decision 523,
+    /// continued; decision 1079): money in, or a loss, from 10,000 in 萬 or 億
+    /// (``Money/compactText(in:currency:)``): "+NT$ 1.2 萬", "−NT$ 4 萬"; in
+    /// English, ``text(in:)``.
+    public func text(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        guard language == .traditionalChinese else { return text(in: currency) }
+        var compact = amount.compactText(in: language, currency: currency)
         guard isLoss else { return "+" + compact }
         // "NT$ -4 萬" → "−NT$ 4 萬", as the English loss puts its sign first.
         if let minus = compact.firstIndex(of: "-") { compact.remove(at: minus) }

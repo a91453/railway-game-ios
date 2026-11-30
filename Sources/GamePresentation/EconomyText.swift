@@ -10,11 +10,11 @@ extension Money {
     /// The sign every amount of money the game shows begins with. Every
     /// amount is written by the functions here (``moneyText``,
     /// ``wholeText``, ``centsText``, ``signedText``,
-    /// ``TrainRoster/shortMoney(_:in:)``), never with a `$` of its own, so
-    /// the currency changes in one place (`MoneyTextSourceTests`).
-    /// New Taiwan dollars: the currency of where the map is (decisions 499
-    /// and 523).
-    public static let currencySymbol = "NT$"
+    /// ``TrainRoster/shortMoney(_:in:currency:)``), never with a `$` of its
+    /// own, so the currency changes in one place (`MoneyTextSourceTests`).
+    /// Follows ``DisplayCurrency/active`` (decision 1079; defaults to New
+    /// Taiwan dollars, decisions 499 and 523).
+    public static var currencySymbol: String { DisplayCurrency.active.symbol }
 
     /// New Taiwan dollars to one US dollar, for the rough reference the
     /// English interface shows beside large amounts (decision 523). A
@@ -26,14 +26,16 @@ extension Money {
     /// are read in New Taiwan dollars alone.
     public static let usDollarReferenceMinimum = Money(100_000)
 
-    /// "≈ US$300,000" beside a large amount in the English interface, the
-    /// New Taiwan dollars ÷ ``usDollarReferenceRate`` to the nearest whole
-    /// US dollar (half up, as ``moneyText`` rounds); `nil` in Chinese and
-    /// for an amount under ``usDollarReferenceMinimum`` (decision 523).
-    /// Only shown: every amount the player enters stays in NT$. The space
-    /// after "≈" does not break, so a wrapped line keeps the two together.
-    public func usDollarReferenceText(in language: DisplayLanguage) -> String? {
-        guard language.base == .english, amount.magnitude >= Self.usDollarReferenceMinimum.amount.magnitude else { return nil }
+    /// "≈ US$300,000" beside a large amount in the English interface when
+    /// showing New Taiwan dollars, the New Taiwan dollars ÷
+    /// ``usDollarReferenceRate`` to the nearest whole US dollar (half up, as
+    /// ``moneyText`` rounds); `nil` in Chinese, in local non-TWD currencies
+    /// (decision 1079), and for an amount under ``usDollarReferenceMinimum``
+    /// (decision 523). Only shown: every amount the player enters stays in
+    /// NT$. The space after "≈" does not break, so a wrapped line keeps the
+    /// two together.
+    public func usDollarReferenceText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String? {
+        guard currency == .twd, language.base == .english, amount.magnitude >= Self.usDollarReferenceMinimum.amount.magnitude else { return nil }
         let centsPerDollar = Self.usDollarReferenceRate * 100
         let remainder = amount % centsPerDollar + centsPerDollar / 2
         let dollars = amount / centsPerDollar + (remainder >= centsPerDollar ? 1 : remainder < 0 ? -1 : 0)
@@ -43,22 +45,21 @@ extension Money {
     /// ``moneyText`` with the US dollar reference after it where there is
     /// one: "NT$ 9,000,000 (≈ US$300,000)" in English, "NT$ 9,000,000" in
     /// Chinese (decision 523).
-    public func moneyTextWithReference(in language: DisplayLanguage) -> String {
-        usDollarReferenceText(in: language).map { "\(moneyText) (\($0))" } ?? moneyText
+    public func moneyTextWithReference(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        let formatted = moneyText(in: currency)
+        return usDollarReferenceText(in: language, currency: currency).map { "\(formatted) (\($0))" } ?? formatted
     }
 
     /// The amount as the Chinese interface writes it where room is short
-    /// or the figure is large (decision 523, continued): from NT$10,000
-    /// in 萬 to one decimal ("NT$ 900 萬", "NT$ 1,234.6 萬"), from 1 億
-    /// in 億 to two ("NT$ 1.23 億"), rounded half away from zero, with no
-    /// trailing zero after the point; below NT$10,000, and in English,
-    /// ``moneyText``. The cash in the status bar, the economy panel's
-    /// balance, the price of a build and the new game's starting cash;
-    /// the ledger and the statements keep every dollar.
-    public func compactText(in language: DisplayLanguage) -> String {
-        let dollars = wholeDollars
+    /// or the figure is large (decision 523, continued; decision 1079 for
+    /// local currencies): from 10,000 units in 萬 to one decimal
+    /// ("NT$ 900 萬", "¥ 4,320 萬"), from 1 億 in 億 to two ("NT$ 1.23 億"),
+    /// rounded half away from zero, with no trailing zero after the point;
+    /// below 10,000, and in English, ``moneyText(in:)``.
+    public func compactText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        let dollars = currency.wholeUnits(from: amount)
         let size = dollars.magnitude
-        guard language == .traditionalChinese, size >= 10_000 else { return moneyText }
+        guard language == .traditionalChinese, size >= 10_000 else { return moneyText(in: currency) }
         let sign = dollars < 0 ? "-" : ""
         // Thousands are tenths of 萬; a figure that rounds up to 10,000
         // 萬 is written as 1 億.
@@ -66,14 +67,15 @@ extension Money {
         let figure = thousands < 100_000
             ? Self.decimalText(thousands, places: 1) + " 萬"
             : Self.decimalText((size + 500_000) / 1_000_000, places: 2) + " 億"
-        return Self.currencySymbol + " " + sign + figure
+        return currency.symbol + " " + sign + figure
     }
 
-    /// ``compactText(in:)`` with the US dollar reference after it in
-    /// English (``moneyTextWithReference(in:)``): the new game's starting
-    /// cash.
-    public func compactTextWithReference(in language: DisplayLanguage) -> String {
-        usDollarReferenceText(in: language).map { "\(moneyText) (\($0))" } ?? compactText(in: language)
+    /// ``compactText(in:currency:)`` with the US dollar reference after it in
+    /// English (``moneyTextWithReference(in:currency:)``): the new game's
+    /// starting cash.
+    public func compactTextWithReference(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        usDollarReferenceText(in: language, currency: currency).map { "\(moneyText(in: currency)) (\($0))" }
+            ?? compactText(in: language, currency: currency)
     }
 
     /// `value` with its last `places` digits after a point, thousands
@@ -87,70 +89,102 @@ extension Money {
         return (value / unit).groupedText + (fraction.isEmpty ? "" : "." + fraction)
     }
 
-    /// What the English interface says once about the currency, beside
-    /// the balance; `nil` in Chinese (decision 523).
-    public static func currencyNoteText(in language: DisplayLanguage) -> String? {
-        language.base == .english ? "Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide." : nil
+    /// What the economy panel says once about the currency, beside the
+    /// balance (decision 523; decision 1079 for local currencies).
+    public static func currencyNoteText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String? {
+        if currency == .twd {
+            return language.base == .english ? "Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide." : nil
+        }
+        return language.text(
+            "Prices are shown in \(currency.displayName(in: .english)) (\(currency.symbol)) at a fixed reference rate; switch back to \(DisplayCurrency.twd.symbol) in Settings.",
+            "金額依固定參考匯率顯示為\(currency.displayName(in: .traditionalChinese))（\(currency.symbol)），可在設定切換回新台幣。"
+        )
     }
 
-    /// The amount in whole dollars, as the reference shows money
-    /// (`metroEconomyMoneyText`: `"$ " + Math.round(dollars)` with thousands
-    /// separators), such as "$ 12,345" or "$ -1,428". `Money` counts cents;
-    /// half a dollar rounds up, as `Math.round` does.
+    /// The amount formatted in `currency` (whole units for TWD/JPY and large
+    /// amounts; 1–2 decimals for small HKD/EUR amounts).
+    public func moneyText(in currency: DisplayCurrency) -> String {
+        currency.symbol + " " + currency.formattedNumber(from: amount)
+    }
+
+    /// The amount in whole dollars (or active local currency, decision 1079),
+    /// as the reference shows money (`metroEconomyMoneyText`), such as
+    /// "NT$ 12,345" or "NT$ -1,428". `Money` counts cents; half a dollar
+    /// rounds up, as `Math.round` does.
     public var moneyText: String {
-        Self.currencySymbol + " " + wholeDollars.groupedText
+        moneyText(in: .active)
+    }
+
+    /// The amount formatted in `currency` with no space after the sign, for
+    /// inline sentences.
+    public func wholeText(in currency: DisplayCurrency) -> String {
+        currency.symbol + currency.formattedNumber(from: amount)
     }
 
     /// The amount in whole dollars written into a sentence, with no space
-    /// after the sign, such as "$5,000,000" or "$-1,428": the targets and
+    /// after the sign, such as "NT$5,000,000" or "NT$-1,428": the targets and
     /// starting cash in achievements, challenges and help.
     public var wholeText: String {
-        Self.currencySymbol + wholeDollars.groupedText
+        wholeText(in: .active)
+    }
+
+    /// The amount in `currency` with its sign in front of the currency symbol.
+    public func signedText(in currency: DisplayCurrency) -> String {
+        let (isNegative, number) = currency.formattedUnsignedNumber(from: amount)
+        let sign = isNegative ? "-" : "+"
+        return sign + currency.symbol + " " + number
     }
 
     /// The amount with its sign in front of the currency, as a ledger row
-    /// shows it: "+$ 1,200", "-$ 1,428"; a loss under half a dollar is
-    /// still "-$ 0".
+    /// shows it: "+NT$ 1,200", "-NT$ 1,428"; a loss under half a dollar is
+    /// still "-NT$ 0".
     public var signedText: String {
-        let dollars = wholeDollars
-        let sign = dollars < 0 || amount < 0 ? "-" : "+"
-        return sign + Self.currencySymbol + " " + dollars.magnitude.groupedText
+        signedText(in: .active)
     }
 
-    /// A round amount in words, for the targets a story names: "$300
-    /// million" or "3 億"; ``wholeText`` when it is not that round.
-    public func roundText(in language: DisplayLanguage) -> String {
-        let dollars = wholeDollars
+    /// A round amount in words, for the targets a story names: "NT$300
+    /// million" or "3 億"; ``wholeText(in:)`` when it is not that round.
+    public func roundText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        let dollars = currency.wholeUnits(from: amount)
         let english = dollars != 0 && dollars % 1_000_000 == 0
-            ? "\(Self.currencySymbol)\(dollars / 1_000_000) million" : wholeText
+            ? "\(currency.symbol)\(dollars / 1_000_000) million" : wholeText(in: currency)
         let chinese = dollars != 0 && dollars % 100_000_000 == 0
-            ? "\(dollars / 100_000_000) 億" : dollars != 0 && dollars % 10_000 == 0 ? "\(dollars / 10_000) 萬" : wholeText
+            ? "\(dollars / 100_000_000) 億" : dollars != 0 && dollars % 10_000 == 0 ? "\(dollars / 10_000) 萬" : wholeText(in: currency)
         return language.text(english, chinese)
     }
 
     /// The whole dollars, `floor((amount + 50) / 100)` as `Math.round`
     /// takes them, without overflowing near `Int64.max`.
     var wholeDollars: Int64 {
-        let remainder = amount % 100 + 50
-        return amount / 100 + (remainder >= 100 ? 1 : remainder < 0 ? -1 : 0)
+        DisplayCurrency.twd.wholeUnits(from: amount)
     }
 
-    /// The exact amount in dollars and cents, such as "$ 0.55" or
-    /// "$ 5.00": for fares, and where rounding to dollars would hide a
-    /// difference (not enough cash, ``shortfallTexts(required:available:)``).
+    /// The exact amount in `currency`: two decimal places for TWD/HKD/EUR,
+    /// whole yen for JPY.
+    public func centsText(in currency: DisplayCurrency) -> String {
+        guard currency.supportsFractionalCents else {
+            return currency.symbol + " " + currency.wholeUnits(from: amount).groupedText
+        }
+        let converted = currency.convertedCents(from: amount)
+        let cents = converted.magnitude % 100
+        return currency.symbol + " \(converted < 0 ? "-" : "")\((converted.magnitude / 100).groupedText).\(cents < 10 ? "0" : "")\(cents)"
+    }
+
+    /// The exact amount in dollars and cents, such as "NT$ 0.55" or
+    /// "NT$ 5.00": for fares, and where rounding to dollars would hide a
+    /// difference (not enough cash, ``shortfallTexts(required:available:currency:)``).
     public var centsText: String {
-        let cents = amount.magnitude % 100
-        return Self.currencySymbol + " \(amount < 0 ? "-" : "")\((amount.magnitude / 100).groupedText).\(cents < 10 ? "0" : "")\(cents)"
+        centsText(in: .active)
     }
 
     /// What a refusal for want of cash says `required` and `available`
-    /// are: whole dollars, as the cash and the ✓ price show them
-    /// (``moneyText``), unless rounding would make the two look enough,
-    /// when both are in cents (``centsText``).
-    public static func shortfallTexts(required: Money, available: Money) -> (required: String, available: String) {
-        required.wholeDollars > available.wholeDollars
-            ? (required.moneyText, available.moneyText)
-            : (required.centsText, available.centsText)
+    /// are: whole units, as the cash and the ✓ price show them
+    /// (``moneyText(in:)``), unless rounding would make the two look enough,
+    /// when both are in cents (``centsText(in:)``).
+    public static func shortfallTexts(required: Money, available: Money, currency: DisplayCurrency = .active) -> (required: String, available: String) {
+        currency.wholeUnits(from: required.amount) > currency.wholeUnits(from: available.amount)
+            ? (required.moneyText(in: currency), available.moneyText(in: currency))
+            : (required.centsText(in: currency), available.centsText(in: currency))
     }
 }
 
@@ -175,10 +209,11 @@ extension GameEconomy {
         unlimitedFunds ? "∞" : balance.moneyText
     }
 
-    /// ``cashText`` in 萬／億 in Chinese (``Money/compactText(in:)``): the
-    /// status bar and the economy panel's balance (decision 523, continued).
-    public func cashText(in language: DisplayLanguage) -> String {
-        unlimitedFunds ? "∞" : balance.compactText(in: language)
+    /// ``cashText`` in 萬／億 in Chinese (``Money/compactText(in:currency:)``):
+    /// the status bar and the economy panel's balance (decision 523,
+    /// continued; decision 1079).
+    public func cashText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        unlimitedFunds ? "∞" : balance.compactText(in: language, currency: currency)
     }
 
     /// Whether the cash is shown as in the red: never with unlimited funds.
