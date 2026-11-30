@@ -386,4 +386,72 @@ final class RunDepotTests: XCTestCase {
         XCTAssertGreaterThan(lent, 100, "advances lent kept runs out of the depots")
         XCTAssertEqual(kept.line(id: main)?.runDays, [0, 0, 0, 0], "every run of the day left")
     }
+    /// Decision 1071: under traffic control with block sections, a train pulled
+    /// out of a depot to an intermediate stop for a westbound run prefers the
+    /// westbound platform named by the line's route preferences instead of
+    /// stopping on the nearer eastbound platform, and batching matches minutes.
+    func testPullOutToAnIntermediateStopPrefersItsRunsDirectionPlatform() throws {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 131_072, height: 16_384), economy: fixtureEconomy(balance: 1_000_000_000, costs: testCosts),
+            clock: GameClock(now: GameTime(minutes: 345), speed: .normal)
+        )
+        let d = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 16_384, y: 8_192))
+        let bSplit = try world.buildTrackNode(at: WorldCoordinate(x: 32_768, y: 8_192))
+        let bEastEnd = try world.buildTrackNode(at: WorldCoordinate(x: 53_248, y: 7_168))
+        let bWestEnd = try world.buildTrackNode(at: WorldCoordinate(x: 53_248, y: 9_216))
+        let bMerge = try world.buildTrackNode(at: WorldCoordinate(x: 61_440, y: 8_192))
+        let c = try world.buildTrackNode(at: WorldCoordinate(x: 81_920, y: 8_192))
+        try world.buildTrackEdge(from: d, to: a)             // e1 (Depot D)
+        try world.buildTrackEdge(from: a, to: bSplit)        // e2 (Alpha)
+        try world.buildTrackEdge(from: bSplit, to: bEastEnd) // e3 (Beta eastbound platform)
+        try world.buildTrackEdge(from: bSplit, to: bWestEnd) // e4 (Beta westbound platform)
+        try world.buildTrackEdge(from: bEastEnd, to: bMerge) // e5
+        try world.buildTrackEdge(from: bWestEnd, to: bMerge) // e6
+        try world.buildTrackEdge(from: bMerge, to: c)        // e7 (Gamma)
+        let dStation = try world.buildStation(named: "Depot", at: PlanPoint(x: 6_144, y: 6_144)).id
+        let aStation = try world.buildStation(named: "Alpha", at: PlanPoint(x: 24_576, y: 6_144)).id
+        let bStation = try world.buildStation(named: "Beta", at: PlanPoint(x: 43_008, y: 6_144)).id
+        let cStation = try world.buildStation(named: "Gamma", at: PlanPoint(x: 71_680, y: 6_144)).id
+        try world.setStationDepot(dStation, to: true)
+        try world.addTrackPlatform(dStation, on: .edge(1), from: 2_048, to: 10_240)
+        try world.addTrackPlatform(aStation, on: .edge(2), from: 2_048, to: 10_240)
+        try world.addTrackPlatform(bStation, on: .edge(3), from: 4_096, to: 12_288)
+        try world.addTrackPlatform(bStation, on: .edge(4), from: 4_096, to: 12_288)
+        let betaEast = TrackPlatform(station: bStation, edge: .edge(3), start: 4_096, end: 12_288)
+        let betaWest = TrackPlatform(station: bStation, edge: .edge(4), start: 4_096, end: 12_288)
+        try world.addTrackPlatform(cStation, on: .edge(7), from: 4_096, to: 12_288)
+        let line = try world.createLine(named: "Main", stops: [aStation, bStation, cStation]).id
+        try world.setLineDepots(line, to: [dStation])
+        // Outbound (0->1) uses betaEast; inbound (2->1) uses betaWest.
+        try world.setLineRoutePreferences(line, to: [
+            LineRoutePreference(from: 0, to: 1, platform: betaEast),
+            LineRoutePreference(from: 2, to: 1, platform: betaWest),
+        ])
+        // The first run from intermediate stop Beta (1) goes inbound to Alpha (0) at 06:00.
+        try world.setLineRuns(line, to: [run(1, 0, at: 360, taking: 5)])
+        let t1 = try world.purchaseTrain(named: "T1").id
+        try world.setTrainCars(t1, to: 2)
+        try world.placeTrain(t1, at: .onEdge(TrackTraversal(edge: .edge(1), direction: .forward), offset: 10_240))
+        try world.setTrainContinuation(t1, along: [], stoppingAt: 10_240)
+        try world.setTrainMovementRate(t1, to: 2_048)
+        try world.assignTrain(t1, to: line)
+        try world.setTrafficControl(true)
+        world.setBlockSections(true)
+
+        var single = world, batched = world
+        var arrivedEdge: TrackEdgeID?
+        for _ in 0..<25 {
+            try single.advance(ticks: 1)
+            if arrivedEdge == nil, single.stationsStoppedAt(by: t1).contains(bStation),
+               case .onEdge(let traversal, _)? = single.train(id: t1)?.position {
+                arrivedEdge = traversal.edge
+            }
+        }
+        XCTAssertEqual(arrivedEdge, betaWest.edge, "pull-out for an inbound run at Beta must take Beta's inbound platform")
+        XCTAssertEqual(single.line(id: line)?.runDays[0], 0, "the 06:00 run left Beta")
+        XCTAssertEqual(WorldInvariants.violations(in: single), [])
+        try batched.advance(ticks: 25)
+        XCTAssertEqual(batched, single)
+    }
 }

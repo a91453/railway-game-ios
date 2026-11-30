@@ -700,6 +700,41 @@ extension GameWorld {
         return free.isEmpty ? nil : Set(free)
     }
 
+    /// Decision 1071: the free berths of an intermediate stop `call` that lie
+    /// on the platforms the line's route preferences use for the direction of
+    /// the next pending run leaving `call` that `train` (leaving a depot) is
+    /// for, so a pull-out waits on its own direction's platform instead of
+    /// blocking through trains the other way. `nil` at a line's ends, on a
+    /// ring, or when no such free berth exists.
+    func intermediatePullOutBerths(of train: Train, leaving stop: Int, to call: StationID) -> Set<Berth>? {
+        guard isTrafficControlEnabled, blockSections, train.isDeadheading, station(id: train.timetable[stop].station)?.isDepot == true,
+              station(id: call)?.isDepot == false,
+              let line = lines.first(where: { $0.hasRuns && !$0.isRing && $0.trains.contains(train.id) }),
+              let stopIndex = line.stops.firstIndex(of: call), stopIndex > 0, stopIndex < line.stops.count - 1
+        else { return nil }
+        let now = clock.now.seconds
+        let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
+        var pending: [(start: Int64, outbound: Bool)] = []
+        for (index, run) in line.runs.enumerated() where run.from == stopIndex {
+            for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day && run.fits(onDay: day) {
+                let start = run.start(onDay: day)
+                if start + LineRun.latestDispatch >= now { pending.append((start, run.isOutbound)) }
+            }
+        }
+        pending.sort { $0.start < $1.start }
+        let already = runTrainsWaiting(of: line, at: call).count
+        guard pending.indices.contains(already) else { return nil }
+        let outbound = pending[already].outbound
+        var edges: Set<TrackEdgeID> = []
+        for pref in line.routePreferences where pref.to == stopIndex && (pref.from < stopIndex) == outbound {
+            edges.insert(pref.platform.edge)
+            for alt in pref.alternates { edges.insert(alt.edge) }
+        }
+        guard !edges.isEmpty else { return nil }
+        let free = freeEndBerths(call, for: train).filter { edges.contains($0.traversal.edge) }
+        return free.isEmpty ? nil : Set(free)
+    }
+
     // MARK: - Lines without a depot
 
     /// Decision 816: a last resort of the deadlock's ways out, for a line
