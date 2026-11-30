@@ -4,8 +4,8 @@ import XCTest
 
 /// Decision 929: Pingxi's and Rinan's stations are the studio's own models;
 /// decision 932: Jingtong's and Checheng's too; decision 937: Shanjia's and
-/// Shifen's too; decision 945: Hexing's and Neiwan's, and Ershui's and
-/// Shuili's too.
+/// Shifen's too; decision 945: Hexing's and Neiwan's, Ershui's and
+/// Shuili's, and Ruifang's too.
 final class Map3DStudioStationsTests: XCTestCase {
     private func station(_ id: String) throws -> Map3DStationKit.Station {
         try XCTUnwrap(Map3DStationKit.stations.first { $0.id == id })
@@ -30,6 +30,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .jingtong: (1612, 736, 19.02, 5.85), .checheng: (2980, 724, 25.68, 8.8),
             .hexing: (1476, 648, 12.06, 5.26), .neiwan: (1864, 748, 24.36, 9.04),
             .ershui: (2454, 1022, 26.0, 5.4), .shuili: (2910, 1050, 24.0, 9.6),
+            .ruifang: (1720, 806, 28.0, 8.1),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -62,6 +63,7 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-9d27c592").name, "內灣")
         XCTAssertEqual(try station("station-tra_sched-d598592a").name, "二水")
         XCTAssertEqual(try station("station-tra_sched-7ee31358").name, "水里")
+        XCTAssertEqual(try station("station-tra_sched-ed6aa4c3").name, "瑞芳")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -229,6 +231,34 @@ final class Map3DStudioStationsTests: XCTestCase {
         // Shuili's white-mullioned upper windows close up.
         let shuili = try XCTUnwrap(Map3DStudioStation.shuili.model())
         XCTAssertTrue(shuili.vertices.contains { $0.color == Map3DPalette.sidewalk })
+    }
+
+    /// Decision 945 (continued): Ruifang on the Yilan Line is no longer the
+    /// kit's generic `regional` building. It is the flat-roofed pink-brick
+    /// (`redBrick`) station with four stepped pebble-trim (`arcade`) vertical
+    /// ribs rising above the front parapet to Z 8.10 m and four darker
+    /// `trunk` portico plinths (no `terrazzo`), in the far version too.
+    func testRuifangIsNotTheRegionalRecipe() throws {
+        XCTAssertEqual(try station(Map3DStudioStation.ruifang.rawValue).profile, .regional)
+        var recipe = StationKitBuilder()
+        recipe.house(try recipeTwin(of: Map3DStudioStation.ruifang.rawValue))
+        var kit = StationKitBuilder()
+        kit.house(try station(Map3DStudioStation.ruifang.rawValue))
+        XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount)
+        for far in [false, true] {
+            let ruifang = try XCTUnwrap(Map3DStudioStation.ruifang.model(far: far))
+            for colour in [Map3DPalette.redBrick, Map3DPalette.trunk, Map3DPalette.arcade,
+                           Map3DPalette.concrete, Map3DPalette.roof, Map3DPalette.dark] {
+                XCTAssertTrue(ruifang.vertices.contains { $0.color == colour }, "far \(far)")
+            }
+            XCTAssertFalse(ruifang.vertices.contains { $0.color == Map3DPalette.terrazzo }, "far \(far)")
+            // The four vertical Art Deco ribs rise above the parapet (Z 7.40 m)
+            // on the front facade in pebble-trim (`arcade`) up to Z 8.10 m.
+            let top = ruifang.vertices.filter { $0.z > 7.5 }
+            XCTAssertFalse(top.isEmpty, "far \(far)")
+            XCTAssertTrue(top.allSatisfy { $0.color == Map3DPalette.arcade }, "far \(far)")
+            XCTAssertLessThan(top.map(\.y).max() ?? 99, 0, "far \(far)")
+        }
     }
 
     /// The platform side's clear line on x 7, where the kit's buildings

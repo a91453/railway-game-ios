@@ -527,6 +527,49 @@ public enum AttractionCatalog {
         Spot("jp87", "平戶沙勿略紀念教會", "Hirado Xavier Memorial Church", .temple, 250, 33.36957, 129.54955),
         // Node 1423820502.
         Spot("jp88", "長崎企鵝水族館", "Nagasaki Penguin Aquarium", .museum, 250, 32.75818, 129.94676),
+        // Decision 1070 (KAGOSHIMA-PACK): Kagoshima Prefecture's mainland
+        // sights, after Nagasaki's so the sights before them keep their
+        // numbers. All <= 350 stars so Japan's alerted sights stay three.
+        // Node 1280125814, the volcano.
+        Spot("jp89", "櫻島", "Sakurajima", .mountain, 350, 31.58057, 130.65798),
+        // Way 683084837.
+        Spot("jp90", "仙巖園", "Sengan-en", .landmark, 350, 31.61816, 130.57911),
+        // Node 589671404.
+        Spot("jp91", "城山展望台", "Shiroyama Observatory", .landmark, 300, 31.59626, 130.55009),
+        // Node 270007340, Tenmonkan-dori at the shopping arcade.
+        Spot("jp92", "天文館", "Tenmonkan", .town, 300, 31.59076, 130.55533),
+        // Way 117143629.
+        Spot("jp93", "維新故鄉館", "Museum of the Meiji Restoration", .museum, 250, 31.58458, 130.54782),
+        // Way 196458884.
+        Spot("jp94", "鹿兒島水族館", "Kagoshima City Aquarium", .museum, 300, 31.59594, 130.56438),
+        // Way 810023057, Tsurumaru Castle Goromon gate.
+        Spot("jp95", "鶴丸城跡", "Kagoshima Castle Ruins", .landmark, 250, 31.59830, 130.55568),
+        // Way 1044426803, Saraku sand bath hall.
+        Spot("jp96", "指宿砂浴", "Ibusuki Sand Bath", .hotSpring, 350, 31.22982, 130.65188),
+        // Way 1388000553, lakeside park on the shore of Lake Ikeda.
+        Spot("jp97", "池田湖", "Lake Ikeda", .mountain, 300, 31.24665, 130.54596),
+        // Node 8050918563, the peak.
+        Spot("jp98", "開聞岳", "Mount Kaimon", .mountain, 350, 31.17996, 130.52844),
+        // Node 6372364103, the southernmost JR station.
+        Spot("jp99", "西大山站", "Nishi-Oyama Station", .landmark, 250, 31.19030, 130.57646),
+        // Node 1068357078.
+        Spot("jp100", "長崎鼻", "Cape Nagasakibana", .coast, 250, 31.15577, 130.58666),
+        // Way 1412118015.
+        Spot("jp101", "霧島神宮", "Kirishima Shrine", .temple, 350, 31.85885, 130.87132),
+        // Node 7041296603, Maruo Onsen.
+        Spot("jp102", "霧島溫泉", "Kirishima Onsen", .hotSpring, 300, 31.89354, 130.82761),
+        // Node 1423924901, Crane Park Izumi.
+        Spot("jp103", "出水鶴博物館", "Izumi Crane Museum", .museum, 250, 32.09821, 130.34346),
+        // Way 503050025.
+        Spot("jp104", "知覽特攻平和會館", "Chiran Peace Museum", .museum, 300, 31.36358, 130.43439),
+        // Node 5061555446.
+        Spot("jp105", "知覽武家屋敷", "Chiran Samurai Residences", .town, 300, 31.37966, 130.44812),
+        // Node 928680931, Cape Sata observatory.
+        Spot("jp106", "佐多岬", "Cape Sata", .coast, 300, 30.99704, 130.65911),
+        // Way 624265029, Sogi Falls Park.
+        Spot("jp107", "曾木瀑布", "Sogi Falls", .mountain, 250, 32.01238, 130.57427),
+        // Node 4822775593, viewpoint.
+        Spot("jp108", "雄川瀑布", "Ogawa Falls", .mountain, 250, 31.20006, 130.82510),
     ]
 
     /// Decision 894: every country's table, Taiwan's first.

@@ -38,8 +38,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 CATALOGUE = 'https://api.plateau.reearth.io/datacatalog/plateau-datasets'
 CITYGML = 'https://api.plateau.reearth.io/datacatalog/citygml/'
-# 福岡県, 佐賀県, 長崎県, 熊本県.
-PREFECTURES = ('40', '41', '42', '43')
+# 福岡県, 佐賀県, 長崎県, 熊本県, 鹿児島県.
+PREFECTURES = ('40', '41', '42', '43', '46')
 # PLATEAU's Building_usage codes, as Overture's uses (`USES` of
 # tools/overture-footprint-tiles/build_footprint_tiles.py).
 USES = {'401': 'commercial', '402': 'commercial', '403': 'commercial', '404': 'commercial',

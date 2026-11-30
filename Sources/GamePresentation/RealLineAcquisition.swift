@@ -924,15 +924,50 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
     /// runs going round it (``LineRun/way``, along ``stops``); `nil` for
     /// a line with ends (and in the logs of before).
     public let ring: Bool?
+    /// Decision 1066 (SHINKANSEN-THROUGH): an additional through service line
+    /// created alongside this acquisition (Mizuho and Sakura running across
+    /// the Kyushu and Sanyo Shinkansen through the shared Hakata platforms).
+    public struct ThroughService: Hashable, Sendable, Codable {
+        public let realLine: String
+        public let lineName: String
+        public let color: LineColor?
+        public let beforeJoin: [StationID]
+        public let ownStops: [Int]
+        public let runs: [LineRun]
+        public let cars: Int
+        public let trainType: TrainType
+        public let trains: [Start]
+
+        public init(
+            realLine: String, lineName: String, color: LineColor?, beforeJoin: [StationID], ownStops: [Int],
+            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start]
+        ) {
+            self.realLine = realLine
+            self.lineName = lineName
+            self.color = color
+            self.beforeJoin = beforeJoin
+            self.ownStops = ownStops
+            self.runs = runs
+            self.cars = cars
+            self.trainType = trainType
+            self.trains = trains
+        }
+    }
+
     /// SHALUN-ONE-ISLAND: the line whose track it runs on to where it
     /// leaves it; `nil` for one on its own track (and in the logs of
     /// before).
     public let joins: Joining?
+    /// Decision 1066 (SHINKANSEN-THROUGH): a through service line running
+    /// across this line and the line it joins; `nil` for none (and in the
+    /// logs of before).
+    public let through: ThroughService?
 
     public init(
         realLine: String, pieces: [Piece], stops: [Stop], platforms: [Platform], lineName: String, color: LineColor?, runs: [LineRun],
         trains: [Start], cars: Int, trainType: TrainType? = nil, dailyRiders: Int64, tiles: [MapTile]?, tier: LineAcquisition.Tier? = nil,
-        depot: Depot? = nil, moreDepots: [Depot]? = nil, clearing: RealLineClearing? = nil, ring: Bool? = nil, joins: Joining? = nil
+        depot: Depot? = nil, moreDepots: [Depot]? = nil, clearing: RealLineClearing? = nil, ring: Bool? = nil, joins: Joining? = nil,
+        through: ThroughService? = nil
     ) {
         self.realLine = realLine
         self.pieces = pieces
@@ -952,6 +987,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         self.clearing = clearing
         self.ring = ring
         self.joins = joins
+        self.through = through
     }
 
     /// It, taking `clearing` up first (decision 528).
@@ -959,7 +995,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         RealLineAcquisition(
             realLine: realLine, pieces: pieces, stops: stops, platforms: platforms, lineName: lineName, color: color, runs: runs, trains: trains,
             cars: cars, trainType: trainType, dailyRiders: dailyRiders, tiles: tiles, tier: tier, depot: depot, moreDepots: moreDepots,
-            clearing: clearing, ring: ring, joins: joins
+            clearing: clearing, ring: ring, joins: joins, through: through
         )
     }
 
@@ -3231,6 +3267,18 @@ extension RealLineLaying {
         }
         let color = railways.lines.first { line.isUrban ? $0.lineKey == "\(line.system)|\(line.network)" : $0.system.id == RealBranchLine.tra && $0.name.hasPrefix(line.chinese) }
             .flatMap { LineColor(rgb: Int($0.palette.color.red) << 16 | Int($0.palette.color.green) << 8 | Int($0.palette.color.blue)) }
+        // Decision 1066 (SHINKANSEN-THROUGH): when the Sanyo Shinkansen joins
+        // the Kyushu Shinkansen at Hakata, also plan Mizuho and Sakura through
+        // trains running Kumamoto–Hakata–Kokura.
+        let throughService: RealLineAcquisition.ThroughService? = {
+            guard line.id == "sanyoshinkansen:SY", let joined, joined.stop == 0, let other = line.after,
+                  let farName = runs.stops.last else { return nil }
+            let kokuraUsed = (onOwnTrack ?? runs.overnight)[farName] ?? 0
+            let kokuraTracks = platformsAt.filter { $0.stop == lastStop }.map { (piece: $0.piece, zone: $0.zone) }
+            return ShinkansenThroughRuns.plan(
+                kyushuRealLine: other, kokuraPlatforms: kokuraTracks, kokuraUsedCount: kokuraUsed, language: language, in: world
+            )
+        }()
         func acquisition(buying tiles: [MapTile]) -> RealLineAcquisition {
             RealLineAcquisition(
                 realLine: line.id, pieces: pieces, stops: stops, platforms: platforms, lineName: lineName, color: color, runs: lineRuns,
@@ -3243,7 +3291,8 @@ extension RealLineLaying {
                         joins.inbound = joined.inbound
                         return joins
                     }
-                }
+                },
+                through: throughService
             )
         }
 
@@ -3684,6 +3733,43 @@ extension RealLineLaying {
             try world.setTrainMovementRate(train, to: 512)
             try world.assignTrain(train, to: line.id)
         }
+        // Decision 1066 (SHINKANSEN-THROUGH): build the Mizuho/Sakura through
+        // service line across the Kyushu and Sanyo Shinkansen when planned.
+        var throughBuilt: (line: LineID, realLine: String)?
+        if let through = acquisition.through, let joins = acquisition.joins {
+            let throughStops = through.beforeJoin + through.ownStops.map { stations[$0] }
+            let throughLine = try world.createLine(named: through.lineName, stops: throughStops)
+            if let color = through.color { try world.setLineColor(throughLine.id, to: color) }
+            try world.setLineServiceWindow(throughLine.id, to: .allDay)
+            try world.setLinePerformance(throughLine.id, to: .highSpeed)
+            try world.setLineRuns(throughLine.id, to: through.runs)
+            let kokuraPlatforms = platformsOf[0] ?? []
+            let throughRoutes = try ShinkansenThroughRuns.routePreferences(
+                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, in: world
+            )
+            try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
+            let throughCount = through.trains.count
+            try world.setLineTrainsInService(throughLine.id, to: TrainsInService(peak: throughCount, offPeak: throughCount, low: throughCount))
+            let throughLength = RealBranchLine.platformLength(cars: through.cars, of: through.trainType, real: world.realCarLengths)
+            for start in through.trains {
+                let train = try world.purchaseTrain(named: start.name, as: through.trainType).id
+                try world.setTrainCars(train, to: through.cars)
+                let on: TrackEdgeID, at: Int64
+                if let platform = start.onPlatform {
+                    guard world.network.platforms.contains(platform) else { throw .invalidTrackGeometry }
+                    (on, at) = (platform.edge, platform.start)
+                } else {
+                    (on, at) = try berth(start.at, length: throughLength, in: world.network)
+                }
+                let edgeLength = world.network.edge(on)?.length ?? 0
+                let offset = start.forward ? at + throughLength : edgeLength - at
+                try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: on, direction: start.forward ? .forward : .backward), offset: offset))
+                try world.setTrainContinuation(train, along: [], stoppingAt: offset)
+                try world.setTrainMovementRate(train, to: 512)
+                try world.assignTrain(train, to: throughLine.id)
+            }
+            throughBuilt = (throughLine.id, through.realLine)
+        }
         let bought = world.economy.balance
         if recording {
             // Decision 528: the track it laid, standing, left behind if
@@ -3697,6 +3783,11 @@ extension RealLineLaying {
                 tier: acquisition.tier ?? .branch,
                 track: laid.isEmpty ? nil : laid, stateTrack: stateTrack, monthlyFee: RealBranchLine.monthlyFee(of: acquisition.realLine)
             )
+            if let throughBuilt {
+                try world.recordLineAcquisition(
+                    line: throughBuilt.line, realLine: throughBuilt.realLine, dailyRiders: 0, tier: .metro, track: nil
+                )
+            }
         }
         return RealLineAcquisitionPrice(
             land: opening - landed, building: landed - built, trains: built - bought, riders: bought - world.economy.balance
@@ -3848,6 +3939,8 @@ extension GameSession {
         playSound?(.lineAcquired)
         // Decision 1044: its opening ceremony waits for its first train.
         awaitOpening(of: [line.id])
+        // Decision 1072: check whether every real line on this map is now acquired.
+        checkAcquireAllRealLinesCareerGoal()
         return true
     }
 }

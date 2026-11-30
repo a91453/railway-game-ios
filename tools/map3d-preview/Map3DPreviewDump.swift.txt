@@ -490,6 +490,8 @@ final class Map3DPreviewDump: XCTestCase {
                 // Decision 357: the sun's shadow map, as the Automatic quality
                 // draws it; MAP3D_SUN=0 leaves it out, for a picture before.
                 + Map3DSunShadow.rows(sun(camera), lighting: lighting)
+                // Decision 1083: global colour temperature & warm amber glow.
+                + Map3DNightGlow.grade(for: lighting).floats
         }
         // A seventh field tilts the camera that many degrees from straight
         // down (`Map3DCamera.pitch`), whatever its distance: a long bridge

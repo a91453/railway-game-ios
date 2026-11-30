@@ -1,0 +1,692 @@
+import Foundation
+import GameCore
+
+// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): building inspection ViewModel
+// and 3D hit-test resolver for tapped buildings, landmarks, stations and
+// track-laying demolition previews. Pure presentation: reads GameWorld,
+// Map3DScene and PlaceNames without changing GameCore or save formats.
+
+/// ViewModel for the compact 3D building info card shown when a player taps a
+/// building, landmark or station, or previews buildings cleared by track laying.
+public struct Map3DBuildingCard: Equatable, Sendable {
+    /// High-level building usage classification shown in plain language.
+    public enum Category: String, Hashable, CaseIterable, Sendable {
+        case residential
+        case commercial
+        case industrial
+        case civic
+        case landmark
+        case station
+        case companyBuilding
+        case temple
+        case transport
+        case other
+
+        /// Plain-language localized label.
+        public func label(in language: DisplayLanguage) -> String {
+            switch self {
+            case .residential: language.text("Residential", "住宅")
+            case .commercial: language.text("Commercial", "商業")
+            case .industrial: language.text("Industrial", "工業")
+            case .civic: language.text("Civic", "公共設施")
+            case .landmark: language.text("Landmark", "地標")
+            case .station: language.text("Station", "車站")
+            case .companyBuilding: language.text("Company Building", "公司建物")
+            case .temple: language.text("Temple", "寺廟")
+            case .transport: language.text("Transport", "交通設施")
+            case .other: language.text("Building", "一般建物")
+            }
+        }
+
+        /// Fallback building title when the building has no specific proper name.
+        public func defaultTitle(in language: DisplayLanguage) -> String {
+            switch self {
+            case .residential: language.text("Residential Building", "住宅建築")
+            case .commercial: language.text("Commercial Building", "商業大樓")
+            case .industrial: language.text("Industrial Building", "工業廠房")
+            case .civic: language.text("Civic Building", "公共建築")
+            case .landmark: language.text("Landmark", "地標建築")
+            case .station: language.text("Railway Station", "鐵道車站")
+            case .companyBuilding: language.text("Company Building", "公司建物")
+            case .temple: language.text("Temple", "寺廟建築")
+            case .transport: language.text("Transport Facility", "交通設施")
+            case .other: language.text("City Building", "城市建物")
+            }
+        }
+
+        /// SF Symbol name representing this building category.
+        public var symbolName: String {
+            switch self {
+            case .residential: "house.fill"
+            case .commercial: "storefront.fill"
+            case .industrial: "gearshape.2.fill"
+            case .civic: "building.columns.fill"
+            case .landmark: "star.fill"
+            case .station: "tram.fill"
+            case .companyBuilding: "building.2.fill"
+            case .temple: "sparkles"
+            case .transport: "bus.fill"
+            case .other: "building.fill"
+            }
+        }
+    }
+
+    public let id: String
+    public let title: String
+    public let category: Category
+    public let categoryLabel: String
+    public let floors: Int
+    public let floorsEstimated: Bool
+    public let heightMetres: Float
+    public let metricsText: String
+    public let subtitle: String?
+    public let demolitionNotice: String?
+    public let isDemolitionPreview: Bool
+    public let anchor: Map3DPoint
+    public let wireframe: Map3DBuildingWireframe.Mesh
+
+    public init(
+        id: String,
+        title: String,
+        category: Category,
+        categoryLabel: String,
+        floors: Int,
+        floorsEstimated: Bool,
+        heightMetres: Float,
+        metricsText: String,
+        subtitle: String? = nil,
+        demolitionNotice: String? = nil,
+        isDemolitionPreview: Bool = false,
+        anchor: Map3DPoint,
+        wireframe: Map3DBuildingWireframe.Mesh
+    ) {
+        self.id = id
+        self.title = title
+        self.category = category
+        self.categoryLabel = categoryLabel
+        self.floors = floors
+        self.floorsEstimated = floorsEstimated
+        self.heightMetres = heightMetres
+        self.metricsText = metricsText
+        self.subtitle = subtitle
+        self.demolitionNotice = demolitionNotice
+        self.isDemolitionPreview = isDemolitionPreview
+        self.anchor = anchor
+        self.wireframe = wireframe
+    }
+}
+
+/// Resolves 3D building taps and track-laying demolition previews into
+/// ``Map3DBuildingCard`` ViewModels with matching 3D wireframe geometry.
+public enum Map3DBuildingInspector {
+    /// Standard floor-to-floor height in metres (matches `Map3DScene.Builder.storeyHeight`).
+    public static let storeyHeight: Float = 3.2
+
+    /// Estimates whole-number floors from a building's height in metres.
+    public static func estimateFloors(heightMetres: Float, storeyHeight: Float = Self.storeyHeight) -> Int {
+        guard heightMetres.isFinite, storeyHeight.isFinite, heightMetres > 0, storeyHeight > 0 else { return 1 }
+        return max(1, Int((heightMetres / storeyHeight).rounded()))
+    }
+
+    /// Estimates height in metres from a known floor count.
+    public static func estimateHeight(floors: Int, storeyHeight: Float = Self.storeyHeight) -> Float {
+        guard floors > 0, storeyHeight.isFinite, storeyHeight > 0 else { return storeyHeight }
+        return Float(floors) * storeyHeight
+    }
+
+    /// Formats floors and height in metres for the compact building card.
+    public static func formatMetrics(
+        floors: Int,
+        estimated: Bool,
+        heightMetres: Float,
+        in language: DisplayLanguage
+    ) -> String {
+        let clampedFloors = max(1, floors)
+        let roundedHeight = max(1, Int(heightMetres.isFinite ? heightMetres.rounded() : 3))
+        if estimated {
+            return language.text(
+                "~\(clampedFloors) floors · \(roundedHeight) m",
+                "約 \(clampedFloors) 層 · \(roundedHeight) 公尺"
+            )
+        }
+        return language.text(
+            "\(clampedFloors) floors · \(roundedHeight) m",
+            "\(clampedFloors) 層 · \(roundedHeight) 公尺"
+        )
+    }
+
+    /// Maps a city cell's ``LandUse`` to a building card category.
+    public static func category(for use: LandUse) -> Map3DBuildingCard.Category {
+        switch use {
+        case .residential: .residential
+        case .commercial, .office: .commercial
+        case .industrial, .agricultural: .industrial
+        case .civic: .civic
+        case .leisure, .park: .landmark
+        }
+    }
+
+    /// Maps an Overture footprint tile use code (`Map3DFootprints.Building.use`)
+    /// to a building card category.
+    public static func category(forFootprintUse use: Int, storeys: Int) -> Map3DBuildingCard.Category {
+        switch use {
+        case 1, 6, 9: .industrial
+        case 2, 4, 7, 8: .civic
+        case 3, 5: .commercial
+        case 10: .temple
+        case 12: .civic
+        case 13: .transport
+        default: storeys > 0 ? .residential : .other
+        }
+    }
+
+    /// Maps a PLATEAU / CityTileArea usage code to a building card category.
+    public static func category(forTileUsage usage: Int) -> Map3DBuildingCard.Category {
+        switch usage {
+        case 401...404: .commercial
+        case 413, 414: .residential
+        case 421, 422: .civic
+        case 431: .transport
+        case 441: .industrial
+        case 454: .temple
+        default: .other
+        }
+    }
+
+    /// Typical floors and height (metres) for a player-placed company building.
+    public static func estimatedDimensions(for kind: PlacedBuildingKind) -> (floors: Int, heightMetres: Float) {
+        switch kind {
+        case .house: (3, 9.6)
+        case .shop: (2, 7.2)
+        case .office: (8, 26.0)
+        case .departmentStore: (7, 24.0)
+        case .hotel: (10, 32.0)
+        case .school: (4, 14.0)
+        case .hospital: (6, 20.0)
+        case .temple: (2, 10.0)
+        case .nightMarket: (1, 5.0)
+        case .railwayMuseum: (3, 12.0)
+        case .amusementPark: (3, 14.0)
+        case .wharf: (2, 7.5)
+        case .marina: (2, 7.0)
+        case .park: (1, 4.0)
+        }
+    }
+
+    /// Typical floors and height (metres) for a named OpenStreetMap landmark kind.
+    public static func estimatedDimensions(for kind: StationLandmarks.Kind) -> (floors: Int, heightMetres: Float) {
+        switch kind {
+        case .university: (5, 18.0)
+        case .school: (4, 14.0)
+        case .hospital: (8, 27.0)
+        case .mall: (6, 22.0)
+        case .market: (2, 7.0)
+        case .park: (1, 4.0)
+        }
+    }
+
+    /// 2D point-in-polygon test in the horizontal `(x, z)` scene plane using ray casting.
+    public static func pointInPolygon(_ point: (x: Float, z: Float), polygon: [Map3DPoint]) -> Bool {
+        guard polygon.count >= 3 else { return false }
+        var inside = false
+        var j = polygon.count - 1
+        for i in 0..<polygon.count {
+            let pi = polygon[i]
+            let pj = polygon[j]
+            let intersects = ((pi.z > point.z) != (pj.z > point.z))
+                && (point.x < (pj.x - pi.x) * (point.z - pi.z) / (pj.z - pi.z) + pi.x)
+            if intersects { inside.toggle() }
+            j = i
+        }
+        return inside
+    }
+
+    /// Builds a card and wireframe for a player-built station.
+    public static func inspectStation(
+        _ id: StationID,
+        in world: GameWorld,
+        scene: Map3DScene,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        inspectStation(
+            id,
+            in: world,
+            space: Map3DPick.Space(scene: scene),
+            ground: Map3DPick.ground(of: scene, world: world),
+            language: language
+        )
+    }
+
+    /// Builds a card and wireframe for a player-built station with explicit coordinate space.
+    public static func inspectStation(
+        _ id: StationID,
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        guard let station = world.station(id: id) else { return nil }
+        let base = space.point(WorldCoordinate(x: station.location.x, y: station.location.y))
+        let y = ground(base.x, base.z)
+        let platformCount = max(1, world.network.platforms(of: id).count)
+        let width: Float = station.isDepot ? 28 : Float(min(48, 18 + platformCount * 4))
+        let depth: Float = station.isDepot ? 20 : Float(min(32, 14 + platformCount * 3))
+        let floors = station.expansion != nil ? 3 : (station.commerce != nil ? 2 : 1)
+        let height: Float = station.isDepot ? 8.5 : Float(floors) * 3.8 + 2.5
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(
+            centerX: base.x,
+            centerZ: base.z,
+            width: width,
+            depth: depth
+        )
+        let wireframe = Map3DBuildingWireframe.build(
+            footprint: footprint,
+            ground: y,
+            height: height,
+            style: .selection
+        )
+        let subtitle: String?
+        if station.isDepot {
+            subtitle = language.text("Depot", "機廠")
+        } else {
+            subtitle = language.text("\(platformCount) platforms", "\(platformCount) 座月台")
+        }
+        return Map3DBuildingCard(
+            id: "station-\(id.rawValue)",
+            title: station.name,
+            category: .station,
+            categoryLabel: Map3DBuildingCard.Category.station.label(in: language),
+            floors: floors,
+            floorsEstimated: true,
+            heightMetres: height,
+            metricsText: formatMetrics(floors: floors, estimated: true, heightMetres: height, in: language),
+            subtitle: subtitle,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(base.x, y + height, base.z),
+            wireframe: wireframe
+        )
+    }
+
+    /// Builds a card and wireframe for a player-placed company building.
+    public static func inspectPlacedBuilding(
+        _ building: PlacedBuilding,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage,
+        demolitionCost: Money? = nil,
+        isDemolitionPreview: Bool = false
+    ) -> Map3DBuildingCard {
+        let centre = space.point(WorldCoordinate(x: building.centre.x, y: building.centre.y))
+        let y = ground(centre.x, centre.z)
+        let sideMetres = max(4, Float(Double(building.kind.side) / Double(WorldCoordinate.unitsPerMetre)))
+        let (floors, height) = estimatedDimensions(for: building.kind)
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(
+            centerX: centre.x,
+            centerZ: centre.z,
+            width: sideMetres,
+            depth: sideMetres
+        )
+        let style: Map3DBuildingWireframe.Style = isDemolitionPreview ? .demolitionPreview : .selection
+        let wireframe = Map3DBuildingWireframe.build(
+            footprint: footprint,
+            ground: y,
+            height: height,
+            style: style
+        )
+        let subtitle: String?
+        if building.residents > 0 && building.jobs > 0 {
+            subtitle = language.text(
+                "\(building.residents) residents · \(building.jobs) jobs",
+                "居民 \(building.residents) 人 · 就業 \(building.jobs) 人"
+            )
+        } else if building.residents > 0 {
+            subtitle = language.text("\(building.residents) residents", "居民 \(building.residents) 人")
+        } else if building.jobs > 0 {
+            subtitle = language.text("\(building.jobs) jobs", "就業 \(building.jobs) 人")
+        } else {
+            subtitle = nil
+        }
+        let notice: String?
+        if isDemolitionPreview {
+            if let demolitionCost, demolitionCost.amount > 0 {
+                notice = language.text(
+                    "Will be demolished by track (est. \(demolitionCost.moneyText))",
+                    "鋪軌將拆遷此建物（拆遷費 \(demolitionCost.moneyText)）"
+                )
+            } else {
+                notice = language.text(
+                    "Will be demolished by track",
+                    "鋪軌將拆遷此建物"
+                )
+            }
+        } else {
+            notice = nil
+        }
+        return Map3DBuildingCard(
+            id: "placed-\(building.id.rawValue)\(isDemolitionPreview ? "-demolish" : "")",
+            title: building.kind.title(in: language),
+            category: .companyBuilding,
+            categoryLabel: Map3DBuildingCard.Category.companyBuilding.label(in: language),
+            floors: floors,
+            floorsEstimated: true,
+            heightMetres: height,
+            metricsText: formatMetrics(floors: floors, estimated: true, heightMetres: height, in: language),
+            subtitle: subtitle,
+            demolitionNotice: notice,
+            isDemolitionPreview: isDemolitionPreview,
+            anchor: Map3DPoint(centre.x, y + height, centre.z),
+            wireframe: wireframe
+        )
+    }
+
+    /// Builds a card and wireframe for a real-world polygon building.
+    public static func inspectRealBuilding(
+        footprint: [Map3DPoint],
+        ground: Float,
+        heightMetres: Float,
+        storeys: Int?,
+        category: Map3DBuildingCard.Category,
+        landmarkName: String? = nil,
+        id: String,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        let effectiveHeight = max(3, heightMetres.isFinite ? heightMetres : 3)
+        let wireframe = Map3DBuildingWireframe.build(
+            footprint: footprint,
+            ground: ground,
+            height: effectiveHeight,
+            style: .selection
+        )
+        guard !wireframe.isEmpty else { return nil }
+        let hasExactStoreys = (storeys ?? 0) > 0
+        let resolvedFloors = hasExactStoreys ? storeys! : estimateFloors(heightMetres: effectiveHeight)
+        let resolvedCategory: Map3DBuildingCard.Category = landmarkName != nil ? .landmark : category
+        let title = landmarkName ?? resolvedCategory.defaultTitle(in: language)
+        let inv = 1 / Float(footprint.count)
+        let cx = footprint.reduce(Float(0)) { $0 + $1.x } * inv
+        let cz = footprint.reduce(Float(0)) { $0 + $1.z } * inv
+        return Map3DBuildingCard(
+            id: id,
+            title: title,
+            category: resolvedCategory,
+            categoryLabel: resolvedCategory.label(in: language),
+            floors: resolvedFloors,
+            floorsEstimated: !hasExactStoreys,
+            heightMetres: effectiveHeight,
+            metricsText: formatMetrics(floors: resolvedFloors, estimated: !hasExactStoreys, heightMetres: effectiveHeight, in: language),
+            subtitle: nil,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(cx, ground + effectiveHeight, cz),
+            wireframe: wireframe
+        )
+    }
+
+    /// Builds a card and wireframe for a procedural city cell building.
+    public static func inspectCityBuilding(
+        _ building: Building,
+        at cell: CellPosition,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard {
+        let cellLen = Double(Land.cellLength)
+        let worldX = Int64(((Double(cell.column) + 0.5) * cellLen).rounded())
+        let worldY = Int64(((Double(cell.row) + 0.5) * cellLen).rounded())
+        let centre = space.point(WorldCoordinate(x: worldX, y: worldY))
+        let y = ground(centre.x, centre.z)
+        let floors = max(1, Int(building.density.floors))
+        let height = estimateHeight(floors: floors)
+        let side: Float = 42
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(
+            centerX: centre.x,
+            centerZ: centre.z,
+            width: side,
+            depth: side
+        )
+        let wireframe = Map3DBuildingWireframe.build(
+            footprint: footprint,
+            ground: y,
+            height: height,
+            style: .selection
+        )
+        let cat = category(for: building.use)
+        return Map3DBuildingCard(
+            id: "city-\(cell.row)-\(cell.column)",
+            title: cat.defaultTitle(in: language),
+            category: cat,
+            categoryLabel: cat.label(in: language),
+            floors: floors,
+            floorsEstimated: false,
+            heightMetres: height,
+            metricsText: formatMetrics(floors: floors, estimated: false, heightMetres: height, in: language),
+            subtitle: nil,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(centre.x, y + height, centre.z),
+            wireframe: wireframe
+        )
+    }
+
+    /// Builds a warning-coloured wireframe and summary card for buildings
+    /// that will be demolished by an active track-laying preview.
+    public static func demolitionPreview(
+        cleared: [PlacedBuilding],
+        cost: Money? = nil,
+        in world: GameWorld,
+        scene: Map3DScene,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        demolitionPreview(
+            cleared: cleared,
+            cost: cost,
+            space: Map3DPick.Space(scene: scene),
+            ground: Map3DPick.ground(of: scene, world: world),
+            language: language
+        )
+    }
+
+    /// Builds a warning-coloured wireframe and summary card for cleared buildings
+    /// using an explicit coordinate space and ground sampler.
+    public static func demolitionPreview(
+        cleared: [PlacedBuilding],
+        cost: Money? = nil,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        guard !cleared.isEmpty else { return nil }
+        if cleared.count == 1, let only = cleared.first {
+            return inspectPlacedBuilding(
+                only,
+                space: space,
+                ground: ground,
+                language: language,
+                demolitionCost: cost,
+                isDemolitionPreview: true
+            )
+        }
+        let cards = cleared.map {
+            inspectPlacedBuilding($0, space: space, ground: ground, language: language, demolitionCost: nil, isDemolitionPreview: true)
+        }
+        let merged = Map3DBuildingWireframe.Mesh.merging(cards.map(\.wireframe), style: .demolitionPreview)
+        let maxFloors = cards.map(\.floors).max() ?? 1
+        let maxHeight = cards.map(\.heightMetres).max() ?? storeyHeight
+        let inv = 1 / Float(cards.count)
+        let anchor = Map3DPoint(
+            cards.reduce(Float(0)) { $0 + $1.anchor.x } * inv,
+            cards.map(\.anchor.y).max() ?? maxHeight,
+            cards.reduce(Float(0)) { $0 + $1.anchor.z } * inv
+        )
+        let names = cleared.prefix(3).map { $0.kind.title(in: language) }.joined(separator: language.text(", ", "、"))
+        let subtitle = cleared.count > 3
+            ? language.text("\(names) and \(cleared.count - 3) more", "\(names) 等 \(cleared.count) 棟")
+            : names
+        let notice: String
+        if let cost, cost.amount > 0 {
+            notice = language.text(
+                "Track draft clears \(cleared.count) buildings (est. \(cost.moneyText))",
+                "鋪軌預覽將拆遷 \(cleared.count) 棟建物（拆遷費 \(cost.moneyText)）"
+            )
+        } else {
+            notice = language.text(
+                "Track draft clears \(cleared.count) buildings",
+                "鋪軌預覽將拆遷 \(cleared.count) 棟建物"
+            )
+        }
+        return Map3DBuildingCard(
+            id: "demolition-\(cleared.map { String($0.id.rawValue) }.joined(separator: "-"))",
+            title: language.text("Demolition Preview (\(cleared.count))", "拆遷預覽（\(cleared.count) 棟）"),
+            category: .companyBuilding,
+            categoryLabel: Map3DBuildingCard.Category.companyBuilding.label(in: language),
+            floors: maxFloors,
+            floorsEstimated: true,
+            heightMetres: maxHeight,
+            metricsText: formatMetrics(floors: maxFloors, estimated: true, heightMetres: maxHeight, in: language),
+            subtitle: subtitle,
+            demolitionNotice: notice,
+            isDemolitionPreview: true,
+            anchor: anchor,
+            wireframe: merged
+        )
+    }
+
+    /// Inspects whatever building or landmark stands under a 3D ground tap `hit`.
+    /// Returns `nil` when tapping empty ground, water or open space.
+    public static func inspect(
+        at hit: Map3DPick.Hit,
+        in world: GameWorld,
+        scene: Map3DScene,
+        placeNames: PlaceNames?,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard? {
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: world)
+
+        // 1. Player-placed company buildings.
+        let margin = Int64(4 * WorldCoordinate.unitsPerMetre)
+        if let placed = world.placedBuildings.first(where: { building in
+            let half = building.kind.side / 2 + margin
+            return abs(hit.plan.x - building.centre.x) <= half && abs(hit.plan.y - building.centre.y) <= half
+        }) {
+            return inspectPlacedBuilding(placed, space: space, ground: ground, language: language)
+        }
+
+        // 2. Real-world footprint buildings (with optional OSM landmark name enrichment).
+        if let frame = RealWorldFrame(world: world) {
+            let coord = frame.coordinate(worldX: Double(hit.plan.x), worldY: Double(hit.plan.y))
+            let geoPoint = RealRailways.Coordinate(latitude: coord.latitude, longitude: coord.longitude)
+            let nearbyLandmark = placeNames?.landmarks?.landmarks(near: geoPoint, within: 42).first
+
+            if let tiles = scene.footprintTiles {
+                let searchSpan = Double(50 * WorldCoordinate.unitsPerMetre)
+                let region = WorldRegion(
+                    minX: Double(hit.plan.x) - searchSpan,
+                    minY: Double(hit.plan.y) - searchSpan,
+                    maxX: Double(hit.plan.x) + searchSpan,
+                    maxY: Double(hit.plan.y) + searchSpan
+                )
+                let footprints = Map3DFootprints(tiles: tiles, frame: frame, region: region)
+                let tapXZ = (x: hit.point.x, z: hit.point.z)
+                var bestFallback: (distanceSquared: Float, building: Map3DFootprints.Building, outline: [Map3DPoint])?
+
+                for building in footprints.buildings {
+                    guard let rawRing = building.rings.first, rawRing.count >= 3 else { continue }
+                    let outline = rawRing.map {
+                        space.point(WorldCoordinate(x: Int64($0.x.rounded()), y: Int64($0.y.rounded())))
+                    }
+                    if pointInPolygon(tapXZ, polygon: outline) {
+                        let inv = 1 / Float(outline.count)
+                        let cx = outline.reduce(Float(0)) { $0 + $1.x } * inv
+                        let cz = outline.reduce(Float(0)) { $0 + $1.z } * inv
+                        let y = ground(cx, cz)
+                        let storeys = building.drawnStoreys
+                        let height = estimateHeight(floors: storeys)
+                        let cat = category(forFootprintUse: building.use, storeys: storeys)
+                        let landmarkTitle = nearbyLandmark?.thing.name.name(in: language)
+                        let id = "footprint-\(Int(cx.rounded()))-\(Int(cz.rounded()))"
+                        return inspectRealBuilding(
+                            footprint: outline,
+                            ground: y,
+                            heightMetres: height,
+                            storeys: building.storeys > 0 ? building.storeys : nil,
+                            category: cat,
+                            landmarkName: landmarkTitle,
+                            id: id,
+                            language: language
+                        )
+                    }
+                    // Keep nearest building within 8 m in case the finger tapped the side of a wall.
+                    let inv = 1 / Float(outline.count)
+                    let cx = outline.reduce(Float(0)) { $0 + $1.x } * inv
+                    let cz = outline.reduce(Float(0)) { $0 + $1.z } * inv
+                    let dx = cx - tapXZ.x
+                    let dz = cz - tapXZ.z
+                    let distSq = dx * dx + dz * dz
+                    if distSq <= 64, bestFallback.map({ distSq < $0.distanceSquared }) ?? true {
+                        bestFallback = (distSq, building, outline)
+                    }
+                }
+                if let fallback = bestFallback {
+                    let outline = fallback.outline
+                    let inv = 1 / Float(outline.count)
+                    let cx = outline.reduce(Float(0)) { $0 + $1.x } * inv
+                    let cz = outline.reduce(Float(0)) { $0 + $1.z } * inv
+                    let y = ground(cx, cz)
+                    let storeys = fallback.building.drawnStoreys
+                    let height = estimateHeight(floors: storeys)
+                    let cat = category(forFootprintUse: fallback.building.use, storeys: storeys)
+                    let landmarkTitle = nearbyLandmark?.thing.name.name(in: language)
+                    let id = "footprint-\(Int(cx.rounded()))-\(Int(cz.rounded()))"
+                    return inspectRealBuilding(
+                        footprint: outline,
+                        ground: y,
+                        heightMetres: height,
+                        storeys: fallback.building.storeys > 0 ? fallback.building.storeys : nil,
+                        category: cat,
+                        landmarkName: landmarkTitle,
+                        id: id,
+                        language: language
+                    )
+                }
+            }
+
+            // 3. Named landmark without a matching footprint polygon.
+            if let found = nearbyLandmark, found.metres <= 35 {
+                let landmark = found.thing
+                let pos = frame.worldPosition(latitude: landmark.coordinate.latitude, longitude: landmark.coordinate.longitude)
+                let pt = space.point(WorldCoordinate(x: Int64(pos.x.rounded()), y: Int64(pos.y.rounded())))
+                let y = ground(pt.x, pt.z)
+                let side: Float = landmark.area > 0
+                    ? min(64, max(18, Float(sqrt(landmark.area))))
+                    : 24
+                let (_, height) = estimatedDimensions(for: landmark.kind)
+                let footprint = Map3DBuildingWireframe.rectangleFootprint(
+                    centerX: pt.x,
+                    centerZ: pt.z,
+                    width: side,
+                    depth: side
+                )
+                return inspectRealBuilding(
+                    footprint: footprint,
+                    ground: y,
+                    heightMetres: height,
+                    storeys: nil,
+                    category: .landmark,
+                    landmarkName: landmark.name.name(in: language),
+                    id: "landmark-\(Int(pt.x.rounded()))-\(Int(pt.z.rounded()))",
+                    language: language
+                )
+            }
+        }
+
+        // 4. Procedural city building on the tapped land cell.
+        let cell = CellPosition(row: hit.row, column: hit.column)
+        if let cityBuilding = world.buildings.building(row: hit.row, column: hit.column), cityBuilding.use != .park {
+            return inspectCityBuilding(cityBuilding, at: cell, space: space, ground: ground, language: language)
+        }
+
+        return nil
+    }
+}

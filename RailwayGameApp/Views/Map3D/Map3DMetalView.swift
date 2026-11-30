@@ -230,6 +230,22 @@ final class Map3DMetalView: MTKView {
         }
     }
     private var xrayBuffers: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight
+    /// for a tapped building, landmark, station or track-laying demolition
+    /// preview; `nil` draws nothing.
+    var buildingWireframe: Map3DBuildingWireframe.Mesh? {
+        didSet {
+            guard buildingWireframe != oldValue else { return }
+            guard let mesh = buildingWireframe, !mesh.isEmpty,
+                  let visible = makeBuffer(mesh.visibleVertices),
+                  let occluded = makeBuffer(mesh.occludedVertices) else {
+                wireframeBuffers = nil
+                return
+            }
+            wireframeBuffers = (visible, occluded, mesh.visibleVertices.count)
+        }
+    }
+    private var wireframeBuffers: (visible: MTLBuffer, occluded: MTLBuffer, vertexCount: Int)?
     /// Decision 429: the signals' three models in `models`, and the game
     /// clock their lights follow (`nil`: as they stand, the main road
     /// green).
@@ -1793,6 +1809,20 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += glassBuffer.vertices / 3
         }
+        // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): crisp 3D wireframe around
+        // the tapped building, landmark, station or track-laying demolition
+        // preview: first a faint see-through pass for back/occluded edges, then
+        // a depth-tested pass for front-facing edges.
+        if following == nil, let xrayDrawing, let wireframe = wireframeBuffers, wireframe.vertexCount > 0 {
+            encoder.setRenderPipelineState(xrayDrawing.pipeline)
+            encoder.setDepthStencilState(xrayDrawing.depth)
+            encoder.setVertexBuffer(wireframe.occluded, offset: 0, index: 0)
+            encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: wireframe.vertexCount)
+            encoder.setDepthStencilState(shadowDepthState)
+            encoder.setVertexBuffer(wireframe.visible, offset: 0, index: 0)
+            encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: wireframe.vertexCount)
+            drawCalls += 2
+        }
         // Decision 617: last, the glows round the lights, added: the
         // models' over the instances they were drawn with, the trains'
         // lamps placed this frame, the signs'.
@@ -1986,6 +2016,7 @@ final class Map3DMetalView: MTKView {
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
             + Map3DSunShadow.rows(sun, lighting: shown)
+            + Map3DNightGlow.grade(for: shown).floats
     }
 
     /// Decision 485: watches the main run loop while the view is in a

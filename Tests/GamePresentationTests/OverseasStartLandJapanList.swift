@@ -12,5 +12,6 @@ enum OverseasStartLandJapanList {
         (1, "佐賀", "Saga"), // Decision 999.
         (2, "熊本", "Kumamoto"), // Decision 999.
         (3, "長崎", "Nagasaki"), // Decision 997.
+        (4, "鹿兒島", "Kagoshima"), // Decision 1070.
     ]
 }

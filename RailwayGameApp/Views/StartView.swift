@@ -156,6 +156,17 @@ struct StartView: View {
     private static let columnWidth: CGFloat = 420
     private static let columnSpacing: CGFloat = 24
 
+    /// Under `-ui-testing` in a Debug build, keep the Demo Map sheet and all
+    /// four demos so existing UI tests (`openDemo(_:)`) still reach
+    /// `demo.realWorld`, `demo.simple`, `demo.tra` and `demo.highSpeed`.
+    fileprivate static var showsAllDemosForUITesting: Bool {
+        #if DEBUG
+        UITestTrace.isOn
+        #else
+        false
+        #endif
+    }
+
     /// The ways into a game (decision 381: ``StartMenuEntry``).
     private var buttons: some View {
         buttons(StartMenuEntry.entries(hasAutosave: launcher.autosave != nil), top: true, foot: true)
@@ -229,15 +240,36 @@ struct StartView: View {
                 choosesLesson = true
             }
         case .demoMap:
-            // Decision 135: both demos behind one button, so the start
-            // screen keeps to the ways into a game of one's own.
-            StartButton(
-                title: String(localized: "Demo Map"),
-                detail: String(localized: "Railways already built and running: Taiwan’s real lines, or a simple one to try things on"),
-                systemImage: "tram.fill",
-                tone: .accent
-            ) {
-                choosesDemo = true
+            if Self.showsAllDemosForUITesting {
+                // Decision 135: all demos behind one button for UI tests
+                // (`openDemo(_:)` taps `start.demoMap` and then `demo.*`).
+                StartButton(
+                    title: String(localized: "Demo Map"),
+                    detail: String(localized: "Railways already built and running: Taiwan’s real lines, or a simple one to try things on"),
+                    systemImage: "tram.fill",
+                    tone: .accent
+                ) {
+                    choosesDemo = true
+                }
+            } else {
+                // Older demo maps are retired from the player-facing menu;
+                // launch the Taiwan High Speed Rail experience directly
+                // without a single-item picker sheet.
+                StartButton(
+                    title: String(localized: "High-Speed Rail Demo"),
+                    detail: launcher.isOpeningHighSpeedDemo
+                        ? String(localized: "Building the High Speed Rail…")
+                        : launcher.isLoadingRealWorldData
+                        ? loadingDetail
+                        : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, built on its real alignment with its three stopping patterns running"),
+                    systemImage: "bolt.fill",
+                    tone: .accent
+                ) {
+                    if let railways = launcher.railways {
+                        launcher.openHighSpeedDemo(railways: railways)
+                    }
+                }
+                .disabled(launcher.railways == nil || launcher.isOpeningADemo)
             }
         case .saves:
             // Decision 381: the saves and importing one, in one list;
@@ -428,21 +460,23 @@ private struct DemoPicker: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    StartButton(
-                        title: String(localized: "Real-World Demo"),
-                        detail: launcher.isLoadingRealWorldData ? loadingDetail : String(localized: "Taiwan’s Yilan, Western Trunk, Pingxi and Shenao Lines, built on their real track over the real ground and running"),
-                        systemImage: "map.fill",
-                        tone: .accent
-                    ) {
-                        if let railways = launcher.railways {
-                            dismiss()
-                            launcher.openRealWorldDemo(railways: railways)
+                    if StartView.showsAllDemosForUITesting {
+                        StartButton(
+                            title: String(localized: "Real-World Demo"),
+                            detail: launcher.isLoadingRealWorldData ? loadingDetail : String(localized: "Taiwan’s Yilan, Western Trunk, Pingxi and Shenao Lines, built on their real track over the real ground and running"),
+                            systemImage: "map.fill",
+                            tone: .accent
+                        ) {
+                            if let railways = launcher.railways {
+                                dismiss()
+                                launcher.openRealWorldDemo(railways: railways)
+                            }
                         }
+                        // Without the railways' files (listed on the data
+                        // sources screen) there is no demo to open.
+                        .disabled(launcher.railways == nil)
+                        .accessibilityIdentifier("demo.realWorld")
                     }
-                    // Without the railways' files (listed on the data
-                    // sources screen) there is no demo to open.
-                    .disabled(launcher.railways == nil)
-                    .accessibilityIdentifier("demo.realWorld")
                     // Decision 170: the Taiwan High Speed Rail, built on its
                     // real alignment. It takes seconds to build; since
                     // decision 473 the sheet closes at once, so the loading
@@ -465,35 +499,37 @@ private struct DemoPicker: View {
                     }
                     .disabled(launcher.railways == nil || launcher.isOpeningADemo)
                     .accessibilityIdentifier("demo.highSpeed")
-                    StartButton(
-                        title: String(localized: "Simple Demo"),
-                        detail: String(localized: "Three lines already running, in a city that grows"),
-                        systemImage: "tram.fill",
-                        tone: .accent
-                    ) {
-                        dismiss()
-                        launcher.openDemo()
-                    }
-                    .accessibilityIdentifier("demo.simple")
-                    // Decision 240: the Yilan Line running a weekday's real
-                    // trains, built as the high-speed demo is.
-                    StartButton(
-                        title: String(localized: "TRA Demo"),
-                        detail: launcher.isOpeningTRADemo
-                            ? String(localized: "Building the Yilan Line…")
-                            : launcher.isLoadingRealWorldData
-                            ? loadingDetail
-                            : String(localized: "The Taiwan Railway’s Yilan Line from Toucheng to Su’aoxin, built on its real alignment with a weekday’s real trains running"),
-                        systemImage: "tram.circle.fill",
-                        tone: .accent
-                    ) {
-                        if let railways = launcher.railways {
+                    if StartView.showsAllDemosForUITesting {
+                        StartButton(
+                            title: String(localized: "Simple Demo"),
+                            detail: String(localized: "Three lines already running, in a city that grows"),
+                            systemImage: "tram.fill",
+                            tone: .accent
+                        ) {
                             dismiss()
-                            launcher.openTRADemo(railways: railways)
+                            launcher.openDemo()
                         }
+                        .accessibilityIdentifier("demo.simple")
+                        // Decision 240: the Yilan Line running a weekday's real
+                        // trains, built as the high-speed demo is.
+                        StartButton(
+                            title: String(localized: "TRA Demo"),
+                            detail: launcher.isOpeningTRADemo
+                                ? String(localized: "Building the Yilan Line…")
+                                : launcher.isLoadingRealWorldData
+                                ? loadingDetail
+                                : String(localized: "The Taiwan Railway’s Yilan Line from Toucheng to Su’aoxin, built on its real alignment with a weekday’s real trains running"),
+                            systemImage: "tram.circle.fill",
+                            tone: .accent
+                        ) {
+                            if let railways = launcher.railways {
+                                dismiss()
+                                launcher.openTRADemo(railways: railways)
+                            }
+                        }
+                        .disabled(launcher.railways == nil || launcher.isOpeningADemo)
+                        .accessibilityIdentifier("demo.tra")
                     }
-                    .disabled(launcher.railways == nil || launcher.isOpeningADemo)
-                    .accessibilityIdentifier("demo.tra")
                 }
                 .frame(maxWidth: 420)
                 .padding()

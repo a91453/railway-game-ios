@@ -94,8 +94,6 @@ Map3DHongKongVehicles.swift 3B7CC4
 Map3DHongKongVehicles.swift 3E9A4A
 Map3DHongKongVehicles.swift C8302C
 Map3DHongKongVehicles.swift C9CDD2
-Map3DHongKongVehicles.swift EFE3C2
-Map3DHongKongVehicles.swift F0D696
 Map3DHongKongVehicles.swift F4F1E6
 Map3DKaohsiung.swift 45D3C0
 Map3DMTRAirportLine.swift 1D2125
@@ -181,8 +179,6 @@ Map3DSanying.swift 2B2E34
 Map3DSanying.swift 343D45
 Map3DSanying.swift E3E6E7
 Map3DSceneryProps.swift 2E8B4E
-Map3DSceneryProps.swift 3F6FA8
-Map3DSceneryProps.swift 9AA0A8
 Map3DSceneryProps.swift C8382E
 Map3DSceneryProps.swift F2F3F1
 Map3DScooters.swift 26292E
@@ -423,7 +419,6 @@ Map3DTEMU2000.swift C92035
 Map3DTEMU2000.swift E64053
 Map3DTaichungGreen.swift 7CC058
 Map3DTaipei610.swift 2B2E34
-Map3DTaiwanCars.swift F2F3F1
 Map3DTaoyuanAirport.swift 202329
 Map3DTaoyuanAirport.swift 30363D
 Map3DTaoyuanAirport.swift 4B535C

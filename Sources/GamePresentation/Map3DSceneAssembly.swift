@@ -156,9 +156,6 @@ extension Map3DScene {
         // Decision 941 (later): the real map's roads crossing the track on
         // the level, the player's and the real lines', at level crossings.
         if real != nil { builder.addRealLevelCrossings() }
-        // Decision 407: the viaducts, each pair of tracks on its piers.
-        builder.addViaducts()
-        builder.mark("viaducts")
         // Decision 370: Taipei 101 and Taipei Main Station, clear of the
         // track; on ground no real building, temple, scene or city lot
         // takes.
@@ -177,11 +174,8 @@ extension Map3DScene {
         // Decision 625: the real stations' exterior studies, as landmarks,
         // cut clear of the track.
         let exteriors = worldFrame.map { builder.addStationExteriors(snapshot, frame: $0) } ?? [:]
-        // Decision 725: Taipei's temples in their own shape, as landmarks.
-        let taipeiTemples = temples.flatMap { temples in worldFrame.map { builder.addTaipeiTemples(temples, frame: $0) } } ?? []
         let landmarkCells = landmarks.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) }
             .union(exteriors.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) })
-            .union(taipeiTemples)
         // Decision 441: the Changhua Roundhouse's turntable; no street
         // furniture or city lot on it, but the real buildings round it stay.
         let turntable = worldFrame.map { builder.addRoundhouseTurntable(frame: $0) } ?? []
@@ -193,6 +187,10 @@ extension Map3DScene {
         let drawnElsewhere = Set(landmarks.keys.compactMap(\.stationKitProfile))
         let stationCells = builder.addStations(snapshot, frame: worldFrame, shops: false,
                                                drawnElsewhere: drawnElsewhere)
+        // Decision 407 & 1068: the viaducts, each pair of tracks on its piers
+        // (after stations so elevated stations omit inner piers and add end piers).
+        builder.addViaducts()
+        builder.mark("viaducts")
         let stations = cleared.union(stationCells).union(runways)
         // MRT-SHELL-CLEAR-OUTLINE: the real buildings are cleared by the
         // runways and what has no outline of its own; the track and the

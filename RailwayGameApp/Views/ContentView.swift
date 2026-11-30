@@ -29,6 +29,9 @@ struct ContentView: View {
     /// Decision 631: the layer strip put away by the player.
     @AppStorage("mapLayerStripCollapsed") private var layerStripCollapsed = false
     @AppStorage(SecretarySettings.monthlyKey) private var monthlyReportMode = MonthlyReportMode.openAndPause.rawValue
+    /// Decision 1079 (LOCAL-CURRENCY): automatic local currency per map or
+    /// always New Taiwan dollars, kept on the device.
+    @AppStorage(CurrencyDisplayMode.key) private var currencyDisplayMode: CurrencyDisplayMode = .automatic
     /// Lives above the layout: rebuilding it must not discard the camera.
     @State private var mapCamera: PlanCamera?
     /// The open panel and the map's layer settings, above the layout for
@@ -295,10 +298,14 @@ struct ContentView: View {
             // Decision 517: and building from the 3D map goes back there.
             .modifier(Map3DShownWatch(session: session, screen: screen, shows3D: map3DQuality.shows3D))
             .environment(screen)
-            .onAppear(perform: syncSecretarySettings)
+            .onAppear {
+                syncSecretarySettings()
+                syncCurrencySettings()
+            }
             .onChange(of: pausesForImportantEvents) { _, _ in syncSecretarySettings() }
             .onChange(of: skipsQuietNights) { _, _ in syncSecretarySettings() }
             .onChange(of: monthlyReportMode) { _, _ in syncSecretarySettings() }
+            .onChange(of: currencyDisplayMode) { _, _ in syncCurrencySettings() }
             // Decision 175: a month that closes opens its report.
             .onChange(of: session.monthEndReport) { _, report in
                 if report != nil, screen.panel == nil {
@@ -395,6 +402,21 @@ struct ContentView: View {
                 .gameSheetDetents()
                 .coversTheMap(session)
             }
+            // Decision 1072: one-time celebration and credits when the player's
+            // optional long-term career goal is reached; closing lets them keep
+            // playing and never shows it again.
+            .sheet(isPresented: Binding(
+                get: {
+                    session.careerGoalCelebrationPending
+                        && session.lastLineAcquired == nil
+                        && session.shownRealLineOffer == nil
+                        && session.preparingRealLine == nil
+                },
+                set: { if !$0 { session.dismissCareerGoalCelebration() } }
+            )) {
+                CareerGoalCelebrationSheet(session: session)
+                    .coversTheMap(session)
+            }
             .onChange(of: screen.panel) { old, new in
                 // The report or the goals that were shown have been seen.
                 if old == .yearEnd { session.dismissYearEnd() }
@@ -440,6 +462,7 @@ struct ContentView: View {
             }
             .onChange(of: ObjectIdentifier(session)) { _, _ in
                 syncSecretarySettings()
+                syncCurrencySettings()
                 mapCamera = nil
                 detailsChoice = nil
                 screen.stopPopTravelPlay()
@@ -447,6 +470,7 @@ struct ContentView: View {
             }
             .onDisappear {
                 screen.stopPopTravelPlay()
+                DisplayCurrency.resetToDefault()
             }
             // Decision 201, later: the one-time card about track numbers
             // and routes.
@@ -475,6 +499,12 @@ struct ContentView: View {
         session.pausesForImportantEvents = pausesForImportantEvents
         session.skipsQuietNights = skipsQuietNights
         session.monthlyReportMode = MonthlyReportMode(rawValue: monthlyReportMode) ?? .openAndPause
+    }
+
+    /// Decision 1079 (LOCAL-CURRENCY): keeps the active display currency in
+    /// sync with this session's map and the player's Settings choice.
+    private func syncCurrencySettings() {
+        session.applyCurrencyDisplayMode(currencyDisplayMode)
     }
 
     /// The open panel when it is one presented as a sheet; the panels

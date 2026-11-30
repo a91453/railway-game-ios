@@ -32,7 +32,7 @@ struct Map3DSuspensionBridge: Sendable {
     static let tsingMa = Map3DSuspensionBridge(towers: [(22.349_340, 114.067_644), (22.352_902, 114.080_452)],
                                                sideSpans: [355, 300], hungSides: [true, false])
 
-    static let all = [tsingMa, danjiang]
+    static let all = [tsingMa, danjiang, gaoping, newTaipei, dazhi]
 
     // The towers as surveyed, metres; heights over the road at the tower
     // (73.5 m over Principal Datum).

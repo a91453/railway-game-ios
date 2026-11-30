@@ -1,0 +1,2 @@
+en: The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.
+zh: 3D 地圖旋轉鏡頭時，畫面邊緣會淡淡提示各方向的遠方地名路標（如「往基隆」「往高雄」），並可由指南針一鍵轉回正北。

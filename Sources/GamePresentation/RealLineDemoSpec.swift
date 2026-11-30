@@ -100,6 +100,11 @@ struct RealLineDemoSpec: Sendable {
     /// loops stand an island's width from their main tracks. Not
     /// ``islandStations``, which says where the expresses call.
     var islandPlatforms: Set<Int> = []
+    /// Decision 1060 (THSR-PLATFORMS): stations between the ends whose
+    /// real islands stand between the inner and outer loops, with two
+    /// through tracks without platforms in the middle (Taichung): their
+    /// outer loops stand an island's width beyond the inner loops.
+    var outerIslandPlatforms: Set<Int> = []
     /// Decision 741: how many island platforms each end's tracks pair
     /// round (``HighSpeedDemo/endTrackOffset(_:east:islands:)``).
     var endIslands: (north: Int, south: Int) = (0, 0)

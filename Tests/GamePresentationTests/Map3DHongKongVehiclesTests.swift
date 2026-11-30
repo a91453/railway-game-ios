@@ -5,7 +5,6 @@ import XCTest
 /// Decision 743: Hong Kong's street traffic: double-deckers, minibuses and
 /// taxis, few motorcycles; Taiwan's as before.
 final class Map3DHongKongVehiclesTests: XCTestCase {
-    private static let models = Map3DRealTrainsTests.resources.appendingPathComponent("Models")
     private let hongKongModels: Set<Map3DStreetModel> = [.doubleDecker, .minibus, .taxi]
 
     private func lane(seed: Int32) throws -> Map3DStreetLife.Lane {
@@ -59,12 +58,10 @@ final class Map3DHongKongVehiclesTests: XCTestCase {
         }
     }
 
-    func testTheBundledFilesAreFittedAndPainted() throws {
+    func testTheVehiclesAreFittedAndPaintedInThePack() throws {
+        let pack = Map3DModelPack.standard
         for model in Map3DHongKongVehicles.models {
-            let name = try XCTUnwrap(Map3DHongKongVehicles.fileNames[model])
-            let url = Self.models.appendingPathComponent(name + "." + Map3DHongKongVehicles.fileExtension)
-            let file = try Map3DModelFile(decoding: Data(contentsOf: url), named: name)
-            let fitted = Map3DHongKongVehicles.model(model, from: file)
+            let fitted = Map3DHongKongVehicles.model(model)
             let size = Map3DHongKongVehicles.size(model)
             XCTAssertEqual(fitted.name, model.modelName)
             XCTAssertEqual(fitted.maximum.x - fitted.minimum.x, size.length, accuracy: 0.01, "\(model)")
@@ -81,8 +78,7 @@ final class Map3DHongKongVehiclesTests: XCTestCase {
                 XCTAssertTrue(fitted.vertices.contains { $0.color == Map3DHongKongVehicles.roofSign })
             default: break
             }
-            // In the pack in place of the stand-in.
-            let pack = Map3DHongKongVehicles.pack(.standard, files: [model: url])
+            // Directly in the standard pack.
             XCTAssertEqual(pack.models[try XCTUnwrap(pack.index(of: model.modelName))].vertices.count, fitted.vertices.count)
         }
     }

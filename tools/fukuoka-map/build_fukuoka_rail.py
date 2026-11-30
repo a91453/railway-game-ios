@@ -161,14 +161,20 @@ CHOICE = 40
 # in Nagasaki Prefecture as its roads reach it (the mainland, and Hirado,
 # Ikitsuki and Saikai's islands over their bridges; Goto and Tsushima, out
 # at sea, left out), a fourth part and a fourth start; the games laid over
-# decision 991's map stay on it, the last of `OLDER`.
-EXTENT = {"north": 34.03, "south": 32.09, "west": 129.34, "east": 131.33}
+# decision 991's map stay on it, the last of `OLDER`. Decision 1070
+# (KAGOSHIMA-PACK): the south edge moved from 32.09 to 30.98, to take in
+# Kagoshima Prefecture's mainland (south to Cape Sata, including Sakurajima,
+# Satsuma and Osumi Peninsulas; Tanegashima, Yakushima and Amami left out),
+# a fifth part and a fifth start; the games laid over decision 997's map
+# stay on it, the last of `OLDER`.
+EXTENT = {"north": 34.03, "south": 30.98, "west": 129.34, "east": 131.33}
 EARLIER = []
 STARTS = [
     {"name": "福岡", "english": "Fukuoka", "latitude": 33.62, "longitude": 130.385},
     {"name": "佐賀", "english": "Saga", "latitude": 33.264, "longitude": 130.30},
     {"name": "熊本", "english": "Kumamoto", "latitude": 32.80, "longitude": 130.71},
     {"name": "長崎", "english": "Nagasaki", "latitude": 32.75, "longitude": 129.88},
+    {"name": "鹿兒島", "english": "Kagoshima", "latitude": 31.59, "longitude": 130.55},
 ]
 OLDER = [{
     "extent": {"north": 33.72, "south": 32.09, "west": 130.29, "east": 131.33},
@@ -180,6 +186,10 @@ OLDER = [{
     # Decision 991's three prefectures, laid round their middle, before
     # decision 997 moved the west edge to take in Nagasaki Prefecture.
     "extent": {"north": 34.03, "south": 32.09, "west": 129.73, "east": 131.33},
+}, {
+    # Decision 997's four prefectures, laid round their middle, before
+    # decision 1070 moved the south edge to take in Kagoshima Prefecture.
+    "extent": {"north": 34.03, "south": 32.09, "west": 129.34, "east": 131.33},
 }]
 SKIPPED_SERVICE = {"yard", "siding", "spur", "crossover"}
 

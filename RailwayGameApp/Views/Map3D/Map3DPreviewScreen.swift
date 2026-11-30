@@ -73,15 +73,27 @@ struct Map3DPreviewScreen: View {
     #endif
     @State private var feed = Map3DTrainFeed()
     @State private var compass = Map3DCompassState()
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest station, street or place
+    /// under the 3D camera's focus.
+    @State private var currentPlace = Map3DCurrentPlaceState()
+    /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
+    /// directional destination labels matching the camera heading.
+    @State private var edgeLabels = Map3DCompassEdgeLabelsState()
     @State private var cameraLink = Map3DCameraLink()
     @State private var trainLabels = Map3DTrainLabelState()
     /// Decision 517 續: the station tapped and where its tag stands.
     @State private var stationTag = Map3DStationTagState()
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): the tapped building, landmark
+    /// or station highlighted with a 3D wireframe and compact info card.
+    @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
     /// Decision 403 (續二): the photo of the 3D map just taken, to share.
     @State private var photo = Map3DPhotoState()
     /// Decision 987 (PHOTO-MODE): the photo mode while it is open.
     @State private var photoMode = Map3DPhotoModeState()
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
+    @State private var cameraSpots: [CameraSpot] = []
+    @State private var showsCameraSpots = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 437: plays the evening garbage truck's tune.
     @Environment(GameAudio.self) private var audio: GameAudio?
@@ -112,14 +124,16 @@ struct Map3DPreviewScreen: View {
         let driver = self.driver
         let driving = session.manualDrivePhase
         let ambient = ambientScreen?.ambient
+        let activeBuilding = activeBuildingCard(language: language, ambient: ambient)
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
                       feed: feed, trainLabels: trainLabels,
-                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, cameraLink: cameraLink, quality: quality.drawn,
+                      start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
-                      departure: departure, world: session.map3DWorld, modelsReady: modelsReady,
+                      departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
+                      buildingWireframe: activeBuilding?.wireframe,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
@@ -138,6 +152,20 @@ struct Map3DPreviewScreen: View {
                     leave { plan in openStation(plan, rename) }
                 }
                 .ignoresSafeArea()
+            }
+            // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): compact building info
+            // card for tapped buildings, landmarks, demolition previews (and
+            // stations when the station tag sheet is unavailable).
+            if let activeBuilding,
+               activeBuilding.category != .station || openStation == nil || stationTag.station == nil {
+                Map3DBuildingCardOverlay(card: activeBuilding, language: language) {
+                    buildingCard = nil
+                }
+            }
+            // Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
+            // directional destination labels while exploring freely.
+            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen, !session.isFollowingVehicle, driving == nil {
+                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
             }
             if built == nil {
                 ProgressView()
@@ -211,9 +239,19 @@ struct Map3DPreviewScreen: View {
                         // player drives or a lesson points at the map.
                         if driving == nil, session.tutorial == nil {
                             Map3DPhotoModeButton(language: language, open: openPhotoMode)
+                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+                            // spots for this map; hidden in clean screenshots.
+                            if !Self.screenshotClean {
+                                CameraSpotsButton(
+                                    count: cameraSpots.count,
+                                    language: language,
+                                    accessibilityID: "map3D.cameraSpots",
+                                    open: openCameraSpots
+                                )
+                            }
                         }
                         if !session.isFollowingVehicle {
-                            Map3DCompassButton(state: compass)
+                            Map3DCompassButton(state: compass, language: language)
                         }
                     }
                     Spacer(minLength: 8)
@@ -244,6 +282,12 @@ struct Map3DPreviewScreen: View {
                         // Decision 645 (B5): the 3D map covers the 2D
                         // map's clock, so it shows the same one here.
                         Map3DClock(session: session)
+                        // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
+                        // street or place under the camera focus; hidden with
+                        // the rest of this VStack in photo and ambient modes.
+                        if !Self.screenshotClean {
+                            Map3DCurrentPlaceBadge(state: currentPlace, language: language)
+                        }
                     }
                     if let stats, !Self.screenshotClean {
                         Button {
@@ -336,7 +380,8 @@ struct Map3DPreviewScreen: View {
             .putAway(photoMode.isOpen)
             if photoMode.isOpen, ambient == nil {
                 Map3DPhotoBar(state: photoMode, session: session, isReady: scene != nil,
-                              go: goToPhotoSpot, shoot: shootPhoto, close: closePhotoMode)
+                              savedSpotCount: cameraSpots.count, go: goToPhotoSpot,
+                              openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -447,6 +492,7 @@ struct Map3DPreviewScreen: View {
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
+            refreshCameraSpots()
         }
         .onDisappear {
             // Decision 987: a train the photo mode followed is let go.
@@ -465,6 +511,83 @@ struct Map3DPreviewScreen: View {
         .sheet(item: $photo.snapshot) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
         }
+        .sheet(isPresented: $showsCameraSpots) {
+            CameraSpotsSheet(
+                spots: cameraSpots,
+                suggestedName: suggestedCameraSpotName(language: language),
+                canSaveCurrent: scene != nil && cameraLink.camera != nil,
+                language: language,
+                onSaveCurrent: { saveCurrentCameraSpot(language: language) },
+                onJump: jumpToCameraSpot,
+                onRename: renameCameraSpot,
+                onDelete: deleteCameraSpot
+            )
+        }
+    }
+
+    // MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+    private var cameraSpotMapKey: String {
+        CameraSpotStore.mapKey(for: session.map3DWorld)
+    }
+
+    private func refreshCameraSpots() {
+        cameraSpots = CameraSpotStore.load(for: cameraSpotMapKey)
+    }
+
+    private func openCameraSpots() {
+        refreshCameraSpots()
+        showsCameraSpots = true
+    }
+
+    private func suggestedCameraSpotName(language: DisplayLanguage) -> String {
+        let resolvedPlace: CurrentPlaceName?
+        if let existing = currentPlace.place {
+            resolvedPlace = existing
+        } else if let scene, let camera = cameraLink.camera {
+            let worldPos = scene.worldPosition(of: camera.target)
+            resolvedPlace = CurrentPlaceName.resolve(
+                worldX: worldPos.x,
+                worldY: worldPos.y,
+                world: session.map3DWorld,
+                railways: session.railways,
+                placeNames: session.placeNames,
+                language: language
+            )
+        } else {
+            resolvedPlace = nil
+        }
+        return CameraSpotStore.defaultName(
+            place: resolvedPlace,
+            existingCount: cameraSpots.count,
+            language: language
+        )
+    }
+
+    private func saveCurrentCameraSpot(language: DisplayLanguage) {
+        guard let scene, let camera = cameraLink.camera else { return }
+        let name = suggestedCameraSpotName(language: language)
+        let spot = CameraSpot.capture(from: camera, in: scene, name: name)
+        if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+            cameraSpots = updated
+        }
+    }
+
+    private func jumpToCameraSpot(_ spot: CameraSpot) {
+        guard let scene, let view = cameraLink.view else { return }
+        let world = session.map3DWorld
+        leavePhotoFollow()
+        view.fly(reduceMotion: reduceMotion) { camera in
+            spot.camera3D(from: camera, in: scene, world: world)
+        }
+    }
+
+    private func renameCameraSpot(_ spot: CameraSpot, to newName: String) {
+        cameraSpots = CameraSpotStore.renameAndSave(id: spot.id, to: newName, for: cameraSpotMapKey)
+    }
+
+    private func deleteCameraSpot(_ spot: CameraSpot) {
+        cameraSpots = CameraSpotStore.removeAndSave(id: spot.id, for: cameraSpotMapKey)
     }
 
     /// Decision 403 (續二): the 3D map as drawn next, without the cards
@@ -636,26 +759,50 @@ struct Map3DPreviewScreen: View {
         return nil
     }
 
-    /// Decision 517 續: a tap at `point` seen by `camera` does to the
-    /// station under it what a tap on the 2D map does: selects it, its tag
-    /// under it; elsewhere lets go. Not while following a train.
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): active building highlight —
+    /// track-laying demolition preview takes priority over a tapped building,
+    /// and hides during vehicle follow, manual drive, ambient or photo mode.
+    private func activeBuildingCard(language: DisplayLanguage, ambient: AmbientScreen?) -> Map3DBuildingCard? {
+        guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
+              !session.isFollowingVehicle, session.manualDrivePhase == nil else {
+            return nil
+        }
+        if let scene, let preview = session.networkPreview, !preview.cleared.isEmpty {
+            return Map3DBuildingInspector.demolitionPreview(
+                cleared: preview.cleared,
+                cost: preview.costParts?.demolition,
+                in: session.map3DWorld,
+                scene: scene,
+                language: language
+            )
+        }
+        return buildingCard
+    }
+
+    /// Decision 517 續 & Decision 1080: a tap at `point` seen by `camera` does
+    /// to the station under it what a tap on the 2D map does (with 3D wireframe
+    /// highlight); tapping a building or landmark highlights it with a 3D
+    /// wireframe and compact info card; tapping empty space dismisses both.
     private func tapped(_ camera: Map3DCamera, at point: CGPoint) {
         guard let scene, !session.isFollowingVehicle else { return }
         // Decision 400 (FOLLOWBUS): a bus under the finger is followed.
         if session.tool == .select, session.tutorial == nil,
            let bus = feed.bus(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followBus(bus)
             return
         }
         // Decision 583 (CABLEFOLLOW): and a cable car cabin.
         if session.tool == .select, session.tutorial == nil,
            let cabin = feed.cabin(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followCabin(cabin)
             return
         }
         // Decision 585 PR-4 (FERRYFOLLOW): and a ferry boat.
         if session.tool == .select, session.tutorial == nil,
            let boat = feed.ferryBoat(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
+            buildingCard = nil
             session.followFerryBoat(boat)
             return
         }
@@ -666,14 +813,26 @@ struct Map3DPreviewScreen: View {
         let overStation = hit.flatMap { session.stationUnderMap3D(at: $0, reach: Map3DTap.reach(at: $0.point, camera: camera)) } != nil
         if session.tool == .select, session.tutorial == nil,
            let aircraft = feed.aircraft(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene, tight: overStation) {
+            buildingCard = nil
             session.followAircraft(aircraft.state)
             return
         }
-        guard let hit else { return }
+        guard let hit else {
+            buildingCard = nil
+            return
+        }
+        let language = DisplayLanguage.app
         let id = session.tapMap3D(at: hit, reach: Map3DTap.reach(at: hit.point, camera: camera))
         let space = Map3DPick.Space(scene: scene)
         let anchor = id.flatMap { Map3DTap.anchor(of: $0, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)) }
         stationTag.show(id, at: anchor, seenBy: camera)
+        if let id {
+            buildingCard = Map3DBuildingInspector.inspectStation(id, in: session.map3DWorld, scene: scene, language: language)
+        } else if session.tool == .select, session.tutorial == nil {
+            buildingCard = Map3DBuildingInspector.inspect(at: hit, in: session.map3DWorld, scene: scene, placeNames: session.placeNames, language: language)
+        } else {
+            buildingCard = nil
+        }
     }
 
     #if DEBUG
@@ -2102,6 +2261,10 @@ private struct Map3DView: UIViewRepresentable {
     let farOut: ((Map3DCamera) -> Void)?
     /// Decision 269, later: the way the map faces, for the compass.
     let compass: Map3DCompassState
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest place under the camera focus.
+    let currentPlace: Map3DCurrentPlaceState
+    /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): distant edge destination labels.
+    let edgeLabels: Map3DCompassEdgeLabelsState
     /// Decision 313: where the screen reads the camera, for the 2D button.
     let cameraLink: Map3DCameraLink
     let quality: Map3DQuality
@@ -2111,6 +2274,9 @@ private struct Map3DView: UIViewRepresentable {
     /// flown to at its platform, in `world`.
     let departure: Map3DNextDeparture?
     let world: GameWorld
+    let railways: RealRailways?
+    let placeNames: PlaceNames?
+    let language: DisplayLanguage
     /// Whether ``Map3DTrainModels`` has made them (decision 546: the scene
     /// is shown before).
     let modelsReady: Bool
@@ -2120,6 +2286,9 @@ private struct Map3DView: UIViewRepresentable {
     let airportMarks: Map3DAirportMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
+    /// a tapped building, landmark, station or track-laying demolition preview.
+    let buildingWireframe: Map3DBuildingWireframe.Mesh?
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
@@ -2129,31 +2298,18 @@ private struct Map3DView: UIViewRepresentable {
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(compass: compass)
+        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
     }
 
-    /// Decision 230: the train models, made in code once.
-    // The evening trucks (decision 437) and the conifers,
-    // bushes and tanks (decision 458) from their files, or the code-made
-    // ones. K1-1, K2-4: made off the main thread (the screen's
-    // `modelsReady`), never first read in `makeUIView`.
+    /// Decision 230 / 1084: the 3D map's model pack, built in code once
+    /// (every vehicle and scenery prop is now a palette-indexed Swift mesh
+    /// in ``Map3DModelPack/standard``; no `.m3dmodel` files are read here).
+    // K1-1, K2-4: made off the main thread (the screen's `modelsReady`),
+    // never first read in `makeUIView`.
     // Decision 608: made once, by ``Map3DTrainModels``, which keeps
     // them on the GPU (``Map3DUploadedModels``), not held here.
     nonisolated static func makeModels() -> Map3DModelPack? {
-        let pack = Map3DSceneryProp.pack(Map3DGarbageTruck.pack(
-        .standard,
-        files: Map3DGarbageTruck.fileNames.compactMapValues { Bundle.main.url(forResource: $0, withExtension: Map3DGarbageTruck.fileExtension) }),
-        files: Dictionary(uniqueKeysWithValues: Map3DSceneryProp.allCases.compactMap { prop in
-            Bundle.main.url(forResource: prop.fileName, withExtension: Map3DSceneryProp.fileExtension).map { (prop, $0) }
-        }))
-        // Decision 743: Hong Kong's double-decker, minibus and taxi.
-        let hongKong = Map3DHongKongVehicles.pack(pack, files: Map3DHongKongVehicles.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DHongKongVehicles.fileExtension)
-        })
-        // Decision 838: Taiwan's saloon, SUV, van and yellow taxi.
-        return Map3DTaiwanCars.pack(hongKong, files: Map3DTaiwanCars.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DTaiwanCars.fileExtension)
-        })
+        .standard
     }
 
     func makeUIView(context: Context) -> UIView {
@@ -2170,7 +2326,11 @@ private struct Map3DView: UIViewRepresentable {
         FrameTimeBenchRunner.shared.view3D = view
         // Decision 358: the chunks ahead of the camera, built as it moves.
         context.coordinator.streamer.view = view
-        view.onCamera = { [weak coordinator = context.coordinator] camera, time in coordinator?.streamer.step(camera, at: time) }
+        view.onCamera = { [weak coordinator = context.coordinator] camera, time in
+            coordinator?.streamer.step(camera, at: time)
+            coordinator?.updateCurrentPlace(camera: camera, at: time)
+            coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
+        }
         view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
         view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
         view.trainGroundBuilt = { [weak coordinator = context.coordinator] rail in coordinator?.streamer.isBuiltInFull(round: rail) ?? true }
@@ -2238,6 +2398,7 @@ private struct Map3DView: UIViewRepresentable {
                 context.coordinator.xrayVersion = xrayFor
                 view.xray = xrayFor == nil ? nil : built.map { Map3DXRay(scene: $0.scene, snapshot: $0.source.snapshot) }
             }
+            view.buildingWireframe = follow == nil ? buildingWireframe : nil
             feed.followedFerry = followedFerry
             if let id = followedTrain, follow?.view == .station, let scene {
                 follow?.lookout = Map3DFollow.lookout(of: id, in: world, scene: scene)
@@ -2358,6 +2519,10 @@ private struct Map3DView: UIViewRepresentable {
         if first, let camera = Self.screenshotCamera(in: scene, of: world, viewport: view.camera.viewport) { view.camera = camera }
         #endif
         context.coordinator.showHeading()
+        context.coordinator.placeContext = (scene: scene, world: world, railways: railways, placeNames: placeNames, language: language)
+        let now = CACurrentMediaTime()
+        context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: first)
+        context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: first)
     }
 
     #if DEBUG
@@ -2461,16 +2626,62 @@ private struct Map3DView: UIViewRepresentable {
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         private let compass: Map3DCompassState
+        private let currentPlace: Map3DCurrentPlaceState
+        private let edgeLabels: Map3DCompassEdgeLabelsState
+        private var placeTracker = CurrentPlaceNameTracker()
+        private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
+        var placeContext: (scene: Map3DScene, world: GameWorld, railways: RealRailways?, placeNames: PlaceNames?, language: DisplayLanguage)?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
 
-        init(compass: Map3DCompassState) {
+        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState) {
             self.compass = compass
+            self.currentPlace = currentPlace
+            self.edgeLabels = edgeLabels
             super.init()
             compass.turnNorth = { [weak self] reduceMotion in
                 guard self?.view?.following == nil else { return }
                 self?.turnNorth(reduceMotion: reduceMotion)
+            }
+        }
+
+        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval.
+        func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if placeTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                currentPlace.place = placeTracker.current
+            }
+        }
+
+        /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): updates the edge-of-screen
+        /// directional destination labels when the camera moves or rotates.
+        func updateCompassEdgeLabels(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if edgeLabelsTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                heading: camera.heading,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                edgeLabels.labels = edgeLabelsTracker.current
             }
         }
 
@@ -2491,6 +2702,7 @@ private struct Map3DView: UIViewRepresentable {
             guard let rule = MotionRule.turnNorth.running(reduceMotion: reduceMotion) else {
                 view.camera = view.camera.turnedNorth(from: view.camera.heading, progress: 1)
                 showHeading()
+                updateCompassEdgeLabels(camera: view.camera, at: CACurrentMediaTime(), force: true)
                 return
             }
             northTurn = (view.camera.heading, CACurrentMediaTime(), rule.seconds)
@@ -2504,7 +2716,10 @@ private struct Map3DView: UIViewRepresentable {
             let progress = Float((link.timestamp - turn.began) / turn.seconds)
             view.camera = view.camera.turnedNorth(from: turn.start, progress: progress)
             showHeading()
-            if progress >= 1 { stopTurningNorth() }
+            if progress >= 1 {
+                stopTurningNorth()
+                updateCompassEdgeLabels(camera: view.camera, at: link.timestamp, force: true)
+            }
         }
 
         private func stopTurningNorth() {
@@ -2660,13 +2875,202 @@ final class Map3DCompassState {
     @ObservationIgnored var turnNorth: ((_ reduceMotion: Bool) -> Void)?
 }
 
-/// Decision 269, later: the 3D map's compass, only while the map does not
-/// face north, as in Apple Maps. A round button the size of the close
-/// button above it; the needle, red to the north and white to the south
-/// (MapLibre's compass, the reference's map), points where north is on
-/// the screen. A tap turns the map back.
+/// Decision 1074 (CURRENT-PLACE-NAME): mirrors the nearest station, street or
+/// place name under the 3D camera's focus so updating it redraws only the
+/// badge, not the whole 3D map screen.
+@MainActor
+@Observable
+final class Map3DCurrentPlaceState {
+    var place: CurrentPlaceName?
+}
+
+/// Decision 1074 (CURRENT-PLACE-NAME): 3D HUD badge under the clock showing
+/// the camera focus's current station, street or place name.
+private struct Map3DCurrentPlaceBadge: View {
+    let state: Map3DCurrentPlaceState
+    let language: DisplayLanguage
+
+    var body: some View {
+        if let place = state.place {
+            CurrentPlacePill(
+                place: place,
+                language: language,
+                accessibilityID: "map3D.currentPlace"
+            )
+        }
+    }
+}
+
+/// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): mirrors the distant edge
+/// destination labels for the 3D camera so updates redraw only the edge
+/// overlay, not the whole 3D map screen.
+@MainActor
+@Observable
+final class Map3DCompassEdgeLabelsState {
+    var labels: Map3DCompassEdgeLabels = .empty
+}
+
+/// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle directional destination
+/// pills along the top, left and right edges of the 3D map, clear of toolbars,
+/// the clock and ``Map3DCurrentPlaceBadge``, and non-interactive.
+private struct Map3DCompassEdgeLabelsOverlay: View {
+    let state: Map3DCompassEdgeLabelsState
+    let language: DisplayLanguage
+
+    var body: some View {
+        let labels = state.labels
+        if !labels.isEmpty {
+            VStack(spacing: 0) {
+                if let ahead = labels.ahead {
+                    edgePill(ahead, accessibilityID: "map3D.edgeLabel.ahead")
+                        .padding(.top, CGFloat(HUDMargins.edge) + 2)
+                }
+                Spacer(minLength: 0)
+                HStack(alignment: .center, spacing: 8) {
+                    if let left = labels.left {
+                        edgePill(left, accessibilityID: "map3D.edgeLabel.left")
+                    }
+                    Spacer(minLength: 0)
+                    if let right = labels.right {
+                        edgePill(right, accessibilityID: "map3D.edgeLabel.right")
+                    }
+                }
+                .padding(.horizontal, CGFloat(HUDMargins.edge))
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func edgePill(_ label: Map3DCompassEdgeLabels.Label, accessibilityID: String) -> some View {
+        HStack(spacing: 4) {
+            if label.edge != .right {
+                Image(systemName: label.edge.symbolName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Text(verbatim: label.text)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            if label.edge == .right {
+                Image(systemName: label.edge.symbolName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .glassBackground(in: Capsule())
+        .opacity(0.86)
+        .frame(maxWidth: 140, alignment: alignment(for: label.edge))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label.accessibilityLabel(in: language)))
+        .accessibilityIdentifier(accessibilityID)
+    }
+
+    private func alignment(for edge: Map3DCompassEdgeLabels.Edge) -> Alignment {
+        switch edge {
+        case .ahead: .center
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+}
+
+/// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): compact glass card at the
+/// bottom of the 3D map showing the tapped building's name, usage category,
+/// estimated floors and height (or a demolition warning when previewing track).
+private struct Map3DBuildingCardOverlay: View {
+    let card: Map3DBuildingCard
+    let language: DisplayLanguage
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: card.isDemolitionPreview ? "exclamationmark.triangle.fill" : card.category.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .frame(width: 28, height: 28)
+                    .background(accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: card.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Text(verbatim: card.categoryLabel)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(accentColor)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(accentColor.opacity(0.14), in: Capsule())
+                    }
+
+                    Text(verbatim: card.metricsText)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .monospacedDigit()
+
+                    if let subtitle = card.subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+
+                    if let notice = card.demolitionNotice {
+                        Text(verbatim: notice)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Palette.metroRed)
+                            .lineLimit(2)
+                    }
+                }
+
+                if !card.isDemolitionPreview {
+                    Button(action: dismiss) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: language.text("Dismiss building info", "收起建物資訊")))
+                    .accessibilityIdentifier("map3D.buildingCard.dismiss")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(accentColor.opacity(card.isDemolitionPreview ? 0.55 : 0.28), lineWidth: 1)
+            )
+            .frame(maxWidth: 340)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("map3D.buildingCard")
+        }
+    }
+
+    private var accentColor: Color {
+        card.isDemolitionPreview ? Palette.metroRed : Color(red: 0.20, green: 0.68, blue: 0.92)
+    }
+}
+
+/// Decision 269, later & Decision 1077: the 3D map's compass, only while the
+/// map does not face north, as in Apple Maps. A round button the size of the
+/// close button above it; the needle, red to the north and white to the south
+/// (MapLibre's compass, the reference's map), points where north is on the
+/// screen. A tap resets the camera back to north.
 private struct Map3DCompassButton: View {
     let state: Map3DCompassState
+    let language: DisplayLanguage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -2687,7 +3091,8 @@ private struct Map3DCompassButton: View {
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: DisplayLanguage.app.text("Turn to north", "轉回北方")))
+            .accessibilityLabel(Text(verbatim: language.text("Turn to north", "轉回北方")))
+            .accessibilityHint(Text(verbatim: language.text("Resets the camera to face north.", "一鍵將鏡頭轉回正北。")))
             .accessibilityIdentifier("map3D.compass")
         }
     }

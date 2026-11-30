@@ -13,22 +13,19 @@ final class Map3DSceneryPropsTests: XCTestCase {
         try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
     }
 
-    private static func file(_ prop: Map3DSceneryProp) -> URL {
-        root.appendingPathComponent("RailwayGameApp/Resources/Models/\(prop.fileName).\(Map3DSceneryProp.fileExtension)")
-    }
-
-    private static var files: [Map3DSceneryProp: URL] {
-        Dictionary(uniqueKeysWithValues: Map3DSceneryProp.allCases.map { ($0, file($0)) })
-    }
-
-    /// Each stand-in is in the pack, its box the file's size, its foot on
-    /// the ground and its middle over the origin.
-    func testTheStandInsAreInThePackAtTheFilesSize() throws {
+    /// Each scenery prop is in `Map3DModelPack.standard` as a decoded
+    /// palette-indexed Swift mesh (decision 1084), at its exact size,
+    /// triangle count and tinting (leaves tinted; tank, coal bunker, post
+    /// boxes and studio bus stop pole opaque).
+    func testTheDecodedSceneryMeshesAreInThePack() throws {
         let pack = Map3DModelPack.standard
+        let triangles: [Map3DSceneryProp: Int] = [.pineTall: 136, .pine: 88, .pineYoung: 64, .bushes: 120, .bushesLarge: 180, .tank: 332,
+                                                     .postBoxes: 352, .busStopPole: 248, .coalBunker: 600]
         for prop in Map3DSceneryProp.allCases {
             let index = try XCTUnwrap(pack.index(of: prop.modelName), prop.rawValue)
             let model = pack.models[index]
-            XCTAssertFalse(model.vertices.isEmpty, prop.rawValue)
+            XCTAssertEqual(model.name, prop.modelName)
+            XCTAssertEqual(model.vertices.count, (triangles[prop] ?? 0) * 3, prop.rawValue)
             let size = prop.size
             XCTAssertEqual(model.maximum.x - model.minimum.x, size.length, accuracy: 0.001, prop.rawValue)
             XCTAssertEqual(model.maximum.y - model.minimum.y, size.width, accuracy: 0.001, prop.rawValue)
@@ -37,35 +34,8 @@ final class Map3DSceneryPropsTests: XCTestCase {
             let low = model.vertices.map(\.position.z).min() ?? -1, high = model.vertices.map(\.position.z).max() ?? -1
             XCTAssertEqual(low, 0, accuracy: 0.01, prop.rawValue)
             XCTAssertEqual(high, size.height, accuracy: 0.01, prop.rawValue)
-            XCTAssertEqual(Map3DScene.Builder.sceneryModels[prop], index)
-        }
-        // The conifers' and bushes' leaves take the instance's green.
-        for prop in Map3DSceneryProp.conifers + Map3DSceneryProp.bushClumps {
-            let model = try XCTUnwrap(pack.models.first { $0.name == prop.modelName })
-            XCTAssertTrue(model.vertices.contains { $0.color >> 24 == 0 }, prop.rawValue)
-        }
-    }
-
-    /// Read from the app's files, each piece takes its stand-in's place, at
-    /// its index and in its box, with the triangles `tools/kenney-props/`
-    /// (and `tools/meshy-props/`) wrote and its leaves the instance's
-    /// colour; the tank's, post boxes' and pole's colours are their own.
-    func testTheFilesTakeTheStandInsPlaces() throws {
-        let standard = Map3DModelPack.standard
-        let pack = Map3DSceneryProp.pack(standard, files: Self.files)
-        XCTAssertEqual(pack.models.count, standard.models.count)
-        let triangles: [Map3DSceneryProp: Int] = [.pineTall: 136, .pine: 88, .pineYoung: 64, .bushes: 120, .bushesLarge: 180, .tank: 332,
-                                                     .postBoxes: 352, .busStopPole: 300, .coalBunker: 600]
-        for prop in Map3DSceneryProp.allCases {
-            let index = try XCTUnwrap(standard.index(of: prop.modelName))
-            let model = pack.models[index]
-            XCTAssertEqual(model.name, prop.modelName)
-            XCTAssertEqual(model.vertices.count, (triangles[prop] ?? 0) * 3, prop.rawValue)
-            XCTAssertEqual(model.minimum, standard.models[index].minimum, prop.rawValue)
-            XCTAssertEqual(model.maximum, standard.models[index].maximum, prop.rawValue)
-            let size = prop.size
-            XCTAssertEqual(model.vertices.map(\.position.z).max() ?? 0, size.height, accuracy: 0.01, prop.rawValue)
             XCTAssertEqual(model.vertices.map(\.position.x).max() ?? 0, size.length / 2, accuracy: 0.01, prop.rawValue)
+            XCTAssertEqual(Map3DScene.Builder.sceneryModels[prop], index)
             let tinted = model.vertices.filter { $0.color >> 24 == 0 }.count
             if prop == .tank || prop == .coalBunker || Map3DSceneryProp.streetFurniture.contains(prop) {
                 XCTAssertEqual(tinted, 0, prop.rawValue)
@@ -74,15 +44,6 @@ final class Map3DSceneryPropsTests: XCTestCase {
                 XCTAssertGreaterThan(tinted, model.vertices.count / 2, prop.rawValue)
             }
         }
-        // The rest of the pack is as it was.
-        let scenery = Set(Map3DSceneryProp.allCases.map(\.modelName))
-        for (old, new) in zip(standard.models, pack.models) where !scenery.contains(old.name) {
-            XCTAssertEqual(old.vertices, new.vertices, old.name)
-        }
-        // A missing file leaves its stand-in.
-        let missing = Map3DSceneryProp.pack(standard, files: [.tank: Self.root.appendingPathComponent("no-such.m3dmodel")])
-        let tank = try XCTUnwrap(standard.index(of: Map3DSceneryProp.tank.modelName))
-        XCTAssertEqual(missing.models[tank].vertices, standard.models[tank].vertices)
     }
 
     /// No conifer below 400 m, a growing share above it, most from 1,400 m.

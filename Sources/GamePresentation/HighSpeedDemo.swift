@@ -204,12 +204,14 @@ public enum HighSpeedDemo {
         fares: HighSpeedFares.standard,
         // Decision 741: island platforms as the High Speed Rail's station
         // plans have them: Taipei and Banqiao between the ends, three at
-        // Zuoying. Not yet Taichung (its exterior study, cut clear of
-        // loops 6 m further out, passes the triangles a landmark may have)
-        // nor Nangang (its paired tracks hold a set late out of it, and
+        // Zuoying. Decision 1060: Taichung's two islands between its inner
+        // and outer loops (`outerIslandPlatforms`), with the two through
+        // tracks in the middle left without platforms, matching bought THSR.
+        // Not yet Nangang (its paired tracks hold a set late out of it, and
         // the late set then stands on Taoyuan's through track: decision
         // 518's loop rule; docs/handoff/ISLAND-PLATFORM.md).
         islandPlatforms: [1, 2],
+        outerIslandPlatforms: [6],
         endIslands: (north: 0, south: 3)
     )
 
@@ -792,6 +794,7 @@ public enum HighSpeedDemo {
             // island's width out from its main track, the island between
             // them; a second loop the usual spacing beyond it.
             func island(_ station: Int) -> Double { spec.islandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
+            func outerIsland(_ station: Int) -> Double { spec.outerIslandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
             loops = Dictionary(uniqueKeysWithValues: between.map { station in
                 let at = loopNodes(platforms[station]).map(index), out = offset + island(station)
                 return (station, (
@@ -801,7 +804,7 @@ public enum HighSpeedDemo {
             })
             outerLoops = Dictionary(uniqueKeysWithValues: outer.map { station in
                 let nodes = loopNodes(platforms[station]), ends = outerEnds(station)
-                let at = [ends.north, nodes[1], nodes[2], ends.south].map(index), out = 2 * offset + island(station)
+                let at = [ends.north, nodes[1], nodes[2], ends.south].map(index), out = 2 * offset + island(station) + outerIsland(station)
                 return (station, (
                     down: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [0, -out, -out, 0]),
                     up: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [offset, offset + out, offset + out, offset])

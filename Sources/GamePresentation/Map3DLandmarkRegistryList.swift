@@ -100,5 +100,15 @@ extension Map3DLandmarkRegistry {
         Map3DPengwanBridge.registration,
         Map3DKumamotoNagabei.registration,
         Map3DKumamotoCityHall.registration,
+        Map3DLongshanTemple.registration,
+        Map3DXingtianTemple.registration,
+        Map3DZhinanTemple.registration,
+        Map3DProvincialCityGodTemple.registration,
+        Map3DXiahaiCityGodTemple.registration,
+        Map3DTianhouTemple.registration,
+        Map3DQingshuiTemple.registration,
+        Map3DJinanChurch.registration,
+        Map3DCixianTemple.registration,
+        Map3DHuijiTemple.registration,
     ]
 }

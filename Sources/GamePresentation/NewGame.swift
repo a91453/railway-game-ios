@@ -658,6 +658,8 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
     /// Decision 258: simple unless chosen realistic, options kept from
     /// before it included.
     public var rules = NewGameRules.simple
+    /// Decision 1072: optional long-term career goal; none by default.
+    public var careerGoal = CareerGoalChoice.none
 
     public init() {}
 
@@ -677,6 +679,7 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         ground = try container.decodeIfPresent(Ground.self, forKey: .ground) ?? standard.ground
         funds = try container.decodeIfPresent(Funds.self, forKey: .funds) ?? standard.funds
         rules = try container.decodeIfPresent(NewGameRules.self, forKey: .rules) ?? standard.rules
+        careerGoal = try container.decodeIfPresent(CareerGoalChoice.self, forKey: .careerGoal) ?? standard.careerGoal
     }
 
     public var startingBalance: Money { difficulty.startingBalance }
@@ -720,6 +723,11 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         // by the realistic rules only.
         world.setAnnualTaxes(rules == .realistic)
         rules.apply(to: &world)
+        // Decision 1072: optional long-term career goal. Acquiring all real
+        // lines applies only to real-world maps.
+        if let goal = careerGoal.careerGoal, goal != .acquireAllRealLines || world.geoAnchor != nil {
+            try? world.setCareerGoal(goal)
+        }
     }
 
     /// The seed as typed: digits only, up to ``UInt32/max``; `nil` for
@@ -748,6 +756,10 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         if ground == .flat { rules.append(language.text("flat ground on real-world maps", "實景地圖地形平坦")) }
         if funds == .unlimited {
             rules.append(language.text("unlimited funds, no achievements", "資金無限，不計成就"))
+        }
+        if careerGoal != .none {
+            let title = careerGoal.title(in: language)
+            rules.append(language.text("career goal: \(title)", "經營志向：\(title)"))
         }
         let rule = rules.isEmpty
             ? (self.rules == .simple

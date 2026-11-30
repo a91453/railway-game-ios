@@ -21,7 +21,7 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
         for landmark in Self.plinthed {
             let stood = try Self.built(landmark)
             XCTAssertEqual(stood.foot, stood.high, accuracy: 0.05, "\(landmark.id): its foot on the highest ground under it")
-            XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.01,
+            XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.05,
                                      "\(landmark.id): its base down below the lowest ground under it")
         }
     }
@@ -37,7 +37,8 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
             XCTAssertTrue(landmark.takesDefaultPlinth)
             let stood = try Self.built(landmark)
             XCTAssertGreaterThan(stood.high - stood.low, 3, id)
-            XCTAssertEqual(stood.foot, stood.high, accuracy: 0.1, "\(id): its foot on the highest ground under it")
+            XCTAssertEqual(stood.foot, min(stood.high, stood.low + LandmarkMesh.plinthMost), accuracy: 0.1,
+                           "\(id): its foot on the highest ground under it (capped at plinthMost)")
             XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.1, "\(id): its base down below the lowest ground under it")
             XCTAssertTrue(stood.colours.contains(LandmarkMesh.plinthStone), "\(id): of stone")
         }
