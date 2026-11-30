@@ -87,6 +87,12 @@ def main(folder):
     tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2}, f"{SHINKANSEN}:KS2": {"新水俁": 3}}
     out = os.path.join(folder, "metro_runs.json")
     tool.main(folder, out)
+    # Decision 1067 (HAKOZAKI-THROUGH): the Hakozaki Line's through service
+    # onto the Kuko Line from Meinohama to Kaizuka (15 stations), laid out
+    # with the same headways as the real through trains (~10 min peak,
+    # 15 min off-peak) staggered midway between Kuko Line trains so the
+    # shared Meinohama–Nakasu-Kawabata stretch flows without bunching.
+    append_hakozaki_through(folder, out, tool)
     with open(out, encoding="utf-8") as f:
         text = f.read()
     head, rest = text.split(',"lines":[', 1)
@@ -99,9 +105,90 @@ def main(folder):
     json.loads(text)
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
-    sys.path.insert(0, here)
-    import build_fukuoka_rail
-    build_fukuoka_rail.refresh_manifest(folder)
+    refresh_pack_manifest(folder)
+
+
+def refresh_pack_manifest(folder):
+    """Update file sizes in `pack.json` without importing `osmium`."""
+    path = os.path.join(folder, "pack.json")
+    with open(path, encoding="utf-8") as f:
+        manifest = json.load(f)
+    for name, entry in manifest["files"].items():
+        if "/" not in name:
+            entry["bytes"] = os.path.getsize(os.path.join(folder, name))
+    manifest["bytes"] = sum(entry["bytes"] for entry in manifest["files"].values())
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+
+
+def append_hakozaki_through(folder, out, tool):
+    """Decision 1067: append `fksubway:H` with `through: fksubway:K`
+    (Meinohama–Nakasu-Kawabata–Kaizuka) to `metro_runs.json`."""
+    first_train, last_train = 5 * 3600 + 30 * 60, 24 * 3600 + 15 * 60
+    peaks = [[7 * 3600, 9 * 3600 + 30 * 60], [17 * 3600, 19 * 3600 + 30 * 60]]
+    dwell = 30
+
+    with open(os.path.join(folder, f"{SYSTEM}.json"), encoding="utf-8") as f:
+        network = json.load(f)
+    k = next(l for l in network["lines"] if l["id"] == "K")
+    h = next(l for l in network["lines"] if l["id"] == "H")
+    k_join = next(i for i, s in enumerate(k["stations"]) if s["name"] == "中洲川端")
+    stops = [s["name"] for s in k["stations"][:k_join]] + [s["name"] for s in h["stations"]]
+    seg_runs = [seg["run"] + dwell for seg in k["segs"][:k_join] + h["segs"]]
+    count = len(stops)
+
+    def trip_at(order, leave):
+        t, trip = leave, []
+        for n, index in enumerate(order):
+            if n:
+                t += seg_runs[min(index, order[n - 1])]
+            trip += [index, t]
+        return trip
+
+    # Real-world Hakozaki through service to Meinohama: staggered midway
+    # between Kuko Line trains (200 s peak, 300 s off-peak) with a headway
+    # that divides cleanly into both peak and off-peak cadences (1200 s =
+    # 6x Kuko peak, 4x Kuko off-peak) so through trains never collide with
+    # Kuko Line trains at Meinohama's throat or Nakasu-Kawabata's diamond.
+    peak_hw, offpeak_hw = 1200, 1200
+
+    def leaves(offset):
+        leave, times = first_train + offset, []
+        while leave <= last_train:
+            times.append(leave)
+            peak = any(a <= leave < b for a, b in peaks)
+            leave += peak_hw if peak else offpeak_hw
+        return times
+
+    trips = (
+        [trip_at(list(range(count)), t) for t in leaves(100)]
+        + [trip_at(list(range(count - 1, -1, -1)), t) for t in leaves(16)]
+    )
+    timetable = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
+    branch = tool.branch_tool()
+    branch.OUT_BEFORE_FIRST = tool.OUT_BEFORE_FIRST
+    found, days = tool.trains(timetable, stops, "捷運", passing=False)
+    line, problem = branch.line_runs({"trains": found}, days, stops)
+    if not problem:
+        line, problem = tool.parked(branch, found, days, stops, line, "spare")
+    if problem:
+        sys.exit(f"fksubway:H through fksubway:K: left out: {problem}")
+    real = sum(1 for r in line["runs"] if not r.get("positioning"))
+    print(f"fksubway:H through fksubway:K: {stops[0]}–{stops[-1]}, {real} real trips, "
+          f"{len(line['runs']) - real} positioning runs, {sum(line['overnight'].values())} trainsets, "
+          f"overnight {line['overnight']}, tracks {{{', '.join(f'{k} {v}' for k, v in line['tracks'].items() if v > 1)}}}")
+    entry = {"id": f"{SYSTEM}:H", "network": "H", "through": f"{SYSTEM}:K", **line}
+    head = json.dumps({k: v for k, v in entry.items() if k != "runs"}, ensure_ascii=False, separators=(",", ":"))
+    body = ",\n".join(json.dumps(run, ensure_ascii=False, separators=(",", ":")) for run in entry["runs"])
+    snippet = head[:-1] + ',"runs":[\n' + body + "\n]}"
+    with open(out, encoding="utf-8") as f:
+        text = f.read()
+    assert text.endswith("\n]}\n")
+    text = text[:-4] + ",\n" + snippet + "\n]}\n"
+    json.loads(text)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 if __name__ == "__main__":

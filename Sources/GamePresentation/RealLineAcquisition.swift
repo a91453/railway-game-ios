@@ -518,6 +518,7 @@ public struct RealBranchLine: Hashable, Sendable {
         switch (system, network) {
         case ("ntdlrt", "VB"): "濱海沙崙"
         case ("sanyoshinkansen", "SY"): "博多"
+        case ("fksubway", "H"): "中洲川端"
         default: nil
         }
     }
@@ -775,6 +776,12 @@ struct RealLineLayout {
             return RealLineLayout(
                 loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels
             )
+        }
+        // Decision 1067 (HAKOZAKI-THROUGH): Meinohama holds both the Kuko
+        // Line's and the Hakozaki Line's overnight trains (as Hongshulin
+        // holds the two Danhai lines', decision 885).
+        if line.id == "fksubway:K", name == "姪濱" {
+            return RealLineLayout(loopReach: loopReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3))
         }
         guard line.isTaiwanHighSpeedRail else { return self }
         return RealLineLayout(
@@ -1969,7 +1976,7 @@ extension RealLineLaying {
               let traces else {
             return refused("This map has no real railway to buy.", "這張地圖沒有可以收購的真實鐵路。")
         }
-        let runs = line.joinedTracks(laidRuns, in: railways)
+        var runs = line.joinedTracks(laidRuns, in: railways)
         guard world.acquisition(of: line.id) == nil else {
             return refused("This line is already yours.", "這條線已經是你的了。")
         }
@@ -2011,7 +2018,8 @@ extension RealLineLaying {
         var joined: (station: StationID, node: WorldCoordinate, way: WorldVector, full: RealLineRuns, stop: Int, inbound: WorldCoordinate?, crossed: TrackEdgeID?)?
         if joining {
             guard let name = line.leavesAt, runs.stops.first == name, points.count > 1, line.isDoubleTrack,
-                  let full = railways.metroRuns[line.id], let stop = full.stops.firstIndex(of: name), Array(full.stops[stop...]) == runs.stops else {
+                  let full = line.after.flatMap({ railways.metroRuns["\(line.id) through \($0)"] }) ?? railways.metroRuns[line.id],
+                  let stop = full.stops.firstIndex(of: name), Array(full.stops[stop...]) == runs.stops else {
                 return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
             }
             if stop == 0 {
@@ -2022,11 +2030,22 @@ extension RealLineLaying {
                 joined = (end.station, end.node, end.way, full, stop, nil, nil)
                 points[0] = WorldVector(end.node.plan)
             } else {
-                guard line.keepsRight, let leaving = Self.leavingNode(at: points[0], toward: points[1], in: world) else {
+                // Decision 1067: works for both right-hand (Danhai) and
+                // left-hand (Fukuoka) double-track lines leaving to the
+                // left of the parent line (`second` is on the left).
+                guard let leaving = Self.leavingNode(at: points[0], toward: points[1], in: world),
+                      (WorldVector(leaving.node.plan) - WorldVector(leaving.across.node.plan)).dot(leaving.way.normal) < 0 else {
                     return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
                 }
                 joined = (leaving.station, leaving.across.node, leaving.across.way, full, stop, leaving.node, leaving.onward)
                 points[0] = WorldVector(leaving.across.node.plan)
+                // Decision 1067: size the line's own stations (e.g. its
+                // terminal) for the full through-service timetable's tracks.
+                for stopName in runs.stops.dropFirst() {
+                    if let needed = full.tracks[stopName] {
+                        runs.tracks[stopName] = max(runs.tracks[stopName] ?? 1, needed)
+                    }
+                }
             }
         }
         // GRADE-CROSSING-SHALUN: a line leaving the other's track past a
@@ -2149,7 +2168,26 @@ extension RealLineLaying {
         // the track's way there, onto its own drawing.
         let laid = joined.map { joined in
             let start = WorldVector(joined.node.plan), lead = RealLineAcquisition.joinLead
-            return WorldPath([start, start + joined.way * (lead / 2)] + zip(traced.points, traced.distances).filter { $0.1 > lead }.map(\.0) + end)
+            let direct = WorldPath([start, start + joined.way * (lead / 2)] + zip(traced.points, traced.distances).filter { $0.1 > lead }.map(\.0) + end)
+            if let crossed = joined.crossed, Self.flatCrossing(of: direct, with: crossed, in: world) == nil {
+                // Decision 1067 (HAKOZAKI-THROUGH): where the parent line runs
+                // straight alongside the branch past the station (Kuko Line
+                // runs ~140 m northeast past Nakasu-Kawabata before curving
+                // toward Gion), swing cleanly left across its track on a flat
+                // diamond and clear it before rejoining the real alignment.
+                let m = RealLineAcquisition.metre, w = joined.way, left = w.normal.reversed
+                let rejoin = min(280 * m, max(lead, traced.length - 60 * m))
+                let swing = [
+                    start,
+                    start + w * (20 * m),
+                    start + w * (55 * m) + left * (13 * m),
+                    start + w * (100 * m) + left * (18 * m),
+                    start + w * (180 * m) + left * (18 * m),
+                    traced.point(at: rejoin),
+                ]
+                return WorldPath(swing + zip(traced.points, traced.distances).filter { $0.1 > rejoin }.map(\.0) + end)
+            }
+            return direct
         } ?? WorldPath(runOn(from: traced.point(at: 0), leaving: startDirection.reversed, at: 0).reversed() + traced.points + end)
         // Decision 489: a line bought after the one it shares its first
         // stations with (decision 400) has its own end where they part,
@@ -3523,6 +3561,26 @@ extension RealLineLaying {
                 nodes.append(ids)
             }
         }
+        // Decision 1067 (HAKOZAKI-THROUGH): a line joining another's station
+        // track (e.g. Hakozaki Line at Nakasu-Kawabata) may meet an idle
+        // overnight train of that line standing on a platform there. Lift any
+        // idle train on the joined platforms while laying the junction track,
+        // then put it back where it stood.
+        var lifted: [(id: TrainID, position: TrainPosition, line: LineID?, pattern: Int?)] = []
+        if let joins = acquisition.joins {
+            let joinNodes = Set([joins.at, joins.inbound].compactMap(\.self).compactMap { pos in
+                world.network.nodes.first { $0.position == pos }?.id
+            })
+            let joinEdges = Set(world.network.edges.filter { joinNodes.contains($0.from) || joinNodes.contains($0.to) }.map(\.id))
+            for train in world.trains where train.execution == nil && train.reservation.isEmpty {
+                guard case .onEdge(let traversal, _)? = train.position, joinEdges.contains(traversal.edge) else { continue }
+                let assigned = world.lines.first { $0.assignedTrains.contains(train.id) }
+                let pattern = assigned?.patterns.firstIndex { $0.trains.contains(train.id) }
+                if assigned != nil { try world.unassignTrain(train.id) }
+                try world.unplaceTrain(train.id)
+                lifted.append((train.id, train.position!, assigned?.id, pattern))
+            }
+        }
         // Decision 828: the state pays for the track of a line on its
         // track, so its price is the stations, depots and trains.
         let stateTrack = RealBranchLine.runsOnStateTrack(realLine: acquisition.realLine)
@@ -3531,6 +3589,16 @@ extension RealLineLaying {
                 try world.layStateTrack(lay)
             } else {
                 try lay(&world)
+            }
+        }
+        for item in lifted {
+            try world.placeTrain(item.id, at: item.position)
+            if case .onEdge(_, let offset) = item.position {
+                try world.setTrainContinuation(item.id, along: [], stoppingAt: offset)
+            }
+            try world.setTrainMovementRate(item.id, to: 512)
+            if let line = item.line {
+                try world.assignTrain(item.id, to: line, pattern: item.pattern)
             }
         }
         /// The edge `at` is on and how far along it.
@@ -3611,7 +3679,7 @@ extension RealLineLaying {
         // platforms that line's trains take.
         // SANYO-HAKATA-SHARED (decision 1032): a leg it names there in
         // place of its own station's.
-        let onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, in: world) } ?? []
+        let onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
         try world.setLineRoutePreferences(
             line.id, to: ring ? Self.ringRoutePreferences(platformsOf, stops: stations.count)
                 : Self.routePreferences(
