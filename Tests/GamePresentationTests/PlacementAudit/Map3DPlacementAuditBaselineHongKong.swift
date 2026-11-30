@@ -10,7 +10,7 @@ extension Map3DPlacementAuditBaseline {
         r3: 20,
         r4: 0,
         d1: 8,
-        d2: 5,
+        d2: 0,
         d3: 1,
         d4: 2,
         d5: 0,
@@ -19,7 +19,7 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 26,
         d10: 54,
-        d11: 328
+        d11: 323
     )
 
     static let wholeHongKong = CountryCounts(
@@ -28,15 +28,15 @@ extension Map3DPlacementAuditBaseline {
         r3: 20,
         r4: 0,
         d1: 15,
-        d2: 10,
+        d2: 2,
         d3: 1,
         d4: 10,
         d5: 7,
         d6: 0,
-        d7: 35,
+        d7: 32,
         d8: 0,
         d9: 67,
         d10: 94,
-        d11: 581
+        d11: 587
     )
 }
