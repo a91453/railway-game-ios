@@ -75,7 +75,7 @@ extension GameSession {
     /// joins (``platformStationID``), or of a new one where
     /// ``addNetworkPlatform()`` builds it, at the middle of the stretch.
     public func platformSiteCaption(_ totals: LandTotals, at site: PlanPoint) -> String {
-        let catchment = catchmentText(totals)
+        var lines = [catchmentText(totals)]
         let outside: Bool
         if let id = platformStationID, world.station(id: id) != nil {
             outside = world.isOutsideConnection(id)
@@ -84,9 +84,14 @@ extension GameSession {
         } else {
             outside = world.isOutsideConnectionSite(site)
         }
-        guard outside else { return catchment }
-        let fare = world.outsideFare.moneyText
-        return catchment + "\n" + language.text("Outside connection: +\(fare) a trip", "外地連絡站：每趟多收 \(fare)")
+        if outside {
+            let fare = world.outsideFare.moneyText
+            lines.append(language.text("Outside connection: +\(fare) a trip", "外地連絡站：每趟多收 \(fare)"))
+        }
+        if let shortNotice = shortPlatformNotice() {
+            lines.append(shortNotice)
+        }
+        return lines.joined(separator: "\n")
     }
 
     /// An outside connection as its opening says it (decision 137):

@@ -1,0 +1,649 @@
+import Foundation
+import GameCore
+import GamePresentation
+import SwiftUI
+
+/// Decision 403: at the top of the 3D map while it follows a train: the
+/// line, the way it runs, the next stop (or the one it stands at), how far
+/// it is and how late the train runs.
+struct Map3DDriverStrip: View {
+    let hud: Map3DDriverHUD
+    let world: GameWorld
+
+    var body: some View {
+        let language = DisplayLanguage.app
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    if let line = hud.line {
+                        LineCodeBadge(code: LineBadge.codes(for: world.lines)[line] ?? "",
+                                      color: Palette.lineColor(line, custom: world.line(id: line)?.color), size: .small)
+                    }
+                    if let route = hud.routeText ?? hud.lineName {
+                        Text(verbatim: route)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                if let name = hud.placeName {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if let label = hud.placeLabel(in: language) {
+                            Text(verbatim: label)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Text(verbatim: name)
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 2) {
+                if let lateness = hud.lateness {
+                    Text(verbatim: Map3DDriverHUD.latenessText(lateness, in: language))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(lateness > 0 ? Theme.warning : Theme.success)
+                }
+                if let distance = hud.distanceText {
+                    Text(verbatim: distance)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+            }
+            .monospacedDigit()
+            .fixedSize()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(maxWidth: 420)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("map3D.driver.strip")
+        .hudFrameMark("map3D.driver.strip")
+    }
+}
+
+/// Decision 403: the followed train's speed, the curve limit it keeps to
+/// now (a red ring) and the next one ahead (an amber ring, with how far).
+struct Map3DSpeedCard: View {
+    let hud: Map3DDriverHUD
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(verbatim: "\(hud.speed)")
+                    .font(.title2.weight(.heavy))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(verbatim: "km/h")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if let here = hud.limitHere {
+                LimitSign(speed: here, ring: Theme.error, size: 34)
+            }
+            if let ahead = hud.limitAhead {
+                VStack(spacing: 1) {
+                    LimitSign(speed: ahead.speed, ring: Theme.warning, size: 26)
+                    Text(verbatim: Map3DDriverHUD.distanceText(ahead.metres))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+            }
+        }
+        .monospacedDigit()
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: hud.speedLabel(in: DisplayLanguage.app)))
+        .accessibilityIdentifier("map3D.driver.speed")
+        .hudFrameMark("map3D.driver.speed")
+    }
+
+    /// A round speed sign: the limit on the panel's colour inside a ring.
+    private struct LimitSign: View {
+        let speed: Int64
+        let ring: Color
+        let size: CGFloat
+
+        var body: some View {
+            Text(verbatim: "\(speed)")
+                .font(.system(size: size * 0.36, weight: .heavy))
+                .foregroundStyle(Theme.textPrimary)
+                .minimumScaleFactor(0.6)
+                .frame(width: size, height: size)
+                .background(Theme.panel, in: Circle())
+                .overlay(Circle().strokeBorder(ring, lineWidth: size * 0.12))
+        }
+    }
+}
+
+/// Decision 704: while the player drives by hand, what is read now and
+/// then, at the top where the follow strip was (over the sky, not the
+/// track): giving the handle back, the way, the stop driven to with how
+/// far its stopping point is, and whether the run is on time; under it,
+/// only when the brake is due, one line that says so. Reads the run's
+/// figures itself, so only this is laid out again as they change.
+struct Map3DDriveHeading: View {
+    let session: GameSession
+    /// Decision 704 (later): where the train is followed from, chosen
+    /// here while the follow bar is away.
+    @Binding var view: Map3DFollow.View
+    let takePhoto: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Decision 710: the stopping assist, the player's choice kept.
+    @AppStorage(ManualDrive.StopAssist.key) private var assist = ManualDrive.StopAssist.isOnByDefault
+
+    var body: some View {
+        let language = session.language
+        let reading = session.manualDriveReading ?? .waiting
+        let heading = session.manualDriveHeading
+        if reading.result == nil {
+            VStack(spacing: 6) {
+                HStack(alignment: .center, spacing: 6) {
+                    Button {
+                        session.endManualDrive()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.heavy))
+                            .frame(width: 26, height: 26)
+                            .background(Theme.chip, in: Circle())
+                            .foregroundStyle(Theme.textPrimary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: ManualDrive.endText(in: language)))
+                    .accessibilityIdentifier("map3D.drive.end")
+                    figures(reading, heading: heading, language: language)
+                        .monospacedDigit()
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: label(reading, heading: heading, language: language)))
+                        .accessibilityIdentifier("map3D.drive.figures")
+                        .hudFrameMark("map3D.drive.figures")
+                    viewMenu(language)
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
+                .frame(minWidth: 260, maxWidth: 400)
+                .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .hudFrameMark("map3D.drive.card")
+                if let bar = reading.stopBar {
+                    // Decision 710: over the last 200 m, the stopping bar
+                    // in the line's place.
+                    Map3DStopBar(bar: bar, assisting: reading.isAssisting, tooFastForAssist: reading.isTooFastForAssist, language: language)
+                        .transition(.opacity)
+                } else if let text = reading.stopAheadText(in: language) {
+                    stopAhead(text)
+                        .transition(.opacity)
+                }
+            }
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopAhead)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopBar == nil)
+            .onChange(of: assist) { _, on in session.setManualDriveAssist(on) }
+            // Decision 710: coming onto the target is felt, and running
+            // past it; the stop itself is the result's (decision 686).
+            .sensoryFeedback(trigger: reading.stopBar?.state) { old, new in
+                switch ManualDrive.StopBar.feel(from: old, to: new) {
+                case .onTarget: .impact(weight: .light)
+                case .past: .warning
+                case nil: nil
+                }
+            }
+            // The stopping assist taking the brake is felt once, softly:
+            // the handle is no longer the player's alone.
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: reading.isAssisting) { was, now in !was && now }
+        }
+    }
+
+    /// Decision 704 (later): the follow bar's views, horn and photo, one
+    /// small button while the player drives, so the bar is not across the
+    /// track ahead.
+    private func viewMenu(_ language: DisplayLanguage) -> some View {
+        let stationOffered = Map3DFollow.stationViewIsOffered(
+            remainingMetres: session.followedTrain.flatMap { session.map3DWorld.map3DMetresToLookoutStop(of: $0.id) })
+        return Menu {
+            // One row for the two, so the views fit under it on an iPhone
+            // on its side.
+            ControlGroup {
+                Button {
+                    session.soundHorn()
+                } label: {
+                    Label {
+                        Text(verbatim: language.text("Horn", "鳴笛"))
+                    } icon: {
+                        Image(systemName: Map3DFollowBar.hornSymbol)
+                    }
+                }
+                .accessibilityIdentifier("map3D.drive.horn")
+                Button(action: takePhoto) {
+                    Label {
+                        Text(verbatim: language.text("Take Photo", "拍照"))
+                    } icon: {
+                        Image(systemName: "camera.fill")
+                    }
+                }
+                .accessibilityIdentifier("map3D.drive.photo")
+            }
+            // Decision 710: the stopping assist, on or off; above the views,
+            // which a phone held sideways scrolls.
+            Section {
+                Toggle(isOn: $assist) {
+                    Text(verbatim: ManualDrive.StopAssist.title(in: language))
+                    Text(verbatim: ManualDrive.StopAssist.hint(in: language))
+                }
+                .accessibilityIdentifier("map3D.drive.assist")
+            }
+            ForEach(Map3DFollow.View.allCases, id: \.self) { option in
+                Button {
+                    UITestTrace.action("map3D.drive.view.\(option.rawValue) (was \(view.rawValue))")
+                    view = option
+                } label: {
+                    if view == option {
+                        Label {
+                            Text(verbatim: option.text(in: language))
+                        } icon: {
+                            Image(systemName: "checkmark")
+                        }
+                    } else {
+                        Text(verbatim: option.text(in: language))
+                    }
+                }
+                .disabled(option == .station && !stationOffered && view != option)
+                .accessibilityIdentifier("map3D.drive.view.\(option.rawValue)")
+            }
+        } label: {
+            Image(systemName: "eye.fill")
+                .font(.caption.weight(.heavy))
+                .frame(width: 26, height: 26)
+                .background(Theme.chip, in: Circle())
+                .foregroundStyle(Theme.textPrimary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(verbatim: language.text("View", "視角")))
+        .accessibilityHint(Text(verbatim: language.text("Chooses where to watch the train from; the horn and the photo are here too.",
+                                                        "選從哪裡看列車；鳴笛與拍照也在這裡。")))
+        .accessibilityIdentifier("map3D.drive.view")
+    }
+
+    /// Two lines: the way and whether the run is on time; the stop driven
+    /// to and how far its stopping point is.
+    private func figures(_ reading: ManualDrive.Reading, heading: ManualDrive.Heading?, language: DisplayLanguage) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 5) {
+                if let line = heading?.line {
+                    LineCodeBadge(code: LineBadge.codes(for: session.map3DWorld.lines)[line] ?? "",
+                                  color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color), size: .small)
+                }
+                if let route = heading?.route {
+                    Text(verbatim: route)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if reading.phase == .driving {
+                    Text(verbatim: reading.latenessText(in: language))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(reading.lateness > 0 ? Theme.warning : Theme.success)
+                        .fixedSize()
+                }
+            }
+            if reading.phase == .waiting {
+                Text(verbatim: ManualDrive.waitingText(in: language))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(verbatim: heading?.stop == nil ? ManualDrive.stopLabel(in: language) : ManualDrive.nextLabel(in: language))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize()
+                    if let stop = heading?.stop {
+                        Text(verbatim: stop)
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    if let distance = reading.distanceText(in: language) {
+                        Text(verbatim: distance)
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize()
+                    }
+                }
+            }
+        }
+    }
+
+    /// What VoiceOver reads for the figures: the way first, as the strip.
+    private func label(_ reading: ManualDrive.Reading, heading: ManualDrive.Heading?, language: DisplayLanguage) -> String {
+        let figures = reading.phase == .waiting ? ManualDrive.waitingText(in: language) : reading.label(in: language, stop: heading?.stop)
+        return [heading?.route, figures].compactMap { $0 }.joined(separator: language.text(", ", "，"))
+    }
+
+    /// "Stop ahead 160 m", while the brake is due.
+    private func stopAhead(_ text: String) -> some View {
+        Label {
+            Text(verbatim: text)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+        }
+        .font(.subheadline.weight(.heavy))
+        .monospacedDigit()
+        .foregroundStyle(Theme.onPrimary)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 30)
+        .background(Theme.warning, in: Capsule())
+        .accessibilityHidden(true)
+        .hudFrameMark("map3D.drive.stopAhead")
+    }
+}
+
+/// Decision 686: while the player drives the followed train by hand, the
+/// handle; at the stop, the run's marks. Decision 704: nothing over the
+/// track ahead: the handle is one lever at the trailing edge with the
+/// speed (the largest figure) and its limit beside it, where the thumb
+/// and the eye already are; the rest is ``Map3DDriveHeading``, at the top.
+struct Map3DDrivePanel: View {
+    let session: GameSession
+    /// Decision 710: where the player follows the train from, which the
+    /// result card's button goes back to.
+    let view: Map3DFollow.View
+    /// Whether the stopped train is being looked at from beside.
+    let looksAtStop: Bool
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The drag on now: where it began and the notch the handle stood on
+    /// then (review L19, P3-15: a cancelled drag's is not carried on).
+    @State private var dragStart: ManualDrive.Lever.Drag?
+
+    var body: some View {
+        let language = session.language
+        let reading = session.manualDriveReading ?? .waiting
+        HStack(alignment: .bottom, spacing: 9) {
+            Spacer(minLength: 0)
+            if let result = reading.result {
+                resultCard(result.text(in: language, settled: session.manualDriveSettlement), language: language)
+                Spacer(minLength: 0)
+            } else {
+                lever(reading, language: language)
+            }
+        }
+        .sensoryFeedback(trigger: reading.notch) { old, new in
+            switch ManualDrive.Lever.detent(from: old, to: new) {
+            case .heavy: .impact(weight: .heavy)
+            case .step: .selection
+            case nil: nil
+            }
+        }
+        .sensoryFeedback(trigger: reading.result) { _, result in
+            result.map { $0.outcome == .stopped ? SensoryFeedback.success : SensoryFeedback.error }
+        }
+    }
+
+    /// The handle's colours at `notch`: power the primary, braking the
+    /// warning (the emergency brake the error), neutral plain.
+    private func colours(_ notch: ManualDrive.Notch) -> (fill: Color, ink: Color) {
+        notch.isEmergency ? (Theme.error, Theme.onError)
+            : notch.step > 0 ? (Theme.primary, Theme.onPrimary)
+            : notch.step < 0 ? (Theme.warning, Theme.onPrimary) : (Theme.chip, Theme.textPrimary)
+    }
+
+    /// The speed, the largest figure on the screen, over its unit and the
+    /// way's limit when it has one.
+    private func speed(_ reading: ManualDrive.Reading) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(verbatim: "\(reading.speed)")
+                .font(.largeTitle.weight(.heavy))
+                .foregroundStyle(reading.isOverspeed ? Theme.error : Theme.textPrimary)
+            Text(verbatim: "km/h")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Theme.textSecondary)
+            Spacer(minLength: 6)
+            if let limit = reading.limit {
+                Text(verbatim: "\(limit)")
+                    .font(.footnote.weight(.heavy))
+                    .foregroundStyle(Theme.textPrimary)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.panel, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.error, lineWidth: 5))
+            }
+        }
+        .monospacedDigit()
+        .frame(minWidth: 64, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(reading.speed) km/h"))
+        .accessibilityIdentifier("map3D.drive.speed")
+    }
+
+    /// Decision 704: the handle as one lever on its glass at the trailing
+    /// edge: the speed, then the notch it stands on in large beside the
+    /// track, the emergency brake under it. Dragging along the track moves the
+    /// handle a notch at a time from where it stood (``ManualDrive/Lever``)
+    /// and letting go leaves it there; a tap above or below the handle
+    /// moves it one notch, as the two buttons of decision 686 did (and
+    /// they are still the two buttons VoiceOver and Switch Control find).
+    private func lever(_ reading: ManualDrive.Reading, language: DisplayLanguage) -> some View {
+        let waits = reading.phase != .driving
+        let pitch: CGFloat = verticalSizeClass == .compact ? 12 : 18
+        let ink = colours(reading.notch)
+        return HStack(alignment: .center, spacing: 8) {
+            speed(reading)
+            VStack(spacing: 8) {
+                Text(verbatim: reading.notch.mark)
+                    .font(.title2.weight(.heavy))
+                    .foregroundStyle(ink.ink)
+                    .frame(minWidth: 52, minHeight: 44)
+                    .background(ink.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityLabel(Text(verbatim: reading.notch.label(in: language)))
+                    .accessibilityIdentifier("map3D.drive.notch")
+                Spacer(minLength: 0)
+                Button {
+                    session.setManualDriveNotch(.emergency)
+                } label: {
+                    Text(verbatim: ManualDrive.Notch.emergency.mark)
+                        .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(Theme.onError)
+                        .frame(minWidth: 52, minHeight: 44)
+                        .background(Theme.error, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(waits || reading.notch.isEmergency)
+                .accessibilityLabel(Text(verbatim: ManualDrive.emergencyText(in: language)))
+                .accessibilityIdentifier("map3D.drive.emergency")
+            }
+            track(reading, pitch: pitch, waits: waits, language: language)
+        }
+        .fixedSize()
+        // As tall as its track, which does not grow with the text.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(8)
+        .padding(.leading, 6)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .opacity(waits ? 0.6 : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityHint(Text(verbatim: ManualDrive.leverHint(in: language)))
+        .hudFrameMark("map3D.drive.handle")
+    }
+
+    /// The lever's track: a tick a notch from full power at the top to
+    /// the last brake notch (the emergency brake one notch further, where
+    /// the handle turns red), the handle on the one it stands on.
+    private func track(_ reading: ManualDrive.Reading, pitch: CGFloat, waits: Bool, language: DisplayLanguage) -> some View {
+        let notches = ManualDrive.Notch.all.reversed().filter { !$0.isEmergency }
+        let height = pitch * CGFloat(notches.count)
+        let steps = CGFloat(ManualDrive.Notch.all.count - 1)
+        // The emergency brake has no tick: the handle stays on the last one.
+        let row = min(CGFloat(ManualDrive.Lever.fraction(of: reading.notch)) * steps, CGFloat(notches.count - 1))
+        let centre = pitch / 2 + row * pitch
+        // Review L19 (P2-2): the two halves meet at the handle's middle,
+        // wherever it stands, so a tap above it is always towards power
+        // and one below it towards the brake. (Kept 44 points from each
+        // end, the split left the handle behind at the ends: a tap just
+        // above it on B7 was the brake's, and went into the emergency
+        // brake.)
+        let split = min(max(centre, 0), height)
+        return ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Theme.chip)
+            VStack(spacing: 0) {
+                ForEach(notches, id: \.self) { notch in
+                    tick(notch)
+                        .frame(height: pitch)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                half(ManualDrive.powerText(in: language), identifier: "map3D.drive.power", up: true)
+                    .frame(height: split)
+                    .disabled(waits || reading.notch == .fullPower)
+                half(ManualDrive.brakeText(in: language), identifier: "map3D.drive.brake", up: false)
+                    .frame(height: height - split)
+                    // A tap never goes into the emergency brake: that is
+                    // its own key, or a drag past the last notch.
+                    .disabled(waits || reading.notch == .fullBrake || reading.notch == .emergency)
+            }
+            Capsule()
+                .fill(reading.notch.isEmergency ? Theme.error : Theme.textPrimary)
+                .frame(width: 36, height: max(pitch + 6, 18))
+                .overlay {
+                    HStack(spacing: 4) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Capsule()
+                                .fill(Theme.panel)
+                                .frame(width: 2, height: 8)
+                        }
+                    }
+                }
+                // Over the ticks, clear of their marks.
+                .offset(x: 12, y: centre - max(pitch + 6, 18) / 2)
+                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.notch)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .frame(width: 64, height: height)
+        .contentShape(Rectangle())
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { drag in
+                    guard !waits else { return }
+                    let start = ManualDrive.Lever.Drag.began(atX: Double(drag.startLocation.x), y: Double(drag.startLocation.y),
+                                                             on: reading.notch, held: dragStart)
+                    if dragStart != start { dragStart = start }
+                    let notch = ManualDrive.Lever.notch(from: start.notch, dragged: Double(drag.translation.height / (pitch * steps)))
+                    if notch != reading.notch { session.setManualDriveNotch(notch) }
+                }
+                .onEnded { _ in dragStart = nil }
+        )
+        .hudFrameMark("map3D.drive.track")
+    }
+
+    /// One notch's tick: its mark at the ends, neutral and the middle of
+    /// the brake; a short line at the others.
+    private func tick(_ notch: ManualDrive.Notch) -> some View {
+        let named = notch == .fullPower || notch == .neutral || notch == .fullBrake || notch.step == -4
+        let colour = notch.step > 0 ? Theme.primary : notch.step < 0 ? Theme.warning : Theme.textPrimary
+        return HStack(spacing: 3) {
+            Text(verbatim: named ? notch.mark : "")
+                .font(.system(size: 10, weight: .heavy))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 18, alignment: .trailing)
+            Capsule()
+                .fill(colour)
+                .frame(width: named ? 16 : 9, height: notch == .neutral ? 3 : 2)
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 4)
+    }
+
+    /// The track above the handle, or below it: a step towards power or
+    /// the brake at each tap.
+    private func half(_ title: String, identifier: String, up: Bool) -> some View {
+        Button {
+            session.moveManualDriveNotch(up: up)
+        } label: {
+            Color.clear
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func resultCard(_ text: ManualDrive.ResultText, language: DisplayLanguage) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            if let grade = text.grade, let total = text.total {
+                VStack(spacing: 0) {
+                    Text(verbatim: grade)
+                        .font(.largeTitle.weight(.heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: ManualDrive.marksText(total, in: language))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: text.title)
+                    .font(.headline.weight(.heavy))
+                    .foregroundStyle(Theme.textPrimary)
+                ForEach(text.lines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+            }
+            Button {
+                session.endManualDrive()
+            } label: {
+                Text(verbatim: ManualDrive.StopLook.backText(chosen: view, looking: looksAtStop && ManualDrive.StopLook.turns(for: session.manualDriveReading?.result, reduceMotion: reduceMotion), in: language))
+                    .font(.subheadline.weight(.bold))
+                    .fixedSize()
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(Theme.primary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(Theme.onPrimary)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.drive.done")
+        }
+        .monospacedDigit()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("map3D.drive.result")
+        .hudFrameMark("map3D.drive.result")
+    }
+}
+
+/// Decision 403: a line under the strip near a stop ("Next stop Taoyuan,
+/// 640 m") and for a moment after it stands there ("On time").
+struct Map3DDriverPrompt: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Theme.textPrimary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassBackground(in: Capsule())
+            .accessibilityIdentifier("map3D.driver.prompt")
+    }
+}

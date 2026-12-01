@@ -72,22 +72,22 @@ public enum Map3DN700SKamome {
     public static func doors(_ unit: Unit) -> [Door] {
         switch unit {
         case .cab:
-            [Door(x: 5.248...5.799, z: 1.327...2.75, crew: true, side: 1, left: 2879..<2959),
-             Door(x: 5.248...5.799, z: 1.327...2.75, crew: true, side: -1, right: 3126..<3258),
-             Door(x: 4.326...5.035, z: 1.303...2.926, side: 1, left: 2959..<3030),
-             Door(x: 4.326...5.035, z: 1.304...2.926, side: -1, right: 3258..<3349),
-             Door(x: -10.982 ... -10.183, z: 1.253...3.052, side: 1, left: 3030..<3126),
-             Door(x: -10.983 ... -10.184, z: 1.253...3.052, side: -1, right: 3349..<3448)]
+            [Door(x: 5.248...5.799, z: 1.327...2.75, crew: true, side: 1, left: 2599..<2679),
+             Door(x: 5.248...5.799, z: 1.327...2.75, crew: true, side: -1, right: 2846..<2978),
+             Door(x: 4.326...5.035, z: 1.303...2.926, side: 1, left: 2679..<2750),
+             Door(x: 4.326...5.035, z: 1.304...2.926, side: -1, right: 2978..<3069),
+             Door(x: -10.982 ... -10.183, z: 1.253...3.052, side: 1, left: 2750..<2846),
+             Door(x: -10.983 ... -10.184, z: 1.253...3.052, side: -1, right: 3069..<3168)]
         case .middle:
-            [Door(x: 8.71...9.477, z: 1.253...3.052, side: 1, left: 3095..<3189),
-             Door(x: 8.71...9.477, z: 1.253...3.052, side: -1, right: 3267..<3357),
-             Door(x: -11.824 ... -11.027, z: 1.252...3.058, side: 1, left: 3189..<3267),
-             Door(x: -11.824 ... -11.027, z: 1.252...3.058, side: -1, right: 3357..<3447)]
+            [Door(x: 8.71...9.477, z: 1.253...3.052, side: 1, left: 2815..<2909),
+             Door(x: 8.71...9.477, z: 1.253...3.052, side: -1, right: 2987..<3077),
+             Door(x: -11.824 ... -11.027, z: 1.252...3.058, side: 1, left: 2909..<2987),
+             Door(x: -11.824 ... -11.027, z: 1.252...3.058, side: -1, right: 3077..<3167)]
         case .pantograph:
-            [Door(x: 11.235...12.032, z: 1.265...3.06, side: 1, left: 3255..<3329),
-             Door(x: 11.168...11.965, z: 1.265...3.06, side: -1, right: 3409..<3483),
-             Door(x: -11.99 ... -11.194, z: 1.265...3.06, side: 1, left: 3329..<3409),
-             Door(x: -11.99 ... -11.194, z: 1.265...3.06, side: -1, right: 3483..<3567)]
+            [Door(x: 11.235...12.032, z: 1.265...3.06, side: 1, left: 2975..<3049),
+             Door(x: 11.168...11.965, z: 1.265...3.06, side: -1, right: 3129..<3203),
+             Door(x: -11.99 ... -11.194, z: 1.265...3.06, side: 1, left: 3049..<3129),
+             Door(x: -11.99 ... -11.194, z: 1.265...3.06, side: -1, right: 3203..<3287)]
         }
     }
 
@@ -101,8 +101,8 @@ public enum Map3DN700SKamome {
 
 extension Map3DN700SKamome {
     /// Decision 782: its set, its showcase row (six cars) and its cars'
-    /// triangles (3,448 the cab car, 3,447 the middle car, 3,567 the car
-    /// under the pantograph: a six-car train some 21,000, few enough to be
+    /// triangles (3,688 the cab car, 3,687 the middle car, 3,807 the car
+    /// under the pantograph: a six-car train some 22,400, few enough to be
     /// drawn at any distance a train's model is, so no far set) and
     /// lengths.
     static let registration = Map3DTrainRegistration(
@@ -112,7 +112,7 @@ extension Map3DN700SKamome {
             Map3DShowcase.Entry(key, "Nishi-Kyushu Shinkansen N700S Kamome", "西九州新幹線 N700S かもめ", .japan, cars: cars,
                                 fixed: true, gauge: 1.435),
         ],
-        triangles: 3_400...3_600, length: 24.9...27.4)
+        triangles: 3_400...3_900, length: 24.9...27.4)
 }
 
 extension Map3DTrainSet {

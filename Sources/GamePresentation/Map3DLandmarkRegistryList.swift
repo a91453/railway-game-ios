@@ -118,5 +118,8 @@ extension Map3DLandmarkRegistry {
         Map3DKagoshimaSakurajimaFerryTerminal.registration,
         Map3DKagoshimaAquarium.registration,
         Map3DKagoshimaCityHall.registration,
+        Map3DRovaniemiCarLoadingRamp.registration,
+        Map3DPeninsulaHotel.registration,
+        Map3DCourtOfFinalAppeal.registration,
     ]
 }

@@ -31,6 +31,30 @@ public struct BaseMapTiles: Sendable {
     /// The zoom the 3D map reads: the base map's most detailed, the only
     /// one with every road (`tools/basemap/build_basemap.py`'s `ROADS`).
     static let zoom = 14
+
+    /// Whether the base map has roads round `anchor`: Taiwan's archive
+    /// (restricted to Taiwan, Penghu, Kinmen and Matsu so the mainland coast
+    /// inside its tile box is excluded), or any loaded overseas city's
+    /// archive whose header bounds cover `anchor`.
+    func hasRoads(at anchor: GeoAnchor) -> Bool {
+        RoadsOffer.isTaiwanBaseMap(at: anchor) || cities.contains { $0.covers(latitudeE7: anchor.latitude, longitudeE7: anchor.longitude) }
+    }
+
+    /// Whether the base map has roads for `world` (framed by `frame`):
+    /// Taiwan's archive at its anchor, or any loaded overseas city's archive
+    /// intersecting `world`'s geographic bounds (so split prefecture packs
+    /// like Fukuoka + Kumamoto + Kagoshima match even when a single pack
+    /// does not cover the whole map's midpoint).
+    func hasRoads(for world: GameWorld, frame: RealWorldFrame) -> Bool {
+        if RoadsOffer.isTaiwanBaseMap(at: frame.anchor) { return true }
+        guard !cities.isEmpty else { return false }
+        let region = WorldRegion(bounds: world.bounds)
+        let sw = frame.coordinate(worldX: region.minX, worldY: region.maxY)
+        let ne = frame.coordinate(worldX: region.maxX, worldY: region.minY)
+        return cities.contains {
+            $0.intersects(southLatitude: sw.latitude, northLatitude: ne.latitude, westLongitude: sw.longitude, eastLongitude: ne.longitude)
+        }
+    }
 }
 
 /// What the base map holds round a 3D scene, in the scene's metres (x east,

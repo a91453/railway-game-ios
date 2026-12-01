@@ -122,7 +122,7 @@ public enum Map3DKyushu800 {
 
 extension Map3DKyushu800 {
     /// Decision 782: its set, its showcase row (six cars) and its cars'
-    /// triangles (2,606 the cab car, 2,061 the middle car: few enough to be
+    /// triangles (2,846 the cab car, 2,301 the middle car: few enough to be
     /// drawn at any distance a train's model is, so no far set) and
     /// lengths.
     static let registration = Map3DTrainRegistration(
@@ -132,7 +132,7 @@ extension Map3DKyushu800 {
             Map3DShowcase.Entry(key, "Kyushu Shinkansen 800 series", "九州新幹線 800 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.435),
         ],
-        triangles: 1_000...2_700, length: 24.9...27.4)
+        triangles: 1_000...2_900, length: 24.9...27.4)
 }
 
 extension Map3DTrainSet {

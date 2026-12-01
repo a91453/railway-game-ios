@@ -70,15 +70,15 @@ public enum Map3DKyushu787 {
         switch unit {
         case .cab:
             return [
-                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: 1, wall: 1.3, left: 2555..<2650),
-                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: -1, wall: 1.3, right: 2719..<2815),
-                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: 1, wall: 1.3, left: 2650..<2719),
-                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: -1, wall: 1.3, right: 2815..<2884),
+                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: 1, wall: 1.3, left: 2019..<2114),
+                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: -1, wall: 1.3, right: 2183..<2279),
+                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: 1, wall: 1.3, left: 2114..<2183),
+                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: -1, wall: 1.3, right: 2279..<2348),
             ]
         case .middle:
             return [
-                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: 1, wall: 1.3, left: 2118..<2187),
-                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: -1, wall: 1.3, right: 2187..<2256),
+                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: 1, wall: 1.3, left: 1582..<1651),
+                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: -1, wall: 1.3, right: 1651..<1720),
             ]
         }
     }
@@ -91,7 +91,7 @@ public enum Map3DKyushu787 {
     }
 
     /// Decision 782: its set, its showcase row (six cars) and its cars'
-    /// triangles (2,884 the cab car, 2,256 the middle car: few enough to be
+    /// triangles (2,868 the cab car, 2,240 the middle car: few enough to be
     /// drawn at any distance a train's model is, so no far set) and
     /// lengths.
     static let registration = Map3DTrainRegistration(

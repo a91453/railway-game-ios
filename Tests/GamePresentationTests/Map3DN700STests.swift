@@ -166,10 +166,10 @@ final class Map3DN700STests: XCTestCase {
         for unit in Map3DN700S.Unit.allCases {
             let model = try XCTUnwrap(Map3DN700S.model(unit))
             let doors = Map3DN700S.doors(unit)
-            // The doors' nodes follow the body's, one after the other, to
-            // the model's last triangle.
+            // The doors' nodes follow the body's, one after the other,
+            // followed by the refreshed bogies (2 × 260 = 520 triangles).
             let runs = doors.flatMap { [$0.left, $0.right] }.sorted { $0.lowerBound < $1.lowerBound }
-            XCTAssertEqual(runs.last?.upperBound, model.triangleCount, unit.rawValue)
+            XCTAssertEqual(runs.last?.upperBound, model.triangleCount - 520, unit.rawValue)
             for (run, next) in zip(runs, runs.dropFirst()) { XCTAssertEqual(run.upperBound, next.lowerBound, unit.rawValue) }
             let wall = Set(0..<model.triangleCount).subtracting(runs.flatMap { Array($0) })
             for door in doors {

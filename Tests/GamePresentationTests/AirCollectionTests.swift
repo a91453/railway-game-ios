@@ -41,7 +41,10 @@ final class AirCollectionTests: XCTestCase {
                       "GameCore", "Map3D"]
         for language in Self.languages {
             let scenes = AirCollection.scenes(in: language).map(\.entry)
-            let texts = (AirCollection.aircraft(in: language) + scenes).flatMap { [$0.title] + $0.lines } + [AirCollection.note(in: language)]
+            let liveries = AirLivery.all.map { $0.name(in: language) }
+            let texts = (AirCollection.aircraft(in: language) + scenes).flatMap { [$0.title] + $0.lines }
+                + [AirCollection.note(in: language), AirCollection.spottedLiveriesTitle(in: language), AirCollection.spottedLiveriesNote(in: language)]
+                + liveries
             for text in texts {
                 for word in banned { XCTAssertFalse(text.contains(word), "\(word) in \(text)") }
             }
@@ -52,31 +55,40 @@ final class AirCollectionTests: XCTestCase {
 
     func testEachAircraftIsSeenAtTheCataloguesAirportsItFliesFrom() {
         func keys(_ kind: AirCollection.Kind) -> [String] { AirCollection.places(of: kind).map(\.key) }
-        // The catalogue grows as airports are added (decisions 699 and
-        // 700), so each list is what the catalogue has of the type's
-        // airports, in the catalogue's order.
-        func had(_ wanted: [String]) -> [String] { AirportCatalog.places.map(\.key).filter(wanted.contains) }
-        // The 19-seat type flies to the small islands from Kaohsiung.
-        XCTAssertEqual(keys(.commuter19), had(["khh", "mzg", "ttt", "cmj", "wot", "kyd", "gni"]))
+        // The catalogue grows as airports are added (decisions 699, 700, 712,
+        // 991, 997, 1070), so each list is what the catalogue has of the
+        // type's airports (Taiwan + overseas), in the catalogue's order.
+        func had(_ wanted: [String]) -> [String] { AirCollection.allPlaces.map(\.key).filter(wanted.contains) }
+        // The 19-seat type flies to the small islands from Kaohsiung, plus
+        // short-runway island/regional fields overseas.
+        XCTAssertEqual(keys(.commuter19), had(["khh", "mzg", "ttt", "cmj", "wot", "kyd", "gni", "axj", "iki"]))
         XCTAssertEqual(keys(.commuter19).first, "khh")
-        XCTAssertEqual(keys(.regional70), had(["tsa", "rmq", "khh", "mzg", "hun", "ttt", "tnn", "cyi", "knh", "lzn", "mfk"]))
+        XCTAssertEqual(keys(.regional70), had(["tsa", "rmq", "khh", "mzg", "hun", "ttt", "tnn", "cyi", "knh", "lzn", "mfk",
+                                               "fuk", "kmj", "axj", "ngs", "iki", "koj", "rvn"]))
         XCTAssertEqual(Array(keys(.regional70).prefix(3)), ["tsa", "rmq", "khh"])
-        XCTAssertEqual(keys(.narrowJet), had(["tpe1", "tpe2", "tsa", "rmq", "khh", "mzg", "hun", "tnn", "knh"]))
+        XCTAssertEqual(keys(.narrowJet), had(["tpe1", "tpe2", "tsa", "rmq", "khh", "mzg", "hun", "tnn", "knh",
+                                              "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "rvn"]))
         XCTAssertFalse(keys(.narrowJet).contains("cmj"))
-        XCTAssertEqual(keys(.wideJet), ["tpe1", "tpe2", "tsa", "khh"])
-        // Every airport of the catalogue has an aircraft, and a larger
-        // type never where no smaller jet is.
-        for place in AirportCatalog.places {
+        XCTAssertEqual(keys(.wideJet), ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj"])
+        // Every airport of the catalogue (Taiwan and overseas) has an aircraft,
+        // and a larger type never where no smaller jet is.
+        for place in AirCollection.allPlaces {
             let seen = AirCollection.kinds(atAirportNamed: place.chinese)
             XCTAssertFalse(seen.isEmpty, place.key)
             if seen.contains(.wideJet) { XCTAssertTrue(seen.contains(.narrowJet), place.key) }
         }
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "臺北松山機場"), [.regional70, .narrowJet, .wideJet])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "桃園機場第一航廈"), [.narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "香港國際機場"), [.narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "福岡機場"), [.regional70, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "鹿兒島機場"), [.regional70, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .narrowJet])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .narrowJet])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "No such airport"), [])
-        // Taoyuan's two terminals read as one airport in a card's list.
+        // Taoyuan's two terminals read as one airport in a card's list, and
+        // wide-body jets now include overseas hubs (6 airports -> first 4 + count).
         let wide = AirCollection.aircraft(in: .traditionalChinese)[3].lines[2]
-        XCTAssertEqual(wide, "看得到的機場：桃園機場、臺北松山機場、高雄國際機場")
+        XCTAssertEqual(wide, "看得到的機場：桃園機場、臺北松山機場、高雄國際機場、香港國際機場等 6 座")
         // A long list names its first four airports and counts the rest.
         for language in Self.languages {
             for (kind, entry) in zip(AirCollection.kinds, AirCollection.aircraft(in: language)) {

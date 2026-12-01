@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-huiji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-huiji" : {
-      "hash" : "6c93848cef3d721e",
+      "hash" : "9bd840765b4f2661",
       "triangles" : 1500
     },
     "tpe-temple-huiji-far" : {
-      "hash" : "af09c27ae51e282e",
+      "hash" : "dc78bb0b235096d1",
       "triangles" : 449
     }
   }

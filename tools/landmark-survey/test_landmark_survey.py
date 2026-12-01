@@ -4,6 +4,7 @@
     uv run --with numpy python -I tools/landmark-survey/test_landmark_survey.py
 """
 
+import io
 import json
 import math
 import struct
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 import zlib
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import numpy as np
@@ -18,10 +20,11 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import landmark_check  # noqa: E402
+import style_audit  # noqa: E402
 import survey  # noqa: E402
 
 
-def glb(path, triangles, colours=None):
+def glb(path, triangles, colours=None, factors=None):
     """A GLB of `triangles` (n, 3, 3) in glTF axes, one material per colour index."""
     triangles = np.asarray(triangles, np.float32)
     colours = colours or [0] * len(triangles)
@@ -38,10 +41,15 @@ def glb(path, triangles, colours=None):
             blob += data
         prims.append({"attributes": {"POSITION": len(accessors) - 2}, "indices": len(accessors) - 1, "material": c})
     meshes.append({"primitives": prims})
+    mat_count = max(colours) + 1
     gltf = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
             "meshes": meshes, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}],
-            "materials": [{"name": f"m{c}", "pbrMetallicRoughness": {"baseColorFactor": [c / 10, 0.5, 0.5, 1]}}
-                          for c in range(max(colours) + 1)]}
+            "materials": [
+                {"name": f"m{c}", "pbrMetallicRoughness": {
+                    "baseColorFactor": list(factors[c]) if factors and c < len(factors) else [c / 10, 0.5, 0.5, 1]
+                }}
+                for c in range(mat_count)
+            ]}
     text = json.dumps(gltf).encode()
     text += b" " * (-len(text) % 4)
     blob += b"\0" * (-len(blob) % 4)
@@ -158,6 +166,198 @@ class Survey(unittest.TestCase):
         self.assertEqual([c["ref"] for c in r["covers"]], ["way/2"])
         self.assertEqual([p["ref"] for p in r["parts"]], ["way/4"])
         self.assertEqual([f["ref"] for f in r["famous"]], ["way/3"])
+
+
+def _srgb_u8_to_linear(c):
+    v = c / 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _hex_to_linear_rgba(hx):
+    r, g, b = style_audit.hex_to_rgb(hx)
+    return [_srgb_u8_to_linear(r), _srgb_u8_to_linear(g), _srgb_u8_to_linear(b), 1.0]
+
+
+class GamutCheck(unittest.TestCase):
+    ARCHITECTURAL_SLOTS = ("7A93A6", "9E5846", "6D8E82", "DDD2BE", "4F5660", "B56A4C")
+
+    def test_srgb_to_lab_references_and_architectural_slots(self):
+        l0, a0, b0 = landmark_check.srgb_to_lab(0, 0, 0)
+        self.assertAlmostEqual(l0, 0.0, places=2)
+        self.assertAlmostEqual(math.hypot(a0, b0), 0.0, places=2)
+
+        l1, a1, b1 = landmark_check.srgb_to_lab(255, 255, 255)
+        self.assertAlmostEqual(l1, 100.0, places=2)
+        self.assertLess(math.hypot(a1, b1), 0.05)
+
+        for hx in self.ARCHITECTURAL_SLOTS:
+            l_star, a_star, b_star = landmark_check.srgb_to_lab(*style_audit.hex_to_rgb(hx))
+            c_star = math.hypot(a_star, b_star)
+            self.assertGreaterEqual(l_star, 20.0, hx)
+            self.assertLessEqual(l_star, 95.0, hx)
+            self.assertLessEqual(c_star, 45.0, hx)
+
+    def test_check_palette_gamut_building_bounds(self):
+        ok_res = landmark_check.check_palette_gamut(list(self.ARCHITECTURAL_SLOTS), kind="building")
+        self.assertTrue(ok_res["ok"], ok_res["violations"])
+        self.assertEqual(ok_res["violations"], [])
+
+        # Too dark (L* < 20), too bright (L* > 95), and neon high-chroma (C* > 45)
+        bad_res = landmark_check.check_palette_gamut(
+            [(0, 0, 0), (255, 255, 255), (255, 0, 0)],
+            kind="building",
+        )
+        self.assertFalse(bad_res["ok"])
+        self.assertEqual(len(bad_res["violations"]), 3)
+
+    def test_check_palette_gamut_train_bounds(self):
+        # Deep bogie (L* ~ 13) + saturated commuter red (C* ~ 69): fails building, passes train
+        train_colors = [(30, 34, 38), (180, 30, 30)]
+        self.assertFalse(landmark_check.check_palette_gamut(train_colors, kind="building")["ok"])
+        train_ok = landmark_check.check_palette_gamut(train_colors, kind="train")
+        self.assertTrue(train_ok["ok"], train_ok["violations"])
+
+        # Pure black (L* < 12) and neon green (C* > 78) fail even train gamut
+        train_bad = landmark_check.check_palette_gamut([(0, 0, 0), (0, 255, 0)], kind="train")
+        self.assertFalse(train_bad["ok"])
+        self.assertEqual(len(train_bad["violations"]), 2)
+
+    def test_small_accent_threshold_is_configurable(self):
+        # Warm yellow #FFC86B has L* ~ 83.8, C* ~ 54.1 (> 45, <= 60)
+        accent = [{"name": "lamp", "rgb": "FFC86B", "share": 0.02}]
+        warn_only = landmark_check.check_palette_gamut(accent, kind="building", accent_share=0.05)
+        self.assertTrue(warn_only["ok"])
+        self.assertEqual(len(warn_only["warnings"]), 1)
+
+        strict = landmark_check.check_palette_gamut(accent, kind="building", accent_share=0.0)
+        self.assertFalse(strict["ok"])
+
+        extreme = [{"name": "neon", "rgb": (255, 0, 0), "share": 0.01}]
+        self.assertFalse(landmark_check.check_palette_gamut(extreme, kind="building", accent_share=0.05)["ok"])
+
+    def test_max_custom_colors_enforced_against_palette(self):
+        palette = set(self.ARCHITECTURAL_SLOTS)
+        # 1 palette colour + 2 custom muted colours passes max_custom=2
+        two_custom = ["7A93A6", "818283", "919293"]
+        res_ok = landmark_check.check_palette_gamut(two_custom, kind="building", max_custom=2, palette_hexes=palette)
+        self.assertTrue(res_ok["ok"], res_ok["violations"])
+        self.assertEqual(len(res_ok["custom_colors"]), 2)
+
+        # 3 custom muted colours fails max_custom=2
+        three_custom = ["7A93A6", "818283", "919293", "A1A2A3"]
+        res_fail = landmark_check.check_palette_gamut(three_custom, kind="building", max_custom=2, palette_hexes=palette)
+        self.assertFalse(res_fail["ok"])
+        self.assertEqual(len(res_fail["custom_colors"]), 3)
+
+    def test_cli_gamut_flag_is_opt_in_and_checks_glb(self):
+        box = cuboid(20, 12, 18)
+        s = survey_for(20, 12, 18)
+        with tempfile.TemporaryDirectory() as d:
+            s_path = Path(d) / "s.json"
+            s_path.write_text(json.dumps(s))
+
+            # Neon GLB: default CLI stays 100% backwards-compatible (passes), --check-gamut fails
+            neon_glb = Path(d) / "neon.glb"
+            glb(neon_glb, box, factors=[[1.0, 0.0, 0.0, 1.0]])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(landmark_check.main([str(neon_glb), "--survey", str(s_path)]), 0)
+                self.assertEqual(landmark_check.main([str(neon_glb), "--survey", str(s_path), "--check-gamut", "building"]), 1)
+
+            # Muted palette GLB: passes --check-gamut building
+            good_glb = Path(d) / "good.glb"
+            glb(good_glb, box, factors=[_hex_to_linear_rgba("7A93A6")])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(landmark_check.main([str(good_glb), "--survey", str(s_path), "--check-gamut", "building"]), 0)
+
+            # Train red GLB: fails building, passes train
+            train_glb = Path(d) / "train.glb"
+            glb(train_glb, box, factors=[_hex_to_linear_rgba("B41E1E")])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(landmark_check.main([str(train_glb), "--survey", str(s_path), "--check-gamut", "building"]), 1)
+                self.assertEqual(landmark_check.main([str(train_glb), "--survey", str(s_path), "--check-gamut", "train"]), 0)
+
+            # Two distinct non-palette custom colours fail --max-custom-colors 1
+            custom_glb = Path(d) / "custom.glb"
+            colours = [0] * (len(box) // 2) + [1] * (len(box) - len(box) // 2)
+            glb(custom_glb, box, colours=colours, factors=[_hex_to_linear_rgba("636465"), _hex_to_linear_rgba("737475")])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    landmark_check.main([str(custom_glb), "--survey", str(s_path), "--check-gamut", "building", "--max-custom-colors", "1"]),
+                    1,
+                )
+                self.assertEqual(
+                    landmark_check.main([str(custom_glb), "--survey", str(s_path), "--check-gamut", "building", "--max-custom-colors", "2"]),
+                    0,
+                )
+
+
+class StyleAudit(unittest.TestCase):
+    def test_style_audit_repo_smoke_json_and_markdown(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = style_audit.main(["--json"])
+        self.assertEqual(rc, 0)
+        report = json.loads(buf.getvalue())
+        self.assertGreater(report["files_scanned"], 100)
+        self.assertGreater(report["palette"]["total_hexes"], 100)
+        self.assertIn("cielab_outliers", report)
+        self.assertIn("custom_rgb_files", report)
+        self.assertIn("low_poly_near_meshes", report)
+        # None of the 6 universal architectural slots should be flagged as palette outliers
+        pal_outlier_hexes = {item["hex"] for item in report["palette"]["palette_swift_outliers"]}
+        for hx in GamutCheck.ARCHITECTURAL_SLOTS:
+            self.assertNotIn(hx, pal_outlier_hexes)
+
+        md_buf = io.StringIO()
+        with redirect_stdout(md_buf):
+            rc_md = style_audit.main([])
+        self.assertEqual(rc_md, 0)
+        md = md_buf.getvalue()
+        self.assertIn("# Map3D Style & Palette Audit", md)
+        self.assertIn("Low-Poly Near-LOD Meshes", md)
+
+    def test_style_audit_synthetic_repo(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "Sources" / "GamePresentation"
+            src.mkdir(parents=True)
+            (src / "Map3DPalette.swift").write_text(
+                "public enum Map3DPalette {\n"
+                "    public static let paneSky = Map3DColor.rgb(0x7A93A6)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "Map3DTestStation.swift").write_text(
+                "enum Map3DTestStation {\n"
+                "    static let neon = Map3DColor.rgb(0xFF0000)\n"
+                "    static let ok = Map3DColor.rgb(0x7A93A6)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "Map3DTestTrain.swift").write_text(
+                "enum Map3DTestTrain {\n"
+                "    static let red = Map3DColor.rgb(0xB41E1E)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "Map3DTestLandmarkMesh.swift").write_text(
+                "extension Map3DTestLandmark {\n"
+                "    static let encoded: [String: String] = [\n"
+                "        // 48 triangles.\n"
+                '        "test-landmark": """\nAAAA\n""",\n'
+                "        // 32 triangles.\n"
+                '        "test-landmark-far": """\nAAAA\n""",\n'
+                "    ]\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            report = style_audit.audit_repo(Path(d), low_poly_threshold=120)
+            self.assertEqual(report["files_scanned"], 4)
+            self.assertEqual(report["palette"]["palette_swift_outliers"], [])
+            self.assertEqual([(o["file"], o["hex"]) for o in report["cielab_outliers"]], [("Map3DTestStation.swift", "FF0000")])
+            self.assertEqual(
+                [(m["file"], m["mesh"], m["triangles"]) for m in report["low_poly_near_meshes"]],
+                [("Map3DTestLandmarkMesh.swift", "test-landmark", 48)],
+            )
 
 
 if __name__ == "__main__":

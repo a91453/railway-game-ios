@@ -18,7 +18,7 @@ extension Map3DPalette {
 enum Map3DKumamotoCastleKeep {
     /// dark, tileWhite, slate, portal: the black weatherboards, the white
     /// plaster and eaves, the grey tile roofs, the grey stone walls.
-    static let palette: [UInt32] = [Map3DPalette.dark, Map3DPalette.tileWhite, Map3DPalette.roofSlate, Map3DPalette.portal]
+    static let palette: [UInt32] = [Map3DPalette.dark, Map3DPalette.tileWhite, Map3DPalette.slateRoofTile, Map3DPalette.portal]
 
     static let registration = Map3DLandmarkRegistration(
         id: "kumamoto-castle-keep", map: "fukuoka",

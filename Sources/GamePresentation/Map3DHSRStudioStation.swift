@@ -104,7 +104,7 @@ enum Map3DHSRStudioStation: String, CaseIterable, Sendable {
                     Map3DPalette.trimBlue, silver, charcoal, granite, silver, silver, white, Map3DPalette.tankSteel]
         case .yunlin, .chiayi:
             return [charcoal, Map3DPalette.portal, Map3DPalette.roof, granite, lamp, mast, mast, Map3DPalette.portal,
-                    Map3DPalette.gymGreen, silver, charcoal, granite, silver, Map3DPalette.mtrFrontSilver, white, Map3DPalette.bridge]
+                    Map3DPalette.gymGreen, silver, charcoal, granite, silver, Map3DPalette.mtrFrontSilver, white, Map3DPalette.paneSky]
         }
     }
 
