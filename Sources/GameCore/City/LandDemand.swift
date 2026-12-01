@@ -443,7 +443,16 @@ extension GameWorld {
                     short = true
                 }
                 if short { shortTonight.append(station.id) }
-                let rate = short ? max(1, fullRate / Freight.shortGrowthDivisor) : fullRate
+                // Decision 1090: ample materials speed up growth around this
+                // station; shortage rules and freight-off worlds stay unchanged.
+                let rate: Int64
+                if short {
+                    rate = max(1, fullRate / Freight.shortGrowthDivisor)
+                } else if hasAmpleMaterials(at: station.id) {
+                    rate = Freight.ampleGrowthRate(from: fullRate)
+                } else {
+                    rate = fullRate
+                }
                 let share = shares[station.id] ?? LandDemand.Share()
                 if let levels, let mix = cityDemand?.baseline {
                     growSteered(around: station, share: share, rate: rate, levels: levels, mix: mix)

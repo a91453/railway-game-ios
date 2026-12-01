@@ -319,20 +319,29 @@ public enum Map3DTrainLights {
     // MARK: - Each frame
 
     /// The lights of `frame`'s trains, `lights` the share the city's are on
-    /// (``Map3DLighting/lights``), none by day: each car's windows' model
-    /// as an instance of its own, its colour ``saloon`` times `lights`; each
-    /// train's first car's headlamps and last car's tail lamps
-    /// (``Map3DTrains/Frame/ends``) added to its boxes, lit.
+    /// (``Map3DLighting/lights``), blended per car with each car's tunnel
+    /// immersion (``Map3DTrainTunnelLighting``, decision 1096): each car's
+    /// windows' model as an instance of its own, its colour ``saloon`` times
+    /// its effective light; each train's first car's headlamps and last car's
+    /// tail lamps (``Map3DTrains/Frame/ends``) added to its boxes, lit when
+    /// night or tunnel immersion activates that end car.
     public static func add(to frame: inout Map3DTrains.Frame, pack: Map3DModelPack, lights: Float) {
-        guard lights > 0, !pack.lights.isEmpty else { return }
+        guard !pack.lights.isEmpty else { return }
+        let ambient = min(max(lights.isFinite ? lights : 0, 0), 1)
+        let hasTunnelCar = frame.instances.contains { $0.tunnelImmersion > 0 }
+        guard ambient > 0 || hasTunnelCar else { return }
         let r = Float(saloon & 0xFF) / 255, g = Float((saloon >> 8) & 0xFF) / 255, b = Float((saloon >> 16) & 0xFF) / 255
-        let share = min(lights, 1)
-        for instance in frame.instances {
+        let originalCount = frame.instances.count
+        for index in 0..<originalCount {
+            let instance = frame.instances[index]
             guard let windows = pack.lights[instance.model]?.windows else { continue }
+            let share = Map3DTrainTunnelLighting.effectiveLight(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion)
+            guard ambient > 0 ? share > 0 : share >= Map3DTrainTunnelLighting.minimumVisibleLight else { continue }
             frame.instances.append(Map3DInstance(model: windows, transform: instance.transform, stripe: (r * share, g * share, b * share)))
         }
-        for end in frame.ends where frame.instances.indices.contains(end.instance) {
+        for end in frame.ends where end.instance < originalCount {
             let instance = frame.instances[end.instance]
+            guard Map3DTrainTunnelLighting.lampActive(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion) else { continue }
             guard let car = pack.lights[instance.model], instance.transform.count == 16 else { continue }
             let lamps = car.lamps(atFront: end.atFront)
             let t = instance.transform

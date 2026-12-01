@@ -98,7 +98,7 @@ extension Map3DStationKit {
     /// until it goes, with its platforms), so the sum moves whenever one
     /// is expanded.
     public static func expansionSignature(of world: GameWorld) -> Int {
-        world.stations.reduce(0) { $0 + ($1.expansion?.rawValue ?? 0) }
+        world.stations.reduce(0) { $0 + ($1.expansion?.rawValue ?? 0) + ($1.commerce == .mall ? 1_000 : 0) }
     }
 
     /// Decision 722: how far the look takes a station's building from its
@@ -444,7 +444,7 @@ extension Map3DScene.Builder {
             for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) where indices.count >= 2 {
                 let platforms = indices.map { state.platforms.laidPlatforms[$0] }
                 guard platforms.allSatisfy({ $0.structure == .surface && !$0.tramStop }), !underground.contains(id), !partial.contains(id),
-                      !skipped.contains(id), let game = self.world.station(id: id), !game.isDepot, game.expansion != .hall,
+                      !skipped.contains(id), let game = self.world.station(id: id), !game.isDepot, game.expansion != .hall, game.commerce != .mall,
                       let longest = platforms.compactMap({ Map3DStreetLife.Path($0.line) }).max(by: { $0.length < $1.length }) else { continue }
                 let middle = longest.at(longest.length / 2)
                 let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
@@ -573,7 +573,7 @@ extension Map3DScene.Builder {
                 // in the road and nothing else: no building, no entrance
                 // (one stood in the carriageway beside it).
             } else if Map3DStationKit.hasHouse(station.profile) {
-                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle) })
+                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle, frame: frame) })
             } else {
                 addEntrances(station, id: id, platforms: open, path: longest, middle: middle)
             }
@@ -794,14 +794,21 @@ extension Map3DScene.Builder {
     /// the middle of its underground platforms. Close up the kit's model
     /// with its shadow, far off a box. The cells it stands on.
     private mutating func addHouse(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform],
-                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Set<Map3DScene.ChunkKey> {
+                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+                                   frame: RealWorldFrame? = nil) -> Set<Map3DScene.ChunkKey> {
         var kit = StationKitBuilder()
+        let gameStation = world.station(id: id)
         // Review L19, P3-17: its name boards say the game's station's name.
-        kit.gameName = world.station(id: id)?.name
+        kit.gameName = gameStation?.name
         kit.japanese = look.buildings == .japan
         kit.finnish = look.buildings == .nordic
+        kit.rovaniemiMainStation = kit.finnish && Map3DRovaniemiStationWinter.isMainStation(
+            at: (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre),
+            frame: frame, name: kit.gameName)
         kit.hongKong = look.buildings == .hongKong
-        kit.house(station, expansion: world.station(id: id)?.expansion)
+        kit.commerce = gameStation?.commerce
+        kit.terminus = Map3DTerminalHall.isTerminus(id, in: world)
+        kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return [] }
         let depth = bounds.max.x - bounds.min.x, wide = bounds.max.z - bounds.min.z
         let (forward, back) = besidePlatforms(depth: depth, wide: wide, platforms: platforms, middle: middle)
@@ -830,8 +837,11 @@ extension Map3DScene.Builder {
             var farKit = StationKitBuilder()
             farKit.japanese = kit.japanese
             farKit.finnish = kit.finnish
+            farKit.rovaniemiMainStation = kit.rovaniemiMainStation
             farKit.hongKong = kit.hongKong
-            farKit.genericHouse(station, expansion: world.station(id: id)?.expansion, far: true)
+            farKit.commerce = kit.commerce
+            farKit.terminus = kit.terminus
+            farKit.genericHouse(station, expansion: gameStation?.expansion, far: true)
             var farMoved = Map3DMesh()
             farMoved.append(farKit.mesh, at: shift, forward: Map3DPoint(1, 0, 0))
             far.append(farMoved, at: foot, forward: forward)
@@ -875,8 +885,11 @@ extension Map3DScene.Builder {
     func roomBeside(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform],
                     middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Bool {
         var kit = StationKitBuilder()
+        let gameStation = world.station(id: id)
         kit.japanese = look.buildings == .japan
-        kit.house(station, expansion: world.station(id: id)?.expansion)
+        kit.commerce = gameStation?.commerce
+        kit.terminus = Map3DTerminalHall.isTerminus(id, in: world)
+        kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return true }
         return bestBeside(depth: bounds.max.x - bounds.min.x, wide: bounds.max.z - bounds.min.z, platforms: platforms, middle: middle).blocked == 0
     }

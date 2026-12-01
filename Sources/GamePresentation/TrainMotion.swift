@@ -36,18 +36,21 @@ public enum TrainLook: Hashable, Sendable {
 /// The trains' moves in the last tick, to draw them gliding until the next
 /// (decision 182).
 public struct TrainMotion: Sendable {
-    /// A point in world units, in fractions.
+    /// A point in world units, in fractions, with optional elevation ``z``
+    /// carried along the track for 3D placement.
     public struct Point: Hashable, Sendable {
         public let x: Double
         public let y: Double
+        public let z: Double?
 
-        public init(x: Double, y: Double) {
+        public init(x: Double, y: Double, z: Double? = nil) {
             self.x = x
             self.y = y
+            self.z = z
         }
 
         init(_ coordinate: WorldCoordinate) {
-            self.init(x: Double(coordinate.x), y: Double(coordinate.y))
+            self.init(x: Double(coordinate.x), y: Double(coordinate.y), z: Double(coordinate.z))
         }
     }
 
@@ -88,7 +91,8 @@ public struct TrainMotion: Sendable {
             let a = points[index], b = points[index + 1]
             let span = distances[index + 1] - distances[index]
             let share = span > 0 ? (s - distances[index]) / span : 0
-            return Point(x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share)
+            let z: Double? = if let az = a.z, let bz = b.z { az + (bz - az) * share } else { a.z ?? b.z }
+            return Point(x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: z)
         }
 
         /// The way the polyline runs at `distance` along it, as a unit

@@ -40,6 +40,10 @@ public struct Map3DRealTrains: Sendable {
         let km: [Double]
         let lanes: [[Map3DPoint]]
         let shown: [[Bool]]
+        /// Decision 1096: whether each sample lies inside a tunnel, for
+        /// per-car sequential tunnel lighting near real-line portals.
+        let tunnels: [[Bool]]
+        let hasTunnels: Bool
         /// Decision 600: where each path of the trains' assignment
         /// (``RealRailDispatch/paths``) the line's trains take within the
         /// stretch runs, at the samples it spans.
@@ -53,26 +57,54 @@ public struct Map3DRealTrains: Sendable {
             let start: Int
             let points: [Map3DPoint?]
             let shown: [Bool]
+            let tunnels: [Bool]
 
-            func at(_ sample: Int) -> (point: Map3DPoint, shown: Bool)? {
+            init(start: Int, points: [Map3DPoint?], shown: [Bool], tunnels: [Bool]? = nil) {
+                self.start = start
+                self.points = points
+                self.shown = shown
+                self.tunnels = tunnels ?? Array(repeating: false, count: points.count)
+            }
+
+            func at(_ sample: Int) -> (point: Map3DPoint, shown: Bool, isTunnel: Bool)? {
                 let index = sample - start
                 guard points.indices.contains(index), let point = points[index] else { return nil }
-                return (point, shown[index])
+                return (point, shown[index], tunnels[index])
             }
         }
 
-        init(km: [Double], lanes: [[Map3DPoint]], shown: [[Bool]], routes: [Int: Route] = [:]) {
+        init(km: [Double], lanes: [[Map3DPoint]], shown: [[Bool]], routes: [Int: Route] = [:], tunnels: [[Bool]]? = nil) {
             self.km = km
             self.lanes = lanes
             self.shown = shown
+            let resolvedTunnels = tunnels ?? shown.map { Array(repeating: false, count: $0.count) }
+            self.tunnels = resolvedTunnels
+            self.hasTunnels = resolvedTunnels.contains { $0.contains(true) } || routes.values.contains { $0.tunnels.contains(true) }
             self.routes = routes
             let any = km.indices.map { index in shown.contains { $0[index] } || routes.values.contains { $0.at(index)?.shown ?? false } }
             shownKm = any.firstIndex(of: true).flatMap { first in any.lastIndex(of: true).map { km[first]...km[$0] } }
         }
 
         /// One track both ways.
-        init(km: [Double], points: [Map3DPoint], shown: [Bool]) {
-            self.init(km: km, lanes: [points, points], shown: [shown, shown])
+        init(km: [Double], points: [Map3DPoint], shown: [Bool], tunnels: [Bool]? = nil) {
+            let resolved = tunnels ?? Array(repeating: false, count: shown.count)
+            self.init(km: km, lanes: [points, points], shown: [shown, shown], tunnels: [resolved, resolved])
+        }
+
+        /// Whether the rails `km` along the line lie inside a tunnel.
+        func isInTunnel(atKm km: Double, way: Double = 1, route: Int? = nil) -> Bool {
+            guard hasTunnels, let first = self.km.first, let last = self.km.last, km >= first, km <= last else { return false }
+            var lo = 0, hi = self.km.count - 1
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2
+                if self.km[mid] <= km { lo = mid } else { hi = mid }
+            }
+            if let route, let path = routes[route], let a = path.at(lo), let b = path.at(hi) {
+                return a.isTunnel || b.isTunnel
+            }
+            let lane = way >= 0 ? 0 : 1
+            let laneTunnels = tunnels[lane]
+            return laneTunnels[lo] || laneTunnels[hi]
         }
 
         /// The rails `km` along the line a train going `way` (up the km
@@ -618,6 +650,16 @@ public struct Map3DRealTrains: Sendable {
         return nil
     }
 
+    func isInTunnel(line index: Int, atKm km: Double, way: Double, ring: Double?, bound: [Leg]?) -> Bool {
+        var km = km
+        if let ring, ring > 0 { km = (km.truncatingRemainder(dividingBy: ring) + ring).truncatingRemainder(dividingBy: ring) }
+        let route = bound?.first { $0.km.contains(km) }?.path
+        for track in tracks[index] where track.hasTunnels {
+            if track.isInTunnel(atKm: km, way: way, route: route) { return true }
+        }
+        return false
+    }
+
     /// The real trains at second `second` of the game day `day` seen from
     /// `eye`, added to `frame`: the models of `models` within reach, the
     /// rest boxes; at most ``RealTrainTraffic/mostDrawn`` trains. Decision
@@ -628,6 +670,7 @@ public struct Map3DRealTrains: Sendable {
         for (index, line) in traffic.lines.enumerated() where !tracks[index].isEmpty {
             let lineFormation = formations[index], stripe = stripes[index]
             let hasModels = models?.models(forType: lineFormation.key) != nil
+            let hasTrackTunnels = tracks[index].contains(where: \.hasTunnels)
             let ring = line.ringKm ?? line.shape.lengthKm
             let isRing = line.ringKm != nil
             for place in traffic.places(of: line, at: second, on: day, dayBefore: dayBefore) {
@@ -678,8 +721,20 @@ public struct Map3DRealTrains: Sendable {
                        // Decision 408: past its set's reach, its far set's car.
                        let model = models.model(near, forType: formation.key, count: formation.cars, at: (base - eye).length, reach: reach) {
                         let turned = models.isTurned(forType: formation.key, carIndex: car, count: cars.count)
-                        frame.instances.append(Map3DTrains.instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
-                                                                    stripe: stripe))
+                        var carInstance = Map3DTrains.instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
+                                                               stripe: stripe)
+                        if hasTrackTunnels {
+                            carInstance.tunnelImmersion = Map3DTrainTunnelLighting.carImmersion(
+                                frontKm: start,
+                                backKm: start - way * laid.length,
+                                way: way,
+                                lineLengthKm: ring,
+                                isRing: isRing
+                            ) { sampleKm in
+                                isInTunnel(line: index, atKm: sampleKm, way: way, ring: isRing ? ring : nil, bound: bound)
+                            }
+                        }
+                        frame.instances.append(carInstance)
                         frame.addEnds(ofCar: car, count: cars.count, turned: turned)
                         continue
                     }
@@ -815,7 +870,7 @@ extension Map3DScene.Builder {
             if shown[index] { run.append(index) }
         }
         lay()
-        return Map3DRealTrains.Track(km: km, points: points, shown: shown)
+        return Map3DRealTrains.Track(km: km, points: points, shown: shown, tunnels: kinds.map { $0 == .tunnel })
     }
 }
 
@@ -843,6 +898,8 @@ extension Map3DRealTrains {
             /// (``RealRailTracks/Track/isService``), which only a train
             /// assigned it runs on.
             var isService = false
+            /// Decision 1096: whether this segment lies inside a tunnel.
+            var isTunnel = false
         }
 
         var segments: [String: [Int64: [Segment]]] = [:]
@@ -869,14 +926,14 @@ extension Map3DRealTrains {
         /// (``Map3DRealTrains/rightHand``), the other way the other side's;
         /// on single track, both the one. `nil` with no track there.
         func lanes(at p: Map3DPoint, along: Map3DPoint, system: String,
-                   after previous: [Map3DPoint?] = [nil, nil]) -> [(point: Map3DPoint, shown: Bool)]? {
+                   after previous: [Map3DPoint?] = [nil, nil]) -> [(point: Map3DPoint, shown: Bool, isTunnel: Bool)]? {
             guard let cells = segments[system] else { return nil }
             let length = (along.x * along.x + along.z * along.z).squareRoot()
             guard length > 0 else { return nil }
             let tx = along.x / length, tz = along.z / length
             // The nearest point of each track: how far across (left of
             // `along` positive; the scene's z is south), how far off.
-            var nearest: [Int: (across: Float, off: Float, point: Map3DPoint, shown: Bool)] = [:]
+            var nearest: [Int: (across: Float, off: Float, point: Map3DPoint, shown: Bool, isTunnel: Bool)] = [:]
             let column = Self.index(p.x), row = Self.index(p.z)
             for c in column - 1...column + 1 {
                 for r in row - 1...row + 1 {
@@ -890,7 +947,7 @@ extension Map3DRealTrains {
                         let off = (ox * ox + oz * oz).squareRoot()
                         guard off <= Map3DRealTrains.laneReach else { continue }
                         if let known = nearest[segment.track], known.off <= off { continue }
-                        nearest[segment.track] = (-(tx * oz - tz * ox), off, q, segment.shown)
+                        nearest[segment.track] = (-(tx * oz - tz * ox), off, q, segment.shown, segment.isTunnel)
                     }
                 }
             }
@@ -900,13 +957,13 @@ extension Map3DRealTrains {
             guard let closest = found.first else { return nil }
             // The line's tracks, one each (two ways meeting at a node are
             // one track there).
-            var line: [(across: Float, off: Float, point: Map3DPoint, shown: Bool)] = []
+            var line: [(across: Float, off: Float, point: Map3DPoint, shown: Bool, isTunnel: Bool)] = []
             for candidate in found where abs(candidate.across - closest.across) <= Map3DRealTrains.laneSpread {
                 if !line.contains(where: { abs($0.across - candidate.across) < 1.5 }) { line.append(candidate) }
             }
             let middle = (line.map(\.across).min()! + line.map(\.across).max()!) / 2
             let keepsRight = Map3DRealTrains.rightHand.contains(system)
-            func lane(leftward: Bool, after previous: Map3DPoint?) -> (point: Map3DPoint, shown: Bool) {
+            func lane(leftward: Bool, after previous: Map3DPoint?) -> (point: Map3DPoint, shown: Bool, isTunnel: Bool) {
                 let side = line.filter { leftward ? $0.across > middle : $0.across < middle }
                 let pick = (side.isEmpty ? line : side).min { abs($0.across - middle) < abs($1.across - middle) }!
                 // Decision 406: a train stays on the track it was on a
@@ -916,9 +973,9 @@ extension Map3DRealTrains {
                 if let previous, Self.across(pick.point, previous) > Map3DRealTrains.laneStep,
                    let kept = found.min(by: { Self.across($0.point, previous) < Self.across($1.point, previous) }),
                    Self.across(kept.point, previous) <= Map3DRealTrains.laneStep {
-                    return (kept.point, kept.shown)
+                    return (kept.point, kept.shown, kept.isTunnel)
                 }
-                return (pick.point, pick.shown)
+                return (pick.point, pick.shown, pick.isTunnel)
             }
             // Going along, a train keeping to the left runs left of the
             // middle; going back, right of it (left of its own way).
@@ -929,9 +986,9 @@ extension Map3DRealTrains {
         /// within ``Map3DRealTrains/laneReach`` of a path of `system`'s
         /// assignment, `runs` (its stretches, by track, as the track's
         /// points), and whether a car there shows; `nil` with none there.
-        func routePoint(at p: Map3DPoint, system: String, runs: [Int: [ClosedRange<Float>]]) -> (point: Map3DPoint, shown: Bool)? {
+        func routePoint(at p: Map3DPoint, system: String, runs: [Int: [ClosedRange<Float>]]) -> (point: Map3DPoint, shown: Bool, isTunnel: Bool)? {
             guard let cells = segments[system] else { return nil }
-            var best: (off: Float, point: Map3DPoint, shown: Bool)?
+            var best: (off: Float, point: Map3DPoint, shown: Bool, isTunnel: Bool)?
             let column = Self.index(p.x), row = Self.index(p.z)
             for c in column - 1...column + 1 {
                 for r in row - 1...row + 1 {
@@ -946,11 +1003,11 @@ extension Map3DRealTrains {
                         let q = segment.a + (segment.b - segment.a) * t
                         let off = Self.across(q, p)
                         guard off <= Map3DRealTrains.laneReach, best.map({ off < $0.off }) ?? true else { continue }
-                        best = (off, q, segment.shown)
+                        best = (off, q, segment.shown, segment.isTunnel)
                     }
                 }
             }
-            return best.map { ($0.point, $0.shown) }
+            return best.map { ($0.point, $0.shown, $0.isTunnel) }
         }
 
         /// How far apart `a` and `b` are, seen from above.
@@ -985,11 +1042,11 @@ extension Map3DRealTrains {
             let first = along.lastIndex { $0 <= window.core.lowerBound } ?? 0
             let last = along.firstIndex { $0 >= window.core.upperBound } ?? (along.count - 1)
             guard first < last else { return nil }
-            var km: [Double] = [], lanes: [[Map3DPoint]] = [[], []], shown: [[Bool]] = [[], []]
+            var km: [Double] = [], lanes: [[Map3DPoint]] = [[], []], shown: [[Bool]] = [[], []], tunnels: [[Bool]] = [[], []]
             var previous: [Map3DPoint?] = [nil, nil]
             let windowKm = min(along[first], along[last])...max(along[first], along[last])
             let wanted = routes.filter { $0.km.overlaps(windowKm) }
-            var found: [Int: (start: Int, points: [Map3DPoint?], shown: [Bool])] = [:]
+            var found: [Int: (start: Int, points: [Map3DPoint?], shown: [Bool], tunnels: [Bool])] = [:]
             for index in first...last {
                 let at = path.point(at: sampled[index])
                 let ahead = path.point(at: min(sampled[index] + metre, path.length)), behind = path.point(at: max(sampled[index] - metre, 0))
@@ -1000,6 +1057,7 @@ extension Map3DRealTrains {
                 for lane in 0..<2 {
                     lanes[lane].append(side?[lane].point ?? p)
                     shown[lane].append(side?[lane].shown ?? false)
+                    tunnels[lane].append(side?[lane].isTunnel ?? false)
                     previous[lane] = side?[lane].point
                 }
                 // A sample a path is wanted at: within its stretch, and a
@@ -1008,18 +1066,20 @@ extension Map3DRealTrains {
                 for route in wanted where route.km.lowerBound - Map3DRealTrains.spacing / 1_000 <= along[index]
                     && along[index] <= route.km.upperBound + Map3DRealTrains.spacing / 1_000 {
                     let point = routePoint(at: p, system: system, runs: route.runs)
-                    var entry = found[route.path] ?? (sample, [], [])
+                    var entry = found[route.path] ?? (sample, [], [], [])
                     while entry.start + entry.points.count < sample {
                         entry.points.append(nil)
                         entry.shown.append(false)
+                        entry.tunnels.append(false)
                     }
                     entry.points.append(point?.point)
                     entry.shown.append(point?.shown ?? false)
+                    entry.tunnels.append(point?.isTunnel ?? false)
                     found[route.path] = entry
                 }
             }
-            let routes = found.mapValues { Map3DRealTrains.Track.Route(start: $0.start, points: $0.points, shown: $0.shown) }
-            return Map3DRealTrains.Track(km: km, lanes: lanes, shown: shown, routes: routes.filter { $0.value.points.contains { $0 != nil } })
+            let routes = found.mapValues { Map3DRealTrains.Track.Route(start: $0.start, points: $0.points, shown: $0.shown, tunnels: $0.tunnels) }
+            return Map3DRealTrains.Track(km: km, lanes: lanes, shown: shown, routes: routes.filter { $0.value.points.contains { $0 != nil } }, tunnels: tunnels)
         }
     }
 }
@@ -1147,7 +1207,7 @@ extension Map3DScene.Builder {
                 for index in range.dropFirst() {
                     guard let a = points[index - 1], let b = points[index] else { continue }
                     laid.add(.init(a: a, b: b, shown: shown[index - 1] && shown[index], track: number, from: at[index - 1], to: at[index],
-                                   isService: track.isService), system: track.system)
+                                   isService: track.isService, isTunnel: kinds[index - 1] == .tunnel || kinds[index] == .tunnel), system: track.system)
                 }
                 layRealRun(range, points: points, kinds: kinds, shown: shown, cells: samples.map { ($0.x, $0.y) },
                            along: samples.map(\.along), viaduct: viaduct, gauges: gauges)

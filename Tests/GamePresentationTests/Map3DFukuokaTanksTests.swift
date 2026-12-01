@@ -29,7 +29,8 @@ final class Map3DFukuokaTanksTests: XCTestCase {
     }
 
     /// The colours are the game's own: 6 palette slots for the studio
-    /// r2 gas holder and 8 palette slots for the studio r1/r2 water tower.
+    /// r3 gas holder (assets-2 #847) and 8 palette slots for the studio
+    /// r1/r2/r3 water tower.
     func testTheirColours() {
         XCTAssertEqual(Map3DFukuokaTanks.gasPalette, [
             Map3DPalette.tankWhite, Map3DPalette.tankStand, Map3DPalette.trimBlue,
@@ -40,6 +41,35 @@ final class Map3DFukuokaTanksTests: XCTestCase {
             Map3DPalette.trimBlue, Map3DPalette.tankSteel, Map3DPalette.tankStand,
             Map3DPalette.dark, Map3DPalette.glazing,
         ])
+    }
+
+    /// Studio r3 gas holder (`revision-3`, assets-2 #847): 16×8 sphere, 16-sided
+    /// catwalk and concrete plinth, 10 vertical square legs, 10-bay X braces,
+    /// and zero-penetration spiral stairs — 686 near / 312 far triangles at
+    /// 1.0× (`34.04 × 34.04 × 35.81 m`) and 0.6× (`20.42 × 20.42 × 21.49 m`).
+    func testGasHolderR3CountsAndDimensions() throws {
+        for holder in Self.tanks where holder.id.contains("gas") {
+            for (full, expectedTriangles) in [(true, 686), (false, 312)] {
+                let mesh = holder.model(full: full)
+                XCTAssertEqual(mesh.indices.count / 3, expectedTriangles, "\(holder.id) full=\(full)")
+                let xs = mesh.vertices.map(\.x), ys = mesh.vertices.map(\.y), zs = mesh.vertices.map(\.z)
+                let minX = try XCTUnwrap(xs.min()), maxX = try XCTUnwrap(xs.max())
+                let minY = try XCTUnwrap(ys.min()), maxY = try XCTUnwrap(ys.max())
+                let minZ = try XCTUnwrap(zs.min()), maxZ = try XCTUnwrap(zs.max())
+                XCTAssertEqual(maxX - minX, holder.size.x, accuracy: 0.01, "\(holder.id) width")
+                XCTAssertEqual(maxY - minY, holder.size.y, accuracy: 0.01, "\(holder.id) depth")
+                XCTAssertEqual(maxZ, holder.size.z, accuracy: 0.01, "\(holder.id) height")
+                XCTAssertEqual(minZ, 0, accuracy: 0.01, "\(holder.id) foot")
+                var concreteOnGround = 0
+                for start in stride(from: 0, to: mesh.indices.count, by: 3) {
+                    let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[start + $0])] }
+                    if corners.contains(where: { $0.z < 0.01 }) && corners.allSatisfy({ $0.color == Map3DPalette.concrete }) {
+                        concreteOnGround += 1
+                    }
+                }
+                XCTAssertGreaterThanOrEqual(concreteOnGround, full ? 16 : 12, "\(holder.id) grounded plinth")
+            }
+        }
     }
 
     /// Decision 1018 (續 7): the studio-rebuilt water tower stands on a

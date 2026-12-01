@@ -43,9 +43,16 @@ enum Map3DLevelCrossingDeck {
     static let panelHalf: Float = 1.1
 
     /// Where the tracks cross the street, metres along it from the middle
-    /// (the reference's `ts`): the outermost two, or the one.
+    /// (the reference's `ts`): evenly spaced across `spread` when calibrated
+    /// with 3+ official tracks (decision 1092), the outermost two for a
+    /// double track, or the one.
     static func tracks(of crossing: Map3DLevelCrossing) -> [Float] {
-        crossing.spread > 0 ? [-crossing.spread / 2, crossing.spread / 2] : [0]
+        guard crossing.spread > 0 else { return [0] }
+        let count = crossing.officialTracks ?? 2
+        guard count >= 3 else { return [-crossing.spread / 2, crossing.spread / 2] }
+        let half = crossing.spread / 2
+        let step = crossing.spread / Float(count - 1)
+        return (0..<count).map { -half + Float($0) * step }
     }
 
     /// The track's way in the street's frame: along the street (`ws`) and

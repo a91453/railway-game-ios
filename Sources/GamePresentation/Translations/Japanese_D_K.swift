@@ -1,0 +1,675 @@
+// The game's Japanese (keys starting with D-K; decision 1034), written by
+// tools/translations/merge.py from the translators' answers; add to it with
+// that tool rather than by hand. One line per sentence: the English key
+// (`DisplayTextTemplate.key`), a tab, the Japanese; `\\`, `\t` and `\n` stand
+// for a backslash, a tab and a line break.
+
+extension TranslationTable {
+    static let japaneseSource_D_K = #"""
+DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
+DR1000 railcar	DR1000形気動車
+DR3100 diesel Tze-Chiang	DR3100 気動車自強号
+Dajia Mazu Pilgrimage	大甲媽祖巡礼
+Danhai light rail train	淡海ライトレール車両
+Dark	ダーク
+Darker means a bigger change	濃いほど変化が大きい
+Darker: more people live and work nearby, so a station there gets more riders.	色が濃いほど近くに住み働く人が多く、そこに駅を作ると利用者が増えます。
+Darker: more riders from your stations would go there. Places a station already reaches are paler.	色が濃いほど、あなたの駅からそこへ向かう利用者が多くなります。すでに駅が届いている場所は薄く表示されます。
+Data	データ
+Data Sources and Licences	データ出典とライセンス
+Dataset	データセット
+Dataset (data.gov.tw)	データセット（data.gov.tw）
+Day	日付
+Day pass	1日乗車券
+Day pass sales	1日乗車券売上
+Day passes (daily)	1日乗車券（日次）
+Day passes are no longer sold.	1日乗車券の販売を終了しました。
+Day passes on sale at {0}.	1日乗車券を{0}で販売中。
+Day passes sell once the company keeps accounts and the map has sights.	1日乗車券は経営モードで、地図に観光地があるときに売れます。
+Day {0}	{0}日目
+Day {0} of {1} · {2}	{0}/{1}日目 · {2}
+Day {0} · {1}	{0}日目 · {1}
+Days {0}–{1}	{0}〜{1}日目
+Daytime	日中
+Dazaifu Tenmangu's main hall and gate no longer sink into the slope.	太宰府天満宮の本殿と楼門が斜面に埋まらなくなりました。
+Deadlock	デッドロック
+Deadlocked with {0}	{0}と互いに動けません
+Debt ratio	負債比率
+Decrease	減少
+Delete	削除
+Delete "{0}"	「{0}」を削除
+Delete ({0})	削除（{0}）
+Delete 1 save?	セーブデータを1件削除しますか？
+Delete this save?	このセーブデータを削除しますか？
+Delete {0} saves?	セーブデータを{0}件削除しますか？
+Delete {0}?	「{0}」を削除しますか？
+Demand change	需要の変化
+Demand: {0}, about {1} of the riders at the usual fare (now {2}).	需要：{0}、通常運賃時の利用者の約{1}です（現在{2}）。
+Demand: {0}, about {1} of the riders at the usual fare on short trips and {2} on the longest (now {3}).	需要：{0}、通常運賃時の利用者の短距離で約{1}、最長距離で{2}です（現在{3}）。
+Demo Mode	デモモード
+Demolish	解体
+Demolish Station	駅を解体
+Demolish the Shops…	店舗を解体…
+Demolish the shops? Nothing comes back.	店舗を解体しますか？費用は戻りません。
+Demolish {0}?	{0}を解体しますか？
+Demolished {0} for {1}.	{0}を{1}で解体しました。
+Demolished {0}.	{0}を解体しました。
+Demolished {0}. Its lines no longer call there.	{0}を撤去しました。各路線はもう停車しません。
+Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤去しました。{1}は停車駅が少なくなりすぎたため、路線も削除されました。
+Demolition	解体費
+Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
+Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
+Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
+Department store	百貨店
+Departure	発車
+Departure Board (TV)	発車案内板（TV）
+Departure melody	発車メロディ
+Depot	車両基地
+Depot sidings	車両基地の留置線
+Depot {0}	車両基地 {0}
+Depots	所属車両基地
+Depots (daily)	車両基地（日次）
+Depots on the 3D map now have four new facilities: a train wash, an inspection shed, a crew dormitory, and a track maintenance base.	3D地図の車両基地に、自動洗車機・単線検修庫・乗務員宿舎・保線基地の4つの施設外観が加わりました。
+Depreciation	減価償却費
+Depreciation and write-offs	減価償却と除却
+Deselect All	すべて選択解除
+Destination	目的地
+Detail	細部
+Did not reach the stop in time	停止位置に間に合わず
+Diesel railcar recordings	気動車の録音
+Difficulty	難易度
+Digital Terrain Model	Digital Terrain Model
+Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
+Digitraffic licence	Digitraffic ライセンス
+Direct	直通
+Discovery	巡礼
+Dispatched by line	路線で配車
+Display Currency	表示通貨
+Disruptions	変動要因
+Distance fares from {0}	距離制運賃 {0}から
+Division Director	部長
+Diwali	ディワリ
+Dollars	金額
+Done	完了
+Done building	建設を終える
+Done in {0} {1}.	{0}日でクリア。
+Done, but too few frames were timed.	完了しましたが、計測できたフレームが少なすぎます。
+Done. Tap Finish.	できました。「チュートリアル完了」をタップしてください。
+Done: badge earned.	達成：バッジを獲得しました。
+Doors a car	1両のドア数
+Doors closing	閉扉中
+Doors open	停車中（ドア開）
+Doors opening	開扉中
+Dotted half	付点2分音符
+Dotted quarter	付点4分音符
+Double	複線
+Double the track so trains no longer wait to pass.	複線化して、列車が行き違いを待たないようにします。
+Double track, as the real railway is here.	実際の路線どおり複線です。
+Double, island	複線・島式
+Double, two islands	複線・島式2面
+Double, two sides	複線・相対式
+Download Again	再ダウンロード
+Downloaded	ダウンロード済み
+Downloading	ダウンロード中
+Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
+Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
+Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag sideways to move it	左右にドラッグで時刻を移動
+Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
+Dragon Boat Festival	端午節
+Draw	描く
+Drawn in its green and red colours of about 2010; today's cabins are white and take 71	2010年ごろの緑と赤の塗装で描いています。現在のゴンドラは白で、定員71人です
+Draws evening crowds who ride your trains to it and spend at its stalls.	夜の人出を呼び、あなたの列車で訪れた客が屋台でお金を使います。
+Draws screen doors along this station's platforms on the 3D map. Kept on this device; trains and passengers are unchanged.	3Dマップでこの駅のホームの縁にホームドアを描きます。この端末にのみ保存され、列車や乗客には影響しません。
+Draws the 3D city round Kaohsiung and Taichung Stations: buildings, street furniture, traffic, trains, sky and light.	高雄駅と台中駅の周辺の3D都市を描画します：建物、街路設備、交通、列車、空と光。
+Draws the OSM base map.	OSM ベースマップを描画します。
+Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	3D地図でプッシュプル自強号をE1000として描画します。テストビルドのみ。
+Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
+Drive	運転
+Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
+Drivers and dispatchers	運転士と指令員
+Drop {0} on a row of another line	{0}を別の路線の行にドロップ
+Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
+Due	期日
+Due in {0} min	{0}分後に到着
+Dusk	夕暮れ
+E	東
+E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
+E500 and Chu-Kuang coaches	E500と莒光号客車
+EMU100 Tze-Chiang	EMU100 自強号
+EMU3000	EMU3000
+EMU500	EMU500
+EMU500 / 800 / 900 local	EMU500／800／900 区間車
+EMU500 local	EMU500 区間車
+EMU800 local	EMU800 区間車
+EMU900 local	EMU900 区間車
+Each 64 m cell's homes, shops or offices; darker for taller buildings.	64 mの各マスの住宅・商業・オフィス。高い建物ほど濃い色です。
+Each block of the ground's heights must lie in the world and be read once.	地面の高さの各ブロックは世界内にあり、1回だけ読み込む必要があります。
+Each box is one trip and what it earned for its line. Riders who change trains pay once, where they start.	各枠は1行程で、路線にもたらした収入を表します。乗り換える乗客は出発駅で1回だけ支払います。
+Each car added costs {0}; a change of type costs the new type's price less what the old train would sell for; taking cars off refunds nothing.	1両追加ごとに{0}。車種変更は新車種の価格から旧列車の売却額を引いた額です。減車しても返金はありません。
+Each car added costs {0}; taking cars off refunds nothing.	1両増やすごとに{0}かかります。減らしても返金はありません。
+Each cell of land must lie in the world, appear once, and hold 0 to {0} residents and jobs, not both 0.	陸地の各マスは世界内にあり、1回だけ現れ、住民と雇用を0〜{0}（両方0は不可）持つ必要があります。
+Each cell of water must lie in the world, appear once and have no land on it.	水域の各マスは世界内にあり、1回だけ現れ、上に陸地がない必要があります。
+Each day is settled at midnight: fares in, running costs, staff and energy out.	毎日深夜0時に精算します：運賃が入り、運行費・人件費・エネルギー費が出ていきます。
+Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
+Each line's own	路線ごと
+Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
+Each one goes with its earlier versions. Deleted saves cannot be brought back.	以前のバージョンもまとめて削除されます。削除したセーブデータは元に戻せません。
+Each save keeps the last {0} times it was saved. Saving again keeps the newest too.	各セーブデータは直近{0}回分を保存しています。もう一度保存しても最新のものは残ります。
+Each section at its fullest hour, riders against what its trains carry. Tap one to see it on the map.	各区間の最も混む時間帯の利用者と列車の輸送力の比較です。タップすると地図で表示します。
+Each test starts a new game and moves the map for a minute. Run each one three times, closing the app completely before each.	各テストは新しいゲームを始め、地図を1分間動かします。各テストを3回、毎回アプリを完全に終了してから実行してください。
+Each train's run to the end of its line, as it arrives: the fares it brought in and whether it was on time.	各列車が終点まで走るたびに記録します：運賃収入と定刻だったかどうか。
+Each trip takes on {0} of the train's room: every departure pays its running cost, and empty seats don't pay it back. Run trains less often, or shorter.	1便あたりの乗客は定員の{0}です：発車のたびに運行費がかかり、空席では回収できません。運転間隔を延ばすか、短い列車にしてください。
+Each type of train your company owns goes on show the next day and raises the museum's stars.	会社が保有する列車の種類はそれぞれ翌日から展示され、博物館の星が増えます。
+Earlier Autosaves	以前の自動保存
+Earlier Versions	以前のバージョン
+Early morning is quiet here. Homes or offices nearby can build up the morning rush.	この駅は早朝〜午前が静かです。周辺に住宅やオフィスを増やすと朝ラッシュが育ちます。
+Earned the company nothing: score over {0} to earn	会社への収益なし：{0}点を超えると獲得
+Earned the company {0} · {1} aboard	会社に{0}の収益 · 乗客{1}人
+Earthwork	土工
+East	東
+East Asian buildings	East Asian buildings
+East Depot	東車両基地
+Easter	イースター
+Easy	やさしい
+Easy to reach + {0}	交通の便 + {0}
+Edit {0}	「{0}」を編集
+Eid al-Adha	犠牲祭
+Eid al-Fitr	断食明け祭
+Eighth	8分音符
+Electric train recordings	電車の録音
+Elevated	高架
+Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
+Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
+Elsewhere	その他
+Emergency brake	非常ブレーキ
+Empty	なし
+Empty land	空き地
+Empty run	回送
+End	終点
+End Tour	巡礼を終了
+End of the run	運行終了
+Ending here	当駅止まり
+Energy	エネルギー
+Energy (daily)	エネルギー（日次）
+Energy {0}{1}%	エネルギー{0}{1}%
+Enter a name.	名前を入力してください。
+Entering depot	入庫中
+Entries	入場
+Equity	純資産
+Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
+Est. every {0} min	約 {0} 分間隔
+Estimated people: {0}	推定人口：{0}人
+Europe	ヨーロッパ
+Evening	夕方
+Evening peak	夕ラッシュ
+Evenly apart	均等に
+Events	イベント
+Every band is an hour or shorter.	どの時間帯もすでに1時間以下です。
+Every lesson is open, and new games have unlimited funds and the whole map. Games played with it on earn no achievements or stamps.	すべてのレッスンが開き、ニューゲームは資金無制限で地図全体を使えます。オンの間に遊んだゲームは実績やスタンプを獲得できません。
+Every lesson passed. Free play has every tool from the start.	すべてのレッスンをクリアしました。フリープレイでは最初からすべてのツールを使えます。
+Every line’s track and station positions follow OpenStreetMap’s track, and the platforms of the stations you can buy its platforms (© OpenStreetMap contributors, ODbL 1.0); the few stretches where OpenStreetMap is out of date or has no track follow MOTC TDX. Where each line’s station order, names, colours and times come from is under its operator below.	各路線の線路と駅の位置は OpenStreetMap の線路に、購入できる駅のホームは OpenStreetMap のホームに従います（© OpenStreetMap contributors, ODbL 1.0）。OpenStreetMap が古いか線路がない一部区間は交通部 TDX に従います。各路線の駅順、駅名、路線色、時刻の出典は下の各事業者の項にあります。
+Every platform on the list at {0} was taken: stopping at the platform on track {1}	{0}の指定ホームがすべて埋まっていたため、線路{1}のホームに停車
+Every station	各駅に停車
+Every station with riders is joined.	利用者のある駅はすべて結ばれています。
+Every stop and time on it goes.	すべての停車駅と時刻が削除されます。
+Every stretch of track has a number (Track #7): tap a track with Select to see it, or zoom in close.	線路の各区間には番号があります（線路 #7）：「選択」で線路をタップするか、地図を拡大すると表示されます。
+Every train on the track has a line. Buy one and place it at a station, or take one off its line, to assign it here.	線路上の列車はすべて路線に所属しています。列車を購入して駅に置くか、路線から外すと、ここに割り当てられます。
+Every train runs on a line or a timetable of its own.	すべての列車が路線か独自の時刻表で運行しています。
+Every {0}	{0}間隔
+Every {0} min	{0}分間隔
+Every {0} min (add {1} {2} · {3})	{0}分間隔（列車{1}本追加 · {3}）
+Every {0} min · {1} buses	{0} 分間隔・{1} 台
+Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
+Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
+Exhibition	展示会
+Exhibits	展示
+Exhibits…	展示…
+Exits	出場
+Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中：{1}、バックグラウンド：{2}。
+Expand Map	地図を拡張
+Expand the map	地図を拡張
+Expand: {0}	拡張：{0}
+Expanded	展開中
+Expanding needs {0} people a day through the station.	拡張には1日{0}人の駅利用が必要です。
+Expanding the map	地図を拡張中
+Expected if late	遅れ時の予測
+Expert	エキスパート
+Export	書き出し
+Express 	急行 
+Extend a line and read its card.	路線を延長し、路線カードを読みます。
+Extra {0}	臨時{0}
+Failed: {0} {1}	失敗：{0} {1}
+Faint	薄く
+Fair	普通
+Family	系列
+Fang	阿芳
+Far	遠景
+Fare	運賃
+Fare revenue	運賃収入
+Fares	運賃収入
+Fares and costs, last {0} {1}	運賃と費用（過去{0}日）
+Fares are in. Tap Finish.	運賃が入りました。「チュートリアル完了」をタップしてください。
+Fares are too high; lower fares bring them back	運賃が高すぎます。値下げすれば戻ってきます
+Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
+Fares the passes covered	乗車券で賄った運賃
+Fares: {0}.	運賃：{0}。
+Feeder bus {0}	フィーダーバス{0}系統
+Ferries	フェリー
+Ferries (daily)	フェリー（日次）
+Ferries up close	フェリーを間近で
+Ferry fares	フェリー運賃
+Ferry running costs	フェリー運行費
+Ferry {0}	フェリー {0}
+Festival	祭り
+Few	少
+Few people live beyond walking distance of a station along it.	沿線で駅まで歩けない場所に住む人はわずかです。
+Few people ride between its stops.	停留所間の利用者はわずかです。
+Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
+Fewer	減便
+Files that could not be read	読み込めなかったファイル
+Financing activities	財務活動
+Finding a height…	高さを探しています…
+Finding routes…	経路を検索中…
+Finish	完了
+Finland	フィンランド
+Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
+Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
+Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
+First Class	一等駅
+First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
+First train	始発
+First, build two stations	まず駅を2つ建設
+Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
+Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
+Fixed	修正
+Flat	平坦
+Flat ground: track on this map is always level. Change it in New Game Options.	平坦な地形：この地図の線路は常に水平です。「ニューゲームの設定」で変更できます。
+Flat ground: track stays level whatever the heights here.	平坦な地形：ここの標高に関係なく線路は水平です。
+Flat · {0}	均一 · {0}
+Fleet	車両一覧
+Fleet Overview	車両一覧
+Fleet Overview…	車両一覧…
+Fleet Size	保有車両数
+Flight	フライト
+Flights	便数
+Flights between {0} and {1} are open. On the start screen, tap New Game, then Real-World Map: {2} is at the top of the list.	{0}〜{1}便が就航しました。スタート画面で「ニューゲーム」→「実在の地図」をタップすると、一覧の一番上に{2}があります。
+Flights come and go by themselves at the airports of a real-world map. Build a station that trains call at within 800 m of a terminal and its passengers ride your trains.	実在の地図の空港では、航空便が自動で発着します。ターミナルから800 m以内に列車が停まる駅を造ると、その旅客があなたの列車に乗ります。
+Flights come and go by themselves. A station of yours by a terminal brings its passengers onto your trains, and tourists set out from it to the sights.	航空便は自動で発着します。ターミナルのそばに自社の駅があると、その旅客があなたの列車に乗り、観光客もそこから観光地へ向かいます。
+Flow control	入場規制
+Fly to this viewpoint.	この視点へ移動します。
+Fly {0}	{0}にする
+Flying home to Rovaniemi	ロヴァニエミへ帰る
+Flying over the map	地図の上空を飛行
+Fold the comparison	比較を閉じる
+Fold the legend	凡例をたたむ
+Folded	折りたたみ
+Follow	追従
+Follow a Bus	バスに追従
+Follow in 3D	3Dで追従
+Following	追従中
+Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
+Following {0}	{0}に続行
+Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
+Follows the aircraft from behind.	機体の後方から追いかけます。
+Follows the boat from above and behind.	船を後ろ上方から追います。
+Follows the sleigh from behind.	そりの後ろから追います。
+Follows the train from above and behind.	列車を後ろ上方から追います。
+Follows the train from behind.	列車を後ろから追います。
+For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
+Forecast	予報
+Formosa Star sightseeing train	環島之星
+Formosa Star's E500	環島之星のE500
+Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Free	空き
+Free play	フリープレイ
+Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
+Free play cannot sign a term loan. The ones already signed can still be repaid early.	フリープレイでは定期借入を契約できません。契約済みの借入は繰上返済できます。
+Free play has no fares or running costs, and you set each station's ridership. Building and buying cost nothing from then on, and achievements are no longer counted. It cannot become a managed company again.	フリープレイでは運賃も運行費用もなく、各駅の利用者を設定できます。以後の建設と購入は無料になり、実績も数えられなくなります。経営モードには戻せません。
+Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
+Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
+Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
+Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
+Freight	貨物収入
+Freight & Removal	貨物と撤去
+Freight (hourly)	貨物（毎時）
+Freight Line	貨物線
+Freight Train 1	貨物列車1
+Freight line	貨物路線
+Freight only	貨物のみ
+Freight: {0} t made, {1} t delivered, {2} t waiting, {3} t on board, {4} t spilled or lost.	貨物：生産{0} t、配達{1} t、出荷待ち{2} t、積載中{3} t、溢れ・損失{4} t。
+Friend's Network	友だちの路線網
+From Rovaniemi Airport	ロヴァニエミ空港発
+From another device	他の端末から
+From both ends at once	両端から同時に
+From {0} to {1} planned trips a day within {2} days.	{2}日以内に、1日の予定旅客数を{0}から{1}にしてください。
+From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏の住民を{0}人から{1}人に増やしてください。
+From {0} · {1}	{0}から · {1}
+From {0}{1}. Tap where it ends, or drag there from the start.	{0}{1}から。終点をタップするか、始点からドラッグしてください。
+Front	先頭
+Froze {0} at {1}	{1}に{0}フリーズ
+Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%下がります。
+Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
+Fuel and power cost {0}% more for {1} days. A train or two fewer saves on energy.	燃料・電力費が{1}日間{0}%上がります。1〜2本減らせばエネルギー費を節約できます。
+Fuel and power {0}, {1} more day{2}	燃料・電力{0}、残り{1}日
+Fukuoka	福岡
+Fukuoka Airport	福岡空港
+Fukuoka City Subway	福岡市地下鉄
+Fukuoka City: Fukuoka Airport	福岡市：福岡空港について
+Fukuoka's traffic light poles are no longer half black, and their lamp frames are whole.	福岡の信号機の柱が半分黒くならなくなり、灯器の枠も欠けなくなりました。
+Fukuoka’s Railways	福岡の鉄道
+Fukuoka’s buildings	福岡の建物
+Fukuoka’s hills and plains: how high the ground is where track is laid, and the hill shading of the map.	福岡の山と平野：線路を敷く場所の地面の高さと、地図の陰影起伏。
+Fukuoka’s map	福岡の地図
+Fukuoka’s people	福岡の人口
+Fukuoka’s terrain	福岡の地形
+Full	満員
+Full railway museum	鉄道博物館の展示を満杯にする
+Full-height	フルスクリーン型ホームドア
+Fullest Day {0} at {1}%	最混雑：{0}日目、{1}%
+Fullest hour	最混雑時間帯
+Fullest sections	混雑区間
+Fullest train	最混雑便
+Fullest train by day	日別の最混雑便
+Fullest train today {0}%	今日の最混雑列車 {0}%
+Fullest train yesterday {0}%	昨日の最混雑列車 {0}%
+Fullest {0}: {1} riders with no trains	最混雑{0}：{1}人、列車なし
+Fullest {0}: {1} riders, {2}% of the seats	最混雑{0}：{1}人、座席の{2}%
+Funds	資金
+Funicular {0}	ケーブルカー{0}
+GSI terms of use	国土地理院の利用規約
+Gain or loss on sale (realized)	売却損益（実現）
+Game Center achievements	Game Centerの実績
+Game time cannot advance any further.	ゲーム時間をこれ以上進められません。
+Game time {0}	ゲーム時間 {0}
+Game: {0}	ゲーム：{0}
+Games with unlimited funds do not count for achievements or the company rank.	資金無制限のゲームは実績と会社ランクの対象外です。
+Garden	庭園
+Gauge	軌間
+Gave up	乗車をあきらめた
+General Manager	社長
+General train	汎用列車
+Generated with Meshy (meshy.ai).	Meshy（meshy.ai）で生成。
+Getting ready…	準備中…
+Give It This Line	この路線に割り当て
+Give up	あきらめる
+Go	移動
+Go Back to an Autosave?	自動保存に戻りますか？
+Go Back to an Autosave…	自動保存に戻る…
+Go Back to an Earlier Version?	以前のバージョンに戻しますか？
+Go back to the standard day?	標準ダイヤに戻しますか？
+Go to Build	「建設」へ
+Go to {0}	{0}へ移動
+Go to…	移動…
+Goal met: {0}	目標達成：{0}
+Goal met: {0}!	目標達成：{0}！
+Goals	目標
+Goals are checked every midnight. After a challenge ends, the game goes on.	目標は毎日深夜0時に判定します。チャレンジ終了後もゲームは続きます。
+Goals to reach by a deadline, rated gold, silver or bronze	期限内に目標を達成し、金・銀・銅で評価
+Goes back to the flat map, here, with the track, train and building tools.	この場所の平面地図に戻り、線路・列車・建物ツールを開きます。
+Goes back to the flat map, here.	この場所の平面地図に戻ります。
+Goes to it.	そこへ移動します。
+Goes to one of your stations. Tap again for the next one.	あなたの駅の1つへ移動します。もう一度タップで次の駅へ。
+Gold	金
+Gold within {0} days · silver {1} · bronze {2}	金は{0}日以内 · 銀{1} · 銅{2}
+Golden Week	ゴールデンウィーク
+Gone elsewhere	他手段へ流出
+Good	良い
+Good track. Now add a platform on it for a station.	いい線路です。次はホームを追加して駅を作りましょう。
+Goods	一般貨物
+Got It	了解
+Got it	了解
+Grand station hall	大駅舎
+Grand temple	大寺院
+Granny Peng	彭阿婆
+Green	緑
+Grey	グレー
+Ground	地面
+Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
+Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
+Grow the town round {0}	{0}周辺の町を育てる
+Grown from {0} to {1} trips a day · {2} yesterday	1日{0}→{1}旅客に増加 · 昨日{2}
+Guideway	軌道桁
+Guishan recording	亀山の録音
+Gushan–Cijin	鼓山〜旗津
+Gushan–Cijin ferry	鼓山〜旗津フェリー
+Hai-Feng sightseeing train	海風号
+Half	2分音符
+Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
+Half-height	可動式ホーム柵
+Halls	ホール
+Halt	招呼駅
+Hamlet	集落
+Handed {0} to the city.	{0}を都市に引き渡しました。
+Handle	ハンドル
+Harbour	港
+Heading to {0}	{0}へ向かう
+Heading to {0}, {1} to go	{0}へ向かう、あと{1}
+Headway and trains	運転間隔と列車数
+Height and steep slopes	標高と急斜面
+Height {0} m	標高 {0} m
+Help	ヘルプ
+Hidden, they keep working as set.	隠しても設定どおりに動きます。
+Hide	非表示
+Hide Buttons	ボタンを隠す
+Hide the layer buttons	レイヤーボタンを隠す
+Hide the overview map	ミニマップを隠す
+Hides its sections.	この項目を隠します。
+Hides the controls, goes to places worth a picture and saves pictures to Photos.	操作を隠し、撮影向きの場所へ移動して写真に保存します。
+Hides the list.	一覧を隠します。
+High Frequency	高頻度接続
+High Quality	高画質
+High Speed Rail	高鉄
+High Speed Rail operating statistics	高鉄の営業統計
+High Speed Railway (data.gov.tw)	高速鉄路（data.gov.tw）
+High school	高校
+High speed	高速鉄道
+High-Speed Rail	高速鉄道
+High-rises	高層ビル
+High-speed	高速鉄道
+High-speed 700T and 700 Series	高鉄700T型と700系
+High-speed and intercity express trains with time to spare in their timetable now hold their top speed on long open stretches and slow down approaching the station, still arriving on time.	時刻表に余裕のある新幹線・高鉄・長距離急行は、見通しの良い長い区間で最高速度を維持し、駅の手前で減速して定刻どおりに到着します。
+High-speed crossovers and station tracks are drawn whole again.	高速線の渡り線と駅構内の線路が欠けずに描かれるようになりました。
+High-speed line upkeep	高速鉄道維持費
+High-speed line upkeep (daily)	高速鉄道維持費（日次）
+High-speed rail	高速鉄道
+High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
+High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
+High-speed set	高速鉄道車両
+Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
+Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
+Hold train	列車を止める
+Holds the trains where they are for the picture.	撮影のため列車をその場で止めます。
+Holidays and events	祝日とイベント
+Holidays and other events off: every week's demand is the same.	祝日などのイベントがオフ：毎週の需要は同じです。
+Holidays and other events on: {0}.	祝日などのイベントがオン：{0}。
+Holidays raise the traffic gently; no weather or typhoons.	休日は交通が少し増えます。天気や台風はありません。
+Holidays raise the traffic in full; no weather or typhoons.	休日は交通がフルに増えます。天気や台風はありません。
+Holidays, weather and typhoons	祝日・天気・台風
+Holidays, weather and typhoons disturb the traffic gently.	休日・天気・台風が交通に少し影響します。
+Holidays, weather and typhoons disturb the traffic in full.	休日・天気・台風が交通にフルに影響します。
+Home	ふるさと
+Homes	住宅
+Hong Kong	香港
+Hong Kong International Airport	香港国際空港
+Hong Kong Observatory	香港天文台
+Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
+Hong Kong dollars	香港ドル
+Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
+Hong Kong’s Railways	香港の鉄道
+Hong Kong’s buildings	香港の建物
+Hong Kong’s hills and sea: how high the ground is where track is laid, and the hill shading of the map.	香港の山と海：線路を敷く場所の地面の高さと、地図の陰影起伏。
+Hong Kong’s land use	香港の土地利用
+Hong Kong’s map	香港の地図
+Hong Kong’s people	香港の人口
+Hong Kong’s terrain	香港の地形
+Hong Kong’s weather	香港の天気
+Horn	警笛
+Hospital	病院
+Hospital · about {0} {1} here today and home again	病院 · 今日は通院・見舞いの約{0}人が往復
+Hot spring	温泉旅館
+Hotel	ホテル
+Hour	時間帯
+Hour by hour	時間帯別
+Hourly net	1時間の純額
+Hours	運行時間
+House	住宅
+House tax	家屋税
+House tax (annual)	家屋税（年次）
+How It Runs	運行状況
+How can it be made to happen again?	どうすれば再現できますか？
+How dear land is in each place of a real-world map of Taiwan, against the rest of the country: what buying land for your buildings costs, what they let for, and what clearing homes and shops for a line costs.	台湾の実在の地図の各地で、土地が全国と比べてどれだけ高いか。建物用地の購入費、建物の賃料、路線のために住宅や店舗を立ち退かせる費用に使います。
+How far	範囲
+How high the tallest freeway bridges stand on real-world 3D maps.	実在の3D地図で、国道の最も高い橋の高さ。
+How many passengers and flights each of Taiwan's airports has in a year, and where they fly: on a real-world map, they set each airport's flights, its domestic and international passengers, and how many of them ride your trains.	台湾の各空港の年間旅客数と便数、就航地：実在の地図で、各空港の便数、国内線・国際線の旅客数、あなたの列車に乗る人数を決めます。
+How many people live and work round a station you build on a real-world map of Taiwan, and so how many riders it gets and whether they come in the morning or go home in the evening. The population grid layer shows the same people.	台湾の実在の地図に建てた駅の周りに住む人と働く人の数。これで駅の利用者数と、朝に来るか夕方に帰るかが決まります。人口メッシュのレイヤーも同じ人口を表示します。
+How many people live in each city of the real-world map’s city list, which puts the largest first.	実在の地図の都市リストにある各都市の人口。リストは人口の多い順に並びます。
+How many people use each station of the TRA, the High Speed Rail, Taipei Metro, New Taipei Metro’s four lines, the Taoyuan Airport MRT, Taichung Metro and Kaohsiung Metro’s Red and Orange Lines a day: build a station beside one, and riders change to it in proportion.	台鉄、高鉄、台北MRT、新北MRTの4路線、桃園空港MRT、台中MRT、高雄MRT紅線・橘線の各駅の1日の利用者数：その近くに駅を建てると、人数に応じて乗客が乗り換えてきます。
+How many storeys the real buildings of 3D maps in Taiwan have, from Taichung’s building map, Taipei’s building permit map the usage permits of New Taipei, Taipei, Tainan and Hsinchu City and the real-price registry of home sales, and elsewhere how tall the buildings round them are. In Taichung the buildings’ outlines are the building map’s too. Where the map has no building, the homes sold in the real-price registry stand along the roads with their own storeys.	台湾の実在の3D地図にある実際の建物の階数。台中市建物図、台北市建築執照套絵図、新北市・台北市・台南市・新竹市の使用執照、不動産取引の実価登録によります。それ以外の場所は周囲の建物の高さから決めます。台中市では建物の形も台中市建物図によります。地図に建物がない場所では、実価登録で売買された住宅をその階数で道路沿いに建てます。
+How many trips in each county and city of Taiwan are made by scooter or car: on a real-world map, when your trains are slower, at most that share of your riders ride or drive instead.	台湾の各県市で、移動のうちオートバイや自動車によるものの割合：実在の地図で列車が遅いと、最大でその割合の利用者がオートバイや自動車に切り替えます。
+How many visitors each of Taiwan's main sights has in a year, shown on its card in the sights panel.	台湾の主な観光地の年間来訪者数。観光地パネルの各カードに表示します。
+How much of the ground real buildings cover on real-world maps of Taiwan and Penghu, which sets what buying out the city’s buildings costs: a car park costs little, a dense block a lot. The buildings of 3D maps in Taiwan, Penghu, Kinmen and Matsu, and of the 3D city preview round Kaohsiung and Taichung Stations, are its too, but in Taichung City, where the city’s own building map draws them.	台湾と澎湖の実在の地図で実際の建物が地面を覆う割合。都市の建物の買収費用を決めます：駐車場は安く、密集した街区は高くなります。台湾・澎湖・金門・馬祖の3D地図の建物と、3D都市プレビューの高雄駅・台中駅周辺の建物もこのデータです（台中市内は市の建物図によります）。
+How often it rains or thunders in each month in each part of Kyushu’s map.	九州の地図の各地で、月ごとに雨や雷がどれくらいあるか。
+How often it rains or thunders in each month on Hong Kong’s map.	香港の地図で、月ごとに雨や雷がどれくらいあるか。
+How often it rains, snows or thunders in each month on Rovaniemi’s map.	ロヴァニエミの地図で、月ごとに雨、雪、雷がどれくらいあるか。
+How strongly public holidays, weather, typhoons and fuel prices change the number of passengers. The difficulty chooses this unless you do.	祝日・天気・台風・燃料価格が旅客数をどれだけ変えるかです。自分で選ばなければ難易度で決まります。
+How the trips starting in each area rise or fall from the hour before.	各地域から出発する旅客数の、前の1時間からの増減です。
+How to Get There	行き方
+How trains leave: 	発車方式：
+Hsinchu City usage permits	新竹市使用執照
+I'll Do It Myself	自分でやる
+Idle Mode	ぼんやりモード
+Idle mode	ぼんやりモード
+If you hear nothing, turn the phone's volume up.	聞こえないときは、端末の音量を上げてください。
+Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
+Import from Files	「ファイル」から読み込む
+In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
+In Service	運行中
+In depot	留置中
+In depot / off track	車両基地／線路外
+In iCloud	iCloudに保存済み
+In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
+In stop order	停車順
+In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.	3D表示で、線路をまたぐ道路橋が架線より高くなり、淡海ライトレールの高架下の道路は高架の下に収まるようになりました。
+In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.	3D表示で、高架上の架線柱が橋の外に浮かず橋面に立つようになり、架線は道路橋の下を通るようになりました。
+In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
+In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
+Income	損益計算書
+Income and costs by kind	種類別の収入と費用
+Income by kind	種類別収入
+Income statement	損益計算書
+Income tax	所得税
+Income tax (annual)	所得税（年次）
+Income tax (daily)	所得税（日次）
+Income tax (daily): {0}% of each day's profit beyond {1}, paid at midnight	所得税（日次）：1日の利益のうち{1}を超える分の{0}%、深夜0時に支払い
+Income tax paid	所得税の支払
+Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
+Increase	増加
+Indigo	藍
+Industry	工業
+Intensity	利用密度
+Interchange bell	乗換駅のベル
+Intercity Coaches	高速バス
+Intercity coach routes	都市間バス路線
+Interest in all	利息合計
+Interest paid	利息の支払
+Into the red: a loss this month	赤字転落：今月は損失
+Investing activities	投資活動
+Island Airport	離島空港
+Island airport	離島の空港
+Island airport up close	離島空港を間近で
+Island platform	島式ホーム
+It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
+It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
+It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
+It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
+It leaves once it stops at {0}	{0}に停車してから発車します
+Its aircraft and passengers are not paid back.	機材と旅客の分は返金されません。
+Its first day is counted at midnight.	初日は深夜0時に精算されます。
+Its lines, stations and timetables are yours, with a new company's money. Your saves stay as they are.	路線・駅・時刻表を引き継ぎ、資金は新会社として始まります。セーブデータはそのまま残ります。
+Its piers and boats go. Nothing is refunded.	桟橋と船はなくなります。返金はありません。
+Its platforms go, and its lines no longer call there; a line left with too few stops goes too. Passengers waiting there leave. Nothing is refunded.	ホームは撤去され、路線はこの駅に停まらなくなります。停車駅が足りなくなった路線も削除されます。駅で待つ乗客は去ります。返金はありません。
+Its regulars along the line	沿線の常連客
+Its regulars along the line, about {0} a day	沿線の常連客（1日約{0}人）
+Its station shapes were the starting point for the elevated stations of the Tamsui-Xinyi Line, and the heights of the elevated roads follow its Taipei edition.	淡水信義線の高架駅の形はその駅モデルをもとにし、高架道路の高さはその台北版に合わせています。
+Its stations, rope and cabins go. Nothing is refunded.	駅・索道・ゴンドラがなくなります。返金はありません。
+Its stops come down and its buses go. Nothing is refunded.	停留所は撤去され、バスもなくなります。返金はありません。
+Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
+Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
+Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
+JR West’s Sanyo Shinkansen from Hakata to Kokura, with its two stations’ names in Chinese, English and Japanese, at estimated times.	博多〜小倉間のJR西日本山陽新幹線で、2駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
+Japan	日本
+Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
+Japan Meteorological Agency: normals	気象庁：平年値
+Japan's Fukuoka, Saga, Nagasaki, Kumamoto and Kagoshima prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本・鹿児島の5県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
+Japanese yen	日本円
+Jobs	雇用
+Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
+Join your stations into a line	駅を結んで路線にする
+Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接続します（費用なし）。
+Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
+Just Look	見るだけ
+KTX recording	KTXの録音
+Kaohsiung Metro	高雄MRT
+Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
+Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
+Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
+Kaohsiung light rail Citadis	高雄ライトレール Citadis
+Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
+Keep Playing	続ける
+Keep trains at the ends	列車を両端に留める
+Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
+Keikyu New 1000	京急新1000形
+Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
+Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
+Kind	種類
+Kindergarten	幼稚園
+Kumamoto City Tram	熊本市電
+Kumamoto City Tram GTFS data	熊本市電 GTFS データ
+Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。
+Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.	熊本市電を買ったあとで追加した電車も、ほかの電車と同じく最高40 km/hで走ります。
+Kumamoto low-floor tram	熊本市電 超低床電車
+Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
+Kyushu Shinkansen	九州新幹線
+Kyushu’s weather	九州の天気
+deadlocked	デッドロック
+demolish this building	この建物を解体
+dep	発
+device {0}	端末 {0}
+direct routes only	直通のみ
+double track	複線
+e-Stat terms of use	e-Stat 利用規約
+earcut: Copyright (c) 2016, Mapbox, under the ISC License. puff: Copyright (C) 2002-2013 Mark Adler, under the zlib License. Both are altered from the originals.	earcut：Copyright (c) 2016, Mapbox、ISC License に基づき利用。puff：Copyright (C) 2002-2013 Mark Adler、zlib License に基づき利用。どちらも改変しています。
+east	東
+east side	東側
+embankment	盛土
+ends here	当駅止まり
+euros	ユーロ
+expand the station	駅を拡張
+fares	運賃
+fares {0}	運賃{0}
+fewer riders	少なめ
+first	初回
+flat ground on real-world maps	実在の地図でも平坦な地形
+followed train	追従中の列車
+free	無料
+from {0}, {1} s	{0}から{1}秒
+game day {0} {1}	ゲーム{0}日目 {1}
+generated map	生成地図
+gold by day {0}	{0}日目までに金
+ground	地面
+ground {0} m	地面 標高{0} m
+heat 	温度：
+hot	高い
+iCloud is off, so your saves are on this device only. To play on another iPhone or iPad, turn on iCloud Drive and this game in Settings › your name › iCloud.	iCloudがオフのため、セーブデータはこの端末にのみあります。他のiPhoneやiPadで遊ぶには、「設定 › ユーザ名 › iCloud」でiCloud Driveとこのゲームをオンにしてください。
+in use {0}%	使用率 {0}%
+income	収入
+invest in the souvenir shop	土産物店に投資
+it is too long to stand at {0}. Fewer cars would fit.	{0}に停まるには長すぎます。両数を減らせば停まれます。
+joins the track at both ends	両端で線路に接続
+joins the track at its end	終端で線路に接続
+journeys	移動
+just now	たった今
+"""#
+}

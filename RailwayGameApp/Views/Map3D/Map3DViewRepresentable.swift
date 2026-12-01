@@ -1,0 +1,662 @@
+import Foundation
+import GameCore
+import GamePresentation
+import MetalKit
+import SwiftUI
+import UIKit
+
+/// Decision 645 (B5, the Mac playtest of 2026-11-08: "3D 看不到時間"):
+/// the game's date and time in the 3D map's corner, the status bar's
+/// shorter clock (``GameClock/shortCalendarText(in:)``) read from the
+/// session's world as the 2D map's is; nothing kept of its own. Only
+/// shown, not a button: the forecast stays on the 2D map.
+struct Map3DClock: View {
+    let session: GameSession
+
+    var body: some View {
+        let text = session.map3DWorld.clock.shortCalendarText(in: session.language)
+        Label {
+            Text(verbatim: text)
+                .monospacedDigit()
+        } icon: {
+            Image(systemName: "clock.fill")
+                .foregroundStyle(Theme.primary)
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(Theme.textPrimary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .glassBackground(in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: session.language.text("Game time \(text)", "遊戲時間 \(text)")))
+        .accessibilityIdentifier("map3D.clock")
+    }
+}
+
+/// The Metal view in SwiftUI, with its gestures.
+struct Map3DView: UIViewRepresentable {
+    /// Decision 358: the scene, and what it was built from.
+    let built: Map3DBuiltScene?
+    var scene: Map3DScene? { built?.scene }
+    let sceneVersion: Int
+    let lighting: Map3DLighting
+    /// Decision 277: the day's weather on the map.
+    let weather: Map3DWeather
+    /// Decision 320: the day's rain, its streaks drawn by the map itself
+    /// (PERF_3D_RAIN, 2026-10-30).
+    let rain: Map3DRain
+    let feed: Map3DTrainFeed
+    /// Decision 314: where the trains' labels go.
+    let trainLabels: Map3DTrainLabelState
+    /// Decision 269: the 2D map's view a pinch handed over, and what to do
+    /// when a pinch out is let go far enough
+    /// (``Map3DHandoff/handsBack(handedOverAt:from:to:)``).
+    let start: Map3DHandoff.Plan?
+    /// Decision 313, later: the 2D map's view the 3D button opened this
+    /// over.
+    let openedAt: Map3DHandoff.Plan?
+    /// Decision 517: the view Build left, to open at again.
+    let resumes: Map3DBuildReturn.Viewpoint?
+    let farOut: ((Map3DCamera) -> Void)?
+    /// Decision 269, later: the way the map faces, for the compass.
+    let compass: Map3DCompassState
+    /// Decision 1074 (CURRENT-PLACE-NAME): nearest place under the camera focus.
+    let currentPlace: Map3DCurrentPlaceState
+    /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): distant edge destination labels.
+    let edgeLabels: Map3DCompassEdgeLabelsState
+    /// Decision 313: where the screen reads the camera, for the 2D button.
+    let cameraLink: Map3DCameraLink
+    let quality: Map3DQuality
+    /// Decision 333: the train the camera follows, and from where.
+    let follow: Map3DFollow?
+    /// Decision 334: the train on a station's board the map opened for,
+    /// flown to at its platform, in `world`.
+    let departure: Map3DNextDeparture?
+    let world: GameWorld
+    let railways: RealRailways?
+    let placeNames: PlaceNames?
+    let language: DisplayLanguage
+    /// Whether ``Map3DTrainModels`` has made them (decision 546: the scene
+    /// is shown before).
+    let modelsReady: Bool
+    /// Decision 517 續: placed under its station each frame.
+    let stationTag: Map3DStationTagState
+    /// Decision 699: placed over their airports each frame.
+    let airportMarks: Map3DAirportMarkState
+    /// Decision 672: the tunnels and their trains seen through the ground.
+    let showsUnderground: Bool
+    /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
+    /// a tapped building, landmark, station or track-laying demolition preview.
+    let buildingWireframe: Map3DBuildingWireframe.Mesh?
+    /// Decision 517 續: a tap on the map, with the camera then and where,
+    /// in points; `nil` takes none.
+    let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
+    /// Decision 987: whether a tap is taken while a train is followed too
+    /// (the photo mode's, which hides and shows its buttons).
+    var tapsWhileFollowing = false
+    let onStats: @MainActor (Map3DMetalView.Stats) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
+    }
+
+    /// Decision 230 / 1084: the 3D map's model pack, built in code once
+    /// (every vehicle and scenery prop is now a palette-indexed Swift mesh
+    /// in ``Map3DModelPack/standard``; no `.m3dmodel` files are read here).
+    // K1-1, K2-4: made off the main thread (the screen's `modelsReady`),
+    // never first read in `makeUIView`.
+    // Decision 608: made once, by ``Map3DTrainModels``, which keeps
+    // them on the GPU (``Map3DUploadedModels``), not held here.
+    nonisolated static func makeModels() -> Map3DModelPack? {
+        .standard
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        guard let view = Map3DMetalView.make(samples: quality.samplesPerPixel) else {
+            let label = UILabel()
+            label.text = DisplayLanguage.app.text("3D isn't available on this device.", "這台裝置無法顯示 3D。")
+            label.textAlignment = .center
+            label.numberOfLines = 0
+            return label
+        }
+        context.coordinator.view = view
+        cameraLink.view = view
+        // Decision 421 (V2): the fixed test circles its camera.
+        FrameTimeBenchRunner.shared.view3D = view
+        // Decision 358: the chunks ahead of the camera, built as it moves.
+        context.coordinator.streamer.view = view
+        view.onCamera = { [weak coordinator = context.coordinator] camera, time in
+            coordinator?.streamer.step(camera, at: time)
+            coordinator?.updateCurrentPlace(camera: camera, at: time)
+            coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
+        }
+        view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
+        view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
+        view.trainGroundBuilt = { [weak coordinator = context.coordinator] rail in coordinator?.streamer.isBuiltInFull(round: rail) ?? true }
+        view.landed = { [weak coordinator = context.coordinator] in coordinator?.showHeading() }
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
+        pan.maximumNumberOfTouches = 1
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        let rotation = UIRotationGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.rotate(_:)))
+        // Decision 555: two fingers dragged up or down lean the map over.
+        let tilt = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tilt(_:)))
+        tilt.minimumNumberOfTouches = 2
+        tilt.maximumNumberOfTouches = 2
+        // Decision 517 續: a tap, which a drag, a pinch or a turn is not.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        for recognizer in [pan, pinch, rotation, tilt, tap] as [UIGestureRecognizer] {
+            recognizer.delegate = context.coordinator
+            view.addGestureRecognizer(recognizer)
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        guard let view = uiView as? Map3DMetalView else { return }
+        view.lighting = lighting
+        view.weather = weather
+        view.rain = rain
+        view.onStats = onStats
+        view.quality = quality
+        view.reduceMotion = context.environment.accessibilityReduceMotion
+        // Decision 429: the junctions' signals change with the game clock.
+        // Decision 732: Hong Kong's signals on its map.
+        view.signalClock = Map3DSignalTiming.Clock(world.clock, region: Map3DStreetRegion(world: world))
+        context.coordinator.farOut = farOut
+        context.coordinator.onTap = onTap
+        context.coordinator.tapsWhileFollowing = tapsWhileFollowing
+        defer {
+            // Decision 333: once the first scene has its camera, so the
+            // flight starts from it.
+            // Decision 403 (續): from the station, where it stands now.
+            var follow = follow
+            // One switch over a local copy of the subject rather than
+            // `follow?.bus`, `.cabin`, ...: those crashed Xcode 26.6's
+            // Release optimizer (CopyPropagation). Do not change it back.
+            var followedTrain: TrainID?, followedBus: BusID?, followedCabin: CabinID?, followedFerry: FerryBoatID?
+            var followedAircraft: Map3DAircraft.FlightID?
+            switch follow?.subject {
+            case .train(let id)?: followedTrain = id
+            case .bus(let id)?: followedBus = id
+            case .cabin(let id)?: followedCabin = id
+            case .ferry(let id)?: followedFerry = id
+            case .aircraft(let id)?: followedAircraft = id
+            case .realTrain?, nil: break
+            }
+            feed.followedAircraft = followedAircraft
+            feed.followedBus = followedBus
+            feed.followedCabin = followedCabin
+            // Decision 672: the lamps of the train followed light its
+            // tunnel; over the map, with the switch on, the cars in the
+            // tunnels are kept to be seen through the ground, and the
+            // tunnels laid for it once a scene (nothing of it when off).
+            feed.followedTrain = followedTrain
+            feed.buried = showsUnderground && follow == nil
+            let xrayFor = showsUnderground ? context.coordinator.shownVersion : nil
+            if context.coordinator.xrayVersion != xrayFor {
+                context.coordinator.xrayVersion = xrayFor
+                view.xray = xrayFor == nil ? nil : built.map { Map3DXRay(scene: $0.scene, snapshot: $0.source.snapshot) }
+            }
+            view.buildingWireframe = follow == nil ? buildingWireframe : nil
+            feed.followedFerry = followedFerry
+            if let id = followedTrain, follow?.view == .station, let scene {
+                follow?.lookout = Map3DFollow.lookout(of: id, in: world, scene: scene)
+            }
+            // Decision 578: from the moment it leaves a stop, the next
+            // stop's surroundings are built, unless it is too far to be
+            // offered.
+            context.coordinator.streamer.stops = context.coordinator.stopsAhead(of: followedTrain, in: world, scene: scene)
+                + feed.cabinStopsAhead(in: scene) + feed.ferryStopsAhead(in: scene)
+            if context.coordinator.shownVersion != nil,
+               view.following?.subject != follow?.subject || view.following?.view != follow?.view || view.following?.lookout != follow?.lookout {
+                view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
+                if follow == nil { context.coordinator.showHeading() }
+            }
+            // Decision 334: once there is a scene to fly over.
+            if let scene, context.coordinator.shownVersion != nil, let departure, context.coordinator.flownTo != departure {
+                context.coordinator.flownTo = departure
+                view.ringed = departure.train
+                let world = world
+                view.fly(reduceMotion: context.environment.accessibilityReduceMotion) { camera in
+                    departure.camera(in: world, scene: scene, from: camera)
+                }
+            }
+        }
+        // Decision 546: the scene shown as soon as it is built, its trains
+        // as boxes and its street furniture left out until the models are
+        // made (``Map3DTrainModels``), then drawn with them.
+        if modelsReady, !context.coordinator.hasModels, let models = Map3DTrainModels.shared.uploaded {
+            context.coordinator.hasModels = true
+            view.useModels(models)
+            if let scene, context.coordinator.shownVersion != nil { showTrains(in: scene, on: view, context: context) }
+        }
+        guard let scene, context.coordinator.shownVersion != sceneVersion else { return }
+        let first = context.coordinator.shownVersion == nil
+        context.coordinator.shownVersion = sceneVersion
+        // Decision 358: the chunks built ahead that the scene built anew
+        // round the same place does not hold, kept until built again.
+        let kept = context.coordinator.streamer.kept(for: scene)
+        let showing = ContinuousClock.now
+        var inPart = false
+        if !first, let rebuilt = built?.rebuilt, context.coordinator.shownBuild == rebuilt.from {
+            // Decision 517 續 (PR 3b): built again from the scene shown,
+            // only where the track changed: only those chunks handed over,
+            // the rest drawn on as they are.
+            view.replace(rebuilt.keys, from: scene)
+            inPart = true
+        } else {
+            view.show(scene, keeping: kept)
+        }
+        context.coordinator.shownBuild = built?.buildNumber
+        // Decision 517 續 (PR 3b's measurement): how long handing it over took.
+        if let number = built?.buildNumber {
+            let took = ContinuousClock.now - showing
+            Map3DSceneBuildLog.shared.shown(number, seconds: Double(took.components.seconds) + Double(took.components.attoseconds) * 1e-18)
+        }
+        context.coordinator.streamer.start(built, kept: kept, inPart: inPart)
+        // Decision 714: the camera's target stays over the map.
+        view.ground = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds)).ground
+        showTrains(in: scene, on: view, context: context)
+        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks
+        marks.set(world.airports.map { airport in
+            let flat = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
+            return (airport.id, airport.title(in: DisplayLanguage.app),
+                    Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world) + Map3DAirportMarkState.height, flat.z))
+        })
+        view.trainHeads = { heads, camera in
+            labels.show(feed.labels(heads: heads, camera: camera))
+            tag.place(seenBy: camera)
+            marks.place(seenBy: camera)
+        }
+        view.streetLife = { camera, lights, budget in feed.streetLife(in: scene, camera: camera, lights: lights, budget: budget) }
+        view.busPose = { id in feed.busPose(id, in: scene) }
+        view.cabinPose = { id in feed.cabinPose(id, in: scene) }
+        view.ferryPose = { id in feed.ferryPose(id, in: scene) }
+        view.aircraftPose = { id in feed.aircraftPose(id, in: scene) }
+        view.realTrainPose = { id in feed.realTrainPose(id, in: scene) }
+        // Decision 583: the strip built ahead lies the way the followed
+        // cabin runs; decision 585 PR-4: or boat.
+        context.coordinator.streamer.ahead = { [weak view] in
+            // One switch over a local copy of the subject: the chained
+            // `following?.cabin ?? .ferry ?? .realTrain` crashed Xcode
+            // 26.6's Release optimizer (CopyPropagation). Do not change it back.
+            let subject = view?.following?.subject
+            let found: Map3DFollow.Pose?
+            switch subject {
+            case .cabin(let id)?: found = feed.cabinPose(id, in: scene)
+            case .ferry(let id)?: found = feed.ferryPose(id, in: scene)
+            // Decision 606: or real train.
+            case .realTrain(let id)?: found = feed.realTrainPose(id, in: scene)
+            // Decision 702: or aircraft.
+            case .aircraft(let id)?: found = feed.aircraftPose(id, in: scene)
+            case .train?, .bus?, nil: found = nil
+            }
+            guard let pose = found else { return nil }
+            return SIMD2(pose.forward.x, pose.forward.z)
+        }
+        if first, let start {
+            // Decision 269: where the 2D map was, as close, straight down.
+            view.camera = Map3DHandoff.camera(from: start, in: scene, viewport: view.camera.viewport)
+            context.coordinator.handedOverAt = view.camera.distance
+        } else if first, let resumes {
+            // Decision 517: back where Build left, turned and leaning as it was.
+            view.camera = resumes.camera(in: scene, viewport: view.camera.viewport)
+        } else if first {
+            // Open over the place the 2D map showed (decision 313, later),
+            // as close as it was but never further than the whole scene
+            // (decision 645, D5), or from the settings the middle of what
+            // is built, the whole scene in view.
+            let width = Float((scene.region.maxX - scene.region.minX) / Double(WorldCoordinate.unitsPerMetre))
+            let height = Float((scene.region.maxY - scene.region.minY) / Double(WorldCoordinate.unitsPerMetre))
+            let target = openedAt.map { scene.point(worldX: $0.x, worldY: $0.y, height: 0) } ?? .zero
+            let distance = Map3DHandoff.openingDistance(of: openedAt, sceneSpan: max(width, height),
+                                                        viewportHeight: Double(view.camera.viewport.height))
+            view.camera = Map3DCamera(target: target, distance: distance, viewport: view.camera.viewport)
+        }
+        #if DEBUG
+        // Decision 555: a screenshot's camera, over its scene's place.
+        if first, let camera = Self.screenshotCamera(in: scene, of: world, viewport: view.camera.viewport) { view.camera = camera }
+        #endif
+        context.coordinator.showHeading()
+        context.coordinator.placeContext = (scene: scene, world: world, railways: railways, placeNames: placeNames, language: language)
+        let now = CACurrentMediaTime()
+        context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: first)
+        context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: first)
+    }
+
+    #if DEBUG
+    /// Decision 555: the camera `-screenshot-3d-view` asks for over the
+    /// place of the `-screenshot-scene` (Debug builds only).
+    private static func screenshotCamera(in scene: Map3DScene, of world: GameWorld, viewport: (width: Float, height: Float)) -> Map3DCamera? {
+        let arguments = ProcessInfo.processInfo.arguments
+        func value(_ name: String) -> String? {
+            guard let index = arguments.firstIndex(of: name), arguments.indices.contains(index + 1) else { return nil }
+            return arguments[index + 1]
+        }
+        guard let asked = value("-screenshot-3d-view").flatMap(Map3DScreenshotView.init) else { return nil }
+        // Decision 575 續 (CABLEMAP): over a span of the cable car.
+        if let span = value("-screenshot-3d-cableway") { return asked.camera(cableway: span, in: scene, of: world, viewport: viewport) }
+        // Decision 585 PR-3 (FERRY3): over the first ferry's first boat.
+        if arguments.contains("-screenshot-3d-ferry") { return asked.camera(ferryIn: scene, of: world, viewport: viewport) }
+        // Decision 696: over the company's railway museum.
+        if arguments.contains("-screenshot-3d-museum") { return asked.camera(museumIn: scene, of: world, viewport: viewport) }
+        // Decision 732: over the signalled junction nearest a place.
+        if let at = value("-screenshot-3d-signal")?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 {
+            return asked.camera(signalNear: (latitude: at[0], longitude: at[1]), alongTheRoad: arguments.contains("-screenshot-3d-along"),
+                                in: scene, of: world, viewport: viewport)
+        }
+        // Decision 602: over a place of the scene's map ("latitude,longitude").
+        if let at = value("-screenshot-3d-at")?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 {
+            return asked.camera(at: (latitude: at[0], longitude: at[1]), in: scene, of: world, viewport: viewport)
+        }
+        guard let place = value("-screenshot-scene").flatMap(ScreenshotScene.init(rawValue:))?.place else { return nil }
+        return asked.camera(at: place, in: scene, of: world, viewport: viewport)
+    }
+    #endif
+
+    /// Draws `scene`'s trains on `view`: with the models once they are
+    /// made (decision 546), boxes before.
+    private func showTrains(in scene: Map3DScene, on view: Map3DMetalView, context: Context) {
+        // Decision 338: the train pack's sets, unlocked for every player
+        // since its later note.
+        let unlocked = TrainPack.isUnlocked
+        let pushPullE1000 = UserDefaults.standard.bool(forKey: TrainPack.pushPullE1000Key)
+        // Never read before they are made: the main thread would wait for them.
+        let feed = feed, models = context.coordinator.hasModels ? Map3DTrainModels.shared.uploaded.map { uploaded in
+            var pack = uploaded.pack
+            pack.locked = TrainPack.locked(unlocked: unlocked, pushPullE1000: pushPullE1000)
+            return pack
+        } : nil
+        view.trains = { [weak view] eye, reach in feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
+                                                                 reach: reach, lit: view?.lampsLit ?? true) }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        weak var view: Map3DMetalView?
+        var shownVersion: Int?
+        /// Decision 517 續 (PR 3b): the number of the build shown
+        /// (``Map3DSceneBuildLog``), whose chunks a scene built again from
+        /// it replaces only where it built them again.
+        var shownBuild: Int?
+        /// Decision 672: the scene the see-through tunnels were laid for;
+        /// `nil` while the switch is off.
+        var xrayVersion: Int?
+        /// Decision 546: whether the view has the train models.
+        var hasModels = false
+        /// Decision 358.
+        let streamer = Map3DChunkStreamer()
+        /// Decision 578: the stop ahead's platform eye, worked out again
+        /// only when the train, its stop or the scene changes.
+        private var stopAhead: (train: TrainID, station: StationID, originX: Double, originY: Double, eye: Map3DPoint?)?
+
+        func stopsAhead(of train: TrainID?, in world: GameWorld, scene: Map3DScene?) -> [Map3DPoint] {
+            guard let train, let scene, let station = world.map3DStopAhead(of: train),
+                  Map3DFollow.stationViewIsOffered(remainingMetres: world.map3DMetresToStopAhead(of: train)) else {
+                stopAhead = nil
+                return []
+            }
+            if let known = stopAhead, known.train == train, known.station == station,
+               known.originX == scene.originX, known.originY == scene.originY {
+                return known.eye.map { [$0] } ?? []
+            }
+            let eye = Map3DFollow.lookout(of: train, at: station, in: world, scene: scene)?.eye
+            stopAhead = (train, station, scene.originX, scene.originY, eye)
+            return eye.map { [$0] } ?? []
+        }
+        /// Decision 334: the departure last flown to.
+        var flownTo: Map3DNextDeparture?
+        var farOut: ((Map3DCamera) -> Void)?
+        var onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
+        /// Decision 987: the photo mode's tap, while following too.
+        var tapsWhileFollowing = false
+        /// Decision 269: how far out the camera a pinch handed over opened;
+        /// `nil` when the 3D button opened the map.
+        var handedOverAt: Float?
+        private var handedBack = false
+        /// Decision 313: the distance as the pinch under way began.
+        private var pinchFrom: Float?
+        /// Decision 555: the two fingers under way, whether they lean the
+        /// map, the camera as they touched down and how far down the
+        /// screen the lean has taken them so far.
+        private var tiltDrag: Map3DTiltDrag?
+        private var tiltStart: Map3DCamera?
+        private var tiltDropped: Float = 0
+        /// Whether two fingers are leaning the map: the pinch and the turn wait.
+        private var leaning: Bool { tiltDrag?.verdict == .leans }
+        private let compass: Map3DCompassState
+        private let currentPlace: Map3DCurrentPlaceState
+        private let edgeLabels: Map3DCompassEdgeLabelsState
+        private var placeTracker = CurrentPlaceNameTracker()
+        private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
+        var placeContext: (scene: Map3DScene, world: GameWorld, railways: RealRailways?, placeNames: PlaceNames?, language: DisplayLanguage)?
+        /// The turn back to north running, a frame at a time.
+        private var northLink: CADisplayLink?
+        private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
+
+        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState) {
+            self.compass = compass
+            self.currentPlace = currentPlace
+            self.edgeLabels = edgeLabels
+            super.init()
+            compass.turnNorth = { [weak self] reduceMotion in
+                guard self?.view?.following == nil else { return }
+                self?.turnNorth(reduceMotion: reduceMotion)
+            }
+        }
+
+        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval.
+        func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if placeTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                currentPlace.place = placeTracker.current
+            }
+            currentPlace.onFocusChange?(position.x, position.y, placeTracker.current, time)
+        }
+
+        /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): updates the edge-of-screen
+        /// directional destination labels when the camera moves or rotates.
+        func updateCompassEdgeLabels(camera: Map3DCamera, at time: Double, force: Bool = false) {
+            guard let placeContext else { return }
+            let position = placeContext.scene.worldPosition(of: camera.target)
+            if edgeLabelsTracker.update(
+                worldX: position.x,
+                worldY: position.y,
+                heading: camera.heading,
+                at: time,
+                world: placeContext.world,
+                railways: placeContext.railways,
+                placeNames: placeContext.placeNames,
+                language: placeContext.language,
+                force: force
+            ) {
+                edgeLabels.labels = edgeLabelsTracker.current
+            }
+        }
+
+        /// Tells the compass the way the camera faces now.
+        func showHeading() {
+            guard let view else { return }
+            let turn = view.camera.turnFromNorth, facesNorth = view.camera.facesNorth
+            if compass.turn != turn { compass.turn = turn }
+            if compass.facesNorth != facesNorth { compass.facesNorth = facesNorth }
+        }
+
+        /// Turns the map back to north: at once with Reduce Motion, or
+        /// else over ``MotionRule/turnNorth``. A finger on the map stops it
+        /// where it is, as the reference's map does.
+        func turnNorth(reduceMotion: Bool) {
+            guard let view else { return }
+            stopTurningNorth()
+            guard let rule = MotionRule.turnNorth.running(reduceMotion: reduceMotion) else {
+                view.camera = view.camera.turnedNorth(from: view.camera.heading, progress: 1)
+                showHeading()
+                updateCompassEdgeLabels(camera: view.camera, at: CACurrentMediaTime(), force: true)
+                return
+            }
+            northTurn = (view.camera.heading, CACurrentMediaTime(), rule.seconds)
+            let link = CADisplayLink(target: self, selector: #selector(northStep(_:)))
+            link.add(to: .main, forMode: .common)
+            northLink = link
+        }
+
+        @objc private func northStep(_ link: CADisplayLink) {
+            guard let view, let turn = northTurn else { return stopTurningNorth() }
+            let progress = Float((link.timestamp - turn.began) / turn.seconds)
+            view.camera = view.camera.turnedNorth(from: turn.start, progress: progress)
+            showHeading()
+            if progress >= 1 {
+                stopTurningNorth()
+                updateCompassEdgeLabels(camera: view.camera, at: link.timestamp, force: true)
+            }
+        }
+
+        private func stopTurningNorth() {
+            northLink?.invalidate()
+            northLink = nil
+            northTurn = nil
+        }
+
+        @objc func pan(_ recognizer: UIPanGestureRecognizer) {
+            if recognizer.state == .began { stopTurningNorth() }
+            guard let view else { return }
+            // Decision 333: following, the camera stays on the train, as
+            // Mini Tokyo 3D holds its map still while it tracks one.
+            guard view.following == nil else {
+                recognizer.setTranslation(.zero, in: view)
+                return
+            }
+            view.stopFlyingBack()
+            let moved = recognizer.translation(in: view)
+            view.camera = view.camera.panned(dx: Float(moved.x), dy: Float(moved.y))
+            recognizer.setTranslation(.zero, in: view)
+        }
+
+        @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
+            if recognizer.state == .began { stopTurningNorth() }
+            guard let view else { return }
+            // Decision 333: following, a pinch moves the camera in or out.
+            if view.following != nil {
+                view.zoomFollow(by: Float(recognizer.scale))
+                recognizer.scale = 1
+                return
+            }
+            // Decision 555: two fingers leaning the map do not zoom it.
+            guard !leaning else {
+                recognizer.scale = 1
+                pinchFrom = nil
+                return
+            }
+            view.stopFlyingBack()
+            if recognizer.state == .began { pinchFrom = view.camera.distance }
+            view.camera = view.camera.zoomed(by: Float(recognizer.scale))
+            recognizer.scale = 1
+            // Decision 313: decided as the fingers lift. A pinch out let go
+            // far enough hands the 2D map back; never one coming closer,
+            // nor on a 3D map the button opened (decision 269's fix, 71.1).
+            guard recognizer.state == .ended else {
+                if recognizer.state == .cancelled || recognizer.state == .failed { pinchFrom = nil }
+                return
+            }
+            if let farOut, !handedBack, let before = pinchFrom,
+               Map3DHandoff.handsBack(handedOverAt: handedOverAt, from: before, to: view.camera.distance) {
+                handedBack = true
+                farOut(view.camera)
+            }
+            pinchFrom = nil
+        }
+
+        /// Decision 555: two fingers dragged up the screen lean the map
+        /// over, down stand it up again, as far as the distance's own
+        /// tilt (``Map3DCamera/leaned(dy:)``); following a train they do
+        /// nothing. Until ``Map3DTiltDrag`` tells a lean from a pinch or a
+        /// turn, those act; once it leans, the camera's distance and
+        /// heading go back to where the fingers touched down. The tilt
+        /// follows the fingers, with no animation of its own, so Reduce
+        /// Motion leaves it as it is.
+        @objc func tilt(_ recognizer: UIPanGestureRecognizer) {
+            guard let view else { return }
+            func fingers() -> (Map3DTiltDrag.Point, Map3DTiltDrag.Point)? {
+                guard recognizer.numberOfTouches == 2 else { return nil }
+                let a = recognizer.location(ofTouch: 0, in: view), b = recognizer.location(ofTouch: 1, in: view)
+                return ((Float(a.x), Float(a.y)), (Float(b.x), Float(b.y)))
+            }
+            switch recognizer.state {
+            case .began:
+                stopTurningNorth()
+                tiltDrag = nil
+                tiltStart = nil
+                tiltDropped = 0
+                guard view.following == nil, let (a, b) = fingers() else { return }
+                tiltDrag = Map3DTiltDrag(a, b)
+                tiltStart = view.camera
+            case .changed:
+                guard var drag = tiltDrag, view.following == nil, let (a, b) = fingers() else { return }
+                let was = drag.verdict
+                guard drag.move(a, b) == .leans else {
+                    tiltDrag = drag
+                    return
+                }
+                tiltDrag = drag
+                if was != .leans, let start = tiltStart {
+                    view.stopFlyingBack()
+                    var camera = view.camera
+                    camera.distance = start.distance
+                    camera.heading = start.heading
+                    view.camera = camera
+                    showHeading()
+                }
+                let drop = drag.drop(a, b)
+                view.camera = view.camera.leaned(dy: drop - tiltDropped)
+                tiltDropped = drop
+            default:
+                tiltDrag = nil
+                tiltStart = nil
+                tiltDropped = 0
+            }
+        }
+
+        /// Decision 517 續: following a train, a tap does nothing here
+        /// (but the photo mode's, decision 987).
+        @objc func tap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let view, view.following == nil || tapsWhileFollowing, let onTap else { return }
+            onTap(view.camera, recognizer.location(in: view))
+        }
+
+        @objc func rotate(_ recognizer: UIRotationGestureRecognizer) {
+            if recognizer.state == .began { stopTurningNorth() }
+            guard let view else { return }
+            guard view.following == nil, !leaning else {
+                recognizer.rotation = 0
+                return
+            }
+            view.stopFlyingBack()
+            view.camera = view.camera.turned(by: -Float(recognizer.rotation))
+            recognizer.rotation = 0
+            showHeading()
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            true
+        }
+    }
+}
+
+/// Decision 313: the Metal view, for the screen to read its camera as the
+/// player leaves for the 2D map. The camera stays the view's own.
+@MainActor
+final class Map3DCameraLink {
+    weak var view: Map3DMetalView?
+    var camera: Map3DCamera? { view?.camera }
+}

@@ -193,6 +193,13 @@ public final class GameLauncher {
         didSet { session?.weatherSound = weatherSound }
     }
 
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): tells the app the resolved
+    /// ambient music mood pool whenever the camera focus or in-game period
+    /// changes.
+    @ObservationIgnored public var musicMoodTarget: (@MainActor (MusicMoodPool, Double) -> Void)? {
+        didSet { session?.musicMoodTarget = musicMoodTarget }
+    }
+
     /// The app's link to Game Center (decision 396), told what to report
     /// each time an achievement is checked or a challenge result kept;
     /// `nil` reports nothing.
@@ -2036,6 +2043,8 @@ public final class GameLauncher {
         runningSound?(nil)
         weatherSound?(nil)
         started.weatherSound = weatherSound
+        started.musicMoodTarget = musicMoodTarget
+        started.refreshMusicMood(at: ProcessInfo.processInfo.systemUptime)
         if let news { started.restoreNews(news) }
         if isDemo { started.news.isDemo = true }
         started.onTutorialCompleted = { [weak self] in self?.noteTutorialCompleted() }
@@ -2068,6 +2077,10 @@ public final class GameLauncher {
         attachChristmasLivery(to: started, row: row)
         // Decision 983: and the paints its lines' trains wore.
         attachTrainPaints(to: started, row: row)
+        // Decision 1095 (FUSE-LINE-ERA): per-line modern/vintage 3D trackside style.
+        if !isLookingAtSharedNetwork {
+            started.attachLineEraPersistence(key: row.map { "row:\($0)" })
+        }
         gamesBegun += 1
         gameIsOpen.value = true
         startLessonClock()

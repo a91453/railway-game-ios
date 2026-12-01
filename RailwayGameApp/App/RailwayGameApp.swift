@@ -96,6 +96,7 @@ struct RailwayGameApp: App {
         launcher.duckMusic = { audio.duckMusic($0) }
         launcher.runningSound = { audio.setRunning($0) }
         launcher.weatherSound = { audio.setWeather($0) }
+        launcher.musicMoodTarget = { audio.updateMoodTarget($0, at: $1) }
         _audio = State(initialValue: audio)
         _launcher = State(initialValue: launcher)
         let gameCenter = GameCenterLink()

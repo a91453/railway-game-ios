@@ -134,6 +134,11 @@ struct Map3DLevelCrossing: Sendable {
     /// street comes from (`end` −1) and the other (+1), for their booms
     /// (``Map3DCrossingBooms``); empty until laid.
     var gateFeet: [(end: Float, foot: Map3DPoint)] = []
+    /// Decision 1092 (`REF-TRA-OFFICIAL-CROSSINGS`): official TRA crossing
+    /// metadata attached when calibrated against ``TraOfficialCrossings``.
+    var officialName: String? = nil
+    var officialTracks: Int? = nil
+    var electrified: Bool? = nil
 
     /// Across the street, to its left.
     var across: Map3DPoint { Map3DPoint(-along.z, 0, along.x) }

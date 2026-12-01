@@ -1619,13 +1619,55 @@ extension GameSession {
         return language.text("New track on the ground", "新軌道：地面")
     }
 
+    /// When the picked track edge is shorter than ``platformCars`` cars,
+    /// returns how many whole cars and world units actually fit on that edge;
+    /// `nil` when no track is picked or the full requested length fits.
+    public var networkPlatformFittedSpan: (cars: Int, length: Int64)? {
+        guard let stretch = networkPlatformStretch else { return nil }
+        let wanted = Int64(max(1, platformCars)) * world.platformCarLength
+        let actual = stretch.end - stretch.start
+        guard actual < wanted else { return nil }
+        return (cars: Int(actual / world.platformCarLength), length: actual)
+    }
+
     /// How long the next platform is: "Platform for 4 cars · 64 m" (80 m
-    /// with real car lengths, decision 227).
+    /// with real car lengths, decision 227), or the fitted length when the
+    /// picked track section is shorter than requested.
     public func platformLengthText() -> String {
+        if let fitted = networkPlatformFittedSpan {
+            let actual = NetworkBuilding.lengthText(fitted.length, in: language)
+            if fitted.cars >= 1 {
+                return language.text(
+                    "Fits \(Train.carsText(fitted.cars, in: language)) · \(actual) here (set: \(platformCars))",
+                    "此段僅 \(Train.carsText(fitted.cars, in: language)) · \(actual)（設為 \(platformCars) 節）"
+                )
+            }
+            return language.text(
+                "Fits \(actual) here (< 1 car; set: \(platformCars))",
+                "此段僅 \(actual)（不足 1 節，設為 \(platformCars) 節）"
+            )
+        }
         let length = NetworkBuilding.lengthText(Int64(platformCars) * world.platformCarLength, in: language)
         return language.text(
             "Platform for \(Train.carsText(platformCars, in: language)) · \(length)",
             "月台長 \(Train.carsText(platformCars, in: language)) · \(length)"
+        )
+    }
+
+    /// Short-track notice for the on-map confirmation card when the picked
+    /// track section cannot hold ``platformCars`` cars; `nil` otherwise.
+    public func shortPlatformNotice() -> String? {
+        guard let fitted = networkPlatformFittedSpan else { return nil }
+        let actual = NetworkBuilding.lengthText(fitted.length, in: language)
+        if fitted.cars >= 1 {
+            return language.text(
+                "Short track: fits \(Train.carsText(fitted.cars, in: language)) · \(actual)",
+                "軌道較短：僅能蓋 \(Train.carsText(fitted.cars, in: language)) · \(actual)"
+            )
+        }
+        return language.text(
+            "Short track: fits \(actual) (< 1 car)",
+            "軌道較短：僅 \(actual)（不足 1 節）"
         )
     }
 

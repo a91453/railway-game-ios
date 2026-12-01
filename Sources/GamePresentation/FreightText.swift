@@ -40,11 +40,21 @@ extension GameWorld {
             "建材置場：\(stock) 噸（最多 \(Freight.materialsLimit) 噸）；每天由公路運來 \(daily) 噸。"
         )
         // Decision 158: and whether the town ran short last night.
-        guard isShortOfMaterials(station) else { return held }
-        return held + "\n" + language.text(
-            "Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.",
-            "昨晚缺建材：城市只長了四分之一。升級一棟要 31 到 169 噸，新的一格 16 噸。"
-        ) + "\n" + materialsNextStep(at: station, in: language)
+        if isShortOfMaterials(station) {
+            return held + "\n" + language.text(
+                "Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.",
+                "昨晚缺建材：城市只長了四分之一。升級一棟要 31 到 169 噸，新的一格 16 噸。"
+            ) + "\n" + materialsNextStep(at: station, in: language)
+        }
+        // Decision 1090: ample materials speed up growth round this station.
+        let bonus = materialsGrowthBonusPercent(at: station)
+        if bonus > 0 {
+            return held + "\n" + language.text(
+                "Ample materials (\(Freight.ampleMaterialsThreshold) t+): the town round this station grows \(bonus)% faster.",
+                "建材充足（達 \(Freight.ampleMaterialsThreshold) 噸）：這站周邊城市成長加快 \(bonus)%。"
+            )
+        }
+        return held
     }
 
     /// Decision 519: the next thing the player does to bring station

@@ -50,9 +50,9 @@ public struct ManualDriveTrack: Sendable {
         self.train = train.id
         self.coordinates = coordinates
         self.distances = distances
-        trail = TrainMotion.Trail(coordinates.map { TrainMotion.Point(x: Double($0.x), y: Double($0.y)) })
-        origin = TrainMotion.Trail(back.map { TrainMotion.Point(x: Double($0.x), y: Double($0.y)) }).length
-        stopMetres = TrainMotion.Trail(toStop.map { TrainMotion.Point(x: Double($0.x), y: Double($0.y)) }).length / Self.units
+        trail = TrainMotion.Trail(coordinates.map(TrainMotion.Point.init))
+        origin = TrainMotion.Trail(back.map(TrainMotion.Point.init)).length
+        stopMetres = TrainMotion.Trail(toStop.map(TrainMotion.Point.init)).length / Self.units
     }
 
     /// How far along the track the head is `metres` into the run, in world

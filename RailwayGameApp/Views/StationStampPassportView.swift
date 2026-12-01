@@ -1,3 +1,4 @@
+import GameCore
 import GamePresentation
 import SwiftUI
 
@@ -5,7 +6,8 @@ import SwiftUI
 /// like a book, each stamp where the reference's layout puts it
 /// (``StationStampPassport/layout(_:)``), with the date it was collected.
 /// Opened from the achievements; since decision 353 also listed by
-/// county or city.
+/// county or city; since decision 1098 also includes a collapsible
+/// scenic rail Exploration Missions section (``ExplorationBounty``).
 struct StationStampPassportView: View {
     let language: DisplayLanguage
     let records: StationStampRecords
@@ -15,24 +17,38 @@ struct StationStampPassportView: View {
     /// The counties and cities (decision 353), for the list by county;
     /// `nil` while they are read.
     var placeNames: PlaceNames? = nil
+    /// The active game world (decision 1098), for live exploration mission
+    /// progress and region prioritization; `nil` when opened from the start screen.
+    var world: GameWorld? = nil
     @State private var total: Int?
     /// Decision 353: pages by date, or the list by county.
     @State private var arrangement = StationStampPassport.Arrangement.date
     /// Each real place's county, worked out once both are read.
     @State private var counties: [String: String]?
+    /// Decision 1098: whether the collapsible exploration missions card is expanded.
+    @State private var showsMissions = false
+    /// Decision 1098: whether non-featured regions' missions are expanded inside the card.
+    @State private var showsOtherRegions = false
 
     var body: some View {
         let pages = StationStampPassport.pages(records.stamps)
+        let missions = ExplorationBounty.evaluate(world: world, records: records)
         VStack(spacing: 12) {
             if pages.isEmpty {
-                Spacer()
-                Text(verbatim: StationStampPassport.empty(in: language))
-                    .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.horizontal, 24)
-                    .accessibilityIdentifier("stamps.empty")
-                Spacer()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        Text(verbatim: StationStampPassport.empty(in: language))
+                            .font(.callout)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 28)
+                            .accessibilityIdentifier("stamps.empty")
+                        explorationMissionsCard(missions: missions, maxListHeight: nil)
+                            .padding(.horizontal, 16)
+                    }
+                    .padding(.bottom, 12)
+                }
             } else {
                 Picker(selection: $arrangement) {
                     ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { choice in
@@ -59,6 +75,8 @@ struct StationStampPassportView: View {
                 case .county:
                     countyList
                 }
+                explorationMissionsCard(missions: missions, maxListHeight: 260)
+                    .padding(.horizontal, 16)
             }
             Text(verbatim: StationStampPassport.footer(in: language))
                 .font(.footnote)
@@ -70,6 +88,11 @@ struct StationStampPassportView: View {
         .background(Theme.background)
         .navigationTitle(Text(verbatim: StationStampPassport.summary(count: records.count, total: total, in: language)))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if records.stamps.isEmpty {
+                showsMissions = true
+            }
+        }
         .task(id: railways == nil) {
             guard let railways else { return }
             total = StationStamps.total(in: railways)
@@ -80,6 +103,95 @@ struct StationStampPassportView: View {
                 StationStampCounties.counties(of: railways, in: placeNames)
             }.value
         }
+    }
+
+    /// Decision 1098: collapsible scenic rail Exploration Missions card woven
+    /// directly into the Stamp Passport (zero new persistent HUD buttons).
+    @ViewBuilder
+    private func explorationMissionsCard(missions: [ExplorationBountyProgress], maxListHeight: CGFloat?) -> some View {
+        let completedCount = missions.filter(\.isCompleted).count
+        let partitioned = ExplorationBounty.partition(missions, world: world, stamps: records.stamps)
+        let activeRegion = ExplorationBountyRegion.detect(for: world)
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    showsMissions.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "safari.fill")
+                        .foregroundStyle(Theme.primary)
+                    Text(verbatim: ExplorationBounty.summary(completed: completedCount, total: missions.count, in: language))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    if let activeRegion {
+                        Text(verbatim: activeRegion.title(in: language))
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Theme.primary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Theme.primary.opacity(0.12), in: Capsule())
+                    }
+                    Spacer()
+                    Image(systemName: showsMissions ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("stamps.exploration.toggle")
+
+            if showsMissions {
+                let listContent = VStack(alignment: .leading, spacing: 10) {
+                    ForEach(partitioned.featured) { item in
+                        ExplorationMissionRow(progress: item, language: language)
+                    }
+                    if !partitioned.otherRegions.isEmpty {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                showsOtherRegions.toggle()
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: showsOtherRegions ? "chevron.up.circle" : "globe")
+                                    .font(.caption)
+                                Text(verbatim: ExplorationBounty.otherRegionsToggle(
+                                    expanded: showsOtherRegions,
+                                    count: partitioned.otherRegions.count,
+                                    in: language
+                                ))
+                                .font(.caption.weight(.medium))
+                                Spacer()
+                            }
+                            .foregroundStyle(Theme.primary)
+                            .padding(.top, 2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("stamps.exploration.otherRegions")
+
+                        if showsOtherRegions {
+                            ForEach(partitioned.otherRegions) { item in
+                                ExplorationMissionRow(progress: item, language: language)
+                            }
+                        }
+                    }
+                }
+                if let maxListHeight {
+                    ScrollView {
+                        listContent
+                    }
+                    .frame(maxHeight: maxListHeight)
+                } else {
+                    listContent
+                }
+            }
+        }
+        .padding(12)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stamps.exploration.section")
     }
 
     /// Decision 353: each county or city with a real station, how many of
@@ -226,5 +338,58 @@ extension StationStampInk {
         case .red: Theme.error
         case .teal: Theme.primary
         }
+    }
+}
+
+/// One scenic rail exploration mission row inside the passport (decision 1098).
+private struct ExplorationMissionRow: View {
+    let progress: ExplorationBountyProgress
+    let language: DisplayLanguage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: progress.isCompleted ? "checkmark.circle.fill" : progress.mission.symbolName)
+                    .font(.subheadline)
+                    .foregroundStyle(progress.isCompleted ? Theme.success : Theme.primary)
+                Text(verbatim: progress.mission.title(in: language))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 4)
+                if progress.isCompleted {
+                    Text(verbatim: ExplorationBounty.completedLabel(in: language))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.success)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Theme.success.opacity(0.14), in: Capsule())
+                } else {
+                    Text(verbatim: progress.counterText)
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            Text(verbatim: progress.mission.description(in: language))
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+            ProgressView(value: progress.fraction, total: 1.0)
+                .tint(progress.isCompleted ? Theme.success : Theme.primary)
+            HStack(spacing: 4) {
+                Text(verbatim: progress.mission.region.title(in: language))
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Theme.textSecondary)
+                Text(verbatim: "·")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                Text(verbatim: progress.nextHint(in: language))
+                    .font(.caption2)
+                    .foregroundStyle(progress.isCompleted ? Theme.success : Theme.textSecondary)
+                    .lineLimit(2)
+            }
+        }
+        .padding(10)
+        .background(Theme.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stamps.exploration.mission.\(progress.id)")
     }
 }
