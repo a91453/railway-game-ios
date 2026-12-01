@@ -12,10 +12,14 @@ enum TimetableCheckupWorlds {
     /// it, ``DepotReturnReportTests/bought(_:rules:side:)``).
     static func taiwan(_ id: String, rules: NewGameRules) throws -> GameWorld {
         // The Taoyuan Airport MRT needs a map wide enough for it (decision
-        // 556), the High Speed Rail one as long as Taiwan, and the money
-        // for it (decision 993).
+        // 556), the Yilan Line one covering Badu to Su'ao (~94 km, decision
+        // 1093), and the High Speed Rail one as long as Taiwan, with the
+        // money for them (decision 993).
         if id == ThsrSaleTests.id {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 25, balance: Money(1_000_000_000_000))
+        }
+        if id == RealBranchLine.yilanLine {
+            return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 23, balance: Money(1_000_000_000_000))
         }
         return try DepotReturnReportTests.bought(id, rules: rules, side: id == "tymc:A" ? 1 << 22 : 1 << 21)
     }
@@ -140,6 +144,19 @@ final class TimetableCheckupTaiwanTests: XCTestCase {
             "sanying simple", TimetableCheckupWorlds.taiwan("sanying:LB", rules: .simple), day: 0,
             windows: TimetableCheckupTests.morning, until: TimetableCheckupTests.untilTen,
             budget: .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5)
+        )
+    }
+
+    /// Decision 1093: the TRA Yilan Line's first morning out of its three
+    /// yards (Qidu/Badu, Yilan, Su'aoxin) under realistic rules, 05:00 to
+    /// 09:30 played to 10:00. Post-#2956 (passing-loop through-track routing)
+    /// baseline: 1 not sent (run 18), 5 late, 3 late out of a depot, peak gap
+    /// +0 min (follow up run 18 in 158).
+    func testTheYilanLineMorning() throws {
+        try TimetableCheckupWorlds.check(
+            "yilan realistic", TimetableCheckupWorlds.taiwan(RealBranchLine.yilanLine, rules: .realistic), day: 0,
+            windows: TimetableCheckupTests.morning, until: TimetableCheckupTests.untilTen,
+            budget: .init(notSent: 1, late: 5, lateOutOfDepot: 3, peakGapMinutes: 0)
         )
     }
 }

@@ -98,10 +98,13 @@ public struct RealBranchLine: Hashable, Sendable {
     var isDoubleTrack: Bool { isUrban ? !Self.singleTrackUrban.contains(id) : Self.doubleTrack.contains(network) }
 
     /// Cars of its trains: the DR1000's three on the branch lines
-    /// (decision 315's reference row), as the demo's on the light rails
-    /// and metros (``DemoRealLines/cars(ofLine:system:)``).
+    /// (decision 315's reference row), the Yilan Line's eight (decision
+    /// 1093, matching ``Map3DRealTrains`` EMU800 local sets and `TRADemo`),
+    /// as the demo's on the light rails and metros
+    /// (``DemoRealLines/cars(ofLine:system:)``).
     /// Decision 535: the Wenhu Line's four, as its real trains have.
     var cars: Int {
+        if isYilanLine { return 8 }
         guard isUrban else { return RealLineAcquisition.carsPerTrain }
         // Decision 535 (continued, KLRT): the Kaohsiung light rail's two,
         // its 34 m trains as long as Danhai's, not the Kaohsiung metro's
@@ -149,6 +152,23 @@ public struct RealBranchLine: Hashable, Sendable {
         return streetTramPerformance(system: String(bought.realLine.split(separator: ":").first ?? ""))
     }
 
+    /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): top operating speed of a
+    /// high-speed system — 260 km/h on the Kyushu Shinkansen (and Nishi-Kyushu
+    /// Shinkansen, Seibi Shinkansen design speed) versus 300 km/h on the Sanyo
+    /// Shinkansen and Taiwan High Speed Rail. Keeps ``TrainPerformance/highSpeed``'s
+    /// acceleration, braking and coast so ``TrainPerformance/isHighSpeed`` stays
+    /// `true`.
+    static func highSpeedPerformance(system: String) -> TrainPerformance {
+        guard system == "kyushushinkansen" else { return .highSpeed }
+        let base = TrainPerformance.highSpeed
+        return TrainPerformance(
+            acceleration: base.acceleration, braking: base.braking, topSpeed: 260,
+            alternativeAcceleration: base.alternativeAcceleration,
+            alternativeBraking: base.alternativeBraking,
+            coast: base.coast
+        )
+    }
+
     static func platformLength(cars: Int, of type: TrainType?, real: Bool) -> Int64 {
         let standard = Int64(cars + 1) * Train.carLength
         return type == .highSpeed ? max(standard, DemoRealLines.platformLength(cars: cars, of: type, carLength: Train.carLength, real: real)) : standard
@@ -188,18 +208,31 @@ public struct RealBranchLine: Hashable, Sendable {
     /// and Karashimachō as the real ones do): with none, a tram turned
     /// there ran back on the other way's track, met the next one head on,
     /// and was pushed back a stop at a time.
-    var turnsBackBetween: Bool { isTaoyuanAirport || isTaiwanHighSpeedRail || Self.streetTramStop(system: system) != nil }
+    /// Decision 1082: and the Kyushu Shinkansen (`KS`), whose Hakata–Kumamoto
+    /// and Kumamoto–Kagoshima-Chuo short turns reverse at Kumamoto and whose
+    /// Tsubame 301 starts/ends at Sendai out of Sendai Sidings.
+    /// Decision 1093: and the Yilan Line, whose trains turn back at
+    /// Su'aoxin, Ruifang, Yilan, Toucheng, Fulong and Luodong.
+    var turnsBackBetween: Bool {
+        isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || id == "kyushushinkansen:KS" || Self.streetTramStop(system: system) != nil
+    }
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
-    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11): the Kyushu Shinkansen's
-    /// two lines, whose loops reach further so they run straight beside
+    /// Decision 1093: whether it is the TRA Yilan Line (Badu–Su'ao).
+    var isYilanLine: Bool { id == Self.yilanLine }
+    /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
+    /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
-    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == "kyushushinkansen:KS2" }
+    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
     static let taiwanHighSpeedRail = "thsr_sched:THSR"
+
+    /// Decision 1093: the TRA Yilan Line's network name and id in the data.
+    static let yilanNetwork = "宜蘭線"
+    static let yilanLine = "tra:宜蘭線"
 
     /// The lines on sale only where trains run in block sections
     /// (realistic rules): the High Speed Rail (THSR-SALE, decision 993);
@@ -248,6 +281,7 @@ public struct RealBranchLine: Hashable, Sendable {
     static func overtakeStations(system: String, network: String) -> [String] {
         if system == "tymc" && network == "A" { return ["長庚醫院站"] }
         if system == "thsr_sched" && network == "THSR" { return thsrFourTrackStations }
+        if system == tra && network == yilanNetwork { return yilanFourTrackStations }
         return []
     }
 
@@ -259,6 +293,12 @@ public struct RealBranchLine: Hashable, Sendable {
     /// either side of two through tracks, six tracks (Taichung, laid so
     /// since decision 1060: ``thsrTaichungLoops``).
     static let thsrFourTrackStations = ["台北", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南"]
+
+    /// Decision 1093: the Yilan Line's stations between Badu and Su'ao
+    /// laid with four tracks (two main tracks and two passing loops) so
+    /// express trains (Tze-Chiang, Puyuma, Taroko, EMU3000, Chu-Kuang)
+    /// overtake stopping local trains without queuing behind them.
+    static let yilanFourTrackStations = ["四腳亭", "瑞芳", "猴硐", "雙溪", "福隆", "大里", "龜山", "頭城", "礁溪", "宜蘭", "羅東", "冬山", "蘇澳新"]
 
     /// Decision 748: its stations (by their names in the timetable) whose
     /// real platform is one island between the line's two ways, laid with
@@ -277,7 +317,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// metros, which the table does not hold, as they were.
     var islandStations: [String] {
         system == Self.tra
-            ? stops.filter { RealStationPlatformTypes.island.contains("\(system)|\($0)") }
+            ? stops.filter { RealStationPlatformTypes.island.contains("\(system)|\($0)") && !overtakeStations.contains($0) }
             : Self.islandStations(system: system, network: network)
     }
 
@@ -327,8 +367,15 @@ public struct RealBranchLine: Hashable, Sendable {
             default: nil
             }
         }
-        guard system == "kyushushinkansen" else { return nil }
         let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        // Real Kokura Shinkansen station has two island platforms and four tracks
+        // (島式 2 面 4 線, 11–14 番線): tracks 11–13 serve Sanyo Shinkansen while
+        // track 14 keeps Sanyo–Kyushu through trains clear of Sanyo arrivals.
+        if system == "sanyoshinkansen", network == "SY" {
+            guard end, name == "小倉" else { return nil }
+            return [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+        }
+        guard system == "kyushushinkansen" else { return nil }
         if network == "NK" {
             guard end else { return nil }
             return switch name {
@@ -362,15 +409,24 @@ public struct RealBranchLine: Hashable, Sendable {
             case "博多": [
                 (island, 1, false), (-between, 1, false), (-(between + island), 2, false), (-(2 * between + island), 3, false), (-(2 * (between + island)), 4, false),
             ]
-            // Kumamoto: the first track's island on its right, the other
-            // a track's spacing to the left.
-            case "熊本": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): Kagoshima-Chuo is an
+            // elevated terminal with two island platforms and four tracks (島式
+            // 2 面 4 線, 11–14 番線, 8-car, turnaround crossover on the Hakata
+            // side), laid as Nagasaki's.
+            case "鹿兒島中央": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
             default: nil
             }
         }
         return switch name {
         case "新鳥栖": [(island, 1, false), (-island, 1, true)]
         case "筑後船小屋": [(-island, 1, true)]
+        // Decision 1082: Kumamoto is now an intermediate through station with
+        // its real two island platforms and four tracks (島式 2 面 4 線,
+        // 11–14 番線), as Shin-Tosu; the temporary Kumamoto yard is retired.
+        case "熊本": [(island, 1, false), (-island, 1, true)]
+        // Shin-Minamata: one island on the up side (tracks 11/12) and one side
+        // platform on the down side (track 13), 2 面 3 線.
+        case "新水俁": [(island, 1, false)]
         default: nil
         }
     }
@@ -455,9 +511,10 @@ public struct RealBranchLine: Hashable, Sendable {
         switch id {
         // Decision 1060: Taichung's six.
         case taiwanHighSpeedRail: Dictionary(uniqueKeysWithValues: thsrFourTrackStations.map { ($0, $0 == "台中" ? 6 : 4) })
-        case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4]
+        case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
+        case "sanyoshinkansen:SY": ["小倉": 4]
         default: [:]
         }
     }
@@ -468,7 +525,10 @@ public struct RealBranchLine: Hashable, Sendable {
         // THSR-SALE (decision 993): the Taiwan High Speed Rail keeps the
         // metro's loops it was measured with (decision 993 §4); laying it
         // as decision 995's high-speed line is a later step.
+        // Decision 1093: the Yilan Line runs eight-car EMU trains and needs
+        // 150 m loop reach to hold its 144 m platforms cleanly.
         if Self.streetTramStop(system: system) != nil { return .streetTram }
+        if isYilanLine { return .metro }
         return !isUrban ? .branch : trainType == .highSpeed && !isTaiwanHighSpeedRail ? .highSpeed : cars > RealLineLayout.lightRailCars ? .metro : .lightRail
     }
 
@@ -539,7 +599,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// over the ponds of the Taoyuan tableland) is raised clear of it.
     /// Only the Taoyuan Airport MRT, so the Danhai and Ankeng depots and
     /// their prices stay as they were.
-    var readsGroundBesideYards: Bool { isTaoyuanAirport }
+    var readsGroundBesideYards: Bool { isTaoyuanAirport || isYilanLine }
 
     /// Decision 712: whether each of its stations is laid where its own
     /// line's point of it is (`track_stations.geojson` has one a line),
@@ -650,7 +710,7 @@ public struct RealBranchLine: Hashable, Sendable {
         after.flatMap { railways.metroRuns["\(id) after \($0)"] } ?? railways.metroRuns[id]
     }
 
-    /// The lines on sale (decision 315).
+    /// The lines on sale (decision 315; decision 1093 adds the Yilan Line).
     static let names: [String: (english: String, chinese: String)] = [
         "PINGXI": ("Pingxi Line", "平溪線"),
         "JIJI": ("Jiji Line", "集集線"),
@@ -658,12 +718,13 @@ public struct RealBranchLine: Hashable, Sendable {
         "SHENAO": ("Shenao Line", "深澳線"),
         "LIUJIA": ("Liujia Line", "六家線"),
         "SHALUN": ("Shalun Line", "沙崙線"),
+        yilanNetwork: ("Yilan Line", "宜蘭線"),
     ]
 
     /// The lines on sale that are double track, laid with a second track
-    /// beside the first (decision 315's later note); the others run on a
-    /// single track with passing loops.
-    static let doubleTrack: Set<String> = ["LIUJIA", "SHALUN"]
+    /// beside the first (decision 315's later note; decision 1093 adds
+    /// the Yilan Line); the others run on a single track with passing loops.
+    static let doubleTrack: Set<String> = ["LIUJIA", "SHALUN", yilanNetwork]
 
     /// Decision 603: the light rails and metros on sale (by ``id``) laid
     /// on a single track, as the real ones are: the Xiaobitan Branch Line
@@ -783,7 +844,12 @@ struct RealLineLayout {
         if line.id == "fksubway:K", name == "姪濱" {
             return RealLineLayout(loopReach: loopReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3))
         }
-        guard line.isTaiwanHighSpeedRail else { return self }
+        // Decision 1093: the Yilan Line's 8-car platforms (144 m; half 72 m)
+        // plus platformMargin (16 m) and tangentReach (25 m) reach 113 m,
+        // past .metro's 100 m straight; extend loopReach as THSR does
+        // (decision 993 §10–11) so Badu's and four-track stations' loops
+        // stay straight beside the platforms.
+        guard line.isTaiwanHighSpeedRail || line.isYilanLine else { return self }
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: max(endLevels, 3)
         )
@@ -937,10 +1003,11 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         public let cars: Int
         public let trainType: TrainType
         public let trains: [Start]
+        public let depots: [StationID]?
 
         public init(
             realLine: String, lineName: String, color: LineColor?, beforeJoin: [StationID], ownStops: [Int],
-            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start]
+            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start], depots: [StationID]? = nil
         ) {
             self.realLine = realLine
             self.lineName = lineName
@@ -951,6 +1018,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
             self.cars = cars
             self.trainType = trainType
             self.trains = trains
+            self.depots = depots
         }
     }
 
@@ -2343,8 +2411,13 @@ extension RealLineLaying {
                 at: own.at[index], before: index > 0 ? own.at[index - 1] : nil, after: index < own.at.count - 1 ? own.at[index + 1] : nil, carried: own.carried
             )
         }
+        // Decision 1093: the Shenao Line runs parallel 6–12 m north of the
+        // Yilan Line for ~980 m west of Ruifang before diverging north;
+        // search 1,100 m along the corridor so sharedEnds holds the offset
+        // until the two lines part cleanly in either buy order.
+        let sharedReach: Double? = (line.isYilanLine || line.id == "tra:SHENAO") ? 1_100 * RealLineAcquisition.metre : nil
         let besideShared = whereItStood || joined != nil ? nil : sharedEnds(
-            of: inItsLane, points: points, through: besideThrough, shared: { index in
+            of: inItsLane, points: points, through: besideThrough, alongReach: sharedReach, shared: { index in
                 let station = (index == 0 ? junctionStation?.id : nil) ?? sameName(index)
                 return station.flatMap { standsOverATunnel(index, $0) ? nil : $0 }
             },
@@ -2450,7 +2523,10 @@ extension RealLineLaying {
         // west of Sunny Bay crossed a cell of water its first did not, once
         // the Disneyland Resort Line's land was read in, and stood too low
         // over it).
-        let besideTrack = line.standsOnItsOwnPoints ? HighSpeedDemo.trackOffset : nil
+        // Decision 1093: and the Yilan Line, whose second track along the
+        // Keelung River (between Sijiaoting and Ruifang) and the coast
+        // crosses water cells its first track misses.
+        let besideTrack = (line.standsOnItsOwnPoints || line.isYilanLine) ? HighSpeedDemo.trackOffset : nil
         func around(_ point: WorldVector) -> [WorldVector] {
             guard let besideTrack else { return [point] }
             return [point] + [(besideTrack, 0.0), (-besideTrack, 0), (0, besideTrack), (0, -besideTrack)].map { dx, dy in
@@ -3208,13 +3284,18 @@ extension RealLineLaying {
             // Decision 556: the nearest beside the line first, then the
             // next nearest while the station has trains left. Decision
             // 1030: at an end, the one beside the line that stables its
-            // trains.
-            let rooms = depotEnds.isEmpty
-                ? (stop > 0 && stop < lastStop
-                    ? depotsLaid.indices.filter { depotsLaid[$0].stop == nil }
-                    .sorted { abs((depotAlong[$0] ?? 0) - along[stop].along) < abs((depotAlong[$1] ?? 0) - along[stop].along) }
-                    : depotsLaid.indices.filter { depotStablesFor[$0] == name })
-                : depotsLaid.indices.filter { depotsLaid[$0].stop == stop }
+            // trains. Decision 1093: a line with both an end depot and
+            // depots beside the line (the Yilan Line) stables intermediate
+            // overnight trains in its nearest depot beside the line.
+            let rooms: [Int] = {
+                if stop > 0 && stop < lastStop {
+                    return depotsLaid.indices.filter { depotsLaid[$0].stop == nil }
+                        .sorted { abs((depotAlong[$0] ?? 0) - along[stop].along) < abs((depotAlong[$1] ?? 0) - along[stop].along) }
+                }
+                let atEnd = depotsLaid.indices.filter { depotsLaid[$0].stop == stop }
+                if !atEnd.isEmpty { return atEnd }
+                return depotEnds.isEmpty ? depotsLaid.indices.filter { depotStablesFor[$0] == name } : []
+            }()
             for room in rooms {
                 while count > 0, !depotRooms[room].isEmpty {
                     starts.append(RealLineAcquisition.Start(name: "", at: depotRooms[room].removeFirst(), forward: true))
@@ -3319,9 +3400,13 @@ extension RealLineLaying {
                 // beside (the Muurola line at Rovaniemi, bought after the
                 // Kemijärvi line, beside its platform; the other way round
                 // the two crossed there and were met so already).
+                // Decision 1093: and the Yilan Line when bought after Shenao
+                // or Pingxi, whose tracks run parallel beside it at Ruifang
+                // and Sandiaoling (hitting trackTooClose before besideThrough
+                // shifts it beside them).
                 let crosses = switch error {
                 case .trackConflict: true
-                case .trackTooClose: line.sharesALane || (line.standsOnItsOwnPoints && sharesAStation())
+                case .trackTooClose: line.sharesALane || ((line.standsOnItsOwnPoints || line.isYilanLine) && sharesAStation())
                 default: false
                 }
                 return (RealLineOffer(line: line, acquisition: nil, price: nil, problem: error.playerMessage(in: language)), crosses, bought)
@@ -3657,9 +3742,14 @@ extension RealLineLaying {
         // planned at high speed, which makes it a high-speed line
         // (decision 168): its riders pay the high-speed fare, and its
         // stations draw the long trips of the people round them.
-        if acquisition.trainType == .highSpeed { try world.setLinePerformance(line.id, to: .highSpeed) }
-        // Decision 1041: street trams planned and run at their 40 km/h.
+        // Decision 1082: Kyushu Shinkansen runs at 260 km/h (Sanyo & THSR stay 300 km/h).
         let realSystem = String(acquisition.realLine.split(separator: ":").first ?? "")
+        let highSpeedPerformance = acquisition.trainType == .highSpeed ? RealBranchLine.highSpeedPerformance(system: realSystem) : nil
+        if let highSpeedPerformance { try world.setLinePerformance(line.id, to: highSpeedPerformance) }
+        // Decision 1082: populate Kyushu Shinkansen 2025-04-01 real fares
+        // (by operating km, 1 TWD = 4.8 JPY) for all present Kyushu stations.
+        if realSystem == "kyushushinkansen" { try KyushuShinkansenFares.apply(to: &world) }
+        // Decision 1041: street trams planned and run at their 40 km/h.
         let tramPerformance = RealBranchLine.streetTramPerformance(system: realSystem)
         if let tramPerformance { try world.setLinePerformance(line.id, to: tramPerformance) }
         // Decision 535 (continued, KLRT): a ring, before its runs; each
@@ -3679,12 +3769,31 @@ extension RealLineLaying {
         // platforms that line's trains take.
         // SANYO-HAKATA-SHARED (decision 1032): a leg it names there in
         // place of its own station's.
-        let onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
+        var onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
+        var ownPlatformsOf = platformsOf
+        if acquisition.through != nil, let kokuraAll = platformsOf[0], kokuraAll.count >= 4 {
+            // Reserve one spare Kokura platform (not Sanyo's two overnight
+            // tracks 0..1 and not Sanyo's leavingWalk primary) for the through
+            // service, and give Sanyo the remaining three tracks with alternates
+            // so Sanyo arrivals never block on or displace through sets.
+            let leavingPlatform = onTrack.first(where: { $0.to == 0 })?.platform
+            let kokuraThrough = kokuraAll.dropFirst(2).first(where: { $0 != leavingPlatform }) ?? kokuraAll[2]
+            let kokuraSanyo = kokuraAll.filter { $0 != kokuraThrough }
+            ownPlatformsOf[0] = kokuraSanyo
+            onTrack = onTrack.map { pref in
+                guard pref.to == 0 else { return pref }
+                let alts = kokuraSanyo.filter { $0 != pref.platform }
+                return LineRoutePreference(
+                    from: pref.from, to: pref.to, tracks: pref.tracks, platform: pref.platform,
+                    alternates: Array(alts.prefix(LineRoutePreference.maximumAlternates))
+                )
+            }
+        }
         try world.setLineRoutePreferences(
-            line.id, to: ring ? Self.ringRoutePreferences(platformsOf, stops: stations.count)
+            line.id, to: ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count)
                 : Self.routePreferences(
-                    platformsOf, stops: stations.count, keepingRight: keepsRight,
-                    onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail
+                    ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
+                    onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
                 ).filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to } } + onTrack
         )
         if keepsRight { try world.setLineKeepsRight(line.id, to: true) }
@@ -3718,6 +3827,9 @@ extension RealLineLaying {
                 train = try world.purchaseTrain(named: start.name).id
             }
             try world.setTrainCars(train, to: acquisition.cars)
+            if let highSpeedPerformance, highSpeedPerformance != .highSpeed {
+                try world.setTrainPerformance(train, to: highSpeedPerformance)
+            }
             if let tramPerformance { try world.setTrainPerformance(train, to: tramPerformance) }
             let on: TrackEdgeID, at: Int64
             if let platform = start.onPlatform {
@@ -3748,6 +3860,9 @@ extension RealLineLaying {
                 of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, in: world
             )
             try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
+            if let throughDepots = through.depots, !throughDepots.isEmpty {
+                try world.setLineDepots(throughLine.id, to: throughDepots)
+            }
             let throughCount = through.trains.count
             try world.setLineTrainsInService(throughLine.id, to: TrainsInService(peak: throughCount, offPeak: throughCount, low: throughCount))
             let throughLength = RealBranchLine.platformLength(cars: through.cars, of: through.trainType, real: world.realCarLengths)

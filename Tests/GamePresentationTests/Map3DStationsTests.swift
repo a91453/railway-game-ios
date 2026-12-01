@@ -180,7 +180,7 @@ final class Map3DStationsTests: XCTestCase {
         for station in [
             Map3DStationKit.recipe(for: Self.station, at: (0, 0), layout: .surface(platforms: 2, longest: 160), frame: nil),
             Map3DStationKit.recipe(for: Self.station, at: (0, 0), layout: .surface(platforms: 1, longest: 60), frame: nil),
-        ] + Map3DStationKit.stations.filter({ [.taipei, .hsinchu, .banqiao].contains($0.profile) }).prefix(3) {
+        ] + Map3DStationKit.stations.filter({ [.taipei, .kaohsiung, .banqiao].contains($0.profile) }).prefix(3) {
             let built = [nil, StationExpansion.concourse, .hall].map { level -> (bounds: (min: Map3DPoint, max: Map3DPoint), triangles: Int) in
                 var kit = StationKitBuilder()
                 kit.house(station, expansion: level)

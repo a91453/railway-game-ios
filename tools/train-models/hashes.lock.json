@@ -2,28 +2,28 @@
   "comment" : "FNV-1a of every vertex field of every model in Map3DModelPack.standard and Map3DModelPack.studies (tools/train-models/export.swift). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "set-redCommuter-head" : {
-      "hash" : "5f129dc30e41ecf9",
-      "triangles" : 1314
+      "hash" : "b350edc17a18c4d1",
+      "triangles" : 1298
     },
     "set-redCommuter-car" : {
-      "hash" : "ba38dfb63eb974fb",
-      "triangles" : 1100
+      "hash" : "62210232bf2ded1e",
+      "triangles" : 1084
     },
     "set-redCommuter-tail" : {
-      "hash" : "7d951ae6a6490d7a",
-      "triangles" : 1314
+      "hash" : "41df7be47aa49b76",
+      "triangles" : 1298
     },
     "set-redCommuterFar-head" : {
-      "hash" : "4a68745a0fb18444",
-      "triangles" : 634
+      "hash" : "87a3f29b574141bb",
+      "triangles" : 506
     },
     "set-redCommuterFar-car" : {
-      "hash" : "c244279b75edbaae",
-      "triangles" : 532
+      "hash" : "6bfe1886b3d17f3c",
+      "triangles" : 404
     },
     "set-redCommuterFar-tail" : {
-      "hash" : "4baa69f543609c88",
-      "triangles" : 634
+      "hash" : "12f7a1dd765b006",
+      "triangles" : 506
     },
     "light-set-redCommuter-head" : {
       "hash" : "728ec7ea391e8541",
@@ -70,7 +70,7 @@
       "triangles" : 288
     },
     "winter-xmas-tree-medium" : {
-      "hash" : "ee23a0b11636c1b5",
+      "hash" : "f656667c9a18857a",
       "triangles" : 496
     },
     "winter-xmas-tree-medium-far" : {
@@ -78,11 +78,11 @@
       "triangles" : 156
     },
     "winter-xmas-tree-large" : {
-      "hash" : "4e38a09df1ca003d",
+      "hash" : "d382595c0d8f193b",
       "triangles" : 1104
     },
     "winter-xmas-tree-large-far" : {
-      "hash" : "e4d006eeb0754651",
+      "hash" : "2a57dbc76d3b8222",
       "triangles" : 264
     },
     "winter-light-string-4m" : {
@@ -2070,7 +2070,7 @@
       "triangles" : 3944
     },
     "prop-busStop" : {
-      "hash" : "f6164ac602566f20",
+      "hash" : "8f8a77422e678144",
       "triangles" : 288
     },
     "prop-lamp" : {
@@ -2078,7 +2078,7 @@
       "triangles" : 152
     },
     "prop-pole" : {
-      "hash" : "5fd07cc9dd161f8a",
+      "hash" : "e61f4d08a66ec252",
       "triangles" : 276
     },
     "prop-signalAmber" : {
@@ -2098,7 +2098,7 @@
       "triangles" : 76
     },
     "prop-vending" : {
-      "hash" : "759374631344a91f",
+      "hash" : "b7460e927afec7f3",
       "triangles" : 38
     },
     "refresh-e200" : {
@@ -2130,7 +2130,7 @@
       "triangles" : 180
     },
     "scenery-busStopPole" : {
-      "hash" : "19447c99953ee1b1",
+      "hash" : "9cb4b6220ec7de04",
       "triangles" : 248
     },
     "scenery-coalBunker" : {
@@ -2678,28 +2678,28 @@
       "triangles" : 2984
     },
     "set-highSpeed-car" : {
-      "hash" : "4a52139d88e56e8c",
-      "triangles" : 1360
+      "hash" : "d32d7c3430e7c106",
+      "triangles" : 1600
     },
     "set-highSpeed-carBack" : {
-      "hash" : "77391d8265d2c47c",
-      "triangles" : 1360
+      "hash" : "7db50f84e18a7cea",
+      "triangles" : 1600
     },
     "set-highSpeed-head" : {
-      "hash" : "81c725348f6d13a5",
-      "triangles" : 1972
+      "hash" : "87b0b3627965291",
+      "triangles" : 2212
     },
     "set-highSpeed-panto" : {
-      "hash" : "ed6f4cd4c7f9dcbb",
-      "triangles" : 1444
+      "hash" : "cd2c0388cce0df4d",
+      "triangles" : 1684
     },
     "set-highSpeed-pantoBack" : {
-      "hash" : "aaed9977dca10799",
-      "triangles" : 1444
+      "hash" : "f4b2530d1a856e23",
+      "triangles" : 1684
     },
     "set-highSpeed-tail" : {
-      "hash" : "e5dde70dff41af3a",
-      "triangles" : 1972
+      "hash" : "fcc177555db12b70",
+      "triangles" : 2212
     },
     "set-kaohsiung-car" : {
       "hash" : "3b2bd1b30358d963",
@@ -4678,23 +4678,23 @@
       "triangles" : 316
     },
     "jp-pole" : {
-      "hash" : "5af16dff19bb7d8c",
+      "hash" : "d481b91b40f4b37",
       "triangles" : 252
     },
     "jp-pole-transformer" : {
-      "hash" : "7b7e5a5a0b12e95f",
+      "hash" : "7def58cc75f5f8cc",
       "triangles" : 278
     },
     "jp-pole-transformers" : {
-      "hash" : "518e3b1f53db7a11",
+      "hash" : "96d608b97a886fec",
       "triangles" : 340
     },
     "jp-pole-plain" : {
-      "hash" : "32da7464a0149275",
+      "hash" : "6daf0001a1e059cb",
       "triangles" : 176
     },
     "jp-pole-lamp" : {
-      "hash" : "635984d662babc44",
+      "hash" : "4d81ac336b7ab68f",
       "triangles" : 216
     },
     "jp-walk-stop" : {

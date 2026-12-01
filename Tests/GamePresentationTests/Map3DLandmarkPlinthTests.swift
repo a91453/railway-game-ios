@@ -14,7 +14,7 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     func testDazaifusHallAndGateStandOnABase() {
         let ids = Set(Self.plinthed.map(\.id))
         XCTAssertTrue(ids.isSuperset(of: ["jp-dazaifu-honden", "jp-dazaifu-romon"]), "\(ids)")
-        XCTAssertTrue(Self.plinthed.allSatisfy { $0.map == "fukuoka" && $0.sink == 0 && $0.deck == nil })
+        XCTAssertTrue(Self.plinthed.allSatisfy { ["fukuoka", "hongkong"].contains($0.map) && $0.sink == 0 && $0.deck == nil })
     }
 
     func testNoFootIsSunkAndNoneFloats() throws {
@@ -76,11 +76,11 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
         XCTAssertEqual(high.floor, 9)
     }
 
-    /// `landmark` built on Fukuoka's ground: how high its model's foot
+    /// `landmark` built on its map's ground: how high its model's foot
     /// was set and the lowest of what was built under it, the highest and
     /// lowest drawn ground under its foot, and its colours.
     static func built(_ landmark: Map3DLandmarkRegistration) throws -> (foot: Float, lowest: Float, high: Float, low: Float, colours: Set<UInt32>) {
-        let ground = try FukuokaRailwaysTests.ground()
+        let ground = landmark.map == "hongkong" ? try HongKongMapTests.ground() : try FukuokaRailwaysTests.ground()
         var world = GameWorld.newOverseasGame(ground)
         try world.mapGround()
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -91,7 +91,10 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
         XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
         let model = landmark.model(full: true)
         let foot = try XCTUnwrap(model.footOutline(), landmark.id)
-        let top = try XCTUnwrap(model.vertices.map(\.z).max())
+        // A landmark's roof can cantilever past its foot (e.g. West Kowloon
+        // Station's south V-wing), so compare against the highest vertex inside
+        // `foot.ring`.
+        let top = try XCTUnwrap(model.vertices.filter { LandmarkMesh.contains(foot.ring, (x: $0.x, y: $0.y)) }.map(\.z).max())
         var built: [Map3DVertex] = []
         for mesh in builder.nearMeshes.values {
             for vertex in mesh.vertices where LandmarkMesh.contains(foot.ring, (x: vertex.x, y: -vertex.z)) { built.append(vertex) }

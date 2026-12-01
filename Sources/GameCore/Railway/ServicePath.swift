@@ -154,6 +154,9 @@ extension GameWorld {
         /// Decision 703: the line of each train (see ``TrainLineIndex``),
         /// for the lines it was last asked about.
         var trainLines = TrainLineIndex()
+        /// Whether an edge is a station passing loop beside a faster or
+        /// shorter parallel through track (derived from the network alone).
+        var passingLoops: [TrackEdgeID: Bool] = [:]
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.
@@ -162,7 +165,7 @@ extension GameWorld {
         case .onEdge(let traversal, let offset):
             let query = PathMemo.Query(start: traversal, offset: offset, station: id, length: length, eligible: nil, keepingLeft: true)
             if let known = memo.found[query] { return known }
-            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length)
+            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, loopCache: &memo.passingLoops)
             memo.found[query] = .some(found)
             return found
         }
@@ -178,7 +181,7 @@ extension GameWorld {
         case .onEdge(let traversal, let offset):
             let query = PathMemo.Query(start: traversal, offset: offset, station: id, length: length, eligible: eligible, keepingLeft: keepingLeft)
             if let known = memo.found[query] { return known }
-            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, eligible: eligible, keepingLeft: keepingLeft)
+            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, eligible: eligible, keepingLeft: keepingLeft, loopCache: &memo.passingLoops)
             memo.found[query] = .some(found)
             return found
         }
@@ -212,6 +215,13 @@ extension GameWorld {
     /// keeps off it (decision 228): a thousand kilometres.
     static let standingPenalty: Int64 = 1_000_000 * WorldCoordinate.unitsPerMetre
 
+    /// How much longer an intermediate station's passing loop counts when
+    /// running through without calling there: 400 m, larger than
+    /// ``keepLeftMargin`` across nested station loops so a passing train
+    /// keeps to the straight central through track while still falling back
+    /// to the loop if the through track is closed or blocked.
+    static let passingLoopPenalty: Int64 = 25_600
+
     /// A place in the search for a berth: where the train starts, the start
     /// of a traversal it has just entered, or a berth. Not private only so
     /// that ``TrainRoute/shortest(from:isDestination:next:)`` can be
@@ -230,12 +240,22 @@ extension GameWorld {
     /// just after entering it); to the next traversal, the rest of this
     /// one. Only a step from the start can be 0.
     private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true) -> TrainPath? {
+        var loopCache: [TrackEdgeID: Bool] = [:]
+        return networkPath(from: start, offset: offset, toStation: id, length: length, clear: clear, forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft, loopCache: &loopCache)
+    }
+
+    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true, loopCache: inout [TrackEdgeID: Bool]) -> TrainPath? {
         guard isOnNetwork(start, offset: offset) else { return nil }
         let keepsLeft = keepLeft && keepingLeft
         // Decision 564: to a station of lines keeping right, keeping right,
         // whether or not the world's trains keep left (the high-speed demo's
         // do not): the side is the line's.
         let mirrored = keepingLeft && keepsRight(toward: id)
+        // A passing train avoids intermediate station side loops when
+        // keeping left would otherwise pull it off the central through track
+        // in a managed/realistic world (leaving uncontrolled demos, legacy
+        // fixtures, and right-running metro/tram lines untouched).
+        let avoidPassingLoops = keepsLeft && !mirrored && (isTrafficControlEnabled || curveSpeedLimits)
         // Each traversal's berths, nearest first. Only looked up by key.
         var berthsAlong: [TrackTraversal: [Int64]] = [:]
         for berth in berths(of: id, length: length) where (only == nil || berth == only) && eligible?.contains(berth) != false {
@@ -272,10 +292,19 @@ extension GameWorld {
                 .map { (BerthSearch.berth(traversal, $0), $0 - from + (berthPenalty[Berth(traversal: traversal, offset: $0)] ?? 0) + (edgePenalty[traversal.edge] ?? 0)) }
             guard allowed(to: edgeLength) else { return stops }
             let exits = transitions(after: traversal)
+            let loopExits: Set<TrackTraversal> = avoidPassingLoops && exits.count > 1
+                ? Set(exits.filter { isIntermediatePassingLoopBranch($0, destination: id, cache: &loopCache) })
+                : []
             // Decision 202: a way on right of the leftmost counts longer;
             // decision 564, left of the rightmost to a station keeping right.
-            let right = keepsLeft || mirrored ? rightOfLeftmost(after: traversal, among: exits, mirrored: mirrored) : []
-            return stops + exits.map { (.entered($0), edgeLength - from + (edgePenalty[traversal.edge] ?? 0) + (right.contains($0) ? Self.keepLeftMargin : 0)) }
+            // Intermediate passing-loop branches are excluded so keeping left
+            // never penalizes the central through track against an outer loop.
+            let mainExits = loopExits.isEmpty ? exits : exits.filter { !loopExits.contains($0) }
+            let right = (keepsLeft || mirrored) && mainExits.count > 1 ? rightOfLeftmost(after: traversal, among: mainExits, mirrored: mirrored) : []
+            return stops + exits.map { next in
+                let loopCost: Int64 = loopExits.contains(next) ? Self.passingLoopPenalty : 0
+                return (.entered(next), edgeLength - from + (edgePenalty[traversal.edge] ?? 0) + (right.contains(next) ? Self.keepLeftMargin : 0) + loopCost)
+            }
         }
         guard let route, case .berth(let last, let end)? = route.last else { return nil }
         let traversals = route.dropLast().map { place -> TrackTraversal in
@@ -294,6 +323,226 @@ extension GameWorld {
             distance = sum
         }
         return TrainPath(traversals: traversals, end: stop, distance: distance)
+    }
+
+    /// Whether `exit` at a turnout leads along a degree-2 chain into a
+    /// passing-loop platform of an intermediate non-depot station (not
+    /// `destination`).
+    private func isIntermediatePassingLoopBranch(_ exit: TrackTraversal, destination: StationID, cache: inout [TrackEdgeID: Bool]) -> Bool {
+        var step = exit
+        var visited: Set<TrackEdgeID> = [step.edge]
+        for _ in 0..<16 {
+            let check = intermediatePassingLoopCheck(step.edge, destination: destination, cache: &cache)
+            if check == .passingLoop { return true }
+            if check == .destination { return false }
+            guard let edge = network.edge(step.edge) else { return false }
+            let nodeID = edge.end(of: step.direction)
+            guard let node = network.node(nodeID), node.ends.count == 2 else { return false }
+            let nextExits = transitions(after: step)
+            guard nextExits.count == 1, visited.insert(nextExits[0].edge).inserted else { return false }
+            step = nextExits[0]
+        }
+        return false
+    }
+
+    private enum PassingLoopEdgeCheck { case none, destination, passingLoop }
+
+    /// Checks whether `edge` carries a platform of `destination`, or of an
+    /// intermediate non-depot station on a side loop beside a faster or
+    /// shorter parallel through track.
+    private func intermediatePassingLoopCheck(_ edge: TrackEdgeID, destination: StationID, cache: inout [TrackEdgeID: Bool]) -> PassingLoopEdgeCheck {
+        let platforms = network.platforms
+        guard !platforms.isEmpty else { return .none }
+        // Binary search for the first platform on `edge` (`platforms` is sorted by edge).
+        var lo = 0, hi = platforms.count
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2
+            if platforms[mid].edge < edge { lo = mid + 1 } else { hi = mid }
+        }
+        guard lo < platforms.count, platforms[lo].edge == edge else { return .none }
+        var hasIntermediateStation = false
+        var index = lo
+        while index < platforms.count, platforms[index].edge == edge {
+            let stationID = platforms[index].station
+            if stationID == destination { return .destination }
+            if station(id: stationID)?.isDepot != true, stationAvoidsPassingLoops(stationID, loopCache: &cache) {
+                hasIntermediateStation = true
+            }
+            index += 1
+        }
+        guard hasIntermediateStation else { return .none }
+        if let cached = cache[edge] { return cached ? .passingLoop : .none }
+        let result = isPassingLoop(edge: edge)
+        cache[edge] = result
+        return result ? .passingLoop : .none
+    }
+
+    /// Whether passing trains through `stationID` should stay on its central
+    /// through track rather than entering a side loop: true for stations with
+    /// no assigned lines yet, player-built lines (no explicit route
+    /// preferences), lines without timetable runs or patterns yet, or any
+    /// station that is actually passed by a pattern or skip-stop run AND whose
+    /// real-timetable calling platforms use a passing loop (so stations without
+    /// dedicated through tracks whose stopping trains already call on the
+    /// central tracks, e.g. Shin-Tosu, and mandatory-stop stations such as
+    /// Hakata or Kumamoto Tram, return false).
+    func stationAvoidsPassingLoops(_ stationID: StationID) -> Bool {
+        var loopCache: [TrackEdgeID: Bool] = [:]
+        return stationAvoidsPassingLoops(stationID, loopCache: &loopCache)
+    }
+
+    private func stationAvoidsPassingLoops(_ stationID: StationID, loopCache: inout [TrackEdgeID: Bool]) -> Bool {
+        var served = false
+        var skipped = false
+        for line in lines {
+            let stopIndices = line.stops.indices.filter { line.stops[$0] == stationID }
+            guard !stopIndices.isEmpty else { continue }
+            served = true
+            if line.routePreferences.isEmpty || (line.runs.isEmpty && line.patterns.isEmpty) {
+                return true
+            }
+            for stopIndex in stopIndices {
+                if line.patterns.contains(where: { pattern in
+                    guard let first = pattern.calls.first, let last = pattern.calls.last else { return false }
+                    return first < stopIndex && stopIndex < last && !pattern.calls.contains(stopIndex)
+                }) {
+                    skipped = true
+                    break
+                }
+                if line.runs.contains(where: { $0.passes.contains(stopIndex) }) {
+                    skipped = true
+                    break
+                }
+            }
+        }
+        guard !served || skipped else { return false }
+        let calling = callingPlatforms(of: stationID)
+        guard !calling.isEmpty else { return true }
+        return calling.contains { edge in
+            if let cached = loopCache[edge] { return cached }
+            let result = isPassingLoop(edge: edge)
+            loopCache[edge] = result
+            return result
+        }
+    }
+
+    /// Whether `edgeID` is part of a station side loop that branches off a
+    /// turnout node `u` and rejoins at `v` (`u != v`) alongside a sibling
+    /// parallel route between the same incoming/outgoing tracks that is
+    /// strictly faster (higher minimum curve speed limit) or equally fast and
+    /// strictly shorter.
+    func isPassingLoop(edge edgeID: TrackEdgeID) -> Bool {
+        guard network.edge(edgeID) != nil else { return false }
+        var chain: [TrackTraversal] = [TrackTraversal(edge: edgeID, direction: .forward)]
+        var visitedEdges: Set<TrackEdgeID> = [edgeID]
+        var head = TrackTraversal(edge: edgeID, direction: .backward)
+        for _ in 0..<16 {
+            guard let edge = network.edge(head.edge) else { return false }
+            let nodeID = edge.end(of: head.direction)
+            guard let node = network.node(nodeID), node.ends.count == 2 else { break }
+            let exits = transitions(after: head)
+            guard exits.count == 1, visitedEdges.insert(exits[0].edge).inserted else { break }
+            head = exits[0]
+            chain.insert(head.reversed, at: 0)
+        }
+        var tail = TrackTraversal(edge: edgeID, direction: .forward)
+        for _ in 0..<16 {
+            guard let edge = network.edge(tail.edge) else { return false }
+            let nodeID = edge.end(of: tail.direction)
+            guard let node = network.node(nodeID), node.ends.count == 2 else { break }
+            let exits = transitions(after: tail)
+            guard exits.count == 1, visitedEdges.insert(exits[0].edge).inserted else { break }
+            tail = exits[0]
+            chain.append(tail)
+        }
+        guard let first = chain.first, let last = chain.last,
+              let firstEdge = network.edge(first.edge), let lastEdge = network.edge(last.edge)
+        else { return false }
+        let u = firstEdge.start(of: first.direction)
+        let v = lastEdge.end(of: last.direction)
+        guard u != v,
+              let uNode = network.node(u), uNode.ends.count >= 3,
+              let vNode = network.node(v), vNode.ends.count >= 3
+        else { return false }
+        var chainLength: Int64 = 0
+        var chainMinSpeed: Int64 = CurveSpeedLimit.highest
+        for step in chain {
+            guard let edge = network.edge(step.edge) else { return false }
+            chainLength += edge.length
+            for limit in edge.speedLimits where limit.speed < chainMinSpeed {
+                chainMinSpeed = limit.speed
+            }
+        }
+        var siblingExits: Set<TrackTraversal> = []
+        for end in uNode.ends where end.edge != first.edge {
+            guard let incEdge = network.edge(end.edge), incEdge.from != incEdge.to else { continue }
+            let incoming = TrackTraversal(edge: end.edge, direction: incEdge.to == u ? .forward : .backward)
+            let exits = transitions(after: incoming)
+            guard exits.contains(first) else { continue }
+            for exit in exits where exit.edge != first.edge { siblingExits.insert(exit) }
+        }
+        guard !siblingExits.isEmpty else { return false }
+        let outgoingAtV = Set(transitions(after: last))
+        guard !outgoingAtV.isEmpty else { return false }
+        var siblingEntries: Set<TrackTraversal> = []
+        for end in vNode.ends where end.edge != last.edge {
+            guard let arrEdge = network.edge(end.edge), arrEdge.from != arrEdge.to else { continue }
+            let arriving = TrackTraversal(edge: end.edge, direction: arrEdge.to == v ? .forward : .backward)
+            if transitions(after: arriving).contains(where: outgoingAtV.contains) {
+                siblingEntries.insert(arriving)
+            }
+        }
+        guard !siblingEntries.isEmpty else { return false }
+
+        func edgeMinSpeed(_ id: TrackEdgeID) -> Int64 {
+            guard let edge = network.edge(id) else { return 0 }
+            var low = CurveSpeedLimit.highest
+            for limit in edge.speedLimits where limit.speed < low { low = limit.speed }
+            return low
+        }
+
+        func hasSiblingRoute(minSpeed: Int64, maxDistance: Int64) -> Bool {
+            var best: [TrackTraversal: Int64] = [:]
+            var frontier: [(traversal: TrackTraversal, distance: Int64, hops: Int)] = []
+            for start in siblingExits where start.edge != edgeID {
+                guard let edge = network.edge(start.edge), edgeMinSpeed(start.edge) >= minSpeed,
+                      edge.length <= maxDistance else { continue }
+                if siblingEntries.contains(start) { return true }
+                if edge.length < (best[start] ?? .max) {
+                    best[start] = edge.length
+                    frontier.append((start, edge.length, 1))
+                }
+            }
+            while !frontier.isEmpty {
+                var minIndex = 0
+                for i in 1..<frontier.count where frontier[i].distance < frontier[minIndex].distance {
+                    minIndex = i
+                }
+                let current = frontier.remove(at: minIndex)
+                guard current.distance == best[current.traversal], current.hops < 16 else { continue }
+                for next in transitions(after: current.traversal) where next.edge != edgeID {
+                    guard let edge = network.edge(next.edge), edgeMinSpeed(next.edge) >= minSpeed else { continue }
+                    let distance = current.distance + edge.length
+                    guard distance <= maxDistance else { continue }
+                    if siblingEntries.contains(next) { return true }
+                    if distance < (best[next] ?? .max) {
+                        best[next] = distance
+                        frontier.append((next, distance, current.hops + 1))
+                    }
+                }
+            }
+            return false
+        }
+
+        if chainMinSpeed < CurveSpeedLimit.highest,
+           hasSiblingRoute(minSpeed: chainMinSpeed + 1, maxDistance: chainLength + 6_400) {
+            return true
+        }
+        if chainLength > 0,
+           hasSiblingRoute(minSpeed: chainMinSpeed, maxDistance: chainLength - 1) {
+            return true
+        }
+        return false
     }
 
     /// Stage V1: the same shortest-path order, excluding each head step

@@ -14,6 +14,7 @@ extension TranslationTable {
  (total {0})	（計 {0}）
  (up {0}%)	（{0}%上昇）
  (view update {0})	（画面更新 {0}）
+ (working {0}, the rest waiting)	（処理 {0}、残りは待機）
  ({0} changing)	（乗り換え{0}）
  ({0})	（{0}）
  A closed line's passengers wait overnight for its first train.	運行を終えた路線の乗客は、始発まで駅で一晩待ちます。
@@ -176,10 +177,12 @@ extension TranslationTable {
 3D Quality	3Dの画質
 3D Visualisation Map	3D Visualisation Map
 3D circling	3D周回
+3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.	3D追尾カメラが進行方向へ自然に先読みし、斜交トンネル坑口の擁壁が隣接線路を避け、トンネル出入時の車内灯が1両ずつ点灯・消灯します。
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
 3D isn't available on this device.	この端末では3Dを利用できません。
+3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
 3D map: {0}	3D地図：{0}
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
@@ -273,6 +276,7 @@ extension TranslationTable {
 {0} flights are open. On the start screen, tap New Game, then Real-World Map: {1} is at the top of the list.	{0}便が就航しました。スタート画面で「ニューゲーム」→「実在の地図」をタップすると、一覧の一番上に{1}があります。
 {0} flights each way a day ({1} in real life) · {2} × {3}	1日片道{0}便（実際は{1}便）· {3} {2}機
 {0} flights: {1} of {2} rode your trains yesterday. Reach {3} in a day, or buy an air route to {4}, to open the {5} map.	{0}便：昨日は{2}人中{1}人があなたの列車に乗りました。1日{3}人に達するか、{4}への航空路線を買うと{5}の地図が開きます。
+{0} floors · {1} m	{0}階建て · {1} m
 {0} for {1}.	{0}（{1}）。
 {0} from {1}	{1}から{0}
 {0} from {1} · 	{1}から{0} · 
@@ -329,6 +333,7 @@ extension TranslationTable {
 {0} is set to {1} trains but the line has {2}: trains come less often than shown.	{0}は{1}本運行の設定ですが、路線には{2}本しかありません：実際の間隔は表示より長くなります。
 {0} is standing here with no line and is in the way. Sell it to clear the track.	{0}は路線なしでここに停まっていて邪魔です。売却すると線路が空きます。
 {0} is too long for {1}: its longest platform is {2}, the train {3} {4}, {5}. Shorten it to {6} {7}, or lengthen a platform (tap the station, then Platforms).	{0}は{1}には長すぎます：最長のホームは{2}、列車は{3}両で{5}です。{6}両に減らすか、ホームを延長してください（駅をタップして「ホーム」）。
+{0} jobs	雇用{0}人
 {0} km	{0} km
 {0} km and more	{0} km以上
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
@@ -428,6 +433,8 @@ extension TranslationTable {
 {0} points	{0}点
 {0} point{1} to {2}	あと{0}ポイントで{2}
 {0} real lines acquired	実在路線 {0} 本を買収済み
+{0} residents	住民{0}人
+{0} residents · {1} jobs	住民{0}人 · 雇用{1}人
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
 {0} riders/km	{0}人／km
@@ -571,6 +578,7 @@ extension TranslationTable {
 {0}.{1} km left	残り {0}.{1} km
 {0}/yr	{0}/年
 {0}/{1}	{0}/{1}
+{0}/{1} colours	{0}/{1} 色
 {0}: 	{0}：
 {0}: +{1}% demand on every line, starts in {2} day{3}, lasts {4} day{5}	{0}：全路線で需要+{1}%、{2}日後から{4}日間
 {0}: +{1}% demand on every line, {2} more day{3}	{0}：全路線で需要+{1}%、残り{2}日
@@ -612,6 +620,7 @@ extension TranslationTable {
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
 {0}’s platforms now take {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
 ~1 yr payback	約1年で回収
+~{0} floors · {1} m	約{0}階建て · {1} m
 ~{0} yr payback	約{0}年で回収
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. ESA WorldCover 10 m 2021 v200, under CC BY 4.0. Simplified for the game.	© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium。ESA WorldCover 10 m 2021 v200、CC BY 4.0 に基づき利用。ゲーム用に簡略化しています。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。

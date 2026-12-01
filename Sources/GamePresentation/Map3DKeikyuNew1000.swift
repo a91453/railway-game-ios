@@ -76,14 +76,14 @@ public enum Map3DKeikyuNew1000 {
     }
 
     /// Decision 782: its set, near and far, its showcase row and its cars'
-    /// triangles (1,100 and 1,314 near, 532 and 634 far) and length.
+    /// triangles (1,100 and 1,314 near, 404 and 506 far) and length.
     static let registration = Map3DTrainRegistration(
         id: "keikyuNew1000",
         sets: [Map3DTrainSet.keikyuNew1000(), .keikyuNew1000(far: true)],
         showcase: [
             Map3DShowcase.Entry(key, "Keikyu New 1000", "京急新1000形", .japan, cars: 8, most: 12, gauge: 1.435),
         ],
-        triangles: 500...1_400, length: 17.99...18.01)
+        triangles: 400...1_400, length: 17.99...18.01)
 }
 
 extension Map3DTrainSet {

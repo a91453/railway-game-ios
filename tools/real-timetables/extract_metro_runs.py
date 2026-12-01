@@ -536,7 +536,8 @@ def main(folder, out):
             for end in ends:
                 if end in depots:
                     line["tracks"][end] = min(line["tracks"][end], most)
-            worst = {s: n for s, n in line["tracks"].items() if n > (most if s in ends else 3)}
+            at_least = TRACKS_AT_LEAST.get(game_id, {})
+            worst = {s: n for s, n in line["tracks"].items() if n > max(most if s in ends else 3, at_least.get(s, 0))}
             if worst:
                 problem = f"stations need more tracks than the game lays, with the depot: {worst}"
         elif stable and not problem:

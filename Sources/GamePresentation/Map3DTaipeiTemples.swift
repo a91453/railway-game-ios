@@ -16,9 +16,9 @@ extension Map3DPalette {
     static let taipeiTempleRoofGreen = Map3DColor.rgb(0x9AB8A5)
     static let taipeiTempleRidgeGold = Map3DColor.rgb(0xE5C581)
     static let taipeiTempleRidgeGreen = Map3DColor.rgb(0x8EB6A3)
-    static let taipeiTempleRidgeRed = Map3DColor.rgb(0xDE7F63)
+    static let taipeiTempleRidgeRed = terracottaTile
     static let taipeiTempleWallPale = Map3DColor.rgb(0xEDE6DC)
-    static let taipeiTempleWallBrick = Map3DColor.rgb(0xD98E79)
+    static let taipeiTempleWallBrick = heritageBrick
     static let taipeiTempleWallRedwood = Map3DColor.rgb(0xC67868)
     static let taipeiTempleWallDarkwood = Map3DColor.rgb(0x9E7A70)
     static let taipeiTempleWallStone = Map3DColor.rgb(0xC9C4BB)

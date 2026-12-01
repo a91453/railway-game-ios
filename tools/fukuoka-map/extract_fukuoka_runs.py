@@ -67,24 +67,20 @@ def main(folder):
     # Decision 975: the Kyushu Shinkansen is bought with a depot past
     # Kumamoto (`RealLineDepotSite.kumamoto`), where its day starts and
     # ends, with five minutes there to make a delay good.
-    # Decision 1030: Kumamoto to Shin-Minamata too, bought with the real
-    # depot at Tomiai 8 km south of Kumamoto (`RealLineDepotSite.tomiai`).
-    tool.DEPOT_ENDS = dict(tool.DEPOT_ENDS, **{f"{SYSTEM}:N": ("橋本",), f"{SHINKANSEN}:KS": ("熊本",),
-                                                f"{SHINKANSEN}:KS2": ("熊本",)})
+    # Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
+    # Kagoshima-Chuo line (`KS`), retiring the temporary Kumamoto yard and
+    # split `KS2` line. Overnight sets stand in the real Kumamoto General
+    # Rolling Stock Depot (`RealLineDepotSite.tomiai`) and Sendai Sidings
+    # (`RealLineDepotSite.sendai`, stabling Kagoshima-Chuo's and Sendai's
+    # trains). Mizuho and Sakura express runs pass skipped stations.
+    tool.DEPOT_ENDS = dict(tool.DEPOT_ENDS, **{f"{SYSTEM}:N": ("橋本",),
+                                                f"{SHINKANSEN}:KS": ("熊本", "川內", "鹿兒島中央")})
+    tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS"}
     tool.COUNT_GAME_DWELL = True
-    tool.RECOVERY = {"橋本": 180, "熊本": 300}
-    # Decision 975: Hakata, where each train turns round in eight minutes
-    # (`build_kyushu_shinkansen.FAR_TURN`), with two of the real station's
-    # tracks: the timetable stands one train there at a time, but without
-    # traffic control the next one sets off from Shin-Tosu for its
-    # platform before the one standing there has gone, and with one track
-    # waited at Shin-Tosu (24 runs a day late).
-    # Decision 1030: Shin-Minamata, where the trains from Kumamoto turn
-    # round in eighteen minutes (`build_kyushu_shinkansen_south.FAR_TURN`),
-    # with the real station's three tracks (2面3線, 11-13: JR Kyushu's
-    # station plan via the Duet research of 2026-11-27), so a late train
-    # in does not hold the next one at Shin-Yatsushiro.
-    tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2}, f"{SHINKANSEN}:KS2": {"新水俁": 3}}
+    tool.RECOVERY = {"橋本": 180, "熊本": 300, "鹿兒島中央": 300}
+    # Decision 975 / 995 / 1082: Hakata 2 own tracks (+4 Sanyo = 6 total via
+    # realLoops), Kumamoto 4 (2面4線), Shin-Minamata 3 (2面3線), Kagoshima-Chuo 4 (2面4線).
+    tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4}}
     out = os.path.join(folder, "metro_runs.json")
     tool.main(folder, out)
     # Decision 1067 (HAKOZAKI-THROUGH): the Hakozaki Line's through service

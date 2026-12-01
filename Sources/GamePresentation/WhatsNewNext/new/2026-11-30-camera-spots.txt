@@ -1,2 +1,0 @@
-en: Save up to 10 camera spots per map (with auto-detected place names) and jump back from 2D, 3D, or Photo Mode.
-zh: 新增景點鏡位書籤：每圖最多存 10 個鏡位（自動帶入地名），支援 2D、3D 與拍照模式一鍵跳回。

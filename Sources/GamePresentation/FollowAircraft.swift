@@ -25,7 +25,7 @@ extension Map3DAircraft {
         /// What the bar reads of it; the same while nothing it shows
         /// changes.
         public var state: State {
-            State(flight: flight, kind: drawn.kind, phase: drawn.phase ?? .parked, airport: airport)
+            State(flight: flight, kind: drawn.kind, phase: drawn.phase ?? .parked, airport: airport, livery: drawn.livery)
         }
     }
 
@@ -35,12 +35,15 @@ extension Map3DAircraft {
         public let kind: Kind
         public let phase: Phase
         public let airport: Int?
+        /// Index into ``Map3DAircraft/liveries`` (0..<7, original colourways).
+        public let livery: Int
 
-        public init(flight: FlightID, kind: Kind, phase: Phase, airport: Int?) {
+        public init(flight: FlightID, kind: Kind, phase: Phase, airport: Int?, livery: Int = 0) {
             self.flight = flight
             self.kind = kind
             self.phase = phase
             self.airport = airport
+            self.livery = livery
         }
     }
 

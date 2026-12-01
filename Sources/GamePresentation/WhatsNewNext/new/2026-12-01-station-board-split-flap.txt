@@ -1,2 +1,0 @@
-en: Switch the station departure board between classic split-flap and modern LED (with automatic high-contrast night mode) plus live per-second countdowns.
-zh: 車站發車看板可一鍵切換經典翻頁板與電子板，入夜自動高對比發光並顯示逐秒倒數。

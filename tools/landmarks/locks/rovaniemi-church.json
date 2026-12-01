@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark rovaniemi-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "rovaniemi-church" : {
-      "hash" : "ff923b5450b8d3ae",
+      "hash" : "9c2fa877b71da86e",
       "triangles" : 1156
     },
     "rovaniemi-church-far" : {
-      "hash" : "f3758e7c38036767",
+      "hash" : "0708b3d76df6b657",
       "triangles" : 280
     }
   }

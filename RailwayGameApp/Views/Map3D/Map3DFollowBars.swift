@@ -599,6 +599,7 @@ struct Map3DAircraftFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    var onStop: (() -> Void)? = nil
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -668,6 +669,7 @@ struct Map3DAircraftFollowBar: View {
         .accessibilityHint(Text(verbatim: session.language.text("Saves the 3D view as a picture to share.", "把現在的 3D 畫面存成照片，可以分享。")))
         .accessibilityIdentifier("map3D.follow.photo")
         Button {
+            onStop?()
             session.stopFollowingTrain()
         } label: {
             round("xmark").foregroundStyle(Theme.onError).background(Theme.error, in: Circle())
@@ -685,5 +687,226 @@ struct Map3DAircraftFollowBar: View {
             .foregroundStyle(Theme.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Airport TV Spotter & Flight Card (AIRPORT-TV-SPOTTER)
+
+extension AirLivery {
+    /// SwiftUI colour for this original livery swatch.
+    var swiftUIColor: Color {
+        Color(
+            red: Double((hexRGB >> 16) & 0xFF) / 255,
+            green: Double((hexRGB >> 8) & 0xFF) / 255,
+            blue: Double(hexRGB & 0xFF) / 255
+        )
+    }
+}
+
+/// Top-leading 3D map toolbar button toggling Airport TV Spotter mode.
+struct Map3DSpotterTVButton: View {
+    let isActive: Bool
+    let language: DisplayLanguage
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Image(systemName: isActive ? "play.tv.fill" : "play.tv")
+                .font(.headline)
+                .foregroundStyle(isActive ? Theme.primary : Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .accessibilityLabel(Text(verbatim: AirSpotterTV.title(in: language)))
+        .accessibilityValue(Text(verbatim: isActive ? language.text("On", "開啟") : language.text("Off", "關閉")))
+        .accessibilityHint(Text(verbatim: language.text(
+            "Automatically rotates the camera across landing, taking-off and taxiing flights.",
+            "自動輪播追蹤機場正在起降與滑行的航班。"
+        )))
+        .accessibilityIdentifier("map3D.spotterTV.toggle")
+    }
+}
+
+/// Compact flight card shown both when tapping an aircraft on the 3D map
+/// (with a one-tap Follow action) and in the corner during Airport TV Spotter
+/// mode (with Next Flight and Stop TV actions).
+struct Map3DAircraftFlightCardView: View {
+    let card: AircraftFlightCard
+    let isSpotterTV: Bool
+    let language: DisplayLanguage
+    var onFollow: (() -> Void)? = nil
+    var onNextFlight: (() -> Void)? = nil
+    let onDismiss: () -> Void
+
+    private var accentColor: Color {
+        card.livery?.swiftUIColor ?? Theme.primary
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                if isSpotterTV {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(Theme.error)
+                            .frame(width: 6, height: 6)
+                        Text(verbatim: AirSpotterTV.title(in: language))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Theme.chip, in: Capsule())
+                }
+                Text(verbatim: card.shortPhaseText)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(accentColor.opacity(0.16), in: Capsule())
+                if card.isNewSighting {
+                    Text(verbatim: language.text("NEW", "新目擊"))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.onAccent)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Theme.accent, in: Capsule())
+                }
+                Spacer(minLength: 4)
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(minWidth: 32, minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: isSpotterTV
+                    ? language.text("Stop Spotter TV", "關閉賞機 TV")
+                    : language.text("Dismiss flight card", "收起航班卡")))
+                .accessibilityIdentifier(isSpotterTV ? "map3D.spotterTV.stop" : "map3D.aircraftCard.dismiss")
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: card.state.flight.santa != nil ? "gift.fill" : "airplane")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .frame(width: 28, height: 28)
+                    .background(accentColor.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: card.aircraftName)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    if let livery = card.livery, let liveryName = card.liveryName {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(livery.swiftUIColor)
+                                .frame(width: 9, height: 9)
+                                .overlay(Circle().strokeBorder(Theme.panelBorder, lineWidth: 0.75))
+                            Text(verbatim: liveryName)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                            Text(verbatim: "· \(card.spottedCount)/\(card.totalLiveries)")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(card.airportName) · \(card.movementText)")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Text(verbatim: card.phaseText)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+
+            if let onFollow, !isSpotterTV {
+                Button(action: onFollow) {
+                    Label {
+                        Text(verbatim: AirSpotterTV.followButtonTitle(in: language))
+                    } icon: {
+                        Image(systemName: "video.fill")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.onPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .background(Theme.primary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("map3D.aircraftCard.follow")
+            } else if isSpotterTV, let onNextFlight {
+                Button(action: onNextFlight) {
+                    Label {
+                        Text(verbatim: AirSpotterTV.nextButtonTitle(in: language))
+                    } icon: {
+                        Image(systemName: "forward.end.fill")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("map3D.spotterTV.next")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 276, alignment: .leading)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(accentColor.opacity(0.32), lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(isSpotterTV ? "map3D.spotterTV.card" : "map3D.aircraftCard")
+    }
+}
+
+/// Compact corner status pill while Spotter TV is on and waiting for the next
+/// landing, takeoff or taxiing aircraft.
+struct Map3DSpotterTVWaitingPill: View {
+    let language: DisplayLanguage
+    let onStop: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(Theme.error)
+                .frame(width: 7, height: 7)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: AirSpotterTV.title(in: language))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(verbatim: AirSpotterTV.waitingText(in: language))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Button(action: onStop) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(minWidth: 32, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: language.text("Stop Spotter TV", "關閉賞機 TV")))
+            .accessibilityIdentifier("map3D.spotterTV.stop")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("map3D.spotterTV.waiting")
     }
 }

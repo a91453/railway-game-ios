@@ -112,7 +112,7 @@ extension RealLineLaying {
     /// ground there (both its ends half a crossing's clearance under it or
     /// more) is not counted either.
     func sharedEnds(
-        of path: WorldPath, points: [WorldVector], through: Bool = false, shared: (Int) -> StationID?, extent: (Int) -> ClosedRange<Double>,
+        of path: WorldPath, points: [WorldVector], through: Bool = false, alongReach: Double? = nil, shared: (Int) -> StationID?, extent: (Int) -> ClosedRange<Double>,
         sunk: (Int) -> Bool = { _ in false }, raised: (Int) -> Bool = { _ in false }
     ) -> (path: WorldPath, moved: [Int])? {
         guard points.count >= 2 else { return nil }
@@ -136,7 +136,7 @@ extension RealLineLaying {
             // past its station toward the line's middle; for a station
             // between the ends, either way along the line.
             var across: [Double] = [], toward: [Double] = [], away: [Double] = []
-            let box = RealLineAcquisition.runOn + RealLineAcquisition.junctionReach
+            let box = alongReach ?? (RealLineAcquisition.runOn + RealLineAcquisition.junctionReach)
             let stopPoint = points[stop]
             let inATunnel = sunk(stop), onAViaduct = !inATunnel && raised(stop)
             for edge in world.network.edges {

@@ -14,7 +14,7 @@ enum Map3DFukuokaTower {
         // it by day), steelGrey (the mast), mullionWhite (the lift shaft's
         // column and the southern faces' slits), bandDark (the slits'
         // notches, not lit).
-        palette: [Map3DPalette.officeWalls[2], Map3DPalette.steel, Map3DPalette.cityOfficeWalls[4], Map3DPalette.dark],
+        palette: [Map3DPalette.paneSky, Map3DPalette.tankSteel, Map3DPalette.cityOfficeWalls[4], Map3DPalette.dark],
         // FUKUOKA-TOWER-GLASS: its glass banded by its floors rather than
         // its mullions (``Map3DVertex/floorLines``), as its bands of
         // mirror panes; lit at night as the rest.

@@ -96,7 +96,7 @@ final class Map3DFukuokaTrainsTests: XCTestCase {
     /// A white body, a green window band with the lime line along its top
     /// (some 0.18 m, 2.70 to 2.87 m up), the pale blue band at its foot.
     func testTheNanakumaLineHasItsGreenBandAndLimeLine() throws {
-        XCTAssertEqual(Map3DPalette.lime, Map3DColor.rgb(0xA8D430))
+        XCTAssertEqual(Map3DPalette.lime, Map3DColor.rgb(0xA4CF38))
         for unit in Map3DFukuokaNanakumaLine.Unit.allCases {
             let middle = try XCTUnwrap(Map3DFukuokaNanakumaLine.model(unit)).vertices.filter { abs($0.x) < 4 && abs($0.y) > 1 }
             let lime = middle.filter { $0.color == Map3DPalette.lime }.map(\.z)

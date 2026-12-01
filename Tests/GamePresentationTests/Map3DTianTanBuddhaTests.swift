@@ -55,7 +55,7 @@ final class Map3DTianTanBuddhaTests: XCTestCase {
         XCTAssertTrue(steps.allSatisfy { $0.x > 0 && $0.y > 0 }, "the steps' foot to the north-east")
         // The raised hand: the bronze furthest from his axis at shoulder
         // height, on his right.
-        let bronze = Map3DPalette.counters[1]
+        let bronze = Map3DPalette.patinaGreen
         let hand = model.vertices.filter { $0.color == bronze && $0.z > 23 && $0.z < 26.5 }
             .max { hypot($0.x, $0.y) < hypot($1.x, $1.y) }
         // North-east turned a quarter clockwise is south-east: his right.

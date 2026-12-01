@@ -114,7 +114,7 @@ final class Map3DDepotShedHeightTests: XCTestCase {
             try report(session)
         }
         for (ids, start) in [(["fksubway:K", "fksubway:H", "fksubway:N"], 0), (["kyushushinkansen:KS"], 0),
-                             (["kyushushinkansen:KS2"], 2), (["kumamotocity:A", "kumamotocity:B"], 2)] {
+                             (["kumamotocity:A", "kumamotocity:B"], 2)] {
             let session = try FukuokaRailwaysTests.fukuoka(start: start, balance: Money(1_000_000_000_000))
             if ids.count > 1 {
                 try TimetableCheckupAllBoughtTests.buyTogether(ids, in: session)
