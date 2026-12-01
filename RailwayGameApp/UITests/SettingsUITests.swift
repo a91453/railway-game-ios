@@ -16,7 +16,11 @@ final class SettingsUITests: XCTestCase {
         let music = app.switches["settings.music"]
         let sounds = app.switches["settings.sounds"]
         XCTAssertTrue(music.appears(within: 10), "Missing the music switch")
-        XCTAssertTrue(sounds.appears(within: 10), "Missing the sound effects switch")
+        // Decision 1088 put the music mood's two rows between the music
+        // and sound effects switches, and on a phone on its side the List
+        // had not made the switch's row yet (main 236347e's full lane, run
+        // 46607805732): dragged to it, clear of the volume slider.
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(sounds, clearOf: .slider), "Missing the sound effects switch")
         let before = switchValue(sounds)
 
         XCTAssertTrue(flip(sounds, from: before), "The sound effects switch did not change")
@@ -50,7 +54,8 @@ final class SettingsUITests: XCTestCase {
         defer { app.terminate() }
 
         openSettingsFromTheGameMenu(app)
-        XCTAssertTrue(app.switches["settings.sounds"].exists, "Missing the sound effects switch")
+        // Below the music mood's rows (decision 1088): dragged to, as above.
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(app.switches["settings.sounds"], clearOf: .slider), "Missing the sound effects switch")
         tap(app.buttons["settings.done"], name: "settings.done")
         XCTAssertTrue(app.buttons["settings.done"].disappears(within: 10), "Done did not go back to the game")
         XCTAssertTrue(app.buttons["hud.menu"].appears(within: 10))
