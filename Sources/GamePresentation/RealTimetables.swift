@@ -458,6 +458,9 @@ public struct RealLineRuns: Sendable, Equatable {
                 let id: String
                 let after: String?
                 let through: String?
+                /// KS-OLD-SAVE-SOUTH: the station a line's runs for a map
+                /// that holds it only that far end at.
+                let to: String?
             }
 
             let lines: [Line]
@@ -466,7 +469,7 @@ public struct RealLineRuns: Sendable, Equatable {
             let lines: [File]
         }
         let names = try JSONDecoder().decode(Metros.self, from: data).lines.map { line in
-            line.after.map { "\(line.id) after \($0)" } ?? line.through.map { "\(line.id) through \($0)" } ?? line.id
+            line.after.map { "\(line.id) after \($0)" } ?? line.through.map { "\(line.id) through \($0)" } ?? line.to.map { "\(line.id) to \($0)" } ?? line.id
         }
         let files = try JSONDecoder().decode(Files.self, from: data).lines
         var lines: [String: RealLineRuns] = [:]
