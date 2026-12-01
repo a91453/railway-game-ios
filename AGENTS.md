@@ -15,6 +15,15 @@ not only Claude Code. Read it first and follow it. In particular:
 - Build and test with Swift 6.4 only (no Swift 6.0 checks), and keep
   warnings-as-errors clean. Locally run the build and the tests your change
   touches; the full suite is CI's job (see `CLAUDE.md`).
+  **2-core cloud container exception (`docs/CODING_ENVIRONMENTS.md` §6.1–§6.4):**
+  on a fresh 2-core Linux cloud container (`nproc <= 2`) with **no existing
+  `.build` cache**, do **not** run a cold `swift build --build-tests` or
+  `swift test` (even for pure `GamePresentation` or translation edits, SwiftPM
+  must cold-compile `-O` `GameCore` and `GameCoreTests`, hitting the 600 s
+  timeout). Run the relevant Python checks and `swiftc -parse` on modified
+  `.swift` files, push the PR with a 3-line handoff card, and report Swift
+  tests as **UNVERIFIED** (left to GitHub Actions CI, which caches `main`'s
+  `.build`, or the local Mac).
 - Never run `testflight.yml`, add a trigger to it, or let pull requests reach
   its secrets. Never commit secrets, keys, certificates, `.env` files or
   personal data: this repository is public.
@@ -62,10 +71,13 @@ Its Claude-specific parts translate as follows:
   goes red on the bug, then the hypotheses.
 
 - The SessionStart hook (`.claude/hooks/session-start.sh`) runs only in Claude
-  Code. In another agent's environment, install Swift in its setup script:
+  Code. When a Linux environment actually needs Swift (skip this on a 2-core
+  no-cache cloud container for docs, data or translation PRs — see above),
+  install the latest Swift 6.4 patch matching CI (e.g. `6.4.3`, avoiding
+  `6.4.0`'s `swift-backtrace` crash; `docs/CODING_ENVIRONMENTS.md` §6.3):
 
   ```sh
-  .github/scripts/install-swift-linux.sh 6.4.0 /opt/swift
+  .github/scripts/install-swift-linux.sh 6.4.3 /opt/swift
   export PATH=/opt/swift/usr/bin:$PATH
   ```
 

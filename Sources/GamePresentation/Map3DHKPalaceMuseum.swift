@@ -17,7 +17,7 @@ enum Map3DHKPalaceMuseum {
         // band (the cladding's bands, the roof terrace), bandShadow (the
         // joints between them), recess (the cuts' brown walls), glass (in
         // the cuts), roofStorey, hall_lit (a strip of light in each cut).
-        palette: [Map3DPalette.forecourt, Map3DPalette.arcade, Map3DPalette.timber, Map3DDepotFacilities.glass,
+        palette: [Map3DPalette.limestoneWarm, Map3DPalette.arcade, Map3DPalette.timber, Map3DDepotFacilities.glass,
                   Map3DPalette.mtrCharcoal, Map3DPalette.tunnelLamp],
         encoded: encoded,
         // 96.8 m by 82.8 m at its roof (76 m by 62 m at the ground), 45 m high.

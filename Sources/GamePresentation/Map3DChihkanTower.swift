@@ -17,7 +17,7 @@ enum Map3DChihkanTower {
         latitude: 22.9975581, longitude: 120.2025704,
         // brick, roofTile, ridge, column, wallCream, doorBlue, stele,
         // warm_lit.
-        palette: [Map3DPalette.redBrick, Map3DPalette.templeRoof, Map3DPalette.mtrCharcoal, Map3DPalette.mtrRed,
+        palette: [Map3DPalette.heritageBrick, Map3DPalette.terracottaTile, Map3DPalette.mtrCharcoal, Map3DPalette.mtrRed,
                   Map3DPalette.schoolWalls, Map3DPalette.trimBlue, Map3DPalette.stone, Map3DPalette.tunnelLamp],
         encoded: encoded,
         // The turned platform and forecourt, 41.4 m by 43.9 m; the

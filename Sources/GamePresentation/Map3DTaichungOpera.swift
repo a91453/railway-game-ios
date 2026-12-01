@@ -15,7 +15,7 @@ enum Map3DTaichungOpera {
         // north of it.
         latitude: 24.1629319, longitude: 120.6405109,
         // wall, glass, paving, hole (the openings' shade), foyer_lit.
-        palette: [Map3DPalette.tankWhite, Map3DPalette.glazing, Map3DPalette.granite, Map3DPalette.mtrCharcoal,
+        palette: [Map3DPalette.tankWhite, Map3DPalette.paneSky, Map3DPalette.granite, Map3DPalette.mtrCharcoal,
                   Map3DPalette.tunnelLamp],
         encoded: encoded,
         // The turned building and its plaza, 127 m by 143 m; the roof

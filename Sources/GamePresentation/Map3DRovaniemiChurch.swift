@@ -11,8 +11,8 @@ enum Map3DRovaniemiChurch {
         latitude: 66.4946115, longitude: 25.7287903,
         // stone (the base), wallCream, roofDark, dark (doors, the porch's
         // roof), glass, gold (the cross).
-        palette: [Map3DPalette.stone, Map3DPalette.schoolWalls, Map3DPalette.cityRoofs[1].color, Map3DPalette.dark,
-                  Map3DPalette.glazing, Map3DPalette.templeRoof],
+        palette: [Map3DPalette.stone, Map3DPalette.limestoneWarm, Map3DPalette.slateRoofTile, Map3DPalette.dark,
+                  Map3DPalette.paneSky, Map3DPalette.gold],
         glass: [4],
         encoded: encoded,
         size: (56.83, 29.19, 53.7))

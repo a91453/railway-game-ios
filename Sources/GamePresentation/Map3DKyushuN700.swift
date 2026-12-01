@@ -106,7 +106,7 @@ extension Map3DPalette {
 
 extension Map3DKyushuN700 {
     /// Decision 782: its set, its showcase row (eight cars) and its cars'
-    /// triangles (2,812 the cab car, 2,764 the middle car: few enough to be
+    /// triangles (3,052 the cab car, 3,004 the middle car: few enough to be
     /// drawn at any distance a train's model is, so no far set) and
     /// lengths.
     static let registration = Map3DTrainRegistration(
@@ -116,7 +116,7 @@ extension Map3DKyushuN700 {
             Map3DShowcase.Entry(key, "Kyushu Shinkansen N700 series", "九州新幹線 N700 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.435),
         ],
-        triangles: 2_300...3_000, length: 24.9...27.4)
+        triangles: 2_300...3_200, length: 24.9...27.4)
 }
 
 extension Map3DTrainSet {

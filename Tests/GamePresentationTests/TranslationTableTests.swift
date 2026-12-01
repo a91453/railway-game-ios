@@ -69,4 +69,71 @@ final class TranslationTableTests: XCTestCase {
             }
         }
     }
+
+    /// Sharded sources combine identically to a single concatenated source,
+    /// with zero lost or duplicated keys across the 6 alphabetical shards.
+    func testJapaneseShardsAreDisjointAndRoundTripConsistently() {
+        let shards: [(name: String, source: String, matches: (Character?) -> Bool)] = [
+            ("Other", TranslationTable.japaneseSource_Other, { ch in
+                guard let ascii = ch?.asciiValue else { return true }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return !(upper >= 65 && upper <= 90)
+            }),
+            ("A_C", TranslationTable.japaneseSource_A_C, { ch in
+                guard let ascii = ch?.asciiValue else { return false }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return upper >= 65 && upper <= 67
+            }),
+            ("D_K", TranslationTable.japaneseSource_D_K, { ch in
+                guard let ascii = ch?.asciiValue else { return false }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return upper >= 68 && upper <= 75
+            }),
+            ("L_O", TranslationTable.japaneseSource_L_O, { ch in
+                guard let ascii = ch?.asciiValue else { return false }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return upper >= 76 && upper <= 79
+            }),
+            ("P_S", TranslationTable.japaneseSource_P_S, { ch in
+                guard let ascii = ch?.asciiValue else { return false }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return upper >= 80 && upper <= 83
+            }),
+            ("T_Z", TranslationTable.japaneseSource_T_Z, { ch in
+                guard let ascii = ch?.asciiValue else { return false }
+                let upper = (ascii >= 97 && ascii <= 122) ? ascii - 32 : ascii
+                return upper >= 84 && upper <= 90
+            }),
+        ]
+
+        XCTAssertEqual(TranslationTable.japaneseSources.count, shards.count)
+
+        var seen: Set<String> = []
+        var totalLines = 0
+        for shard in shards {
+            let lines = shard.source.split(separator: "\n", omittingEmptySubsequences: true)
+            XCTAssertFalse(lines.isEmpty, "Shard \(shard.name) should not be empty")
+            totalLines += lines.count
+            let parsed = TranslationTable.parse(shard.source)
+            XCTAssertEqual(parsed.count, lines.count, "Duplicate key within shard \(shard.name)")
+            for key in parsed.keys {
+                XCTAssertTrue(
+                    shard.matches(key.first),
+                    "Key '\(key)' does not belong in shard \(shard.name)"
+                )
+                XCTAssertTrue(
+                    seen.insert(key).inserted,
+                    "Duplicate key '\(key)' across shards (found again in \(shard.name))"
+                )
+            }
+        }
+
+        XCTAssertGreaterThanOrEqual(TranslationTable.japanese.count, 4_438)
+        XCTAssertEqual(seen.count, TranslationTable.japanese.count)
+        XCTAssertEqual(totalLines, TranslationTable.japanese.count)
+
+        // Aggregated japaneseSource produces the exact same entries dictionary.
+        let joined = TranslationTable(source: TranslationTable.japaneseSource)
+        XCTAssertEqual(joined.entries, TranslationTable.japanese.entries)
+    }
 }

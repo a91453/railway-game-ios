@@ -59,12 +59,12 @@ public enum Map3DFukuokaNanakumaLine {
     }
 }
 
-/// Decision 893: the Nanakuma line train's lime green (#A8D430, sampled
-/// from the photographs), its front's U frame and the line along its
-/// window band. The palette's crown green (#8DC27A) read as the green band
-/// itself at the game's size. Kept with the train (decision 782).
+/// Decision 893: the Nanakuma line train's lime green (#A4CF38, calibrated
+/// within the train CIELAB gamut C* ≤ 78), its front's U frame and the line
+/// along its window band. The palette's crown green (#8DC27A) read as the
+/// green band itself at the game's size. Kept with the train (decision 782).
 extension Map3DPalette {
-    public static let lime = Map3DColor.rgb(0xA8D430)
+    public static let lime = Map3DColor.rgb(0xA4CF38)
 }
 
 extension Map3DFukuokaNanakumaLine {

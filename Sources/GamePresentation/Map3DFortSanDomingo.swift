@@ -13,7 +13,7 @@ enum Map3DFortSanDomingo {
         // west of the mean of OpenStreetMap's outline points.
         latitude: 25.1753837, longitude: 121.4329044,
         // wall, wallTop, brick, opening, shutter, stone, pole, flag.
-        palette: [Map3DPalette.templeWall, Map3DPalette.redBrick, Map3DPalette.brick, Map3DPalette.dark,
+        palette: [Map3DPalette.templeWall, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.dark,
                   Map3DPalette.gymGreen, Map3DPalette.stone, Map3DPalette.mastSteel, Map3DPalette.awningCream],
         encoded: encoded,
         size: (32.26, 27.44, 22.60))

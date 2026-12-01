@@ -19,7 +19,7 @@ enum Map3DKokuraCastle {
     /// tile roofs, the green copper ridge fish (鯱), the black window
     /// boards. The studio's colours, each already the game's.
     static let palette: [UInt32] = [Map3DPalette.cityRoofs[2].color, Map3DPalette.arcade, Map3DPalette.tileWhite,
-                                    Map3DPalette.roofSlate, Map3DPalette.gymGreen, Map3DPalette.dark]
+                                    Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-castles-kokura", map: "fukuoka",
@@ -40,7 +40,7 @@ enum Map3DKaratsuCastle {
     /// stone, its corner stones, the white plaster, the grey tile roofs,
     /// the top storey's railing (the lanterns' red), the dark boards.
     static let palette: [UInt32] = [Map3DPalette.arcade, Map3DPalette.cityRoofs[2].color, Map3DPalette.tileWhite,
-                                    Map3DPalette.roofSlate, Map3DPalette.lantern, Map3DPalette.dark]
+                                    Map3DPalette.slateRoofTile, Map3DPalette.lantern, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-castles-karatsu", map: "fukuoka",

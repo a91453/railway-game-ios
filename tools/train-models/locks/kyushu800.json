@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train kyushu800: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 3,
-  "lamps" : "c1e4e23b3140ae14",
+  "lamps" : "25da20fa0e4695e4",
   "models" : {
     "light-set-kyushu800-car" : {
       "hash" : "65ab320342842669",
@@ -16,16 +16,16 @@
       "triangles" : 90
     },
     "set-kyushu800-car" : {
-      "hash" : "d1c2b8d5eb2cbaf6",
-      "triangles" : 2061
+      "hash" : "ccb256ce50248ad6",
+      "triangles" : 2301
     },
     "set-kyushu800-head" : {
-      "hash" : "67ff66e61de8591c",
-      "triangles" : 2606
+      "hash" : "b8307f62f5d02b07",
+      "triangles" : 2846
     },
     "set-kyushu800-tail" : {
-      "hash" : "473d3d5f0d6d700c",
-      "triangles" : 2606
+      "hash" : "d9bcb7fab9dd071b",
+      "triangles" : 2846
     }
   }
 }

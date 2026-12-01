@@ -30,7 +30,7 @@ extension Map3DScene.Builder {
         static let asphalt = Map3DStudyColor.asphalt
         static let taxiway = Map3DStudyColor.taxi
         static let apron = Map3DStudyColor.deck
-        static let paint = Map3DColor.rgb(0xF2F3EE)
+        static let paint = Map3DPalette.tileWhite
         static let yellow = Map3DStudyColor.warm
         /// Over the ground: the aprons under the taxiways under the
         /// runways, each over the base map's roads (0.28 to 0.36), and the
@@ -53,7 +53,7 @@ extension Map3DScene.Builder {
         /// A terminal's roof and walls (``RealKind/terminal``): decision
         /// 698's blue-grey roof a step deeper, over white walls.
         static let terminalRoof = Map3DColor.rgb(0x6F86A6)
-        static let terminalWall = Map3DColor.rgb(0xF4F5F7)
+        static let terminalWall = Map3DPalette.tileWhite
     }
 
     /// The scene's region, in the scene's metres.

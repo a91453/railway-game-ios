@@ -861,12 +861,12 @@ set-puyumaFar-head lamps light-set-puyumaFar-head f8af0fb6b25a84ea sign Map3DHea
 set-puyumaFar-panto lamps light-set-puyumaFar-panto cbf29ce484222325
 set-puyumaFar-pantoBack lamps light-set-puyumaFar-pantoBack cbf29ce484222325
 set-puyumaFar-tail lamps light-set-puyumaFar-tail fe0ea4448219aa62 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.648, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-redCommuter-car lamps light-set-redCommuter-car 9b7958466538d205
-set-redCommuter-head lamps light-set-redCommuter-head 678772d796c42e35
-set-redCommuter-tail lamps light-set-redCommuter-tail 3de8907a3ea1bbf5
-set-redCommuterFar-car lamps light-set-redCommuterFar-car 9b7958466538d205
-set-redCommuterFar-head lamps light-set-redCommuterFar-head f5d327d59437f259
-set-redCommuterFar-tail lamps light-set-redCommuterFar-tail 6a8f581317efdb09
+set-redCommuter-car lamps light-set-redCommuter-car cbf29ce484222325
+set-redCommuter-head lamps light-set-redCommuter-head 89e3336873f37595
+set-redCommuter-tail lamps light-set-redCommuter-tail fe37b116c2bfa1d5
+set-redCommuterFar-car lamps light-set-redCommuterFar-car cbf29ce484222325
+set-redCommuterFar-head lamps light-set-redCommuterFar-head 8123fe8c158c4899
+set-redCommuterFar-tail lamps light-set-redCommuterFar-tail 97cb99db0d6947e9
 set-sanying-head lamps light-set-sanying-head 14f4b8640463303d
 set-sanying-tail lamps light-set-sanying-tail c822630e517bdc5d
 set-sanyingFar-head lamps light-set-sanyingFar-head 14f4b8640463303d

@@ -48,15 +48,15 @@ public enum Map3DN700ST {
         typealias Door = Map3DN700S.Door
         return switch unit {
         case .cab:
-            [Door(x: 4.998...5.498, z: 1.341...2.791, crew: true, left: 4777..<4865, right: 5075..<5199),
-             Door(x: 3.987...4.725, z: 1.272...2.906, crew: false, left: 4865..<4959, right: 5199..<5295),
-             Door(x: -10.975 ... -10.236, z: 1.252...2.982, crew: false, left: 4959..<5075, right: 5295..<5413)]
+            [Door(x: 4.998...5.498, z: 1.341...2.791, crew: true, left: 4497..<4585, right: 4795..<4919),
+             Door(x: 3.987...4.725, z: 1.272...2.906, crew: false, left: 4585..<4679, right: 4919..<5015),
+             Door(x: -10.975 ... -10.236, z: 1.252...2.982, crew: false, left: 4679..<4795, right: 5015..<5133)]
         case .middle:
-            [Door(x: 10.142...10.875, z: 1.265...2.954, crew: false, left: 2903..<3015, right: 3119..<3244),
-             Door(x: -9.154 ... -8.415, z: 1.253...2.980, crew: false, left: 3015..<3119, right: 3244..<3384)]
+            [Door(x: 10.142...10.875, z: 1.265...2.954, crew: false, left: 2623..<2735, right: 2839..<2964),
+             Door(x: -9.154 ... -8.415, z: 1.253...2.980, crew: false, left: 2735..<2839, right: 2964..<3104)]
         case .pantograph:
-            [Door(x: 11.334...12.077, z: 1.265...2.953, crew: false, left: 3220..<3314, right: 3422..<3532),
-             Door(x: -9.155 ... -8.416, z: 1.253...2.980, crew: false, left: 3314..<3422, right: 3532..<3682)]
+            [Door(x: 11.334...12.077, z: 1.265...2.953, crew: false, left: 2940..<3034, right: 3142..<3252),
+             Door(x: -9.155 ... -8.416, z: 1.253...2.980, crew: false, left: 3034..<3142, right: 3252..<3402)]
         }
     }
 
@@ -73,9 +73,9 @@ public enum Map3DN700ST {
     }
 
     /// Its set and showcase row, with the N700S's lengths; its cars'
-    /// triangles 5,413 the cab car (the mask and the block's slanting
-    /// edges cut 548 more than the N700S's), 3,384 the middle car and
-    /// 3,682 the car under the pantograph: some 46,000 a twelve-car train,
+    /// triangles 5,653 the cab car (the mask and the block's slanting
+    /// edges cut 548 more than the N700S's), 3,624 the middle car and
+    /// 3,922 the car under the pantograph: some 48,100 a twelve-car train,
     /// few enough for no far set.
     static let registration = Map3DTrainRegistration(
         id: "n700st",
@@ -83,7 +83,7 @@ public enum Map3DN700ST {
         showcase: [
             Map3DShowcase.Entry(key, "N700ST", "N700ST", .highSpeed, cars: Map3DN700S.cars),
         ],
-        triangles: 2_500...5_500, length: 24.9...27.4)
+        triangles: 2_500...5_800, length: 24.9...27.4)
 }
 
 extension Map3DTrainSet {

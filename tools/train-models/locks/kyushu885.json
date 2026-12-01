@@ -20,20 +20,20 @@
       "triangles" : 224
     },
     "set-kyushu885-car" : {
-      "hash" : "2262019a9827fd2b",
-      "triangles" : 1816
+      "hash" : "2932723365b6b2ca",
+      "triangles" : 1800
     },
     "set-kyushu885-carBack" : {
-      "hash" : "c22ffb5e1e51bd23",
-      "triangles" : 1816
+      "hash" : "2be8d02cfa983034",
+      "triangles" : 1800
     },
     "set-kyushu885-head" : {
-      "hash" : "cfbb0bda06d10665",
-      "triangles" : 3614
+      "hash" : "6af51639cf29d90c",
+      "triangles" : 3598
     },
     "set-kyushu885-tail" : {
-      "hash" : "c7f09aa115676aed",
-      "triangles" : 3614
+      "hash" : "d361cee5e42d261a",
+      "triangles" : 3598
     }
   }
 }
