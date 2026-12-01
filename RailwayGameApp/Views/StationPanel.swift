@@ -57,6 +57,13 @@ struct StationPanel: View {
     @State private var journey: JourneyPlan?
     /// Decision 770: the real island stations' card, opened from here.
     @State private var showsIslandList = false
+    /// Decision 1076: the concourse live departure board ("TV mode").
+    @State private var showsPIDSBoard = false
+    /// Decision 1091: off-station feeder-bus intelligence card, computed off
+    /// the main actor when the selected station or its bus routes change.
+    @AppStorage("stationBusTransferExpanded") private var busTransferExpanded = false
+    @State private var busTransferCard: StationBusTransferCard?
+    @State private var expandedBusCategories: Set<StationBusTransferCard.Category> = []
     /// The option whose rides are listed (``JourneyPlan/Option/id``).
     @State private var openJourneyOption: String?
     @State private var choosingDestination = false
@@ -104,6 +111,20 @@ struct StationPanel: View {
                 ToolbarItem(placement: .topBarLeading) {
                     stationMenu
                 }
+                if session.selectedStation != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            showsPIDSBoard = true
+                        } label: {
+                            Label {
+                                Text(verbatim: StationPIDSBoard.openButtonTitle(in: session.language))
+                            } icon: {
+                                Image(systemName: "tv")
+                            }
+                        }
+                        .accessibilityIdentifier("station.pids.open")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         screen.panel = nil
@@ -115,6 +136,11 @@ struct StationPanel: View {
                 StatusBanner(session: session, announces: false)
             }
         }
+        .fullScreenCover(isPresented: $showsPIDSBoard) {
+            if let station = session.selectedStation {
+                StationPIDSBoardView(session: session, stationID: station.id)
+            }
+        }
         .onAppear(perform: renameIfAsked)
         .onChange(of: screen.renamesStationOnOpen) { _, _ in renameIfAsked() }
         .task(id: RidershipKey(world: session.world, station: session.selectedStationID)) {
@@ -123,10 +149,14 @@ struct StationPanel: View {
         .task(id: journeyInputs) {
             await workOutJourney()
         }
+        .task(id: busTransferKey) {
+            await workOutBusTransfers()
+        }
         .onChange(of: session.selectedStationID) { _, _ in
             journeyDestination = nil
             journey = nil
             openJourneyOption = nil
+            expandedBusCategories = []
         }
     }
 
@@ -308,7 +338,9 @@ struct StationPanel: View {
         case .rename: renameSection(station)
         case .operationMode: operationSection(station)
         case .depot: depotSection
-        case .transfer: transferSection(station)
+        case .transfer:
+            transferSection(station)
+            busTransferSection(station)
         case .platforms: platformsSection(station)
         case .sounds: soundsSection
         case .tripsByHour: tripsByHourSection(station)
@@ -528,6 +560,17 @@ struct StationPanel: View {
                 }
             }
             .accessibilityIdentifier("station.board")
+            Button {
+                showsPIDSBoard = true
+            } label: {
+                Label {
+                    Text(verbatim: StationPIDSBoard.openButtonTitle(in: language))
+                } icon: {
+                    Image(systemName: "tv")
+                        .foregroundStyle(Theme.primary)
+                }
+            }
+            .accessibilityIdentifier("station.board.openPIDS")
         }
     }
 
@@ -1043,6 +1086,218 @@ struct StationPanel: View {
                 "Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.",
                 "在這站換線，同一座島式月台對面換最快；每條線停哪座月台在路線頁挑。同一轉乘群組的車站之間，乘客不論距離都會以時速 5 公里步行轉乘；沒有群組時只會走到 450 公尺內的車站。"
             ))
+        }
+    }
+
+    // MARK: - Off-Station Bus Feeders (decision 1091)
+
+    private struct BusTransferKey: Equatable {
+        let stationID: StationID?
+        let busRoutes: [BusRoute]
+        let coachStopCount: Int
+        let language: DisplayLanguage
+    }
+
+    private var busTransferKey: BusTransferKey {
+        BusTransferKey(
+            stationID: session.selectedStationID,
+            busRoutes: session.world.busRoutes,
+            coachStopCount: session.world.coachStops.count,
+            language: session.language
+        )
+    }
+
+    /// Decision 1091: builds the off-station feeder-bus card off the main
+    /// actor so scanning real city bus and coach files never hitches the UI.
+    private func workOutBusTransfers() async {
+        guard let stationID = session.selectedStationID else {
+            busTransferCard = nil
+            return
+        }
+        let world = session.world
+        let realBuses = session.realBuses
+        let language = session.language
+        let card = await Task.detached(priority: .userInitiated) {
+            let coaches = StationBusTransferCoachCache.shared.coachesIfNeeded(for: world)
+            return StationBusTransferCard.build(
+                world: world,
+                stationID: stationID,
+                realBuses: realBuses,
+                realCoaches: coaches,
+                in: language
+            )
+        }.value
+        guard !Task.isCancelled, session.selectedStationID == stationID else { return }
+        busTransferCard = card
+    }
+
+    @ViewBuilder
+    private func busTransferSection(_ station: Station) -> some View {
+        if let card = busTransferCard, card.stationID == station.id, !card.isEmpty {
+            let language = session.language
+            Section {
+                Button {
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                        busTransferExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(verbatim: card.overallTier.badgeText(in: language))
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .foregroundStyle(busTransferTierColor(card.overallTier))
+                                    .background(busTransferTierColor(card.overallTier).opacity(0.14), in: Capsule())
+                                Text(verbatim: card.summaryText(in: language))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: busTransferExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("station.busTransfer.toggle")
+
+                if busTransferExpanded {
+                    ForEach(card.groups) { group in
+                        busTransferGroupRows(group, language: language)
+                    }
+                }
+            } header: {
+                Text(verbatim: StationBusTransferCard.sectionTitle(in: language))
+            } footer: {
+                if busTransferExpanded {
+                    Text(verbatim: StationBusTransferCard.footerText(in: language))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func busTransferGroupRows(_ group: StationBusTransferCard.Group, language: DisplayLanguage) -> some View {
+        let isCategoryExpanded = expandedBusCategories.contains(group.category)
+        let limit = StationBusTransferCard.defaultCategoryPreviewLimit
+        let visibleStops = isCategoryExpanded ? group.stops : Array(group.stops.prefix(limit))
+        let remaining = max(0, group.stops.count - limit)
+
+        Label {
+            Text(verbatim: group.category.title(in: language))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(busTransferCategoryColor(group.category))
+        } icon: {
+            Image(systemName: group.category.systemImage)
+                .font(.caption)
+                .foregroundStyle(busTransferCategoryColor(group.category))
+        }
+        .accessibilityIdentifier("station.busTransfer.group.\(group.category.rawValue)")
+
+        ForEach(visibleStops) { stop in
+            busTransferStopRow(stop, language: language)
+        }
+
+        if remaining > 0 {
+            Button {
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                    if isCategoryExpanded {
+                        expandedBusCategories.remove(group.category)
+                    } else {
+                        expandedBusCategories.insert(group.category)
+                    }
+                }
+            } label: {
+                Text(verbatim: isCategoryExpanded
+                     ? StationBusTransferCard.showLessText(in: language)
+                     : StationBusTransferCard.showMoreText(remaining: remaining, in: language))
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.primary)
+            }
+            .accessibilityIdentifier("station.busTransfer.more.\(group.category.rawValue)")
+        }
+    }
+
+    private func busTransferStopRow(_ stop: StationBusTransferCard.Stop, language: DisplayLanguage) -> some View {
+        let accent = busTransferCategoryColor(stop.category)
+        return Button {
+            screen.panel = nil
+            session.lookAt(stop.point)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: stop.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    HStack(spacing: 3) {
+                        Image(systemName: "location.fill")
+                            .font(.caption2)
+                        Text(verbatim: stop.distanceText(in: language))
+                            .font(.caption.monospacedDigit())
+                    }
+                    .foregroundStyle(Theme.primary)
+                }
+
+                if !stop.visibleRoutes.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 5) {
+                            ForEach(stop.visibleRoutes) { badge in
+                                Text(verbatim: badge.label)
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            }
+                            if stop.hiddenRouteCount > 0 {
+                                Text(verbatim: "+\(stop.hiddenRouteCount)")
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Text(verbatim: stop.frequencyText(in: language))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 4)
+                    Text(verbatim: stop.activityTier.badgeText(in: language))
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(busTransferTierColor(stop.activityTier))
+                }
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.busTransfer.stop.\(stop.id)")
+    }
+
+    private func busTransferCategoryColor(_ category: StationBusTransferCard.Category) -> Color {
+        switch category {
+        case .playerBus: Theme.chartAqua
+        case .intercityCoach: Theme.chartOrange
+        case .cityBus: Theme.chartBlue
+        }
+    }
+
+    private func busTransferTierColor(_ tier: StationBusTransferCard.ActivityTier) -> Color {
+        switch tier {
+        case .high: Theme.success
+        case .steady: Theme.primary
+        case .local: Theme.textSecondary
         }
     }
 
@@ -1870,6 +2125,10 @@ struct StationPanel: View {
     private func flowSection(_ flow: StationFlow) -> some View {
         let now = session.world.clock.now.minuteOfDay / 60
         return Section {
+            // Decision 1073 (FUSE-HOUR-BAR): 24-hour ridership strip and
+            // plain-language operating hint at a glance.
+            StationHourBarView(bar: StationHourBar(flow: flow), now: now, language: session.language)
+                .accessibilityIdentifier("station.flow.hourBar")
             HourlyBarChart(title: "Entries", spec: flow.chart(.entries, in: session.language), hours: flow.entries, now: now, language: session.language)
                 .accessibilityIdentifier("station.flow.entries")
             HourlyBarChart(title: "Exits", spec: flow.chart(.exits, in: session.language), hours: flow.exits, now: now, language: session.language)
@@ -2194,6 +2453,123 @@ private struct HourlyBarChart: View {
     }
 }
 
+/// Decision 1073 (FUSE-HOUR-BAR): compact 24-hour ridership strip (00–23)
+/// showing busy, steady, quiet and empty hours by both bar height and colour,
+/// with a plain-language operating hint below.
+private struct StationHourBarView: View {
+    let bar: StationHourBar
+    let now: Int
+    let language: DisplayLanguage
+    @State private var picked: Int?
+    @ScaledMetric(relativeTo: .caption) private var barMaxHeight: CGFloat = 24
+
+    var body: some View {
+        let shown = picked ?? min(max(now, 0), 23)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: StationHourBar.title(in: language))
+                .font(.subheadline.weight(.semibold))
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(bar.slots) { slot in
+                    VStack(spacing: 2) {
+                        Spacer(minLength: 0)
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(fill(for: slot.level))
+                            .frame(height: barHeight(for: slot.level))
+                            .overlay {
+                                if slot.hour == shown {
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .strokeBorder(Theme.textPrimary, lineWidth: 1)
+                                }
+                            }
+                        Circle()
+                            .fill(slot.hour == shown ? Theme.textPrimary : Color.clear)
+                            .frame(width: 3, height: 3)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: barMaxHeight + 5, maxHeight: barMaxHeight + 5)
+                    .contentShape(Rectangle())
+                    .onTapGesture { picked = slot.hour }
+                }
+            }
+            HStack {
+                Text(verbatim: "00")
+                Spacer()
+                Text(verbatim: "06")
+                Spacer()
+                Text(verbatim: "12")
+                Spacer()
+                Text(verbatim: "18")
+                Spacer()
+                Text(verbatim: "23")
+            }
+            .font(.caption2)
+            .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 10) {
+                ForEach([StationHourBar.Level.high, .medium, .low, .empty], id: \.self) { level in
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(fill(for: level))
+                            .frame(width: 8, height: legendHeight(for: level))
+                        Text(verbatim: level.title(in: language))
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+            }
+            Text(verbatim: bar.hourDetail(shown, in: language))
+                .font(.caption.weight(.semibold))
+            Label {
+                Text(verbatim: bar.hint.text(in: language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: bar.hint.symbol)
+                    .font(.caption)
+                    .foregroundStyle(Theme.primary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: StationHourBar.title(in: language)))
+        .accessibilityValue(Text(verbatim: "\(bar.hourDetail(shown, in: language)). \(bar.summaryText(in: language))"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: picked = (shown + 1) % 24
+            case .decrement: picked = (shown + 23) % 24
+            @unknown default: break
+            }
+        }
+    }
+
+    private func barHeight(for level: StationHourBar.Level) -> CGFloat {
+        switch level {
+        case .high: barMaxHeight
+        case .medium: barMaxHeight * 0.65
+        case .low: barMaxHeight * 0.38
+        case .empty: max(3, barMaxHeight * 0.16)
+        }
+    }
+
+    private func legendHeight(for level: StationHourBar.Level) -> CGFloat {
+        switch level {
+        case .high: 10
+        case .medium: 7
+        case .low: 5
+        case .empty: 3
+        }
+    }
+
+    private func fill(for level: StationHourBar.Level) -> Color {
+        switch level {
+        case .high: Theme.chartBlue
+        case .medium: Theme.chartAqua
+        case .low: Theme.chartBlue.opacity(0.35)
+        case .empty: Theme.panelBorder
+        }
+    }
+}
+
 extension StationDemandKind {
     /// The reference's preset icons (`station-icon-residential`, the
     /// office building, `station-icon-shopping`'s cart and
@@ -2269,3 +2645,810 @@ struct ModeShiftRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Decision 1076 (SMALLSF-STATION-PIDS) & Decision 1094 (REF-NIGHT-BOARD-HUD):
+/// full-screen concourse live departure board ("TV mode") with one-tap toggle
+/// between TRA classic Solari split-flap and modern luminous LED styles,
+/// automatic night high-contrast LED mode synced with Decision 1083, and
+/// per-second arrival countdowns. Reads directly from `session.world` so the
+/// clock, countdowns and delay badges stay live.
+private struct StationPIDSBoardView: View {
+    let session: GameSession
+    let stationID: StationID
+    @AppStorage(StationPIDSBoard.DisplayStyle.storageKey)
+    private var displayStyle: StationPIDSBoard.DisplayStyle = StationPIDSBoard.DisplayStyle.defaultStyle
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let language = session.language
+        let board = StationPIDSBoard(world: session.world, station: stationID, language: language)
+        let visualTheme = board.visualTheme(for: displayStyle)
+        let palette = BoardPalette(theme: visualTheme)
+        ZStack {
+            palette.background
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                headerBar(board: board, visualTheme: visualTheme, palette: palette, language: language)
+                Divider()
+                    .overlay(palette.divider)
+                if let reason = board.emptyReason {
+                    emptyView(reason: reason, palette: palette, language: language)
+                } else {
+                    boardContent(board: board, visualTheme: visualTheme, palette: palette, language: language)
+                }
+            }
+        }
+        .preferredColorScheme(visualTheme.isDark ? .dark : .light)
+        .accessibilityIdentifier("station.pids.board")
+    }
+
+    private func headerBar(
+        board: StationPIDSBoard,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(palette.liveDot)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                    Text(verbatim: StationPIDSBoard.concourseSubtitle(in: language))
+                        .font(.caption.weight(.bold))
+                        .tracking(1.1)
+                        .foregroundStyle(palette.subtitle)
+                        .lineLimit(1)
+                    if visualTheme.isNightHighContrast {
+                        HStack(spacing: 3) {
+                            Image(systemName: "moon.stars.fill")
+                                .font(.caption2.weight(.semibold))
+                            Text(verbatim: StationPIDSBoard.nightHighContrastBadgeTitle(in: language))
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(palette.clockText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(palette.clockText.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().strokeBorder(palette.clockText.opacity(0.4), lineWidth: 1))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityIdentifier("station.pids.nightBadge")
+                    }
+                }
+                Text(verbatim: board.stationName)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("station.pids.stationName")
+            }
+            Spacer(minLength: 8)
+            headerClock(board: board, visualTheme: visualTheme, palette: palette)
+            styleToggleButton(palette: palette, language: language)
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(palette.controlFill, in: Circle())
+                    .overlay(Circle().strokeBorder(palette.controlBorder, lineWidth: 1))
+            }
+            .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 36, height: 36), reach: 4))
+            .accessibilityLabel(Text(verbatim: StationPIDSBoard.closeTitle(in: language)))
+            .accessibilityIdentifier("station.pids.close")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+    }
+
+    @ViewBuilder
+    private func headerClock(
+        board: StationPIDSBoard,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette
+    ) -> some View {
+        if visualTheme == .splitFlap {
+            SplitFlapTile(
+                text: board.currentTimeWithSecondsText,
+                font: .headline.monospacedDigit().weight(.bold),
+                textColor: palette.clockText,
+                horizontalPadding: 10,
+                verticalPadding: 6,
+                countsDown: false,
+                reduceMotion: reduceMotion
+            )
+            .accessibilityIdentifier("station.pids.clock")
+        } else {
+            Text(verbatim: board.currentTimeWithSecondsText)
+                .font(.headline.monospacedDigit().weight(.bold))
+                .foregroundStyle(palette.clockText)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: board.currentTimeWithSecondsText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(palette.clockFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(palette.clockBorder, lineWidth: 1)
+                )
+                .accessibilityIdentifier("station.pids.clock")
+        }
+    }
+
+    private func styleToggleButton(palette: BoardPalette, language: DisplayLanguage) -> some View {
+        Button {
+            withAnimation(MotionRule.change.running(reduceMotion: reduceMotion)?.animation) {
+                displayStyle = displayStyle.toggled
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: displayStyle.symbolName)
+                    .font(.caption.weight(.bold))
+                Text(verbatim: displayStyle.title(in: language))
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(palette.toggleText)
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(palette.toggleFill, in: Capsule())
+            .overlay(Capsule().strokeBorder(palette.toggleBorder, lineWidth: 1))
+            .fixedSize()
+        }
+        .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 76, height: 36), reach: 4))
+        .accessibilityLabel(Text(verbatim: displayStyle.switchAccessibilityLabel(in: language)))
+        .accessibilityIdentifier("station.pids.styleToggle")
+    }
+
+    private func boardContent(
+        board: StationPIDSBoard,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        let isWide = horizontalSizeClass == .regular
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if isWide {
+                    wideColumnHeaders(palette: palette, language: language)
+                }
+                VStack(spacing: 10) {
+                    ForEach(board.entries) { entry in
+                        if isWide {
+                            wideRow(entry, visualTheme: visualTheme, palette: palette, language: language)
+                        } else {
+                            compactRow(entry, visualTheme: visualTheme, palette: palette, language: language)
+                        }
+                    }
+                }
+                if let footer = board.footerText(in: language) {
+                    Text(verbatim: footer)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, 4)
+                        .accessibilityIdentifier("station.pids.footer")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+        }
+    }
+
+    private func wideColumnHeaders(palette: BoardPalette, language: DisplayLanguage) -> some View {
+        HStack(spacing: 14) {
+            Text(verbatim: StationPIDSBoard.departureColumnTitle(in: language))
+                .frame(width: 112, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.lineColumnTitle(in: language))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.destinationColumnTitle(in: language))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: StationPIDSBoard.platformColumnTitle(in: language))
+                .frame(width: 88, alignment: .center)
+            Text(verbatim: StationPIDSBoard.statusColumnTitle(in: language))
+                .frame(width: 148, alignment: .trailing)
+        }
+        .font(.caption.weight(.bold))
+        .foregroundStyle(palette.textSecondary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+    }
+
+    private func wideRow(
+        _ entry: StationPIDSBoard.Entry,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        return HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lineColor)
+                .frame(width: 5)
+                .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 5) {
+                departureTimeView(entry, visualTheme: visualTheme, palette: palette)
+                HStack(spacing: 5) {
+                    if let scheduled = entry.scheduledTimeText {
+                        Text(verbatim: scheduled)
+                            .font(.caption2.monospacedDigit())
+                            .strikethrough()
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    countdownBadge(entry, visualTheme: visualTheme, palette: palette, language: language)
+                }
+            }
+            .frame(width: 104, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    LineCodeBadge(code: entry.lineCode, color: lineColor, size: .small)
+                    Text(verbatim: entry.lineName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                }
+                Text(verbatim: trainSubtitle(entry))
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            destinationView(entry, visualTheme: visualTheme, palette: palette, language: language)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            platformBadge(entry.platformNumber, visualTheme: visualTheme, palette: palette, language: language)
+                .frame(width: 88, alignment: .center)
+
+            statusBadge(entry.status, shouldPulse: entry.countdownPhase.shouldPulse, palette: palette, language: language)
+                .frame(width: 148, alignment: .trailing)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(rowBackground(visualTheme: visualTheme, palette: palette))
+        .overlay(
+            RoundedRectangle(cornerRadius: visualTheme == .splitFlap ? 8 : 12, style: .continuous)
+                .strokeBorder(entry.status.isUrgent ? palette.urgentBorder : palette.rowBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.accessibilitySummary(in: language)))
+        .accessibilityIdentifier("station.pids.row")
+    }
+
+    private func compactRow(
+        _ entry: StationPIDSBoard.Entry,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        return HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(lineColor)
+                .frame(width: 5)
+                .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .center, spacing: 6) {
+                    departureTimeView(entry, visualTheme: visualTheme, palette: palette)
+                    if let scheduled = entry.scheduledTimeText {
+                        Text(verbatim: scheduled)
+                            .font(.caption.monospacedDigit())
+                            .strikethrough()
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    countdownBadge(entry, visualTheme: visualTheme, palette: palette, language: language)
+                    Spacer(minLength: 4)
+                    statusBadge(entry.status, shouldPulse: entry.countdownPhase.shouldPulse, palette: palette, language: language)
+                }
+                HStack(alignment: .center, spacing: 8) {
+                    destinationView(entry, visualTheme: visualTheme, palette: palette, language: language)
+                    Spacer(minLength: 4)
+                    if let number = entry.platformNumber {
+                        platformBadge(number, visualTheme: visualTheme, palette: palette, language: language)
+                    }
+                }
+                HStack(spacing: 6) {
+                    LineCodeBadge(code: entry.lineCode, color: lineColor, size: .small)
+                    Text(verbatim: entry.lineName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                    Text(verbatim: "·")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    Text(verbatim: trainSubtitle(entry))
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(rowBackground(visualTheme: visualTheme, palette: palette))
+        .overlay(
+            RoundedRectangle(cornerRadius: visualTheme == .splitFlap ? 8 : 12, style: .continuous)
+                .strokeBorder(entry.status.isUrgent ? palette.urgentBorder : palette.rowBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.accessibilitySummary(in: language)))
+        .accessibilityIdentifier("station.pids.row")
+    }
+
+    @ViewBuilder
+    private func rowBackground(visualTheme: StationPIDSBoard.VisualTheme, palette: BoardPalette) -> some View {
+        let radius: CGFloat = visualTheme == .splitFlap ? 8 : 12
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(palette.rowFill)
+            if visualTheme == .splitFlap {
+                Rectangle()
+                    .fill(palette.flapSeam)
+                    .frame(height: 1)
+                    .opacity(0.45)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func departureTimeView(
+        _ entry: StationPIDSBoard.Entry,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette
+    ) -> some View {
+        let color = entry.status.isDelayed ? palette.warning : palette.timeText
+        if visualTheme == .splitFlap {
+            SplitFlapTile(
+                text: entry.departureTimeText,
+                font: .title3.monospacedDigit().weight(.bold),
+                textColor: color,
+                horizontalPadding: 7,
+                verticalPadding: 3,
+                countsDown: false,
+                reduceMotion: reduceMotion
+            )
+        } else {
+            Text(verbatim: entry.departureTimeText)
+                .font(.title3.monospacedDigit().weight(.bold))
+                .foregroundStyle(color)
+        }
+    }
+
+    @ViewBuilder
+    private func destinationView(
+        _ entry: StationPIDSBoard.Entry,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        if visualTheme == .splitFlap {
+            SplitFlapTile(
+                text: entry.destinationText(in: language),
+                font: .headline.weight(.bold),
+                textColor: palette.textPrimary,
+                horizontalPadding: 8,
+                verticalPadding: 4,
+                countsDown: false,
+                reduceMotion: reduceMotion,
+                fillsWidth: false
+            )
+        } else {
+            Text(verbatim: entry.destinationText(in: language))
+                .font(.headline.weight(.bold))
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(2)
+        }
+    }
+
+    @ViewBuilder
+    private func countdownBadge(
+        _ entry: StationPIDSBoard.Entry,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        let text = entry.liveCountdownText(in: language)
+        let phase = entry.countdownPhase
+        let color: Color = switch phase {
+        case .boarding, .imminent: palette.urgentText
+        case .approaching: palette.clockText
+        case .scheduled: palette.textSecondary
+        }
+
+        if visualTheme == .splitFlap {
+            HStack(spacing: 4) {
+                if phase.shouldPulse {
+                    PIDSPulseDot(color: color, reduceMotion: reduceMotion)
+                }
+                SplitFlapTile(
+                    text: text,
+                    font: .caption.monospacedDigit().weight(.bold),
+                    textColor: color,
+                    horizontalPadding: 6,
+                    verticalPadding: 2,
+                    countsDown: true,
+                    reduceMotion: reduceMotion
+                )
+            }
+            .fixedSize()
+        } else {
+            HStack(spacing: 4) {
+                if phase.shouldPulse {
+                    PIDSPulseDot(color: color, reduceMotion: reduceMotion)
+                }
+                Text(verbatim: text)
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(color)
+                    .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
+                    .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: text)
+            }
+            .padding(.horizontal, phase == .scheduled ? 0 : 6)
+            .padding(.vertical, phase == .scheduled ? 0 : 2)
+            .background(
+                phase == .scheduled ? Color.clear : color.opacity(visualTheme == .ledNight ? 0.16 : 0.12),
+                in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(phase == .scheduled ? Color.clear : color.opacity(0.45), lineWidth: 1)
+            )
+            .fixedSize()
+        }
+    }
+
+    private func trainSubtitle(_ entry: StationPIDSBoard.Entry) -> String {
+        if entry.trainName.isEmpty {
+            return entry.trainTypeText
+        }
+        return "\(entry.trainTypeText) · \(entry.trainName)"
+    }
+
+    @ViewBuilder
+    private func platformBadge(
+        _ number: Int?,
+        visualTheme: StationPIDSBoard.VisualTheme,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        if let number {
+            let label = language.text("Platform \(number)", "第 \(number) 月台")
+            if visualTheme == .splitFlap {
+                SplitFlapTile(
+                    text: label,
+                    font: .caption.monospacedDigit().weight(.bold),
+                    textColor: palette.platformText,
+                    horizontalPadding: 8,
+                    verticalPadding: 4,
+                    countsDown: false,
+                    reduceMotion: reduceMotion
+                )
+                .fixedSize()
+            } else {
+                Text(verbatim: label)
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(palette.platformText)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(palette.platformFill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(palette.platformBorder, lineWidth: 1)
+                    )
+                    .fixedSize()
+            }
+        } else {
+            Text(verbatim: "—")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private func statusBadge(
+        _ status: StationPIDSBoard.Status,
+        shouldPulse: Bool,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        let tint: Color = switch status {
+        case .boarding, .arriving: palette.urgentText
+        case .onTime: palette.success
+        case .delayed(let minutes, _): minutes >= 5 ? palette.error : palette.warning
+        }
+        return HStack(spacing: 4) {
+            if shouldPulse {
+                PIDSPulseDot(color: tint, reduceMotion: reduceMotion)
+            }
+            Text(verbatim: status.badgeText(in: language))
+                .font(.caption.monospacedDigit().weight(.bold))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.16), in: Capsule())
+        .overlay(Capsule().strokeBorder(tint.opacity(0.5), lineWidth: 1))
+        .fixedSize()
+    }
+
+    private func emptyView(
+        reason: StationPIDSBoard.EmptyReason,
+        palette: BoardPalette,
+        language: DisplayLanguage
+    ) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: reason == .noOperatingLines ? "tram.fill" : "clock")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(palette.textSecondary)
+                .accessibilityHidden(true)
+            Text(verbatim: reason.title(in: language))
+                .font(.title3.weight(.bold))
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.center)
+            Text(verbatim: reason.detail(in: language))
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.pids.empty")
+    }
+}
+
+/// Decision 1094: colour palette resolved from ``StationPIDSBoard.VisualTheme``.
+private struct BoardPalette {
+    let background: Color
+    let divider: Color
+    let rowFill: Color
+    let rowBorder: Color
+    let urgentBorder: Color
+    let flapSeam: Color
+    let textPrimary: Color
+    let textSecondary: Color
+    let subtitle: Color
+    let liveDot: Color
+    let timeText: Color
+    let clockText: Color
+    let clockFill: Color
+    let clockBorder: Color
+    let toggleText: Color
+    let toggleFill: Color
+    let toggleBorder: Color
+    let controlFill: Color
+    let controlBorder: Color
+    let platformText: Color
+    let platformFill: Color
+    let platformBorder: Color
+    let urgentText: Color
+    let success: Color
+    let warning: Color
+    let error: Color
+
+    init(theme: StationPIDSBoard.VisualTheme) {
+        switch theme {
+        case .splitFlap:
+            // Classic TRA Solari split-flap: matte charcoal housing, warm ivory & amber-gold lettering.
+            background = Self.rgb(0x111316)
+            divider = Self.rgb(0x2A2F37)
+            rowFill = Self.rgb(0x181C21)
+            rowBorder = Self.rgb(0x2D333B)
+            urgentBorder = Self.rgb(0xFFC44D, opacity: 0.7)
+            flapSeam = Self.rgb(0x07080A)
+            textPrimary = Self.rgb(0xF7F3E6)
+            textSecondary = Self.rgb(0xA6A39A)
+            subtitle = Self.rgb(0xFFC44D)
+            liveDot = Self.rgb(0xFFC44D)
+            timeText = Self.rgb(0xFFC44D)
+            clockText = Self.rgb(0xFFC44D)
+            clockFill = Self.rgb(0x1E2228)
+            clockBorder = Self.rgb(0x383E47)
+            toggleText = Self.rgb(0xF7F3E6)
+            toggleFill = Self.rgb(0x22272F)
+            toggleBorder = Self.rgb(0x444B56)
+            controlFill = Self.rgb(0x22272F)
+            controlBorder = Self.rgb(0x3C424C)
+            platformText = Self.rgb(0xFFC44D)
+            platformFill = Self.rgb(0x232830)
+            platformBorder = Self.rgb(0x454C57)
+            urgentText = Self.rgb(0xFFC44D)
+            success = Self.rgb(0x5CE08A)
+            warning = Self.rgb(0xFFB443)
+            error = Self.rgb(0xFF6B6B)
+        case .ledDay:
+            // Modern daytime LED concourse board: crisp, bright and airy.
+            background = Theme.background
+            divider = Theme.panelBorder
+            rowFill = Theme.panel
+            rowBorder = Theme.panelBorder
+            urgentBorder = Theme.primary.opacity(0.65)
+            flapSeam = Color.clear
+            textPrimary = Theme.textPrimary
+            textSecondary = Theme.textSecondary
+            subtitle = Theme.primary
+            liveDot = Theme.primary
+            timeText = Theme.textPrimary
+            clockText = Theme.primary
+            clockFill = Theme.panel
+            clockBorder = Theme.panelBorder
+            toggleText = Theme.textPrimary
+            toggleFill = Theme.panel
+            toggleBorder = Theme.panelBorder
+            controlFill = Theme.panel
+            controlBorder = Theme.panelBorder
+            platformText = Theme.onAccent
+            platformFill = Theme.accent
+            platformBorder = Color.clear
+            urgentText = Theme.primary
+            success = Theme.success
+            warning = Theme.warning
+            error = Theme.error
+        case .ledNight:
+            // Night high-contrast luminous LED (synced with Decision 1083):
+            // pitch-black housing + glowing warm amber, emerald green & signal red.
+            background = Self.rgb(0x07090D)
+            divider = Self.rgb(0x1D2838)
+            rowFill = Self.rgb(0x10151E)
+            rowBorder = Self.rgb(0x202D40)
+            urgentBorder = Self.rgb(0x34E88A, opacity: 0.72)
+            flapSeam = Color.clear
+            textPrimary = Self.rgb(0xF4F7FC)
+            textSecondary = Self.rgb(0x9BAAC2)
+            subtitle = Self.rgb(0x34E88A)
+            liveDot = Self.rgb(0x34E88A)
+            timeText = Self.rgb(0xFFB833)
+            clockText = Self.rgb(0xFFB833)
+            clockFill = Self.rgb(0x131A26)
+            clockBorder = Self.rgb(0xFFB833, opacity: 0.45)
+            toggleText = Self.rgb(0xF4F7FC)
+            toggleFill = Self.rgb(0x141C29)
+            toggleBorder = Self.rgb(0x2F415B)
+            controlFill = Self.rgb(0x141C29)
+            controlBorder = Self.rgb(0x2B3B52)
+            platformText = Self.rgb(0x07090D)
+            platformFill = Self.rgb(0xFFB833)
+            platformBorder = Self.rgb(0xFFD27A, opacity: 0.6)
+            urgentText = Self.rgb(0x34E88A)
+            success = Self.rgb(0x34E88A)
+            warning = Self.rgb(0xFFA630)
+            error = Self.rgb(0xFF5C5C)
+        }
+    }
+
+    private static func rgb(_ hex: UInt32, opacity: Double = 1) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: opacity
+        )
+    }
+}
+
+/// Decision 1094: mechanical Solari split-flap plate with upper/lower shading,
+/// horizontal center split seam, side hinge pins and Reduce-Motion-aware numeric
+/// flip transitions (``MotionRule/press``).
+private struct SplitFlapTile: View {
+    let text: String
+    let font: Font
+    let textColor: Color
+    var horizontalPadding: CGFloat = 8
+    var verticalPadding: CGFloat = 4
+    var countsDown: Bool = false
+    let reduceMotion: Bool
+    var fillsWidth: Bool = false
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(font)
+            .foregroundStyle(textColor)
+            .lineLimit(1)
+            .contentTransition(reduceMotion ? .identity : .numericText(countsDown: countsDown))
+            .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: text)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
+            .background {
+                VStack(spacing: 0) {
+                    Color(red: 0x25 / 255.0, green: 0x2A / 255.0, blue: 0x32 / 255.0)
+                    Color(red: 0x17 / 255.0, green: 0x1B / 255.0, blue: 0x20 / 255.0)
+                }
+            }
+            .overlay {
+                // Horizontal split-flap seam line + left/right mechanical hinge notches.
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(Color(red: 0x07 / 255.0, green: 0x08 / 255.0, blue: 0x0A / 255.0))
+                        .frame(width: 2, height: 5)
+                    Rectangle()
+                        .fill(Color(red: 0x07 / 255.0, green: 0x08 / 255.0, blue: 0x0A / 255.0).opacity(0.82))
+                        .frame(height: 1)
+                    Rectangle()
+                        .fill(Color(red: 0x07 / 255.0, green: 0x08 / 255.0, blue: 0x0A / 255.0))
+                        .frame(width: 2, height: 5)
+                }
+                .allowsHitTesting(false)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color(red: 0x3A / 255.0, green: 0x41 / 255.0, blue: 0x4B / 255.0), lineWidth: 1)
+            )
+    }
+}
+
+/// Decision 1094: gentle live pulse indicator for boarding/imminent departures.
+/// Stays static when Reduce Motion is enabled (Decision 253 / `.claude/skills/motion`).
+private struct PIDSPulseDot: View {
+    let color: Color
+    let reduceMotion: Bool
+
+    var body: some View {
+        if reduceMotion {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+        } else {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+                .phaseAnimator([false, true]) { content, dimmed in
+                    content.opacity(dimmed ? 0.3 : 1.0)
+                } animation: { _ in
+                    MotionRule.builtRing.animation
+                }
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Decision 1091: lazily loads `real_coaches.json` once off the main actor
+/// for the station panel's off-station feeder-bus card.
+private final class StationBusTransferCoachCache: @unchecked Sendable {
+    static let shared = StationBusTransferCoachCache()
+
+    private let lock = NSLock()
+    private var loaded = false
+    private var cached: RealCoaches?
+
+    func coachesIfNeeded(for world: GameWorld) -> RealCoaches? {
+        guard world.geoAnchor != nil else { return nil }
+        lock.lock()
+        if loaded {
+            let result = cached
+            lock.unlock()
+            return result
+        }
+        lock.unlock()
+
+        let name = RealCoaches.file as NSString
+        let decoded: RealCoaches?
+        if let url = Bundle.main.url(forResource: name.deletingPathExtension, withExtension: name.pathExtension),
+           let data = try? Data(contentsOf: url) {
+            decoded = try? RealCoaches(data: data)
+        } else {
+            decoded = nil
+        }
+
+        lock.lock()
+        if !loaded {
+            cached = decoded
+            loaded = true
+        }
+        let result = cached
+        lock.unlock()
+        return result
+    }
+}
+

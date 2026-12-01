@@ -1,7 +1,7 @@
 /// Decision 924 / 1018 (續 7): Fukuoka's spherical gas holders and water towers
 /// where OpenStreetMap maps them (`man_made=gasometer`, `man_made=water_tower`),
 /// rebuilt in the local studio (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/old-port-fukuoka-tanks-2026-11/revision-2`;
+/// `game-art-previews/docs/art/old-port-fukuoka-tanks-2026-11/revision-3`, #847;
 /// lessons in `docs/studio/lessons/old-port-fukuoka-tanks.md`), as registered
 /// landmarks (decision 895), so the surveyed outline under each is not drawn
 /// again. Gas holders come at two sizes (35.81 m as PLATEAU measures Saibu
@@ -10,18 +10,19 @@
 /// "towers" over 9 m across (service reservoirs on the ground), are left as
 /// they are.
 enum Map3DFukuokaTanks {
-    /// Gas holder palette (`revision-2`): tankWhite, tankStand, trimBlue,
-    /// tankSteel, concrete, steel (sphere, 10 vertical legs + spiral stairs +
-    /// top valves, equatorial handrail, catwalk/platform, octagonal plinth,
-    /// 10-bay X cross-braces).
+    /// Gas holder palette (`revision-3`, assets-2 #847): tankWhite, tankStand,
+    /// trimBlue, tankSteel, concrete, steel (16×8 sphere, 10 vertical square
+    /// legs + zero-penetration spiral stairs + 6-sided top valves, 16-sided
+    /// equatorial handrail, catwalk/platform, 16-sided plinth, 10-bay X
+    /// cross-braces).
     static let gasPalette: [UInt32] = [
         Map3DPalette.tankWhite, Map3DPalette.tankStand, Map3DPalette.trimBlue,
         Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.steel,
     ]
-    /// Water tower palette (`revision-1`/`revision-2`): concrete, stone,
-    /// tankWhite, trimBlue, tankSteel, tankStand, dark, glazing (solid
-    /// concrete plinth/shaft, buttress ribs/rings, tank, blue band, cap/pipes,
-    /// stand trim, access door, stairwell windows).
+    /// Water tower palette (`revision-1`/`revision-2`/`revision-3`, unchanged):
+    /// concrete, stone, tankWhite, trimBlue, tankSteel, tankStand, dark, glazing
+    /// (solid concrete plinth/shaft, buttress ribs/rings, tank, blue band,
+    /// cap/pipes, stand trim, access door, stairwell windows).
     static let waterPalette: [UInt32] = [
         Map3DPalette.concrete, Map3DPalette.stone, Map3DPalette.tankWhite,
         Map3DPalette.trimBlue, Map3DPalette.tankSteel, Map3DPalette.tankStand,

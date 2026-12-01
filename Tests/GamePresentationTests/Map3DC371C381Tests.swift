@@ -8,7 +8,7 @@ final class Map3DC371C381Tests: XCTestCase {
             XCTAssertNotNil(pack.index(of: model.name))
             XCTAssertNil(Map3DModelPack.standard.index(of: model.name))
             XCTAssertGreaterThan(model.triangleCount, 0)
-            XCTAssertLessThanOrEqual(model.triangleCount, Map3DModelFile.maximumTriangles)
+            XCTAssertLessThanOrEqual(model.triangleCount, Map3DModelPack.Model.maximumTriangles)
             XCTAssertEqual(model.minimum.z, 0, accuracy: 0.0001)
         }
         XCTAssertEqual(Map3DModelPack.standard.models.last(where: { !$0.name.hasPrefix(Map3DTrainLights.prefix) })?.name, Map3DLowFloorBus.routeModel().name)
@@ -35,7 +35,7 @@ final class Map3DC371C381Tests: XCTestCase {
             // The six-car display can use M3DAssembly; the format limit
             // belongs to each independently loadable unit.
             for section in sections {
-                XCTAssertLessThanOrEqual(section.triangleCount, Map3DModelFile.maximumTriangles)
+                XCTAssertLessThanOrEqual(section.triangleCount, Map3DModelPack.Model.maximumTriangles)
             }
         }
     }

@@ -1,0 +1,2 @@
+en: Any station page now opens a full-screen live concourse departure board (TV mode) with departure times, train types, platforms and on-time or delay status.
+zh: 任一車站頁新增一鍵開啟全螢幕「車站大廳即時發車看板（TV 模式）」，即時顯示各路線發車時刻、車種、月台與準點／誤點狀態。

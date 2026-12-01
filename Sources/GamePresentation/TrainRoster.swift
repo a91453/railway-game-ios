@@ -337,27 +337,42 @@ public struct TrainRoster: Equatable, Sendable {
         return trips
     }
 
-    /// Money in short: "NT$850", "NT$5.4k", "NT$1.2M". In Chinese
-    /// (decision 523, continued): ``Money/compactText(in:)``'s 萬 and 億,
-    /// with no spaces and the sign first, as here: "NT$5,432",
-    /// "NT$1.2萬", "-NT$404.7萬", "NT$1.23億".
-    public static func shortMoney(_ money: Money, in language: DisplayLanguage) -> String {
-        guard language == .traditionalChinese else { return shortMoney(money) }
-        var compact = money.compactText(in: language).filter { $0 != " " }
+    /// Money in short: "NT$850", "NT$5.4k", "NT$1.2M" (or local currency,
+    /// decision 1079). In Chinese (decision 523, continued):
+    /// ``Money/compactText(in:currency:)``'s 萬 and 億, with no spaces and
+    /// the sign first, as here: "NT$5,432", "NT$1.2萬", "-NT$404.7萬",
+    /// "NT$1.23億".
+    public static func shortMoney(_ money: Money, in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        guard language == .traditionalChinese else { return shortMoney(money, currency: currency) }
+        var compact = money.compactText(in: language, currency: currency).filter { $0 != " " }
         guard let minus = compact.firstIndex(of: "-") else { return compact }
         compact.remove(at: minus)
         return "-" + compact
     }
 
-    /// ``shortMoney(_:in:)`` in English.
-    private static func shortMoney(_ money: Money) -> String {
-        let dollars = money.amount / 100
-        let sign = dollars < 0 ? "-" : ""
-        let size = dollars.magnitude
-        let symbol = Money.currencySymbol
-        if size < 1_000 { return "\(sign)\(symbol)\(size)" }
-        if size < 999_950 { return "\(sign)\(symbol)\(tenths(size, 1_000))k" }
-        return "\(sign)\(symbol)\(tenths(size, 1_000_000))M"
+    /// ``shortMoney(_:in:currency:)`` in English.
+    private static func shortMoney(_ money: Money, currency: DisplayCurrency) -> String {
+        let symbol = currency.symbol
+        if currency == .twd {
+            let dollars = money.amount / 100
+            let sign = dollars < 0 ? "-" : ""
+            let size = dollars.magnitude
+            if size < 1_000 { return "\(sign)\(symbol)\(size)" }
+            if size < 999_950 { return "\(sign)\(symbol)\(tenths(size, 1_000))k" }
+            return "\(sign)\(symbol)\(tenths(size, 1_000_000))M"
+        }
+        let cents = currency.convertedCents(from: money.amount)
+        let sign = cents < 0 ? "-" : ""
+        let mag = cents.magnitude
+        let roundedUnits = (mag + 50) / 100
+        if roundedUnits < 1_000 {
+            if currency.usesDecimalsForSmallAmounts, mag > 0, mag < DisplayCurrency.smallAmountLimitCents, mag % 100 != 0 {
+                return "\(sign)\(symbol)\(Money.decimalText(mag, places: 2))"
+            }
+            return "\(sign)\(symbol)\(roundedUnits)"
+        }
+        if roundedUnits < 999_950 { return "\(sign)\(symbol)\(tenths(roundedUnits, 1_000))k" }
+        return "\(sign)\(symbol)\(tenths(roundedUnits, 1_000_000))M"
     }
 
     /// `value / unit` to one decimal, rounded half up: "5.4"; "12" once

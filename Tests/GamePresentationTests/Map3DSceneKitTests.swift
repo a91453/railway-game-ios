@@ -23,7 +23,7 @@ final class Map3DSceneKitTests: XCTestCase {
             let model=Map3DSceneKit.model(for:asset)
             XCTAssertEqual(model.name,asset.id)
             XCTAssertGreaterThan(model.triangleCount,0,asset.id)
-            XCTAssertLessThanOrEqual(model.triangleCount,Map3DModelFile.maximumTriangles,asset.id)
+            XCTAssertLessThanOrEqual(model.triangleCount,Map3DModelPack.Model.maximumTriangles,asset.id)
             for direction in directions {
                 XCTAssertTrue(model.vertices.contains { Map3DPoint($0.nx,$0.ny,$0.nz).dot(direction)>0.1 },"Missing side \(direction) for \(asset.id)")
             }

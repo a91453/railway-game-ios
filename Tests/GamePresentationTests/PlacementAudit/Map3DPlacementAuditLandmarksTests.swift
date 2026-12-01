@@ -28,7 +28,12 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// and the rest of their uphill side stays in the ground.
     static let stillSunk: Set<String> = [
         "hk-chi-lin-nunnery", "hk-che-kung-temple", "hk-po-lin-hall", "fgs-main-hall", "tw-cien-pagoda",
-        "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari", "fgs-big-buddha",
+        // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in.
+        "fukuoka-gas-holder-701217744", "kumamoto-castle-keep", "jp-shrines-yutoku-inari", "fgs-big-buddha",
+        // Decision 1085: Zhinan Temple moved into Map3DLandmarkRegistry (its hillside falls > plinthMost, LANDMARK-PLINTH-B2).
+        "tpe-temple-zhinan",
+        // Terukuni Shrine Haiden sits against Shiroyama hillside (falls > plinthMost, LANDMARK-PLINTH-B2).
+        "kagoshima-terukuni-haiden",
     ]
 
     /// A new game's builder `half` metres round a place of `map`.
@@ -209,7 +214,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// too steep for its 30 m square whichever way it faces, drawn a size
     /// smaller on its stone base, the far box on its own.
     func testATempleOnAHillsideIsBuiltOnItsBase() throws {
-        let place = (latitude: Map3DTaipeiTemple.zhinan.latitude, longitude: Map3DTaipeiTemple.zhinan.longitude)
+        let place = (latitude: Map3DZhinanTemple.registration.latitude, longitude: Map3DZhinanTemple.registration.longitude)
         var (builder, frame) = try Self.scene(map: "taiwan", latitude: place.latitude, longitude: place.longitude, half: 300)
         let at = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
         let centre = builder.point(x: at.x, y: at.y, height: 0), models = Map3DScene.Builder.templeModels
@@ -245,32 +250,17 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     static let templesNotStood = 240
     static let templesSmaller = 850
 
-    /// Taipei's own temples: Huiji temple (5.6 m in the rock) on a base;
-    /// Zhinan temple's ground falls more than the tallest base, so it is
-    /// LANDMARK-PLINTH-B2's.
+    /// Taipei's own temples (now in `Map3DLandmarkRegistry`, decision 1085):
+    /// Huiji temple (5.6 m in the rock) on a base; Zhinan temple's ground
+    /// falls more than the tallest base, so it is LANDMARK-PLINTH-B2's.
     func testTaipeisTemples() throws {
-        var sunk = Set<Map3DTaipeiTemple>(), based = Set<Map3DTaipeiTemple>()
-        for temple in Map3DTaipeiTemple.allCases {
-            let model = try XCTUnwrap(Map3DTaipeiTemplesTests.models[temple])
-            var (builder, _) = try Self.scene(map: "taiwan", latitude: temple.latitude, longitude: temple.longitude, half: 300)
-            let body = [(model.minimum.x, model.minimum.y), (model.maximum.x, model.minimum.y), (model.maximum.x, model.maximum.y),
-                        (model.minimum.x, model.maximum.y)].map { Map3DPoint($0.0, 0, -$0.1) }
-            let footing = builder.taipeiTempleFooting(model, body: body, centre: .zero)
-            let ring = LandmarkMesh.convexHull(model.vertices.filter { $0.z <= model.minimum.z + 0.5 }.map { (x: $0.x, y: $0.y) })
-            let heights = LandmarkMesh.plinthSamples(ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
-            let high = try XCTUnwrap(heights.max()), low = try XCTUnwrap(heights.min())
-            let floor = footing.ground + model.minimum.z
-            if high - floor >= Self.sunk { sunk.insert(temple) }
-            if let plinth = footing.plinth {
-                based.insert(temple)
-                XCTAssertLessThanOrEqual(floor - low, LandmarkMesh.plinthMost + Self.between, "\(temple)")
-                XCTAssertLessThanOrEqual(footing.ground + plinth.bottom, low - LandmarkMesh.plinthTuck + Self.between, "\(temple)")
-            } else {
-                XCTAssertEqual(footing.ground, body.map { builder.drawnGround(x: $0.x, z: $0.z) }.min(), "\(temple)")
-            }
-        }
-        XCTAssertEqual(sunk, [.zhinan])
-        XCTAssertTrue(based.isSuperset(of: [.zhinan, .huiji]), "\(based)")
+        let ids = Set(Map3DTaipeiTemples.registrations.map(\.id))
+        let temples = try Self.standings.get().filter { ids.contains($0.landmark.id) }
+        XCTAssertEqual(temples.count, 10)
+        let sunk = Set(temples.filter { $0.sunk >= Self.sunk }.map(\.landmark.id))
+        let based = Set(temples.filter(\.based).map(\.landmark.id))
+        XCTAssertEqual(sunk, ["tpe-temple-zhinan"])
+        XCTAssertTrue(based.isSuperset(of: ["tpe-temple-zhinan", "tpe-temple-huiji"]), "\(based)")
     }
 
     /// The table behind the numbers above (`PLACEMENT_REPORT=1`).
@@ -284,18 +274,6 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
                 .compactMap { $0 }.joined(separator: "+")
             rows.append(String(format: "LM\t%@\t%@\t%@\tbefore=%.2f\tafter=%.2f\tshown=%.2f\t%@", landmark.map, landmark.id, flags.isEmpty ? "-" : flags,
                                standing.sunkBefore, standing.sunk, standing.shown, standing.based ? "based" : "-"))
-        }
-        for temple in Map3DTaipeiTemple.allCases {
-            let model = try XCTUnwrap(Map3DTaipeiTemplesTests.models[temple])
-            var (builder, _) = try Self.scene(map: "taiwan", latitude: temple.latitude, longitude: temple.longitude, half: 300)
-            let body = [(model.minimum.x, model.minimum.y), (model.maximum.x, model.minimum.y), (model.maximum.x, model.maximum.y),
-                        (model.minimum.x, model.maximum.y)].map { Map3DPoint($0.0, 0, -$0.1) }
-            let footing = builder.taipeiTempleFooting(model, body: body, centre: .zero)
-            let ring = LandmarkMesh.convexHull(model.vertices.filter { $0.z <= model.minimum.z + 0.5 }.map { (x: $0.x, y: $0.y) })
-            let heights = LandmarkMesh.plinthSamples(ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
-            let before = body.map { builder.drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
-            rows.append(String(format: "TPE\t%@\tbefore=%.2f\tafter=%.2f\tshown=%.2f", temple.rawValue, (heights.max() ?? 0) - before,
-                               (heights.max() ?? 0) - footing.ground, footing.ground - (heights.min() ?? 0)))
         }
         print(rows.joined(separator: "\n"))
     }

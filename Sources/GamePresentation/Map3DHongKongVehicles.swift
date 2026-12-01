@@ -7,9 +7,8 @@ import Foundation
 // in the New Territories and blue on Lantau, with few motorcycles. The
 // three come from the owner's Causeway Bay street scene
 // (`Railway/street_scene_reference_clean/source/models/street-agents.glb`:
-// `bus`, `minibus`, `car`), converted by `tools/glb-to-m3dmodel/bridge.mjs`
-// (`tools/hk-vehicles/`), which the app bundles; where a file cannot be
-// read, a box-built one of the same size stands in (``Map3DStreetModel``).
+// `bus`, `minibus`, `car`). Decision 1084: stored as palette-indexed Swift
+// meshes (`Map3DHongKongVehiclesMesh.swift`) rather than `.m3dmodel` files.
 
 /// Decision 743: Hong Kong's double-decker, minibus and taxi.
 public enum Map3DHongKongVehicles {
@@ -17,9 +16,26 @@ public enum Map3DHongKongVehicles {
     /// before the route bus).
     public static let models: [Map3DStreetModel] = [.doubleDecker, .minibus, .taxi]
 
-    /// Their files' names in the app's resources.
-    public static let fileNames: [Map3DStreetModel: String] = [.doubleDecker: "hk-double-decker", .minibus: "hk-minibus", .taxi: "hk-taxi"]
-    public static let fileExtension = "m3dmodel"
+    /// Their keys in ``encoded``.
+    static let meshNames: [Map3DStreetModel: String] = [.doubleDecker: "hk-double-decker", .minibus: "hk-minibus", .taxi: "hk-taxi"]
+
+    /// The cream of the minibus's body (and roof before the roof is tinted
+    /// red or green).
+    static let minibusCream = Map3DPalette.hallWalls[4]
+
+    /// The colours of the mesh's palette indices, in the order
+    /// `Map3DHongKongVehiclesMesh.swift` encodes them: instance-tinted
+    /// body, dark, charcoal, tankStand, tankSteel, minibusCream (plain and
+    /// lit), platform, warmTan (plain and lit), brick (plain and lit),
+    /// tailLamp, tunnelLamp (plain and lit).
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.sidewalk & 0x00FF_FFFF, Map3DPalette.dark, Map3DPalette.mtrCharcoal, Map3DPalette.tankStand,
+        Map3DPalette.tankSteel, minibusCream, minibusCream, Map3DPalette.platform,
+        Map3DPalette.houseWalls[6].color, Map3DPalette.houseWalls[6].color, Map3DPalette.brick, Map3DPalette.brick,
+        Map3DStreetModel.tailLamp, Map3DPalette.tunnelLamp, Map3DPalette.tunnelLamp,
+    ]
+    /// The palette indices lit at night.
+    static let lampIndices: Set<Int> = [6, 9, 11, 12, 14]
 
     /// Their sizes, metres: a 12 m three-axle double-decker 4.4 m tall, a
     /// 7 m minibus (a Toyota Coaster's size), a 4.4 m saloon (a Toyota
@@ -32,30 +48,26 @@ public enum Map3DHongKongVehicles {
         }
     }
 
-    /// The box-built stand-ins (the pack's own), for ``drawn``.
-    static var drawn: [Map3DModelPack.Model] { models.map { $0.model() } }
+    /// The three models, for ``Map3DModelPack``.
+    static var drawn: [Map3DModelPack.Model] { models.map { model($0) } }
 
-    /// `pack` with the vehicles read from `files` in place of the
-    /// box-built ones, each where its file can be read.
-    public static func pack(_ pack: Map3DModelPack, files: [Map3DStreetModel: URL]) -> Map3DModelPack {
-        var pack = pack
-        for model in models {
-            guard let url = files[model], let name = fileNames[model], let data = try? Data(contentsOf: url),
-                  let file = try? Map3DModelFile(decoding: data, named: name), Map3DCityBus.canFit(file.model) else { continue }
-            pack = pack.replacing(self.model(model, from: file))
-        }
-        return pack
+    /// The raw decoded mesh of `model`, before fitting and roof sign
+    /// (for geometry verification tests).
+    static func rawMesh(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
+        guard let name = meshNames[model], let text = encoded[name],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: meshPalette, lamps: lampIndices)
+        else { preconditionFailure("Map3DHongKongVehicles: missing encoded mesh for \(model)") }
+        return decoded
     }
 
-    /// `model` from `file`: fitted to its ``size(_:)``, its middle at the
-    /// origin and its wheels on the ground, named as `model`. The
-    /// double-decker's and the taxi's white paint is the instance's
-    /// colour (as the converter marks it); the minibus's roof is (its red
-    /// or green), its cream body its own (the converter leaves its
-    /// colours as they are); the taxi's roof stays
-    /// silver, with its roof sign.
-    public static func model(_ model: Map3DStreetModel, from file: Map3DModelFile) -> Map3DModelPack.Model {
-        let source = file.model
+    /// Decision 1084: `model` decoded from ``encoded`` and fitted to its
+    /// ``size(_:)``, its middle at the origin and its wheels on the ground,
+    /// named as `model`. The double-decker's and the taxi's body takes the
+    /// instance's colour; the minibus's roof is (its red or green), its
+    /// cream body its own; the taxi's roof stays silver, with its roof sign.
+    public static func model(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
+        let source = rawMesh(model)
         let extent = source.maximum - source.minimum
         let size = size(model)
         let scale = Map3DPoint(size.length / extent.x, size.width / extent.y, size.height / extent.z)
@@ -67,9 +79,9 @@ public enum Map3DHongKongVehicles {
             var colour = vertex.color
             switch model {
             // The minibus's roof: the cap above its windows, in the body's
-            // cream in the file (the reference paints it as it runs); the
-            // body's cream below reaches no higher than its windows.
-            case .minibus where colour | 0xFF00_0000 == fileCream && point.z > size.height - 0.4: colour &= 0x00FF_FFFF
+            // cream in the mesh; the body's cream below reaches no higher
+            // than its windows.
+            case .minibus where colour | 0xFF00_0000 == minibusCream && point.z > size.height - 0.4: colour &= 0x00FF_FFFF
             case .taxi where colour >> 24 == 0 && normal.z > 0.8 && point.z > size.height - 0.2: colour = roofSilver
             default: break
             }
@@ -111,9 +123,6 @@ public enum Map3DHongKongVehicles {
 
     static let roofSilver = Map3DColor.rgb(0xC9CDD2)
     static let roofSign = Map3DColor.rgb(0xF4F1E6)
-    static let cream = Map3DColor.rgb(0xEFE3C2)
-    /// The cream of the reference minibus's body and roof, as its file has it.
-    static let fileCream = Map3DColor.rgb(0xF0D696)
 
     /// Hong Kong's vehicle `kind` (a draw from 0 to 1) on a lane where
     /// motorcycles may ride: few motorcycles; taxis a quarter of the

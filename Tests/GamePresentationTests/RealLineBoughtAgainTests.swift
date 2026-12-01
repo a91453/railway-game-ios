@@ -160,8 +160,14 @@ final class RealLineBoughtAgainTests: XCTestCase {
         try Self.boughtAgain(["vr:KJA", "vr:MUL"]) { try RovaniemiRailwaysTests.rovaniemi() }
     }
 
+    /// Decision 1067 (following decision 885): the Airport Line
+    /// (`fksubway:K`) stays while the Hakozaki Line (`fksubway:H`) runs
+    /// through on its track; the Hakozaki and Nanakuma Lines are removed
+    /// and bought again.
     func testFukuokasLinesAreBoughtAgain() throws {
-        try Self.boughtAgain(["fksubway:K", "fksubway:H", "fksubway:N"]) { try FukuokaRailwaysTests.fukuoka() }
+        try Self.boughtAgain(["fksubway:K", "fksubway:H", "fksubway:N"], removing: ["fksubway:H", "fksubway:N"]) {
+            try FukuokaRailwaysTests.fukuoka()
+        }
     }
 
     /// A new map's groups are added above (or in a class of their own,

@@ -4,7 +4,7 @@ import XCTest
 final class Map3DEMU500Tests: XCTestCase {
     func testActualGeometryAndAssembly() {
         let all = Map3DEMU500.formation()
-        XCTAssertLessThanOrEqual(all.triangleCount, Map3DModelFile.maximumTriangles)
+        XCTAssertLessThanOrEqual(all.triangleCount, Map3DModelPack.Model.maximumTriangles)
         var cursor = 0
         for i in Map3DEMU500.order.indices {
             let part = Map3DEMU500.model(Map3DEMU500.order[i])

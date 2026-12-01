@@ -152,7 +152,9 @@ struct Map3DPhotoBar: View {
     let session: GameSession
     /// Whether the scene is up, so there is somewhere to go.
     let isReady: Bool
+    let savedSpotCount: Int
     let go: (PhotoSpot) -> Void
+    let openSpots: () -> Void
     let shoot: () -> Void
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -223,14 +225,38 @@ struct Map3DPhotoBar: View {
         .sensoryFeedback(.success, trigger: state.saved)
     }
 
-    /// The three spots, each written out: a `ForEach`'s row closure in a
+    /// The spots, each written out: a `ForEach`'s row closure in a
     /// `ViewThatFits` would be measured off the main thread (CRASH101).
     private func spots(language: DisplayLanguage, named: Bool) -> some View {
         HStack(spacing: 8) {
             spotButton(.train, language: language, named: named)
             spotButton(.station, language: language, named: named)
             spotButton(.skyline, language: language, named: named)
+            bookmarksButton(language: language, named: named)
         }
+    }
+
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): opens saved camera spots directly
+    /// from Photo Mode.
+    private func bookmarksButton(language: DisplayLanguage, named: Bool) -> some View {
+        Button(action: openSpots) {
+            Label {
+                Text(verbatim: language.text("Spots", "鏡位"))
+            } icon: {
+                Image(systemName: savedSpotCount > 0 ? "bookmark.fill" : "bookmark")
+            }
+            .labelStyle(Map3DPhotoSpotLabelStyle(named: named))
+            .font(.headline)
+            .lineLimit(1)
+            .padding(.horizontal, named ? 14 : 0)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+        }
+        .disabled(!isReady)
+        .accessibilityLabel(Text(verbatim: language.text("Camera Spots", "景點鏡位")))
+        .accessibilityHint(Text(verbatim: language.text("Save and jump back to your favorite viewpoints on this map.",
+                                                        "儲存並一鍵跳回這張地圖上收藏的鏡頭視角。")))
+        .accessibilityIdentifier("map3D.photoMode.spots")
     }
 
     private func spotButton(_ spot: PhotoSpot, language: DisplayLanguage, named: Bool) -> some View {
@@ -318,5 +344,675 @@ private struct Map3DPhotoNotice: View {
         .padding(.vertical, 8)
         .glassBackground(in: Capsule())
         .accessibilityIdentifier("map3D.photoMode.notice")
+    }
+}
+
+// MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+/// Circular glass button opening the saved camera spots sheet on the 3D or 2D
+/// map (decision 1081).
+struct CameraSpotsButton: View {
+    let count: Int
+    let language: DisplayLanguage
+    let accessibilityID: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Image(systemName: count > 0 ? "bookmark.fill" : "bookmark")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .accessibilityLabel(Text(verbatim: language.text("Camera Spots", "景點鏡位")))
+        .accessibilityHint(Text(verbatim: language.text("Save and jump back to your favorite viewpoints on this map.",
+                                                        "儲存並一鍵跳回這張地圖上收藏的鏡頭視角。")))
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+/// Sheet integrating curated Rail Discovery scenic viewpoints, live network
+/// search (routes & stations with acquisition status and live train counts),
+/// and personal saved Camera Spots (decisions 1081 & 1089).
+struct CameraSpotsSheet: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case discovery
+        case network
+        case bookmarks
+
+        var id: String { rawValue }
+    }
+
+    let spots: [CameraSpot]
+    let suggestedName: String
+    let canSaveCurrent: Bool
+    let world: GameWorld
+    let railways: RealRailways?
+    let language: DisplayLanguage
+    let onSaveCurrent: () -> Void
+    let onSaveSpot: (CameraSpot) -> Void
+    let onJump: (CameraSpot) -> Void
+    let onRename: (CameraSpot, String) -> Void
+    let onDelete: (CameraSpot) -> Void
+    let onStartTour: ((RailDiscoveryTour) -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedTab: Tab
+    @State private var selectedCategory: RailScenicCategory?
+    @State private var ownershipFilter: RailDiscoveryOwnershipFilter = .all
+    @State private var searchQuery = ""
+    @State private var renamingSpot: CameraSpot?
+    @State private var renameDraft = ""
+
+    init(
+        spots: [CameraSpot],
+        suggestedName: String,
+        canSaveCurrent: Bool,
+        world: GameWorld,
+        railways: RealRailways?,
+        language: DisplayLanguage,
+        onSaveCurrent: @escaping () -> Void,
+        onSaveSpot: @escaping (CameraSpot) -> Void,
+        onJump: @escaping (CameraSpot) -> Void,
+        onRename: @escaping (CameraSpot, String) -> Void,
+        onDelete: @escaping (CameraSpot) -> Void,
+        onStartTour: ((RailDiscoveryTour) -> Void)? = nil
+    ) {
+        self.spots = spots
+        self.suggestedName = suggestedName
+        self.canSaveCurrent = canSaveCurrent
+        self.world = world
+        self.railways = railways
+        self.language = language
+        self.onSaveCurrent = onSaveCurrent
+        self.onSaveSpot = onSaveSpot
+        self.onJump = onJump
+        self.onRename = onRename
+        self.onDelete = onDelete
+        self.onStartTour = onStartTour
+        let hasCurated = RailDiscoveryRegion.detect(for: world) != nil
+        _selectedTab = State(initialValue: hasCurated && spots.isEmpty ? .discovery : .bookmarks)
+    }
+
+    private var isFull: Bool {
+        spots.count >= CameraSpotStore.maximumSpots
+    }
+
+    private var discoveryRegion: RailDiscoveryRegion? {
+        RailDiscoveryRegion.detect(for: world)
+    }
+
+    private var availableTabs: [Tab] {
+        discoveryRegion != nil ? [.discovery, .network, .bookmarks] : [.network, .bookmarks]
+    }
+
+    private var frame: RealWorldFrame? {
+        RealWorldFrame(world: world)
+    }
+
+    private var curatedSpots: [RailScenicSpot] {
+        RailDiscovery.curatedSpots(for: world, category: selectedCategory, query: searchQuery)
+    }
+
+    private var liveRoutes: [RailDiscoveryRoute] {
+        RailDiscovery.routes(in: world, railways: railways, language: language, ownership: ownershipFilter, query: searchQuery)
+    }
+
+    private var liveStations: [RailDiscoveryStation] {
+        RailDiscovery.stations(in: world, railways: railways, language: language, ownership: ownershipFilter, query: searchQuery)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker(language.text("Rail Discovery", "鐵道巡禮"), selection: $selectedTab) {
+                    ForEach(availableTabs) { tab in
+                        Text(verbatim: tabTitle(tab)).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("railDiscovery.tabs")
+
+                List {
+                    switch selectedTab {
+                    case .discovery:
+                        discoverySections
+                    case .network:
+                        networkSections
+                    case .bookmarks:
+                        bookmarksSections
+                    }
+                }
+            }
+            .searchable(
+                text: $searchQuery,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text(verbatim: language.text("Search stations, lines, or spots", "搜尋車站、路線或景點"))
+            )
+            .navigationTitle(Text(verbatim: selectedTab == .bookmarks
+                ? language.text("Camera Spots", "景點鏡位")
+                : language.text("Rail Discovery", "鐵道巡禮")))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                    .accessibilityIdentifier("cameraSpots.done")
+                }
+            }
+            .alert(
+                Text(verbatim: language.text("Rename Spot", "重新命名鏡位")),
+                isPresented: Binding(
+                    get: { renamingSpot != nil },
+                    set: { if !$0 { renamingSpot = nil } }
+                ),
+                presenting: renamingSpot
+            ) { spot in
+                TextField(
+                    language.text("Spot name", "鏡位名稱"),
+                    text: $renameDraft
+                )
+                Button(role: .cancel) {
+                    renamingSpot = nil
+                } label: {
+                    Text(verbatim: language.text("Cancel", "取消"))
+                }
+                Button {
+                    onRename(spot, renameDraft)
+                    renamingSpot = nil
+                } label: {
+                    Text(verbatim: language.text("Save", "儲存"))
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func tabTitle(_ tab: Tab) -> String {
+        switch tab {
+        case .discovery: language.text("Discovery", "巡禮")
+        case .network: language.text("Network", "路網")
+        case .bookmarks: language.text("Bookmarks", "書籤")
+        }
+    }
+
+    @ViewBuilder
+    private var discoverySections: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    categoryChip(nil, title: language.text("All", "全部"), symbol: "sparkles")
+                    ForEach(RailScenicCategory.allCases) { category in
+                        categoryChip(category, title: category.title(in: language), symbol: category.symbolName)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+
+            if let onStartTour, !curatedSpots.isEmpty {
+                Button {
+                    let tour = RailDiscovery.tour(for: world, category: selectedCategory)
+                    if let first = tour.currentSpot, let frame {
+                        onJump(first.cameraSpot(in: frame, language: language))
+                    }
+                    onStartTour(tour)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "play.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Theme.primary)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: language.text("Start Guided Tour", "開始巡禮導覽"))
+                                .font(.headline)
+                                .foregroundStyle(Theme.textPrimary)
+                            if let region = discoveryRegion {
+                                Text(verbatim: "\(region.name(in: language)) · \(curatedSpots.count)")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("railDiscovery.startTour")
+            }
+        }
+
+        Section {
+            if curatedSpots.isEmpty {
+                Text(verbatim: language.text("No matching viewpoints", "找不到符合的景觀視點"))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach(curatedSpots) { spot in
+                    let onMap = spot.isWithinMap(world: world)
+                    let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: spots, frame: $0) } ?? false
+                    HStack(alignment: .top, spacing: 10) {
+                        Button {
+                            guard let frame else { return }
+                            onJump(spot.cameraSpot(in: frame, language: language))
+                            dismiss()
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: spot.category.symbolName)
+                                    .font(.body)
+                                    .foregroundStyle(onMap ? Theme.primary : Theme.textSecondary)
+                                    .frame(width: 24)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(verbatim: spot.title(in: language))
+                                            .font(.body.weight(.semibold))
+                                            .foregroundStyle(Theme.textPrimary)
+                                            .lineLimit(1)
+                                        Text(verbatim: spot.category.title(in: language))
+                                            .font(.caption2.weight(.medium))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(Theme.primary.opacity(0.12), in: Capsule())
+                                            .foregroundStyle(Theme.primary)
+                                    }
+                                    Text(verbatim: spot.guideNote(in: language))
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(2)
+                                    Text(verbatim: onMap
+                                        ? language.text("On Current Map", "位於目前地圖內")
+                                        : language.text("Outside Map Bounds", "位於目前地圖範圍外"))
+                                        .font(.caption2)
+                                        .foregroundStyle(onMap ? Theme.primary : Theme.textSecondary)
+                                }
+                                Spacer(minLength: 4)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!onMap)
+                        .accessibilityHint(Text(verbatim: language.text("Fly to this viewpoint.", "飛往這個精選景觀視點。")))
+                        .accessibilityIdentifier("railDiscovery.spot.\(spot.id)")
+
+                        if let frame, onMap {
+                            Button {
+                                guard !bookmarked, !isFull else { return }
+                                onSaveSpot(spot.cameraSpot(in: frame, language: language))
+                            } label: {
+                                Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
+                                    .font(.subheadline)
+                                    .foregroundStyle(bookmarked ? Theme.primary : Theme.textSecondary)
+                                    .frame(width: 32, height: 32)
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(bookmarked || isFull)
+                            .accessibilityLabel(Text(verbatim: bookmarked
+                                ? language.text("Bookmarked", "已收藏")
+                                : language.text("Bookmark Spot", "收藏至鏡位")))
+                            .accessibilityHint(Text(verbatim: language.text("Save this viewpoint to Camera Spots.", "將這個巡禮視點收藏到景點鏡位書籤。")))
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        } header: {
+            Text(verbatim: language.text("Curated Viewpoints", "精選景觀視點"))
+        }
+    }
+
+    @ViewBuilder
+    private func categoryChip(_ category: RailScenicCategory?, title: String, symbol: String) -> some View {
+        let active = selectedCategory == category
+        Button {
+            selectedCategory = category
+        } label: {
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: symbol)
+            }
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(active ? Theme.primary : Theme.primary.opacity(0.10), in: Capsule())
+            .foregroundStyle(active ? Color.white : Theme.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var networkSections: some View {
+        Section {
+            Picker(language.text("Filter", "篩選"), selection: $ownershipFilter) {
+                ForEach(RailDiscoveryOwnershipFilter.allCases) { mode in
+                    Text(verbatim: mode.title(in: language)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        }
+
+        if liveRoutes.isEmpty && liveStations.isEmpty {
+            Section {
+                Text(verbatim: language.text("No matching routes or stations", "找不到符合的路線或車站"))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 12)
+            }
+        }
+
+        if !liveRoutes.isEmpty {
+            Section {
+                ForEach(liveRoutes.prefix(40)) { route in
+                    Button {
+                        onJump(route.cameraSpot())
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: route.isAcquired ? "tram.fill" : "tram")
+                                .font(.body)
+                                .foregroundStyle(route.isAcquired ? Theme.primary : Theme.textSecondary)
+                                .frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: route.name)
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                Text(verbatim: route.statusSummary(in: language))
+                                    .font(.caption)
+                                    .foregroundStyle(route.isAcquired ? Theme.primary : Theme.textSecondary)
+                                    .lineLimit(1)
+                                if !route.subtitle.isEmpty {
+                                    Text(verbatim: route.subtitle)
+                                        .font(.caption2)
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "location.north.fill")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text(verbatim: "\(language.text("Routes", "路線")) (\(liveRoutes.count))")
+            }
+        }
+
+        if !liveStations.isEmpty {
+            Section {
+                ForEach(liveStations.prefix(60)) { station in
+                    Button {
+                        onJump(station.cameraSpot())
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: station.isOwned ? "mappin.circle.fill" : "mappin.circle")
+                                .font(.body)
+                                .foregroundStyle(station.isOwned ? Theme.primary : Theme.textSecondary)
+                                .frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(verbatim: station.name)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                    if let secondary = station.secondaryName {
+                                        Text(verbatim: secondary)
+                                            .font(.caption)
+                                            .foregroundStyle(Theme.textSecondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Text(verbatim: station.statusSummary(in: language))
+                                    .font(.caption)
+                                    .foregroundStyle(station.isOwned ? Theme.primary : Theme.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "location.north.fill")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text(verbatim: "\(language.text("Stations", "車站")) (\(liveStations.count))")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var bookmarksSections: some View {
+        Section {
+            Button {
+                onSaveCurrent()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "bookmark.badge.plus")
+                        .font(.title3)
+                        .foregroundStyle(isFull || !canSaveCurrent ? Theme.textSecondary : Theme.primary)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: language.text("Save Current View", "儲存目前鏡位"))
+                            .font(.headline)
+                            .foregroundStyle(isFull || !canSaveCurrent ? Theme.textSecondary : Theme.textPrimary)
+                        Text(verbatim: suggestedName)
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Text(verbatim: "\(spots.count)/\(CameraSpotStore.maximumSpots)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .disabled(isFull || !canSaveCurrent)
+            .accessibilityIdentifier("cameraSpots.saveCurrent")
+        } footer: {
+            if isFull {
+                Text(verbatim: language.text(
+                    "Up to 10 spots per map. Delete one to save a new view.",
+                    "每張地圖最多儲存 10 個鏡位，刪除舊書籤後可再新增。"
+                ))
+            }
+        }
+
+        Section {
+            if spots.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "bookmark")
+                        .font(.title2)
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(verbatim: language.text("No Saved Spots Yet", "尚未儲存景點鏡位"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: language.text(
+                        "Move the camera to a view you like and tap Save Current View.",
+                        "將鏡頭移到喜歡的構圖，點「儲存目前鏡位」即可一鍵跳回。"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+            } else {
+                ForEach(spots) { spot in
+                    HStack(spacing: 10) {
+                        Button {
+                            onJump(spot)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: spot.savedIn3D ? "camera.viewfinder" : "map")
+                                    .font(.body)
+                                    .foregroundStyle(Theme.primary)
+                                    .frame(width: 24)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: spot.name)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                    Text(verbatim: spot.summaryText(in: language))
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(Text(verbatim: language.text("Jumps the camera to this viewpoint.", "將鏡頭跳轉到這個視角。")))
+                        .accessibilityIdentifier("cameraSpots.jump.\(spot.id.uuidString)")
+
+                        Button {
+                            renameDraft = spot.name
+                            renamingSpot = spot
+                        } label: {
+                            Image(systemName: "pencil")
+                                .font(.subheadline)
+                                .frame(width: 32, height: 32)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(Text(verbatim: language.text("Rename", "重新命名")))
+
+                        Button(role: .destructive) {
+                            onDelete(spot)
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.subheadline)
+                                .frame(width: 32, height: 32)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(Text(verbatim: language.text("Delete", "刪除")))
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            onDelete(spot)
+                        } label: {
+                            Label {
+                                Text(verbatim: language.text("Delete", "刪除"))
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                        Button {
+                            renameDraft = spot.name
+                            renamingSpot = spot
+                        } label: {
+                            Label {
+                                Text(verbatim: language.text("Rename", "重新命名"))
+                            } icon: {
+                                Image(systemName: "pencil")
+                            }
+                        }
+                        .tint(Theme.primary)
+                    }
+                }
+            }
+        } header: {
+            Text(verbatim: language.text("Saved Spots", "已儲存的鏡位"))
+        }
+    }
+}
+
+/// Compact floating capsule shown while Guided Tour Mode is active, letting
+/// the player step through curated viewpoints and bookmark favorites directly
+/// into Camera Spots (decision 1089).
+struct RailDiscoveryTourCapsule: View {
+    let tour: RailDiscoveryTour
+    let isBookmarked: Bool
+    let canBookmark: Bool
+    let language: DisplayLanguage
+    let onPrevious: () -> Void
+    let onNext: () -> Void
+    let onBookmark: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        if let spot = tour.currentSpot {
+            HStack(spacing: 10) {
+                Button(action: onPrevious) {
+                    Image(systemName: "chevron.left")
+                        .font(.headline)
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel(Text(verbatim: language.text("Previous Spot", "上一站景點")))
+                .accessibilityIdentifier("railDiscovery.tour.previous")
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Image(systemName: spot.category.symbolName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.primary)
+                        Text(verbatim: spot.title(in: language))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        Text(verbatim: tour.progressText)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text(verbatim: spot.guideNote(in: language))
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: 260, alignment: .leading)
+
+                Button(action: onBookmark) {
+                    Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                        .font(.subheadline)
+                        .foregroundStyle(isBookmarked ? Theme.primary : Theme.textPrimary)
+                        .frame(width: 34, height: 34)
+                }
+                .disabled(isBookmarked || !canBookmark)
+                .accessibilityLabel(Text(verbatim: isBookmarked
+                    ? language.text("Bookmarked", "已收藏")
+                    : language.text("Bookmark Spot", "收藏至鏡位")))
+                .accessibilityIdentifier("railDiscovery.tour.bookmark")
+
+                Button(action: onNext) {
+                    Image(systemName: "chevron.right")
+                        .font(.headline)
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel(Text(verbatim: language.text("Next Spot", "下一站景點")))
+                .accessibilityIdentifier("railDiscovery.tour.next")
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .frame(width: 30, height: 30)
+                }
+                .accessibilityLabel(Text(verbatim: language.text("End Tour", "結束巡禮")))
+                .accessibilityIdentifier("railDiscovery.tour.close")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
+            .accessibilityIdentifier("railDiscovery.tour.capsule")
+        }
     }
 }

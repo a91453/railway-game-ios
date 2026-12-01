@@ -60,6 +60,25 @@ struct NewGameOptionsView: View {
                     Text(verbatim: launcher.newGameOptions.rules.explanation(in: language)
                         + " " + language.text("A game keeps its rules to the end.", "開始後不能更改。"))
                 }
+                // Decision 1072: optional long-term career goal; no deadline, cannot fail.
+                Section {
+                    Picker(selection: options.careerGoal) {
+                        ForEach(NewGameOptions.CareerGoalChoice.allCases, id: \.self) { choice in
+                            Text(verbatim: choice.title(in: language)).tag(choice)
+                        }
+                    } label: {
+                        Text(verbatim: language.text("Career goal", "經營志向"))
+                    }
+                    .accessibilityIdentifier("newGameOptions.careerGoal")
+                } header: {
+                    Text(verbatim: language.text("Career goal", "經營志向"))
+                } footer: {
+                    Text(verbatim: launcher.newGameOptions.careerGoal.detail(in: language)
+                        + " " + language.text(
+                            "Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.",
+                            "可不選、沒有期限也不會失敗。達成時會播一次製作名單，關閉後可照常繼續玩。"
+                        ))
+                }
                 // Decision 200: a managed game that pays for nothing.
                 Section {
                     Picker(selection: options.funds) {

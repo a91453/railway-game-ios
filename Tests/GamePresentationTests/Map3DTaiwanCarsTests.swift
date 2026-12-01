@@ -2,39 +2,27 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 838: Taiwan's saloon, SUV, van and yellow taxi, from the
-/// Kenney Car Kit (`tools/tw-cars/`), in place of decision 259's boxes.
+/// Decision 838 / 1084: Taiwan's saloon, SUV, van and yellow taxi, from
+/// the Kenney Car Kit (`tools/tw-cars/`), as palette-indexed Swift meshes.
 final class Map3DTaiwanCarsTests: XCTestCase {
-    private static let models = Map3DRealTrainsTests.resources.appendingPathComponent("Models")
-
-    private static func url(_ model: Map3DStreetModel) throws -> URL {
-        models.appendingPathComponent(try XCTUnwrap(Map3DTaiwanCars.fileNames[model]) + "." + Map3DTaiwanCars.fileExtension)
-    }
-
-    private static func file(_ model: Map3DStreetModel) throws -> Map3DModelPack.Model {
-        let name = try XCTUnwrap(Map3DTaiwanCars.fileNames[model])
-        return Map3DTaiwanCars.model(model, from: try Map3DModelFile(decoding: Data(contentsOf: url(model)), named: name))
-    }
-
     /// Each is its real car's size on its wheels, painted in the
     /// instance's colour, its lamps lit at night, with glass and wheels of
     /// its own, and half the triangles of Hong Kong's taxi or fewer.
-    func testTheBundledCarsAreTheirRealSizeAndPainted() throws {
-        let taxi = try Map3DModelFile(decoding: Data(contentsOf: Self.models.appendingPathComponent("hk-taxi.m3dmodel")), named: "hk-taxi")
+    func testTheCarsAreTheirRealSizeAndPainted() {
+        let taxi = Map3DHongKongVehicles.rawMesh(.taxi)
         for model in Map3DTaiwanCars.models {
-            let car = try Self.file(model), size = Map3DTaiwanCars.size(model)
+            let car = Map3DTaiwanCars.model(model), size = Map3DTaiwanCars.size(model)
             XCTAssertEqual(car.name, model.modelName)
             XCTAssertEqual(car.maximum.x - car.minimum.x, size.length, accuracy: 0.02, "\(model) length")
             XCTAssertEqual(car.maximum.y - car.minimum.y, size.width, accuracy: 0.05, "\(model) width")
             XCTAssertEqual(car.maximum.z, size.height, accuracy: 0.05, "\(model) height")
             XCTAssertEqual(car.minimum.z, 0, accuracy: 0.01, "\(model) on the ground")
             XCTAssertGreaterThan(car.triangleCount, 800, "\(model): a car, not decision 259's box")
-            XCTAssertLessThan(car.triangleCount * 3, taxi.model.triangleCount * 2, "\(model): well under Hong Kong's taxi")
+            XCTAssertLessThan(car.triangleCount * 3, taxi.triangleCount * 2, "\(model): well under Hong Kong's taxi")
             // The body takes the instance's paint, and it is most of what
             // is seen from above.
             let paint = car.vertices.filter { $0.color >> 24 == 0 }
             XCTAssertGreaterThan(paint.count, car.vertices.count / 10, "\(model) paint")
-            XCTAssertFalse(car.vertices.contains { $0.color == Map3DTaiwanCars.filePaint }, "\(model): no body left white")
             // Head lamps at the front and tail lamps at the back, lit.
             let lit = car.vertices.filter { $0.layer == Map3DVertex.glowing }
             XCTAssertTrue(lit.contains { $0.color == Map3DStreetModel.headlamp && $0.x > size.length / 2 - 0.3 }, "\(model) head lamps")
@@ -52,29 +40,24 @@ final class Map3DTaiwanCarsTests: XCTestCase {
             }
         }
         // Only the taxi has a lit sign on its roof, above the saloon's.
-        let sign = try Self.file(.yellowTaxi).vertices.filter { $0.layer == Map3DVertex.glowing && $0.z > 1.5 }
+        let sign = Map3DTaiwanCars.model(.yellowTaxi).vertices.filter { $0.layer == Map3DVertex.glowing && $0.z > 1.5 }
         XCTAssertFalse(sign.isEmpty)
         XCTAssertTrue(sign.allSatisfy { $0.color == Map3DHongKongVehicles.roofSign })
-        XCTAssertFalse(try Self.file(.car).vertices.contains { $0.z > 1.5 })
+        XCTAssertFalse(Map3DTaiwanCars.model(.car).vertices.contains { $0.z > 1.5 })
         // The SUV and the van stand taller than the saloon.
-        XCTAssertGreaterThan(try Self.file(.suv).maximum.z, try Self.file(.car).maximum.z + 0.1)
-        XCTAssertGreaterThan(try Self.file(.van).maximum.z, try Self.file(.suv).maximum.z + 0.1)
+        XCTAssertGreaterThan(Map3DTaiwanCars.model(.suv).maximum.z, Map3DTaiwanCars.model(.car).maximum.z + 0.1)
+        XCTAssertGreaterThan(Map3DTaiwanCars.model(.van).maximum.z, Map3DTaiwanCars.model(.suv).maximum.z + 0.1)
     }
 
-    /// The files take the stand-ins' places; one that cannot be read
-    /// leaves its stand-in.
-    func testTheFilesReplaceTheStandIns() throws {
+    /// All four cars live directly in `Map3DModelPack.standard` at their
+    /// expected places.
+    func testTheCarsAreInTheStandardPack() throws {
         let standard = Map3DModelPack.standard
         for model in Map3DTaiwanCars.models {
-            let pack = Map3DTaiwanCars.pack(standard, files: [model: try Self.url(model)])
-            let index = try XCTUnwrap(pack.index(of: model.modelName))
-            XCTAssertEqual(index, standard.index(of: model.modelName))
-            XCTAssertEqual(pack.models[index].vertices.count, try Self.file(model).vertices.count, "\(model)")
-            XCTAssertEqual(pack.models.count, standard.models.count)
-            let missing = Map3DTaiwanCars.pack(standard, files: [model: URL(fileURLWithPath: "/nonexistent")])
-            XCTAssertEqual(missing.models[index].vertices, standard.models[index].vertices, "\(model)")
+            let index = try XCTUnwrap(standard.index(of: model.modelName))
+            XCTAssertEqual(standard.models[index].vertices.count, Map3DTaiwanCars.model(model).vertices.count, "\(model)")
         }
-        // The SUV's and the taxi's stand-ins right after Santa's sleigh,
+        // The SUV and the taxi sit right after Santa's sleigh,
         // before the route bus (decision 840: the reindeer between them;
         // decision 846: then the pedestrian signals with no countdown).
         let sleigh = try XCTUnwrap(standard.index(of: SantaFlight.Model.name))

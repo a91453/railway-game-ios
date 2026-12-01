@@ -158,6 +158,27 @@ public enum Map3DPalette {
     /// cabin's sunlit slats #A58548, #9C7F3E; agreed 2026-11-20), deeper
     /// than ``gold`` so they read apart from the steel corner posts.
     public static let slatGold = Map3DColor.rgb(0xA8904A)
+    /// Universal architectural slots calibrated inside the stylized miniature
+    /// building CIELAB gamut (`L* ∈ [20, 95]`, `C* ≤ 45`) so heritage stations,
+    /// neoclassical landmarks, and curtain-wall halls reuse named tones instead
+    /// of minting ad-hoc RGBs:
+    /// - ``paneSky``: reflective daylight sky-blue-grey curtain-wall glass
+    ///   (matches `tinAwnings[3]`, first needed for Chishang station).
+    /// - ``heritageBrick``: deeper historic Taiwanese/Japanese red brick for
+    ///   heritage stations and brick buildings.
+    /// - ``patinaGreen``: oxidized weathered copper/verdigris roof for domes,
+    ///   historic halls, and temple roofs.
+    /// - ``limestoneWarm``: warm beige classical limestone/granite for
+    ///   neoclassical landmarks.
+    /// - ``slateRoofTile``: deep charcoal-slate Japanese/colonial roof tile.
+    /// - ``terracottaTile``: warm terracotta roof tile for traditional stations
+    ///   and halls.
+    public static let paneSky = Map3DColor.rgb(0x7A93A6)
+    public static let heritageBrick = Map3DColor.rgb(0x9E5846)
+    public static let patinaGreen = Map3DColor.rgb(0x6D8E82)
+    public static let limestoneWarm = Map3DColor.rgb(0xDDD2BE)
+    public static let slateRoofTile = Map3DColor.rgb(0x4F5660)
+    public static let terracottaTile = Map3DColor.rgb(0xB56A4C)
     public static let tankBlue = Map3DColor.rgb(0x3B7DD8)
     public static let tankSteel = Map3DColor.rgb(0xC8CDD2)
     public static let trunk = Map3DColor.rgb(0x8A6A4F)
@@ -209,6 +230,9 @@ public enum Map3DPalette {
     /// Decision 370: the centre line in the icon's warm yellow #FFC86B; the
     /// platform edge keeps the safety yellow #F2C94C.
     public static let centreLine = Map3DColor.rgb(0xFFC86B)
+    /// Decision 1083 (`SMALLSF-NIGHT-GLOW`): warm amber ground glow pool cast
+    /// ahead of running train headlights after dark.
+    public static let amberHeadlightPool = Map3DColor.rgb(0xFFC266)
 
     /// Row house walls: `city_world_reference`'s shophouse palette (white
     /// 4, #F2E2D6 2, #E0D0C8 1, #D6C2B0 1) and four tile colours common in

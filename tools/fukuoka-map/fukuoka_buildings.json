@@ -1,79 +1,79 @@
 {
  "decision": 1001,
  "extract": {
-  "file": "four.pbf",
-  "sha256": "daed80aaefec896dd6cc22aa1aa16e1e82fd30c5e0c543e958174aa85af2cb3c",
-  "from": "https://osmtoday.com/asia/japan/kyushu.pbf and chugoku.pbf (osmium merge), cut with osmium extract -b 129.3,32.05,131.37,34.07 -s smart",
+  "file": "five.pbf",
+  "sha256": "9d88be6fee83476ba988567c6bd0f5c0be327a94b13110cad72bf7def2db3a21",
+  "from": "https://osmtoday.com/asia/japan/kyushu.pbf and chugoku.pbf (osmium merge), cut with osmium extract -b 129.3,30.94,131.37,34.07 -s smart",
   "licence": "ODbL 1.0, © OpenStreetMap contributors",
-  "newestBuildingEdit": "2026-11-24T18:58:24Z",
-  "buildingsRead": 2167553
+  "newestBuildingEdit": "2026-11-28T23:09:33Z",
+  "buildingsRead": 2627023
  },
  "added": {
   "read": {
-   "PLATEAU": 1832822,
-   "doi:10.5281/zenodo.8174931": 546586,
-   "Microsoft ML Buildings": 894495
+   "PLATEAU": 1841624,
+   "doi:10.5281/zenodo.8174931": 619245,
+   "Microsoft ML Buildings": 1341561
   },
   "laid": {
-   "PLATEAU": 706064,
-   "doi:10.5281/zenodo.8174931": 305926,
-   "Microsoft ML Buildings": 616254
+   "PLATEAU": 706100,
+   "doi:10.5281/zenodo.8174931": 359555,
+   "Microsoft ML Buildings": 1009789
   },
   "overlapping": {
-   "PLATEAU": 889868,
-   "doi:10.5281/zenodo.8174931": 131478,
-   "Microsoft ML Buildings": 191046
+   "PLATEAU": 897195,
+   "doi:10.5281/zenodo.8174931": 131705,
+   "Microsoft ML Buildings": 196071
   },
   "small": {
-   "PLATEAU": 236890,
-   "doi:10.5281/zenodo.8174931": 109182,
-   "Microsoft ML Buildings": 87195
+   "PLATEAU": 238329,
+   "doi:10.5281/zenodo.8174931": 127985,
+   "Microsoft ML Buildings": 135701
   },
   "overture": "2026-11-18.0",
   "plateau": "PLATEAU (国土交通省), the newest CityGML buildings of each town, read by tools/fukuoka-map/plateau_buildings.py"
  },
  "plateauHeightsOnOpenStreetMap": {
-  "read": 1837063,
-  "inTheMap": 1832822,
-  "noHeight": 58339,
-  "inNoOutline": 1305038,
-  "outlinesMeasured": 432107
+  "read": 1845865,
+  "inTheMap": 1841624,
+  "noHeight": 59818,
+  "inNoOutline": 1312345,
+  "outlinesMeasured": 432123
  },
- "buildings": 3594245,
+ "buildings": 4449312,
  "leftOut": {
-  "small": 200462
+  "small": 252062
  },
- "tiles": 47281,
+ "tiles": 64073,
  "storeysFrom": {
-  "cityMap": 1131714,
-  "guess": 2076850,
-  "tags": 386771
+  "cityMap": 1131761,
+  "guess": 2902400,
+  "tags": 416244
  },
  "uses": {
-  "agricultural": 26486,
-  "civic": 15594,
-  "commercial": 60226,
-  "education": 28982,
-  "entertainment": 454,
-  "industrial": 29871,
-  "medical": 690,
+  "agricultural": 31407,
+  "civic": 16141,
+  "commercial": 63678,
+  "education": 30529,
+  "entertainment": 600,
+  "industrial": 31083,
+  "medical": 1006,
   "military": 8,
-  "none": 1516624,
-  "outbuilding": 4795,
-  "religious": 554,
-  "residential": 877051,
-  "service": 1563,
-  "transportation": 458
+  "none": 1862352,
+  "outbuilding": 5140,
+  "religious": 601,
+  "residential": 926615,
+  "service": 1566,
+  "transportation": 525
  },
  "storeys": {
   "median": 2,
   "tallest": 48,
-  "of1": 1224299,
-  "of2": 2094833,
-  "of3to5": 243085,
-  "of6andMore": 31974
+  "of1": 1532717,
+  "of2": 2610421,
+  "of3to5": 272214,
+  "of6andMore": 33909
  },
- "rawBytes": 58569918,
- "archiveBytes": 47537625,
- "sha256": "c0931ea76e0841b0f8a64b35634e255eaea85751c49d169ed1847c93dc5304a4"
+ "rawBytes": 71671668,
+ "archiveBytes": 58336559,
+ "sha256": "c2f6e6cbf61cd35d0b5962b3cacd52daf7637d0a39a2551c1221eceeffec4617"
 }

@@ -113,5 +113,48 @@ final class Map3DPaletteGuardTests: XCTestCase {
         check(Map3DLandmarkRegistry.landmarks.flatMap(\.palette).filter { $0 != Map3DDepotFacilities.glass }, "registered landmarks")
         typealias Prop = Map3DSceneryProp
         check([Prop.bunkerBrick, Prop.bunkerStone, Prop.bunkerSteel, Prop.bunkerCoal, Prop.bunkerWood], "coal bunker")
+        check(Map3DGarbageTruck.meshPalette, "garbage and recycling trucks")
+        check(Prop.BusStopPole.palette, "Taiwan bus stop pole")
+    }
+
+    /// Universal architectural palette slots exist, are pairwise distinct,
+    /// and stay inside the stylized miniature building CIELAB gamut
+    /// (`L* ∈ [20, 95]`, `C* ≤ 45`).
+    func testUniversalArchitecturalPaletteSlotsAreDistinctAndInBuildingGamut() {
+        func cielab(_ color: UInt32) -> (l: Double, c: Double) {
+            func linear(_ channel: UInt32) -> Double {
+                let v = Double(channel & 0xFF) / 255.0
+                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            func labF(_ t: Double) -> Double {
+                t > 0.008856 ? cbrt(t) : 7.787 * t + 16.0 / 116.0
+            }
+            let r = linear(color), g = linear(color >> 8), b = linear(color >> 16)
+            let x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
+            let y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) / 1.00000
+            let z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
+            let fx = labF(x), fy = labF(y), fz = labF(z)
+            let l = 116.0 * fy - 16.0
+            let a = 500.0 * (fx - fy)
+            let bStar = 200.0 * (fy - fz)
+            return (l, hypot(a, bStar))
+        }
+
+        let slots: [(name: String, color: UInt32, hex: UInt32)] = [
+            ("paneSky", Map3DPalette.paneSky, 0x7A93A6),
+            ("heritageBrick", Map3DPalette.heritageBrick, 0x9E5846),
+            ("patinaGreen", Map3DPalette.patinaGreen, 0x6D8E82),
+            ("limestoneWarm", Map3DPalette.limestoneWarm, 0xDDD2BE),
+            ("slateRoofTile", Map3DPalette.slateRoofTile, 0x4F5660),
+            ("terracottaTile", Map3DPalette.terracottaTile, 0xB56A4C),
+        ]
+        XCTAssertEqual(Set(slots.map(\.color)).count, slots.count, "architectural slots must be distinct")
+        for slot in slots {
+            XCTAssertEqual(slot.color, Map3DColor.rgb(slot.hex), slot.name)
+            let (l, c) = cielab(slot.color)
+            XCTAssertGreaterThanOrEqual(l, 20.0, "\(slot.name) L*=\(l) below building gamut floor 20")
+            XCTAssertLessThanOrEqual(l, 95.0, "\(slot.name) L*=\(l) above building gamut ceiling 95")
+            XCTAssertLessThanOrEqual(c, 45.0, "\(slot.name) C*=\(c) above building gamut max 45")
+        }
     }
 }

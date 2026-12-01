@@ -1,0 +1,872 @@
+{
+  "format": 1,
+  "role": "stem",
+  "title": "Metro v2 Melody",
+  "tempo": 120,
+  "beatsPerBar": 4,
+  "length": 138240,
+  "motif": 0,
+  "fadeOut": 0,
+  "tracks": [
+    {
+      "voice": "pluck",
+      "gain": 80,
+      "pan": -8,
+      "notes": [
+        {
+          "pitch": 79,
+          "start": 0,
+          "length": 451,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 480,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 72,
+          "start": 960,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 74,
+          "start": 1920,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 76,
+          "start": 2400,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 77,
+          "start": 3840,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 81,
+          "start": 4800,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 5280,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 77,
+          "start": 5760,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 6720,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 7680,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 76,
+          "start": 9120,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 9600,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 71,
+          "start": 10560,
+          "length": 902,
+          "velocity": 68
+        },
+        {
+          "pitch": 72,
+          "start": 11520,
+          "length": 1354,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 12960,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 81,
+          "start": 13440,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 79,
+          "start": 15360,
+          "length": 902,
+          "velocity": 78
+        },
+        {
+          "pitch": 76,
+          "start": 16320,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 16800,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 76,
+          "start": 17280,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 79,
+          "start": 18240,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 81,
+          "start": 19200,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 78,
+          "start": 20640,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 74,
+          "start": 21120,
+          "length": 1354,
+          "velocity": 74
+        },
+        {
+          "pitch": 81,
+          "start": 22560,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 23040,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 77,
+          "start": 24480,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 24960,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 74,
+          "start": 25920,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 26880,
+          "length": 1805,
+          "velocity": 74
+        },
+        {
+          "pitch": 74,
+          "start": 28800,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 30720,
+          "length": 451,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 31200,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 31680,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 32640,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 33120,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 81,
+          "start": 34560,
+          "length": 902,
+          "velocity": 78
+        },
+        {
+          "pitch": 77,
+          "start": 35520,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 36000,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 81,
+          "start": 36480,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 77,
+          "start": 37440,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 83,
+          "start": 38400,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 79,
+          "start": 39840,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 40320,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 79,
+          "start": 41280,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 81,
+          "start": 42240,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 79,
+          "start": 43680,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 44160,
+          "length": 1354,
+          "velocity": 74
+        },
+        {
+          "pitch": 84,
+          "start": 46080,
+          "length": 902,
+          "velocity": 78
+        },
+        {
+          "pitch": 81,
+          "start": 47040,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 47520,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 48000,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 72,
+          "start": 48960,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 77,
+          "start": 49920,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 51360,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 51840,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 77,
+          "start": 52800,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 53760,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 74,
+          "start": 54720,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 71,
+          "start": 55680,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 56640,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 72,
+          "start": 57600,
+          "length": 2256,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 60000,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 74,
+          "start": 60480,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 84,
+          "start": 61440,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 83,
+          "start": 62880,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 81,
+          "start": 63360,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 64320,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 65280,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 66720,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 67200,
+          "length": 1354,
+          "velocity": 72
+        },
+        {
+          "pitch": 71,
+          "start": 68640,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 72,
+          "start": 69120,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 70080,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 81,
+          "start": 71040,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 79,
+          "start": 72480,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 72960,
+          "length": 1805,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 74880,
+          "length": 1354,
+          "velocity": 72
+        },
+        {
+          "pitch": 77,
+          "start": 76800,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 78240,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 78720,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 79680,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 80640,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 77,
+          "start": 82080,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 82560,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 74,
+          "start": 83520,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 84480,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 85440,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 81,
+          "start": 86400,
+          "length": 902,
+          "velocity": 78
+        },
+        {
+          "pitch": 79,
+          "start": 87360,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 81,
+          "start": 88320,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 79,
+          "start": 89760,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 90240,
+          "length": 1354,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 91680,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 79,
+          "start": 92160,
+          "length": 451,
+          "velocity": 78
+        },
+        {
+          "pitch": 76,
+          "start": 92640,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 93120,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 74,
+          "start": 94080,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 94560,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 77,
+          "start": 96000,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 81,
+          "start": 96960,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 97440,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 77,
+          "start": 97920,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 98880,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 99840,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 83,
+          "start": 101280,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 101760,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 102720,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 81,
+          "start": 103680,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 79,
+          "start": 105120,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 105600,
+          "length": 1354,
+          "velocity": 74
+        },
+        {
+          "pitch": 79,
+          "start": 107520,
+          "length": 902,
+          "velocity": 78
+        },
+        {
+          "pitch": 76,
+          "start": 108480,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 108960,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 76,
+          "start": 109440,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 79,
+          "start": 110400,
+          "length": 902,
+          "velocity": 76
+        },
+        {
+          "pitch": 81,
+          "start": 111360,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 78,
+          "start": 112800,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 74,
+          "start": 113280,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 78,
+          "start": 114240,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 115200,
+          "length": 1354,
+          "velocity": 78
+        },
+        {
+          "pitch": 77,
+          "start": 116640,
+          "length": 451,
+          "velocity": 72
+        },
+        {
+          "pitch": 76,
+          "start": 117120,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 74,
+          "start": 118080,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 79,
+          "start": 119040,
+          "length": 1805,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 120960,
+          "length": 1354,
+          "velocity": 72
+        },
+        {
+          "pitch": 81,
+          "start": 122880,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 79,
+          "start": 124320,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 76,
+          "start": 124800,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 72,
+          "start": 125760,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 126720,
+          "length": 1354,
+          "velocity": 76
+        },
+        {
+          "pitch": 76,
+          "start": 128160,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 128640,
+          "length": 1354,
+          "velocity": 72
+        },
+        {
+          "pitch": 74,
+          "start": 130080,
+          "length": 451,
+          "velocity": 68
+        },
+        {
+          "pitch": 77,
+          "start": 130560,
+          "length": 902,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 131520,
+          "length": 902,
+          "velocity": 72
+        },
+        {
+          "pitch": 74,
+          "start": 132480,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 72,
+          "start": 133440,
+          "length": 902,
+          "velocity": 70
+        },
+        {
+          "pitch": 74,
+          "start": 134400,
+          "length": 1354,
+          "velocity": 74
+        },
+        {
+          "pitch": 76,
+          "start": 135840,
+          "length": 451,
+          "velocity": 70
+        },
+        {
+          "pitch": 79,
+          "start": 136320,
+          "length": 1354,
+          "velocity": 74
+        }
+      ]
+    }
+  ],
+  "source": "Decision 1088 original chamber score (metro)"
+}

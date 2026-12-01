@@ -1841,6 +1841,32 @@ struct LinesPanel: View {
                 TrainPaintRows(session: session, line: line.id,
                                offersEveryLine: session.world.lines.filter({ !$0.isFreight }).count > 1)
             }
+            // Decision 1095 (FUSE-LINE-ERA): 3D trackside line-era style
+            // (modern vs vintage catenary masts, semaphores and timber fences),
+            // presentation-only on this device.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(verbatim: Map3DLineEra.pickerTitle(in: session.language))
+                    Spacer()
+                    Picker(selection: Binding(
+                        get: { session.lineEra(for: line.id) },
+                        set: { session.setLineEra($0, for: line.id) }
+                    )) {
+                        ForEach(Map3DLineEra.allCases, id: \.self) { era in
+                            Text(verbatim: era.title(in: session.language)).tag(era)
+                        }
+                    } label: {
+                        Text(verbatim: Map3DLineEra.pickerTitle(in: session.language))
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 180)
+                    .accessibilityIdentifier("line.era")
+                }
+                Text(verbatim: Map3DLineEra.note(in: session.language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
             // Decision 795: the winter event's livery, on this device only.
             if session.christmasLiveryAvailable, !line.isFreight {
                 VStack(alignment: .leading, spacing: 4) {

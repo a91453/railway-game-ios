@@ -33,9 +33,10 @@ extension Map3DScene.Builder {
     static let stationPlatformAbove: Float = 5
     /// How much of a model (its triangles' area) may be cut away where it
     /// is in the room: a column or a strip of wall where the game lays
-    /// its platforms a few metres from the real ones (Hakata's 0.2 %,
-    /// Kumamoto's 2 %); more is a model built round other track.
-    static let stationCutShare: Float = 0.03
+    /// its platforms a few metres from the real ones (Hakata's 0.2 % on one
+    /// line, rising across multiple acquired Shinkansen and conventional
+    /// lines; Kumamoto's 2 %); more is a model built round other track.
+    static let stationCutShare: Float = 0.15
     /// How far either way across the track under it a model may be moved
     /// (metres, in steps of ``stationShiftStep``): the drawn line a few
     /// metres from the real one (Duoliang's 3.6 m).
@@ -201,17 +202,28 @@ extension Map3DScene.Builder {
 extension Map3DTrainRoom {
     /// The rails' height of the track stretch (``Map3DScene/Builder/stationCarHalf``
     /// wide) whose middle line comes nearest `point` on the ground, within
-    /// `reach` metres.
+    /// `reach` metres. When a multi-level hub (such as Hakata) has both
+    /// elevated Shinkansen and lower conventional tracks within reach
+    /// (separated by at least 4 m vertically), the upper track level wins so
+    /// acquiring a lower conventional line never sinks the station building
+    /// down through the upper viaduct; single-level sloped stations keep the
+    /// nearest stretch.
     func railHeight(near point: Map3DPoint, within reach: Float) -> Float? {
-        var best: (distance: Float, height: Float)?
+        var candidates: [(distance: Float, height: Float)] = []
         for s in stretches where s.half == Map3DScene.Builder.stationCarHalf {
             let ab = Map3DPoint(s.b.x - s.a.x, 0, s.b.z - s.a.z), ap = Map3DPoint(point.x - s.a.x, 0, point.z - s.a.z)
             let share = min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)
             let distance = (ap - ab * share).length
-            guard distance <= reach, distance < best?.distance ?? .greatestFiniteMagnitude else { continue }
-            best = (distance, s.a.y + (s.b.y - s.a.y) * share)
+            guard distance <= reach else { continue }
+            candidates.append((distance, s.a.y + (s.b.y - s.a.y) * share))
         }
-        return best?.height
+        guard let nearest = candidates.min(by: { $0.distance < $1.distance }),
+              let highest = candidates.map(\.height).max() else { return nil }
+        guard highest - nearest.height >= 4.0 else { return nearest.height }
+        return candidates
+            .filter { $0.height >= highest - 4.0 }
+            .min { $0.distance < $1.distance }?
+            .height
     }
 
     /// Across (on the ground, a unit length) the track stretch whose

@@ -20,7 +20,9 @@ final class MapGrowthLayoutTests: XCTestCase {
     /// Decision 991: the whole of Fukuoka, Saga and Kumamoto Prefectures.
     private let threePrefectures = MapPack.Extent(north: 34.03, south: 32.09, west: 129.73, east: 131.33)
     /// Decision 997: and Nagasaki's, the west edge moved to Hirado.
-    private let prefectures = MapPack.Extent(north: 34.03, south: 32.09, west: 129.34, east: 131.33)
+    private let fourPrefectures = MapPack.Extent(north: 34.03, south: 32.09, west: 129.34, east: 131.33)
+    /// Decision 1070: and Kagoshima's mainland, the south edge moved to Cape Sata.
+    private let prefectures = MapPack.Extent(north: 34.03, south: 30.98, west: 129.34, east: 131.33)
 
     // MARK: - The packs that never grew
 
@@ -57,14 +59,16 @@ final class MapGrowthLayoutTests: XCTestCase {
         XCTAssertEqual(ground.anchor, prefectures.anchor)
         XCTAssertEqual(ground.bounds, prefectures.bounds)
         XCTAssertNil(ground.layout.anchorBounds)
-        XCTAssertEqual(ground.layout.starts.map(\.name), ["福岡", "佐賀", "熊本", "長崎"])
-        XCTAssertEqual(ground.layout.starts.map(\.englishName), ["Fukuoka", "Saga", "Kumamoto", "Nagasaki"])
+        XCTAssertEqual(ground.layout.starts.map(\.name), ["福岡", "佐賀", "熊本", "長崎", "鹿兒島"])
+        XCTAssertEqual(ground.layout.starts.map(\.englishName), ["Fukuoka", "Saga", "Kumamoto", "Nagasaki", "Kagoshima"])
         let old = try XCTUnwrap(ground.layout.older.first)
-        XCTAssertEqual(ground.layout.older.count, 2)
+        XCTAssertEqual(ground.layout.older.count, 3)
         XCTAssertEqual(old, MapPack.Layout(extent: older, earlier: [fukuoka, kumamoto]))
         // Decision 997: the games laid over the three prefectures stay on
-        // them, round their own middle.
-        XCTAssertEqual(ground.layout.older.last, MapPack.Layout(extent: threePrefectures, earlier: []))
+        // them, round their own middle; decision 1070: and the games laid
+        // over the four prefectures stay on theirs.
+        XCTAssertEqual(ground.layout.older[1], MapPack.Layout(extent: threePrefectures, earlier: []))
+        XCTAssertEqual(ground.layout.older.last, MapPack.Layout(extent: fourPrefectures, earlier: []))
         XCTAssertEqual(old.anchor, GeoAnchor(latitude: 336_200_580, longitude: 1_303_850_000))
         XCTAssertEqual(old.earlier, [try WorldBounds(width: 1_127_218, height: 1_424_891), try WorldBounds(width: 3_618_962, height: 7_303_379)])
         // Its ground reaches as far as its map.
@@ -263,6 +267,20 @@ final class MapGrowthLayoutTests: XCTestCase {
         XCTAssertNil(ground.grown(world), "it reaches as far as it did")
     }
 
+    /// Decision 1070: a game begun on the four prefectures' map (decision
+    /// 997) stays on it, round its own middle, as it was: the map's new
+    /// south does not move what it built.
+    func testAGameOfTheFourPrefecturesStaysAsItWas() throws {
+        let ground = try grownFukuoka()
+        let four = try XCTUnwrap(MapPack.Layout(extent: fourPrefectures, earlier: []))
+        var world = GameWorld.newGame(anchor: four.anchor, bounds: four.bounds, land: [])
+        try world.enableMapExpansion(owning: [MapTile(row: 4, column: 4)], townSeed: nil, ridersStep: 1_000)
+        XCTAssertNotEqual(four.anchor, ground.anchor, "the map is laid anew")
+        XCTAssertTrue(ground.holds(world))
+        XCTAssertEqual(ground.layout.layout(holding: world), four)
+        XCTAssertNil(ground.grown(world), "it reaches as far as it did")
+    }
+
     /// Decision 991: a new game is laid over the whole of the three
     /// prefectures and owns the 2 × 2 tiles round the city picked, the
     /// rest bought.
@@ -270,7 +288,7 @@ final class MapGrowthLayoutTests: XCTestCase {
         let ground = try grownFukuoka()
         let stations: [(name: String, latitude: Double, longitude: Double)] = [
             ("Hakata", 33.5897, 130.4207), ("Saga", 33.2643, 130.2975), ("Kumamoto", 32.7898, 130.6886),
-            ("Nagasaki", 32.7528, 129.8691),
+            ("Nagasaki", 32.7528, 129.8691), ("Kagoshima-Chuo", 31.5838, 130.5414),
         ]
         var steps: [Int64] = []
         for (index, station) in stations.enumerated() {

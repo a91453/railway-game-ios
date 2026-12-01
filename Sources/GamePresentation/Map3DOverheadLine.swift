@@ -73,6 +73,11 @@ extension Map3DScene.Builder {
         /// placement audit (`Map3DPlacementAuditOverheadLineTests`).
         var masts: [Mast] = []
         var wires: [(from: Map3DPoint, to: Map3DPoint)] = []
+        /// FUSE-LINE-ERA: track lines (by their index in
+        /// ``TrackState/trackLines``) rendered with vintage catenary masts
+        /// (wooden pole or steel lattice mast). Empty by default so modern
+        /// lines keep their procedural steel masts.
+        var vintageMasts: [Int: Map3DVintageLineAccessories.MastStyle] = [:]
 
         /// A mast as it was stood.
         struct Mast {
@@ -503,6 +508,23 @@ extension Map3DScene.Builder {
         for line in lines {
             let inTunnel = line.kind == .tunnel
             target = inTunnel ? .base : .wires
+            // Decision 1095 (FUSE-LINE-ERA): explicit test override wins; else
+            // vintage-styled lines pick steel-lattice masts on double-track or
+            // mainline corridors and wooden poles on single-track branch lines.
+            var lineVintageStyle = state.overhead.vintageMasts[line.index]
+            if lineVintageStyle == nil, let isMainline = state.track.vintageTrackLines[line.index] {
+                if isMainline {
+                    lineVintageStyle = .lattice
+                } else {
+                    let probes: [Float] = line.path.length > 20 ? [0.25, 0.5, 0.75] : [0.5]
+                    let hasParallel = probes.contains { share in
+                        let sample = line.path.at(line.path.length * share)
+                        return neighbour(of: line.index, at: sample.point, along: sample.along, right: sample.right, side: 1)
+                            || neighbour(of: line.index, at: sample.point, along: sample.along, right: sample.right, side: -1)
+                    }
+                    lineVintageStyle = hasParallel ? .lattice : .wood
+                }
+            }
             // OHL-MAST-ON-DECK: with the road bridges over it too low for
             // its masts, where any of it runs under a wire.
             let regular = Self.wireSupports(line.path)
@@ -604,10 +626,14 @@ extension Map3DScene.Builder {
                 // In the parapet's line, a plinth in the parapet holds it;
                 // else its footing.
                 let inParapet = deck != nil && offset != Self.mastOffset
-                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet)
+                let vintage = lineVintageStyle
+                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet,
+                        vintage: vintage)
                 if !shared {
+                    let useVintage = vintage != nil && !inParapet && abs(offset - Self.mastOffset) < 0.05
+                    let mastTop = useVintage ? (vintage?.mastTop ?? Self.mastTop) : Self.mastTop
                     let half = (inParapet ? Self.mastPlinthWidth : Self.mastFooting) / 2
-                    state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + Self.mastTop,
+                    state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + mastTop,
                                                       reach: offset + half, deck: deck))
                 }
             }
@@ -625,6 +651,126 @@ extension Map3DScene.Builder {
                     mesh.addWire(from: a.contact, to: b.contact, thickness: Self.wireThickness, color: Map3DPalette.overheadWire)
                     mesh.addWire(from: a.messenger, to: middle, thickness: Self.wireThickness, color: Map3DPalette.overheadWire)
                     mesh.addWire(from: middle, to: b.messenger, thickness: Self.wireThickness, color: Map3DPalette.overheadWire)
+                }
+            }
+        }
+        // Decision 1095 (FUSE-LINE-ERA): vintage trackside semaphore signals
+        // and seamless timber fences along open vintage track spans (including
+        // non-electrified diesel branch lines).
+        if !state.track.vintageTrackLines.isEmpty {
+            target = .wires
+            var semaphores: [Cell: [Map3DPoint]] = [:]
+            var signalOrder = 0
+            for line in lines where state.track.vintageTrackLines[line.index] != nil {
+                guard line.kind == .surface || line.kind == .embankment || line.kind == .cutting else { continue }
+                let length = line.path.length
+                guard length >= 30 else { continue }
+                var candidates: [Float] = []
+                if length < 80 {
+                    candidates = [length * 0.5]
+                } else {
+                    let startInset: Float = 20
+                    let endInset: Float = length - 20
+                    var d = startInset
+                    while d < endInset - 60 {
+                        candidates.append(d)
+                        d += 200
+                    }
+                    candidates.append(endInset)
+                }
+                for rawDistance in candidates {
+                    let probes = [rawDistance, min(length - 4, rawDistance + 8), max(4, rawDistance - 8)]
+                    var placedHere = false
+                    for distance in probes where !placedHere && distance >= 2 && distance <= length - 2 {
+                        let (p, along, right) = line.path.at(distance)
+                        guard drawnGround(x: p.x, z: p.z) < p.y + 1, !nearDiamond(p) else { continue }
+                        for side in [Float(-1), 1] {
+                            let at = p + right * (side * Self.mastOffset)
+                            guard !neighbour(of: line.index, at: p, along: along, right: right, side: side),
+                                  !onOtherTrack(at, of: line.index),
+                                  platform(at: p, side: side) == nil,
+                                  !inStreet(at) else { continue }
+                            if !state.roadBridges.pieces.isEmpty,
+                               let soffit = roadSoffit(over: at), soffit < p.y + 7.5 { continue }
+                            let nearMast = around(at).contains { (mastBases[$0] ?? []).contains { level($0 - at).length < 4 } }
+                            let nearSignal = around(at).contains { (semaphores[$0] ?? []).contains { level($0 - at).length < 25 } }
+                            guard !nearMast, !nearSignal else { continue }
+                            let groundY = drawnGround(x: at.x, z: at.z)
+                            let baseY = p.y - Self.bedDrop
+                            let seatY = max(baseY, min(groundY, p.y))
+                            let footY = min(groundY, seatY)
+                            guard seatY - footY <= 3.0 else { continue }
+                            let foot = Map3DPoint(at.x, seatY, at.z)
+                            // Left-hand-running: side < 0 faces oncoming +along,
+                            // side > 0 faces oncoming -along; blade always points
+                            // outward away from the track loading gauge.
+                            let facing = side < 0 ? along : along * -1
+                            let go = signalOrder.isMultiple(of: 2)
+                            mesh(at: foot) { mesh in
+                                if Map3DVintageLineAccessories.addSemaphore(go: go, to: &mesh, at: foot, facingOncoming: facing),
+                                   footY < seatY {
+                                    mesh.addBox(base: Map3DPoint(at.x, footY, at.z), forward: along,
+                                                length: 0.50, width: 0.50, height: (seatY - footY) + 0.05,
+                                                top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                                }
+                            }
+                            semaphores[cell(at), default: []].append(at)
+                            signalOrder += 1
+                            placedHere = true
+                            break
+                        }
+                    }
+                }
+            }
+            // Seamless 10 m timber fence runs along straight, level surface
+            // vintage track edges, placed outside the ballast and mast line
+            // (offset 3.25 m) in close-detail chunks only.
+            target = .close
+            let fenceOffset: Float = 3.25
+            let segment = Map3DVintageLineAccessories.fenceSegmentLength
+            let halfSegment = segment / 2
+            for line in lines where state.track.vintageTrackLines[line.index] != nil && line.kind == .surface {
+                let length = line.path.length
+                guard length >= segment + 4 else { continue }
+                for side in [Float(-1), 1] {
+                    var distance = halfSegment + 2
+                    while distance + halfSegment <= length - 2 {
+                        let sample = line.path.at(distance)
+                        let startSample = line.path.at(distance - halfSegment)
+                        let endSample = line.path.at(distance + halfSegment)
+                        if startSample.along.dot(endSample.along) > 0.992 {
+                            let outward = sample.right * side
+                            let midAt = sample.point + outward * fenceOffset
+                            let aAt = startSample.point + startSample.right * (side * fenceOffset)
+                            let bAt = endSample.point + endSample.right * (side * fenceOffset)
+                            let clearOfOthers =
+                                !neighbour(of: line.index, at: sample.point, along: sample.along, right: sample.right, side: side)
+                                && !neighbour(of: line.index, at: startSample.point, along: startSample.along, right: startSample.right, side: side)
+                                && !neighbour(of: line.index, at: endSample.point, along: endSample.along, right: endSample.right, side: side)
+                                && !onOtherTrack(midAt, of: line.index) && !onOtherTrack(aAt, of: line.index) && !onOtherTrack(bAt, of: line.index)
+                                && !nearDiamond(sample.point)
+                                && platform(at: sample.point, side: side) == nil
+                                && platform(at: startSample.point, side: side) == nil
+                                && platform(at: endSample.point, side: side) == nil
+                                && !inStreet(midAt) && !inStreet(aAt) && !inStreet(bAt)
+                            if clearOfOthers {
+                                let gMid = drawnGround(x: midAt.x, z: midAt.z)
+                                let gA = drawnGround(x: aAt.x, z: aAt.z)
+                                let gB = drawnGround(x: bAt.x, z: bAt.z)
+                                let railBase = sample.point.y - Self.bedDrop
+                                if gMid < sample.point.y + 0.5,
+                                   abs(gMid - railBase) <= 0.9,
+                                   abs(gA - gMid) <= 0.35,
+                                   abs(gB - gMid) <= 0.35 {
+                                    let foot = Map3DPoint(midAt.x, min(gMid, gA, gB), midAt.z)
+                                    mesh(at: foot) { mesh in
+                                        Map3DVintageLineAccessories.addWoodFence(to: &mesh, at: foot, along: sample.along, outward: outward)
+                                    }
+                                }
+                            }
+                        }
+                        distance += segment
+                    }
                 }
             }
         }
@@ -653,12 +799,34 @@ extension Map3DScene.Builder {
 
     /// One mast `offset` to `out` of the track's middle `p`, standing at
     /// height `foot` on a concrete footing, its arm reaching back over the
-    /// track to the wire's `contact` point.
+    /// track to the wire's `contact` point. When `vintage` is set on a
+    /// standard-offset standalone mast, stamps the studio's wooden or
+    /// steel-lattice catenary mast (`FUSE-LINE-ERA`).
     mutating func addMast(at p: Map3DPoint, along: Map3DPoint, right out: Map3DPoint, offset: Float, foot: Float, contact: Map3DPoint,
-                          pole: Bool = true, inParapet: Bool = false) {
+                          pole: Bool = true, inParapet: Bool = false, vintage: Map3DVintageLineAccessories.MastStyle? = nil) {
         let base = Map3DPoint(p.x, foot, p.z) + out * offset
         let top = p.y + Self.mastTop
         mesh(at: base) { mesh in
+            if let vintage, pole, !inParapet, abs(offset - Self.mastOffset) < 0.05 {
+                let railBase = Map3DPoint(base.x, p.y, base.z)
+                let inward = out * -1
+                if Map3DVintageLineAccessories.addCatenaryMast(vintage, to: &mesh, at: railBase, along: along, towardTrack: inward) {
+                    if foot < p.y {
+                        mesh.addBox(base: base, forward: along, length: vintage.foundationWidth, width: vintage.foundationWidth,
+                                    height: (p.y - foot) + 0.05, top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                    }
+                    // Bridge the outward wireStagger (+0.20 m -> 2.65 m) past
+                    // the model's 2.55 m registration arm tip so the contact
+                    // wire stays visually attached on both stagger phases.
+                    let reach = Map3DVintageLineAccessories.catenaryRegistrationReach
+                    let contactOffset = Map3DPoint(contact.x - railBase.x, 0, contact.z - railBase.z).dot(inward)
+                    if contactOffset > reach + 0.01 {
+                        let armTip = railBase + inward * reach + Map3DPoint(0, Self.contactHeight, 0)
+                        mesh.addWire(from: armTip, to: contact, thickness: 0.05, color: Map3DPalette.steel)
+                    }
+                    return
+                }
+            }
             // On the ground, not into it: a chunk reaching below its ground
             // would be drawn from farther off.
             if pole {

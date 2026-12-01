@@ -77,6 +77,77 @@ final class RealLineStockTests: XCTestCase {
         let own = world.trains.first { !trains.contains($0.id) }
         if let own { XCTAssertNil(world.boughtStockText(of: own.id, in: .traditionalChinese)) }
     }
+
+    /// Dual-fleet real lines (Kyushu Shinkansen, Sanyo Shinkansen, Relay Kamome,
+    /// Songshan-Xindian Line) split between primary and alternate stock by train
+    /// number after acquisition, matching unbought ``Map3DRealTrains``, with
+    /// matching names and the 800 series' fixed six-car formation.
+    func testDualFleetBoughtLinesSplitBetweenPrimaryAndAlternateStock() throws {
+        struct Case {
+            let realLine: String
+            let evenKey: String
+            let oddKey: String
+            let evenNameZh: String
+            let oddNameZh: String
+            let lineNameZh: String
+            let lineNameEn: String
+            let lineNameJa: String
+        }
+        let cases: [Case] = [
+            Case(realLine: "kyushushinkansen:KS",
+                 evenKey: Map3DKyushuN700.key, oddKey: Map3DKyushu800.key,
+                 evenNameZh: "N700", oddNameZh: "800 系",
+                 lineNameZh: "N700／800 系", lineNameEn: "N700 / Series 800", lineNameJa: "N700／800系"),
+            Case(realLine: "sanyoshinkansen:SY",
+                 evenKey: Map3DN700S.key, oddKey: Map3DSeries700.key,
+                 evenNameZh: "N700S", oddNameZh: "700 系",
+                 lineNameZh: "N700S／700 系", lineNameEn: "N700S / Series 700", lineNameJa: "N700S／700系"),
+            Case(realLine: "jrkyushu:RK",
+                 evenKey: Map3DKyushu885.key, oddKey: Map3DKyushu787.key,
+                 evenNameZh: "885 系", oddNameZh: "787 系",
+                 lineNameZh: "885／787 系", lineNameEn: "Series 885 / 787", lineNameJa: "885／787系"),
+        ]
+
+        let track = TestLine(tiles: 7, row: 1)
+        for entry in cases {
+            var world = try makeWorld(width: 8_192, height: 4_096, balance: 10_000_000, speed: .normal)
+            try track.build(in: &world)
+            let alpha = try track.buildStation(named: "Alpha", beside: 1, at: 0, in: &world)
+            let beta = try track.buildStation(named: "Beta", beside: 3, at: 0, in: &world)
+            let line = try world.createLine(named: entry.realLine, stops: [alpha, beta])
+            let t1 = try world.purchaseTrain(named: "T1").id
+            let t2 = try world.purchaseTrain(named: "T2").id
+            try world.assignTrain(t1, to: line.id)
+            try world.assignTrain(t2, to: line.id)
+            world.acquisitions.append(LineAcquisition(realLine: entry.realLine, line: line.id, day: 0, value: .zero))
+
+            let odd = t1.rawValue % 2 != 0 ? t1 : t2
+            let even = t1.rawValue % 2 == 0 ? t1 : t2
+            XCTAssertNotEqual(odd, even, entry.realLine)
+
+            let keys = RealLineStock.setKeys(in: world)
+            XCTAssertEqual(keys[even], entry.evenKey, "\(entry.realLine) even")
+            XCTAssertEqual(keys[odd], entry.oddKey, "\(entry.realLine) odd")
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: entry.realLine, number: even.rawValue), entry.evenKey)
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: entry.realLine, number: odd.rawValue), entry.oddKey)
+
+            XCTAssertEqual(world.boughtStockText(of: even, in: .traditionalChinese), entry.evenNameZh, entry.realLine)
+            XCTAssertEqual(world.boughtStockText(of: odd, in: .traditionalChinese), entry.oddNameZh, entry.realLine)
+            XCTAssertEqual(world.boughtStockText(ofLine: line.id, in: .traditionalChinese), entry.lineNameZh, entry.realLine)
+            XCTAssertEqual(world.boughtStockText(ofLine: line.id, in: .english), entry.lineNameEn, entry.realLine)
+            XCTAssertEqual(world.boughtStockText(ofLine: line.id, in: .japanese), entry.lineNameJa, entry.realLine)
+        }
+
+        // Songshan-Xindian Line: C381 (even) and C371 (odd).
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "trtc:G", number: 2), "metroC381")
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "trtc:G", number: 1), "metroC371")
+
+        // Kyushu Shinkansen 800 series draws six cars even when the line's
+        // bought trains are eight-car sets in GameCore; the N700 draws eight.
+        let pack = Map3DModelPack.standard
+        XCTAssertEqual(pack.layout(forType: Map3DKyushu800.key, count: 8)?.count, Map3DKyushu800.cars)
+        XCTAssertEqual(pack.layout(forType: Map3DKyushuN700.key, count: 8)?.count, Map3DKyushuN700.cars)
+    }
 }
 
 /// Decision 536's screenshot scene builds: its two bought lines' trains

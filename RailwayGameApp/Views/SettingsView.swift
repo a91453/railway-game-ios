@@ -63,6 +63,9 @@ struct SettingsView: View {
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
     /// Decision 216: the lines' colours, on the device.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
+    /// or always New Taiwan dollars, on the device.
+    @AppStorage(CurrencyDisplayMode.key) private var currencyDisplayMode: CurrencyDisplayMode = .automatic
     /// Decision 427: the pack's E1000 look for the push-pull Tze-Chiang.
     @AppStorage(TrainPack.pushPullE1000Key) private var trainPackPushPullE1000 = false
     /// Decision 351: the demo mode's hidden switch, in a test build, and
@@ -92,6 +95,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 languageSection
+                currencySection
                 soundSection
                 mapSection
                 lineColoursSection
@@ -202,6 +206,36 @@ struct SettingsView: View {
         }
     }
 
+    /// Decision 1079 (LOCAL-CURRENCY): display local currency per map
+    /// (automatic) or always New Taiwan dollars, taking effect immediately.
+    private var currencySection: some View {
+        let language = session?.language ?? DisplayLanguage.app
+        return Section {
+            Picker(selection: $currencyDisplayMode) {
+                ForEach(CurrencyDisplayMode.allCases, id: \.self) { mode in
+                    Text(verbatim: mode.title(in: language)).tag(mode)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: CurrencyDisplayMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "banknote")
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings.currencyDisplayMode")
+            .onChange(of: currencyDisplayMode) { _, newValue in
+                if let session {
+                    session.applyCurrencyDisplayMode(newValue)
+                } else {
+                    DisplayCurrency.setMode(newValue)
+                }
+            }
+        } footer: {
+            Text(verbatim: CurrencyDisplayMode.footerNote(in: language))
+        }
+    }
+
     /// The music and the sounds on or off, and under each its volumes
     /// (decision 219, stage 2): the music, the station chimes and the
     /// other effects. Kept on the device, for every game.
@@ -214,6 +248,33 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.music")
             volumeSlider(.music, title: language.text("Music Volume", "音樂音量"), systemImage: "music.note.list")
                 .disabled(!audio.musicOn)
+            // Decision 1088 (REF-MUSIC-MOOD-POOLS): adaptive or locked music mood pool.
+            Picker(selection: Binding(get: { audio.moodMode }, set: { audio.setMoodMode($0) })) {
+                ForEach(MusicMoodMode.allChoices, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: MusicMoodMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "waveform.path.ecg")
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodMode")
+            LabeledContent {
+                Label {
+                    Text(verbatim: audio.activeMoodPool.label(in: language))
+                } icon: {
+                    Image(systemName: audio.activeMoodPool.zone.symbolName)
+                }
+                .foregroundStyle(Theme.textSecondary)
+            } label: {
+                Text(verbatim: MusicMoodMode.currentMoodTitle(in: language))
+            }
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodCurrent")
             Toggle(isOn: Binding(get: { audio.soundsOn }, set: { audio.setSoundsOn($0) })) {
                 Label("Sound Effects", systemImage: "speaker.wave.2")
             }
@@ -225,7 +286,7 @@ struct SettingsView: View {
         } header: {
             Text("Sound")
         } footer: {
-            Text(verbatim: DeviceFamily.current.soundNote(in: language))
+            Text(verbatim: DeviceFamily.current.soundNote(in: language) + " " + MusicMoodMode.footerNote(in: language))
         }
     }
 

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark rovaniemi-car-loading-ramp: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "rovaniemi-car-loading-ramp" : {
+      "hash" : "8e761fc1963f381c",
+      "triangles" : 1356
+    },
+    "rovaniemi-car-loading-ramp-far" : {
+      "hash" : "90679a938448fd1d",
+      "triangles" : 540
+    }
+  }
+}

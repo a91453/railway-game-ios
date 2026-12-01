@@ -166,7 +166,7 @@ final class Map3DStationKitTests: XCTestCase {
         let models=Map3DStationKit.stations.map(Map3DStationKit.model(for:))+Map3DStationKit.Part.allCases.map(Map3DStationKit.model(for:))+[Map3DStationKit.exampleModel()]
         for model in models {
             XCTAssertGreaterThan(model.triangleCount,0,model.name)
-            XCTAssertLessThanOrEqual(model.triangleCount,Map3DModelFile.maximumTriangles,model.name)
+            XCTAssertLessThanOrEqual(model.triangleCount,Map3DModelPack.Model.maximumTriangles,model.name)
             XCTAssertTrue(model.vertices.contains { $0.nz < -0.5 },"missing underside: "+model.name)
             XCTAssertGreaterThan(model.maximum.z-model.minimum.z,0.01,model.name)
             for v in model.vertices {

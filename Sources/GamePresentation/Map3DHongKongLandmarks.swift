@@ -243,7 +243,7 @@ extension Map3DScene.Builder {
         // LANDMARK-PLINTH: on the highest ground under its foot, on
         // a base down to the lowest.
         if let colour = registration?.plinth, sink == 0, deck == nil, let foot = model.footOutline() {
-            let heights = LandmarkMesh.plinthSamples(foot.ring).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
             if let high = heights.max(), let low = heights.min() {
                 found = high
                 plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)

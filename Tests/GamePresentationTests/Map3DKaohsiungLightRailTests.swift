@@ -25,7 +25,7 @@ final class Map3DKaohsiungLightRailTests: XCTestCase {
         pairs += Map3DKaohsiungCAF.Unit.allCases.map { (Map3DKaohsiungCAF.model($0),Map3DKaohsiungCAF.model($0,far:true)) }
         pairs += Map3DKaohsiungCitadis.Unit.allCases.map { (Map3DKaohsiungCitadis.model($0),Map3DKaohsiungCitadis.model($0,far:true)) }
         for (near,far) in pairs {
-            XCTAssertLessThanOrEqual(near.triangleCount,Map3DModelFile.maximumTriangles,near.name)
+            XCTAssertLessThanOrEqual(near.triangleCount,Map3DModelPack.Model.maximumTriangles,near.name)
             XCTAssertLessThan(far.triangleCount*2,near.triangleCount,near.name)
             XCTAssertEqual(near.minimum.x,far.minimum.x,accuracy:0.025,near.name)
             XCTAssertEqual(near.maximum.x,far.maximum.x,accuracy:0.025,near.name)

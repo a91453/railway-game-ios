@@ -121,6 +121,10 @@ struct GoalsSections: View {
             CityRequestsSection(session: session)
         }
         if world.scenario == nil {
+            // Decision 1072: optional long-term career goal.
+            if let career = session.careerGoalProgress {
+                CareerGoalSection(session: session, progress: career)
+            }
             // Decision 181: a free game's long-term goal.
             CompanyRankSection(session: session, achievements: achievements, stamps: stamps)
         } else {
@@ -490,7 +494,7 @@ struct CompanyRankSection: View {
                 if let stamps {
                     NavigationLink {
                         StationStampPassportView(
-                            language: language, records: stamps, railways: session.railways, placeNames: session.placeNames
+                            language: language, records: stamps, railways: session.railways, placeNames: session.placeNames, world: session.world
                         )
                     } label: {
                         Label {
@@ -1002,3 +1006,160 @@ struct WinterEventSection: View {
         .accessibilityIdentifier("goals.winter.badges")
     }
 }
+
+/// Decision 1072: progress toward the optional long-term career goal chosen
+/// for this game, shown in the goals panel.
+struct CareerGoalSection: View {
+    let session: GameSession
+    let progress: CareerGoalProgress
+    @State private var showingCelebration = false
+
+    var body: some View {
+        let language = session.language
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Image(systemName: progress.isAchieved ? "trophy.fill" : "flag.fill")
+                        .foregroundStyle(progress.isAchieved ? Theme.success : Theme.primary)
+                    Text(verbatim: progress.title)
+                        .fontWeight(.semibold)
+                    Spacer()
+                    if let day = progress.achievedDay {
+                        Text(verbatim: language.text("Day \(day + 1)", "第 \(day + 1) 天"))
+                            .font(.caption)
+                            .foregroundStyle(Theme.success)
+                    }
+                }
+                ProgressView(value: progress.fraction)
+                    .tint(progress.isAchieved ? Theme.success : Theme.primary)
+                Text(verbatim: progress.progressText)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+            }
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("goals.careerGoal")
+
+            if progress.isAchieved {
+                Button {
+                    showingCelebration = true
+                } label: {
+                    Label(
+                        language.text("View Celebration & Credits", "重看通關紀念與製作名單"),
+                        systemImage: "sparkles"
+                    )
+                }
+                .accessibilityIdentifier("goals.careerGoal.replayCredits")
+            }
+        } header: {
+            Text(verbatim: language.text("Career goal", "經營志向"))
+        } footer: {
+            Text(verbatim: progress.detail)
+        }
+        .sheet(isPresented: $showingCelebration) {
+            CareerGoalCelebrationSheet(session: session)
+        }
+    }
+}
+
+/// Decision 1072: one-time celebration and credits moment shown when the
+/// player reaches their chosen long-term career goal. Closing it marks the
+/// moment as shown and lets the player keep playing as usual.
+struct CareerGoalCelebrationSheet: View {
+    let session: GameSession
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let language = session.language
+        NavigationStack {
+            List {
+                if let celebration = session.careerGoalCelebration {
+                    Section {
+                        VStack(alignment: .center, spacing: 10) {
+                            Image(systemName: "trophy.fill")
+                                .font(.system(size: 44))
+                                .foregroundStyle(Theme.success)
+                            Text(verbatim: celebration.headline)
+                                .font(.title2.weight(.bold))
+                                .multilineTextAlignment(.center)
+                            Text(verbatim: celebration.goalTitle)
+                                .font(.headline)
+                                .foregroundStyle(Theme.primary)
+                                .multilineTextAlignment(.center)
+                            Text(verbatim: celebration.achievedDayText)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(verbatim: celebration.message)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.top, 2)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .accessibilityIdentifier("careerGoal.celebration.header")
+                    }
+
+                    Section {
+                        ForEach(celebration.stats) { stat in
+                            LabeledContent(stat.label, value: stat.value)
+                                .monospacedDigit()
+                        }
+                    } header: {
+                        Text(verbatim: language.text("Company Milestone", "經營里程碑"))
+                    }
+                }
+
+                // Credits & data sources, reusing DataSourceCredits from DataSourcesView.
+                ForEach(DataSourceCredits.sections(in: language)) { section in
+                    Section {
+                        ForEach(section.credits) { credit in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: credit.title)
+                                    .font(.subheadline.weight(.semibold))
+                                Text(verbatim: credit.notice)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    } header: {
+                        Text(verbatim: section.title)
+                    }
+                }
+
+                Section {
+                    Text(verbatim: "© 2026 CHIENLIN YEH")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                    Button {
+                        session.dismissCareerGoalCelebration()
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Keep Playing", "繼續經營"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("careerGoal.celebration.keepPlaying")
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(Text(verbatim: language.text("Credits", "製作名單")))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(language.text("Keep Playing", "繼續經營")) {
+                        session.dismissCareerGoalCelebration()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("careerGoal.celebration.done")
+                }
+            }
+            .onDisappear {
+                session.dismissCareerGoalCelebration()
+            }
+        }
+    }
+}
+

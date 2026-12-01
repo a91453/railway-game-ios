@@ -138,6 +138,16 @@ struct NetworkControls: View {
                             .font(.footnote.weight(.semibold))
                             .monospacedDigit()
                     }
+                    // Decision 1078 (FUSE-STRUCTURE-CARD): side-by-side
+                    // comparison of surface, elevated and tunnel costs,
+                    // annual running cost, and payback or advantage.
+                    if let comparison = session.networkStructureComparison {
+                        TrackStructureComparisonCard(
+                            comparison: comparison,
+                            language: session.language,
+                            onSelect: { session.selectNetworkStructure($0) }
+                        )
+                    }
                     if let problem = preview.problem {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
@@ -858,6 +868,100 @@ private struct CostPartsView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("network.costParts")
+    }
+}
+
+/// Side-by-side comparison of surface, elevated and tunnel track options
+/// (decision 1078, FUSE-STRUCTURE-CARD). Tapping an available column switches
+/// the drafted stretch's structure directly.
+private struct TrackStructureComparisonCard: View {
+    let comparison: TrackStructureComparison
+    let language: DisplayLanguage
+    let onSelect: (TrackStructure) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: TrackStructureComparison.title(in: language))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+            HStack(alignment: .top, spacing: 6) {
+                ForEach(comparison.options) { option in
+                    optionCell(option)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("network.structureCompare")
+    }
+
+    private func optionCell(_ option: TrackStructureComparison.Option) -> some View {
+        Button {
+            onSelect(option.structure)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 3) {
+                    Image(systemName: option.symbol)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(option.isSelected ? Theme.primary : Theme.textSecondary)
+                    Text(verbatim: option.title(in: language))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(option.isAvailable ? Theme.textPrimary : Theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 2)
+                    if option.isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.primary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                Text(verbatim: option.constructionCostText())
+                    .font(.caption.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(costColor(for: option))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                if let annual = option.annualCostText(in: language) {
+                    Text(verbatim: annual)
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                }
+                let note = option.noteText(in: language)
+                if !note.isEmpty {
+                    Text(verbatim: note)
+                        .font(.caption2)
+                        .foregroundStyle(option.paybackYears != nil ? Theme.success : Theme.textSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(6)
+            .background(
+                option.isSelected ? Theme.primary.opacity(0.14) : Theme.chip,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(option.isSelected ? Theme.primary : Theme.panelBorder, lineWidth: option.isSelected ? 1.5 : 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!option.isAvailable)
+        .opacity(option.isAvailable ? 1.0 : 0.55)
+        .accessibilityLabel(Text(verbatim: option.accessibilityLabel(in: language)))
+        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
+        .accessibilityIdentifier("network.structureCompare.\(option.structure.rawValue)")
+    }
+
+    private func costColor(for option: TrackStructureComparison.Option) -> Color {
+        guard option.isAvailable else { return Theme.textSecondary }
+        return option.isAffordable ? Theme.textPrimary : Theme.warning
     }
 }
 

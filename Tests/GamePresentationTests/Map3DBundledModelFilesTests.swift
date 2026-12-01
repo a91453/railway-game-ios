@@ -13,8 +13,9 @@ final class Map3DBundledModelFilesTests: XCTestCase {
         .appendingPathComponent("RailwayGameApp/Resources/Models")
 
     static func bundled() throws -> [URL] {
-        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == Map3DGarbageTruck.fileExtension }
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "m3dmodel" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
@@ -29,11 +30,16 @@ final class Map3DBundledModelFilesTests: XCTestCase {
         let fileTriangles: Int
         let triangles: [[Map3DPoint]]
 
-        init(_ url: URL) throws {
-            let bytes = try Data(contentsOf: url)
-            fileTriangles = bytes.withUnsafeBytes { Int($0.loadUnaligned(fromByteOffset: 8, as: UInt32.self).littleEndian) }
-            let model = try Map3DModelFile(decoding: bytes, named: url.lastPathComponent).model
-            triangles = stride(from: 0, to: model.vertices.count, by: 3).map { start in (0..<3).map { model.vertices[start + $0].position } }
+        init(fileTriangles: Int, triangles: [[Map3DPoint]]) {
+            self.fileTriangles = fileTriangles
+            self.triangles = triangles
+        }
+
+        init(_ model: Map3DModelPack.Model) {
+            fileTriangles = model.triangleCount
+            triangles = stride(from: 0, to: model.vertices.count, by: 3).map { start in
+                (0..<3).map { model.vertices[start + $0].position }
+            }
         }
 
         /// The edges two triangles share that both walk the same way: one
@@ -73,12 +79,39 @@ final class Map3DBundledModelFilesTests: XCTestCase {
 
     func testEveryBundledModelIsDrawnTheRightWayOut() throws {
         let files = try Self.bundled()
-        XCTAssertGreaterThanOrEqual(files.count, 11)
-        for url in files {
-            let name = url.lastPathComponent, mesh = try Mesh(url)
-            XCTAssertEqual(mesh.triangles.count, mesh.fileTriangles, "\(name): a triangle with no area")
-            XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(name): triangles wound against their neighbours")
-            XCTAssertGreaterThan(mesh.signedVolume, -0.001, "\(name): inside out")
+        XCTAssertEqual(files.count, 0, "no .m3dmodel files remain in RailwayGameApp/Resources/Models after decision 1085")
+    }
+
+    /// Decision 1084: the 18 street vehicles and scenery props moved from
+    /// `.m3dmodel` to palette-indexed Swift meshes keep the same winding
+    /// and outward-facing checks.
+    func testEveryConvertedStreetMeshIsDrawnTheRightWayOut() {
+        let streetMeshes: [(name: String, model: Map3DModelPack.Model, expectedTriangles: Int)] =
+            [
+                ("tw-sedan", Map3DTaiwanCars.model(.car), 986),
+                ("tw-suv", Map3DTaiwanCars.model(.suv), 1094),
+                ("tw-taxi", Map3DTaiwanCars.model(.yellowTaxi), 1026),
+                ("tw-van", Map3DTaiwanCars.model(.van), 1036),
+                ("hk-double-decker", Map3DHongKongVehicles.rawMesh(.doubleDecker), 2488),
+                ("hk-minibus", Map3DHongKongVehicles.rawMesh(.minibus), 2224),
+                ("hk-taxi", Map3DHongKongVehicles.rawMesh(.taxi), 2076),
+                ("garbage-truck", Map3DGarbageTruck.rawMesh(.garbageTruck), 796),
+                ("recycling-truck", Map3DGarbageTruck.rawMesh(.recyclingTruck), 1148),
+                ("kenney-pine-tall", Map3DSceneryProp.pineTall.rawMesh(), 136),
+                ("kenney-pine", Map3DSceneryProp.pine.rawMesh(), 88),
+                ("kenney-pine-young", Map3DSceneryProp.pineYoung.rawMesh(), 64),
+                ("kenney-bushes", Map3DSceneryProp.bushes.rawMesh(), 120),
+                ("kenney-bushes-large", Map3DSceneryProp.bushesLarge.rawMesh(), 180),
+                ("kenney-tank", Map3DSceneryProp.tank.rawMesh(), 332),
+                ("coal-bunker", Map3DSceneryProp.coalBunker.rawMesh(), 600),
+                ("tw-post-boxes", Map3DSceneryProp.postBoxes.rawMesh(), 352),
+                ("tw-bus-stop-pole", Map3DSceneryProp.busStopPole.rawMesh(), 248),
+            ]
+        for entry in streetMeshes {
+            let mesh = Mesh(entry.model)
+            XCTAssertEqual(mesh.triangles.count, entry.expectedTriangles, "\(entry.name): triangle count")
+            XCTAssertEqual(mesh.edgesWoundAlike, 0, "\(entry.name): triangles wound against their neighbours")
+            XCTAssertGreaterThan(mesh.signedVolume, -0.001, "\(entry.name): inside out")
         }
     }
 
@@ -87,29 +120,22 @@ final class Map3DBundledModelFilesTests: XCTestCase {
     /// models had 31 m of them on the garbage truck, round holes in the
     /// cab and the box, and 37 m on the recycling truck, along its bed and
     /// in its cab's side).
-    func testTheTrucksAreClosed() throws {
-        for name in Map3DGarbageTruck.fileNames.values.sorted() {
-            let mesh = try Mesh(Self.folder.appendingPathComponent("\(name).\(Map3DGarbageTruck.fileExtension)"))
+    func testTheTrucksAreClosed() {
+        for model in [Map3DStreetModel.garbageTruck, .recyclingTruck] {
+            let mesh = Mesh(Map3DGarbageTruck.rawMesh(model))
             let xs = mesh.triangles.joined().map(\.x)
-            XCTAssertLessThan(mesh.openEdges, xs.max()! - xs.min()!, name)
+            XCTAssertLessThan(mesh.openEdges, xs.max()! - xs.min()!, "\(model)")
         }
     }
 
     /// The checks find what they are for: a triangle turned round, and a
     /// model turned inside out.
-    func testTheChecksFindTurnedTriangles() throws {
-        let mesh = try Mesh(Self.folder.appendingPathComponent("\(Map3DGarbageTruck.fileNames[.garbageTruck]!).\(Map3DGarbageTruck.fileExtension)"))
+    func testTheChecksFindTurnedTriangles() {
+        let mesh = Mesh(Map3DGarbageTruck.rawMesh(.garbageTruck))
         var one = mesh.triangles
         one[0] = [one[0][0], one[0][2], one[0][1]]
         XCTAssertGreaterThan(Mesh(fileTriangles: one.count, triangles: one).edgesWoundAlike, 0)
         let inside = mesh.triangles.map { [$0[0], $0[2], $0[1]] }
         XCTAssertLessThan(Mesh(fileTriangles: inside.count, triangles: inside).signedVolume, -1)
-    }
-}
-
-extension Map3DBundledModelFilesTests.Mesh {
-    init(fileTriangles: Int, triangles: [[Map3DPoint]]) {
-        self.fileTriangles = fileTriangles
-        self.triangles = triangles
     }
 }

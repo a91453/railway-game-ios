@@ -179,14 +179,22 @@ extension ServiceLine {
     /// another of the service's preferences is for the same leg is not
     /// checked.
     func isValidRoute(_ route: LineRoutePreference, order: [Int]) -> Bool {
-        route.from >= 0 && route.to >= 0 && route.from != route.to
+        let adjacent = zip(order, order.dropFirst()).contains { ($0 == route.from && $1 == route.to) || (isRing && $1 == route.from && $0 == route.to) }
+        // Decision 1066 (SHINKANSEN-THROUGH): an express run (decision 605)
+        // skips stops between its calls, so a leg one of the line's runs
+        // drives directly may name its destination platform too.
+        let runLeg = !adjacent && hasRuns && runs.contains { run in
+            let calls = calls(of: run)
+            return zip(calls, calls.dropFirst()).contains { $0 == route.from && $1 == route.to }
+        }
+        return route.from >= 0 && route.to >= 0 && route.from != route.to
             && stops.indices.contains(route.from) && stops.indices.contains(route.to)
             && route.platform.station == stops[route.to] && (route.platform.edge.networkNumber ?? 0) >= 1
             && route.tracks.allSatisfy({ ($0.edge.networkNumber ?? 0) >= 1 })
             && route.platform.start >= 0 && route.platform.end > route.platform.start
             && (route.tracks.isEmpty || route.tracks.last?.edge == route.platform.edge)
             && route.hasValidAlternates
-            && zip(order, order.dropFirst()).contains(where: { ($0 == route.from && $1 == route.to) || (isRing && $1 == route.from && $0 == route.to) })
+            && (adjacent || runLeg)
     }
 }
 

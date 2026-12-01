@@ -8,12 +8,12 @@ import XCTest
 final class Map3DCityBusTests: XCTestCase {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// The app bundles no Meshy bus any more; the art folder keeps the
-    /// converted model as decision 317's record.
+    /// Decision 317 (later) & decision 1086: no Meshy `.m3dmodel` bus remains
+    /// in the app bundle or docs art archive.
     func testTheAppBundlesNoMeshyBus() {
         let models = Self.root.appendingPathComponent("RailwayGameApp/Resources/Models")
         XCTAssertFalse(FileManager.default.fileExists(atPath: models.appendingPathComponent("city-bus.m3dmodel").path))
-        XCTAssertTrue(FileManager.default.fileExists(
+        XCTAssertFalse(FileManager.default.fileExists(
             atPath: Self.root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel").path))
     }
 
@@ -38,13 +38,12 @@ final class Map3DCityBusTests: XCTestCase {
     /// A model with no height (only a floor, say) cannot be stretched to a
     /// vehicle (B6 of the #911–#944 review); the trucks', the cars' and
     /// the props' loaders ask before they do.
-    func testAFlatModelCannotBeFitted() throws {
-        let flat = Map3DModelFileTests.file([
-            Map3DModelFileTests.Triangle(corners: [(-6, -1.25, 0), (6, -1.25, 0), (6, 1.25, 0)], colour: 0xFFF2_F3F1),
-        ])
-        XCTAssertFalse(Map3DCityBus.canFit(try Map3DModelFile(decoding: flat, named: "flat").model))
-        let meshy = Self.root.appendingPathComponent("docs/art/meshy-city-bus-2026-10-18/city-bus.m3dmodel")
-        XCTAssertTrue(Map3DCityBus.canFit(try Map3DModelFile(decoding: Data(contentsOf: meshy), named: "city-bus").model))
+    func testAFlatModelCannotBeFitted() {
+        var flatMesh = Map3DMesh()
+        flatMesh.addFlat([Map3DPoint(-6, -1.25, 0), Map3DPoint(6, -1.25, 0), Map3DPoint(6, 1.25, 0)], triangles: [0, 1, 2], color: 0xFFF2_F3F1)
+        let flat = Map3DModelPack.Model.flat(named: "flat", from: flatMesh)
+        XCTAssertFalse(Map3DCityBus.canFit(flat))
+        XCTAssertTrue(Map3DCityBus.canFit(Map3DLowFloorBus.routeModel()))
     }
 
     /// On a road buses run on, about one vehicle in twenty is a bus, in a

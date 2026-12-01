@@ -271,4 +271,37 @@ extension FreightSessionTests {
         try world.buildFreightFacility(at: Self.alpha)
         XCTAssertNil(world.freightYardFirstText(in: .english))
     }
+
+    /// Decision 1090: when a station holds at least `Freight.ampleMaterialsThreshold`
+    /// tons of building materials, its materials text announces the growth bonus
+    /// in English, Traditional Chinese and Japanese.
+    func testAmpleMaterialsTextShowsGrowthBonusInAllLanguages() throws {
+        var world = try Self.world()
+        world.enableBuildingMaterials()
+        world.setSpeed(.normal)
+        // Below threshold (1 midnight = 60 t): no bonus line yet.
+        try world.advance(ticks: 1)
+        XCTAssertEqual(world.materialsStock(at: Self.alpha), 60)
+        XCTAssertFalse(world.hasAmpleMaterials(at: Self.alpha))
+        XCTAssertEqual(
+            world.materialsText(at: Self.alpha, in: .english),
+            "Building materials: 60 t (up to 5000 t); 60 t a day arrive by road."
+        )
+        // Eight more midnights = 540 t (>= 500 t threshold): bonus line shown.
+        try world.advance(ticks: 8 * 1_440)
+        XCTAssertEqual(world.materialsStock(at: Self.alpha), 540)
+        XCTAssertTrue(world.hasAmpleMaterials(at: Self.alpha))
+        XCTAssertEqual(
+            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .english)).components(separatedBy: "\n").last,
+            "Ample materials (500 t+): the town round this station grows 25% faster."
+        )
+        XCTAssertEqual(
+            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .traditionalChinese)).components(separatedBy: "\n").last,
+            "建材充足（達 500 噸）：這站周邊城市成長加快 25%。"
+        )
+        XCTAssertEqual(
+            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .japanese)).components(separatedBy: "\n").last,
+            "建材が十分です（500 t以上）：この駅周辺の町の成長が25%速くなります。"
+        )
+    }
 }

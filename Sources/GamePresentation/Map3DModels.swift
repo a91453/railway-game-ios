@@ -20,6 +20,10 @@ import GameCore
 /// the line's colour in that share.
 public struct Map3DModelPack: Sendable {
     public struct Model: Sendable {
+        /// Per-model triangle budget ceiling used by tests (carried over from
+        /// the retired `.m3dmodel` reader in decision 1086).
+        public static let maximumTriangles = 15_000
+
         public let name: String
         /// Three to a triangle, each with the triangle's own normal (flat,
         /// the miniature look). Empty once let go of (``withoutVertices``,
@@ -29,22 +33,16 @@ public struct Map3DModelPack: Sendable {
         public let vertexCount: Int
         public let minimum: Map3DPoint
         public let maximum: Map3DPoint
-        /// Decision 653: the texture its ``Map3DVertex/modelTexture``
-        /// vertices are painted with (a `.m3dmodel` of version 2), `nil`
-        /// for the models made in code. Let go of with the vertices
-        /// (``withoutVertices``): the app keeps it only on the GPU.
-        public let texture: Map3DModelTexture?
 
         public var length: Float { maximum.x - minimum.x }
         public var triangleCount: Int { vertexCount / 3 }
 
-        init(name: String, vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, texture: Map3DModelTexture? = nil) {
+        init(name: String, vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint) {
             self.name = name
             self.vertices = vertices
             vertexCount = vertices.count
             self.minimum = minimum
             self.maximum = maximum
-            self.texture = texture
         }
 
         /// Decision 608: the model with its name, vertex count and bounds
@@ -59,7 +57,6 @@ public struct Map3DModelPack: Sendable {
             self.vertexCount = vertexCount
             self.minimum = minimum
             self.maximum = maximum
-            texture = nil
         }
     }
 
@@ -1143,6 +1140,11 @@ public struct Map3DInstance: Sendable {
     /// (``TrainPaintFamily/paint(slot:)`` of ``Map3DModelPack/paintFamily(of:)``),
     /// 0 for the model's own. Not read by the shader.
     public var paint: UInt8 = 0
+    /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): per-car tunnel immersion
+    /// factor (0 in open air, 1 deep in a tunnel, smoothly ramped across
+    /// portal boundaries) consumed by ``Map3DTrainLights`` to illuminate cars
+    /// sequentially even in daytime. Not read by the shader.
+    public var tunnelImmersion: Float = 0
 
     /// The 20 floats the shader reads: the last 1, plus ``lit``.
     public var floats: [Float] {

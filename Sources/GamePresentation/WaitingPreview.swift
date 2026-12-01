@@ -20,6 +20,9 @@ enum WaitingPreview: Hashable {
     /// The heights that let a refused stretch be built (decision 629,
     /// ``GameSession/networkHeightCard``).
     case networkHeightFixes
+    /// Side-by-side comparison of surface, elevated and tunnel options
+    /// (decision 1078, ``GameSession/networkStructureComparison``).
+    case networkStructureComparison
     /// The platform tool's station layout (``GameSession/networkStationLayoutPreview``).
     case stationLayout
     /// The crossovers of a platform on both tracks (``GameSession/networkPlatformCrossovers``).

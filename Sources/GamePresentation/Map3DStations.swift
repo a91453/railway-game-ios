@@ -98,7 +98,7 @@ extension Map3DStationKit {
     /// until it goes, with its platforms), so the sum moves whenever one
     /// is expanded.
     public static func expansionSignature(of world: GameWorld) -> Int {
-        world.stations.reduce(0) { $0 + ($1.expansion?.rawValue ?? 0) }
+        world.stations.reduce(0) { $0 + ($1.expansion?.rawValue ?? 0) + ($1.commerce == .mall ? 1_000 : 0) }
     }
 
     /// Decision 722: how far the look takes a station's building from its
@@ -308,6 +308,11 @@ extension Map3DScene.Builder {
         /// Decision 1043: the stations whose building stands over their
         /// tracks (``Map3DOldOvertrack``), with no footbridge of their own.
         var overtracks: [StationID: PlacedOvertrack] = [:]
+        /// Decision 1068: the elevated stations using the redesigned
+        /// under-viaduct house or 76 m roofed box (``Map3DOldElevatedStation``),
+        /// and their pier-exclusion zones.
+        var elevatedStations: [StationID: PlacedElevatedStation] = [:]
+        var elevatedPierExclusions: [ElevatedPierExclusion] = []
     }
 
     /// A platform as ``addPlatforms(_:)`` laid it: its line at the rails'
@@ -439,7 +444,7 @@ extension Map3DScene.Builder {
             for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) where indices.count >= 2 {
                 let platforms = indices.map { state.platforms.laidPlatforms[$0] }
                 guard platforms.allSatisfy({ $0.structure == .surface && !$0.tramStop }), !underground.contains(id), !partial.contains(id),
-                      !skipped.contains(id), let game = self.world.station(id: id), !game.isDepot, game.expansion != .hall,
+                      !skipped.contains(id), let game = self.world.station(id: id), !game.isDepot, game.expansion != .hall, game.commerce != .mall,
                       let longest = platforms.compactMap({ Map3DStreetLife.Path($0.line) }).max(by: { $0.length < $1.length }) else { continue }
                 let middle = longest.at(longest.length / 2)
                 let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
@@ -454,10 +459,47 @@ extension Map3DScene.Builder {
                 for (index, range) in placed.keepOut { state.stationCrossings.crossingKeepOut[index] = range }
             }
         }
-        addCanopies(skipping: Set(shells.keys).union(underLandmarks))
+        // Decision 1068: in Japan, elevated stations use the studio's
+        // redesigned under-viaduct house or 76 m roofed box (island / side),
+        // and omit game piers inside the station (adding one outside each end).
+        var roofedElevated = Set<StationID>()
+        if look.buildings == .japan {
+            var partial = Set<StationID>(), underground = Set<StationID>()
+            for platform in snapshot.platforms where platform.points.count > 1 {
+                if platform.structure == .tunnel { underground.insert(platform.platform.station); continue }
+                if !platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) { partial.insert(platform.platform.station) }
+            }
+            var byStation: [StationID: [Int]] = [:]
+            for (index, platform) in state.platforms.laidPlatforms.enumerated() { byStation[platform.station, default: []].append(index) }
+            let tracks = state.track.trackLines.filter { $0.kind != .tunnel }.compactMap { Map3DStreetLife.Path($0.points) }
+            let hsEdges = highSpeedTrack()
+            let skipped = Set(shells.keys).union(underLandmarks)
+            for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) {
+                let platforms = indices.map { state.platforms.laidPlatforms[$0] }
+                guard !platforms.isEmpty, platforms.allSatisfy({ ($0.structure == .elevated || $0.structure == .bridge) && !$0.tramStop }),
+                      !underground.contains(id), !partial.contains(id), !skipped.contains(id),
+                      let game = self.world.station(id: id), !game.isDepot,
+                      let longest = platforms.compactMap({ Map3DStreetLife.Path($0.line) }).max(by: { $0.length < $1.length }) else { continue }
+                let middle = longest.at(longest.length / 2)
+                let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
+                let station = Map3DStationKit.recipe(for: id, at: at, layout: .elevated, frame: frame)
+                guard !drawnElsewhere.contains(station.profile), Map3DStudioStation(rawValue: station.id) == nil,
+                      exterior(for: id, profile: station.profile, at: anchors[id] ?? middle.point) == nil else { continue }
+                let highSpeed = station.profile == .highSpeed
+                    || Map3DViaduct(system: station.system) == .highSpeed
+                    || platforms.contains { $0.edge.map { hsEdges.contains($0) } == true }
+                guard let placed = planElevatedStation(id, indices: indices, tracks: tracks,
+                                                       highSpeed: highSpeed, expansion: game.expansion) else { continue }
+                state.stations.elevatedStations[id] = placed
+                state.stations.elevatedPierExclusions.append(placed.pierExclusion)
+                if placed.plan.kind.isRoofed { roofedElevated.insert(id) }
+            }
+        }
+        let roofedStations = Set(shells.keys).union(underLandmarks).union(roofedElevated)
+        addCanopies(skipping: roofedStations)
         // Decision 1020: a station landmark roofs its platforms as a shell
         // does: no kit canopy's columns or hung signs, no footbridge.
-        state.stations.shellRoofed = Set(shells.keys).union(underLandmarks)
+        state.stations.shellRoofed = roofedStations
         let tunnels = snapshot.platforms.filter { platform in
             platform.structure == .tunnel && platform.points.count > 1
                 && platform.points.contains { contains(x: Double($0.x), y: Double($0.y)) }
@@ -523,12 +565,15 @@ extension Map3DScene.Builder {
             } else if let placed = state.stations.overtracks[id] {
                 // Decision 1043: its building over its tracks.
                 outlined.formUnion(outlining { $0.addOvertrack(placed) })
+            } else if let placed = state.stations.elevatedStations[id] {
+                // Decision 1068: its elevated station house or 76 m roofed box.
+                outlined.formUnion(outlining { $0.addElevatedStation(placed) })
             } else if !open.isEmpty, open.allSatisfy(\.tramStop) {
                 // Decision 1055: a street tram's stop is its low platform
                 // in the road and nothing else: no building, no entrance
                 // (one stood in the carriageway beside it).
             } else if Map3DStationKit.hasHouse(station.profile) {
-                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle) })
+                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle, frame: frame) })
             } else {
                 addEntrances(station, id: id, platforms: open, path: longest, middle: middle)
             }
@@ -749,14 +794,21 @@ extension Map3DScene.Builder {
     /// the middle of its underground platforms. Close up the kit's model
     /// with its shadow, far off a box. The cells it stands on.
     private mutating func addHouse(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform],
-                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Set<Map3DScene.ChunkKey> {
+                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+                                   frame: RealWorldFrame? = nil) -> Set<Map3DScene.ChunkKey> {
         var kit = StationKitBuilder()
+        let gameStation = world.station(id: id)
         // Review L19, P3-17: its name boards say the game's station's name.
-        kit.gameName = world.station(id: id)?.name
+        kit.gameName = gameStation?.name
         kit.japanese = look.buildings == .japan
         kit.finnish = look.buildings == .nordic
+        kit.rovaniemiMainStation = kit.finnish && Map3DRovaniemiStationWinter.isMainStation(
+            at: (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre),
+            frame: frame, name: kit.gameName)
         kit.hongKong = look.buildings == .hongKong
-        kit.house(station, expansion: world.station(id: id)?.expansion)
+        kit.commerce = gameStation?.commerce
+        kit.terminus = Map3DTerminalHall.isTerminus(id, in: world)
+        kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return [] }
         let depth = bounds.max.x - bounds.min.x, wide = bounds.max.z - bounds.min.z
         let (forward, back) = besidePlatforms(depth: depth, wide: wide, platforms: platforms, middle: middle)
@@ -785,8 +837,11 @@ extension Map3DScene.Builder {
             var farKit = StationKitBuilder()
             farKit.japanese = kit.japanese
             farKit.finnish = kit.finnish
+            farKit.rovaniemiMainStation = kit.rovaniemiMainStation
             farKit.hongKong = kit.hongKong
-            farKit.genericHouse(station, expansion: world.station(id: id)?.expansion, far: true)
+            farKit.commerce = kit.commerce
+            farKit.terminus = kit.terminus
+            farKit.genericHouse(station, expansion: gameStation?.expansion, far: true)
             var farMoved = Map3DMesh()
             farMoved.append(farKit.mesh, at: shift, forward: Map3DPoint(1, 0, 0))
             far.append(farMoved, at: foot, forward: forward)
@@ -830,8 +885,11 @@ extension Map3DScene.Builder {
     func roomBeside(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform],
                     middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Bool {
         var kit = StationKitBuilder()
+        let gameStation = world.station(id: id)
         kit.japanese = look.buildings == .japan
-        kit.house(station, expansion: world.station(id: id)?.expansion)
+        kit.commerce = gameStation?.commerce
+        kit.terminus = Map3DTerminalHall.isTerminus(id, in: world)
+        kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return true }
         return bestBeside(depth: bounds.max.x - bounds.min.x, wide: bounds.max.z - bounds.min.z, platforms: platforms, middle: middle).blocked == 0
     }

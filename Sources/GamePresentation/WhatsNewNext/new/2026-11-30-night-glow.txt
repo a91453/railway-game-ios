@@ -1,0 +1,2 @@
+en: 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.
+zh: 3D 地圖光影會隨太陽高度從白晝中性平滑切換至黃昏暖橘與深夜冷藍，並搭配路燈與列車車頭燈前方的柔和暖琥珀色地面光暈。

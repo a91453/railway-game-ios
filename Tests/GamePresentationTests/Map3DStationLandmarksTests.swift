@@ -130,4 +130,34 @@ final class Map3DStationLandmarksTests: XCTestCase {
         let cut = place.room.intrusion(of: place.mesh(landmark.model(full: true)))
         XCTAssertLessThan(cut, 0.01, "nothing of it left in the room once cut")
     }
+
+    /// Regression: Hakata Station must stay standing when acquiring single
+    /// lines (conventional or Shinkansen), Shinkansen + conventional lines
+    /// together, or all Fukuoka lines passing through Hakata, without sinking
+    /// to lower conventional track or disappearing over `stationCutShare`.
+    func testHakataStandsAcrossMultipleAcquiredLines() throws {
+        let landmark = Map3DHakataStation.registration
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let milestones: [[String]] = [
+            ["jrkyushu:RK"],
+            ["kyushushinkansen:KS", "sanyoshinkansen:SY"],
+            ["fksubway:K", "fksubway:N"]
+        ]
+        var acquired: [String] = []
+        for batch in milestones {
+            for id in batch {
+                let buyable = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "missing \(id)")
+                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: buyable)), "\(id): \(session.message?.text ?? "")")
+                acquired.append(id)
+            }
+            let (builder, built) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+            var probe = builder
+            let place = probe.stationLandmarkPlace(landmark, snapshot: session.world.railwaySnapshot(), frame: frame)
+            print("STATION-LANDMARK hakata-station after \(acquired): ground \(place.ground) m, rails \(String(describing: place.rails)), \(place.intrusion) m² (\(place.share * 100) %) cut, stands=\(place.stands)")
+            XCTAssertTrue(place.stands, "hakata-station must stand after acquiring \(acquired) (share=\(place.share))")
+            XCTAssertTrue(built.contains(landmark.id), "hakata-station must be built after acquiring \(acquired)")
+            XCTAssertLessThan(place.room.intrusion(of: place.mesh(landmark.model(full: true))), 0.01, "hakata-station cut clear after \(acquired)")
+        }
+    }
 }

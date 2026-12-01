@@ -23,10 +23,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readCollada, readKml } from './collada.mjs';
 import { triangleColour } from './textures.mjs';
-import { writeM3dmodel } from './m3dmodel.mjs';
 import { recipes, colours, soften } from './recipes.mjs';
 import { dedupe, orientConsistent } from './orient.mjs';
 import { windConsistently } from './wind.mjs';
+import { encodeLandmarkMesh, formatMeshSwift, formatRegistrationSwift } from './swift.mjs';
 import { MeshoptSimplifier } from '../glb-to-m3dmodel/node_modules/meshoptimizer/index.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -282,7 +282,7 @@ function read(folder, recipe) {
 // written once for each, at the same place, so the simplifier keeps the
 // border as a seam (it moves along it, never across), and every new face
 // is still one block's colour.
-async function simplify(triangles, recipe) {
+async function simplify(triangles, targetTriangles, maxError, flags = ['ErrorAbsolute']) {
   await MeshoptSimplifier.ready;
   const place = new Map(), index = new Map(), positions = [], kinds = [], corners = new Uint32Array(triangles.length * 3);
   triangles.forEach((t, i) => t.points.forEach((p, k) => {
@@ -294,7 +294,7 @@ async function simplify(triangles, recipe) {
     corners[i * 3 + k] = at;
   }));
   const points = new Float32Array(positions);
-  const [kept, error] = MeshoptSimplifier.simplify(corners, points, 3, Math.min(recipe.triangles * 3, corners.length), recipe.maxError, ['ErrorAbsolute']);
+  const [kept, error] = MeshoptSimplifier.simplify(corners, points, 3, Math.min(targetTriangles * 3, corners.length), maxError, flags);
   const out = [];
   for (let i = 0; i < kept.length; i += 3) {
     const p = [0, 1, 2].map(k => [0, 1, 2].map(a => points[kept[i + k] * 3 + a]));
@@ -305,8 +305,65 @@ async function simplify(triangles, recipe) {
   return { triangles: out, error };
 }
 
+function preserveExtremes(far, near) {
+  const nb = boundsOf(near), fb = boundsOf(far);
+  const added = new Set();
+  const addExtreme = (pred) => {
+    let best = null, bestArea = -1;
+    for (let i = 0; i < near.length; i++) {
+      if (added.has(i)) continue;
+      if (pred(near[i])) {
+        const a = areaOf(near[i].points);
+        if (a > bestArea) { bestArea = a; best = i; }
+      }
+    }
+    if (best !== null) {
+      added.add(best);
+      far.push({ points: near[best].points.map(p => [...p]), cls: near[best].cls, rgb: near[best].rgb });
+    }
+  };
+  if (fb.low > nb.low + 0.005) addExtreme(t => t.points.some(p => p[2] <= nb.low + 0.005));
+  if (fb.top < nb.top - 0.25) addExtreme(t => t.points.some(p => p[2] >= nb.top - 0.05));
+  const afterZ = boundsOf(far);
+  const lvl = Math.hypot((afterZ.west + afterZ.east) / 2 - (nb.west + nb.east) / 2, (afterZ.south + afterZ.north) / 2 - (nb.south + nb.north) / 2);
+  if (lvl > 0.8) {
+    if (afterZ.west > nb.west + 0.5) addExtreme(t => t.points.some(p => p[0] <= nb.west + 0.05));
+    if (afterZ.east < nb.east - 0.5) addExtreme(t => t.points.some(p => p[0] >= nb.east - 0.05));
+    if (afterZ.south > nb.south + 0.5) addExtreme(t => t.points.some(p => p[1] <= nb.south + 0.05));
+    if (afterZ.north < nb.north - 0.5) addExtreme(t => t.points.some(p => p[1] >= nb.north - 0.05));
+  }
+}
+
+function quantizeCentimetres(triangles, shift = [0, 0, 0]) {
+  const out = [];
+  for (const t of triangles) {
+    const p = t.points.map(([x, y, z]) => [
+      Math.round((x - shift[0]) * 100) / 100,
+      Math.round((y - shift[1]) * 100) / 100,
+      Math.max(0, Math.round((z - shift[2]) * 100)) / 100,
+    ]);
+    if (areaOf(p) < 1e-6) continue;
+    const ks = p.map(q => q.join(','));
+    if (ks[0] === ks[1] || ks[1] === ks[2] || ks[0] === ks[2]) continue;
+    out.push({ points: p, cls: t.cls, rgb: t.rgb });
+  }
+  return out;
+}
+
+function boundsOf(triangles) {
+  let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity, low = Infinity, top = -Infinity;
+  for (const t of triangles) {
+    for (const [x, y, z] of t.points) {
+      if (x < west) west = x; if (x > east) east = x;
+      if (y < south) south = y; if (y > north) north = y;
+      if (z < low) low = z; if (z > top) top = z;
+    }
+  }
+  return { west, east, south, north, low, top };
+}
+
 async function build(folder, output, recipe) {
-  const { origin, triangles: read_, sources } = read(folder, recipe);
+  const { origin, triangles: read_ } = read(folder, recipe);
   const triangles = dedupe(read_);
   const source = orientConsistent(triangles, cornerKey);
   // The ground the temple stands on (its lowest solid face) at z 0.
@@ -338,31 +395,49 @@ async function build(folder, output, recipe) {
   const classed = triangles.filter(t => t.cls !== null);
   const colourOf = blockColours(classed, sharedEdges(classed), recipe);
   classed.forEach((t, i) => { t.rgb = colourOf(i); });
-  const { triangles: made, error } = await simplify(classed, recipe);
-  // The simplifier keeps each face's winding, but can still fold a
-  // piece over itself: wound alike again on its output, corner by exact
-  // corner as the game reads them (wind.mjs).
-  const after = windConsistently(made);
-  const xs = made.flatMap(t => t.points.map(p => p[0])), ys = made.flatMap(t => t.points.map(p => p[1])), zs = made.flatMap(t => t.points.map(p => p[2]));
-  const bounds = { west: Math.min(...xs), east: Math.max(...xs), south: Math.min(...ys), north: Math.max(...ys), top: Math.max(...zs) };
-  const record = {
-    source: {
-      dataset: '臺北市宗教建築 3D 模型庫 (Taipei City Government, Department of Civil Affairs)',
-      url: 'https://data.gov.tw/dataset/121136',
-      license: 'Open Government Data License, version 1.0 (政府資料開放授權條款－第 1 版)',
-      files: sources,
-    },
-    recipe: { id: recipe.id, triangles: recipe.triangles, max_error_m: recipe.maxError, simplifier: 'meshoptimizer 1.3.0 simplify',
-      kept: 'shape only; recoloured in the game palette, no texture' },
-  };
-  writeFileSync(join(output, `${recipe.id}.m3dmodel`), writeM3dmodel(made, record));
-  const counts = {};
-  for (const t of made) counts[t.cls] = (counts[t.cls] ?? 0) + 1;
-  process.stdout.write(`${recipe.id}: ${triangles.length} -> ${made.length} triangles, error ${error.toFixed(3)} m, `
-    + `source ${source.pieces} pieces ${source.turned} turned ${source.alike} alike, output ${after.pieces} pieces ${after.flipped} turned ${after.twins} twins, `
-    + `${(bounds.east - bounds.west).toFixed(1)} x ${(bounds.north - bounds.south).toFixed(1)} x ${bounds.top.toFixed(1)} m, ${JSON.stringify(counts)}\n`);
-  return { id: recipe.id, latitude: origin.latitude, longitude: origin.longitude, triangles: made.length, error_m: Number(error.toFixed(3)),
-    bounds: Object.fromEntries(Object.entries(bounds).map(([k, v]) => [k, Number(v.toFixed(2))])) };
+
+  const { triangles: nearRaw, error: nearError } = await simplify(classed, recipe.triangles, recipe.maxError, ['ErrorAbsolute', 'Permissive']);
+  const rawBounds = boundsOf(nearRaw);
+  const midX = (rawBounds.west + rawBounds.east) / 2;
+  const midY = (rawBounds.south + rawBounds.north) / 2;
+  const near = quantizeCentimetres(nearRaw, [midX, midY, rawBounds.low]);
+  const farTarget = Math.min(recipe.farTriangles, Math.floor(near.length / 2) - 10);
+  const { triangles: farRaw, error: farError } = await simplify(near, farTarget, recipe.farMaxError, ['ErrorAbsolute', 'Permissive']);
+  const far = quantizeCentimetres(farRaw);
+  preserveExtremes(far, near);
+
+  // Wind consistently on the exact centimetre coordinates Swift decodes.
+  const nearWind = windConsistently(near);
+  const farWind = windConsistently(far);
+
+  const nb = boundsOf(near), fb = boundsOf(far);
+  const driftLevel = Math.hypot((fb.west + fb.east) / 2 - (nb.west + nb.east) / 2, (fb.south + fb.north) / 2 - (nb.south + nb.north) / 2);
+  const driftFoot = fb.low - nb.low, driftTop = fb.top - nb.top;
+
+  const metresPerDegree = 111_320;
+  const lat = origin.latitude + midY / metresPerDegree;
+  const lon = origin.longitude + midX / (metresPerDegree * Math.cos(origin.latitude * Math.PI / 180));
+  const size = { x: nb.east - nb.west, y: nb.north - nb.south, z: nb.top };
+
+  const present = new Set(near.map(t => t.rgb));
+  const usedColours = palette().filter(rgb => present.has(rgb));
+  const nearEnc = encodeLandmarkMesh(near, usedColours);
+  const farEnc = encodeLandmarkMesh(far, usedColours);
+
+  writeFileSync(join(output, `${recipe.swiftEnum}.swift`), formatRegistrationSwift(recipe, usedColours, lat, lon, size));
+  writeFileSync(join(output, `${recipe.swiftEnum}Mesh.swift`), formatMeshSwift(recipe, usedColours, nearEnc, farEnc));
+
+  process.stdout.write(
+    `${recipe.id}: orig=${triangles.length} near=${nearEnc.triangles} (v=${nearEnc.vertices}, err=${nearError.toFixed(3)}m, twins=${nearWind.twins}) `
+    + `far=${farEnc.triangles} (v=${farEnc.vertices}, err=${farError.toFixed(3)}m, twins=${farWind.twins}) `
+    + `size=${size.x.toFixed(2)}x${size.y.toFixed(2)}x${size.z.toFixed(2)}m `
+    + `drift=(lvl=${driftLevel.toFixed(2)}m foot=${driftFoot.toFixed(2)}m top=${driftTop.toFixed(2)}m) `
+    + `palette=${usedColours.length}\n`
+  );
+  return { id: recipe.id, swiftEnum: recipe.swiftEnum, latitude: Number(lat.toFixed(7)), longitude: Number(lon.toFixed(7)),
+    originalTriangles: triangles.length, nearTriangles: nearEnc.triangles, farTriangles: farEnc.triangles,
+    nearError: Number(nearError.toFixed(3)), farError: Number(farError.toFixed(3)),
+    size: { x: Number(size.x.toFixed(2)), y: Number(size.y.toFixed(2)), z: Number(size.z.toFixed(2)) } };
 }
 
 // Run as a script (the functions above can also be imported).
@@ -372,6 +447,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   mkdirSync(output, { recursive: true });
   const placed = [];
   for (const recipe of recipes) if (!only.length || only.includes(recipe.id)) placed.push(await build(folder, output, recipe));
-  writeFileSync(join(output, 'placements.json'), JSON.stringify(placed, null, 1) + '\n');
+  const totalNear = placed.reduce((s, p) => s + p.nearTriangles, 0);
+  const totalFar = placed.reduce((s, p) => s + p.farTriangles, 0);
+  process.stdout.write(`TOTAL: near=${totalNear} far=${totalFar} sum=${totalNear + totalFar}\n`);
   process.stdout.write(`palette: ${palette().map(v => '0x' + v.toString(16).toUpperCase().padStart(6, '0')).join(', ')}\n`);
 }

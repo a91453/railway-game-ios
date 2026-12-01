@@ -223,6 +223,89 @@ struct Map3DViaducts: Sendable {
         Map3DScene.ChunkKey(column: Int((p.x / 12).rounded(.down)), row: Int((p.z / 12).rounded(.down)))
     }
 
+    /// How much lower each overlapping viaduct layer sits (metres) so two
+    /// viaduct decks meeting at a turnout or running side by side do not
+    /// share the exact same top plane and Z-fight. Kept under 0.05 m for up
+    /// to three overlapping layers so deck-height checks still see one deck
+    /// while GPU depth precision cleanly separates them.
+    static let deckLayerStep: Float = 0.015
+    /// Corresponding vertical step (metres) for the slab-track concrete bed
+    /// where two tracks converge within the bed's 2.6 m width at a turnout.
+    static let bedLayerStep: Float = 0.008
+
+    /// Assigns each piece in ``pieces`` a non-negative layer index so any
+    /// two pieces whose decks overlap horizontally at nearly the same
+    /// elevation (turnout branches, parallel double tracks, level crossings)
+    /// get distinct layers, while consecutive pieces of one continuous track
+    /// inherit the same layer to avoid steps.
+    func deckLayers(cells: [Map3DScene.ChunkKey: [(piece: Int, segment: Int)]]) -> [Int] {
+        guard pieces.count > 1 else { return Array(repeating: 0, count: pieces.count) }
+        var conflicts: [Set<Int>] = Array(repeating: [], count: pieces.count)
+        let widths = pieces.map { $0.viaduct.look(over: $0.kind).deckWidth }
+        for (i, piece) in pieces.enumerated() {
+            let line = piece.line
+            guard line.count > 1 else { continue }
+            for seg in 1..<line.count {
+                let a = line[seg - 1], b = line[seg]
+                let abx = b.x - a.x, abz = b.z - a.z
+                let abLenSq = abx * abx + abz * abz
+                guard abLenSq > 1e-4 else { continue }
+                let mid = (a + b) * 0.5
+                let home = Self.cell(mid)
+                for dc in -1...1 {
+                    for dr in -1...1 {
+                        for (j, oSeg) in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? []
+                        where j != i && !conflicts[i].contains(j) {
+                            let oa = pieces[j].line[oSeg - 1], ob = pieces[j].line[oSeg]
+                            let omid = (oa + ob) * 0.5
+                            guard abs(omid.y - mid.y) < 0.5 else { continue }
+                            let t = ((omid.x - a.x) * abx + (omid.z - a.z) * abz) / abLenSq
+                            // Strictly inside (0, 1): excludes end-to-end continuations
+                            // whose midpoint projects beyond the shared endpoint.
+                            guard t > 0.01 && t < 0.99 else { continue }
+                            let px = a.x + abx * t, pz = a.z + abz * t
+                            let py = a.y + (b.y - a.y) * t
+                            guard abs(omid.y - py) < 0.5 else { continue }
+                            let dist = hypotf(omid.x - px, omid.z - pz)
+                            if dist < (widths[i] + widths[j]) * 0.5 {
+                                conflicts[i].insert(j)
+                                conflicts[j].insert(i)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        var layers = Array(repeating: -1, count: pieces.count)
+        for i in pieces.indices {
+            let forbidden = Set(conflicts[i].compactMap { layers[$0] >= 0 ? layers[$0] : nil })
+            var preferred: Int?
+            if let start = pieces[i].line.first {
+                let home = Self.cell(start)
+                findPredecessor: for dc in -1...1 {
+                    for dr in -1...1 {
+                        for (j, _) in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? []
+                        where j < i && layers[j] >= 0 && !conflicts[i].contains(j)
+                            && pieces[j].viaduct == pieces[i].viaduct && pieces[j].kind == pieces[i].kind {
+                            if let end = pieces[j].line.last, (end - start).length < 0.05, !forbidden.contains(layers[j]) {
+                                preferred = layers[j]
+                                break findPredecessor
+                            }
+                        }
+                    }
+                }
+            }
+            if let preferred {
+                layers[i] = preferred
+            } else {
+                var layer = 0
+                while forbidden.contains(layer) { layer += 1 }
+                layers[i] = layer
+            }
+        }
+        return layers
+    }
+
     /// How far across (along `across`) the nearest track running the same
     /// way within ``Map3DViaduct/neighbourReach`` lies of `middle` on the
     /// side `side` (+1 or −1): the site's `neighbor`. `nil` for none.
@@ -237,9 +320,19 @@ struct Map3DViaducts: Sendable {
                     let offset = (a + b) * 0.5 - middle
                     let lateral = (offset.x * across.x + offset.z * across.z) * side
                     let ahead = offset.x * forward.x + offset.z * forward.z
-                    guard lateral >= 2, lateral <= Map3DViaduct.neighbourReach, abs(ahead) <= 10,
+                    guard lateral <= Map3DViaduct.neighbourReach, abs(ahead) <= 10,
                           let way = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized,
                           abs(way.x * forward.x + way.z * forward.z) >= 0.9 else { continue }
+                    if lateral < 2 {
+                        // Diverging/converging turnout branch: match down to
+                        // 0.25 m laterally when longitudinally alongside at
+                        // the same level (excludes end-to-end continuations).
+                        guard lateral >= 0.25, abs(offset.y) < 0.5 else { continue }
+                        let abx = b.x - a.x, abz = b.z - a.z, abLenSq = abx * abx + abz * abz
+                        guard abLenSq > 1e-4 else { continue }
+                        let t = ((middle.x - a.x) * abx + (middle.z - a.z) * abz) / abLenSq
+                        guard t > 0.01 && t < 0.99 else { continue }
+                    }
                     nearest = min(nearest ?? lateral, lateral)
                 }
             }
@@ -338,9 +431,13 @@ extension Map3DScene.Builder {
         state.elevated.viaducts = Map3DViaducts()
         state.elevated.viaducts.owned = laid.owned
         let cells = laid.segmentCells()
+        let deckLayers = laid.deckLayers(cells: cells)
         for (number, piece) in laid.pieces.enumerated() {
             let line = piece.line, look = piece.viaduct.look(over: piece.kind)
             let across = Map3DMesh.acrossDirections(line)
+            let layer = deckLayers[number]
+            let deckDrop = Float(layer) * Map3DViaducts.deckLayerStep
+            let bedDrop = Float(layer) * Map3DViaducts.bedLayerStep
             // Which side of each segment has a track beside it, and how far.
             var beside: [[Float?]] = [[], []]
             for index in 1..<line.count {
@@ -356,10 +453,10 @@ extension Map3DScene.Builder {
             let concrete = piece.kind == .bridge && !truss ? Map3DPalette.bridge : Map3DPalette.concrete
             mesh(at: line[line.count / 2]) { mesh in
                 // The slab (ballasted or bare) and the girder.
-                mesh.addRibbon(along: line, width: look.deckWidth, lift: -Self.bedDrop, depth: look.slabDepth,
+                mesh.addRibbon(along: line, width: look.deckWidth, lift: -Self.bedDrop - deckDrop, depth: look.slabDepth,
                                top: look.ballasted ? Map3DPalette.ballast : concrete, side: concrete,
                                topPaint: look.ballasted ? Self.ballast : Self.concrete, sidePaint: Self.concrete)
-                mesh.addRibbon(along: line, width: look.girderWidth, lift: -Self.bedDrop - look.slabDepth, depth: look.girderDepth - look.slabDepth,
+                mesh.addRibbon(along: line, width: look.girderWidth, lift: -Self.bedDrop - deckDrop - look.slabDepth, depth: look.girderDepth - look.slabDepth,
                                top: concrete, side: concrete, sidePaint: Self.concrete)
                 if truss { Self.addTrussChords(&mesh, line: line, across: across, beside: beside) }
                 // Decision 600: a railway's or the High Speed Rail's pair one
@@ -378,7 +475,7 @@ extension Map3DScene.Builder {
                             defer { start = end + 1 }
                             let width = gaps[start...end].reduce(0, +) / Float(end - start + 1) + 0.1
                             mesh.addRibbon(along: Array(line[start...end + 1]), width: width,
-                                           offset: sign * (look.deckWidth + width) / 2 - sign * 0.05, lift: -Self.bedDrop, depth: look.slabDepth,
+                                           offset: sign * (look.deckWidth + width) / 2 - sign * 0.05, lift: -Self.bedDrop - deckDrop, depth: look.slabDepth,
                                            top: look.ballasted ? Map3DPalette.ballast : concrete, side: concrete,
                                            topPaint: look.ballasted ? Self.ballast : Self.concrete, sidePaint: Self.concrete)
                         }
@@ -391,7 +488,7 @@ extension Map3DScene.Builder {
                 target = .near
                 mesh(at: line[line.count / 2]) { mesh in
                     let start = mesh.vertices.count
-                    mesh.addRibbon(along: line, width: 2.6, lift: -0.2, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
+                    mesh.addRibbon(along: line, width: 2.6, lift: -0.2 - bedDrop, depth: 0.15 + deckDrop, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
                     mesh.makeNightLit(from: start) // Decision 721: as the ballast is.
                 }
             }
@@ -405,7 +502,7 @@ extension Map3DScene.Builder {
                         for run in Self.runs(of: line, where: beside[slot].map { $0 == nil }) {
                             mesh.addRibbon(along: run, width: Map3DViaduct.parapetWidth,
                                            offset: sign * (look.deckWidth - Map3DViaduct.parapetWidth) / 2,
-                                           lift: -Self.bedDrop + Map3DViaduct.parapetHeight, depth: Map3DViaduct.parapetHeight,
+                                           lift: -Self.bedDrop - deckDrop + Map3DViaduct.parapetHeight, depth: Map3DViaduct.parapetHeight,
                                            top: concrete, side: concrete)
                         }
                     }
@@ -488,6 +585,49 @@ extension Map3DScene.Builder {
         }
     }
 
+    /// Decision 1068: removes viaduct piers inside any elevated station's
+    /// exclusion zone and adds one boundary pier just outside each end on
+    /// every passing viaduct piece (precedents: decisions 869, 1035).
+    private func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
+                                             of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
+        let exclusions = state.stations.elevatedPierExclusions
+        guard !exclusions.isEmpty else { return requests }
+        var kept = requests.filter { req in !exclusions.contains { $0.contains(req.top) } }
+        for ex in exclusions {
+            for (pieceIndex, piece) in pieces.enumerated() where piece.line.count > 1 {
+                let passes = piece.line.contains { ex.contains($0) }
+                    || zip(piece.line, piece.line.dropFirst()).contains { ex.contains(($0 + $1) * 0.5) }
+                guard passes else { continue }
+                let look = piece.viaduct.look(over: piece.kind)
+                for sign: Float in [-1, 1] {
+                    let target = sign * ex.endPierAlong
+                    for i in 1..<piece.line.count {
+                        let a = piece.line[i - 1], b = piece.line[i]
+                        let da = (a.x - ex.origin.x) * ex.forward.x + (a.z - ex.origin.z) * ex.forward.z
+                        let db = (b.x - ex.origin.x) * ex.forward.x + (b.z - ex.origin.z) * ex.forward.z
+                        guard (da - target) * (db - target) <= 0, abs(db - da) > 1e-4 else { continue }
+                        let t = (target - da) / (db - da)
+                        let p = a + (b - a) * t
+                        let across = abs((p.x - ex.origin.x) * ex.left.x + (p.z - ex.origin.z) * ex.left.z)
+                        guard across <= ex.halfWidth + 2 else { continue }
+                        let top = p + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0)
+                        let foot = ground(at: p)
+                        guard top.y - foot > 0.5 else { break }
+                        let nearExisting = kept.contains {
+                            $0.piece == pieceIndex && hypot($0.top.x - top.x, $0.top.z - top.z) < 8
+                        }
+                        if !nearExisting {
+                            kept.append(Map3DViaducts.Pier(top: top, foot: foot, forward: b - a, kind: piece.kind,
+                                                           viaduct: piece.viaduct, piece: pieceIndex, owned: piece.owned))
+                        }
+                        break
+                    }
+                }
+            }
+        }
+        return kept
+    }
+
     /// Decision 407: `requests`' piers, each with the one of the track
     /// beside it (the same kind, running the same way, within
     /// ``Map3DViaduct/neighbourReach`` across and half a span along) as
@@ -498,6 +638,7 @@ extension Map3DScene.Builder {
     /// requests stand under), else stood beside the road under a wider
     /// cap, else made a portal over the road (`Map3DPierRoads.swift`).
     mutating func addPiers(_ requests: [Map3DViaducts.Pier], of pieces: [Map3DViaducts.Piece] = []) {
+        let requests = adjustedForElevatedStations(requests, of: pieces)
         // Decision 709: under their decks seen from above, so left out
         // from afar (the decks and the track on them never are).
         let outer = sizing

@@ -378,6 +378,8 @@ extension GameSession {
         playSound?(.lineAcquired)
         // Decision 1044: each line's opening ceremony waits for its first train.
         awaitOpening(of: [line.id] + card.with.map(\.line))
+        // Decision 1072: check whether every real line on this map is now acquired.
+        checkAcquireAllRealLinesCareerGoal()
         return true
     }
 }
