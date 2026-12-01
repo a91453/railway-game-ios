@@ -1,0 +1,2 @@
+en: Bus routes on Japan, Hong Kong and Rovaniemi maps now snap to real streets instead of requiring own-built roads.
+zh: 修正日本、香港與羅瓦涅米地圖公車與道路誤判無底圖問題，開公車直接吸附真實街道尋路，不再強制自畫道路。
