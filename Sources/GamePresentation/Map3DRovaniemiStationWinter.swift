@@ -94,11 +94,11 @@ enum Map3DRovaniemiCarLoadingRamp {
 
     static let registration = Map3DLandmarkRegistration(
         id: "rovaniemi-car-loading-ramp", map: "rovaniemi",
-        // East car-loading yard of Rovaniemi station (95 m ESE along the main
-        // line from ROI 66.498014, 25.705335 and 22 m NNE of the track, clear
-        // of the main line, platforms, station building and Ratakatu), plus
-        // `--centre` shift (+0.04 m east, +0.20 m north).
-        latitude: 66.4981023, longitude: 25.7075218,
+        // East car-loading yard of Rovaniemi station (125 m ESE along the main
+        // line from ROI 66.498014, 25.705335 and 37 m NNE of the main track,
+        // clear of both acquired VR lines' station throat tracks, platforms,
+        // station building and Ratakatu), plus `--centre` shift.
+        latitude: 66.4982015, longitude: 25.7082370,
         palette: palette,
         encoded: encoded,
         // 26.0 × 5.2 m turned −7.37° (parallel to bearing 97.37°).
