@@ -1,2 +1,2 @@
 en: Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.
-zh: 升級台灣、香港、九州與羅瓦涅米 3D 地標建築材質配色，套用晴空玻璃、古蹟紅磚、銅綠大佛與屋瓦、溫潤石材、赤陶瓦與深石板瓦色票。
+zh: 升級台灣、香港、九州與羅瓦涅米 3D 地標建築材質配色，換上晴空玻璃、古蹟紅磚、銅綠、溫潤石材與陶瓦色票。
