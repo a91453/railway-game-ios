@@ -1,2 +1,0 @@
-en: Added Airport Spotter TV auto-rotation, tap-to-inspect flight cards, 28 original liveries to spot, and overseas airports in Air Collection.
-zh: 新增機場賞機 TV 自動輪播、點選飛機航班卡與 28 款原創塗裝目擊收集，並補齊海外機場航空收藏。

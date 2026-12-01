@@ -1,2 +1,0 @@
-en: Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.
-zh: 新竹、舊臺中、冬山與池上四座臺鐵車站在 3D 地圖上換成專屬實景站體。

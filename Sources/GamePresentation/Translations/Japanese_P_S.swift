@@ -58,6 +58,7 @@ Period	期間
 Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就業者数
 Photo Mode	撮影モード
 Pick a seed	シードを指定
+Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.	新規ゲーム設定で長期経営目標を選べるようになり、達成時に一度だけ祝福演出とスタッフロールが流れ、その後も続けられます。
 Pick another station	別の駅を選ぶ
 Pick how often a train comes and tap once: missing trains are bought and wait at the first station, extra ones leave the line after their trip, and the rest keep evenly apart.	運転間隔を選んで1回タップ：足りない列車は購入して始発駅で待機、余った列車は便を終えて路線を離れ、残りは等間隔を保ちます。
 Pick on Map	地図で選ぶ
@@ -134,6 +135,7 @@ Punctuality	定時率
 Purple	紫
 Push-pull Tze-Chiang	プッシュプル自強号
 Push-pull Tze-Chiang (E1000)	プッシュプル自強号（E1000）
+Pushback	プッシュバック
 Pushing back from its stand	プッシュバック中
 Put It on Every Line With This Train	同じ列車の全路線に適用
 Put It on Every Passenger Line	全旅客路線に適用
@@ -328,7 +330,9 @@ Route	進路待ち
 Route length, one way	路線長（片道）
 Routes	路線
 Rovaniemi	ロヴァニエミ
+Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
+Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
 Rovaniemi’s map	ロヴァニエミの地図
@@ -379,6 +383,7 @@ Save Current View	現在の視点を保存
 Save Options	セーブのオプション
 Save and jump back to your favorite viewpoints on this map.	この地図のお気に入り視点を保存してワンタップで移動できます。
 Save this viewpoint to Camera Spots.	この視点をカメラブックマークに保存します。
+Save up to 10 camera spots per map (with auto-detected place names) and jump back from 2D, 3D, or Photo Mode.	マップごとに最大10箇所のカメラお気に入り（地名自動入力）を保存でき、2D・3D・写真モードからすぐ戻れます。
 Save, Export or Go Back	保存・書き出し・戻る
 Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
@@ -395,6 +400,7 @@ School · about {0} {1} ride here today, in the morning and home after school	�
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
 Screen Pace Test	画面描画テスト
 Screen pace test on {0}:	{0}の画面ペーステスト：
+Seafoam Green	シーフォームグリーン
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
 Search stations	駅を検索
@@ -539,12 +545,15 @@ Single, island	単線・島式
 Single, one side	単線・片面
 Sits in a car and looks out of the window.	車内に座って窓の外を眺めます。
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
+Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
+Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
 Skip	スキップ
 Skip all	すべてスキップ
 Skip quiet nights automatically	静かな夜を自動スキップ
 Skip this step	このステップをスキップ
 Skip to Morning · {0}	朝までスキップ · {0}
 Skipping to {0} · Stop	{0}までスキップ中 · 停止
+Sky Blue	スカイブルー
 Sky Lantern Festival: day {0} of each year, {1} days, crowds at Shifen and Pingxi	天灯祭り：毎年{0}日目から{1}日間、十分と平渓に人が押し寄せます
 Skyline	スカイライン
 Slate face, teal line	灰紫の前面、青緑の帯
@@ -586,6 +595,10 @@ Split-Flap	パタパタ
 Spot name	視点の名前
 Spot {0}	視点 {0}
 Spots	視点
+Spotted	目撃済み
+Spotted Liveries	目撃塗装コレクション
+Spotted {0} / {1} liveries	目撃済み {0} / {1} 種塗装
+Spotter TV	スポッターTV
 Staff	人件費
 Staff (daily)	人件費（日次）
 Stall alley	屋台通り
@@ -633,6 +646,8 @@ Station order and names: MOTC TDX; the Sanying Line’s from New Taipei Metro’
 Station order and names: TRA’s published station order. Colour: the blue of TRA’s logo. Branch line times: TRA open data.	駅順と駅名：台鉄が公表する駅順。路線色：台鉄ロゴの青。支線の時刻：台鉄オープンデータ。
 Station order, names and times: MOTC TDX. Colour: MOTC TDX.	駅順、駅名、時刻：交通部 TDX。路線色：交通部 TDX。
 Station order, names, timetable and fares: MOTC TDX. Colour: the orange of the High Speed Rail’s logo.	駅順、駅名、時刻表、運賃：交通部 TDX。路線色：高鉄ロゴのオレンジ。
+Station pages now include an expandable Off-Station Bus Feeders card listing nearby company, coach and city bus stops; tap any stop to jump to it on the map.	駅ページに周辺の自社バス・高速バス・路線バス停を一覧する「駅外バス連絡」カードを追加し、タップで地図へ移動できます。
+Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.	駅パネルに24時間利用者バーを追加し、混雑帯と閑散帯をひと目で把握できるアドバイスを表示します。
 Station shop takings	駅の店舗売上
 Station shop upkeep	駅の店舗維持費
 Station shops (daily)	駅の店舗（日次）
@@ -668,6 +683,7 @@ Step {0} of {1}: {2}	ステップ {0}/{1}：{2}
 Still reading the ground here	地面データを読み込み中
 Stop	停止
 Stop Picking	選択をやめる
+Stop Spotter TV	スポッターTVを終了
 Stop ahead {0}	停止位置まで{0}
 Stop being a depot	車両基地を解除
 Stop driving	運転を終える
@@ -708,10 +724,12 @@ Subsidiary sales	子会社売上
 Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
 Sun Moon Lake Ropeway	日月潭ロープウェイ
+Sunset Amber	サンセットアンバー
 Surface	地平
 Surroundings	周辺と土地
 Suspended (no buses)	運休中（配車なし）
 Suspended monorail beam	懸垂式モノレール軌道桁
+Switch any line between modern and vintage style on the 3D map, with wooden or lattice masts, semaphores and timber fences.	路線パネルで現代／レトロ様式を切り替えられ、3Dマップ沿線に木柱・トラス架線柱・腕木式信号機・木柵が表示されます。
 Switch to LED Board	LED表示に切り替え
 Switch to Split-Flap	パタパタ表示に切り替え
 Switch to {0}	{0}に切り替え

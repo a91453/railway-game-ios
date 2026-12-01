@@ -1,2 +1,0 @@
-en: Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.
-zh: 以台鐵 384 處官方平交道資料校準台灣 3D 地圖平交道位置、股數寬度與柵欄方向。

@@ -1,2 +1,0 @@
-en: Added Rail Discovery with curated scenic tours across all four maps, live route and station search, and one-tap bookmarking.
-zh: 新增鐵道巡禮導覽：四區精選名景一鍵巡禮、全路網即時搜尋營運與列車狀態，並可收藏至景點鏡位。

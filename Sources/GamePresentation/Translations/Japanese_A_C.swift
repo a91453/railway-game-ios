@@ -204,10 +204,16 @@ Add {0}	{0}を増設
 Add {0} to {1}	{0}を{1}に追加
 Add {0} {1} · {2}	列車{0}本を追加 · {2}
 Add {0}?	{0}を増設しますか？
+Added Airport Spotter TV auto-rotation, tap-to-inspect flight cards, 28 original liveries to spot, and overseas airports in Air Collection.	空港スポッターTV自動巡回、タップで見られる便情報カード、28種のオリジナル塗装図鑑を追加し、海外空港も航空コレクションに対応しました。
+Added Exploration Missions inside the Station Stamp Passport with curated branch tours across all four regions and universal network milestones.	駅スタンプ帳に「沿線探索ミッション」を追加し、4地域の支線めぐりや路線網マイルストーンの進捗を確認できます。
+Added Rail Discovery with curated scenic tours across all four maps, live route and station search, and one-tap bookmarking.	4地域の絶景ツアーや路線・駅のリアルタイム検索、ワンタップ登録ができる「鉄道めぐりガイド」を追加しました。
 Added a crossover at each end between the two tracks for {0}. Trains can now pass each other at this station.	{0}で2線の両端に渡り線を追加しました。この駅で列車が行き違えるようになりました。
 Added a crossover between the two tracks for {0}. Trains can now pass each other at this station.	{0}で2線の間に渡り線を追加しました。この駅で列車が行き違えるようになりました。
 Added a passing loop for {0}: {1}'s trains and the others on that track pass each other there.	{0}で待避線を追加しました：{1}の列車と同じ線路の他の列車がそこで行き違います。
 Added a {0} platform to {1} on {2}.	{2}の{1}に{0}のホームを追加しました。
+Added three Taiwanese landmark cable-stayed bridges—Gaoping River Bridge, New Taipei Bridge, and Dazhi Bridge—each with its own tower silhouette and stay cables.	台湾マップに高屏渓斜張橋・新北大橋・大直橋の3つの斜張橋を追加し、それぞれの主塔形状と斜張ケーブルを再現しました。
+Added two Hong Kong heritage landmarks: The Peninsula Hong Kong in Tsim Sha Tsui and the Court of Final Appeal Building in Central.	香港マップに歴史的ランドマーク2件（尖沙咀のザ・ペニンシュラ香港、中環の終審法院ビル）を追加しました。
+Added two Kowloon landmarks on the Hong Kong map: Hong Kong West Kowloon Station and the Hong Kong Coliseum in Hung Hom.	香港マップの九龍に高速鉄道香港西九龍駅と紅磡・香港体育館（コロシアム）の2つのランドマークを追加しました。
 Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追加しました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
@@ -265,6 +271,7 @@ Always {0}	常に{0}
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
+Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.	貨物有効時、駅の建材在庫が500トン以上あると周辺都市の成長速度が25%上がります。
 Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
@@ -279,11 +286,14 @@ Angle station	角度付きの駅
 Ankeng light rail train	安坑ライトレール車両
 Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
+Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
 Appearance	外観
 Apple Maps	Appleマップ
 Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しました。
+Approach	進入中
 Area	周辺
 Arrange	配置
+Arrival	到着進入
 Arrival bell	到着ベル
 Arrived	到着
 Arrived at {0}	{0}に到着
@@ -299,6 +309,7 @@ Assign to line…	路線に割り当て…
 Assist	アシスト中
 Assistant Stationmaster	助役
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
+At Stand	駐機中
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
@@ -318,6 +329,7 @@ Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0})	自動（{0}）
 Automatic colour	自動配色
 Automatic: {0}	自動：{0}
+Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
 Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
@@ -329,6 +341,7 @@ Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
 Back to {0}	{0}へ戻る
+Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.	都会・海辺・田園・山岳・北欧の5曲の室内楽BGMを追加し、風景や時間帯に応じて滑らかに切り替わります（設定で固定も可能）。
 Badge earned: {0}	バッジ獲得：{0}
 Balance sheet	貸借対照表
 Balance sheet at year end	年度末の貸借対照表
@@ -445,6 +458,7 @@ Built-in data	内蔵データ
 Bureau Director	局長
 Bus fares	バス運賃
 Bus routes	バス路線
+Bus routes on Japan, Hong Kong and Rovaniemi maps now snap to real streets instead of requiring own-built roads.	日本・香港・ロヴァニエミのマップでバス路線が実在の道路に正しく沿うようになり、自前道路の敷設が不要になりました。
 Bus running costs	バス運行費
 Bus stop	停留所
 Bus stops go on roads.	停留所は道路上に置きます。
@@ -501,6 +515,7 @@ Cable cars up close	ロープウェイを間近で
 Cableway fares	ロープウェイ運賃
 Cableway running costs	ロープウェイ運行費
 Cableways (daily)	ロープウェイ（日次）
+Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.	台鉄の公式データ384箇所をもとに、台湾3Dマップの踏切位置・線路幅・遮断機の向きを精密に補正しました。
 Calls at	停車
 Camera Spots	ビューポイント
 Can't Save the Game	ゲームを保存できません
@@ -596,6 +611,7 @@ Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
 Clears ground roads	地上道路をふさがない
+Climbing	上昇中
 Climbing away	上昇中
 Close	閉じる
 Close Route	航路を廃止
@@ -634,6 +650,7 @@ Company equity {0}	純資産 {0}
 Company name	会社名
 Company rank	会社の格付け
 Company worth (equity)	企業価値（純資産）
+Company · {0}	自社塗装 · {0}
 Completed in {0} days: {1}	{0}日で達成：{1}
 Constitution Day	行憲記念日
 Construction	建設
@@ -651,6 +668,7 @@ Copy the Results	結果をコピー
 Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox, under the BSD 2-Clause License. The licence and the notices of the software it includes come with the app and are at the link below.	Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox、BSD 2-Clause License に基づき利用。ライセンスと、含まれるソフトウェアの表示はアプリに同梱しており、下のリンクからも読めます。
 Copyright (c) 2026 Mr.doob, under the MIT License.	Copyright (c) 2026 Mr.doob、MIT License に基づき利用。
 Copyright (c) 2026 Yong Su, under the MIT License. It bundles three.js, postprocessing, N8AO, takram three-geospatial, ez-tree, lil-gui and earcut; the page is on the game's website, and their licences (MIT, Zlib, ISC) are next to it, at the link below.	Copyright (c) 2026 Yong Su、MIT Licenseで利用。three.js、postprocessing、N8AO、takram three-geospatial、ez-tree、lil-gui、earcutを同梱しています。ページはゲームのウェブサイトにあり、それぞれのライセンス（MIT、Zlib、ISC）も下のリンク先で読めます。
+Coral Red	コーラルレッド
 Cost	費用
 Cost an hour	1時間の費用
 Cost {0}	費用 {0}
