@@ -81,7 +81,11 @@ public struct RealLineBundle: Hashable, Sendable {
     /// Express and the Tung Chung Line). Each was bought before and
     /// after the lines it meets and played a whole day both ways before
     /// it was put here (`TimetableCheckupAllBoughtTests`).
-    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL"]
+    /// Decision 1093: and the Yilan Line (`tra:宜蘭線`), which meets the
+    /// Pingxi Line at Sandiaoling and the Shenao Line at Ruifang on
+    /// separate tracks and platforms, so each of the three stays
+    /// buyable on its own.
+    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine]
 
     /// What ``groups(of:)`` takes as the system of the line `id` of
     /// `system`: its own id for a line of ``interchangeOnly``, which so
