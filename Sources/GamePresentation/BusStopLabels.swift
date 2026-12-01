@@ -253,9 +253,51 @@ public final class RealBusStops: Sendable, Hashable {
 /// `RealBuses` and the way to read its files, for the stops round a place:
 /// each city's file is read once, the first time a map reaches it.
 public final class RealBusLibrary: @unchecked Sendable {
-    private struct Entry {
-        let name: String
-        let coordinate: RealRailways.Coordinate
+    /// One stop along a real city bus route, kept without the route's road
+    /// shape for station feeder queries (decision 1091).
+    public struct RouteStop: Hashable, Sendable {
+        public let stopName: String
+        public let coordinate: RealRailways.Coordinate
+        public let routeID: String
+        public let routeName: String
+        public let subRoute: String
+        public let direction: Int
+        public let headwayMinutes: Int
+        public let headwayEstimated: Bool
+
+        public init(
+            stopName: String,
+            coordinate: RealRailways.Coordinate,
+            routeID: String,
+            routeName: String,
+            subRoute: String = "",
+            direction: Int = 0,
+            headwayMinutes: Int,
+            headwayEstimated: Bool = false
+        ) {
+            self.stopName = stopName
+            self.coordinate = coordinate
+            self.routeID = routeID
+            self.routeName = routeName
+            self.subRoute = subRoute
+            self.direction = direction
+            self.headwayMinutes = headwayMinutes
+            self.headwayEstimated = headwayEstimated
+        }
+    }
+
+    /// A nearby real bus route stop with its projected map point and outdoor
+    /// straight-line distance from the queried station.
+    public struct NearbyRouteStop: Hashable, Sendable {
+        public let stop: RouteStop
+        public let point: PlanPoint
+        public let distanceMetres: Double
+
+        public init(stop: RouteStop, point: PlanPoint, distanceMetres: Double) {
+            self.stop = stop
+            self.point = point
+            self.distanceMetres = distanceMetres
+        }
     }
 
     /// How far round a station the stops are taken, in metres.
@@ -264,7 +306,7 @@ public final class RealBusLibrary: @unchecked Sendable {
     private let buses: RealBuses
     private let file: @Sendable (_ name: String, _ ext: String) throws -> Data
     private let lock = NSLock()
-    private var read: [String: [Entry]] = [:]
+    private var read: [String: [RouteStop]] = [:]
 
     /// The library of the index `index`, whose files `file` reads (a name
     /// and extension to its contents). Throws what ``RealBuses`` throws for
@@ -288,21 +330,66 @@ public final class RealBusLibrary: @unchecked Sendable {
             for entry in entries(of: place) {
                 let position = frame.worldPosition(latitude: entry.coordinate.latitude, longitude: entry.coordinate.longitude)
                 let point = PlanPoint(x: Int64(position.x.rounded()), y: Int64(position.y.rounded()))
-                if abs(point.x - station.x) <= reach, abs(point.y - station.y) <= reach { stops.append(RealBusStops.Stop(name: entry.name, point: point)) }
+                if abs(point.x - station.x) <= reach, abs(point.y - station.y) <= reach {
+                    stops.append(RealBusStops.Stop(name: entry.stopName, point: point))
+                }
             }
         }
         return RealBusStops(stops: stops)
     }
 
+    /// Every real bus route stop within `metres` (Euclidean) of `station`, on
+    /// a map laid on the Earth by `frame` (decision 1091).
+    public func routeStops(
+        around station: PlanPoint,
+        frame: RealWorldFrame,
+        within metres: Double
+    ) -> [NearbyRouteStop] {
+        guard metres > 0 else { return [] }
+        let around = frame.coordinate(worldX: Double(station.x), worldY: Double(station.y))
+        let middle = RealRailways.Coordinate(latitude: around.latitude, longitude: around.longitude)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let reachUnits = Int64((metres * metre).rounded(.up))
+        var nearby: [NearbyRouteStop] = []
+        lock.lock()
+        defer { lock.unlock() }
+        for place in buses.places(near: middle, within: metres) {
+            for entry in entries(of: place) {
+                let position = frame.worldPosition(latitude: entry.coordinate.latitude, longitude: entry.coordinate.longitude)
+                let point = PlanPoint(x: Int64(position.x.rounded()), y: Int64(position.y.rounded()))
+                let dx = point.x - station.x
+                let dy = point.y - station.y
+                guard abs(dx) <= reachUnits, abs(dy) <= reachUnits else { continue }
+                let distance = hypot(Double(dx), Double(dy)) / metre
+                guard distance <= metres else { continue }
+                nearby.append(NearbyRouteStop(stop: entry, point: point, distanceMetres: distance))
+            }
+        }
+        return nearby
+    }
+
     /// Every stop of `place`'s routes (the lock is held).
-    private func entries(of place: RealBuses.Place) -> [Entry] {
+    private func entries(of place: RealBuses.Place) -> [RouteStop] {
         if let known = read[place.city] { return known }
-        var entries: [Entry] = []
+        var entries: [RouteStop] = []
         let split = place.file.lastIndex(of: ".")
         let name = split.map { String(place.file[..<$0]) } ?? place.file
         let ext = split.map { String(place.file[place.file.index(after: $0)...]) } ?? ""
         if let data = try? file(name, ext), let routes = try? buses.routes(of: place, data: data) {
-            entries = routes.flatMap { $0.stops.map { Entry(name: $0.name, coordinate: $0.coordinate) } }
+            entries = routes.flatMap { route in
+                route.stops.map { stop in
+                    RouteStop(
+                        stopName: stop.name,
+                        coordinate: stop.coordinate,
+                        routeID: route.id,
+                        routeName: route.name,
+                        subRoute: route.subRoute,
+                        direction: route.direction,
+                        headwayMinutes: route.headwayMinutes,
+                        headwayEstimated: route.headwayEstimated
+                    )
+                }
+            }
         }
         read[place.city] = entries
         return entries

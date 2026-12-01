@@ -214,12 +214,12 @@ extension DataSourceCredits {
                     id: "traOpenData",
                     title: language.text("TRA open data", "台鐵開放資料"),
                     detail: language.text(
-                        "The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, and the six branch lines you can buy on a real-world map.",
-                        "台鐵列車的真實時刻：實景地圖上一週的每一班台鐵列車與車站卡的下一班、實景示範的平溪線、台鐵示範的宜蘭線，以及實景地圖上可以買下的六條支線。"
+                        "The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, the six branch lines you can buy on a real-world map, and the locations and track counts of TRA’s level crossings.",
+                        "台鐵列車的真實時刻：實景地圖上一週的每一班台鐵列車與車站卡的下一班、實景示範的平溪線、台鐵示範的宜蘭線、實景地圖上可以買下的六條支線，以及台鐵平交道的位置與股數。"
                     ),
                     notice: language.text(
-                        "Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.railway.gov.tw). ",
-                        "國營臺灣鐵路股份有限公司 2026 年列車時刻表，取自臺鐵開放資料 ods.railway.gov.tw"
+                        "Taiwan Railway Corporation, 2026: train timetables and level crossings, from TRA open data (ods.railway.gov.tw). ",
+                        "國營臺灣鐵路股份有限公司 2026 年列車時刻表與平交道公開資料，取自臺鐵開放資料 ods.railway.gov.tw"
                     ) + openGovernmentAttribution(in: language),
                     links: [
                         DataSourceCredit.Link(title: language.text("TRA open data", "臺鐵開放資料"), url: traOpenDataURL),
