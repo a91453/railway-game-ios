@@ -138,7 +138,7 @@ extension Map3DScene {
                 skyline: CitySkyline? = nil, baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil,
                 heights: HeightGrid? = nil, landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil,
                 temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil, detail: Map3DPoint? = nil,
-                facades: Bool = true) {
+                facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) {
         region = old.region
         footprintTiles = footprints
         originX = old.originX
@@ -193,7 +193,7 @@ extension Map3DScene {
                                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands,
                                   railways: railways,
                                   temples: temples, noBuild: noBuild, water: water, trackCover: cover, detail: detail, facades: facades,
-                                  studies: Self.studyRegion(world: world, scene: region))
+                                  studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges)
             let wanted = Set(block)
             built += part.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             exteriors = Self.exteriors(exteriors, rebuilt: part.stationExteriors) { wanted.contains(grid.key(of: $0)) }
