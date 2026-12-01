@@ -180,15 +180,6 @@ public enum Map3DStationExteriorBatch2 {
         (-92.021, 15.473),
         (-93.455, 15.807),
     ]
-    /// STATION-ALIGN-APPLY (decision 1022): where the 1936 station stands,
-    /// in the study's metres: its porch at the real one's west face
-    /// (relation 6477070, the entrance block 25 m wide on its west side),
-    /// facing west to the station square as the real one does, its long
-    /// side along the real one's, 9.8° east of north. Before, it stood
-    /// 132 m west of here on the bus station (ways 204493488 and
-    /// 204493489), facing the track (decision 1021).
-    static let tainan1936Centre = Map3DPoint(-76.2, 0, 3.1)
-    static let tainan1936Facing = Map3DPoint(-0.9854, 0, 0.1702)
     // way 1568887226; height=none, levels=2, roof=none.
     static let way1568887226: [(Float, Float)] = [
         (-23.343, -38.083),
@@ -716,76 +707,32 @@ private extension StationKitBuilder {
         windows(x+11.6,1.4,z,26,count:7,glass:rgb(0x9AB4B4),frame:rgb(0xEEE9DD),detail:detail)
     }
     mutating func chiayi1933(_ detail: Detail) {
-        let x:Float = -40,z:Float = -82, ivory=rgb(0xEDE5D2),ochre=rgb(0xC9922E),cap=rgb(0xB58D53)
-        box(x,0,z,26,52,8,ivory)
-        box(x,8,z,27,53,0.28,cap)
-        for side: Float in [-1,1] { box(x+side*13.1,8.28,z,0.55,53,1.2,ivory) }
-        for side: Float in [-1,1] { box(x,8.28,z+side*26.1,27,0.55,1.2,ivory) }
-        archRow(x+13.2,0.8,z,43,count:7,stone:ochre,glass:rgb(0x9EBCBA),detail:detail)
-        // The 2021 photo has five tall upper arches and a clock under a row of
-        // roof name tiles, on a raised flat central mass.
-        box(x+9,0,z,18,16,14,ivory)
-        box(x+9,14,z,19,17,0.3,cap)
-        for side: Float in [-1,1] { box(x+9+side*9.1,14.3,z,0.55,17,0.9,ivory) }
-        for side: Float in [-1,1] { box(x+9,14.3,z+side*8.1,19,0.55,0.9,ivory) }
-        archedWindows(x+18.2,7.2,z,15,count:5,tall:4.9,glass:rgb(0x9DB8B9),frame:ochre,detail:detail)
-        roundWindow(x+18.4,13.25,z,radius:0.78,frame:ochre,glass:rgb(0xF4F2E8))
-        roofNameTiles(x+18.1,15.1,z,span:17)
-        box(x+18.25,5.03,z-8.0,0.30,0.35,8.97,ochre)
-        box(x+18.25,5.03,z+8.0,0.30,0.35,8.97,ochre)
-        box(x+18.4,12.25,z,0.22,16.2,0.22,ochre)
-        box(x+18.3,14.0,z,0.30,17.5,0.25,ochre)
-        box(x+18.3,15.0,z,0.22,0.22,3.4,rgb(0x777B78))
-        if detail == .near {
-            for i in 0..<21 { let zz=z-25+Float(i)*50/20; box(x-12,0.5,zz,0.15,0.12,7.5,ochre) }
-            for i in 0..<18 { let zz=z-25+Float(i)*50/17;box(x+13.5,8.5,zz,0.15,0.18,0.7,ochre) }
+        // The 1933 station, the studio's model (``Map3DChiayiStation``,
+        // 64.7 × 22.7 m), on the smallest rectangle round OSM way
+        // 286891391 (64.68 × 22.70 m): its long side along the rectangle's,
+        // 40.32° east of north, its front (−y) to the station square in the
+        // south-east, its back (+y) to the tracks; the rectangle's middle
+        // is the model's y −6.85, halfway between its front canopy and
+        // its back wall, moved 1 m to the south-east so that its back wall
+        // stands clear of platform 1's outline by the rail clearance's
+        // 2.2 m (``clippedForRailClearance(_:station:)``), which would
+        // otherwise cut it. Its panes lit after dark.
+        if let station = Map3DStudioStation.chiayi.model(far: detail == .far) {
+            addExteriorModel(station, at: Map3DPoint(-44.127, 0, -81.551), bearing: 40.3197, lit: [Map3DPalette.paneSky])
         }
-        // Deep flat entrance portico at the first-floor head, not a thin bar
-        // slicing through the upper facade.
-        box(x+20,4.55,z,4,24,0.48,rgb(0xD8D2C6))
-        box(x+22.15,4.55,z,0.32,24,0.48,ochre)
-        eaveLights(x+22.3,4.40,z,21,detail:detail)
     }
     mutating func tainan1936(_ detail: Detail) {
-        // STATION-ALIGN-APPLY (decision 1022): drawn round its own middle,
-        // its front to +x, then stood on the real station.
-        var local = StationKitBuilder()
-        local.tainan1936Body(detail)
-        mesh.append(local.mesh, at: Map3DStationExteriorBatch2.tainan1936Centre, forward: Map3DStationExteriorBatch2.tainan1936Facing)
-    }
-    mutating func tainan1936Body(_ detail: Detail) {
-        // Slight source brightening compensates for the renderer's diffuse
-        // shading, so the rendered facade reads as the photographed warm white.
-        let white=rgb(0xFFFDF7),trim=rgb(0xE5E1D9),pink=rgb(0xD7C3B9),glass=rgb(0x9FB5B6)
-        let x:Float = 0,z:Float = 0
-        for wingZ: Float in [z-24,z+24] {
-            box(x,0,wingZ,25,26,11,white)
-            box(x+12.62,0,wingZ,0.20,26,1.0,pink)
-            archRow(x+12.7,0.7,wingZ,22,count:4,stone:trim,glass:glass,detail:detail)
-            archedWindows(x+12.75,6.3,wingZ,22,count:5,tall:4.0,glass:glass,frame:white,detail:detail)
-            box(x,11,wingZ,26,27,0.26,white)
-            box(x+12.8,11.1,wingZ,0.46,27.5,0.32,trim)
-            box(x+14.0,4.65,wingZ,3.6,25,0.34,white)
-            box(x+15.9,4.72,wingZ,0.22,25,0.22,trim)
-            eaveLights(x+15.6,4.30,wingZ,23,detail:detail)
+        // The 1936 station, the studio's model (``Map3DTainanStation``,
+        // 51.0 × 27.0 m), on relation 6477070 (51.0 m long, 38.0 m deep):
+        // its long side along the relation's east side, 9.73° east of
+        // north, its middle at that side's middle, its porch canopy at the
+        // relation's west face, facing west to the station square as the
+        // real one does; the 11 m between its back wall and the east side
+        // are the first platform's canopy, which the relation takes in.
+        // Its panes lit after dark.
+        if let station = Map3DStudioStation.tainan.model(far: detail == .far) {
+            addExteriorModel(station, at: Map3DPoint(-73.892, 0, 1.228), bearing: 189.7281, lit: [Map3DPalette.paneSky])
         }
-        // The 2006 front photo: a higher centre, three large entrance arches,
-        // bullseye windows and a dense row of tall second-floor arches.
-        box(x,0,z,27,22,14,white)
-        box(x+13.65,0,z,0.22,22,1.0,pink)
-        archRow(x+13.8,0.8,z,14,count:3,stone:white,glass:glass,detail:detail)
-        for side: Float in [-1,1] { roundWindow(x+13.85,2.65,z+side*9.3,radius:0.78,frame:trim,glass:glass) }
-        archedWindows(x+13.85,7.0,z,18,count:4,tall:5.2,glass:glass,frame:white,detail:detail)
-        box(x,14,z,28,23,0.30,white)
-        box(x+13.9,14.3,z,0.50,23.5,0.36,trim)
-        box(x+16.8,4.82,z,6.0,21,0.46,white)
-        box(x+19.9,4.95,z,0.28,21,0.34,pink)
-        if detail == .near {
-            for zz in [z-8,z+8] { beam(Map3DPoint(x+13.9,3.7,zz),Map3DPoint(x+19.4,4.8,zz),0.22,trim) }
-        }
-        roofNameTiles(x+13.8,14.75,z,span:20)
-        box(x+13.8,14.4,z,0.16,0.16,3.6,rgb(0x717A78))
-        eaveLights(x+19.5,4.45,z,18,detail:detail)
     }
     mutating func tainanUndergroundEntrance(_ detail: Detail) {
         let x:Float = -6,z:Float = -16,white=rgb(0xE9EEEB),glass=rgb(0x86A9AF)
