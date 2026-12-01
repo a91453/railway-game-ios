@@ -136,7 +136,7 @@ extension GameSession {
     }
 
     /// The world's line map, built once for each ``commandRevision``.
-    private func commandLineMap() -> LineMap {
+    func commandLineMap() -> LineMap {
         if let kept = inspectionLineMap, kept.revision == commandRevision { return kept.map }
         let map = LineMap(world: world)
         inspectionLineMap = (commandRevision, map)
