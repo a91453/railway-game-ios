@@ -1,0 +1,2 @@
+en: Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.
+zh: 貨運開啟時，車站建材存量達 500 噸以上，周邊城市成長加快 25%。

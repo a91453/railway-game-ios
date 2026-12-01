@@ -464,6 +464,7 @@ Always {0}	常に{0}
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
+Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
 An X crossover joins two tracks at one level.	X形渡り線は同じ高さの2本の線路をつなぎます。
