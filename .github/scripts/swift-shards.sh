@@ -1026,6 +1026,13 @@ selected_pattern() {
 # 317 s with no weight). SharedStationLayoutKyushuTests goes to -8 (697 s ->
 # about 1,354, that job 13 minutes) and ThsrExpressThroughAndSpeedTests to
 # -2 (865 -> about 1,182, 11.5 minutes); both take their measured weights.
+# 2026-12-02 (KS-OLD-SAVE-SOUTH, #3016): its run 46741397986 timed
+# selected-9 out at 30 minutes with no failure: SanyoShinkansenTests took
+# 610 s (weight 64; 424 s in #2989's selected run, since it buys the
+# Kyushu Shinkansen to Kagoshima-Chuo and plays its day). It takes 610,
+# RealLineBoughtAgainKyushuTests the 277 s of #2989's run, and
+# KyushuShinkansenOldMapTests, new, about 1.5 times the 105 s it took on
+# a 4-core cloud session.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   HongKongHarbourFerryTests:90 KyushuShinkansenTests:40
   Map3DSceneLayerRegistryTests:14 HongKongBaseMapTests:11
@@ -1041,7 +1048,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   SharedStationLayoutTests:105 RealLineBoughtAgainTests:80
   SharedStationLayoutShinkansenTests:354 SharedStationLayoutHongKongTests:210
   SharedStationLayoutKyushuTests:657 RealLineBoughtAgainHongKongTests:284
-  RealLineBoughtAgainKyushuTests:233 KyushuShinkansenSouthTests:125 SanyoShinkansenTests:64
+  RealLineBoughtAgainKyushuTests:277 KyushuShinkansenSouthTests:125 SanyoShinkansenTests:610
+  KyushuShinkansenOldMapTests:160
   KumamotoTramTests:50 Map3DStreetScootersTests:44 Map3DStationLandmarksTests:595
   Map3DCityBusTests:22 StationAlignmentReportTests:19 RelayKamomeTests:17
   Map3DKyushuLandmarksTests:17 NishiKyushuShinkansenTests:14

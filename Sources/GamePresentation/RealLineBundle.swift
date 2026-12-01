@@ -226,12 +226,42 @@ extension RealBranchLine {
         // runs not sent, under realistic none. Decision 1029: the Sanyo
         // Shinkansen too (``onSaleInBlockSectionsOnly``).
         guard !onSaleInBlockSectionsOnly.contains(id) || world.blockSections else { return nil }
+        // KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
+        // Shin-Minamata only where the map does not hold the whole Kyushu
+        // Shinkansen.
+        if let whole = soldOnlyWhereShort[id] {
+            guard let wholeRuns = railways.metroRuns[whole], !holds(wholeRuns.stops, system: rail.system, in: world, railways: railways) else { return nil }
+        }
         let after = rail.shares.flatMap { isLaidAlong(sharedBy: id, system: rail.system, $0, in: world, railways: railways) ? $0 : nil }
-        guard let runs = metroRuns(of: id, after: after, in: railways) else { return nil }
+        guard var runs = metroRuns(of: id, after: after, in: railways) else { return nil }
+        // KS-OLD-SAVE-SOUTH: a line the map does not hold whole is sold as
+        // far as an entry of `metro_runs.json` for it ends that the map
+        // holds (`kyushushinkansen:KS to 熊本`): a game on Japan's map laid
+        // before decision 1070 keeps the Kyushu Shinkansen it could buy.
+        var endsAt: String?
+        if after == nil, !holds(runs.stops, system: rail.system, in: world, railways: railways) {
+            let prefix = "\(id) to "
+            for key in railways.metroRuns.keys.filter({ $0.hasPrefix(prefix) }).sorted() {
+                guard let short = railways.metroRuns[key], holds(short.stops, system: rail.system, in: world, railways: railways) else { continue }
+                runs = short
+                endsAt = String(key.dropFirst(prefix.count))
+                break
+            }
+        }
         return RealBranchLine(
             network: rail.network, english: rail.english, chinese: rail.chinese, stops: runs.stops, system: rail.system, after: after,
-            tier: rail.tier, leavesALine: rail.leavesALine, ring: runs.ring
+            tier: rail.tier, leavesALine: rail.leavesALine, ring: runs.ring, endsAt: endsAt
         )
+    }
+
+    /// KS-OLD-SAVE-SOUTH: whether `world`'s map holds every one of real
+    /// stations `stops` of `system`, as the list of lines on sale asks
+    /// (decision 336).
+    static func holds(_ stops: [String], system: String, in world: GameWorld, railways: RealRailways) -> Bool {
+        guard let frame = RealWorldFrame(world: world) else { return false }
+        return stops.allSatisfy { name in
+            RealLineLaying.realPoint(of: name, system: system, railways: railways, frame: frame).map { world.bounds.contains($0.plan) } ?? false
+        }
     }
 
     /// Whether `other`, the line `id` shares its first stations with, is

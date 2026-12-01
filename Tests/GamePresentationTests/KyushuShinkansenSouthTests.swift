@@ -19,7 +19,10 @@ final class KyushuShinkansenSouthTests: XCTestCase {
     /// Sendai Sidings.
     func testTemporarySplitAndKumamotoYardAreRetired() throws {
         let railways = try FukuokaRailwaysTests.railways()
-        XCTAssertNil(railways.metroRuns["kyushushinkansen:KS2"], "KS2 retired into unified KS")
+        // KS-OLD-SAVE-SOUTH: `KS2`'s runs stay only for a game on the map
+        // laid before decision 1070 (`KyushuShinkansenOldMapTests`); on
+        // today's map it is not sold.
+        XCTAssertEqual(RealBranchLine.soldOnlyWhereShort["kyushushinkansen:KS2"], KyushuShinkansenTests.id, "KS2 retired into unified KS")
         XCTAssertTrue(railways.lines.filter { $0.lineKey == "kyushushinkansen|KS2" }.isEmpty)
         let sites = RealLineDepotSite.sites(of: KyushuShinkansenTests.id)
         XCTAssertEqual(sites.map(\.chinese), ["熊本綜合車輛所", "川內留置線"])

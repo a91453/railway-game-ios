@@ -372,6 +372,31 @@ struct RealLineDepotSite: Sendable {
         sidings: 5, beyond: nil, compact: false, stablesFor: "鹿兒島中央"
     )
 
+    /// KS-OLD-SAVE-SOUTH (decision 1082's later note): the yard past
+    /// Kumamoto of the Kyushu Shinkansen sold to Kumamoto on a game's map
+    /// laid before decision 1070 (``RealBranchLine/endsAt``), as decision
+    /// 975 laid it (decision 993 §12 moved it to here): on from the line's
+    /// track past Kumamoto along the real line's way south (way 705285309),
+    /// its sidings holding the line's eight trains, one each. Decision
+    /// 1082 retired it from the whole line, whose sets stand at Tomiai.
+    static let kumamotoBefore1082 = RealLineDepotSite(
+        line: "kyushushinkansen:KS to 熊本", english: "Kumamoto Depot", chinese: "熊本車輛基地",
+        junction: (32.7875640, 130.6868657),
+        yard: ((32.7870680, 130.6866147), (32.7845830, 130.6853787)),
+        sidings: 8, beyond: "熊本", compact: true
+    )
+
+    /// KS-OLD-SAVE-SOUTH: Kumamoto to Shin-Minamata's depot on that map
+    /// (decision 1030), the real one at Tomiai as ``tomiai``, its sidings
+    /// holding that line's three sets, one each, which start and end
+    /// their day at Kumamoto.
+    static let tomiaiBefore1082 = RealLineDepotSite(
+        line: RealBranchLine.kyushuShinkansenToShinMinamata, english: "Kumamoto General Depot", chinese: "熊本綜合車輛所",
+        junction: (32.716903, 130.673816),
+        yard: ((32.703771, 130.672198), (32.701221, 130.671665)),
+        sidings: 3, beyond: nil, compact: false, stablesFor: "熊本"
+    )
+
     /// Decision 1041 (KUMAMOTO-TRAM): the Kumamoto City Tram's Ōe depot
     /// (大江車庫), Line A's, beside the line north of it some 100 m east
     /// of Kōtsūkyoku-mae, behind the transport bureau. Its sidings (ways
@@ -552,7 +577,7 @@ struct RealLineDepotSite: Sendable {
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
-            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto, urakami, hotarujaya,
+            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -571,12 +596,15 @@ struct RealLineDepotSite: Sendable {
     /// east of the line.
     /// Decision 1030 / 1082: and Tomiai's (east) and Sendai's (west) on the
     /// Kyushu Shinkansen.
+    /// KS-OLD-SAVE-SOUTH: and Tomiai's of the old map's Kumamoto to
+    /// Shin-Minamata, as decision 1030 had it.
     /// Decision 1041: and the Ōe depot, north of Line A.
     /// Decision 1102: and the Urakami depot, west of Route 1.
     /// Decision 1093: and the Yilan Line's yards at Yilan and Su'aoxin,
     /// east of the line.
     var mayLeaveTheFirstTrack: Bool {
-        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A" || line == "nagasakitram:1"
+        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS"
+            || line == RealBranchLine.kyushuShinkansenToShinMinamata || line == "kumamotocity:A" || line == "nagasakitram:1"
             || line == RealBranchLine.yilanLine
     }
 
