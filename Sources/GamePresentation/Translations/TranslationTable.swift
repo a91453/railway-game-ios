@@ -6,11 +6,12 @@ import Foundation
 /// interpolations, in any order, any number of times or not at all (an
 /// English plural ending has no place in Japanese).
 ///
-/// Each language has its own generated file in this folder (Japanese.swift
-/// for ``japanese``), written by tools/translations/merge.py. A new language
-/// is a new ``DisplayLanguage`` case, a new file and a new static table here;
-/// no call site changes. English and Traditional Chinese stay at the call
-/// sites, `text(english, chinese)`.
+/// Each language has its own generated files in this folder (Japanese.swift
+/// and its alphabetical shards Japanese_*.swift for ``japanese``), written by
+/// tools/translations/merge.py. A new language is a new ``DisplayLanguage``
+/// case, its generated files and a new static table here; no call site
+/// changes. English and Traditional Chinese stay at the call sites,
+/// `text(english, chinese)`.
 public struct TranslationTable: Sendable {
     /// One piece of a translated sentence: words, or the n-th interpolation.
     enum Piece: Equatable, Sendable {
@@ -27,12 +28,22 @@ public struct TranslationTable: Sendable {
     /// The table in `source`'s `key<TAB>sentence` lines; `\\`, `\t` and `\n`
     /// stand for a backslash, a tab and a line break.
     init(source: String) {
-        entries = Self.parse(source)
+        self.init(sources: [source])
+    }
+
+    /// The table across sharded `sources`, each containing `key<TAB>sentence`
+    /// lines with the same escaping as ``init(source:)``.
+    init(sources: [String]) {
+        var combined: [String: [Piece]] = [:]
+        for source in sources {
+            Self.parse(source, into: &combined)
+        }
+        entries = combined
         patterns = PatternIndex(entries)
     }
 
     /// The Japanese, read once.
-    public static let japanese = TranslationTable(source: japaneseSource)
+    public static let japanese = TranslationTable(sources: japaneseSources)
 
     /// How many sentences the table has.
     public var count: Int { entries.count }
@@ -86,13 +97,17 @@ public struct TranslationTable: Sendable {
 
     static func parse(_ source: String) -> [String: [Piece]] {
         var table: [String: [Piece]] = [:]
+        parse(source, into: &table)
+        return table
+    }
+
+    static func parse(_ source: String, into table: inout [String: [Piece]]) {
         for line in source.split(separator: "\n", omittingEmptySubsequences: true) {
             guard let tab = line.firstIndex(of: "\t") else { continue }
             let key = unescape(line[..<tab])
             let sentence = unescape(line[line.index(after: tab)...])
             table[key] = pieces(of: sentence)
         }
-        return table
     }
 
     static func unescape(_ text: Substring) -> String {
