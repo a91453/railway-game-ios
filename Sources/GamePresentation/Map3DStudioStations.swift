@@ -339,6 +339,44 @@ enum Map3DChishangStation {
     ]
 }
 
+/// Tainan's 1936 station, from the local studio
+/// (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-tainan-chiayi-2026-12/revision-3`,
+/// #883; lessons in `docs/studio/lessons/tw-stations-tainan-chiayi.md`),
+/// replacing the kit's `tainan` recipe and the procedural 1936 block of the
+/// second batch's Tainan study (the underground station's entrance stays):
+/// the white stepped two-storey body, 51.0 × 27.0 × 14.2 m, its higher
+/// centre with seven tall arched windows and a clock, the porch's three
+/// arches between two bullseye windows under a canopy with rounded
+/// corners, thirteen arched windows on the platform side (no lettering).
+enum Map3DTainanStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// wallWhite, trimStone, plinthGrey, roofConcrete, clockFace, paneSky,
+    /// entryDark, frameDark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tankWhite, Map3DPalette.limestoneWarm, Map3DPalette.trackPaving, Map3DPalette.concrete,
+        Map3DPalette.tileWhite, Map3DPalette.paneSky, Map3DPalette.shadedGlass, Map3DPalette.dark,
+    ]
+}
+
+/// Chiayi's 1933 station, from the same studio ticket (#883), replacing the
+/// kit's `chiayi` recipe and the procedural block of the second batch's
+/// Chiayi study: the ivory-tiled hall, 64.7 × 22.7 × 14.0 m, raised between
+/// two flat wings, its green low-pitched roof and ochre parapet bands, five
+/// arched windows front and back with a clock over the middle one, the
+/// entrance in its terracotta Beitou-tile frame under a flat slate canopy
+/// (no lettering).
+enum Map3DChiayiStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// wallCream, trimOchre, trimTerracotta, roofGreen, canopySlate,
+    /// plinthGrey, paneSky, entryDark, frameDark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.limestoneWarm, Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.trackLawn,
+        Map3DPalette.slateRoofTile, Map3DPalette.concrete, Map3DPalette.paneSky, Map3DPalette.shadedGlass,
+        Map3DPalette.dark,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -366,6 +404,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case taichungOld = "station-tra_sched-0b0fb06e"
     case dongshan = "station-tra_sched-e85b9104"
     case chishang = "station-tra_sched-a34d8a41"
+    case tainan = "station-tra_sched-b726cd9e"
+    case chiayi = "station-tra_sched-5494e246"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -376,6 +416,13 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// `Y = +6` platform line.
     var isThroughTrack: Bool {
         self == .dongshan
+    }
+
+    /// Whether the model's platform side is a straight wall short of the
+    /// clear line (Tainan's and Chiayi's at y 4.5, no eaves): it is drawn
+    /// with that wall on the line, as the others' backs are.
+    var backsOnThePlatforms: Bool {
+        self == .tainan || self == .chiayi
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -401,6 +448,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .taichungOld: "station-taichung-old"
         case .dongshan: "station-dongshan"
         case .chishang: "station-chishang"
+        case .tainan: "station-tainan"
+        case .chiayi: "station-chiayi"
         }
     }
 
@@ -421,6 +470,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .taichungOld: Map3DTaichungOldStation.meshPalette
         case .dongshan: Map3DDongshanStation.meshPalette
         case .chishang: Map3DChishangStation.meshPalette
+        case .tainan: Map3DTainanStation.meshPalette
+        case .chiayi: Map3DChiayiStation.meshPalette
         }
     }
 
@@ -443,6 +494,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .taichungOld: Map3DTaichungOldStation.encoded[name]
         case .dongshan: Map3DDongshanStation.encoded[name]
         case .chishang: Map3DChishangStation.encoded[name]
+        case .tainan: Map3DTainanStation.encoded[name]
+        case .chiayi: Map3DChiayiStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -455,7 +508,7 @@ extension StationKitBuilder {
     /// ``genericStation(_:at:far:)`` lays the studio's.
     mutating func studioStation(_ station: Map3DStudioStation, back: Float = 7, far: Bool = false) {
         guard let model = station.model(far: far) else { return }
-        let line = station.isThroughTrack ? model.maximum.y : Map3DStudioStation.platformLine
+        let line = station.isThroughTrack || station.backsOnThePlatforms ? model.maximum.y : Map3DStudioStation.platformLine
         add(model, at: Map3DPoint(back + line, 0.25, 0), angle: -Float.pi / 2)
     }
 }

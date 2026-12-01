@@ -740,37 +740,6 @@ private extension StationKitBuilder {
         }
     }
 
-    /// Places a studio model (Blender/game space: +x along platforms, +y towards
-    /// platforms, +z up) into a Batch-1 exterior study (+x east, +y up, +z north)
-    /// without mirror-flipping, pre-flipping triangle winding so
-    /// ``Map3DStationExteriorBatch1/sceneMesh(for:detail:)`` restores outward normals.
-    mutating func addExteriorModel(_ model: Map3DModelPack.Model, at origin: Map3DPoint, bearing: Float) {
-        let angle = bearing * .pi / 180, s = sinf(angle), c = cosf(angle)
-        func placed(_ v: Map3DVertex) -> Map3DVertex {
-            Map3DVertex(
-                Map3DPoint(v.x * s - v.y * c, v.z, v.x * c + v.y * s) + origin,
-                normal: Map3DPoint(v.nx * s - v.ny * c, v.nz, v.nx * c + v.ny * s),
-                color: v.color, layer: v.layer
-            )
-        }
-        var vertices: [Map3DVertex] = [], indices: [UInt32] = []
-        var seen: [Map3DVertex: UInt32] = [:]
-        func index(_ v: Map3DVertex) -> UInt32 {
-            if let existing = seen[v] { return existing }
-            let next = UInt32(vertices.count)
-            vertices.append(v)
-            seen[v] = next
-            return next
-        }
-        for i in stride(from: 0, to: model.vertices.count, by: 3) {
-            let a = index(placed(model.vertices[i]))
-            let b = index(placed(model.vertices[i + 2]))
-            let c = index(placed(model.vertices[i + 1]))
-            indices.append(contentsOf: [a, b, c])
-        }
-        mesh.append(Map3DMesh(vertices: vertices, indices: indices))
-    }
-
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
         footprint(Map3DStationExteriorBatch1.mainFootprint, color: Map3DPalette.concrete)
         footprint(Map3DStationExteriorBatch1.oldFootprint, color: Map3DPalette.brick)
@@ -1779,5 +1748,42 @@ enum Map3DHualienCanopy {
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette,
                                             lamps: [lamp], perMetre: 100)
+    }
+}
+
+extension StationKitBuilder {
+    /// Places a studio model (Blender/game space: +x along platforms, +y towards
+    /// platforms, +z up) into an exterior study of either batch (+x east, +y up, +z north)
+    /// without mirror-flipping, pre-flipping triangle winding so
+    /// the study's scene mesh (``Map3DExteriorStudy/sceneMesh(detail:)``) restores outward normals.
+    ///
+    /// `lit`: the colours (a second-batch study's window panes) drawn
+    /// ``Map3DVertex/glowing``, so the study lights them after dark as it
+    /// lights its own windows.
+    mutating func addExteriorModel(_ model: Map3DModelPack.Model, at origin: Map3DPoint, bearing: Float, lit: Set<UInt32> = []) {
+        let angle = bearing * .pi / 180, s = sinf(angle), c = cosf(angle)
+        func placed(_ v: Map3DVertex) -> Map3DVertex {
+            Map3DVertex(
+                Map3DPoint(v.x * s - v.y * c, v.z, v.x * c + v.y * s) + origin,
+                normal: Map3DPoint(v.nx * s - v.ny * c, v.nz, v.nx * c + v.ny * s),
+                color: v.color, layer: lit.contains(v.color) ? Map3DVertex.glowing : v.layer
+            )
+        }
+        var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+        var seen: [Map3DVertex: UInt32] = [:]
+        func index(_ v: Map3DVertex) -> UInt32 {
+            if let existing = seen[v] { return existing }
+            let next = UInt32(vertices.count)
+            vertices.append(v)
+            seen[v] = next
+            return next
+        }
+        for i in stride(from: 0, to: model.vertices.count, by: 3) {
+            let a = index(placed(model.vertices[i]))
+            let b = index(placed(model.vertices[i + 2]))
+            let c = index(placed(model.vertices[i + 1]))
+            indices.append(contentsOf: [a, b, c])
+        }
+        mesh.append(Map3DMesh(vertices: vertices, indices: indices))
     }
 }
