@@ -16,6 +16,12 @@ final class SettingsUITests: XCTestCase {
         let music = app.switches["settings.music"]
         let sounds = app.switches["settings.sounds"]
         XCTAssertTrue(music.appears(within: 10), "Missing the music switch")
+        // The music volume sits under the music switch, above the music
+        // mood's two rows (decision 1088): checked before the list goes
+        // on to the sound effects switch, since a List drops a row once it
+        // is scrolled well past (this branch's run 46727656090: 24 drags
+        // down never brought it back).
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(app.sliders["settings.volume.music"], clearOf: .slider), "Missing the music volume")
         // Decision 1088 put the music mood's two rows between the music
         // and sound effects switches, and on a phone on its side the List
         // had not made the switch's row yet (main 236347e's full lane, run
@@ -35,7 +41,8 @@ final class SettingsUITests: XCTestCase {
         // the drags bring a row into (run 40046083471). Each drag starts
         // clear of the sliders: one that began on the chimes slider moved
         // the slider, not the list, 24 times over (full lane 41200504678).
-        for volume in ["music", "chimes", "effects"] {
+        // The music volume was checked above, before the switch.
+        for volume in ["chimes", "effects"] {
             XCTAssertTrue(app.dragUntilWhollyOnScreen(app.sliders["settings.volume.\(volume)"], clearOf: .slider), "Missing the \(volume) volume")
         }
 
