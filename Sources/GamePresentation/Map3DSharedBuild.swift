@@ -27,7 +27,7 @@ struct Map3DTrackSamples: Sendable {
         /// an empty line.
         let minX: Int64, minY: Int64, maxX: Int64, maxY: Int64
 
-        init(_ span: TrackSectionSpan, line: [WorldCoordinate]) {
+        init(_ span: Stretch, line: [WorldCoordinate]) {
             kind = span.kind
             start = span.start
             end = span.end
@@ -52,6 +52,9 @@ struct Map3DTrackSamples: Sendable {
     /// Each edge's spans, as `snapshot.edges` and ``TrackEdge/sectionSpans``
     /// order them.
     let edges: [[Span]]
+    /// Decision 1100: the nodes where a drawn tunnel meets the open
+    /// (``drawnStretches(_:)``).
+    let portals: Set<TrackNodeID>
     /// The 64 m cells the track runs through, by column and row: those
     /// whose ground stays the world's (``Map3DLevelledGround``).
     let cells: Set<Map3DScene.ChunkKey>
@@ -61,8 +64,10 @@ struct Map3DTrackSamples: Sendable {
     init(_ snapshot: RailwaySnapshot) {
         let cell = Double(Land.cellLength)
         var cells = Set<Map3DScene.ChunkKey>()
-        edges = snapshot.edges.map { alignment in
-            alignment.edge.sectionSpans.map { span in
+        let drawn = Self.drawnStretches(snapshot)
+        portals = drawn.portals
+        edges = zip(snapshot.edges, drawn.edges).map { alignment, stretches in
+            stretches.map { span in
                 guard span.end > span.start else { return Span(span, line: []) }
                 let line = Map3DScene.Builder.sample(alignment.geometry, from: span.start, to: span.end)
                 for coordinate in line {
@@ -74,6 +79,185 @@ struct Map3DTrackSamples: Sendable {
         }
         self.cells = cells
         mark = Self.mark(of: snapshot)
+    }
+
+    /// What carries one stretch of an edge, by distance from its `from`
+    /// node, as the 3D map draws it (``drawnStretches(_:)``).
+    struct Stretch: Equatable, Sendable {
+        var kind: TrackSectionKind
+        var start: Int64
+        var end: Int64
+    }
+
+    /// Decision 1100: how far out a tunnel is drawn at most, past its
+    /// portal, along the tunnel of a track beside it, in metres.
+    static let portalStagger: Double = 100
+    /// Decision 1100: how far across another track's tunnel may run and be
+    /// beside a track, in metres: ``Map3DScene/Builder/portals(_:)``'s 11.
+    static let besideReach: Double = 11
+
+    /// Decision 1100: each edge's stretches (``TrackEdge/sectionSpans``)
+    /// as the 3D map draws them, and the nodes where a drawn tunnel meets
+    /// the open (as ``RailwaySnapshot/Node/isTunnelPortal``, of these).
+    ///
+    /// The two tracks of a double line are two edges whose tunnels the
+    /// game finds apart, from the ground over each, so one track's tunnel
+    /// can begin tens of metres further in than its neighbour's (the
+    /// Yilan Line bought: 22 of its 45 portals, 16 m to 74 m). The
+    /// portals then stood apart, and between them the track still in the
+    /// open had its cutting's slope rising 1 : 1 through the other
+    /// track's bore, and that bore's wall stood a metre from its rails:
+    /// from the cab, a hillside fallen across the line. Here the inner
+    /// track's tunnel is drawn out to its neighbour's portal, over the
+    /// ground (not a viaduct or bridge) and on through a node only one
+    /// other edge meets, so the two open under one head wall and share
+    /// one bore. Only the drawing: the game's own sections (what the
+    /// track cost, the train's way) are unchanged.
+    static func drawnStretches(_ snapshot: RailwaySnapshot) -> (edges: [[Stretch]], portals: Set<TrackNodeID>) {
+        let original = snapshot.edges.map { $0.edge.sectionSpans.map { Stretch(kind: $0.kind, start: $0.start, end: $0.end) } }
+        var portals = Set(snapshot.nodes.filter(\.isTunnelPortal).map(\.id))
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        // The edges at each node: their index and whether it is their `from`.
+        var meeting: [TrackNodeID: [(edge: Int, isFrom: Bool)]] = [:]
+        for (index, alignment) in snapshot.edges.enumerated() {
+            meeting[alignment.edge.from, default: []].append((index, true))
+            meeting[alignment.edge.to, default: []].append((index, false))
+        }
+        // Every other edge's tunnels, as level pieces in metres, by the
+        // 32 m squares they reach: what runs beside an opening.
+        struct Bore {
+            let edge: Int
+            let ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double
+        }
+        var bores: [Bore] = []
+        var squares: [Map3DScene.ChunkKey: [Int]] = [:]
+        let square = 32.0
+        func key(_ x: Double, _ y: Double) -> Map3DScene.ChunkKey {
+            Map3DScene.ChunkKey(column: Int((x / square).rounded(.down)), row: Int((y / square).rounded(.down)))
+        }
+        for (edge, alignment) in snapshot.edges.enumerated() {
+            for span in original[edge] where span.kind == .tunnel && span.end > span.start {
+                let line = Map3DScene.Builder.sample(alignment.geometry, from: span.start, to: span.end)
+                for (a, b) in zip(line, line.dropFirst()) {
+                    let bore = Bore(edge: edge, ax: Double(a.x) / metre, ay: Double(a.y) / metre, az: Double(a.z) / metre,
+                                    bx: Double(b.x) / metre, by: Double(b.y) / metre, bz: Double(b.z) / metre)
+                    let reach = besideReach
+                    let low = key(min(bore.ax, bore.bx) - reach, min(bore.ay, bore.by) - reach)
+                    let high = key(max(bore.ax, bore.bx) + reach, max(bore.ay, bore.by) + reach)
+                    for row in low.row...high.row {
+                        for column in low.column...high.column { squares[Map3DScene.ChunkKey(column: column, row: row), default: []].append(bores.count) }
+                    }
+                    bores.append(bore)
+                }
+            }
+        }
+        // Whether another edge's tunnel runs beside the track at `location`
+        // on `edge`: within ``besideReach`` across, about as high, and
+        // along it (either way).
+        func besideTunnel(_ location: TrackLocation, edge: Int) -> Bool {
+            let x = Double(location.position.x) / metre, y = Double(location.position.y) / metre, z = Double(location.position.z) / metre
+            let dx = Double(location.direction.dx), dy = Double(location.direction.dy), length = (dx * dx + dy * dy).squareRoot()
+            guard length > 0 else { return false }
+            for index in squares[key(x, y)] ?? [] {
+                let bore = bores[index]
+                guard bore.edge != edge else { continue }
+                let ux = bore.bx - bore.ax, uy = bore.by - bore.ay, squared = ux * ux + uy * uy
+                guard squared > 0, abs(ux * dx + uy * dy) / (squared.squareRoot() * length) >= 0.94 else { continue }
+                // Beside the piece itself, not past an end of it (past
+                // the tunnel's last piece is past its portal), but for a
+                // metre's slack: on the outside of a bend, a point beside
+                // the joint of two pieces is past the end of both.
+                let share = ((x - bore.ax) * ux + (y - bore.ay) * uy) / squared, slack = 1 / squared.squareRoot()
+                guard share >= -slack, share <= 1 + slack else { continue }
+                let px = bore.ax + ux * share, py = bore.ay + uy * share, pz = bore.az + (bore.bz - bore.az) * share
+                // Not the track's own tunnel, met again past a node: the
+                // track beside is a track's width away at least.
+                let across = ((x - px) * (x - px) + (y - py) * (y - py)).squareRoot()
+                if across > 2, across < besideReach, abs(z - pz) < 3 { return true }
+            }
+            return false
+        }
+        // From each opening of a tunnel to the open air (as
+        // ``Map3DScene/Builder/portalEnds(_:)`` finds them) outwards, the
+        // ground the track runs over while another track's tunnel runs
+        // beside it, a step at a time.
+        var painted: [Int: [(start: Int64, end: Int64)]] = [:]
+        var touched = Set<TrackNodeID>()
+        let step = Int64(metre), longest = Int64(portalStagger * metre)
+        for (edge, alignment) in snapshot.edges.enumerated() {
+            let spans = original[edge]
+            for (index, span) in spans.enumerated() where span.kind == .tunnel && span.end > span.start {
+                let opensAtStart = index == 0 ? portals.contains(alignment.edge.from) : spans[index - 1].kind != .tunnel
+                let opensAtEnd = index == spans.count - 1 ? portals.contains(alignment.edge.to) : spans[index + 1].kind != .tunnel
+                for (opens, atStart) in [(opensAtStart, true), (opensAtEnd, false)] where opens {
+                    var on = edge, backward = atStart, at = atStart ? span.start : span.end, walked: Int64 = 0
+                    var pieces: [(edge: Int, start: Int64, end: Int64)] = []
+                    var nodes: [TrackNodeID] = []
+                    walk: while walked < longest {
+                        let geometry = snapshot.edges[on].geometry
+                        if backward ? at == 0 : at == geometry.length {
+                            // On through the node at the edge's end, if one
+                            // other edge meets it.
+                            let node = backward ? snapshot.edges[on].edge.from : snapshot.edges[on].edge.to
+                            let others = (meeting[node] ?? []).filter { $0.edge != on }
+                            guard others.count == 1, let other = others.first else { break }
+                            nodes.append(node)
+                            on = other.edge
+                            backward = !other.isFrom
+                            at = other.isFrom ? 0 : snapshot.edges[other.edge].geometry.length
+                            continue
+                        }
+                        // Over the ground only, and only while a tunnel
+                        // runs beside.
+                        let next = backward ? max(at - step, 0) : min(at + step, geometry.length)
+                        let low = min(at, next), high = max(at, next)
+                        guard original[on].allSatisfy({ $0.end <= low || $0.start >= high || $0.kind.structure == .surface }),
+                              besideTunnel(geometry.location(at: next), edge: on) else { break walk }
+                        pieces.append((on, low, high))
+                        walked += high - low
+                        at = next
+                    }
+                    for piece in pieces { painted[piece.edge, default: []].append((piece.start, piece.end)) }
+                    touched.formUnion(nodes)
+                }
+            }
+        }
+        var stretches = original
+        for (edge, pieces) in painted {
+            for piece in pieces {
+                var next: [Stretch] = []
+                for span in stretches[edge] {
+                    let low = max(span.start, piece.start), high = min(span.end, piece.end)
+                    guard span.kind != .tunnel, low < high else { next.append(span); continue }
+                    if span.start < low { next.append(Stretch(kind: span.kind, start: span.start, end: low)) }
+                    next.append(Stretch(kind: .tunnel, start: low, end: high))
+                    if high < span.end { next.append(Stretch(kind: span.kind, start: high, end: span.end)) }
+                }
+                stretches[edge] = next
+            }
+            // One stretch of each run of tunnel.
+            var merged: [Stretch] = []
+            for span in stretches[edge] {
+                if let last = merged.last, last.kind == .tunnel, span.kind == .tunnel, last.end == span.start {
+                    merged[merged.count - 1].end = span.end
+                } else {
+                    merged.append(span)
+                }
+            }
+            stretches[edge] = merged
+            let alignment = snapshot.edges[edge]
+            for piece in pieces {
+                if piece.start == 0 { touched.insert(alignment.edge.from) }
+                if piece.end == alignment.geometry.length { touched.insert(alignment.edge.to) }
+            }
+        }
+        // The nodes the drawing changed: a portal where a drawn tunnel and
+        // a drawn stretch in the open meet.
+        for node in touched {
+            let kinds = (meeting[node] ?? []).compactMap { $0.isFrom ? stretches[$0.edge].first?.kind : stretches[$0.edge].last?.kind }
+            if kinds.contains(.tunnel) && kinds.contains(where: { $0 != .tunnel }) { portals.insert(node) } else { portals.remove(node) }
+        }
+        return (stretches, portals)
     }
 
     /// A number that differs between two snapshots whose track differs,
