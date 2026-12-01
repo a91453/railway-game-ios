@@ -872,7 +872,20 @@ extension XCUIApplication {
         // opened the keyboard and Build Here went).
         let search = searchFields.firstMatch
         if search.exists, search.frame.intersects(area) {
-            let top = max(band.minY, search.frame.maxY + 8)
+            // The bar's glass takes touches below the field's own frame:
+            // main 6151c3b's full lane (run 46703392159) and DEBUG-157's
+            // run 46727656090 stopped Taipei's row with its middle at
+            // y 210.3, 8 points under the field, and the touch went to
+            // the search bar's container (the app's touch trace), which
+            // opened the search and hid Build Here. So the band starts
+            // under the navigation bar that holds the field, which
+            // reaches some 10 points lower, and never less than 24
+            // points under the field.
+            let bar = navigationBars.containing(.searchField, identifier: nil).firstMatch
+            // A bar as tall as the screen (as the toolbar reads) says
+            // nothing of where the field's glass ends.
+            let barBottom = bar.exists && bar.frame.maxY < band.maxY - 44 ? bar.frame.maxY + 8 : 0
+            let top = max(band.minY, search.frame.maxY + 24, barBottom)
             if top < band.maxY - 44 {
                 band = CGRect(x: band.minX, y: top, width: band.width, height: band.maxY - top)
                 // A drag that starts on the bar does not move the list
