@@ -2,16 +2,18 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 511: the DR3100 diesel express drawn on the DR1000's shape, and
-/// its real trains on the real lines.
+/// Decision 1099: the DR3100 diesel express and the 45DR1000 railcar,
+/// the studio's own cars (``Map3DTRADiesel``), and the DR3100's real trains
+/// on the real lines.
 final class Map3DDR3100Tests: XCTestCase {
     private var operations: RealRailwayOperations {
         get throws { try XCTUnwrap(Map3DRealTrainsTests.railways?.operations) }
     }
 
-    /// One or two cars are a DR1000, three or more the DR3100, near and
-    /// far; each DR3100 car is the DR1000's shape in its own paint.
-    func testTheDieselExpressIsTheDR1000sShape() throws {
+    /// One or two cars are a 45DR1000, three or more the DR3100 set: its
+    /// DR3100 cab car at the front, DR3150s between, the cab car turned
+    /// round at the back, near and far.
+    func testTheDieselExpressIsADR3100Set() throws {
         let pack = Map3DModelPack.standard
         func names(_ count: Int) -> [String] {
             (0..<count).compactMap { car in pack.modelIndex(forType: "dieselExpress", carIndex: car, count: count).map { pack.models[$0].name } }
@@ -24,19 +26,87 @@ final class Map3DDR3100Tests: XCTestCase {
         XCTAssertNotNil(pack.models(forType: "dieselExpressFar"))
 
         for far in [false, true] {
-            let dr1000 = Map3D45DR1000.model(far: far), dr3100 = Map3D45DR1000.model(far: far, livery: .dr3100)
-            XCTAssertEqual(dr3100.name, far ? "dr3100-on-45dr1000-far" : "dr3100-on-45dr1000")
-            XCTAssertEqual(dr3100.vertices.map { [$0.x, $0.y, $0.z] }, dr1000.vertices.map { [$0.x, $0.y, $0.z] }, "the same shape")
-            XCTAssertNotEqual(dr3100.vertices.map(\.color), dr1000.vertices.map(\.color), "its own paint")
-            let colours = Set(dr3100.vertices.map(\.color))
-            XCTAssertTrue(colours.contains(Map3DColor.rgb(0xAEB0AD)) && colours.contains(Map3DColor.rgb(0xE0653F)) && colours.contains(Map3DColor.rgb(0xE6B324)))
-            XCTAssertFalse(colours.contains(Map3D45DR1000.orange), "none of the DR1000's orange")
+            let suffix = far ? "Far" : ""
+            func model(_ name: String) throws -> Map3DModelPack.Model {
+                try XCTUnwrap(pack.models.first { $0.name == "set-\(name)" }, name)
+            }
+            let head = try model("dieselExpress\(suffix)-head"), middle = try model("dieselExpress\(suffix)-car")
+            let tail = try model("dieselExpress\(suffix)-tail"), railcar = try model("dieselRailcar\(suffix)-head")
+            let cab = try XCTUnwrap(Map3DTRADiesel.model(.dr3100Cab, far: far))
+            let trailer = try XCTUnwrap(Map3DTRADiesel.model(.dr3150Middle, far: far))
+            let dr1000 = try XCTUnwrap(Map3DTRADiesel.model(.dr1000, far: far))
+            XCTAssertEqual(head.vertices.count, cab.vertices.count)
+            XCTAssertEqual(middle.vertices.map { [$0.x, $0.y, $0.z] }, trailer.vertices.map { [$0.x, $0.y, $0.z] }, "the DR3150 between")
+            XCTAssertEqual(tail.vertices.count, cab.vertices.count)
+            XCTAssertEqual(railcar.vertices.count, dr1000.vertices.count)
+            // The cab (its lamps) at the front of the head car, at the back
+            // of the tail.
+            let lens: Set = [Map3DTRADiesel.headLamp, Map3DTRADiesel.tailLamp]
+            let cars = try XCTUnwrap(Map3DTrainSet.named("dieselExpress\(suffix)")).build()
+            let headLenses = try XCTUnwrap(cars.head).vertices.filter { lens.contains($0.color) }.map(\.x)
+            let tailLenses = try XCTUnwrap(cars.tail).vertices.filter { lens.contains($0.color) }.map(\.x)
+            XCTAssertTrue(!headLenses.isEmpty && headLenses.allSatisfy { $0 > 9 }, "\(far): the head's cab at its front")
+            XCTAssertTrue(!tailLenses.isEmpty && tailLenses.allSatisfy { $0 < -9 }, "\(far): the tail's cab at its back")
+            // The DR3150 has no lamps; the express's cars are the same
+            // width, the 45DR1000 some 20 cm narrower.
+            XCTAssertFalse(trailer.vertices.contains { $0.color == Map3DTRADiesel.headLamp || $0.color == Map3DTRADiesel.tailLamp })
+            XCTAssertEqual(cab.maximum.y - cab.minimum.y, 2.886, accuracy: 0.002)
+            XCTAssertEqual(trailer.maximum.y - trailer.minimum.y, 2.886, accuracy: 0.002)
+            XCTAssertEqual(dr1000.maximum.y - dr1000.minimum.y, 2.690, accuracy: 0.002)
+        }
+    }
+
+    /// The studio's six cars decode at its triangle counts (nothing lost),
+    /// on the rail, at the real cars' lengths and heights, the far ones
+    /// under half the near ones, in the palette's colours only.
+    func testTheStudioCarsDecodeAtTheirSizes() throws {
+        let specs: [(Map3DTRADiesel.Unit, near: Int, far: Int, length: Float)] = [
+            (.dr3100Cab, 3934, 1600, 20.274), (.dr3150Middle, 2988, 956, 20.274), (.dr1000, 4404, 1964, 19.774),
+        ]
+        let palette = Set(Map3DTRADiesel.meshPalette)
+        for (unit, nearCount, farCount, length) in specs {
+            let near = try XCTUnwrap(Map3DTRADiesel.model(unit)), far = try XCTUnwrap(Map3DTRADiesel.model(unit, far: true))
+            XCTAssertEqual(near.triangleCount, nearCount, unit.rawValue)
+            XCTAssertEqual(far.triangleCount, farCount, unit.rawValue)
+            XCTAssertLessThan(far.triangleCount * 2, near.triangleCount, unit.rawValue)
+            for model in [near, far] {
+                XCTAssertEqual(model.minimum.z, 0, accuracy: 0.002, model.name)
+                XCTAssertEqual(model.maximum.x - model.minimum.x, length, accuracy: 0.002, model.name)
+                XCTAssertEqual(model.maximum.z, 4.07, accuracy: 0.03, model.name)
+                XCTAssertTrue(model.vertices.allSatisfy { palette.contains($0.color) }, model.name)
+                XCTAssertTrue(model.vertices.contains { $0.layer == Map3DVertex.trainGlass }, "\(model.name): its windows light")
+            }
+        }
+    }
+
+    /// The white lamps glow only at the train's front, the red only at its
+    /// back; a car between shows none, and a 45DR1000 alone shows both.
+    func testTheLampsAtTheTrainsEnds() throws {
+        // The sets' own cars: the pack takes a running car's lamps out
+        // into its lights (decision 449).
+        func glowing(_ model: Map3DModelPack.Model?) throws -> (white: [Float], red: [Float]) {
+            let lit = try XCTUnwrap(model).vertices.filter { $0.layer == Map3DVertex.glowing }
+            return (lit.filter { $0.color == Map3DTRADiesel.headLamp }.map(\.x), lit.filter { $0.color == Map3DTRADiesel.tailLamp }.map(\.x))
+        }
+        for key in ["dieselExpress", "dieselExpressFar", "dieselRailcar", "dieselRailcarFar"] {
+            let cars = try XCTUnwrap(Map3DTrainSet.named(key), key).build()
+            let head = try glowing(cars.head), tail = try glowing(cars.tail), middle = try glowing(cars.middle)
+            XCTAssertFalse(head.white.isEmpty, key)
+            XCTAssertTrue(head.white.allSatisfy { $0 > 9 } && head.red.isEmpty, key)
+            XCTAssertFalse(tail.red.isEmpty, key)
+            XCTAssertTrue(tail.red.allSatisfy { $0 < -9 } && tail.white.isEmpty, key)
+            XCTAssertTrue(middle.white.isEmpty && middle.red.isEmpty, key)
+        }
+        for key in ["dieselRailcar", "dieselRailcarFar"] {
+            let single = try glowing(try XCTUnwrap(Map3DTrainSet.named(key), key).build().single)
+            XCTAssertTrue(!single.white.isEmpty && single.white.allSatisfy { $0 > 9 }, key)
+            XCTAssertTrue(!single.red.isEmpty && single.red.allSatisfy { $0 < -9 }, key)
         }
     }
 
     /// Decision 825: the DR1000 railcar and the DR3100 are drawn as their
     /// far sets from 500 m out (``Map3DTrainSet/nearOnly``), not their
-    /// 3,604-triangle near cars as far as 900 m (MODEL-AGE §2.4).
+    /// near cars as far as 900 m (MODEL-AGE §2.4).
     func testTheirFarSetsAreDrawnFrom500Metres() throws {
         let pack = Map3DModelPack.standard
         XCTAssertTrue(Map3DTrainSet.nearOnly.isSuperset(of: ["dieselRailcar", "dieselExpress"]))

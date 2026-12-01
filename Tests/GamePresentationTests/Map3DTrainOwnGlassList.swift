@@ -49,6 +49,8 @@ enum Map3DTrainOwnGlassList {
         "set-n700sKamome-", // Decision 998 (continued): the N700S Kamome.
         "set-kyushu885-", // Decision 1028 (continued): the Relay Kamome's 885 series.
         "set-kyushu787-", // Decision 1028 (continued): and its 787 series.
+        "set-dieselExpress", // Decision 1099: the DR3100 and DR3150, near and far.
+        "set-dieselRailcar", // Decision 1099: the 45DR1000, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -77,6 +79,7 @@ enum Map3DTrainOwnGlassList {
         { far in far ? [] : Map3DKyushu885.Unit.allCases.map { Map3DKyushu885.model($0) } }, // Decision 1028 (continued): near only.
         { far in far ? [] : Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0) } }, // Decision 1028 (continued): near only.
         { far in [Map3DKumamotoTram.model(far: far)] }, // Decision 1041 (continued): the Kumamoto tram.
+        { far in Map3DTRADiesel.Unit.allCases.map { Map3DTRADiesel.model($0, far: far) } }, // Decision 1099: the DR3100 and 45DR1000.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -88,7 +91,8 @@ enum Map3DTrainOwnGlassList {
     /// 979) and the 800's (decision 978: its cab mask and car ends too);
     /// the 885's and the 787's (decision 1028, continued) are their masks,
     /// lamp housings, bogies and floors; the Kumamoto tram's (decision
-    /// 1041, continued) its cab windows' frames, wiper and wheels.
+    /// 1041, continued) its cab windows' frames, wiper and wheels; the
+    /// 45DR1000's far car's (decision 1099) its frames, grilles and bogies.
     static let darkNeverGlass: [String] = [
         "mtr-tuen-ma",
         "keikyu-new1000",
@@ -99,5 +103,6 @@ enum Map3DTrainOwnGlassList {
         "kyushu-885",
         "kyushu-787",
         "kumamoto-tram",
+        "tra-45dr1000-far",
     ]
 }

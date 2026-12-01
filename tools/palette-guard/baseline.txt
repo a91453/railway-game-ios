@@ -5,20 +5,6 @@
 # here the sources no longer have. Only ever remove lines (a colour moved
 # into the palette or replaced by one of its colours); a new colour goes
 # into Map3DPalette, with its reason, never into this file.
-Map3D45DR1000.swift 2B3032
-Map3D45DR1000.swift 30343A
-Map3D45DR1000.swift 595D5A
-Map3D45DR1000.swift 777D7C
-Map3D45DR1000.swift 858B87
-Map3D45DR1000.swift 9FA29F
-Map3D45DR1000.swift AEB0AD
-Map3D45DR1000.swift BA3433
-Map3D45DR1000.swift BBBDB9
-Map3D45DR1000.swift E0653F
-Map3D45DR1000.swift E4E0D6
-Map3D45DR1000.swift E6B324
-Map3D45DR1000.swift E77448
-Map3D45DR1000.swift E9BB3B
 Map3DAirfields.swift 6F86A6
 Map3DAirfields.swift FFE9B8
 Map3DAlishan.swift 1E4A3E
