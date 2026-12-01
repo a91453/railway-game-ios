@@ -345,22 +345,26 @@ struct PassengerRouteGraph: Equatable {
                     let back = Array(journey.legs.suffix(count - 1).map(\.seconds))
                     // A leg between each pair of stops each way.
                     guard out.count == count - 1, back.count == count - 1 else { continue }
-                    for stretch in line.runStretches(outbound: true) {
+                    // Decision 1101: only the stops some run going that
+                    // way calls at; a ride runs on past those every run
+                    // passes, its time the legs' between.
+                    for stretch in line.runStretchCalls(outbound: true) {
                         Self.add(ServicePath(line: line.id, pattern: nil, direction: .outbound,
                                              stations: stretch.map { line.stops[$0] },
-                                             runSeconds: Array(out[stretch.lowerBound..<stretch.upperBound]),
+                                             runSeconds: zip(stretch, stretch.dropFirst()).map { out[$0..<$1].reduce(0, +) },
                                              headway: headway, isRing: false, dailyCapacity: capacity, dwellSeconds: journey.dwellSeconds)
-                                    .at(platforms(Array(stretch), .outbound)),
+                                    .at(platforms(stretch, .outbound)),
                                  to: &included, calls: &calls)
                     }
-                    for stretch in line.runStretches(outbound: false) {
+                    for stretch in line.runStretchCalls(outbound: false) {
                         // Back from the stretch's last stop to its first:
                         // the legs back are in the reversed order.
+                        let going = Array(stretch.reversed())
                         Self.add(ServicePath(line: line.id, pattern: nil, direction: .inbound,
-                                             stations: stretch.reversed().map { line.stops[$0] },
-                                             runSeconds: Array(back[(count - 1 - stretch.upperBound)..<(count - 1 - stretch.lowerBound)]),
+                                             stations: going.map { line.stops[$0] },
+                                             runSeconds: zip(going, going.dropFirst()).map { back[(count - 1 - $0)..<(count - 1 - $1)].reduce(0, +) },
                                              headway: headway, isRing: false, dailyCapacity: capacity, dwellSeconds: journey.dwellSeconds)
-                                    .at(platforms(stretch.reversed(), .inbound)),
+                                    .at(platforms(going, .inbound)),
                                  to: &included, calls: &calls)
                     }
                 } else {

@@ -1,0 +1,2 @@
+en: Saves made while a passenger waited for a train that never stops there load again.
+zh: 有乘客在等一班不停靠的列車時寫的存檔，又讀得回來了。
