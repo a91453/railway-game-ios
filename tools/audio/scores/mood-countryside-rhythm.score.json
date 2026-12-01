@@ -1,0 +1,200 @@
+{
+  "format": 1,
+  "role": "stem",
+  "title": "Countryside Rhythm",
+  "tempo": 100,
+  "beatsPerBar": 4,
+  "length": 115200,
+  "motif": 0,
+  "fadeOut": 0,
+  "tracks": [
+    {
+      "voice": "clack",
+      "gain": 50,
+      "pan": 0,
+      "notes": [
+        {
+          "pitch": 60,
+          "start": 0,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 3840,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 7680,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 11520,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 15360,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 19200,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 23040,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 26880,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 30720,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 34560,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 38400,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 42240,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 46080,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 49920,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 53760,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 57600,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 61440,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 65280,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 69120,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 72960,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 76800,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 80640,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 84480,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 88320,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 92160,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 96000,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 99840,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 103680,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 107520,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 111360,
+          "length": 240,
+          "velocity": 76
+        }
+      ]
+    }
+  ],
+  "source": "Decision 1088 original chamber score (countryside)"
+}

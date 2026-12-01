@@ -2,8 +2,8 @@ import GameCore
 import XCTest
 @testable import GamePresentation
 
-/// Decision 923: Japan's utility poles (the owner's old models) and
-/// pedestrian signals (the studio's) on Fukuoka's map.
+/// Decision 923: Japan's utility poles, pedestrian signals and bus stop
+/// (all studio models) on Fukuoka's map.
 final class Map3DJapanStreetTests: XCTestCase {
     private typealias Unit = Map3DJapanStreet.Unit
 
@@ -25,11 +25,12 @@ final class Map3DJapanStreetTests: XCTestCase {
         XCTAssertEqual(Map3DJapanStreet.drawn.map(\.name), Unit.allCases.map(\.rawValue))
     }
 
-    /// The poles stand on the ground, the old sizes (8 to 10 m), the
-    /// concrete shaft at the foot and their arms toward the model's left
-    /// (the road).
+    /// The poles stand on the ground at their studio heights (7.2 to 10 m),
+    /// with concrete shafts at the foot, crossarms spanning 1.8 m,
+    /// transformers hanging toward the model's left (the road), and the
+    /// street light's downward lens at ``Map3DJapanStreet/lampReach``.
     func testThePolesReachTowardTheRoad() throws {
-        let heights: [Unit: Float] = [.pole: 9.97, .poleTransformer: 8.57, .poleTransformers: 9.95, .polePlain: 8.0, .poleLamp: 7.0]
+        let heights: [Unit: Float] = [.pole: 10.0, .poleTransformer: 9.2, .poleTransformers: 10.0, .polePlain: 8.2, .poleLamp: 7.2]
         for (unit, height) in heights {
             let model = try XCTUnwrap(Map3DJapanStreet.model(unit))
             XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, "\(unit)")
@@ -38,12 +39,20 @@ final class Map3DJapanStreetTests: XCTestCase {
         }
         for unit in [Unit.pole, .poleTransformer, .poleTransformers] {
             let model = try XCTUnwrap(Map3DJapanStreet.model(unit))
-            XCTAssertGreaterThan(model.maximum.y, 1.2, "\(unit)")
+            XCTAssertGreaterThan(model.maximum.x - model.minimum.x, 1.7, "\(unit)")
+            let crossarm = model.vertices.filter { $0.z > 8.0 && $0.color == Map3DPalette.steel }
+            XCTAssertFalse(crossarm.isEmpty, "\(unit)")
+            XCTAssertGreaterThan(crossarm.map(\.y).reduce(0, +) / Float(crossarm.count), 0, "\(unit)")
+        }
+        for unit in [Unit.poleTransformer, .poleTransformers] {
+            let model = try XCTUnwrap(Map3DJapanStreet.model(unit))
+            XCTAssertGreaterThan(model.maximum.y, 0.6, "\(unit)")
             XCTAssertGreaterThan(model.maximum.y, -model.minimum.y, "\(unit)")
         }
         let lamp = try XCTUnwrap(Map3DJapanStreet.model(.poleLamp))
         let lens = lamp.vertices.filter { $0.color == Map3DProp.lampLight }
         XCTAssertFalse(lens.isEmpty)
+        XCTAssertTrue(lens.allSatisfy { $0.nz < -0.9 })
         let reach = lens.map(\.y).reduce(0, +) / Float(lens.count)
         XCTAssertEqual(reach, Map3DJapanStreet.lampReach, accuracy: 0.15)
     }

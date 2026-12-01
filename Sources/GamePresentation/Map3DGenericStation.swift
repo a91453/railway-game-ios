@@ -81,6 +81,13 @@ extension StationKitBuilder {
     /// studio's models, its back at x 7 (as the boxes before it), and an
     /// expanded one's wings either side and its front canopy.
     mutating func genericHouse(_ station: Map3DStationKit.Station, expansion: StationExpansion?, far: Bool = false) {
+        // FUSE-TERMINAL-HALL: commercial top-tier flagship station building
+        // or vaulted terminal hall for large terminus stations.
+        if let flagship = Map3DStationFlagship.building(profile: station.profile, tier: station.tier,
+                                                        commerce: commerce, terminus: terminus) {
+            flagshipStation(flagship, back: 7, far: far)
+            return
+        }
         // Decision 1042: in Japan, the earlier version's ground station
         // for two platforms and more or an expanded one; decision 922:
         // its wooden station for one.

@@ -2077,6 +2077,10 @@ public final class GameLauncher {
         attachChristmasLivery(to: started, row: row)
         // Decision 983: and the paints its lines' trains wore.
         attachTrainPaints(to: started, row: row)
+        // Decision 1095 (FUSE-LINE-ERA): per-line modern/vintage 3D trackside style.
+        if !isLookingAtSharedNetwork {
+            started.attachLineEraPersistence(key: row.map { "row:\($0)" })
+        }
         gamesBegun += 1
         gameIsOpen.value = true
         startLessonClock()

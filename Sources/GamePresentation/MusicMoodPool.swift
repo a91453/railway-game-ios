@@ -12,6 +12,8 @@ public enum MusicMoodZone: String, CaseIterable, Hashable, Sendable, Codable {
     case metro
     /// Coastlines, harbours, bays and seaside rail corridors.
     case coastal
+    /// Rural plains, rice valleys, orchards and pastoral branch lines.
+    case countryside
     /// Mountain branches, forest railways, gorges and highland lines.
     case mountain
     /// Northern snow-covered landscapes (e.g. Rovaniemi / Lapland).
@@ -26,6 +28,9 @@ public enum MusicMoodZone: String, CaseIterable, Hashable, Sendable, Codable {
         case (.coastal, .english): "Coastal"
         case (.coastal, .traditionalChinese): "海岸"
         case (.coastal, .japanese): "海岸"
+        case (.countryside, .english): "Countryside"
+        case (.countryside, .traditionalChinese): "鄉村"
+        case (.countryside, .japanese): "田園"
         case (.mountain, .english): "Mountain"
         case (.mountain, .traditionalChinese): "山岳"
         case (.mountain, .japanese): "山岳"
@@ -40,6 +45,7 @@ public enum MusicMoodZone: String, CaseIterable, Hashable, Sendable, Codable {
         switch self {
         case .metro: "building.2"
         case .coastal: "water.waves"
+        case .countryside: "leaf"
         case .mountain: "mountain.2"
         case .nordic: "snowflake"
         }
@@ -229,6 +235,16 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
         case (.coastal, .night):
             MusicMoodProfile(tempoRate: 0.94, volumeScale: 0.82)
 
+        // MARK: Countryside
+        case (.countryside, .dawn):
+            MusicMoodProfile(tempoRate: 0.99, volumeScale: 0.91)
+        case (.countryside, .day):
+            MusicMoodProfile(tempoRate: 1.01, volumeScale: 0.97)
+        case (.countryside, .dusk):
+            MusicMoodProfile(tempoRate: 0.97, volumeScale: 0.93)
+        case (.countryside, .night):
+            MusicMoodProfile(tempoRate: 0.94, volumeScale: 0.83)
+
         // MARK: Mountain
         case (.mountain, .dawn):
             MusicMoodProfile(tempoRate: 0.98, volumeScale: 0.91)
@@ -332,6 +348,9 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
             if matchesAny(combined, keywords: mountainKeywords) {
                 return .mountain
             }
+            if matchesAny(combined, keywords: countrysideKeywords) {
+                return .countryside
+            }
             if matchesAny(combined, keywords: coastalKeywords) {
                 return .coastal
             }
@@ -353,6 +372,13 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
                 if (24.65...24.75).contains(lat) && (121.12...121.28).contains(lon) {
                     return .mountain
                 }
+                // East Rift Valley (Chishang, Guanshan, Yuli), Lanyang Plain (Dongshan), Jiji & central plains
+                if ((23.00...23.75).contains(lat) && (121.15...121.45).contains(lon))
+                    || ((24.60...24.78).contains(lat) && (121.65...121.82).contains(lon))
+                    || ((23.62...23.92).contains(lat) && (120.32...120.88).contains(lon))
+                {
+                    return .countryside
+                }
                 // Central Mountain Range spine
                 if (22.60...24.60).contains(lat) && (120.78...121.35).contains(lon) {
                     return .mountain
@@ -373,6 +399,10 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
                 if (22.39...22.43).contains(lat) && (114.09...114.16).contains(lon) {
                     return .mountain
                 }
+                // New Territories northern agricultural plains (Yuen Long / Kam Tin / Fanling)
+                if (22.43...22.52).contains(lat) && (113.98...114.18).contains(lon) {
+                    return .countryside
+                }
                 // Victoria Harbour waterfront & southern coast
                 if ((22.275...22.310).contains(lat) && (114.135...114.235).contains(lon))
                     || lat <= 22.245
@@ -389,6 +419,10 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
                     || ((32.80...33.05).contains(lat) && (130.95...131.25).contains(lon))
                 {
                     return .mountain
+                }
+                // Saga / Chikugo rural plains
+                if (33.15...33.36).contains(lat) && (130.15...130.65).contains(lon) {
+                    return .countryside
                 }
                 // Kagoshima Bay, Sakurajima & Ibusuki coast
                 if (31.15...31.75).contains(lat) && (130.50...130.85).contains(lon) {
@@ -409,10 +443,18 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
     }
 
     private static let mountainKeywords: [String] = [
-        "阿里山", "平溪", "內灣", "集集", "十分", "菁桐", "奮起湖", "烏來", "陽明山",
+        "阿里山", "平溪", "內灣", "十分", "菁桐", "奮起湖", "烏來", "陽明山",
         "霧島", "阿蘇", "大帽山", "山頂", "林鐵", "森林", "溪谷", "高原",
-        "alishan", "pingxi", "neiwan", "jiji", "shifen", "jingtong", "fenqihu",
+        "alishan", "pingxi", "neiwan", "shifen", "jingtong", "fenqihu",
         "wulai", "yangmingshan", "kirishima", "aso", "tai mo shan", "mountain", "peak", "highland", "forest"
+    ]
+
+    private static let countrysideKeywords: [String] = [
+        "池上", "關山", "玉里", "瑞穗", "富里", "冬山", "三星", "集集", "車埕", "二水", "水里", "田中", "美濃",
+        "元朗", "錦田", "粉嶺", "上水", "佐賀", "久留米", "鳥栖", "大村",
+        "鄉村", "田園", "農田", "稻田", "縱谷",
+        "chishang", "guanshan", "yuli", "dongshan", "jiji", "checheng", "ershui", "shuili",
+        "yuen long", "kam tin", "saga", "kurume", "countryside", "rural", "valley", "paddy"
     ]
 
     private static let coastalKeywords: [String] = [

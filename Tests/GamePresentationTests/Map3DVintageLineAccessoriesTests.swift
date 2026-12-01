@@ -105,4 +105,146 @@ final class Map3DVintageLineAccessoriesTests: XCTestCase {
         XCTAssertEqual(fenceMesh.vertices.count, 5 * 780 * 3)
         XCTAssertTrue(fenceMesh.vertices.contains { $0.color == Map3DPalette.timber })
     }
+
+    // MARK: - Decision 1095 (FUSE-LINE-ERA)
+
+    private func makeSingleTrackLineWorld() throws -> (world: GameWorld, lineID: LineID, edgeID: TrackEdgeID) {
+        var world = try GamePresentationTests.makeWorld(width: 32_768, height: 6_144, balance: 1_000_000)
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 3_072))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 31_744, y: 3_072))
+        let edgeID = try world.buildTrackEdge(from: a, to: b)
+        let west = try world.buildStation(named: "West", at: PlanPoint(x: 2_560, y: 3_584)).id
+        let east = try world.buildStation(named: "East", at: PlanPoint(x: 28_160, y: 3_584)).id
+        try world.addTrackPlatform(west, on: edgeID, from: 1_024, to: 4_096)
+        try world.addTrackPlatform(east, on: edgeID, from: 26_624, to: 29_696)
+        let lineID = try world.createLine(named: "Branch", stops: [west, east]).id
+        return (world, lineID, edgeID)
+    }
+
+    @MainActor
+    func testGameSessionLineEraToggleAndVintageEdgeDerivation() throws {
+        let (world, lineID, edgeID) = try makeSingleTrackLineWorld()
+        let session = GameSession(world: world, language: .english)
+
+        XCTAssertEqual(session.lineEra(for: lineID), .modern)
+        XCTAssertTrue(session.vintageLineIDs.isEmpty)
+        XCTAssertTrue(session.vintageEdgeIDs.isEmpty)
+        XCTAssertEqual(session.lineEraSignature, 0)
+
+        session.setLineEra(.vintage, for: lineID)
+        XCTAssertEqual(session.lineEra(for: lineID), .vintage)
+        XCTAssertEqual(session.vintageLineIDs, [lineID])
+        XCTAssertEqual(session.vintageEdgeIDs, [edgeID])
+        let vintageSig = session.lineEraSignature
+        XCTAssertNotEqual(vintageSig, 0)
+        XCTAssertEqual(vintageSig, Accessories.signature(of: [lineID]), "signature is deterministic")
+
+        // Unknown line ID is safely ignored and always reports .modern.
+        let unknown = LineID(rawValue: 9_999)
+        session.setLineEra(.vintage, for: unknown)
+        XCTAssertEqual(session.lineEra(for: unknown), .modern)
+        XCTAssertEqual(session.vintageLineIDs, [lineID])
+
+        // Toggle back to modern clears vintage edges and signature.
+        session.toggleLineEra(for: lineID)
+        XCTAssertEqual(session.lineEra(for: lineID), .modern)
+        XCTAssertTrue(session.vintageEdgeIDs.isEmpty)
+        XCTAssertEqual(session.lineEraSignature, 0)
+    }
+
+    @MainActor
+    func testLineEraStorePersistsPerKeyInIsolatedUserDefaults() throws {
+        let suite = "Map3DLineEraStoreTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let (world, lineID, _) = try makeSingleTrackLineWorld()
+        let sessionA = GameSession(world: world)
+        sessionA.attachLineEraPersistence(key: "test-save", in: defaults)
+        XCTAssertEqual(sessionA.lineEra(for: lineID), .modern)
+
+        sessionA.setLineEra(.vintage, for: lineID)
+        XCTAssertEqual(Map3DLineEraStore.load(for: "test-save", in: defaults), [lineID: .vintage])
+
+        let sessionB = GameSession(world: world)
+        sessionB.attachLineEraPersistence(key: "test-save", in: defaults)
+        XCTAssertEqual(sessionB.lineEra(for: lineID), .vintage)
+
+        sessionB.setLineEra(.modern, for: lineID)
+        XCTAssertTrue(Map3DLineEraStore.load(for: "test-save", in: defaults).isEmpty)
+    }
+
+    func testVintageEdgesRenderWoodMastsSemaphoresAndFencesOnSingleTrackAndLatticeOnDoubleTrack() throws {
+        // Single-track branch: wood masts + semaphores + wood fences.
+        let (singleWorld, _, singleEdge) = try makeSingleTrackLineWorld()
+        let singleSnapshot = singleWorld.railwaySnapshot()
+        let singleFrame = Map3DScene.frame(world: singleWorld, focus: nil)
+        var singleBuilder = Builder(originX: singleFrame.originX, originY: singleFrame.originY,
+                                    region: singleFrame.region, world: singleWorld)
+        singleBuilder.state.track.vintageEdges = [singleEdge]
+        _ = singleBuilder.addTrack(singleSnapshot)
+        singleBuilder.addPlatforms(singleSnapshot)
+        singleBuilder.addOverheadLine()
+
+        let singleVertices = singleBuilder.closeMeshes.values.flatMap(\.vertices)
+        XCTAssertTrue(singleVertices.contains { $0.color == Map3DPalette.trunk }, "single-track vintage line uses wooden masts")
+        XCTAssertTrue(singleVertices.contains { $0.color == Map3DPalette.trackInsulator }, "vintage masts include ceramic insulators")
+        XCTAssertTrue(singleVertices.contains { $0.color == Map3DPalette.trainRed }, "vintage line stamps semaphore red blade")
+        XCTAssertTrue(singleVertices.contains { $0.color == Map3DContainerWagon.green }, "vintage line stamps semaphore green lens")
+        XCTAssertTrue(singleVertices.contains { $0.color == Map3DPalette.timber }, "vintage surface line stamps trackside timber fence")
+        XCTAssertFalse(singleBuilder.state.overhead.masts.isEmpty)
+        XCTAssertTrue(singleBuilder.state.overhead.masts.allSatisfy {
+            abs($0.top - (Map3DScene.railLift + Accessories.MastStyle.wood.mastTop)) < 0.005
+        }, "single-track vintage masts use wood mastTop (6.68 m)")
+
+        // Double-track corridor: two parallel tracks 5 m apart -> steel-lattice masts.
+        var doubleWorld = try GamePresentationTests.makeWorld(width: 32_768, height: 6_144, balance: 1_000_000)
+        let n1 = try doubleWorld.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 3_072))
+        let n2 = try doubleWorld.buildTrackNode(at: WorldCoordinate(x: 31_744, y: 3_072))
+        let e1 = try doubleWorld.buildTrackEdge(from: n1, to: n2)
+        let n3 = try doubleWorld.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 3_392))
+        let n4 = try doubleWorld.buildTrackNode(at: WorldCoordinate(x: 31_744, y: 3_392))
+        let e2 = try doubleWorld.buildTrackEdge(from: n3, to: n4)
+        let doubleSnapshot = doubleWorld.railwaySnapshot()
+        let doubleFrame = Map3DScene.frame(world: doubleWorld, focus: nil)
+        var doubleBuilder = Builder(originX: doubleFrame.originX, originY: doubleFrame.originY,
+                                    region: doubleFrame.region, world: doubleWorld)
+        doubleBuilder.state.track.vintageEdges = [e1, e2]
+        _ = doubleBuilder.addTrack(doubleSnapshot)
+        doubleBuilder.addOverheadLine()
+
+        let doubleVertices = doubleBuilder.closeMeshes.values.flatMap(\.vertices)
+        XCTAssertTrue(doubleVertices.contains { $0.color == Map3DPalette.steel }, "double-track vintage corridor uses steel-lattice masts")
+        XCTAssertFalse(doubleBuilder.state.overhead.masts.isEmpty)
+        XCTAssertTrue(doubleBuilder.state.overhead.masts.allSatisfy {
+            abs($0.top - (Map3DScene.railLift + Accessories.MastStyle.lattice.mastTop)) < 0.005
+        }, "double-track vintage masts use steel-lattice mastTop (6.65 m)")
+
+        // End-to-end Map3DScene: vintageEdges expands close-detail geometry while modern default stays unchanged.
+        let modernScene = Map3DScene(world: singleWorld)
+        let vintageScene = Map3DScene(world: singleWorld, vintageEdges: [singleEdge])
+        let modernCloseTris = modernScene.chunks.reduce(0) { $0 + $1.close.triangleCount }
+        let vintageCloseTris = vintageScene.chunks.reduce(0) { $0 + $1.close.triangleCount }
+        XCTAssertGreaterThan(vintageCloseTris, modernCloseTris, "vintage scene adds studio masts, semaphores and timber fences")
+        XCTAssertEqual(vintageScene.chunks.map(\.farTriangleCount), modernScene.chunks.map(\.farTriangleCount),
+                       "far-view geometry stays untouched")
+    }
+
+    func testLineEraCopyInEnglishChineseAndJapanese() {
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            XCTAssertFalse(Map3DLineEra.pickerTitle(in: language).isEmpty)
+            XCTAssertFalse(Map3DLineEra.note(in: language).isEmpty)
+            XCTAssertFalse(Map3DLineEra.modern.title(in: language).isEmpty)
+            XCTAssertFalse(Map3DLineEra.vintage.title(in: language).isEmpty)
+            XCTAssertNotEqual(Map3DLineEra.modern.title(in: language), Map3DLineEra.vintage.title(in: language))
+        }
+        XCTAssertEqual(Map3DLineEra.pickerTitle(in: .english), "Line style")
+        XCTAssertEqual(Map3DLineEra.pickerTitle(in: .traditionalChinese), "路線風格")
+        XCTAssertEqual(Map3DLineEra.pickerTitle(in: .japanese), "路線スタイル")
+        XCTAssertEqual(Map3DLineEra.modern.title(in: .japanese), "現代")
+        XCTAssertEqual(Map3DLineEra.vintage.title(in: .japanese), "レトロ")
+        XCTAssertNotEqual(Map3DLineEra.note(in: .japanese), Map3DLineEra.note(in: .english),
+                          "Japanese note is translated, not English fallback")
+    }
 }
+

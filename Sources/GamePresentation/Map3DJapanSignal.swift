@@ -2,12 +2,17 @@ import Foundation
 
 /// Decision 921: Japan's traffic signal on Fukuoka's map, in place of
 /// Taiwan's (``Map3DProp/signalGo``) that stood there with no model of its
-/// own. The owner's own model from the earlier version (its list's
-/// 「三灯式信号」), written here by `tools/fukuoka-map/japan_signal.py`
-/// (``encoded``) in the game's colours: a galvanised post at the left kerb
-/// (Japan keeps left), an arm reaching right over the lanes, and a pale grey
-/// horizontal head of three lights, green next to the post, amber, red at
-/// the arm's end, each under its hood, the lights the game's own
+/// own. Modelled by the local studio from photographs
+/// (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
+/// replacing the earlier version's 90-face 「三灯式信号」, and written here
+/// via `tools/train-models/glb_to_swift.py` (mirrored onto Japan's left-hand
+/// −y arm side by `to_game_swift.py --mirror-road`, ``encoded``) in the
+/// game's colours: a tapered galvanised post at the left kerb (Japan keeps
+/// left), a horizontal arm with a tie rod reaching right over the lanes, and
+/// a slim pale grey horizontal head with a dark face plate and three lights,
+/// green next to the post, amber, red at the arm's end, each under its
+/// slanted half-round hood, the lights the game's own
 /// (``Map3DProp/signalLights``). One model a light it shows; Japan has no
 /// red and amber together, so that light shows red.
 public enum Map3DJapanSignal {
@@ -20,10 +25,11 @@ public enum Map3DJapanSignal {
 
     /// The colours of the mesh's palette indices, in the tool's order:
     /// steel, tankSteel, dark, red_lit, red_unlit, amber_lit, amber_unlit,
-    /// green_lit, green_unlit. All the game's own: the post's galvanised
-    /// grey (``Map3DPalette/steel``), the head's pale grey
-    /// (``Map3DPalette/tankSteel``), the signals' housing for the lenses'
-    /// rings (``Map3DProp/signalHousing``) and the signals' lights.
+    /// green_lit, green_unlit. All the game's own: the post and arm's
+    /// galvanised grey (``Map3DPalette/steel``), the head and outer hoods'
+    /// pale grey (``Map3DPalette/tankSteel``), the signals' housing for the
+    /// front face and inner hoods (``Map3DProp/signalHousing``) and the
+    /// signals' lights.
     static let meshPalette: [UInt32] = [
         Map3DPalette.steel, Map3DPalette.tankSteel, Map3DProp.signalHousing,
         Map3DProp.signalLights[0].lit, Map3DProp.signalLights[0].unlit,

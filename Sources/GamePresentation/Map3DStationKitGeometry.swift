@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 
 // Geometry uses x front / y up / z right. Model.flat performs the native
 // x front / y left / z up conversion once at the API boundary.
@@ -21,6 +22,12 @@ struct StationKitBuilder {
     /// Decision 933: whether the station stands in Hong Kong, where a
     /// small station is the studio's new-town station.
     var hongKong = false
+    /// FUSE-TERMINAL-HALL: the station's commerce level, for upgrading to
+    /// the flagship commercial station building at ``StationCommerceLevel/mall``.
+    var commerce: StationCommerceLevel?
+    /// FUSE-TERMINAL-HALL: whether the station is a line's terminus, for
+    /// switching large terminal stations to the vaulted terminal hall.
+    var terminus = false
     static let forward=Map3DPoint(1,0,0)
     static let glass=Map3DPalette.glazing
     static let steel=Map3DPalette.tankStand
