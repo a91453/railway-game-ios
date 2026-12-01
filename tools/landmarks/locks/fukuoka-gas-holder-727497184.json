@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark fukuoka-gas-holder-727497184: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fukuoka-gas-holder-727497184" : {
-      "hash" : "5345a9f9ab8b9241",
-      "triangles" : 376
+      "hash" : "75ec4223167b2f33",
+      "triangles" : 686
     },
     "fukuoka-gas-holder-727497184-far" : {
-      "hash" : "8634384ba0a8f30d",
-      "triangles" : 168
+      "hash" : "ec3e757002ec02a5",
+      "triangles" : 312
     }
   }
 }

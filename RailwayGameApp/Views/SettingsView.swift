@@ -248,6 +248,33 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.music")
             volumeSlider(.music, title: language.text("Music Volume", "音樂音量"), systemImage: "music.note.list")
                 .disabled(!audio.musicOn)
+            // Decision 1088 (REF-MUSIC-MOOD-POOLS): adaptive or locked music mood pool.
+            Picker(selection: Binding(get: { audio.moodMode }, set: { audio.setMoodMode($0) })) {
+                ForEach(MusicMoodMode.allChoices, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: MusicMoodMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "waveform.path.ecg")
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodMode")
+            LabeledContent {
+                Label {
+                    Text(verbatim: audio.activeMoodPool.label(in: language))
+                } icon: {
+                    Image(systemName: audio.activeMoodPool.zone.symbolName)
+                }
+                .foregroundStyle(Theme.textSecondary)
+            } label: {
+                Text(verbatim: MusicMoodMode.currentMoodTitle(in: language))
+            }
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodCurrent")
             Toggle(isOn: Binding(get: { audio.soundsOn }, set: { audio.setSoundsOn($0) })) {
                 Label("Sound Effects", systemImage: "speaker.wave.2")
             }
@@ -259,7 +286,7 @@ struct SettingsView: View {
         } header: {
             Text("Sound")
         } footer: {
-            Text(verbatim: DeviceFamily.current.soundNote(in: language))
+            Text(verbatim: DeviceFamily.current.soundNote(in: language) + " " + MusicMoodMode.footerNote(in: language))
         }
     }
 

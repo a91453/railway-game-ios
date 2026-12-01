@@ -24,6 +24,22 @@ extension Map3DScene.Builder {
     /// as crossing each on a deck of its own.
     static let realCrossingMostSpread: Float = 16
 
+    /// Decision 1092 (`REF-TRA-OFFICIAL-CROSSINGS`): calibration constants for
+    /// matching, deduplicating and snapping Taiwan Railway's 384 official
+    /// level crossings (``TraOfficialCrossings``) onto surface track.
+    static let officialDedupeRadius: Float = 28
+    static let officialMergeRadius: Float = 16
+    static let officialTrackSnapRadius: Float = 25
+    static let officialRoadSearchRadius: Float = 25
+    static let officialTrackSpacing: Float = 4
+
+    /// Decision 1092: expected crossing spread along the street for an
+    /// official TRA crossing with `tracks` tracks crossed at `crossingSine`.
+    static func officialSpread(tracks: UInt8, crossingSine: Float) -> Float {
+        guard tracks >= 2 else { return 0 }
+        return min(Float(tracks - 1) * Self.officialTrackSpacing / max(crossingSine, 0.5), Self.realCrossingMostSpread)
+    }
+
     /// Decision 941 (later): a level crossing wherever a road on the ground
     /// (``groundRoadLines``) crosses track laid on the ground: the player's
     /// (``trackLines`` on the surface, not a guideway's) or a real line's
@@ -32,6 +48,11 @@ extension Map3DScene.Builder {
     /// road ends at the track or is lifted over it (decision 391). Each in
     /// the region once; laid as a seeded street's is, its traffic and
     /// walkers lifted over its deck.
+    ///
+    /// Decision 1092: on Taiwan real-world maps, calibrates procedural hits
+    /// against ``TraOfficialCrossings`` (384 official TRA crossings) to
+    /// eliminate nearby duplicate hits, calibrate multi-track spread, and fill
+    /// blind spots where OSM roads miss an official crossing.
     mutating func addRealLevelCrossings() {
         var segments: [(p: Map3DPoint, q: Map3DPoint)] = []
         for (number, line) in state.track.trackLines.enumerated() where line.kind == .surface && !state.track.guidedTrackLines.contains(number) {
@@ -40,7 +61,7 @@ extension Map3DScene.Builder {
         for line in state.realTrains.realSurfaceLines {
             for (p, q) in zip(line, line.dropFirst()) { segments.append((p, q)) }
         }
-        guard !segments.isEmpty, !state.baseMap.groundRoadLines.isEmpty else { return }
+        guard !segments.isEmpty else { return }
         var index: [Int64: [Int]] = [:]
         for (number, segment) in segments.enumerated() {
             let (p, q) = segment
@@ -49,69 +70,247 @@ extension Map3DScene.Builder {
             }
         }
         var found: [Map3DLevelCrossing] = []
-        for road in state.baseMap.groundRoadLines where road.points.count >= 2 {
-            let line = road.points
-            // Each track crossed: how far along the road, where (at the
-            // rails' height), the track's way and the road's.
-            var hits: [(d: Float, point: Map3DPoint, way: Map3DPoint, along: Map3DPoint)] = []
-            var travelled: Float = 0
-            for (a, b) in zip(line, line.dropFirst()) {
-                let length = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
-                defer { travelled += length }
-                guard length > 0.01, let along = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized else { continue }
-                var seen = Set<Int>()
-                for key in Self.trackCells(low: (min(a.x, b.x), min(a.z, b.z)), high: (max(a.x, b.x), max(a.z, b.z))) {
-                    for number in index[key] ?? [] where seen.insert(number).inserted {
-                        let (p, q) = segments[number]
-                        guard let hit = Self.intersection(a, b, p, q),
-                              let way = Map3DPoint(q.x - p.x, 0, q.z - p.z).normalized,
-                              abs(way.x * along.z - way.z * along.x) >= 0.5 else { continue }
-                        let d = travelled + Map3DPoint(hit.x - a.x, 0, hit.z - a.z).length
-                        // A piece's end shared with the next: one place.
-                        if hits.contains(where: { abs($0.d - d) < 1 }) { continue }
-                        let span = Map3DPoint(q.x - p.x, 0, q.z - p.z).length
-                        let t = span > 0 ? min(max(Map3DPoint(hit.x - p.x, 0, hit.z - p.z).length / span, 0), 1) : 0
-                        hits.append((d, Map3DPoint(hit.x, p.y + (q.y - p.y) * t, hit.z), way, along))
+        if !state.baseMap.groundRoadLines.isEmpty {
+            for road in state.baseMap.groundRoadLines where road.points.count >= 2 {
+                let line = road.points
+                // Each track crossed: how far along the road, where (at the
+                // rails' height), the track's way and the road's.
+                var hits: [(d: Float, point: Map3DPoint, way: Map3DPoint, along: Map3DPoint)] = []
+                var travelled: Float = 0
+                for (a, b) in zip(line, line.dropFirst()) {
+                    let length = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
+                    defer { travelled += length }
+                    guard length > 0.01, let along = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized else { continue }
+                    var seen = Set<Int>()
+                    for key in Self.trackCells(low: (min(a.x, b.x), min(a.z, b.z)), high: (max(a.x, b.x), max(a.z, b.z))) {
+                        for number in index[key] ?? [] where seen.insert(number).inserted {
+                            let (p, q) = segments[number]
+                            guard let hit = Self.intersection(a, b, p, q),
+                                  let way = Map3DPoint(q.x - p.x, 0, q.z - p.z).normalized,
+                                  abs(way.x * along.z - way.z * along.x) >= 0.5 else { continue }
+                            let d = travelled + Map3DPoint(hit.x - a.x, 0, hit.z - a.z).length
+                            // A piece's end shared with the next: one place.
+                            if hits.contains(where: { abs($0.d - d) < 1 }) { continue }
+                            let span = Map3DPoint(q.x - p.x, 0, q.z - p.z).length
+                            let t = span > 0 ? min(max(Map3DPoint(hit.x - p.x, 0, hit.z - p.z).length / span, 0), 1) : 0
+                            hits.append((d, Map3DPoint(hit.x, p.y + (q.y - p.y) * t, hit.z), way, along))
+                        }
                     }
                 }
-            }
-            hits.sort { $0.d < $1.d }
-            var first = 0
-            while first < hits.count {
-                // The tracks crossed one after another, each within
-                // ``Map3DLevelCrossing/mostSpread`` of the last.
-                var last = first
-                while last + 1 < hits.count, hits[last + 1].d - hits[last].d <= Map3DLevelCrossing.mostSpread { last += 1 }
-                defer { first = last + 1 }
-                let group = hits[first...last]
-                guard let low = group.first, let high = group.last,
-                      high.d - low.d <= Self.realCrossingMostSpread,
-                      // Not where the road ends: it meets the track there.
-                      low.d > 2, high.d < travelled - 2 else { continue }
-                let middle = (low.d + high.d) / 2
-                let at = Map3DPoint(low.point.x, 0, low.point.z) + low.along * (middle - low.d)
-                let height = group.map(\.point.y).reduce(0, +) / Float(group.count)
-                let crossing = Map3DLevelCrossing(point: Map3DPoint(at.x, height, at.z), along: low.along, kind: road.kind,
-                                                  trackWay: low.way, spread: high.d - low.d)
-                guard contains(x: originX + Double(at.x) * Self.metre, y: originY + Double(at.z) * Self.metre),
-                      !found.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }),
-                      !state.streets.crossings.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }) else { continue }
-                // On the level: the deck just over the road, which is not
-                // lifted over the track there.
-                let surface = drawnGround(x: at.x, z: at.z) + Self.lift(of: road.kind)
-                let rise = crossing.deckTop - surface
-                guard rise >= 0, rise <= Self.levelCrossingMostRise,
-                      !roadRise(at: Map3DBaseMap.Point(x: Double(at.x), z: Double(at.z)), along: (Double(low.along.x), Double(low.along.z)),
-                                onDeck: false).onBridge else { continue }
-                found.append(crossing)
+                hits.sort { $0.d < $1.d }
+                var first = 0
+                while first < hits.count {
+                    // The tracks crossed one after another, each within
+                    // ``Map3DLevelCrossing/mostSpread`` of the last.
+                    var last = first
+                    while last + 1 < hits.count, hits[last + 1].d - hits[last].d <= Map3DLevelCrossing.mostSpread { last += 1 }
+                    defer { first = last + 1 }
+                    let group = hits[first...last]
+                    guard let low = group.first, let high = group.last,
+                          high.d - low.d <= Self.realCrossingMostSpread,
+                          // Not where the road ends: it meets the track there.
+                          low.d > 2, high.d < travelled - 2 else { continue }
+                    let middle = (low.d + high.d) / 2
+                    let at = Map3DPoint(low.point.x, 0, low.point.z) + low.along * (middle - low.d)
+                    let height = group.map(\.point.y).reduce(0, +) / Float(group.count)
+                    let crossing = Map3DLevelCrossing(point: Map3DPoint(at.x, height, at.z), along: low.along, kind: road.kind,
+                                                      trackWay: low.way, spread: high.d - low.d)
+                    guard contains(x: originX + Double(at.x) * Self.metre, y: originY + Double(at.z) * Self.metre),
+                          !found.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }),
+                          !state.streets.crossings.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }) else { continue }
+                    // On the level: the deck just over the road, which is not
+                    // lifted over the track there.
+                    let surface = drawnGround(x: at.x, z: at.z) + Self.lift(of: road.kind)
+                    let rise = crossing.deckTop - surface
+                    guard rise >= 0, rise <= Self.levelCrossingMostRise,
+                          !roadRise(at: Map3DBaseMap.Point(x: Double(at.x), z: Double(at.z)), along: (Double(low.along.x), Double(low.along.z)),
+                                    onDeck: false).onBridge else { continue }
+                    found.append(crossing)
+                }
             }
         }
+        calibrateOfficialTaiwanCrossings(&found, segments: segments, index: index)
         guard !found.isEmpty else { return }
         let start = state.streets.crossings.count
         state.streets.crossings += found
         registerLevelCrossings(state.streets.crossings[start...])
         for number in start..<state.streets.crossings.count { state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number]) }
         streetLife.lift(over: found)
+    }
+
+    /// Decision 1092 (`REF-TRA-OFFICIAL-CROSSINGS`): calibrates procedural
+    /// level crossings on Taiwan real-world maps using ``TraOfficialCrossings``.
+    private mutating func calibrateOfficialTaiwanCrossings(
+        _ found: inout [Map3DLevelCrossing],
+        segments: [(p: Map3DPoint, q: Map3DPoint)],
+        index: [Int64: [Int]]
+    ) {
+        guard look.streets == .taiwan, let frame = RealWorldFrame(world: world) else { return }
+        let margin = Double(Self.officialDedupeRadius + Self.officialTrackSnapRadius) * Self.metre
+        let minX = region.minX - margin, maxX = region.maxX + margin
+        let minY = region.minY - margin, maxY = region.maxY + margin
+        var removed = Set<Int>()
+        var additions: [Map3DLevelCrossing] = []
+
+        for entry in TraOfficialCrossings.all {
+            let worldPos = frame.worldPosition(latitude: entry.latitude, longitude: entry.longitude)
+            guard worldPos.x >= minX, worldPos.x <= maxX, worldPos.y >= minY, worldPos.y <= maxY else { continue }
+            let target = Map3DPoint(Float((worldPos.x - originX) / Self.metre), 0, Float((worldPos.y - originY) / Self.metre))
+
+            var bestIdx: Int?
+            var bestDist = Self.officialDedupeRadius + 1
+            var nearbyIndices: [Int] = []
+            for idx in found.indices where !removed.contains(idx) {
+                let dx = found[idx].point.x - target.x
+                let dz = found[idx].point.z - target.z
+                let dist = (dx * dx + dz * dz).squareRoot()
+                if dist <= Self.officialDedupeRadius {
+                    nearbyIndices.append(idx)
+                    if dist < bestDist {
+                        bestDist = dist
+                        bestIdx = idx
+                    }
+                }
+            }
+
+            if let best = bestIdx {
+                // Calibrate matched procedural crossing's spread and metadata.
+                let calibrated = Self.officialSpread(tracks: entry.tracks, crossingSine: found[best].crossingSine)
+                if calibrated > found[best].spread {
+                    found[best].spread = calibrated
+                }
+                found[best].officialName = entry.name
+                if entry.tracks > 0 { found[best].officialTracks = Int(entry.tracks) }
+                found[best].electrified = entry.electrified
+
+                // Deduplicate closely-spaced uncalibrated procedural hits around
+                // the same official crossing.
+                let anchor = found[best].point
+                for idx in nearbyIndices where idx != best && found[idx].officialName == nil {
+                    let dx = found[idx].point.x - anchor.x
+                    let dz = found[idx].point.z - anchor.z
+                    if (dx * dx + dz * dz).squareRoot() <= Self.officialMergeRadius {
+                        removed.insert(idx)
+                    }
+                }
+                continue
+            }
+
+            // Skip if an existing crossing in `state.streets.crossings` or a
+            // previously added official crossing already covers this spot.
+            let alreadyCovered = state.streets.crossings.contains {
+                let dx = $0.point.x - target.x, dz = $0.point.z - target.z
+                return (dx * dx + dz * dz).squareRoot() <= Self.officialDedupeRadius
+            } || additions.contains {
+                let dx = $0.point.x - target.x, dz = $0.point.z - target.z
+                return (dx * dx + dz * dz).squareRoot() <= Self.officialMergeRadius
+            }
+            guard !alreadyCovered else { continue }
+
+            // Blind-spot fill-in: snap official coordinate to the nearest
+            // surface track segment so the deck sits squarely on the rails.
+            guard let snap = Self.nearestTrackPoint(to: target, segments: segments, index: index,
+                                                    maxDistance: Self.officialTrackSnapRadius) else { continue }
+            guard contains(x: originX + Double(snap.point.x) * Self.metre,
+                           y: originY + Double(snap.point.z) * Self.metre) else { continue }
+            let nearExisting = found.indices.contains { idx in
+                guard !removed.contains(idx) else { return false }
+                let dx = found[idx].point.x - snap.point.x, dz = found[idx].point.z - snap.point.z
+                return (dx * dx + dz * dz).squareRoot() <= Self.officialMergeRadius
+            } || state.streets.crossings.contains {
+                let dx = $0.point.x - snap.point.x, dz = $0.point.z - snap.point.z
+                return (dx * dx + dz * dz).squareRoot() <= Self.officialMergeRadius
+            }
+            guard !nearExisting else { continue }
+
+            let roadInfo = nearestCrossingRoad(to: snap.point, trackWay: snap.way, maxDistance: Self.officialRoadSearchRadius)
+            let along = roadInfo?.along ?? Map3DPoint(-snap.way.z, 0, snap.way.x)
+            let kind = roadInfo?.kind ?? .minor
+            let crossingSine = max(abs(along.x * snap.way.z - along.z * snap.way.x), 0.5)
+            let spread = Self.officialSpread(tracks: entry.tracks, crossingSine: crossingSine)
+            let crossing = Map3DLevelCrossing(
+                point: snap.point, along: along, kind: kind,
+                trackWay: snap.way, spread: spread,
+                officialName: entry.name,
+                officialTracks: entry.tracks > 0 ? Int(entry.tracks) : nil,
+                electrified: entry.electrified
+            )
+            let surface = drawnGround(x: snap.point.x, z: snap.point.z) + Self.lift(of: kind)
+            let rise = crossing.deckTop - surface
+            guard rise >= 0, rise <= Self.levelCrossingMostRise,
+                  !roadRise(at: Map3DBaseMap.Point(x: Double(snap.point.x), z: Double(snap.point.z)),
+                            along: (Double(along.x), Double(along.z)), onDeck: false).onBridge else { continue }
+            additions.append(crossing)
+        }
+
+        if !removed.isEmpty {
+            found = found.enumerated().compactMap { removed.contains($0.offset) ? nil : $0.element }
+        }
+        if !additions.isEmpty {
+            found += additions
+        }
+    }
+
+    /// Nearest point on any surface track segment in `index` within
+    /// `maxDistance` metres (horizontal) of `target`.
+    static func nearestTrackPoint(
+        to target: Map3DPoint,
+        segments: [(p: Map3DPoint, q: Map3DPoint)],
+        index: [Int64: [Int]],
+        maxDistance: Float
+    ) -> (point: Map3DPoint, way: Map3DPoint, distance: Float)? {
+        var seen = Set<Int>()
+        var best: (point: Map3DPoint, way: Map3DPoint, distance: Float)?
+        for key in Self.trackCells(low: (target.x - maxDistance, target.z - maxDistance),
+                                   high: (target.x + maxDistance, target.z + maxDistance)) {
+            for number in index[key] ?? [] where seen.insert(number).inserted {
+                let (p, q) = segments[number]
+                let dx = q.x - p.x, dz = q.z - p.z
+                let lenSq = dx * dx + dz * dz
+                guard lenSq > 0.0001 else { continue }
+                let t = min(max(((target.x - p.x) * dx + (target.z - p.z) * dz) / lenSq, 0), 1)
+                let projX = p.x + dx * t
+                let projZ = p.z + dz * t
+                let dist = ((target.x - projX) * (target.x - projX) + (target.z - projZ) * (target.z - projZ)).squareRoot()
+                guard dist <= maxDistance else { continue }
+                if let current = best, dist >= current.distance { continue }
+                let invLen = 1 / lenSq.squareRoot()
+                let way = Map3DPoint(dx * invLen, 0, dz * invLen)
+                best = (Map3DPoint(projX, p.y + (q.y - p.y) * t, projZ), way, dist)
+            }
+        }
+        return best
+    }
+
+    /// Nearest ground road segment within `maxDistance` metres of `point`
+    /// crossing `trackWay` at ≥ 30°, returning its unit direction and kind.
+    private func nearestCrossingRoad(
+        to point: Map3DPoint,
+        trackWay: Map3DPoint,
+        maxDistance: Float
+    ) -> (along: Map3DPoint, kind: Map3DBaseMap.RoadKind)? {
+        var best: (along: Map3DPoint, kind: Map3DBaseMap.RoadKind, distance: Float)?
+        for road in state.baseMap.groundRoadLines where road.points.count >= 2 {
+            for (a, b) in zip(road.points, road.points.dropFirst()) {
+                if max(a.x, b.x) < point.x - maxDistance || min(a.x, b.x) > point.x + maxDistance
+                    || max(a.z, b.z) < point.z - maxDistance || min(a.z, b.z) > point.z + maxDistance {
+                    continue
+                }
+                let dx = b.x - a.x, dz = b.z - a.z
+                let lenSq = dx * dx + dz * dz
+                guard lenSq > 0.0001 else { continue }
+                let invLen = 1 / lenSq.squareRoot()
+                let along = Map3DPoint(dx * invLen, 0, dz * invLen)
+                guard abs(trackWay.x * along.z - trackWay.z * along.x) >= 0.5 else { continue }
+                let t = min(max(((point.x - a.x) * dx + (point.z - a.z) * dz) / lenSq, 0), 1)
+                let projX = a.x + dx * t, projZ = a.z + dz * t
+                let dist = ((point.x - projX) * (point.x - projX) + (point.z - projZ) * (point.z - projZ)).squareRoot()
+                guard dist <= maxDistance else { continue }
+                if let current = best, dist >= current.distance { continue }
+                best = (along, road.kind, dist)
+            }
+        }
+        return best.map { ($0.along, $0.kind) }
     }
 }
 

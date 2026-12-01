@@ -1140,6 +1140,11 @@ public struct Map3DInstance: Sendable {
     /// (``TrainPaintFamily/paint(slot:)`` of ``Map3DModelPack/paintFamily(of:)``),
     /// 0 for the model's own. Not read by the shader.
     public var paint: UInt8 = 0
+    /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): per-car tunnel immersion
+    /// factor (0 in open air, 1 deep in a tunnel, smoothly ramped across
+    /// portal boundaries) consumed by ``Map3DTrainLights`` to illuminate cars
+    /// sequentially even in daytime. Not read by the shader.
+    public var tunnelImmersion: Float = 0
 
     /// The 20 floats the shader reads: the last 1, plus ``lit``.
     public var floats: [Float] {

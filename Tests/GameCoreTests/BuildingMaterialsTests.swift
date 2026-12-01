@@ -236,4 +236,98 @@ final class BuildingMaterialsTests: XCTestCase {
         world.setBuildingMaterials(true)
         XCTAssertTrue(try XCTUnwrap(world.freight).buildingMaterials)
     }
+
+    // MARK: - Ample building materials growth bonus (decision 1090)
+
+    /// Helper: a managed world with land demand and town growth on, one station
+    /// S0 at the middle of cell (5, 5) with 200 residents (80 daily trips),
+    /// already seen by town growth and served 100% reaching 2 stations
+    /// (`fullRate = 12` thousandths).
+    private func growthBonusWorld(enableFreight: Bool = true, enableMaterials: Bool = true, materialsTons: Int64 = 0) throws -> (GameWorld, StationID) {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 65_536, height: 65_536),
+            economy: fixtureEconomy(balance: 1_000_000_000, costs: testCosts),
+            clock: GameClock(speed: .normal)
+        )
+        try world.setLand([LandCell(row: 5, column: 5, use: .residential, residents: 200, jobs: 0)])
+        world.setEconomyMode(.management)
+        world.setLandDemand(true)
+        world.setTownGrowth(true)
+        let station = try world.buildStation(named: "S0", at: PlanPoint(x: 22_528, y: 22_528))
+        if enableMaterials {
+            world.enableBuildingMaterials()
+        } else if enableFreight {
+            world.enableFreight()
+        }
+        // First midnight registers the station with town growth (80 daily trips).
+        world.growLand(reached: [:])
+        if materialsTons > 0 {
+            _ = world.freight?.storeMaterials(materialsTons, at: station.id)
+        }
+        // Mark all 80 trips served before the next midnight.
+        let passengerIndex = try XCTUnwrap(world.passengers.firstIndex { $0.station == station.id })
+        world.passengers[passengerIndex].arrived = 80
+        return (world, station.id)
+    }
+
+    /// Decision 1090: pure-integer fixed-point rate boost formula.
+    func testAmpleMaterialsGrowthRateFormula() {
+        XCTAssertEqual(Freight.ampleMaterialsThreshold, 500)
+        XCTAssertEqual(Freight.ampleGrowthBonusPercent, 25)
+        XCTAssertEqual(Freight.ampleGrowthRate(from: 0), 0)
+        XCTAssertEqual(Freight.ampleGrowthRate(from: -2), 0)
+        XCTAssertEqual(Freight.ampleGrowthRate(from: 1), 2, "positive rate always gains at least 1‰")
+        XCTAssertEqual(Freight.ampleGrowthRate(from: 4), 5)
+        XCTAssertEqual(Freight.ampleGrowthRate(from: 12), 15)
+        XCTAssertEqual(Freight.ampleGrowthRate(from: 15), 19)
+    }
+
+    /// Decision 1090: freight off or building materials off never activates the
+    /// bonus, and growth stays at the baseline rate.
+    func testAmpleMaterialsBonusDoesNotApplyWhenFreightOrMaterialsOff() throws {
+        var (freightOff, s0) = try growthBonusWorld(enableFreight: false, enableMaterials: false)
+        XCTAssertFalse(freightOff.hasAmpleMaterials(at: s0))
+        XCTAssertEqual(freightOff.materialsGrowthBonusPercent(at: s0), 0)
+        freightOff.growLand(reached: [s0: 2])
+        // effective residents = 200 + 200 * 2 = 600; grown(600, 12) = 7 -> 207.
+        XCTAssertEqual(freightOff.land.cell(row: 5, column: 5)?.residents, 207)
+
+        var (materialsOff, s1) = try growthBonusWorld(enableFreight: true, enableMaterials: false)
+        XCTAssertFalse(materialsOff.hasAmpleMaterials(at: s1))
+        XCTAssertEqual(materialsOff.materialsGrowthBonusPercent(at: s1), 0)
+        materialsOff.growLand(reached: [s1: 2])
+        XCTAssertEqual(materialsOff.land.cell(row: 5, column: 5)?.residents, 207)
+    }
+
+    /// Decision 1090: below threshold grows at normal rate; at or above
+    /// threshold grows faster; shortage rule stays at a quarter; deterministic.
+    func testAmpleMaterialsSpeedsUpGrowthWhileShortageStaysUnchanged() throws {
+        // Below threshold (499 t < 500 t): normal rate 12‰ -> +7 residents (207).
+        var (below, sBelow) = try growthBonusWorld(materialsTons: Freight.ampleMaterialsThreshold - 1)
+        XCTAssertFalse(below.hasAmpleMaterials(at: sBelow))
+        XCTAssertEqual(below.materialsGrowthBonusPercent(at: sBelow), 0)
+        below.growLand(reached: [sBelow: 2])
+        XCTAssertEqual(below.land.cell(row: 5, column: 5)?.residents, 207)
+
+        // At threshold (500 t >= 500 t): boosted rate 15‰ -> +9 residents (209).
+        var (ampleA, sAmpleA) = try growthBonusWorld(materialsTons: Freight.ampleMaterialsThreshold)
+        var (ampleB, sAmpleB) = try growthBonusWorld(materialsTons: Freight.ampleMaterialsThreshold)
+        XCTAssertTrue(ampleA.hasAmpleMaterials(at: sAmpleA))
+        XCTAssertEqual(ampleA.materialsGrowthBonusPercent(at: sAmpleA), Freight.ampleGrowthBonusPercent)
+        ampleA.growLand(reached: [sAmpleA: 2])
+        ampleB.growLand(reached: [sAmpleB: 2])
+        XCTAssertEqual(ampleA.land.cell(row: 5, column: 5)?.residents, 209)
+        XCTAssertGreaterThan(
+            try XCTUnwrap(ampleA.land.cell(row: 5, column: 5)?.residents),
+            try XCTUnwrap(below.land.cell(row: 5, column: 5)?.residents)
+        )
+        XCTAssertEqual(ampleA, ampleB, "ample-materials growth is deterministic")
+
+        // Short of materials (10 t < 16 t newCellMaterials): quarter rate 3‰ -> +2 residents (202).
+        var (short, sShort) = try growthBonusWorld(materialsTons: 10)
+        XCTAssertFalse(short.hasAmpleMaterials(at: sShort))
+        short.growLand(reached: [sShort: 2])
+        XCTAssertTrue(short.isShortOfMaterials(sShort))
+        XCTAssertEqual(short.land.cell(row: 5, column: 5)?.residents, 202)
+    }
 }

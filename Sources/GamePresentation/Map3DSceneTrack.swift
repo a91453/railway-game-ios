@@ -16,6 +16,14 @@ extension Map3DScene.Builder {
         /// Decision 888: the track network's diamond crossings
         /// (``addTrack(_:)``'s).
         var diamonds: [Map3DDiamondCrossing] = []
+        /// Decision 1095 (FUSE-LINE-ERA): track edges rendered in vintage era
+        /// style (wooden or steel-lattice catenary masts, semaphores, timber
+        /// fences). Empty by default so modern lines are unchanged.
+        var vintageEdges: Set<TrackEdgeID> = []
+        /// Decision 1095 (FUSE-LINE-ERA): indices into ``trackLines`` belonging
+        /// to ``vintageEdges``, mapped to whether the edge is a high-speed or
+        /// mainline edge (`true` -> steel lattice mast).
+        var vintageTrackLines: [Int: Bool] = [:]
     }
 
     // MARK: Track
@@ -82,10 +90,16 @@ extension Map3DScene.Builder {
                 }
                 guard line.contains(where: inside) else { continue }
                 let points = line.map { point($0) + Self.lifted }
+                let lineIndex = state.track.trackLines.count
                 // Decision 964: nor over a third rail or a rubber-tyred track.
-                if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(state.track.trackLines.count) }
+                if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
                 // OHL-MAST-ON-DECK: what carries it, for its masts.
-                if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[state.track.trackLines.count] = viaduct }
+                if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
+                // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a
+                // vintage-styled line so catenary masts, semaphores and fences switch.
+                if state.track.vintageEdges.contains(alignment.edge.id) {
+                    state.track.vintageTrackLines[lineIndex] = fast.contains(alignment.edge.id)
+                }
                 state.track.trackLines.append((points, span.kind))
                 for piece in Self.pieces(of: points) {
                     addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)

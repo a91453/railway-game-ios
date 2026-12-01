@@ -233,4 +233,172 @@ final class StationPIDSBoardTests: XCTestCase {
         XCTAssertTrue(summary.contains("第 2 月台"))
         XCTAssertTrue(summary.contains("誤點 3 分"))
     }
+
+    // MARK: - Decision 1094 (REF-NIGHT-BOARD-HUD)
+
+    func testDisplayStyleToggleAndTrilingualLabels() {
+        XCTAssertEqual(StationPIDSBoard.DisplayStyle.defaultStyle, .splitFlap)
+        XCTAssertFalse(StationPIDSBoard.DisplayStyle.storageKey.isEmpty)
+        XCTAssertEqual(StationPIDSBoard.DisplayStyle.splitFlap.toggled, .led)
+        XCTAssertEqual(StationPIDSBoard.DisplayStyle.led.toggled, .splitFlap)
+
+        for style in StationPIDSBoard.DisplayStyle.allCases {
+            XCTAssertFalse(style.symbolName.isEmpty)
+            let enTitle = style.title(in: .english)
+            let zhTitle = style.title(in: .traditionalChinese)
+            let jaTitle = style.title(in: .japanese)
+            XCTAssertFalse(enTitle.isEmpty)
+            XCTAssertFalse(zhTitle.isEmpty)
+            XCTAssertFalse(jaTitle.isEmpty)
+            XCTAssertNotEqual(jaTitle, enTitle, "Japanese translation missing for style \(enTitle)")
+
+            let enSwitch = style.switchAccessibilityLabel(in: .english)
+            let zhSwitch = style.switchAccessibilityLabel(in: .traditionalChinese)
+            let jaSwitch = style.switchAccessibilityLabel(in: .japanese)
+            XCTAssertFalse(enSwitch.isEmpty)
+            XCTAssertFalse(zhSwitch.isEmpty)
+            XCTAssertFalse(jaSwitch.isEmpty)
+            XCTAssertNotEqual(jaSwitch, enSwitch, "Japanese translation missing for switch label \(enSwitch)")
+        }
+
+        let enNight = StationPIDSBoard.nightHighContrastBadgeTitle(in: .english)
+        let zhNight = StationPIDSBoard.nightHighContrastBadgeTitle(in: .traditionalChinese)
+        let jaNight = StationPIDSBoard.nightHighContrastBadgeTitle(in: .japanese)
+        XCTAssertFalse(enNight.isEmpty)
+        XCTAssertFalse(zhNight.isEmpty)
+        XCTAssertFalse(jaNight.isEmpty)
+        XCTAssertNotEqual(jaNight, enNight)
+    }
+
+    func testNightHighContrastAutoActivationMatchesDayNightCycle() {
+        let noon = GameTime(seconds: 12 * 3_600)
+        let lateNight = GameTime(seconds: 22 * 3_600)
+        let noonNight = StationPIDSBoard.nightStrength(at: noon, place: .taipei)
+        let lateNightStrength = StationPIDSBoard.nightStrength(at: lateNight, place: .taipei)
+
+        XCTAssertLessThan(noonNight, StationPIDSBoard.nightThreshold)
+        XCTAssertGreaterThanOrEqual(lateNightStrength, StationPIDSBoard.nightThreshold)
+
+        let dayBoard = StationPIDSBoard(
+            station: StationID(rawValue: 1),
+            stationName: "Taipei",
+            currentTimeText: "12:00",
+            nightStrength: noonNight,
+            activeLineCount: 1,
+            entries: []
+        )
+        XCTAssertFalse(dayBoard.isNight)
+        XCTAssertEqual(dayBoard.visualTheme(for: .led), .ledDay)
+        XCTAssertFalse(dayBoard.visualTheme(for: .led).isDark)
+        XCTAssertFalse(dayBoard.visualTheme(for: .led).isNightHighContrast)
+        XCTAssertEqual(dayBoard.visualTheme(for: .splitFlap), .splitFlap)
+        XCTAssertTrue(dayBoard.visualTheme(for: .splitFlap).isDark)
+        XCTAssertFalse(dayBoard.visualTheme(for: .splitFlap).isNightHighContrast)
+
+        let nightBoard = StationPIDSBoard(
+            station: StationID(rawValue: 1),
+            stationName: "Taipei",
+            currentTimeText: "22:00",
+            nightStrength: lateNightStrength,
+            activeLineCount: 1,
+            entries: []
+        )
+        XCTAssertTrue(nightBoard.isNight)
+        XCTAssertEqual(nightBoard.visualTheme(for: .led), .ledNight)
+        XCTAssertTrue(nightBoard.visualTheme(for: .led).isDark)
+        XCTAssertTrue(nightBoard.visualTheme(for: .led).isNightHighContrast)
+        XCTAssertEqual(nightBoard.visualTheme(for: .splitFlap), .splitFlap)
+
+        // Exact threshold boundary check.
+        let justBeforeNight = StationPIDSBoard(
+            station: StationID(rawValue: 1),
+            stationName: "Taipei",
+            currentTimeText: "18:00",
+            nightStrength: StationPIDSBoard.nightThreshold - 0.01,
+            activeLineCount: 1,
+            entries: []
+        )
+        let atNightThreshold = StationPIDSBoard(
+            station: StationID(rawValue: 1),
+            stationName: "Taipei",
+            currentTimeText: "18:15",
+            nightStrength: StationPIDSBoard.nightThreshold,
+            activeLineCount: 1,
+            entries: []
+        )
+        XCTAssertFalse(justBeforeNight.isNight)
+        XCTAssertEqual(justBeforeNight.visualTheme(for: .led), .ledDay)
+        XCTAssertTrue(atNightThreshold.isNight)
+        XCTAssertEqual(atNightThreshold.visualTheme(for: .led), .ledNight)
+    }
+
+    func testPerSecondCountdownBoundariesAndClockWithSeconds() {
+        func makeEntry(secondsAway: Int64, isBoarding: Bool = false) -> StationPIDSBoard.Entry {
+            StationPIDSBoard.Entry(
+                id: "e-\(secondsAway)-\(isBoarding)",
+                departureTimeText: "21:30",
+                secondsAway: secondsAway,
+                isBoarding: isBoarding,
+                line: LineID(rawValue: 1),
+                lineCode: "T",
+                lineName: "Western Main",
+                trainTypeText: "Tze-Chiang",
+                destination: StationID(rawValue: 2),
+                destinationName: "Taichung",
+                platformNumber: 3,
+                status: isBoarding ? .boarding : (secondsAway < 60 ? .arriving : .onTime)
+            )
+        }
+
+        let boarding = makeEntry(secondsAway: 0, isBoarding: true)
+        XCTAssertEqual(boarding.countdownPhase, .boarding)
+        XCTAssertTrue(boarding.countdownPhase.shouldPulse)
+        XCTAssertEqual(boarding.liveCountdownText(in: .english), "Now")
+        XCTAssertEqual(boarding.liveCountdownText(in: .traditionalChinese), "現在")
+
+        let zero = makeEntry(secondsAway: 0)
+        XCTAssertEqual(zero.countdownPhase, .imminent)
+        XCTAssertTrue(zero.countdownPhase.shouldPulse)
+        XCTAssertEqual(zero.liveCountdownText(in: .english), "Arriving")
+        XCTAssertEqual(zero.liveCountdownText(in: .traditionalChinese), "即將進站")
+        XCTAssertEqual(zero.liveCountdownText(in: .japanese), "まもなく到着")
+
+        let negative = makeEntry(secondsAway: -10)
+        XCTAssertEqual(negative.liveCountdownText(in: .traditionalChinese), "即將進站")
+
+        let imminent = makeEntry(secondsAway: 45)
+        XCTAssertEqual(imminent.countdownPhase, .imminent)
+        XCTAssertTrue(imminent.countdownPhase.shouldPulse)
+        XCTAssertEqual(imminent.liveCountdownText(in: .english), "00:45")
+        XCTAssertEqual(imminent.liveCountdownText(in: .traditionalChinese), "00:45")
+
+        let edge59 = makeEntry(secondsAway: 59)
+        XCTAssertEqual(edge59.countdownPhase, .imminent)
+        XCTAssertEqual(edge59.liveCountdownText(in: .english), "00:59")
+
+        let edge60 = makeEntry(secondsAway: 60)
+        XCTAssertEqual(edge60.countdownPhase, .approaching)
+        XCTAssertFalse(edge60.countdownPhase.shouldPulse)
+        XCTAssertEqual(edge60.liveCountdownText(in: .english), "01:00")
+
+        let ninety = makeEntry(secondsAway: 90)
+        XCTAssertEqual(ninety.countdownPhase, .approaching)
+        XCTAssertEqual(ninety.liveCountdownText(in: .traditionalChinese), "01:30")
+
+        let edge599 = makeEntry(secondsAway: 599)
+        XCTAssertEqual(edge599.countdownPhase, .approaching)
+        XCTAssertEqual(edge599.liveCountdownText(in: .english), "09:59")
+
+        let edge600 = makeEntry(secondsAway: 600)
+        XCTAssertEqual(edge600.countdownPhase, .scheduled)
+        XCTAssertFalse(edge600.countdownPhase.shouldPulse)
+        XCTAssertEqual(edge600.liveCountdownText(in: .english), "10 min")
+        XCTAssertEqual(edge600.liveCountdownText(in: .traditionalChinese), "10 分")
+        XCTAssertEqual(edge600.liveCountdownText(in: .japanese), "10分")
+
+        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 5)), "00:00:05")
+        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 8 * 3_600 + 15 * 60 + 30)), "08:15:30")
+        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 23 * 3_600 + 59 * 60 + 59)), "23:59:59")
+        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: GameTime.secondsPerDay + 65)), "00:01:05")
+    }
 }

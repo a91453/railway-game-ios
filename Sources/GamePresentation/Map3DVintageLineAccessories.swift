@@ -1,11 +1,93 @@
 import Foundation
+import GameCore
 
-/// Presentation-layer line era style (`FUSE-LINE-ERA`): switches trackside
-/// accessories between modern and vintage appearances without touching
-/// ``GameCore`` rules or save data.
+/// Presentation-layer line era style (`FUSE-LINE-ERA`, decision 1095): switches
+/// trackside accessories between modern and vintage appearances without
+/// touching ``GameCore`` rules or save data.
 public enum Map3DLineEra: String, CaseIterable, Hashable, Sendable {
     case modern
     case vintage
+
+    /// Localized short label for the segmented style switcher.
+    public func title(in language: DisplayLanguage) -> String {
+        switch self {
+        case .modern: language.text("Modern", "現代")
+        case .vintage: language.text("Vintage", "懷舊")
+        }
+    }
+
+    /// Localized row title for the line detail panel.
+    public static func pickerTitle(in language: DisplayLanguage) -> String {
+        language.text("Line style", "路線風格")
+    }
+
+    /// Localized explanatory footnote under the line style switcher.
+    public static func note(in language: DisplayLanguage) -> String {
+        language.text(
+            "Switches this line's 3D catenary masts, semaphores and trackside fences to vintage style. Kept on this device; trains and passengers are unchanged.",
+            "在 3D 地圖將此路線的電車桿、臂木式號誌與路側木柵欄切換為懷舊風格。只存在這台裝置，列車與乘客照舊。"
+        )
+    }
+}
+
+/// Device-local `UserDefaults` persistence for per-line ``Map3DLineEra``
+/// choices (decision 1095), mirroring ``CameraSpotStore`` without modifying
+/// ``GameCore`` save files.
+public enum Map3DLineEraStore {
+    /// `UserDefaults` key prefix for per-map or per-save line era choices.
+    public static let userDefaultsPrefix = "map3DLineEra.v1."
+
+    /// Full `UserDefaults` storage key for `storageKey`.
+    public static func defaultsKey(for storageKey: String) -> String {
+        userDefaultsPrefix + storageKey
+    }
+
+    /// Stable per-map storage identifier derived from `world`.
+    public static func mapKey(for world: GameWorld) -> String {
+        CameraSpotStore.mapKey(for: world)
+    }
+
+    /// Loads saved vintage line eras for `storageKey` from `defaults`.
+    /// Modern entries are omitted on save and default back to `.modern`.
+    public static func load(for storageKey: String, in defaults: UserDefaults = .standard) -> [LineID: Map3DLineEra] {
+        guard let data = defaults.data(forKey: defaultsKey(for: storageKey)),
+              let raw = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        var result: [LineID: Map3DLineEra] = [:]
+        for (key, value) in raw {
+            guard let id = Int(key), let era = Map3DLineEra(rawValue: value), era != .modern else { continue }
+            result[LineID(rawValue: id)] = era
+        }
+        return result
+    }
+
+    /// Convenience overload loading saved line eras for `world`.
+    public static func load(for world: GameWorld, in defaults: UserDefaults = .standard) -> [LineID: Map3DLineEra] {
+        load(for: mapKey(for: world), in: defaults)
+    }
+
+    /// Persists non-modern line eras for `storageKey` into `defaults`.
+    /// Removes the stored entry when all lines are modern.
+    public static func save(_ eras: [LineID: Map3DLineEra], for storageKey: String, in defaults: UserDefaults = .standard) {
+        let nonModern = Dictionary(
+            uniqueKeysWithValues: eras.compactMap { entry -> (String, String)? in
+                guard entry.value != .modern else { return nil }
+                return (String(entry.key.rawValue), entry.value.rawValue)
+            }
+        )
+        if nonModern.isEmpty {
+            defaults.removeObject(forKey: defaultsKey(for: storageKey))
+            return
+        }
+        guard let data = try? JSONEncoder().encode(nonModern) else { return }
+        defaults.set(data, forKey: defaultsKey(for: storageKey))
+    }
+
+    /// Convenience overload saving line eras for `world`.
+    public static func save(_ eras: [LineID: Map3DLineEra], for world: GameWorld, in defaults: UserDefaults = .standard) {
+        save(eras, for: mapKey(for: world), in: defaults)
+    }
 }
 
 /// Vintage line-era trackside accessories (`FUSE-LINE-ERA`, #821): the local
@@ -194,4 +276,118 @@ public enum Map3DVintageLineAccessories {
         }
         return placed
     }
+
+    /// Derives the set of ``TrackEdgeID`` values traversed by `vintageLines`
+    /// in `world` (decision 1095): gathers every edge on each line's driven
+    /// journeys and service patterns, falling back to the platform edges of
+    /// its stops when no complete journey is yet drivable. Pure, lightweight
+    /// and deterministic; returns empty in O(1) when `vintageLines` is empty.
+    public static func vintageEdges(in world: GameWorld, lines vintageLines: Set<LineID>) -> Set<TrackEdgeID> {
+        guard !vintageLines.isEmpty else { return [] }
+        var edges: Set<TrackEdgeID> = []
+        for line in world.lines where vintageLines.contains(line.id) {
+            var foundForLine = false
+            let own = world.lineDrivenParts(line.id)?.journeys ?? []
+            let patterns = line.patterns.indices.flatMap { world.lineDrivenParts(line.id, pattern: $0)?.journeys ?? [] }
+            for journey in own + patterns {
+                if case .onEdge(let traversal, _) = journey.start {
+                    edges.insert(traversal.edge)
+                    foundForLine = true
+                }
+                for leg in journey.legs {
+                    for traversal in leg.path.traversals {
+                        edges.insert(traversal.edge)
+                        foundForLine = true
+                    }
+                }
+            }
+            if !foundForLine {
+                for stop in line.stops {
+                    for platform in world.trackPlatforms(of: stop) {
+                        edges.insert(platform.edge)
+                    }
+                }
+            }
+        }
+        return edges
+    }
+
+    /// Deterministic signature for `vintageLines` (0 when empty; FNV-1a over
+    /// ascending raw IDs otherwise), stable across runs and processes.
+    public static func signature(of vintageLines: Set<LineID>) -> Int {
+        guard !vintageLines.isEmpty else { return 0 }
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for raw in vintageLines.map(\.rawValue).sorted() {
+            hash ^= UInt64(bitPattern: Int64(raw))
+            hash &*= 0x0000_0100_0000_01B3
+        }
+        return Int(truncatingIfNeeded: hash)
+    }
 }
+
+extension GameSession {
+    /// Decision 1095 (FUSE-LINE-ERA): the lines currently styled as vintage
+    /// (filtering out any line removed from ``world``).
+    public var vintageLineIDs: Set<LineID> {
+        guard !lineEraChosen.isEmpty else { return [] }
+        return Set(world.lines.filter { lineEraChosen[$0.id] == .vintage }.map(\.id))
+    }
+
+    /// Decision 1095 (FUSE-LINE-ERA): the track edges belonging to lines
+    /// currently styled as vintage, passed to ``Map3DScene`` to render wooden
+    /// or steel-lattice catenary masts, semaphores and trackside timber fences.
+    public var vintageEdgeIDs: Set<TrackEdgeID> {
+        Map3DVintageLineAccessories.vintageEdges(in: world, lines: vintageLineIDs)
+    }
+
+    /// Deterministic integer signature of ``vintageLineIDs`` (0 when all lines
+    /// are modern), useful for cache keys and SwiftUI change detection.
+    public var lineEraSignature: Int {
+        Map3DVintageLineAccessories.signature(of: vintageLineIDs)
+    }
+
+    /// Decision 1095 (FUSE-LINE-ERA): the presentation era style of `lineID`
+    /// (defaults to ``Map3DLineEra/modern``).
+    public func lineEra(for lineID: LineID) -> Map3DLineEra {
+        guard world.lines.contains(where: { $0.id == lineID }) else { return .modern }
+        return lineEraChosen[lineID] ?? .modern
+    }
+
+    /// Decision 1095 (FUSE-LINE-ERA): switches `lineID` between modern and
+    /// vintage 3D trackside styling. Pure presentation state: does not touch
+    /// ``GameCore`` commands or save files.
+    public func setLineEra(_ era: Map3DLineEra, for lineID: LineID) {
+        guard world.lines.contains(where: { $0.id == lineID }) else { return }
+        var chosen = lineEraChosen.filter { entry in
+            entry.value != .modern && world.lines.contains { $0.id == entry.key }
+        }
+        if era == .modern {
+            chosen.removeValue(forKey: lineID)
+        } else {
+            chosen[lineID] = era
+        }
+        guard chosen != lineEraChosen else { return }
+        lineEraChosen = chosen
+        lineEraChanged?(chosen)
+    }
+
+    /// Decision 1095 (FUSE-LINE-ERA): toggles `lineID` between modern and
+    /// vintage 3D trackside styling.
+    public func toggleLineEra(for lineID: LineID) {
+        setLineEra(lineEra(for: lineID) == .vintage ? .modern : .vintage, for: lineID)
+    }
+
+    /// Loads saved per-line era preferences for `key` (or the map key of
+    /// ``world``) from `defaults` and persists subsequent changes there.
+    public func attachLineEraPersistence(key: String? = nil, in defaults: UserDefaults = .standard) {
+        let storageKey = key ?? Map3DLineEraStore.mapKey(for: world)
+        let saved = Map3DLineEraStore.load(for: storageKey, in: defaults)
+        lineEraChosen = saved.filter { entry in
+            entry.value != .modern && world.lines.contains { $0.id == entry.key }
+        }
+        lineEraChanged = { eras in
+            Map3DLineEraStore.save(eras, for: storageKey, in: defaults)
+        }
+    }
+}
+

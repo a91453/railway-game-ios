@@ -140,6 +140,7 @@
 		72BB385B24C1703F13EF0B20 /* NetworkOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC137C507F9A22C91174E71 /* NetworkOverview.swift */; };
 		74A70319B196A3033145C87B /* kenney-ui-tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 535E4B77240016D98921A482 /* kenney-ui-tap.wav */; };
 		74BD5B61914AE9365DF955E5 /* run-highspeed.caf in Resources */ = {isa = PBXBuildFile; fileRef = DBFC7FA3ED09CBDFFAD8866F /* run-highspeed.caf */; };
+		75C3A8488622496F9D99A874 /* music-mood-nordic.m4a in Resources */ = {isa = PBXBuildFile; fileRef = DB237C18DE1603FA5DA014BA /* music-mood-nordic.m4a */; };
 		7620F6925D1B67C07C540F42 /* RegionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9BEC5EA8A60EBE76A1B2C84 /* RegionStyle.swift */; };
 		7720BB19B20EEC81C11BF19E /* line-acquired.wav in Resources */ = {isa = PBXBuildFile; fileRef = 64FC0E6D263BA9DF11A366DD /* line-acquired.wav */; };
 		789C9FAADEA0419549125729 /* krtc_times.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B80E3285C9871A9D98DECB /* krtc_times.json */; };
@@ -193,6 +194,7 @@
 		9770BBA89975785AFA3A6191 /* run-motor-power-14.caf in Resources */ = {isa = PBXBuildFile; fileRef = 45DEF39159CB4B2FE6C85BE4 /* run-motor-power-14.caf */; };
 		97798F204464B6B8C8086DA7 /* NetworkFlowSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F124C2763D812BDC46B49132 /* NetworkFlowSheet.swift */; };
 		991AFFBF0CFA0B43EA636257 /* TrainLoadBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F0A16C9226467AD2F29C92B /* TrainLoadBar.swift */; };
+		9A2166F860042E5EE4C0AD78 /* music-mood-coastal.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F64E795E60E9895A974DF8DE /* music-mood-coastal.m4a */; };
 		9A5C367B38AC3D80FBCE8038 /* StationMasterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B425FF34AEB844CE2FA815 /* StationMasterView.swift */; };
 		9B8E49ABEBF93652346587BF /* run-motor-power-68.caf in Resources */ = {isa = PBXBuildFile; fileRef = 7979AC35B97A2E454868F1AA /* run-motor-power-68.caf */; };
 		9C344F54682319D6B608F56A /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908DF494BE421AA1D9D8EE60 /* InspectorView.swift */; };
@@ -259,8 +261,10 @@
 		CE4A55FA3D5A13F0CFC0FFAA /* coins.wav in Resources */ = {isa = PBXBuildFile; fileRef = 825875E22D08C0197C0EC180 /* coins.wav */; };
 		CE4E2C27EEA4AEF2AEAB2DE0 /* Map3DShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = B9632F6F7D420675666B2F9E /* Map3DShaders.metal */; };
 		CE87C0C107D2EBA7DF932407 /* StationCommerceSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE177E709243BF5670A3607B /* StationCommerceSection.swift */; };
+		CF8417774D8267498ED87AD9 /* music-mood-mountain.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B111BA60F3D5ADABB4877447 /* music-mood-mountain.m4a */; };
 		D1316291CDB0608CC58044F9 /* run-motor-brake-06.caf in Resources */ = {isa = PBXBuildFile; fileRef = 19CAEB9422AA0A6E9579487E /* run-motor-brake-06.caf */; };
 		D16311050B604A50B31629E3 /* kenney-ui-confirm.wav in Resources */ = {isa = PBXBuildFile; fileRef = D2D657C1161282C2624EADB0 /* kenney-ui-confirm.wav */; };
+		D1AFCE64C8A446AC6E2BFF39 /* music-mood-countryside.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 346C3A7CFEE5395BE5368646 /* music-mood-countryside.m4a */; };
 		D1C3F36C8C5DBFCA1036E603 /* LineDraftSummaryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E654E2EC7E901F3CBD452FFE /* LineDraftSummaryRow.swift */; };
 		D4406F2AAF216CFD720F2A34 /* rail-joint.wav in Resources */ = {isa = PBXBuildFile; fileRef = AD6E3ED548E183F6E79E0111 /* rail-joint.wav */; };
 		D46AECD3578B57EB4AD69DB4 /* taiwan_water.json in Resources */ = {isa = PBXBuildFile; fileRef = 31A2D9E61F0D1A4537E1B356 /* taiwan_water.json */; };
@@ -281,6 +285,7 @@
 		DDE073E597E0A494A18D4B85 /* AppleMapBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A47FE76CCB95D1AB460CE99 /* AppleMapBackground.swift */; };
 		DE4556F23627CF834FB636CD /* MapQuickLayerStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC1E505164102E63F407C64 /* MapQuickLayerStrip.swift */; };
 		DE4AC9AE303F65DF2C543FF3 /* GamePresentation in Frameworks */ = {isa = PBXBuildFile; productRef = 45EC5C77CE30354C4B4E2BAF /* GamePresentation */; };
+		DFB006751A760D98572B1849 /* music-mood-metro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 07055195F083C6EC92F52E40 /* music-mood-metro.m4a */; };
 		E0751BAC4F08ABCE62170267 /* GoalsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA92CA4D96486CF019CFB053 /* GoalsPanel.swift */; };
 		E0AAF4F80FFB96017A1C7714 /* Feature284To286UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A3435B9D12725EEF9D3FA3 /* Feature284To286UITests.swift */; };
 		E185710E92BEBBD011BAA363 /* TutorialJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79ADC872C8814C1468A48EA /* TutorialJourneyUITests.swift */; };
@@ -349,6 +354,7 @@
 		01BEE1289DAE317B9E7290A0 /* TrainShowcaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainShowcaseUITests.swift; sourceTree = "<group>"; };
 		05F7A5F3105B96C3E70DF1AA /* tmrt_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tmrt_ridership.json; sourceTree = "<group>"; };
 		063363CE5B18CB830ECCADA0 /* real_buses_PenghuCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_PenghuCounty.json; sourceTree = "<group>"; };
+		07055195F083C6EC92F52E40 /* music-mood-metro.m4a */ = {isa = PBXFileReference; path = "music-mood-metro.m4a"; sourceTree = "<group>"; };
 		07EF14ABC107A3C3943C0F67 /* melody-piano-93.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-93.wav"; sourceTree = "<group>"; };
 		080B5EA4C72E50F138757E75 /* NetworkControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkControls.swift; sourceTree = "<group>"; };
 		091835300676F4F4DE9D6CE3 /* LineDraftSummaryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineDraftSummaryUITests.swift; sourceTree = "<group>"; };
@@ -401,6 +407,7 @@
 		33A7DE737060DCAE06730A85 /* ntalrt_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ntalrt_ridership.json; sourceTree = "<group>"; };
 		342CDDB898DA16D1D8AABD24 /* real_buses_NewTaipei.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_NewTaipei.json; sourceTree = "<group>"; };
 		3453FCF25E90A8738C7B6D10 /* departure-f.m4a */ = {isa = PBXFileReference; path = "departure-f.m4a"; sourceTree = "<group>"; };
+		346C3A7CFEE5395BE5368646 /* music-mood-countryside.m4a */ = {isa = PBXFileReference; path = "music-mood-countryside.m4a"; sourceTree = "<group>"; };
 		34B82DF09E631D3E80C62A16 /* real_buses_Tainan.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_Tainan.json; sourceTree = "<group>"; };
 		35360EB7E5764FCB1FFB46EA /* horn-electric.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-electric.wav"; sourceTree = "<group>"; };
 		35B383D349E8080CFE435A11 /* TrainDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainDiagramView.swift; sourceTree = "<group>"; };
@@ -546,6 +553,7 @@
 		AD6E3ED548E183F6E79E0111 /* rail-joint.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "rail-joint.wav"; sourceTree = "<group>"; };
 		AFA812528CA2F00BD6143418 /* MapStationTagView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapStationTagView.swift; sourceTree = "<group>"; };
 		B00B0A86FFD245909EF3231A /* ntdlrt_times.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ntdlrt_times.json; sourceTree = "<group>"; };
+		B111BA60F3D5ADABB4877447 /* music-mood-mountain.m4a */ = {isa = PBXFileReference; path = "music-mood-mountain.m4a"; sourceTree = "<group>"; };
 		B17E3EAEB5490DD4D7DDF777 /* music-winter.m4a */ = {isa = PBXFileReference; path = "music-winter.m4a"; sourceTree = "<group>"; };
 		B1C8BC012A3844265CA55FCB /* GameBrand.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = GameBrand.json; sourceTree = "<group>"; };
 		B2B258E67922BFC5C37DA76C /* real_buses_LienchiangCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_LienchiangCounty.json; sourceTree = "<group>"; };
@@ -603,6 +611,7 @@
 		D8A3D706AFEA85A7941D8933 /* track_lines.geojson */ = {isa = PBXFileReference; path = track_lines.geojson; sourceTree = "<group>"; };
 		D8D889BF8C1F45FD16CE9650 /* departure-b.m4a */ = {isa = PBXFileReference; path = "departure-b.m4a"; sourceTree = "<group>"; };
 		DA79BA929F6262FB0DD353E2 /* BaseMap */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BaseMap; path = Resources/BaseMap; sourceTree = SOURCE_ROOT; };
+		DB237C18DE1603FA5DA014BA /* music-mood-nordic.m4a */ = {isa = PBXFileReference; path = "music-mood-nordic.m4a"; sourceTree = "<group>"; };
 		DBFC7FA3ED09CBDFFAD8866F /* run-highspeed.caf */ = {isa = PBXFileReference; path = "run-highspeed.caf"; sourceTree = "<group>"; };
 		DE2E4A53A2F134FC8BD9D4F7 /* NewsLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsLogView.swift; sourceTree = "<group>"; };
 		DF4ECEF39653EB84A83986DA /* run-motor-power-09.caf */ = {isa = PBXFileReference; path = "run-motor-power-09.caf"; sourceTree = "<group>"; };
@@ -632,6 +641,7 @@
 		F34F5FAD9996ED6204B4F23C /* tra_station_class.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tra_station_class.json; sourceTree = "<group>"; };
 		F390F949C4A3FC86EC095654 /* run-diesel-coast.caf */ = {isa = PBXFileReference; path = "run-diesel-coast.caf"; sourceTree = "<group>"; };
 		F488A7BFC7F63D86EDB96548 /* TutorialOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialOverlay.swift; sourceTree = "<group>"; };
+		F64E795E60E9895A974DF8DE /* music-mood-coastal.m4a */ = {isa = PBXFileReference; path = "music-mood-coastal.m4a"; sourceTree = "<group>"; };
 		F655E31850005DBAC32D5142 /* OSMMapBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSMMapBackground.swift; sourceTree = "<group>"; };
 		F75F0FF7CADA5DCA1C348068 /* melody-piano-78.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-78.wav"; sourceTree = "<group>"; };
 		F7E81C097849391C73D31AF5 /* krtc.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = krtc.json; sourceTree = "<group>"; };
@@ -992,6 +1002,11 @@
 				07EF14ABC107A3C3943C0F67 /* melody-piano-93.wav */,
 				2202442100EE62C9D6A885AD /* melody-piano-96.wav */,
 				37971520DEDE438F5E6272D6 /* music-loop.caf */,
+				F64E795E60E9895A974DF8DE /* music-mood-coastal.m4a */,
+				346C3A7CFEE5395BE5368646 /* music-mood-countryside.m4a */,
+				07055195F083C6EC92F52E40 /* music-mood-metro.m4a */,
+				B111BA60F3D5ADABB4877447 /* music-mood-mountain.m4a */,
+				DB237C18DE1603FA5DA014BA /* music-mood-nordic.m4a */,
 				FB74245E469669AFD43AC989 /* music-theme.m4a */,
 				B17E3EAEB5490DD4D7DDF777 /* music-winter.m4a */,
 				B658BFC2CA2CFA2AF98A57BF /* new-train.wav */,
@@ -1280,6 +1295,11 @@
 				7BEB5EF5E98619D640034729 /* melody-piano-96.wav in Resources */,
 				E6499A0C099D064E114AE300 /* metro_runs.json in Resources */,
 				54DD975F68392FD1FBC6829C /* music-loop.caf in Resources */,
+				9A2166F860042E5EE4C0AD78 /* music-mood-coastal.m4a in Resources */,
+				D1AFCE64C8A446AC6E2BFF39 /* music-mood-countryside.m4a in Resources */,
+				DFB006751A760D98572B1849 /* music-mood-metro.m4a in Resources */,
+				CF8417774D8267498ED87AD9 /* music-mood-mountain.m4a in Resources */,
+				75C3A8488622496F9D99A874 /* music-mood-nordic.m4a in Resources */,
 				4CD8E42510C8A469993B7901 /* music-theme.m4a in Resources */,
 				E3987D9F65A07421A6710AE8 /* music-winter.m4a in Resources */,
 				9318EBDD8C16334A8B3ECF84 /* new-train.wav in Resources */,

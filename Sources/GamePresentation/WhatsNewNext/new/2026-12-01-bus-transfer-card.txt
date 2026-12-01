@@ -1,0 +1,2 @@
+en: Station pages now include an expandable Off-Station Bus Feeders card listing nearby company, coach and city bus stops; tap any stop to jump to it on the map.
+zh: 車站面板新增「站外接駁情報」卡，彙整周邊公司公車、國道客運與市區公車，點選站牌即可飛往地圖查看。
