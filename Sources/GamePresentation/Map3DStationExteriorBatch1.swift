@@ -753,9 +753,22 @@ private extension StationKitBuilder {
                 color: v.color, layer: v.layer
             )
         }
-        for i in stride(from: 0, to: model.vertices.count, by: 3) {
-            mesh.appendTriangle([placed(model.vertices[i]), placed(model.vertices[i + 2]), placed(model.vertices[i + 1])])
+        var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+        var seen: [Map3DVertex: UInt32] = [:]
+        func index(_ v: Map3DVertex) -> UInt32 {
+            if let existing = seen[v] { return existing }
+            let next = UInt32(vertices.count)
+            vertices.append(v)
+            seen[v] = next
+            return next
         }
+        for i in stride(from: 0, to: model.vertices.count, by: 3) {
+            let a = index(placed(model.vertices[i]))
+            let b = index(placed(model.vertices[i + 2]))
+            let c = index(placed(model.vertices[i + 1]))
+            indices.append(contentsOf: [a, b, c])
+        }
+        mesh.append(Map3DMesh(vertices: vertices, indices: indices))
     }
 
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
