@@ -1,0 +1,2 @@
+en: Trying a station bell or saving a melody no longer freezes the game for a few seconds.
+zh: 試聽到站鈴、發車旋律或儲存自己寫的旋律時，遊戲不再卡住好幾秒。
