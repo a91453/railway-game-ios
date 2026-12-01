@@ -33,14 +33,10 @@ final class Map3DTHSR700TTailAlignmentTests: XCTestCase {
     func testTwelveCar700TOnSlopedStraightTrackKeepsTailAlignedWhileGliding() throws {
         var (world, edge, train) = try makeSlopedHighSpeedWorld(realCarLengths: true)
         let u = WorldCoordinate.unitsPerMetre
-        // Place at 400 m first, then advance to 700 m (simulating a 300 m high-speed glide lag).
-        try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: edge, direction: .forward), offset: 400 * u))
-        let motion0 = TrainMotion(world: world, time: 0)
-
+        // Place the train at 700 m (its tick-end position) so heights.bodies[train] ends
+        // around 400 m, then build a 300 m high-speed glide run (400 m -> 700 m).
         try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: edge, direction: .forward), offset: 700 * u))
-        let motion1 = TrainMotion(world: world, previous: motion0, time: 1)
-        // Build a glide run directly from motion0 -> motion1 by setting remaining edges if needed,
-        // or test both direct covered glide (via trail) and tick-end heights.
+        let motion1 = TrainMotion(world: world, time: 1)
         let run1 = try XCTUnwrap(motion1.runs.first { $0.train == train })
         let heights = Map3DTrains.Heights(world: world)
         let scene = Map3DScene(world: world)
@@ -129,20 +125,29 @@ final class Map3DTHSR700TTailAlignmentTests: XCTestCase {
         var world = try makeWorld(width: 128_000, height: 128_000, balance: 100_000_000)
         world.setRealCarLengths(false)
         let u = WorldCoordinate.unitsPerMetre
-        // Two connected edges with a gentle ~18-degree bend at n1: e1 runs due east,
-        // e2 runs east-southeast (dx = 300 m, dy = 100 m).
-        let n0 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000, y: 20_000))
-        let n1 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000 + 300 * u, y: 20_000))
-        let n2 = try world.buildTrackNode(at: WorldCoordinate(x: 10_000 + 600 * u, y: 20_000 + 100 * u))
-        let e1 = try world.buildTrackEdge(from: n0, to: n1, gauge: .shinkansen)
+        // Tangent-continuous quarter-circle curve e1 (radius 80 m, north -> east) joined
+        // smoothly at n1 to straight eastward edge e2 (300 m).
+        let r: Int64 = 80 * u
+        let k: Int64 = r * 5523 / 10_000
+        let p0 = WorldCoordinate(x: 10_000, y: 20_000 + r)
+        let p1 = WorldCoordinate(x: 10_000 + r, y: 20_000)
+        let p2 = WorldCoordinate(x: 10_000 + r + 300 * u, y: 20_000)
+        let n0 = try world.buildTrackNode(at: p0)
+        let n1 = try world.buildTrackNode(at: p1)
+        let n2 = try world.buildTrackNode(at: p2)
+        let e1 = try world.buildTrackEdge(
+            from: n0, to: n1,
+            curve: .cubic(PlanPoint(x: p0.x, y: p0.y - k), PlanPoint(x: p1.x - k, y: p1.y)),
+            gauge: .shinkansen
+        )
         let e2 = try world.buildTrackEdge(from: n1, to: n2, gauge: .shinkansen)
 
         _ = try world.purchaseTrain(named: "Placeholder", as: .highSpeed)
         let train = try world.purchaseTrain(named: "Legacy 700T", as: .highSpeed).id
         try world.setTrainCars(train, to: Map3DTHSR700T.cars)
-        // Head 200 m into e2 so train.length (176 m) fits on e2, while the drawn 12-car 700T
-        // (240 m, lead 10 m -> 230 m behind head) reaches ~30 m back onto e1 past the bend at n1.
-        try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: e2, direction: .forward), offset: 200 * u))
+        // Head 180 m into e2 so train.length (176 m) fits on e2, while the drawn 12-car 700T
+        // (240 m, lead 10 m -> 230 m behind head) reaches ~50 m back onto curved e1 past n1.
+        try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: e2, direction: .forward), offset: 180 * u))
 
         let placed = try XCTUnwrap(world.train(id: train))
         XCTAssertGreaterThanOrEqual(TrainTrackReach.behind(for: placed), 64 * u, "behind reach must cover legacy 12-car overhang")
@@ -152,11 +157,14 @@ final class Map3DTHSR700TTailAlignmentTests: XCTestCase {
         let heights = Map3DTrains.Heights(world: world)
         let laid = Map3DTrains.cars(of: run, progress: 1, heights: heights, models: pack)
         XCTAssertEqual(laid.cars.count, 12)
-        // The tail car's back end must lie on e1 (y == 20_000), not projected straight back
-        // along e2 (which would drift ~9.5 m north to y ~ 20_000 - 9.5*u).
+        // The tail car's back end (~50 m onto e1) must lie on curved e1 (curving south to
+        // y ~ 20_000 + 15.1*u), not projected straight back along e2 (y == 20_000).
         let tailBack = try XCTUnwrap(laid.cars.last?.last)
-        XCTAssertEqual(tailBack.y, 20_000, accuracy: Self.units, "tail car back end stays on curved e1 track")
-        XCTAssertLessThan(tailBack.x, Double(10_000 + 300 * u) - 10 * Self.units, "tail car follows e1 westward")
-        _ = e1
+        let e1Geometry = try XCTUnwrap(world.trackGeometry(of: e1))
+        let e1Trail = TrainMotion.Trail(e1Geometry.points.map(TrainMotion.Point.init))
+        let located = try XCTUnwrap(e1Trail.locate(tailBack))
+        XCTAssertLessThan(located.error, Self.units, "tail car back end stays on curved e1 track")
+        XCTAssertGreaterThan(tailBack.y, 20_000 + 12 * Self.units, "tail car curves south along e1")
+        XCTAssertLessThan(tailBack.x, Double(p1.x) - 40 * Self.units, "tail car follows e1 westward")
     }
 }
