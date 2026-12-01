@@ -1611,6 +1611,7 @@ Line Code	路線記号
 Line code {0}	路線記号 {0}
 Line name	路線名
 Line power and traction	路線の電力・牽引
+Line style	路線スタイル
 Line {0} of {1}	路線{0}／{1}
 Line {0}, {1} riding of {2}	{0}線、乗車{1}／定員{2}
 Line's default	路線の既定
@@ -1736,6 +1737,7 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Modern	現代
 Money	財務
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
 Monorail beam	跨座式モノレール軌道桁
@@ -2905,6 +2907,7 @@ Switch to Split-Flap	パタパタ表示に切り替え
 Switch to {0}	{0}に切り替え
 Switches no longer take time to throw.	分岐器の転換に時間がかからなくなりました。
 Switches now take time to throw. A train waits for them before it moves.	分岐器の転換に時間がかかるようになりました。列車は転換を待ってから動きます。
+Switches this line's 3D catenary masts, semaphores and trackside fences to vintage style. Kept on this device; trains and passengers are unchanged.	3D地図上でこの路線の架線柱・腕木式信号機・線路脇の木柵をレトロ仕様に切り替えます。この端末のみに保存され、列車や乗客の挙動は変わりません。
 Sync Now	今すぐ同期
 Syncing with iCloud…	iCloudと同期中…
 System: {0}, {1}	システム：{0}、{1}
@@ -3603,6 +3606,7 @@ Viaducts and bridges	高架と橋
 View	視点
 View Celebration & Credits	達成記念とクレジットを再表示
 Village	村
+Vintage	レトロ
 Visitors by sight	観光地の来訪者数
 Visitors of {0}{1} ride it	{0}{1}の観光客が利用します
 Visitors to your sights can buy one ticket for a day of rides. Holders also ride on to the next sight and drop in at your park, store and hotel near the stations they visit.	観光地に来た人は、1日乗り放題の乗車券を買えます。持っている人は次の観光地まで乗り継ぎ、訪れた駅の近くにあるあなたの遊園地、百貨店、ホテルにも立ち寄ります。

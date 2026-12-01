@@ -54,7 +54,7 @@ extension Map3DScene {
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
-         studies: WorldRegion? = nil) {
+         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = []) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
@@ -67,6 +67,8 @@ extension Map3DScene {
         builder.detailAhead = detailAhead
         // Decision 1057: the whole map's water, for its level.
         builder.state.water.grid = water
+        // Decision 1095 (FUSE-LINE-ERA): vintage-styled track edges.
+        builder.state.track.vintageEdges = vintageEdges
         builder.studyRegion = studies
         builder.state.facades.buildsFacades = facades
         // Decision 876: a part of a scene, built with the scene's track
