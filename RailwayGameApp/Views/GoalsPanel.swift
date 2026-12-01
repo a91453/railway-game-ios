@@ -494,7 +494,7 @@ struct CompanyRankSection: View {
                 if let stamps {
                     NavigationLink {
                         StationStampPassportView(
-                            language: language, records: stamps, railways: session.railways, placeNames: session.placeNames
+                            language: language, records: stamps, railways: session.railways, placeNames: session.placeNames, world: session.world
                         )
                     } label: {
                         Label {
