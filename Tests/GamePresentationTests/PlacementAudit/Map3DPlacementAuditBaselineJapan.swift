@@ -6,6 +6,12 @@
 /// 2026-11-28 OpenStreetMap). Whole Japan drops across R1, D2–D7, D9 and
 /// D11; D10 moves 9 → 12 (sample 2 → 6) and sample D5 16 → 20 from the
 /// shifted 64 m grid alignment.
+///
+/// 2026-12-02 (REVIEW-L42 P3-4, PLACEMENT-D6-JAPAN): the nightly's whole
+/// Japan D6 10 > 9 (run 46602058064, 8a9079e: 熊本市電共用路段 7, 熊本站 3)
+/// is back to 9 since #2989 retired the yard outside Kumamoto; measured
+/// with #3016 on main d33013f (cloud Linux, Swift 6.4.3), whole Japan
+/// also fell D2 16 → 12, D5 23 → 22 and D11 210 → 209.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 3 are on Kumamoto's city tram, as before.
@@ -32,15 +38,15 @@ extension Map3DPlacementAuditBaseline {
         r3: 0,
         r4: 1,
         d1: 2,
-        d2: 16,
+        d2: 12,
         d3: 2,
         d4: 8,
-        d5: 23,
+        d5: 22,
         d6: 9,
         d7: 5,
         d8: 0,
         d9: 22,
         d10: 12,
-        d11: 210
+        d11: 209
     )
 }

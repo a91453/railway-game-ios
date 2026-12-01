@@ -33,6 +33,12 @@ public struct RealBranchLine: Hashable, Sendable {
     /// stations with (`ntdlrt:V`), when it is laid only from where they
     /// part; `nil` for the whole line.
     public let after: String?
+    /// KS-OLD-SAVE-SOUTH (decision 1082's later note): the station it is
+    /// sold to on a map that holds it only that far, its runs those of
+    /// `metro_runs.json`'s entry for it there (``runsID``): the Kyushu
+    /// Shinkansen to Kumamoto on Japan's map before decision 1070; `nil`
+    /// for the whole line.
+    public let endsAt: String?
     /// Decision 400 (10j-3): what kind of railway it is, which sets what
     /// its riders cost.
     public let tier: LineAcquisition.Tier
@@ -47,7 +53,7 @@ public struct RealBranchLine: Hashable, Sendable {
 
     public init(
         network: String, english: String, chinese: String, stops: [String], system: String = RealBranchLine.tra, after: String? = nil,
-        tier: LineAcquisition.Tier? = nil, leavesALine: Bool = false, ring: Bool = false
+        tier: LineAcquisition.Tier? = nil, leavesALine: Bool = false, ring: Bool = false, endsAt: String? = nil
     ) {
         self.network = network
         self.english = english
@@ -55,6 +61,7 @@ public struct RealBranchLine: Hashable, Sendable {
         self.stops = stops
         self.system = system
         self.after = after
+        self.endsAt = endsAt
         self.tier = tier ?? (system == Self.tra ? .branch : .lightRail)
         self.leavesALine = leavesALine
         isRing = ring
@@ -63,6 +70,11 @@ public struct RealBranchLine: Hashable, Sendable {
     /// The name GameCore records it by (``LineAcquisition/realLine``):
     /// `tra:PINGXI`, `ntdlrt:VB`, `trtc:R_XBT`.
     public var id: String { system == Self.tra ? "tra:\(network)" : "\(Self.dataSystem(of: system)):\(network)" }
+
+    /// KS-OLD-SAVE-SOUTH: the name its runs and its depots are found by:
+    /// ``id``, or `kyushushinkansen:KS to 熊本` for one sold only as far as
+    /// ``endsAt``.
+    var runsID: String { endsAt.map { "\(id) to \($0)" } ?? id }
 
     public static let tra = "tra_sched"
 
@@ -214,7 +226,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1093: and the Yilan Line, whose trains turn back at
     /// Su'aoxin, Ruifang, Yilan, Toucheng, Fulong and Luodong.
     var turnsBackBetween: Bool {
-        isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || id == "kyushushinkansen:KS" || Self.streetTramStop(system: system) != nil
+        isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || (id == "kyushushinkansen:KS" && endsAt == nil) || Self.streetTramStop(system: system) != nil
     }
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
@@ -224,7 +236,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
     /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
-    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" }
+    /// KS-OLD-SAVE-SOUTH: and Kumamoto to Shin-Minamata, sold on the old
+    /// map (decision 1030).
+    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == Self.kyushuShinkansenToShinMinamata }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
@@ -233,6 +247,18 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1093: the TRA Yilan Line's network name and id in the data.
     static let yilanNetwork = "宜蘭線"
     static let yilanLine = "tra:宜蘭線"
+
+    /// KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
+    /// Shin-Minamata (decision 1030), sold only on a map that holds the
+    /// Kyushu Shinkansen only as far as Shin-Minamata (Japan's map before
+    /// decision 1070), beside the line to Kumamoto sold there
+    /// (``soldOnlyWhereShort``).
+    static let kyushuShinkansenToShinMinamata = "kyushushinkansen:KS2"
+
+    /// KS-OLD-SAVE-SOUTH: the lines sold only where the map does not hold
+    /// the whole of another, by that line's id: there they are sold as
+    /// before it reached past the old map's edge.
+    static let soldOnlyWhereShort: [String: String] = [kyushuShinkansenToShinMinamata: "kyushushinkansen:KS"]
 
     /// The lines on sale only where trains run in block sections
     /// (realistic rules): the High Speed Rail (THSR-SALE, decision 993);
@@ -414,6 +440,11 @@ public struct RealBranchLine: Hashable, Sendable {
             // 2 面 4 線, 11–14 番線, 8-car, turnaround crossover on the Hakata
             // side), laid as Nagasaki's.
             case "鹿兒島中央": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            // KS-OLD-SAVE-SOUTH: Kumamoto as the end of the line sold to it
+            // on the old map (``endsAt``), as before decision 1082: the
+            // first track's island on its right, the other a track's
+            // spacing to the left.
+            case "熊本": [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
             default: nil
             }
         }
@@ -512,6 +543,9 @@ public struct RealBranchLine: Hashable, Sendable {
         // Decision 1060: Taichung's six.
         case taiwanHighSpeedRail: Dictionary(uniqueKeysWithValues: thsrFourTrackStations.map { ($0, $0 == "台中" ? 6 : 4) })
         case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4]
+        // KS-OLD-SAVE-SOUTH: the line to Kumamoto sold on the old map, as
+        // before decision 1082.
+        case "kyushushinkansen:KS to 熊本": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
         case "sanyoshinkansen:SY": ["小倉": 4]
@@ -1358,8 +1392,16 @@ extension GameSession {
         // when its files are read.
         for rail in RealBranchLine.urbanLines + RealBranchLine.overseasLines {
             let id = "\(RealBranchLine.dataSystem(of: rail.system)):\(rail.network)"
-            if let runs = RealBranchLine.metroRuns(of: id, after: nil, in: railways) { whole.append((id, rail.system, runs.stops)) }
-            guard let line = RealBranchLine.onSale(rail, in: world, railways: railways) else {
+            let onSale = RealBranchLine.onSale(rail, in: world, railways: railways)
+            // KS-OLD-SAVE-SOUTH: one sold only as far as this map holds it
+            // shares the stations it is sold with; one sold only where
+            // another is so shares none where it is not.
+            if let onSale, onSale.endsAt != nil {
+                whole.append((id, rail.system, onSale.stops))
+            } else if onSale != nil || RealBranchLine.soldOnlyWhereShort[id] == nil, let runs = RealBranchLine.metroRuns(of: id, after: nil, in: railways) {
+                whole.append((id, rail.system, runs.stops))
+            }
+            guard let line = onSale else {
                 if world.acquisition(of: id) != nil { sale.bought = true }
                 continue
             }
@@ -1755,7 +1797,7 @@ extension RealLineLaying {
         // a line whose end has no room for its trains without it
         // (decision 489).
         let laid = offer(depot: true)
-        let sites = RealLineDepotSite.sites(of: line.id)
+        let sites = RealLineDepotSite.sites(of: line.runsID)
         guard laid.offer.acquisition == nil, !sites.isEmpty, sites.allSatisfy({ $0.beyond == nil }) else { return laid }
         let without = offer(depot: false)
         return without.offer.acquisition == nil ? laid : without
@@ -2040,7 +2082,7 @@ extension RealLineLaying {
             )
         }
         guard let railways, let frame = RealWorldFrame(world: world),
-              let laidRuns = line.isUrban ? RealBranchLine.metroRuns(of: line.id, after: line.after, in: railways) : railways.branchRuns[line.network],
+              let laidRuns = line.isUrban ? RealBranchLine.metroRuns(of: line.runsID, after: line.after, in: railways) : railways.branchRuns[line.network],
               let traces else {
             return refused("This map has no real railway to buy.", "這張地圖沒有可以收購的真實鐵路。")
         }
@@ -2153,7 +2195,7 @@ extension RealLineLaying {
         let startDirection = traced.tangent(at: 0), endDirection = traced.tangent(at: traced.length)
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
-        let depotSites = RealLineDepotSite.sites(of: line.id)
+        let depotSites = RealLineDepotSite.sites(of: line.runsID)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
         }
@@ -3346,7 +3388,10 @@ extension RealLineLaying {
             guard let real = railways.stations.first(where: { $0.id == "\(line.system)|\(name)" }) else { return total }
             return total + Int64(railways.ridership?.riders(of: real, data: railways.stationData) ?? 0)
         }
-        let color = railways.lines.first { line.isUrban ? $0.lineKey == "\(line.system)|\(line.network)" : $0.system.id == RealBranchLine.tra && $0.name.hasPrefix(line.chinese) }
+        // KS-OLD-SAVE-SOUTH: Kumamoto to Shin-Minamata, which the map's
+        // lines no longer hold, in the Kyushu Shinkansen's red.
+        let network = line.id == RealBranchLine.kyushuShinkansenToShinMinamata ? "KS" : line.network
+        let color = railways.lines.first { line.isUrban ? $0.lineKey == "\(line.system)|\(network)" : $0.system.id == RealBranchLine.tra && $0.name.hasPrefix(line.chinese) }
             .flatMap { LineColor(rgb: Int($0.palette.color.red) << 16 | Int($0.palette.color.green) << 8 | Int($0.palette.color.blue)) }
         // Decision 1066 (SHINKANSEN-THROUGH): when the Sanyo Shinkansen joins
         // the Kyushu Shinkansen at Hakata, also plan Mizuho and Sakura through

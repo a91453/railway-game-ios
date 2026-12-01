@@ -839,6 +839,15 @@ extension RealBranchLine {
         // Sendai depots; `build_kyushu_shinkansen.py`). Another system than
         // the subway's, so sold on its own (``RealLineBundle/groups(of:)``).
         ("kyushushinkansen", "KS", "Kyushu Shinkansen", "九州新幹線", nil, .metro, false),
+        // KS-OLD-SAVE-SOUTH (decision 1082's later note): on a game's map
+        // laid before decision 1070, whose south edge is between
+        // Shin-Minamata and Izumi, the Kyushu Shinkansen is sold as it was
+        // before decision 1082: to Kumamoto (``RealBranchLine/endsAt``),
+        // and this line on from there to Shin-Minamata (decision 1030),
+        // which shares Kumamoto, so the two are sold together; a game that
+        // has the line to Kumamoto is sold this one by itself. Only there
+        // (``RealBranchLine/soldOnlyWhereShort``).
+        ("kyushushinkansen", "KS2", "Kyushu Shinkansen (Shin-Minamata)", "九州新幹線（新水俁）", nil, .metro, false),
         // Decision 998 (NISHI-KYUSHU-SALE): the Nishi-Kyushu Shinkansen,
         // Takeo-Onsen to Nagasaki, a line of the same system but with no
         // station shared with the Kyushu Shinkansen's, so sold on its own
