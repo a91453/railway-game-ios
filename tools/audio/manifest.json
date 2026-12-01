@@ -110,7 +110,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -143,7 +143,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -176,7 +176,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -209,7 +209,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -242,7 +242,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -275,7 +275,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -573,7 +573,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -588,13 +588,13 @@
       "kind": "music",
       "tune": "theme",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "b783be92856947700804ff36da8cd367cba4f835914a3029ac5cfaaf43bdc01d",
+      "sha256": "ec66b3c2a219ab2360a28ad0c2c0e9ffdec7712268cdf6487c79d33049c31dce",
       "frames": 3686400,
       "seconds": 76.8,
-      "peakDbfs": -2.08,
-      "rmsDbfs": -18.5,
-      "largestStep": 0.12259,
-      "loopSeam": 0.00137,
+      "peakDbfs": -2.04,
+      "rmsDbfs": -18.4,
+      "largestStep": 0.09818,
+      "loopSeam": 0.00076,
       "loudnessLufs": -15.95
     },
     {
@@ -602,7 +602,7 @@
       "stems": [
         {
           "score": "tools/audio/scores/mood-coastal-melody.score.json",
-          "scoreSha256": "aa67b21adaae0607c687b681f46a68cef5e4bd8c12f9e3a45fcc86196c4ab4f8"
+          "scoreSha256": "0864ceb75a0abd0cb3bcc9bec066a2245f46378d37356b129bd685476931857e"
         },
         {
           "score": "tools/audio/scores/mood-coastal-harmony.score.json",
@@ -614,7 +614,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -629,21 +629,21 @@
       "kind": "music",
       "tune": "mood-coastal",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "76f5be0e68aba77c4cee009ce521c00b8ae910b83319478fc0642716842fab92",
-      "frames": 3600384,
-      "seconds": 75.008,
-      "peakDbfs": -1.32,
-      "rmsDbfs": -18.96,
-      "largestStep": 0.13177,
+      "sha256": "265a16e244bdbac0ce46b717c924d618cf6e0f726cf38f545489f2a231434dae",
+      "frames": 3600000,
+      "seconds": 75.0,
+      "peakDbfs": -1.39,
+      "rmsDbfs": -18.59,
+      "largestStep": 0.07925,
       "endLevel": 0.0,
-      "loudnessLufs": -15.99
+      "loudnessLufs": -15.97
     },
     {
       "file": "music-mood-countryside.m4a",
       "stems": [
         {
           "score": "tools/audio/scores/mood-countryside-melody.score.json",
-          "scoreSha256": "fa8c117b211f64bd074f1973ba1bf5c1ec147314ce50e83861ac2efe77f2326d"
+          "scoreSha256": "2ae439d9eeee218996d18d7cdd37a31bf0e8341fb418d8888790e43a2efb7669"
         },
         {
           "score": "tools/audio/scores/mood-countryside-harmony.score.json",
@@ -655,7 +655,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -670,21 +670,21 @@
       "kind": "music",
       "tune": "mood-countryside",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "129c3da7ff98d8aa711d26c9b3059335c929edfdec36798c164cc2e4bd0e6d22",
-      "frames": 3600384,
-      "seconds": 75.008,
-      "peakDbfs": -1.37,
-      "rmsDbfs": -19.02,
-      "largestStep": 0.13654,
+      "sha256": "06e04359a90d9a8923f63848552cb4bda340d910501eded18fa0e443f4c5b6d3",
+      "frames": 3600000,
+      "seconds": 75.0,
+      "peakDbfs": -1.36,
+      "rmsDbfs": -18.61,
+      "largestStep": 0.09763,
       "endLevel": 0.0,
-      "loudnessLufs": -15.97
+      "loudnessLufs": -15.96
     },
     {
       "file": "music-mood-metro.m4a",
       "stems": [
         {
           "score": "tools/audio/scores/mood-metro-melody.score.json",
-          "scoreSha256": "da851fc28c616de4a69486f247fa14cedfea9112c96c2f9fe815b185fff45914"
+          "scoreSha256": "950a16e552714cf513e5d73d24626d9ab8e1357d2c3f2e7485d2767d49416f4b"
         },
         {
           "score": "tools/audio/scores/mood-metro-harmony.score.json",
@@ -696,7 +696,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -711,25 +711,25 @@
       "kind": "music",
       "tune": "mood-metro",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "d5f758441cbf6dd57330f44ac8f10b18f52ec19f25fddf86f61a84675710fff4",
-      "frames": 3600384,
-      "seconds": 75.008,
-      "peakDbfs": -1.4,
-      "rmsDbfs": -19.0,
-      "largestStep": 0.16064,
+      "sha256": "2db743f71df6e0e15a9de502bb60b4743fca971cdc662e65cb881632b2184fad",
+      "frames": 3600000,
+      "seconds": 75.0,
+      "peakDbfs": -1.76,
+      "rmsDbfs": -18.58,
+      "largestStep": 0.10812,
       "endLevel": 0.0,
-      "loudnessLufs": -15.98
+      "loudnessLufs": -15.95
     },
     {
       "file": "music-mood-mountain.m4a",
       "stems": [
         {
           "score": "tools/audio/scores/mood-mountain-melody.score.json",
-          "scoreSha256": "41a695a15a4681d95296b0ad47007126da60dc99a85f7e48b0068abec780eff3"
+          "scoreSha256": "f90a76cd7edef889f9cbfe552f21ebf17460858d4f879fba38cf7a3202b0596e"
         },
         {
           "score": "tools/audio/scores/mood-mountain-harmony.score.json",
-          "scoreSha256": "d79c3a117b0575a28ca12dbbf612d8609ad8fca687b4b5719f3b7744a0fc4f8c"
+          "scoreSha256": "d156d43ed7dc22aa16e4fb11cc5d7afb920f9828845004fb8fa2e51340490ad9"
         },
         {
           "score": "tools/audio/scores/mood-mountain-rhythm.score.json",
@@ -737,7 +737,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "9c4c1b55cd91ea79a05f1fc765f37149b2ef43478b2d3b319f42a27942b51c56",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -752,21 +752,21 @@
       "kind": "music",
       "tune": "mood-mountain",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "6a765717e95e80e973f806b1bac0dff977173a18d55e0620613bfb27bdf0f159",
+      "sha256": "27a33c755e7236270b9b623bad93b2c2235f132615ceddef85e0b5c40e62a74e",
       "frames": 3600384,
       "seconds": 75.008,
-      "peakDbfs": -1.41,
-      "rmsDbfs": -19.16,
-      "largestStep": 0.14124,
+      "peakDbfs": -1.39,
+      "rmsDbfs": -18.63,
+      "largestStep": 0.08875,
       "endLevel": 0.0,
-      "loudnessLufs": -16.0
+      "loudnessLufs": -15.98
     },
     {
       "file": "music-mood-nordic.m4a",
       "stems": [
         {
           "score": "tools/audio/scores/mood-nordic-melody.score.json",
-          "scoreSha256": "e6fc4d6c797a4fd193eb0545338432bc42b9f5157b9d61708e46dca17d100fd2"
+          "scoreSha256": "db9003c115256d0ecb990b9720d607fa2b1e046dab36995f348012c666564450"
         },
         {
           "score": "tools/audio/scores/mood-nordic-harmony.score.json",
@@ -778,7 +778,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -793,14 +793,14 @@
       "kind": "music",
       "tune": "mood-nordic",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "ef75fbdb00246ee51cd31a41921d286af6f8aadebd00c2ca8932e816a89b7316",
-      "frames": 3600384,
-      "seconds": 75.008,
-      "peakDbfs": -1.44,
-      "rmsDbfs": -18.95,
-      "largestStep": 0.15643,
+      "sha256": "cb749941f6ddf5a54090c225ec5244644d421d634413437dc3f514c16eaf03c5",
+      "frames": 3600000,
+      "seconds": 75.0,
+      "peakDbfs": -1.41,
+      "rmsDbfs": -18.58,
+      "largestStep": 0.08682,
       "endLevel": 0.0,
-      "loudnessLufs": -15.99
+      "loudnessLufs": -15.98
     },
     {
       "file": "music-theme.m4a",
@@ -825,7 +825,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -840,12 +840,12 @@
       "kind": "music",
       "tune": "theme",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "f0217e35f37bf2e5595cdb84de66e21029c81c125e714876ba0efb7c2195ecb7",
+      "sha256": "d716b42e431356fa837632b71a4c677d00057dce64a16e65aec3a3a7b3496632",
       "frames": 3830784,
       "seconds": 79.808,
-      "peakDbfs": -2.35,
-      "rmsDbfs": -18.68,
-      "largestStep": 0.12122,
+      "peakDbfs": -2.92,
+      "rmsDbfs": -18.58,
+      "largestStep": 0.09631,
       "endLevel": 0.0,
       "loudnessLufs": -15.96
     },
@@ -872,7 +872,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "9df85c9f08bf0a157e6ef07b0c66b2fd1c8288a5a865e2c1f59f39111e90d737",
+      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -887,14 +887,14 @@
       "kind": "music",
       "tune": "winter",
       "copyright": "Arrangement copyright (c) 2026 a91453. All rights reserved. Melody: Jingle Bells (James Lord Pierpont, 1857), public domain.",
-      "sha256": "77950cd4eb4d5ea9a0ae6e53e39526c51d311cff6149890907b433b23c8d2819",
+      "sha256": "2fddd17e196900afc7fd2e53f84fcc22b294e229ff83523b6ce49cd316b68946",
       "frames": 5520384,
       "seconds": 115.008,
-      "peakDbfs": -1.49,
-      "rmsDbfs": -18.7,
-      "largestStep": 0.18457,
+      "peakDbfs": -1.41,
+      "rmsDbfs": -18.64,
+      "largestStep": 0.15765,
       "endLevel": 0.0,
-      "loudnessLufs": -16.01
+      "loudnessLufs": -16.0
     },
     {
       "file": "new-train.wav",

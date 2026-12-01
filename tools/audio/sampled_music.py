@@ -220,41 +220,10 @@ def reverb(loop, wet):
     return loop + wet * out
 
 
-def master(loop, phone=False):
-    """A low cut under 60 Hz and a soft roll-off above 9 kHz; with `phone`
-    (the background music, not the departure melodies), also the phone
-    voicing (`PHONE_VOICING`)."""
+def master(loop):
+    """A low cut under 60 Hz and a soft roll-off above 9 kHz."""
     f = np.fft.rfftfreq(len(loop), 1 / SR)
-    response = 1 / np.sqrt(1 + (f / 9000) ** 4) / np.sqrt(1 + (60 / np.maximum(f, 1)) ** 4)
-    if phone:
-        response = response * phone_voicing(f)
-    return circular(loop, response)
-
-
-# Decision 1088's later note (2026-12-02): every background tune had 74-80%
-# of its energy at 300 Hz-1 kHz and about 5% above 1 kHz. A phone's speaker
-# plays nothing under about 300 Hz, so on a phone only that box-like middle
-# was left and the music sounded dull and dark (the owner: the mountain tune
-# was gloomy on the phone, not on the computer). A mobile master's voicing:
-# a wide dip in the low middle, a lift where a phone speaker is clear, a
-# small dip at 3.5 kHz so the lift does not turn sharp (2-5 kHz stays about
-# 1%), and a cut under 80 Hz that a phone cannot play anyway. Gentle on
-# purpose (at most 5 dB): the rest of the brightness comes from the
-# arrangement's register, not from the EQ (music-review).
-# (gain dB, centre Hz, Q) of each peaking band.
-PHONE_VOICING = [(-5.0, 420.0, 0.75), (3.0, 1200.0, 1.3), (-2.5, 3500.0, 0.9)]
-PHONE_LOW_CUT = 80.0
-
-
-def phone_voicing(f):
-    """The magnitude of `PHONE_VOICING` at the frequencies `f` (zero phase,
-    so a loop stays seamless round the circle)."""
-    response = 1 / np.sqrt(1 + (PHONE_LOW_CUT / np.maximum(f, 1)) ** 4)
-    for gain, centre, q in PHONE_VOICING:
-        a = 10 ** (gain / 40)
-        w = f / centre
-        response = response * np.sqrt(((1 - w**2) ** 2 + (w * a / q) ** 2) / ((1 - w**2) ** 2 + (w / (a * q)) ** 2))
-    return response
+    return circular(loop, 1 / np.sqrt(1 + (f / 9000) ** 4) / np.sqrt(1 + (60 / np.maximum(f, 1)) ** 4))
 
 
 def tunes():
@@ -325,12 +294,6 @@ def _synth_tracks(out, tune, sheets, seconds_per_tick, synth_voice, wrap):
                 out[at, 1] += sound
 
 
-def _is_music(tune):
-    """Whether `tune` is background music (not a departure melody, which
-    is already bright and levelled with the chimes)."""
-    return tunes()[tune].get("role") != "departure"
-
-
 def sampled_loop(tune, sheets, synth_voice):
     """The loop of `tune` from its stem scores `sheets` (in the order of
     `stems(tune)`), as frames × 2, unlevelled. `synth_voice(name)` gives
@@ -341,7 +304,7 @@ def sampled_loop(tune, sheets, synth_voice):
     # every later time round would: it is the loop as it is heard.
     loop = rendered[n : 2 * n].copy()
     _synth_tracks(loop, tune, sheets, seconds_per_tick, synth_voice, wrap=n)
-    return master(reverb(loop, tunes()[tune]["reverb"]), phone=_is_music(tune))
+    return master(reverb(loop, tunes()[tune]["reverb"]))
 
 
 def sampled_once(tune, sheets, synth_voice):
@@ -354,7 +317,7 @@ def sampled_once(tune, sheets, synth_voice):
     # in it, longer than the room rings, so nothing comes round.
     once = rendered[: n + round(TAIL * SR)].copy()
     _synth_tracks(once, tune, sheets, seconds_per_tick, synth_voice, wrap=None)
-    once = master(reverb(once, tunes()[tune]["reverb"]), phone=_is_music(tune))[: n + round(RING * SR)]
+    once = master(reverb(once, tunes()[tune]["reverb"]))[: n + round(RING * SR)]
     fade = round(RING_FADE * SR)
     once[-fade:] *= (0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade))[:, None]
     return once, n

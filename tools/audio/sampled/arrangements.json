@@ -332,13 +332,6 @@
             "pan": 58,
             "looseness": 3,
             "pedal": 1
-          },
-          {
-            "program": 46,
-            "name": "harp octave double",
-            "volume": 75,
-            "pan": 64,
-            "looseness": 3
           }
         ],
         "mood-metro-harmony": [
@@ -407,13 +400,6 @@
             "pan": 60,
             "looseness": 3,
             "pedal": 3
-          },
-          {
-            "program": 46,
-            "name": "harp octave double",
-            "volume": 75,
-            "pan": 64,
-            "looseness": 3
           }
         ],
         "mood-coastal-harmony": [
@@ -470,13 +456,6 @@
             "pedal": 2
           },
           {
-            "program": 46,
-            "name": "harp octave double",
-            "volume": 80,
-            "pan": 64,
-            "looseness": 3
-          },
-          {
             "program": 49,
             "name": "chamber strings lead",
             "volume": 80,
@@ -502,7 +481,7 @@
           {
             "program": 49,
             "name": "slow strings lo",
-            "volume": 74,
+            "volume": 58,
             "pan": 58,
             "looseness": 10
           }
@@ -529,13 +508,6 @@
             "pan": 58,
             "looseness": 3,
             "pedal": 2
-          },
-          {
-            "program": 46,
-            "name": "harp octave double",
-            "volume": 75,
-            "pan": 64,
-            "looseness": 3
           },
           {
             "program": 8,
@@ -598,13 +570,6 @@
             "pan": 56,
             "looseness": 3,
             "pedal": 2
-          },
-          {
-            "program": 46,
-            "name": "harp octave double",
-            "volume": 75,
-            "pan": 64,
-            "looseness": 3
           },
           {
             "program": 49,
