@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-terukuni-torii: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-terukuni-torii" : {
+      "hash" : "d6b7f30ee39ba021",
+      "triangles" : 384
+    },
+    "kagoshima-terukuni-torii-far" : {
+      "hash" : "f2b49a1c49737618",
+      "triangles" : 176
+    }
+  }
+}
