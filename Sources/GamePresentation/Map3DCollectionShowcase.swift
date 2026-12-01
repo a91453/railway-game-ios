@@ -344,25 +344,28 @@ public enum Map3DCollectionShowcase {
 /// one of the collection's other pages.
 public enum Map3DShowcaseContent: Equatable, Sendable {
     case trains([Map3DShowcase.Row])
+    /// Decision 1087: trains framed in a miniature 3D garage diorama.
+    case diorama([Map3DShowcase.Row], GarageDiorama.Theme)
     case exhibit(Map3DCollectionShowcase.Layout)
 
     public func ground() -> Map3DScene.Chunk {
         switch self {
         case .trains(let rows): Map3DShowcase.ground(rows)
+        case .diorama(let rows, let theme): Map3DShowcase.ground(rows, diorama: theme)
         case .exhibit(let layout): Map3DCollectionShowcase.ground(layout)
         }
     }
 
     public func frame(pack: Map3DModelPack = .standard) -> Map3DTrains.Frame {
         switch self {
-        case .trains(let rows): Map3DShowcase.frame(rows, pack: pack)
+        case .trains(let rows), .diorama(let rows, _): Map3DShowcase.frame(rows, pack: pack)
         case .exhibit(let layout): Map3DCollectionShowcase.frame(layout, pack: pack)
         }
     }
 
     public func camera(_ view: Map3DShowcase.View, viewport: (width: Float, height: Float)) -> Map3DCamera {
         switch self {
-        case .trains(let rows): Map3DShowcase.camera(view, rows: rows, viewport: viewport)
+        case .trains(let rows), .diorama(let rows, _): Map3DShowcase.camera(view, rows: rows, viewport: viewport)
         case .exhibit(let layout): Map3DCollectionShowcase.camera(view, layout: layout, viewport: viewport)
         }
     }
