@@ -4,7 +4,7 @@ import GameCore
 /// the station concourse's live departure board ("TV mode") with one-tap toggle
 /// between TRA classic Solari split-flap and modern luminous LED styles,
 /// automatic night high-contrast mode synced with Decision 1083's night
-/// lighting, and per-second arrival countdowns. Reads ``DepartureBoard`` and
+/// lighting, and minute arrival countdowns. Reads ``DepartureBoard`` and
 /// ``Map3DLighting`` from ``GameWorld`` without touching ``GameCore`` state.
 public struct StationPIDSBoard: Equatable, Sendable {
     /// How many upcoming departures the board lists by default.
@@ -89,13 +89,13 @@ public struct StationPIDSBoard: Equatable, Sendable {
         }
     }
 
-    /// Urgency phase for the per-second arrival/departure countdown badge.
+    /// Urgency phase for the arrival/departure countdown badge.
     public enum CountdownPhase: Equatable, Sendable {
         /// Train is currently stopped and boarding at the platform.
         case boarding
         /// Train is arriving/departing within 60 seconds (pulsing cue).
         case imminent
-        /// Train is approaching within 10 minutes (live `MM:SS` countdown).
+        /// Train is approaching within 10 minutes (highlighted countdown).
         case approaching
         /// Train is further out (minute-granularity countdown).
         case scheduled
@@ -217,8 +217,8 @@ public struct StationPIDSBoard: Equatable, Sendable {
         /// Threshold (seconds) under which a train is imminent and pulses.
         public static let imminentThresholdSeconds: Int64 = 60
 
-        /// Threshold (seconds) under which the board displays a live `MM:SS`
-        /// per-second countdown (up to 9 minutes 59 seconds).
+        /// Threshold (seconds) under which the countdown is highlighted as
+        /// approaching (up to 9 minutes 59 seconds).
         public static let liveCountdownThresholdSeconds: Int64 = 10 * 60
 
         /// Urgency phase used for styling and pulsing the countdown badge.
@@ -236,27 +236,15 @@ public struct StationPIDSBoard: Equatable, Sendable {
             return language.text("\(secondsAway / 60) min", "\(secondsAway / 60) 分")
         }
 
-        /// Decision 1094: per-second live countdown text (`01:30`, `00:45`,
-        /// `Arriving` / `即將進站` at 0 s, `Now` / `現在` when boarding, or
-        /// minute count for departures 10+ minutes away).
+        /// Decision 1094 (later note, TestFlight 0.6.0 (157)): the board's
+        /// countdown in whole minutes, as a station's board shows it:
+        /// `Now` / `現在` when boarding, `Arriving` / `即將進站` under a
+        /// minute, else the minutes (`9 min` / `9 分`). No seconds.
         public func liveCountdownText(in language: DisplayLanguage) -> String {
             if isBoarding { return language.text("Now", "現在") }
             let clamped = max(0, secondsAway)
-            if clamped == 0 { return language.text("Arriving", "即將進站") }
-            if clamped < Self.liveCountdownThresholdSeconds {
-                return Self.formattedMinutesSeconds(clamped)
-            }
+            if clamped < 60 { return language.text("Arriving", "即將進站") }
             return language.text("\(clamped / 60) min", "\(clamped / 60) 分")
-        }
-
-        /// Formats a non-negative duration in seconds as zero-padded `"MM:SS"`.
-        public static func formattedMinutesSeconds(_ seconds: Int64) -> String {
-            let clamped = max(0, seconds)
-            let mins = clamped / 60
-            let secs = clamped % 60
-            let mPrefix = mins < 10 ? "0" : ""
-            let sPrefix = secs < 10 ? "0" : ""
-            return "\(mPrefix)\(mins):\(sPrefix)\(secs)"
         }
 
         /// Full platform label such as "Platform 2" / "第 2 月台", or `nil`.
@@ -318,8 +306,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
     public let station: StationID
     public let stationName: String
     public let currentTimeText: String
-    /// Current game clock formatted `"HH:MM:SS"` for live per-second ticks.
-    public let currentTimeWithSecondsText: String
     /// Night lighting strength (`0...1`), synced with Decision 1083 (`Map3DLighting.night`).
     public let nightStrength: Float
     public let activeLineCount: Int
@@ -350,7 +336,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
         station: StationID,
         stationName: String,
         currentTimeText: String,
-        currentTimeWithSecondsText: String? = nil,
         nightStrength: Float = 0,
         activeLineCount: Int,
         entries: [Entry],
@@ -359,7 +344,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
         self.station = station
         self.stationName = stationName
         self.currentTimeText = currentTimeText
-        self.currentTimeWithSecondsText = currentTimeWithSecondsText ?? "\(currentTimeText):00"
         self.nightStrength = min(max(nightStrength, 0), 1)
         self.activeLineCount = activeLineCount
         self.entries = entries
@@ -379,18 +363,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
         nightStrength(at: world.clock.now, place: Map3DSunPlace(world: world))
     }
 
-    /// Formats `time` as `"HH:MM:SS"` within the 24-hour game day.
-    public static func clockWithSecondsText(for time: GameTime) -> String {
-        let daySeconds = ((time.seconds % GameTime.secondsPerDay) + GameTime.secondsPerDay) % GameTime.secondsPerDay
-        let hours = daySeconds / 3_600
-        let minutes = (daySeconds % 3_600) / 60
-        let seconds = daySeconds % 60
-        let hPrefix = hours < 10 ? "0" : ""
-        let mPrefix = minutes < 10 ? "0" : ""
-        let sPrefix = seconds < 10 ? "0" : ""
-        return "\(hPrefix)\(hours):\(mPrefix)\(minutes):\(sPrefix)\(seconds)"
-    }
-
     /// Builds the live concourse departure board for `station` in `world`.
     public init(
         world: GameWorld,
@@ -400,7 +372,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
     ) {
         let stationName = world.station(id: station)?.name ?? ""
         let currentTimeText = world.clock.now.clockText
-        let currentTimeWithSecondsText = Self.clockWithSecondsText(for: world.clock.now)
         let nightStrength = Self.nightStrength(in: world)
         let activeLineCount = world.lines.filter { line in
             line.stops.contains(station) && (!line.assignedTrains.isEmpty || !line.runs.isEmpty)
@@ -484,7 +455,6 @@ public struct StationPIDSBoard: Equatable, Sendable {
             station: station,
             stationName: stationName,
             currentTimeText: currentTimeText,
-            currentTimeWithSecondsText: currentTimeWithSecondsText,
             nightStrength: nightStrength,
             activeLineCount: activeLineCount,
             entries: Array(allEntries.prefix(limit)),
