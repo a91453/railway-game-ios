@@ -15,6 +15,9 @@ struct StationKitBuilder {
     /// Decision 929: whether the station stands in Finland, where a small
     /// station is the studio's Finnish country station.
     var finnish = false
+    /// Whether the station is Rovaniemi main station (ROI), which uses its
+    /// dedicated 1954 winter station building instead of the country station.
+    var rovaniemiMainStation = false
     /// Decision 933: whether the station stands in Hong Kong, where a
     /// small station is the studio's new-town station.
     var hongKong = false
