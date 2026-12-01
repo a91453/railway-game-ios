@@ -2,8 +2,8 @@ import Foundation
 import GameCore
 
 // Decision 1088 (REF-MUSIC-MOOD-POOLS): adaptive 4-zone × 4-period (16-pool)
-// ambient music engine built natively on top of the game's own soundtrack
-// (`MusicTune`) and procedural harmonic pad layer (`MusicMoodPadSynth`).
+// ambient music engine built natively on top of the game's own sampled
+// soundtrack (`MusicTune`) with reserved slots for real-instrument pool tracks.
 // Pure presentation: GameCore and saved games never read or store it.
 
 /// Broad geographic / scenic zone that colours the background music atmosphere.
@@ -107,43 +107,20 @@ public enum MusicMoodPeriod: String, CaseIterable, Hashable, Sendable, Codable {
     }
 }
 
-/// Acoustic and procedural harmonic parameters for a single ``MusicMoodPool``.
+/// Playback balance parameters for a single ``MusicMoodPool`` applied to the
+/// game's real sampled soundtrack (``MusicTune``) and future bundled pool tracks.
 public struct MusicMoodProfile: Equatable, Sendable {
-    /// Subtle playback rate multiplier for the native soundtrack (`0.94...1.04`).
+    /// Subtle playback rate multiplier for the native soundtrack (`0.93...1.03`).
     public let tempoRate: Float
-    /// Relative volume multiplier for the main soundtrack (`0.78...1.0`).
+    /// Relative volume multiplier for the main soundtrack (`0.80...1.0`).
     public let volumeScale: Float
-    /// Relative mix level for the procedural harmonic ambient pad (`0.14...0.30`).
-    public let padGain: Float
-    /// MIDI note number for the harmonic root of the ambient pad.
-    public let rootMIDI: Int
-    /// Semitone intervals above ``rootMIDI`` forming the pool's harmonic voicing.
-    public let chordIntervals: [Int]
-    /// Timbral warmth (`0` = crystalline/crisp, `1` = warm/mellow low-pass rolloff).
-    public let warmth: Float
-    /// Upper-harmonic sparkle and slow modulation shimmer (`0...1`).
-    public let shimmer: Float
-    /// Slow breathing modulation rate in Hz (snapped to integer cycles per loop).
-    public let pulseHz: Double
 
     public init(
         tempoRate: Float,
-        volumeScale: Float,
-        padGain: Float,
-        rootMIDI: Int,
-        chordIntervals: [Int],
-        warmth: Float,
-        shimmer: Float,
-        pulseHz: Double
+        volumeScale: Float
     ) {
         self.tempoRate = tempoRate
         self.volumeScale = volumeScale
-        self.padGain = padGain
-        self.rootMIDI = rootMIDI
-        self.chordIntervals = chordIntervals
-        self.warmth = warmth
-        self.shimmer = shimmer
-        self.pulseHz = pulseHz
     }
 }
 
@@ -197,124 +174,80 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
         }
     }
 
-    /// Reserved bundle resource slot for a future bespoke loop recorded for
-    /// this exact pool (e.g. `music-mood-coastal-dusk.caf`).
+    /// Reserved bundle resource slot for a future bespoke lossless loop recorded
+    /// for this exact pool (e.g. `music-mood-coastal-dusk.caf`).
     public var customTrackResource: (name: String, extension: String) {
         ("music-mood-\(id)", "caf")
     }
 
-    /// Reserved bundle resource slot for a future zone-level loop
+    /// Reserved bundle resource slot for a future zone-level lossless loop
     /// (e.g. `music-mood-coastal.caf`).
     public var zoneTrackResource: (name: String, extension: String) {
         ("music-mood-\(zone.rawValue)", "caf")
     }
 
-    /// Acoustic & procedural synthesis profile unique to each of the 16 pools.
+    /// Ordered candidate bundle resources for future real-instrument recordings
+    /// (e.g. rendered with `tools/audio/chamber_bank.py`), checking pool-specific
+    /// slots before zone-level fallbacks and supporting both `.caf` and `.m4a`
+    /// (matching `music-loop.caf`, `music-theme.m4a`, and `music-winter.m4a`).
+    public var bundledTrackResources: [(name: String, extension: String)] {
+        [
+            ("music-mood-\(id)", "caf"),
+            ("music-mood-\(id)", "m4a"),
+            ("music-mood-\(zone.rawValue)", "caf"),
+            ("music-mood-\(zone.rawValue)", "m4a"),
+        ]
+    }
+
+    /// Candidate bundle filenames (with extension) in lookup priority order,
+    /// e.g. `["music-mood-coastal-dusk.caf", "music-mood-coastal-dusk.m4a",
+    /// "music-mood-coastal.caf", "music-mood-coastal.m4a"]`.
+    public var bundledTrackNames: [String] {
+        bundledTrackResources.map { "\($0.name).\($0.extension)" }
+    }
+
+    /// Playback balance profile unique to each of the 16 pools.
     public var profile: MusicMoodProfile {
         switch (zone, period) {
-        // MARK: Metro (C major / urban forward pulse)
+        // MARK: Metro
         case (.metro, .dawn):
-            MusicMoodProfile(
-                tempoRate: 1.00, volumeScale: 0.93, padGain: 0.20,
-                rootMIDI: 60, chordIntervals: [0, 2, 7, 14],
-                warmth: 0.55, shimmer: 0.35, pulseHz: 0.375
-            )
+            MusicMoodProfile(tempoRate: 1.00, volumeScale: 0.93)
         case (.metro, .day):
-            MusicMoodProfile(
-                tempoRate: 1.03, volumeScale: 1.00, padGain: 0.18,
-                rootMIDI: 60, chordIntervals: [0, 4, 7, 14],
-                warmth: 0.42, shimmer: 0.30, pulseHz: 0.50
-            )
+            MusicMoodProfile(tempoRate: 1.03, volumeScale: 1.00)
         case (.metro, .dusk):
-            MusicMoodProfile(
-                tempoRate: 0.98, volumeScale: 0.95, padGain: 0.24,
-                rootMIDI: 57, chordIntervals: [0, 4, 7, 11],
-                warmth: 0.72, shimmer: 0.38, pulseHz: 0.375
-            )
+            MusicMoodProfile(tempoRate: 0.98, volumeScale: 0.95)
         case (.metro, .night):
-            MusicMoodProfile(
-                tempoRate: 0.95, volumeScale: 0.84, padGain: 0.26,
-                rootMIDI: 55, chordIntervals: [0, 3, 7, 14],
-                warmth: 0.84, shimmer: 0.22, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.95, volumeScale: 0.84)
 
-        // MARK: Coastal (F Lydian / breezy sea horizon)
+        // MARK: Coastal
         case (.coastal, .dawn):
-            MusicMoodProfile(
-                tempoRate: 0.99, volumeScale: 0.92, padGain: 0.25,
-                rootMIDI: 65, chordIntervals: [0, 2, 7, 12],
-                warmth: 0.58, shimmer: 0.55, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.99, volumeScale: 0.92)
         case (.coastal, .day):
-            MusicMoodProfile(
-                tempoRate: 1.01, volumeScale: 0.98, padGain: 0.23,
-                rootMIDI: 65, chordIntervals: [0, 4, 7, 11],
-                warmth: 0.48, shimmer: 0.50, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 1.01, volumeScale: 0.98)
         case (.coastal, .dusk):
-            MusicMoodProfile(
-                tempoRate: 0.96, volumeScale: 0.94, padGain: 0.28,
-                rootMIDI: 62, chordIntervals: [0, 4, 7, 11],
-                warmth: 0.78, shimmer: 0.62, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.96, volumeScale: 0.94)
         case (.coastal, .night):
-            MusicMoodProfile(
-                tempoRate: 0.94, volumeScale: 0.82, padGain: 0.27,
-                rootMIDI: 58, chordIntervals: [0, 7, 10, 14],
-                warmth: 0.86, shimmer: 0.36, pulseHz: 0.125
-            )
+            MusicMoodProfile(tempoRate: 0.94, volumeScale: 0.82)
 
-        // MARK: Mountain (D pentatonic-sus2 / airy forest mist)
+        // MARK: Mountain
         case (.mountain, .dawn):
-            MusicMoodProfile(
-                tempoRate: 0.98, volumeScale: 0.91, padGain: 0.26,
-                rootMIDI: 62, chordIntervals: [0, 2, 7, 14],
-                warmth: 0.62, shimmer: 0.58, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.98, volumeScale: 0.91)
         case (.mountain, .day):
-            MusicMoodProfile(
-                tempoRate: 1.00, volumeScale: 0.96, padGain: 0.23,
-                rootMIDI: 62, chordIntervals: [0, 4, 7, 9],
-                warmth: 0.56, shimmer: 0.42, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 1.00, volumeScale: 0.96)
         case (.mountain, .dusk):
-            MusicMoodProfile(
-                tempoRate: 0.96, volumeScale: 0.93, padGain: 0.27,
-                rootMIDI: 59, chordIntervals: [0, 3, 7, 14],
-                warmth: 0.76, shimmer: 0.45, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.96, volumeScale: 0.93)
         case (.mountain, .night):
-            MusicMoodProfile(
-                tempoRate: 0.94, volumeScale: 0.81, padGain: 0.28,
-                rootMIDI: 57, chordIntervals: [0, 7, 12, 14],
-                warmth: 0.88, shimmer: 0.28, pulseHz: 0.125
-            )
+            MusicMoodProfile(tempoRate: 0.94, volumeScale: 0.81)
 
-        // MARK: Nordic (Eb crystalline snow / polar stillness)
+        // MARK: Nordic
         case (.nordic, .dawn):
-            MusicMoodProfile(
-                tempoRate: 0.97, volumeScale: 0.90, padGain: 0.27,
-                rootMIDI: 63, chordIntervals: [0, 7, 12, 14],
-                warmth: 0.32, shimmer: 0.78, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.97, volumeScale: 0.90)
         case (.nordic, .day):
-            MusicMoodProfile(
-                tempoRate: 0.99, volumeScale: 0.94, padGain: 0.25,
-                rootMIDI: 63, chordIntervals: [0, 4, 7, 14],
-                warmth: 0.28, shimmer: 0.72, pulseHz: 0.25
-            )
+            MusicMoodProfile(tempoRate: 0.99, volumeScale: 0.94)
         case (.nordic, .dusk):
-            MusicMoodProfile(
-                tempoRate: 0.95, volumeScale: 0.91, padGain: 0.29,
-                rootMIDI: 61, chordIntervals: [0, 4, 7, 11],
-                warmth: 0.46, shimmer: 0.82, pulseHz: 0.125
-            )
+            MusicMoodProfile(tempoRate: 0.95, volumeScale: 0.91)
         case (.nordic, .night):
-            MusicMoodProfile(
-                tempoRate: 0.93, volumeScale: 0.80, padGain: 0.30,
-                rootMIDI: 58, chordIntervals: [0, 7, 14, 19],
-                warmth: 0.38, shimmer: 0.88, pulseHz: 0.125
-            )
+            MusicMoodProfile(tempoRate: 0.93, volumeScale: 0.80)
         }
     }
 
@@ -700,148 +633,5 @@ public struct MusicMoodTracker: Sendable {
         let dwellLeft = dwellSeconds - (timestamp - since)
         let cooldownLeft = lastCommittedAt.map { minimumSwitchIntervalSeconds - (timestamp - $0) } ?? 0
         return max(0, max(dwellLeft, cooldownLeft))
-    }
-}
-
-/// Pure, deterministic synthesizer that renders a seamless, fatigue-free
-/// harmonic ambient pad loop for each ``MusicMoodPool`` to layer gently
-/// beneath the game's native soundtrack.
-public enum MusicMoodPadSynth {
-    /// Sample rate in Hz (22.05 kHz is ample for warm ambient harmonic pads).
-    public static let sampleRate = 22_050
-    /// Loop length in seconds (integer seconds guarantee exact cycle wrapping).
-    public static let durationSeconds = 8.0
-    /// Total frame count for one seamless loop.
-    public static let frameCount = Int(Double(sampleRate) * durationSeconds)
-    /// Soft peak ceiling so the pad never crowds the native music or chimes.
-    public static let peakAmplitude: Float = 0.24
-
-    /// Renders mono floating-point samples (`-1...1`) for `pool` with exact
-    /// integer cycles over ``durationSeconds`` so the loop boundary is click-free.
-    public static func renderFrames(for pool: MusicMoodPool) -> [Float] {
-        let profile = pool.profile
-        let count = frameCount
-        let duration = durationSeconds
-        let sr = Double(sampleRate)
-        let twoPi = 2.0 * Double.pi
-
-        // Snap LFO breathing frequency to an exact integer number of cycles per loop.
-        let lfoCycles = max(1.0, (profile.pulseHz * duration).rounded())
-        let lfoInc = twoPi * lfoCycles / Double(count)
-
-        // Precompute exact integer-cycle frequencies for each voice so sample[0] == sample[count].
-        struct Voice {
-            let fundamentalInc: Double
-            let secondInc: Double
-            let thirdInc: Double
-            let shimmerInc: Double
-            let weight: Double
-        }
-
-        let voices: [Voice] = profile.chordIntervals.enumerated().map { index, semitone in
-            let midi = Double(profile.rootMIDI + semitone)
-            let rawHz = 440.0 * pow(2.0, (midi - 69.0) / 12.0)
-            let snappedCycles = max(1.0, (rawHz * duration).rounded())
-            let fundInc = twoPi * snappedCycles / Double(count)
-            let weight = index == 0 ? 1.0 : (index == 1 ? 0.72 : 0.55)
-            return Voice(
-                fundamentalInc: fundInc,
-                secondInc: fundInc * 2.0,
-                thirdInc: fundInc * 3.0,
-                shimmerInc: fundInc * 4.0,
-                weight: weight
-            )
-        }
-
-        // Warmth controls upper harmonic rolloff (high warmth = mellower sine-like pad).
-        let brightness = Double(1.0 - min(max(profile.warmth, 0), 1))
-        let secondAmp = 0.14 + 0.18 * brightness
-        let thirdAmp = 0.04 + 0.10 * brightness
-        let shimmerAmp = Double(min(max(profile.shimmer, 0), 1)) * (0.04 + 0.08 * brightness)
-
-        // Avoid Nyquist aliasing for any upper partial.
-        let nyquistInc = Double.pi * 0.92
-        var frames = [Float](repeating: 0, count: count)
-        var maxAbs: Float = 0
-
-        for i in 0..<count {
-            let fi = Double(i)
-            let breath = 0.82 + 0.18 * sin(lfoInc * fi)
-            let shimmerBreath = 0.5 + 0.5 * cos(lfoInc * 2.0 * fi)
-            var sample = 0.0
-            for v in voices {
-                var tone = sin(v.fundamentalInc * fi)
-                if v.secondInc < nyquistInc {
-                    tone += secondAmp * sin(v.secondInc * fi)
-                }
-                if v.thirdInc < nyquistInc {
-                    tone += thirdAmp * sin(v.thirdInc * fi)
-                }
-                if v.shimmerInc < nyquistInc && shimmerAmp > 0 {
-                    tone += shimmerAmp * shimmerBreath * sin(v.shimmerInc * fi)
-                }
-                sample += tone * v.weight
-            }
-            let value = Float(sample * breath)
-            frames[i] = value
-            let absVal = abs(value)
-            if absVal > maxAbs { maxAbs = absVal }
-        }
-
-        if maxAbs > 1e-6 {
-            let scale = peakAmplitude / maxAbs
-            for i in 0..<count {
-                frames[i] *= scale
-            }
-        }
-        // Keep a tiny sample-rate guard reference so `sr` is used cleanly.
-        _ = sr
-        return frames
-    }
-
-    /// Encodes ``renderFrames(for:)`` as a 16-bit mono PCM WAV byte buffer
-    /// ready for `AVAudioPlayer(data:fileTypeHint:)`.
-    public static func wav(for pool: MusicMoodPool) -> [UInt8] {
-        let frames = renderFrames(for: pool)
-        let dataBytes = frames.count * 2
-        var out: [UInt8] = []
-        out.reserveCapacity(44 + dataBytes)
-
-        func appendASCII(_ string: String) {
-            out.append(contentsOf: string.utf8)
-        }
-        func appendUInt32LE(_ value: UInt32) {
-            out.append(UInt8(value & 0xFF))
-            out.append(UInt8((value >> 8) & 0xFF))
-            out.append(UInt8((value >> 16) & 0xFF))
-            out.append(UInt8((value >> 24) & 0xFF))
-        }
-        func appendUInt16LE(_ value: UInt16) {
-            out.append(UInt8(value & 0xFF))
-            out.append(UInt8((value >> 8) & 0xFF))
-        }
-
-        appendASCII("RIFF")
-        appendUInt32LE(UInt32(36 + dataBytes))
-        appendASCII("WAVE")
-        appendASCII("fmt ")
-        appendUInt32LE(16)
-        appendUInt16LE(1) // PCM
-        appendUInt16LE(1) // Mono
-        appendUInt32LE(UInt32(sampleRate))
-        appendUInt32LE(UInt32(sampleRate * 2))
-        appendUInt16LE(2)
-        appendUInt16LE(16)
-        appendASCII("data")
-        appendUInt32LE(UInt32(dataBytes))
-
-        for sample in frames {
-            let clamped = min(max(sample, -1), 1)
-            let pcm = Int16((clamped * 32_767.0).rounded())
-            let bits = UInt16(bitPattern: pcm)
-            out.append(UInt8(bits & 0xFF))
-            out.append(UInt8((bits >> 8) & 0xFF))
-        }
-        return out
     }
 }

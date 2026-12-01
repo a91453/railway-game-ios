@@ -9,12 +9,15 @@ final class MusicMoodPoolTests: XCTestCase {
         XCTAssertEqual(all.count, 16)
         XCTAssertEqual(Set(all.map(\.id)).count, 16)
 
-        // Every pool round-trips through its id and has non-empty labels in all 3 languages.
+        // Every pool round-trips through its id, exposes gentle profile bounds,
+        // and has non-empty labels in all 3 languages.
         var profiles: [MusicMoodProfile] = []
         for pool in all {
             XCTAssertEqual(MusicMoodPool(id: pool.id), pool)
             XCTAssertFalse(pool.customTrackResource.name.isEmpty)
             XCTAssertFalse(pool.zoneTrackResource.name.isEmpty)
+            XCTAssertTrue((0.90...1.05).contains(pool.profile.tempoRate), "\(pool.id) tempoRate")
+            XCTAssertTrue((0.75...1.00).contains(pool.profile.volumeScale), "\(pool.id) volumeScale")
 
             for language in DisplayLanguage.allCases {
                 let label = pool.label(in: language)
@@ -27,11 +30,35 @@ final class MusicMoodPoolTests: XCTestCase {
         XCTAssertNil(MusicMoodPool(id: "invalid"))
         XCTAssertNil(MusicMoodPool(id: "metro-noon"))
 
-        // Every one of the 16 pools has a distinct acoustic profile.
+        // Every one of the 16 pools has a distinct playback balance profile.
         for i in 0..<profiles.count {
             for j in (i + 1)..<profiles.count {
                 XCTAssertNotEqual(profiles[i], profiles[j], "Pools \(all[i].id) and \(all[j].id) should differ")
             }
+        }
+    }
+
+    func testBundledTrackSlotsSupportCafAndM4aInPriorityOrder() {
+        let coastalDusk = MusicMoodPool(zone: .coastal, period: .dusk)
+        XCTAssertEqual(
+            coastalDusk.bundledTrackNames,
+            [
+                "music-mood-coastal-dusk.caf",
+                "music-mood-coastal-dusk.m4a",
+                "music-mood-coastal.caf",
+                "music-mood-coastal.m4a",
+            ]
+        )
+
+        for pool in MusicMoodPool.allCases {
+            let names = pool.bundledTrackNames
+            XCTAssertEqual(names.count, 4)
+            XCTAssertEqual(Set(names).count, 4)
+            XCTAssertEqual(names[0], "music-mood-\(pool.id).caf")
+            XCTAssertEqual(names[1], "music-mood-\(pool.id).m4a")
+            XCTAssertEqual(names[2], "music-mood-\(pool.zone.rawValue).caf")
+            XCTAssertEqual(names[3], "music-mood-\(pool.zone.rawValue).m4a")
+            XCTAssertEqual(pool.bundledTrackResources.count, 4)
         }
     }
 
@@ -159,34 +186,6 @@ final class MusicMoodPoolTests: XCTestCase {
             XCTAssertFalse(MusicMoodMode.footerNote(in: language).isEmpty)
             XCTAssertFalse(MusicMoodMode.footerNote(in: language).contains("舊版"))
         }
-    }
-
-    func testProceduralPadSynthProducesCleanSeamlessWAV() {
-        let metroDay = MusicMoodPool(zone: .metro, period: .day)
-        let nordicNight = MusicMoodPool(zone: .nordic, period: .night)
-
-        let framesA = MusicMoodPadSynth.renderFrames(for: metroDay)
-        let framesB = MusicMoodPadSynth.renderFrames(for: nordicNight)
-
-        XCTAssertEqual(framesA.count, MusicMoodPadSynth.frameCount)
-        XCTAssertEqual(framesB.count, MusicMoodPadSynth.frameCount)
-        XCTAssertNotEqual(framesA, framesB)
-
-        let peakA = framesA.map { abs($0) }.max() ?? 0
-        XCTAssertGreaterThan(peakA, 0.05)
-        XCTAssertLessThanOrEqual(peakA, MusicMoodPadSynth.peakAmplitude + 1e-4)
-
-        // Exact integer cycle snapping ensures smooth wrap between last and first sample.
-        XCTAssertLessThan(abs((framesA.first ?? 0) - (framesA.last ?? 0)), 0.08)
-
-        let wav = MusicMoodPadSynth.wav(for: coastalDuskPool)
-        XCTAssertEqual(wav.count, 44 + MusicMoodPadSynth.frameCount * 2)
-        XCTAssertEqual(String(bytes: wav[0..<4], encoding: .ascii), "RIFF")
-        XCTAssertEqual(String(bytes: wav[8..<12], encoding: .ascii), "WAVE")
-    }
-
-    private var coastalDuskPool: MusicMoodPool {
-        MusicMoodPool(zone: .coastal, period: .dusk)
     }
 
     @MainActor
