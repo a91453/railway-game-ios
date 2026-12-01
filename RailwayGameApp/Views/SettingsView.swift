@@ -72,6 +72,8 @@ struct SettingsView: View {
     /// the taps on the version row that show it.
     @AppStorage(DemoMode.switchKey) private var demoModeOn = false
     @State private var demoModeReveal = DemoMode.Reveal()
+    /// AIRPORT-TV-SPOTTER: spotted aircraft liveries (4 types × 7 original colours).
+    @State private var spottedLiveries = AirSpotterStore.load()
     /// Decision 434: whether the train showcase (decision 492: the
     /// garage, for every player) is open.
     @State private var showsTrainShowcase = false
@@ -248,6 +250,33 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.music")
             volumeSlider(.music, title: language.text("Music Volume", "音樂音量"), systemImage: "music.note.list")
                 .disabled(!audio.musicOn)
+            // Decision 1088 (REF-MUSIC-MOOD-POOLS): adaptive or locked music mood pool.
+            Picker(selection: Binding(get: { audio.moodMode }, set: { audio.setMoodMode($0) })) {
+                ForEach(MusicMoodMode.allChoices, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: MusicMoodMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "waveform.path.ecg")
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodMode")
+            LabeledContent {
+                Label {
+                    Text(verbatim: audio.activeMoodPool.label(in: language))
+                } icon: {
+                    Image(systemName: audio.activeMoodPool.zone.symbolName)
+                }
+                .foregroundStyle(Theme.textSecondary)
+            } label: {
+                Text(verbatim: MusicMoodMode.currentMoodTitle(in: language))
+            }
+            .disabled(!audio.musicOn)
+            .accessibilityIdentifier("settings.musicMoodCurrent")
             Toggle(isOn: Binding(get: { audio.soundsOn }, set: { audio.setSoundsOn($0) })) {
                 Label("Sound Effects", systemImage: "speaker.wave.2")
             }
@@ -259,7 +288,7 @@ struct SettingsView: View {
         } header: {
             Text("Sound")
         } footer: {
-            Text(verbatim: DeviceFamily.current.soundNote(in: language))
+            Text(verbatim: DeviceFamily.current.soundNote(in: language) + " " + MusicMoodMode.footerNote(in: language))
         }
     }
 
@@ -654,7 +683,72 @@ struct SettingsView: View {
             }
         }
         if collectionPage == .aircraft {
+            spottedLiveriesSection(language)
             airportsSection(language)
+        }
+    }
+
+    /// AIRPORT-TV-SPOTTER: spotted original liveries matrix (4 types × 7 colours).
+    private func spottedLiveriesSection(_ language: DisplayLanguage) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(verbatim: spottedLiveries.progressText(in: language))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer(minLength: 8)
+                    if spottedLiveries.isComplete {
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundStyle(Theme.success)
+                            .accessibilityHidden(true)
+                    }
+                }
+                ProgressView(value: spottedLiveries.progressFraction)
+                    .tint(Theme.primary)
+            }
+            .padding(.vertical, 2)
+            .accessibilityIdentifier("settings.airSpotter.progress")
+
+            ForEach(AirCollection.kinds, id: \.self) { kind in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(verbatim: AirCollection.name(kind, in: language))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer(minLength: 8)
+                        Text(verbatim: spottedLiveries.kindProgressText(for: kind, in: language))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    HStack(spacing: 8) {
+                        ForEach(AirLivery.all) { livery in
+                            let seen = spottedLiveries.isSpotted(kind: kind, livery: livery.index)
+                            Circle()
+                                .fill(seen ? livery.swiftUIColor : Theme.chip)
+                                .frame(width: 22, height: 22)
+                                .overlay {
+                                    if seen {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundStyle(.white)
+                                    } else {
+                                        Circle()
+                                            .strokeBorder(livery.swiftUIColor.opacity(0.45), style: StrokeStyle(lineWidth: 1.25, dash: [3, 2]))
+                                    }
+                                }
+                                .accessibilityLabel(Text(verbatim: "\(livery.name(in: language)): \(seen ? language.text("Spotted", "已目擊") : language.text("Not yet spotted", "尚未目擊"))"))
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings.airSpotter.\(kind.rawValue)")
+            }
+        } header: {
+            Text(verbatim: AirCollection.spottedLiveriesTitle(in: language))
+                .onAppear { spottedLiveries = AirSpotterStore.load() }
+        } footer: {
+            Text(verbatim: AirCollection.spottedLiveriesNote(in: language))
         }
     }
 

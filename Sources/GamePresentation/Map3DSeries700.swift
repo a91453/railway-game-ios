@@ -67,12 +67,12 @@ public enum Map3DSeries700 {
     /// `unit`'s length, metres.
     public static func length(_ unit: Unit) -> Float { unit.isCab ? cabLength : pitch }
 
-    /// What a car may have, triangles (1,881 and 1,845 the cab cars,
-    /// 1,384 the middle car, 1,165 the car with wide windows, 1,468 the
-    /// car under the pantograph: a sixteen-car train some 22,600, few
+    /// What a car may have, triangles (2,121 and 2,085 the cab cars,
+    /// 1,624 the middle car, 1,405 the car with wide windows, 1,708 the
+    /// car under the pantograph: a sixteen-car train some 26,400, few
     /// enough to be drawn at any distance a train's model is, so no far
     /// set).
-    static let triangles = 1_100...2_000
+    static let triangles = 1_100...2_200
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: white, band, line, skirt,

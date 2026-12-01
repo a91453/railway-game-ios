@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark fgs-pagoda-1: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fgs-pagoda-1" : {
-      "hash" : "e37de4d5efc2e4b8",
+      "hash" : "356b119286217ba8",
       "triangles" : 664
     },
     "fgs-pagoda-1-far" : {
-      "hash" : "94df4413d24b38f6",
+      "hash" : "873d952bc4ef27d6",
       "triangles" : 300
     }
   }

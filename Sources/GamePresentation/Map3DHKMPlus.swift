@@ -20,7 +20,7 @@ enum Map3DHKMPlus {
         // slab, window (the bright rows to the sea, the crown), glass (the
         // ground floor), roofTop (the roofs, the eaves band, the columns),
         // hall_lit (the back walls of the five entrances).
-        palette: [Map3DPalette.dark, Map3DPalette.mtrCharcoal, Map3DPalette.glazing, Map3DDepotFacilities.glass,
+        palette: [Map3DPalette.dark, Map3DPalette.mtrCharcoal, Map3DPalette.paneSky, Map3DDepotFacilities.glass,
                   Map3DPalette.portal, Map3DPalette.tunnelLamp],
         encoded: encoded,
         // The podium's outline, 121.3 m east to west by 132.3 m north to

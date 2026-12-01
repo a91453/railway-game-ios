@@ -32,32 +32,32 @@
       "triangles" : 116
     },
     "set-series700-car" : {
-      "hash" : "8157d5536a40c831",
-      "triangles" : 1384
+      "hash" : "adb7bb7a708626",
+      "triangles" : 1624
     },
     "set-series700-carBack" : {
-      "hash" : "cdab79c2d6ce5848",
-      "triangles" : 1384
+      "hash" : "e3060f6669e4aed8",
+      "triangles" : 1624
     },
     "set-series700-centre" : {
-      "hash" : "d6f5537db7a84521",
-      "triangles" : 1165
+      "hash" : "2053e1eeb1e38dae",
+      "triangles" : 1405
     },
     "set-series700-head" : {
-      "hash" : "b84fc8cfc8f350f",
-      "triangles" : 1881
+      "hash" : "e1a72f7e27683f16",
+      "triangles" : 2121
     },
     "set-series700-panto" : {
-      "hash" : "e39120d99453ca9d",
-      "triangles" : 1468
+      "hash" : "ff2d35cb25376f4e",
+      "triangles" : 1708
     },
     "set-series700-pantoBack" : {
-      "hash" : "4fd5cdbb3c7d3fe3",
-      "triangles" : 1468
+      "hash" : "2ecbcde3d2b9c943",
+      "triangles" : 1708
     },
     "set-series700-tail" : {
-      "hash" : "c4ce49db6986b815",
-      "triangles" : 1845
+      "hash" : "32c22b77d4368f39",
+      "triangles" : 2085
     }
   }
 }

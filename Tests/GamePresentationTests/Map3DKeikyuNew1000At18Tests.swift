@@ -68,10 +68,10 @@ final class Map3DKeikyuNew1000At18Tests: XCTestCase {
     }
 
     /// The wheels were moved, not squashed: each is as long as the 20 m
-    /// car's, a bogie's two axles are as far apart (2.125 m), the bogie's
+    /// car's, a bogie's two axles are as far apart (2.100 m), the bogie's
     /// middle is where the shortening puts the 20 m car's, and a wheel's tread
-    /// stands 0.630 to 0.805 m from the middle of the track, so an axle's
-    /// two wheels are 1.435 m apart, centre to centre.
+    /// stands centred on ±0.7175 m (0.655 to 0.780 m near, 0.672 to 0.763 m
+    /// far), so an axle's two wheels are 1.435 m apart, centre to centre.
     func testTheWheelsStayRoundAndOnTheGauge() throws {
         for (name, short, long) in try pairs() {
             let shortWheels = wheels(short), longWheels = wheels(long)
@@ -84,15 +84,16 @@ final class Map3DKeikyuNew1000At18Tests: XCTestCase {
             }
             for bogie in [0, 2] {
                 let base = middle(shortWheels[bogie + 1]) - middle(shortWheels[bogie])
-                XCTAssertEqual(base, 2.125, accuracy: 0.005, "\(name): a bogie's wheelbase")
+                XCTAssertEqual(base, 2.100, accuracy: 0.005, "\(name): a bogie's wheelbase")
                 XCTAssertEqual(base, middle(longWheels[bogie + 1]) - middle(longWheels[bogie]), accuracy: 0.002, name)
                 let centre = (middle(shortWheels[bogie]) + middle(shortWheels[bogie + 1])) / 2
                 let before = (middle(longWheels[bogie]) + middle(longWheels[bogie + 1])) / 2
                 XCTAssertEqual(centre, along(before, cab: name.hasPrefix("cab")), accuracy: 0.005, "\(name): the bogie's place")
             }
+            let far = name.hasSuffix("far")
             let feet = short.vertices.filter { $0.z < 0.30 }.map { abs($0.y) }
-            XCTAssertEqual(feet.min() ?? 0, 0.630, accuracy: 0.002, name)
-            XCTAssertEqual(feet.max() ?? 0, 0.805, accuracy: 0.002, name)
+            XCTAssertEqual(feet.min() ?? 0, far ? 0.672 : 0.655, accuracy: 0.002, name)
+            XCTAssertEqual(feet.max() ?? 0, far ? 0.763 : 0.780, accuracy: 0.002, name)
             XCTAssertEqual((feet.min() ?? 0) + (feet.max() ?? 0), 1.435, accuracy: 0.003, "\(name): the gauge")
         }
     }

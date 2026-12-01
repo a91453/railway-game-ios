@@ -133,15 +133,15 @@ public enum Map3DN700S {
     public static func doors(_ unit: Unit) -> [Door] {
         switch unit {
         case .cab:
-            [Door(x: 4.998...5.498, z: 1.341...2.791, crew: true, left: 4201..<4324, right: 4511..<4678),
-             Door(x: 3.987...4.727, z: 1.272...2.906, crew: false, left: 4324..<4418, right: 4678..<4772),
-             Door(x: -10.976 ... -10.236, z: 1.252...2.982, crew: false, left: 4418..<4511, right: 4772..<4865)]
+            [Door(x: 4.998...5.498, z: 1.341...2.791, crew: true, left: 3921..<4044, right: 4231..<4398),
+             Door(x: 3.987...4.727, z: 1.272...2.906, crew: false, left: 4044..<4138, right: 4398..<4492),
+             Door(x: -10.976 ... -10.236, z: 1.252...2.982, crew: false, left: 4138..<4231, right: 4492..<4585)]
         case .middle:
-            [Door(x: 10.141...10.876, z: 1.265...2.954, crew: false, left: 2292..<2380, right: 2456..<2550),
-             Door(x: -9.155 ... -8.414, z: 1.253...2.980, crew: false, left: 2380..<2456, right: 2550..<2664)]
+            [Door(x: 10.141...10.876, z: 1.265...2.954, crew: false, left: 2012..<2100, right: 2176..<2270),
+             Door(x: -9.155 ... -8.414, z: 1.253...2.980, crew: false, left: 2100..<2176, right: 2270..<2384)]
         case .pantograph:
-            [Door(x: 11.334...12.077, z: 1.265...2.953, crew: false, left: 2545..<2615, right: 2701..<2785),
-             Door(x: -9.155 ... -8.416, z: 1.253...2.980, crew: false, left: 2615..<2701, right: 2785..<2898)]
+            [Door(x: 11.334...12.077, z: 1.265...2.953, crew: false, left: 2265..<2335, right: 2421..<2505),
+             Door(x: -9.155 ... -8.416, z: 1.253...2.980, crew: false, left: 2335..<2421, right: 2505..<2618)]
         }
     }
 
@@ -163,8 +163,8 @@ extension Map3DPalette {
 
 extension Map3DN700S {
     /// Decision 782: its set, its showcase row (twelve cars) and its cars'
-    /// triangles (4,865 the cab car, 2,664 the middle car, 2,898 the car
-    /// under the pantograph: a twelve-car train some 37,000, few enough
+    /// triangles (5,105 the cab car, 2,904 the middle car, 3,138 the car
+    /// under the pantograph: a twelve-car train some 39,700, few enough
     /// to be drawn at any distance a train's model is, so no far set) and
     /// lengths.
     static let registration = Map3DTrainRegistration(
@@ -173,7 +173,7 @@ extension Map3DN700S {
         showcase: [
             Map3DShowcase.Entry(key, "N700S", "N700S", .highSpeed, cars: cars),
         ],
-        triangles: 2_500...5_000, length: 24.9...27.4)
+        triangles: 2_500...5_300, length: 24.9...27.4)
 }
 
 extension Map3DTrainSet {

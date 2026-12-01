@@ -450,15 +450,16 @@ struct BusReadAhead {
 extension GameSession {
     /// The base map's bus roads (decision 424) of a real-world map with a
     /// base map and roads; `nil` on any other, whose buses go along the road
-    /// cells. Decision 438: `nil` too where the base map has no roads (a map
-    /// outside Taiwan, whose roads are all the player's own).
+    /// cells. Decision 438: `nil` too where no loaded base map covers the
+    /// world (a map outside Taiwan and all loaded overseas packs, whose roads
+    /// are all the player's own).
     public var busRoads: BusRoads? {
-        guard let baseMap, let grid = world.roads, let frame = RealWorldFrame(world: world), let anchor = world.geoAnchor else { return nil }
+        guard let baseMap, let grid = world.roads, let frame = RealWorldFrame(world: world) else { return nil }
         let roads: BusRoads?
         if let known = busRoadsMemo, known.frame == frame {
             roads = known.roads
         } else {
-            roads = RoadsOffer.baseMapHasRoads(at: anchor) ? BusRoads(tiles: baseMap, frame: frame) : nil
+            roads = RoadsOffer.baseMapHasRoads(for: world, in: baseMap) ? BusRoads(tiles: baseMap, frame: frame) : nil
             busRoadsMemo = (frame, roads)
         }
         // Decision 476's sequel: the player's own roads are bus roads too.

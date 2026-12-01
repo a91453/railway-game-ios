@@ -5,7 +5,8 @@ review then looks at the photographs, not at numbers a script can count.
 
     uv run --with numpy python -I tools/landmark-survey/landmark_check.py MODEL.glb \\
         [--survey DIR/survey.json] [--up y|z] [--tolerance 0.05] [--max-triangles 15000] \\
-        [--allow-open M2] [--allow-ground-plate] [--md OUT.md]
+        [--allow-open M2] [--allow-ground-plate] [--check-gamut [building|train]] \\
+        [--max-custom-colors 2] [--md OUT.md]
 
 MODEL is a GLB (glTF's +y up unless `--up z`). Checks:
 
@@ -48,8 +49,16 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "texture-palette"))
 import port_check  # noqa: E402
+from style_audit import (  # noqa: E402, F401
+    GAMUT_LIMITS,
+    check_palette_gamut,
+    linear_to_srgb_u8,
+    load_palette_hexes,
+    srgb_to_lab,
+)
 
 CELL = 0.25
 OPEN_LIMIT = 0.25       # m² of back faces or open shafts seen from above
@@ -162,6 +171,38 @@ def ground_plate(tri):
     return total
 
 
+def glb_material_colors(path: Path, model=None):
+    """Extract used GLB material sRGB colours and surface-area shares."""
+    gltf, _ = port_check.read_glb(path)
+    materials = gltf.get("materials", [])
+    areas = None
+    total_area = 0.0
+    used = None
+    if model is not None and len(model.tri):
+        cross = np.cross(model.tri[:, 1] - model.tri[:, 0], model.tri[:, 2] - model.tri[:, 0])
+        tri_areas = 0.5 * np.linalg.norm(cross, axis=1)
+        total_area = float(tri_areas.sum())
+        areas = {}
+        for idx in np.unique(model.mat):
+            if idx >= 0:
+                areas[int(idx)] = float(tri_areas[model.mat == idx].sum())
+        used = set(areas.keys())
+
+    entries = []
+    for i, mat in enumerate(materials):
+        if used is not None and i not in used:
+            continue
+        factor = mat.get("pbrMetallicRoughness", {}).get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        rgb = tuple(linear_to_srgb_u8(c) for c in factor[:3])
+        share = (areas[i] / total_area) if (areas is not None and total_area > 0) else None
+        entries.append({
+            "name": mat.get("name") or f"m{i}",
+            "rgb": rgb,
+            "share": share,
+        })
+    return entries
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("model")
@@ -171,6 +212,10 @@ def main(argv=None):
     ap.add_argument("--max-triangles", type=int, default=15000)
     ap.add_argument("--allow-open", type=float, default=0.0, help="m² of courtyard meant to be open")
     ap.add_argument("--allow-ground-plate", action="store_true")
+    ap.add_argument("--check-gamut", nargs="?", const="building", choices=("building", "train"), default=None,
+                    help="check material CIELAB L*/C* gamut and non-palette custom colour count")
+    ap.add_argument("--max-custom-colors", type=int, default=2,
+                    help="maximum non-palette custom colours allowed with --check-gamut (default: 2)")
     ap.add_argument("--md")
     a = ap.parse_args(argv)
     model = load(Path(a.model), a.up)
@@ -212,6 +257,23 @@ def main(argv=None):
     if g:
         row("8 地面落差", None, f"輪廓下 {g['lowest']}–{g['highest']} m，落差 {g['drop']} m"
             + ("：台基要照坡分層" if g["drop"] > 0.5 else ""))
+    if a.check_gamut:
+        sources_dir = HERE.parent.parent / "Sources" / "GamePresentation"
+        palette_hexes = load_palette_hexes(sources_dir) if sources_dir.is_dir() else None
+        gamut = check_palette_gamut(
+            glb_material_colors(Path(a.model), model),
+            kind=a.check_gamut,
+            max_custom=a.max_custom_colors,
+            palette_hexes=palette_hexes,
+        )
+        detail = f"{a.check_gamut} 色域：{len(gamut['checked'])} 色"
+        if palette_hexes:
+            detail += f"、自訂色 {len(gamut['custom_colors'])}/{a.max_custom_colors}"
+        if gamut["violations"]:
+            detail += "；違規：" + "; ".join(gamut["violations"])
+        elif gamut["warnings"]:
+            detail += "；提醒：" + "; ".join(gamut["warnings"])
+        row("9 色域與色票", gamut["ok"], detail)
     lines = ["| 項目 | 結果 | 數字 |", "| --- | --- | --- |"] + [f"| {n} | {r} | {d} |" for n, r, d in rows]
     print("\n".join(lines))
     if a.md:

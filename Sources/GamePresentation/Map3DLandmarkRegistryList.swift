@@ -110,5 +110,16 @@ extension Map3DLandmarkRegistry {
         Map3DJinanChurch.registration,
         Map3DCixianTemple.registration,
         Map3DHuijiTemple.registration,
+        Map3DKagoshimaSenganenGoten.registration,
+        Map3DKagoshimaSenganenSuzumon.registration,
+        Map3DKagoshimaTsurumaruGoromon.registration,
+        Map3DKagoshimaTerukuniTorii.registration,
+        Map3DKagoshimaTerukuniHaiden.registration,
+        Map3DKagoshimaSakurajimaFerryTerminal.registration,
+        Map3DKagoshimaAquarium.registration,
+        Map3DKagoshimaCityHall.registration,
+        Map3DRovaniemiCarLoadingRamp.registration,
+        Map3DPeninsulaHotel.registration,
+        Map3DCourtOfFinalAppeal.registration,
     ]
 }

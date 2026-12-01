@@ -20,6 +20,8 @@ struct AchievementsView: View {
     var railways: RealRailways? = nil
     /// The counties, for the passport's list by county (decision 353).
     var placeNames: PlaceNames? = nil
+    /// The active game world (decision 1098), for live exploration mission progress in the passport.
+    var world: GameWorld? = nil
     /// Decision 396: the links to Game Center, when the player is signed
     /// in or can sign in.
     @Environment(GameCenterLink.self) private var gameCenter: GameCenterLink?
@@ -32,7 +34,7 @@ struct AchievementsView: View {
             if let stamps {
                 Section {
                     NavigationLink {
-                        StationStampPassportView(language: language, records: stamps, railways: railways, placeNames: placeNames)
+                        StationStampPassportView(language: language, records: stamps, railways: railways, placeNames: placeNames, world: world)
                     } label: {
                         Label {
                             Text(verbatim: StationStampPassport.summary(count: stamps.count, total: nil, in: language))
@@ -174,7 +176,7 @@ struct AchievementsSheet: View {
             AchievementsView(
                 language: session.language, records: records, facts: facts,
                 note: GameMenuLayout.achievementsNote(unlimitedFunds: session.world.economy.unlimitedFunds, wholeTaiwan: session.world.isWholeTaiwan, wholeMap: session.world.wholeMapOpen, in: session.language),
-                stamps: stamps, railways: session.railways, placeNames: session.placeNames
+                stamps: stamps, railways: session.railways, placeNames: session.placeNames, world: session.world
             )
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

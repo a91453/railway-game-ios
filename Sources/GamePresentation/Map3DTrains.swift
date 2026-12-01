@@ -189,7 +189,7 @@ public enum Map3DTrains {
 
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
-            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel)
+            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed)
         }
     }
 
@@ -305,7 +305,9 @@ public enum Map3DTrains {
                 // ground where it is not too deep; decision 674: in its
                 // line's colour, a white or silver body being lost on the
                 // light ground.
-                if let under = scene.trackCover.ground(at: base), under.inTunnel {
+                let under = scene.trackCover.ground(at: base)
+                let inTunnelAtMid = under?.inTunnel ?? false
+                if let under, under.inTunnel {
                     if buried, under.height - base.y <= Map3DXRay.deepest {
                         frame.buried.append(Map3DXRay.Car(back: b, front: a, colour: stripe ?? side))
                     }
@@ -332,6 +334,13 @@ public enum Map3DTrains {
                                        stripe: stripe ?? band)
                     car.christmas = liveried && models.christmas[model] != nil
                     if let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
+                    // Decision 1096: per-car sequential tunnel lighting ramp.
+                    car.tunnelImmersion = Map3DTrainTunnelLighting.carImmersion(
+                        front: a,
+                        back: b,
+                        inTunnelAtMid: inTunnelAtMid,
+                        cover: scene.trackCover
+                    )
                     frame.instances.append(car)
                     frame.addEnds(ofCar: index, count: cars.count, turned: turned)
                     continue

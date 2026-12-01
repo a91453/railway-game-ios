@@ -20,8 +20,6 @@ Map3D45DR1000.swift E6B324
 Map3D45DR1000.swift E77448
 Map3D45DR1000.swift E9BB3B
 Map3DAirfields.swift 6F86A6
-Map3DAirfields.swift F2F3EE
-Map3DAirfields.swift F4F5F7
 Map3DAirfields.swift FFE9B8
 Map3DAlishan.swift 1E4A3E
 Map3DAlishan.swift 1F2124

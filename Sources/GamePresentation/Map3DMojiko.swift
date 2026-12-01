@@ -20,7 +20,7 @@
 /// and the long canopy, the hall's back wings toward the tracks.
 enum Map3DMojikoStation {
     /// terrazzo, tileWhite, slate, copper, woodDark, dark, glass.
-    static let palette: [UInt32] = [Map3DPalette.terrazzo, Map3DPalette.tileWhite, Map3DPalette.roofSlate, Map3DPalette.gymGreen,
+    static let palette: [UInt32] = [Map3DPalette.terrazzo, Map3DPalette.tileWhite, Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen,
                                     Map3DPalette.cityRoofs[2].color, Map3DPalette.dark, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
@@ -41,8 +41,8 @@ enum Map3DMojikoStation {
 /// grey slate roofs, the copper spire at its corner.
 enum Map3DMojikoCustoms {
     /// brick, terrazzo, tileWhite, slate, copper, woodDark, dark, glass.
-    static let palette: [UInt32] = [Map3DPalette.hallWalls[3], Map3DPalette.terrazzo, Map3DPalette.tileWhite, Map3DPalette.roofSlate,
-                                    Map3DPalette.gymGreen, Map3DPalette.cityRoofs[2].color, Map3DPalette.dark, Map3DPalette.dark]
+    static let palette: [UInt32] = [Map3DPalette.heritageBrick, Map3DPalette.limestoneWarm, Map3DPalette.tileWhite, Map3DPalette.slateRoofTile,
+                                    Map3DPalette.patinaGreen, Map3DPalette.cityRoofs[2].color, Map3DPalette.dark, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-mojiko-customs", map: "fukuoka",
@@ -60,8 +60,8 @@ enum Map3DMojikoCustoms {
 /// floor.
 enum Map3DMojikoMitsuiClub {
     /// wallGrey, woodDark, tileWhite, slate, copper, concrete, glass.
-    static let palette: [UInt32] = [Map3DPalette.bridge, Map3DPalette.cityRoofs[2].color, Map3DPalette.tileWhite, Map3DPalette.roofSlate,
-                                    Map3DPalette.gymGreen, Map3DPalette.concrete, Map3DPalette.dark]
+    static let palette: [UInt32] = [Map3DPalette.bridge, Map3DPalette.cityRoofs[2].color, Map3DPalette.tileWhite, Map3DPalette.slateRoofTile,
+                                    Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-mojiko-mitsui-club", map: "fukuoka",

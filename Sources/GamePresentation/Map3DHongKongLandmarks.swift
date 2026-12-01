@@ -83,19 +83,19 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     /// building colours (`Map3DPalette`, and the old textures' colours in
     /// `tools/texture-palette/t003/`); only the gold is the landmarks' own.
     static let materialColours: [UInt32] = [
-        0x8A949E, // glassBlueGrey: cityOfficeWalls[5]
-        0xA9B0B8, // glassSilver: cityConcreteWalls[5]
-        0x2B2F36, // glassDark: Map3DPalette.dark
-        0xDAE2E6, // mullionWhite: cityOfficeWalls[4]
-        0x8A9099, // steelGrey: Map3DPalette.steel
-        0xC8A24E, // goldBand: Map3DPalette.gold (Central Plaza's gold)
-        0xD9D4C8, // podiumStone: cityOfficeWalls[3]
-        0x6C7279, // roofGrey: cityRoofs[1]
-        0xB0624A, // brickRed: hallWalls[3]
-        0xCFCBC2, // graniteLight: Map3DPalette.concrete
-        0xD9B9A2, // tilePink: the houses' pink
-        0xC8CDD2, // mast: Map3DPalette.tankSteel
-    ].map(Map3DColor.rgb)
+        Map3DPalette.paneSky,             // glassBlueGrey: reflective daylight sky curtain-wall glass
+        Map3DPalette.cityConcreteWalls[5], // glassSilver
+        Map3DPalette.dark,                // glassDark
+        Map3DPalette.cityOfficeWalls[4],  // mullionWhite
+        Map3DPalette.steel,               // steelGrey
+        Map3DPalette.gold,                // goldBand (Central Plaza's gold)
+        Map3DPalette.cityOfficeWalls[3],  // podiumStone
+        Map3DPalette.cityRoofs[1].color,  // roofGrey
+        Map3DPalette.heritageBrick,       // brickRed (Tsim Sha Tsui Clock Tower)
+        Map3DPalette.concrete,            // graniteLight
+        Map3DPalette.houseWalls[6].color, // tilePink: the houses' pink (#D9B9A2)
+        Map3DPalette.tankSteel,           // mast
+    ]
 
     /// Decision 817: the materials that are glass (blue-grey, silver and
     /// dark), lit at night.

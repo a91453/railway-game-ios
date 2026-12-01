@@ -1,0 +1,260 @@
+{
+  "format": 1,
+  "role": "stem",
+  "title": "Nordic v2 Rhythm",
+  "tempo": 100,
+  "beatsPerBar": 3,
+  "length": 115200,
+  "motif": 0,
+  "fadeOut": 0,
+  "tracks": [
+    {
+      "voice": "clack",
+      "gain": 50,
+      "pan": 0,
+      "notes": [
+        {
+          "pitch": 60,
+          "start": 0,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 2880,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 5760,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 8640,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 11520,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 14400,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 17280,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 20160,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 23040,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 25920,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 28800,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 31680,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 34560,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 37440,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 40320,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 43200,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 46080,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 48960,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 51840,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 54720,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 57600,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 60480,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 63360,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 66240,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 69120,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 72000,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 74880,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 77760,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 80640,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 83520,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 86400,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 89280,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 92160,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 95040,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 97920,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 100800,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 103680,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 106560,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 109440,
+          "length": 240,
+          "velocity": 76
+        },
+        {
+          "pitch": 60,
+          "start": 112320,
+          "length": 240,
+          "velocity": 76
+        }
+      ]
+    }
+  ],
+  "source": "Decision 1088 original chamber score (nordic)"
+}

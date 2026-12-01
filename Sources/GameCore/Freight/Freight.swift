@@ -82,6 +82,20 @@ public enum Freight {
     }
     /// How many times slower a station short of materials grows that night.
     public static let shortGrowthDivisor: Int64 = 4
+    /// Minimum building materials stock (tons) at a station to enjoy the
+    /// ample-materials city growth bonus (decision 1090).
+    public static let ampleMaterialsThreshold: Int64 = 500
+    /// Percentage growth rate bonus when a station holds at least
+    /// ``ampleMaterialsThreshold`` tons of building materials (decision 1090).
+    public static let ampleGrowthBonusPercent: Int64 = 25
+
+    /// Daily growth rate (in thousandths) boosted by ample building materials
+    /// (decision 1090): `+ampleGrowthBonusPercent` rounded half up, at least
+    /// `rate + 1` for any positive `rate`.
+    public static func ampleGrowthRate(from rate: Int64) -> Int64 {
+        guard rate > 0 else { return 0 }
+        return max(rate + 1, (rate * (100 + ampleGrowthBonusPercent) + 50) / 100)
+    }
 
     /// The tons `floors` new storeys of a cell take.
     public static func materials(forFloors floors: Int64) -> Int64 {
@@ -468,6 +482,22 @@ extension GameWorld {
     /// The tons of building materials station `id` holds (decision 156).
     public func materialsStock(at id: StationID) -> Int64 {
         freight?.materialsTons(at: id) ?? 0
+    }
+
+    /// Whether station `id` holds enough building materials to enjoy the
+    /// ample-materials city growth bonus (decision 1090): building materials
+    /// must be enabled (which implies freight is enabled) and the station's
+    /// stock must be at least ``Freight/ampleMaterialsThreshold`` tons.
+    public func hasAmpleMaterials(at id: StationID) -> Bool {
+        guard freight?.buildingMaterials == true else { return false }
+        return materialsStock(at: id) >= Freight.ampleMaterialsThreshold
+    }
+
+    /// The city growth bonus percentage from ample building materials at
+    /// station `id` (decision 1090): ``Freight/ampleGrowthBonusPercent``
+    /// while ``hasAmpleMaterials(at:)`` is true, otherwise `0`.
+    public func materialsGrowthBonusPercent(at id: StationID) -> Int64 {
+        hasAmpleMaterials(at: id) ? Freight.ampleGrowthBonusPercent : 0
     }
 
     /// The tons of building materials station `id` gets a day without a
