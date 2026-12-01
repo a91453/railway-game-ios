@@ -73,6 +73,11 @@ extension Map3DScene.Builder {
         /// placement audit (`Map3DPlacementAuditOverheadLineTests`).
         var masts: [Mast] = []
         var wires: [(from: Map3DPoint, to: Map3DPoint)] = []
+        /// FUSE-LINE-ERA: track lines (by their index in
+        /// ``TrackState/trackLines``) rendered with vintage catenary masts
+        /// (wooden pole or steel lattice mast). Empty by default so modern
+        /// lines keep their procedural steel masts.
+        var vintageMasts: [Int: Map3DVintageLineAccessories.MastStyle] = [:]
 
         /// A mast as it was stood.
         struct Mast {
@@ -604,10 +609,14 @@ extension Map3DScene.Builder {
                 // In the parapet's line, a plinth in the parapet holds it;
                 // else its footing.
                 let inParapet = deck != nil && offset != Self.mastOffset
-                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet)
+                let vintage = state.overhead.vintageMasts[line.index]
+                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet,
+                        vintage: vintage)
                 if !shared {
+                    let useVintage = vintage != nil && !inParapet && abs(offset - Self.mastOffset) < 0.05
+                    let mastTop = useVintage ? (vintage?.mastTop ?? Self.mastTop) : Self.mastTop
                     let half = (inParapet ? Self.mastPlinthWidth : Self.mastFooting) / 2
-                    state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + Self.mastTop,
+                    state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + mastTop,
                                                       reach: offset + half, deck: deck))
                 }
             }
@@ -653,12 +662,34 @@ extension Map3DScene.Builder {
 
     /// One mast `offset` to `out` of the track's middle `p`, standing at
     /// height `foot` on a concrete footing, its arm reaching back over the
-    /// track to the wire's `contact` point.
+    /// track to the wire's `contact` point. When `vintage` is set on a
+    /// standard-offset standalone mast, stamps the studio's wooden or
+    /// steel-lattice catenary mast (`FUSE-LINE-ERA`).
     mutating func addMast(at p: Map3DPoint, along: Map3DPoint, right out: Map3DPoint, offset: Float, foot: Float, contact: Map3DPoint,
-                          pole: Bool = true, inParapet: Bool = false) {
+                          pole: Bool = true, inParapet: Bool = false, vintage: Map3DVintageLineAccessories.MastStyle? = nil) {
         let base = Map3DPoint(p.x, foot, p.z) + out * offset
         let top = p.y + Self.mastTop
         mesh(at: base) { mesh in
+            if let vintage, pole, !inParapet, abs(offset - Self.mastOffset) < 0.05 {
+                let railBase = Map3DPoint(base.x, p.y, base.z)
+                let inward = out * -1
+                if Map3DVintageLineAccessories.addCatenaryMast(vintage, to: &mesh, at: railBase, along: along, towardTrack: inward) {
+                    if foot < p.y {
+                        mesh.addBox(base: base, forward: along, length: vintage.foundationWidth, width: vintage.foundationWidth,
+                                    height: (p.y - foot) + 0.05, top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                    }
+                    // Bridge the outward wireStagger (+0.20 m -> 2.65 m) past
+                    // the model's 2.55 m registration arm tip so the contact
+                    // wire stays visually attached on both stagger phases.
+                    let reach = Map3DVintageLineAccessories.catenaryRegistrationReach
+                    let contactOffset = Map3DPoint(contact.x - railBase.x, 0, contact.z - railBase.z).dot(inward)
+                    if contactOffset > reach + 0.01 {
+                        let armTip = railBase + inward * reach + Map3DPoint(0, Self.contactHeight, 0)
+                        mesh.addWire(from: armTip, to: contact, thickness: 0.05, color: Map3DPalette.steel)
+                    }
+                    return
+                }
+            }
             // On the ground, not into it: a chunk reaching below its ground
             // would be drawn from farther off.
             if pole {

@@ -51,6 +51,11 @@ struct TrainShowcaseScreen: View {
     }
     @State private var far = false
     @State private var light = Map3DShowcase.Light.day
+    /// Decision 1087: active miniature 3D diorama choice (defaults to automatic
+    /// per-train matching) and expandable trilingual train story card.
+    @State private var dioramaChoice: GarageDiorama.Choice = .auto
+    @State private var storyExpanded = false
+    @State private var focusedStoryKey: String?
     /// The ready view asked for last, and how many times one was asked
     /// for, so the same one asked again moves the camera back to it.
     @State private var cameraView = Map3DShowcase.View.closeUp
@@ -66,10 +71,19 @@ struct TrainShowcaseScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Map3DQuality.key) private var quality: Map3DQuality = .forThisDevice
 
-    /// What the stage shows: the trains picked, or the exhibit.
+    private var activeDiorama: GarageDiorama.Theme {
+        dioramaChoice.resolved(for: selection.keys)
+    }
+
+    private var activeStoryKey: String? {
+        if let key = focusedStoryKey, selection.keys.contains(key) { return key }
+        return selection.keys.first
+    }
+
+    /// What the stage shows: the trains picked in their diorama, or the exhibit.
     private var content: Map3DShowcaseContent {
         if let exhibit { return .exhibit(Map3DCollectionShowcase.layout(exhibit, far: far, focus: focus)) }
-        return .trains(Map3DShowcase.layout(keys: selection.keys, cars: selection.cars, far: far))
+        return .diorama(Map3DShowcase.layout(keys: selection.keys, cars: selection.cars, far: far), activeDiorama)
     }
 
     var body: some View {
@@ -103,6 +117,10 @@ struct TrainShowcaseScreen: View {
                 VStack(spacing: 8) {
                     topBar(language)
                         .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    if exhibit == nil, storyExpanded, let key = activeStoryKey {
+                        storyCard(for: key, language: language)
+                            .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    }
                     Spacer()
                     controls(language)
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
@@ -130,7 +148,7 @@ struct TrainShowcaseScreen: View {
     }
 
     private func topBar(_ language: DisplayLanguage) -> some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .center, spacing: 8) {
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.headline)
@@ -139,7 +157,52 @@ struct TrainShowcaseScreen: View {
             }
             .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
             .accessibilityIdentifier("trainShowcase.close")
-            Spacer(minLength: 8)
+            if exhibit == nil, let key = activeStoryKey, let entry = Map3DShowcase.entry(key) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                        storyExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: activeDiorama.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: entry.name(in: language))
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                            Text(verbatim: activeDiorama.name(in: language))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Image(systemName: storyExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .glassBackground(in: Capsule(), interactive: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: language.text("Train Story", "名車故事")))
+                .accessibilityIdentifier("trainShowcase.storyBadge")
+            }
+            Spacer(minLength: 4)
+            if exhibit == nil {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                        storyExpanded.toggle()
+                    }
+                } label: {
+                    Image(systemName: storyExpanded ? "book.fill" : "book.closed")
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .glassBackground(in: Circle(), interactive: true)
+                }
+                .accessibilityLabel(Text(verbatim: language.text("Train Story", "名車故事")))
+                .accessibilityIdentifier("trainShowcase.story")
+            }
             Button(action: takePhoto) {
                 Image(systemName: "camera.fill")
                     .font(.headline)
@@ -166,8 +229,124 @@ struct TrainShowcaseScreen: View {
         }
     }
 
+    private func storyCard(for key: String, language: DisplayLanguage) -> some View {
+        let story = GarageTrainStories.story(for: key)
+        let entry = Map3DShowcase.entry(key)
+        return VStack(alignment: .leading, spacing: 8) {
+            if selection.keys.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(selection.keys, id: \.self) { candidate in
+                            if let item = Map3DShowcase.entry(candidate) {
+                                let selected = candidate == key
+                                Button {
+                                    focusedStoryKey = candidate
+                                } label: {
+                                    Text(verbatim: item.name(in: language))
+                                        .font(.caption.weight(selected ? .semibold : .regular))
+                                        .lineLimit(1)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(
+                                            Capsule().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.07))
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: entry?.name(in: language) ?? key)
+                    .font(.headline)
+                Spacer(minLength: 4)
+                Text(verbatim: story.era.text(in: language))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text(verbatim: story.tagline.text(in: language))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+            Text(verbatim: story.summary.text(in: language))
+                .font(.footnote)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Label {
+                    Text(verbatim: story.route.text(in: language))
+                        .lineLimit(1)
+                } icon: {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Text(verbatim: GarageTrainStories.gaugeLabel(for: key, in: language))
+                    .font(.caption2.weight(.medium))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(story.highlights.enumerated()), id: \.offset) { _, highlight in
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "sparkle")
+                            .font(.caption2)
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.top, 2)
+                        Text(verbatim: highlight.text(in: language))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 560, alignment: .leading)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("trainShowcase.storyCard")
+    }
+
+    private func dioramaStrip(_ language: DisplayLanguage) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(GarageDiorama.Choice.allCases) { choice in
+                    let selected = dioramaChoice == choice
+                    Button {
+                        dioramaChoice = choice
+                    } label: {
+                        Label {
+                            Text(verbatim: choice.name(in: language))
+                                .font(.caption.weight(selected ? .semibold : .regular))
+                                .lineLimit(1)
+                        } icon: {
+                            Image(systemName: choice.symbol)
+                                .font(.caption)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule().fill(selected ? Color.accentColor : Color.primary.opacity(0.08))
+                        )
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("trainShowcase.diorama.\(choice.id)")
+                }
+            }
+        }
+        .accessibilityIdentifier("trainShowcase.dioramaStrip")
+    }
+
     private func controls(_ language: DisplayLanguage) -> some View {
         VStack(spacing: 10) {
+            if exhibit == nil {
+                dioramaStrip(language)
+            }
             Picker(selection: $light) {
                 ForEach(Map3DShowcase.Light.allCases, id: \.self) { light in
                     Text(verbatim: light.name(in: language)).tag(light)

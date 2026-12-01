@@ -962,10 +962,11 @@ struct MapView: View {
                     legendFoldsWhileDrawing = folds
                 }
                 .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.world.stations.count, language: session.language), initial: true) { _, _ in
+                    let now = ProcessInfo.processInfo.systemUptime
                     if placeTracker.update(
                         worldX: projection.centerX,
                         worldY: projection.centerY,
-                        at: ProcessInfo.processInfo.systemUptime,
+                        at: now,
                         world: session.world,
                         railways: session.railways,
                         placeNames: session.placeNames,
@@ -973,6 +974,12 @@ struct MapView: View {
                     ) {
                         currentPlace = placeTracker.current
                     }
+                    session.updateMusicMoodFocus(
+                        worldX: projection.centerX,
+                        worldY: projection.centerY,
+                        place: placeTracker.current,
+                        at: now
+                    )
                 }
                 .overlay(alignment: .bottomLeading) {
                     // On a phone's bottom row, one above the other beside the
@@ -1756,10 +1763,17 @@ struct MapView: View {
             spots: cameraSpots,
             suggestedName: suggested,
             canSaveCurrent: activeProjection != nil,
+            world: session.world,
+            railways: session.railways,
             language: session.language,
             onSaveCurrent: {
                 if let activeProjection {
                     saveCurrentCameraSpot(from: activeProjection)
+                }
+            },
+            onSaveSpot: { spot in
+                if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+                    cameraSpots = updated
                 }
             },
             onJump: { spot in
