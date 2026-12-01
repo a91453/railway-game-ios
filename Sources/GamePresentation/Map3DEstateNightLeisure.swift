@@ -50,9 +50,12 @@ enum Map3DEstateNightLeisure {
     ]
 
     /// The model called `name` in the palette's colours; `nil` if it does
-    /// not decode.
+    /// not decode. The 32 m wide onsen ryokan uses `perMetre: 100.1` (0.1 %
+    /// inset) so 90° Float rotation never exceeds the 32 m hotel plot's ±16 m
+    /// boundary by floating-point ulp (-16.000002).
     static func model(_ name: String) -> Map3DModelPack.Model? {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
+        let scale: Float = (name == onsenRyokanName || name == onsenRyokanFarName) ? 100.1 : 100
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: scale)
     }
 }
