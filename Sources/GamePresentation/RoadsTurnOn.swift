@@ -32,13 +32,30 @@ public enum RoadsOffer: Hashable, Sendable {
         }
     }
 
-    /// Whether the app's base map, Taiwan's alone, has the roads of a map
-    /// round `anchor` (decision 440): Taiwan's country, Kinmen and Matsu
-    /// too, and within the box round them (the lookup takes a point far
-    /// out at sea for Taiwan).
-    static func baseMapHasRoads(at anchor: GeoAnchor) -> Bool {
+    /// Whether Taiwan's bundled base map covers `anchor` (decision 440):
+    /// Taiwan, Penghu, Kinmen and Matsu, within the box round them (the
+    /// country lookup takes a point far out at sea for Taiwan).
+    static func isTaiwanBaseMap(at anchor: GeoAnchor) -> Bool {
         (218_000_000...265_000_000).contains(anchor.latitude) && (1_180_000_000...1_222_000_000).contains(anchor.longitude)
             && CountryLookup.country(at: anchor) == HolidayCalendar.home
+    }
+
+    /// Whether `baseMap` (Taiwan's plus any loaded overseas city packs) has
+    /// roads round `anchor`; falls back to ``isTaiwanBaseMap(at:)`` when no
+    /// base map is loaded yet.
+    static func baseMapHasRoads(at anchor: GeoAnchor, in baseMap: BaseMapTiles? = nil) -> Bool {
+        baseMap?.hasRoads(at: anchor) ?? isTaiwanBaseMap(at: anchor)
+    }
+
+    /// Whether `baseMap` has roads for `world` (checking Taiwan at the
+    /// anchor, or any loaded overseas city's base map intersecting the
+    /// world's geographic bounds).
+    static func baseMapHasRoads(for world: GameWorld, in baseMap: BaseMapTiles?) -> Bool {
+        guard let anchor = world.geoAnchor else { return false }
+        if let baseMap, let frame = RealWorldFrame(world: world) {
+            return baseMap.hasRoads(for: world, frame: frame)
+        }
+        return baseMapHasRoads(at: anchor, in: baseMap)
     }
 
     /// The button that turns them on, and the title of its confirmation.
@@ -87,14 +104,14 @@ extension GameSession {
 
     /// What the bus tool offers in a game without roads, or `nil` when the
     /// game has them or is the tutorial or a lesson (decision 428).
-    /// Decision 440: a real-world map of Taiwan whose land came all at once
-    /// reads the base map's roads round its stations
-    /// (``readRoads(in:baseMap:ahead:)``); only one elsewhere has none, and
-    /// gets only the player's own (decision 438).
+    /// Decision 440: a real-world map whose base map holds its roads
+    /// (Taiwan or any loaded overseas city pack) reads them round its
+    /// stations (``readRoads(in:baseMap:ahead:)``); only a map outside
+    /// every loaded base map gets only the player's own (decision 438).
     public var roadsOffer: RoadsOffer? {
         guard world.roads == nil, offersBusTool else { return nil }
-        guard let anchor = world.geoAnchor, world.landBlocks == nil else { return .available }
-        return RoadsOffer.baseMapHasRoads(at: anchor) ? .available : .ownRoadsOnly
+        guard world.geoAnchor != nil, world.landBlocks == nil else { return .available }
+        return RoadsOffer.baseMapHasRoads(for: world, in: baseMap) ? .available : .ownRoadsOnly
     }
 
     /// Turns the roads on (decision 428): a blank map's from the towns it

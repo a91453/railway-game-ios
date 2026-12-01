@@ -17,7 +17,7 @@
 /// pillars, the main hall to the south-east (+x at 138.7°).
 enum Map3DMunakataTaisha {
     /// barkRoof, dark, portal, slate, tileWhite, timber, vermilion, woodDark.
-    static let palette: [UInt32] = [Map3DPalette.trunk, Map3DPalette.dark, Map3DPalette.portal, Map3DPalette.roofSlate,
+    static let palette: [UInt32] = [Map3DPalette.trunk, Map3DPalette.dark, Map3DPalette.portal, Map3DPalette.slateRoofTile,
                                     Map3DPalette.tileWhite, Map3DPalette.timber, Map3DPalette.lantern, Map3DPalette.cityRoofs[2].color]
 
     static let registration = Map3DLandmarkRegistration(
@@ -37,8 +37,8 @@ enum Map3DMunakataTaisha {
 enum Map3DYutokuInari {
     /// copper, dark, gold, kakeRed (the scaffold), portal (the stone
     /// terraces), slate, vermilion, woodDark.
-    static let palette: [UInt32] = [Map3DPalette.gymGreen, Map3DPalette.dark, Map3DPalette.gold, Map3DPalette.hallWalls[3],
-                                    Map3DPalette.portal, Map3DPalette.roofSlate, Map3DPalette.lantern, Map3DPalette.cityRoofs[2].color]
+    static let palette: [UInt32] = [Map3DPalette.patinaGreen, Map3DPalette.dark, Map3DPalette.gold, Map3DPalette.heritageBrick,
+                                    Map3DPalette.portal, Map3DPalette.slateRoofTile, Map3DPalette.lantern, Map3DPalette.cityRoofs[2].color]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-shrines-yutoku-inari", map: "fukuoka",
@@ -57,7 +57,7 @@ enum Map3DYutokuInari {
 /// (+x at 161.6°).
 enum Map3DAoiAsoShrine {
     /// copper, dark, portal, slate, thatch, timber, vermilion, woodDark.
-    static let palette: [UInt32] = [Map3DPalette.gymGreen, Map3DPalette.dark, Map3DPalette.portal, Map3DPalette.roofSlate,
+    static let palette: [UInt32] = [Map3DPalette.patinaGreen, Map3DPalette.dark, Map3DPalette.portal, Map3DPalette.slateRoofTile,
                                     Map3DPalette.arcade, Map3DPalette.timber, Map3DPalette.lantern, Map3DPalette.cityRoofs[2].color]
 
     static let registration = Map3DLandmarkRegistration(

@@ -469,6 +469,71 @@ final class RoadsTurnOnTests: XCTestCase {
         XCTAssertTrue(HelpGuide.entries(matching: "鋪路").contains { $0.id == "ownRoads" })
         XCTAssertTrue(HelpGuide.entries(matching: "lay road").contains { $0.id == "ownRoads" })
     }
+
+    /// Overseas real-world maps with loaded city base-map archives (Japan /
+    /// Fukuoka, Hong Kong, Rovaniemi) use their real streets for bus routing
+    /// and road-end joins rather than falling back to cell-only / own-roads-only,
+    /// including split prefecture packs whose single archive does not cover the
+    /// whole Kyushu map's midpoint. Unmapped places outside all loaded archives
+    /// (Tokyo, Xiamen, London) still stay `.ownRoadsOnly` with no `busRoads`.
+    func testOverseasBaseMapsProvideBusRoadsAndAvailableOffer() throws {
+        let resources = Self.fixtures.deletingLastPathComponent().appendingPathComponent("RailwayGameApp/Resources", isDirectory: true)
+        let taiwan = try Data(contentsOf: resources.appendingPathComponent("BaseMap/taiwan.pmtiles"), options: .alwaysMapped)
+        let fukuoka = try Data(contentsOf: resources.appendingPathComponent("MapPacks/fukuoka/basemap.pmtiles"), options: .alwaysMapped)
+        let hongKong = try Data(contentsOf: resources.appendingPathComponent("MapPacks/hongkong/basemap.pmtiles"), options: .alwaysMapped)
+        let rovaniemi = try Data(contentsOf: resources.appendingPathComponent("MapPacks/rovaniemi/basemap.pmtiles"), options: .alwaysMapped)
+
+        let fukuokaOnly = try BaseMapTiles(data: taiwan, cities: [fukuoka])
+        let allCities = try BaseMapTiles(data: taiwan, cities: [fukuoka, hongKong, rovaniemi])
+
+        // Whole Kyushu extent anchored at midpoint (~32.51 N), south of fukuoka/basemap.pmtiles (32.93..36.62 N),
+        // must still match because the world's geographic bounds intersect the Fukuoka archive.
+        let kyushuExtent = MapPack.Extent(north: 34.03, south: 30.98, west: 129.34, east: 131.33)
+        let kyushuAnchor = try XCTUnwrap(kyushuExtent.anchor)
+        let kyushuBounds = try XCTUnwrap(kyushuExtent.bounds)
+        let kyushuWorld = GameWorld.newGame(anchor: kyushuAnchor, bounds: kyushuBounds, land: [])
+        XCTAssertTrue(RoadsOffer.baseMapHasRoads(for: kyushuWorld, in: fukuokaOnly))
+        let kyushuSession = GameSession(world: kyushuWorld)
+        kyushuSession.baseMap = fukuokaOnly
+        let kyushuBusRoads = try XCTUnwrap(kyushuSession.busRoads, "Fukuoka must expose real OSM busRoads")
+        let frame = try XCTUnwrap(RealWorldFrame(world: kyushuWorld))
+        let hakata = frame.worldPosition(latitude: 33.5897, longitude: 130.4207)
+        let hakataPlan = PlanPoint(x: Int64(hakata.x.rounded()), y: Int64(hakata.y.rounded()))
+        XCTAssertNotNil(kyushuBusRoads.place(near: hakataPlan, within: BusRoadNetwork.stationReach), "Hakata snaps onto real Fukuoka streets")
+
+        // A Fukuoka save without roads offers `.available` (not `.ownRoadsOnly`) once its base map is loaded.
+        let fukuokaNoRoads = try savedBeforeRoads(GameWorld.newGame(
+            anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.5902, longitudeDegrees: 130.4017)),
+            land: [LandCell(row: 128, column: 128, use: .residential, residents: 100, jobs: 0)]
+        ))
+        let noRoadsSession = GameSession(world: fukuokaNoRoads)
+        noRoadsSession.baseMap = fukuokaOnly
+        XCTAssertEqual(noRoadsSession.roadsOffer, .available)
+
+        // Hong Kong & Rovaniemi also get `.available` and real `busRoads`.
+        for (name, lat, lon) in [("Hong Kong", 22.3159, 113.9365), ("Rovaniemi", 66.4980, 25.7053)] {
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: lat, longitudeDegrees: lon))
+            let world = GameWorld.newGame(anchor: anchor, land: [])
+            let session = GameSession(world: world)
+            session.baseMap = allCities
+            XCTAssertTrue(RoadsOffer.baseMapHasRoads(for: world, in: allCities), name)
+            XCTAssertNotNil(session.busRoads, name)
+        }
+
+        // Unmapped cities outside Taiwan & loaded packs still have no base-map bus roads.
+        for (name, lat, lon) in [("Tokyo", 35.6812, 139.7671), ("Xiamen", 24.4798, 118.0894), ("London", 51.5074, -0.1278)] {
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: lat, longitudeDegrees: lon))
+            let world = GameWorld.newGame(
+                anchor: anchor,
+                land: [LandCell(row: 128, column: 128, use: .residential, residents: 100, jobs: 0)]
+            )
+            let session = GameSession(world: world)
+            session.baseMap = allCities
+            XCTAssertFalse(RoadsOffer.baseMapHasRoads(for: world, in: allCities), name)
+            XCTAssertEqual(session.roadsOffer, .ownRoadsOnly, name)
+            XCTAssertNil(session.busRoads, name)
+        }
+    }
 }
 
 private extension Result {
