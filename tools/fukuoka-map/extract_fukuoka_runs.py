@@ -27,6 +27,9 @@ SANYO = "sanyoshinkansen"
 # Decision 1041: the Kumamoto City Tram's Lines A and B, run to the
 # operator's timetable.
 TRAM = "kumamotocity"
+# Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5, run to
+# a day laid out from the operator's first and last trams and headways.
+NAGASAKI = "nagasakitram"
 
 
 def main(folder):
@@ -36,7 +39,7 @@ def main(folder):
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     tool.LINES = []
-    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM):
+    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM, NAGASAKI):
         # The Shinkansen's file is there once `build_kyushu_shinkansen.py
         # merge` has run.
         if not os.path.exists(os.path.join(folder, f"{system}.json")):
@@ -50,6 +53,12 @@ def main(folder):
         # Line is after the Green Mountain Line, decision 400).
         if system == TRAM:
             tool.LINES.append((TRAM, "B", "辛島町", "A"))
+        # Decision 1102: Route 3 shares Akasako to Nagasaki-ekimae with
+        # Route 1, so once 1 is the company's it is laid from
+        # Nagasaki-ekimae; Route 5 shares Hotarujaya to Shiyakusho with
+        # Route 3, so once 3 is, it is laid from Shiyakusho.
+        if system == NAGASAKI:
+            tool.LINES += [(NAGASAKI, "3", "長崎站前", "1"), (NAGASAKI, "5", "市役所", "3")]
     tool.METROS = {SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO}
     # Decision 712 (Hong Kong's, kept): a train standing overnight at a station between the
     # ends leaves before the morning's first train the same way reaches it.
@@ -59,7 +68,14 @@ def main(folder):
     # and Line B's past Kami-Kumamoto (`RealLineDepotSite.kamiKumamoto`):
     # each train comes from there before its first run and goes back after
     # its last (the operator's timetable leaves those runs out).
-    tool.STABLED_AT = {f"{TRAM}:A": "交通局前", f"{TRAM}:B": "上熊本"}
+    # Decision 1102: Nagasaki's Route 1 stands overnight in the real
+    # Urakami depot beside Urakami-shako (`RealLineDepotSite.urakami`),
+    # Route 3, laid after Route 1 from Nagasaki-ekimae, in the real
+    # Hotarujaya depot past its end (`RealLineDepotSite.hotarujaya`), and
+    # Route 5, laid after Route 3 from Shiyakusho and so without either,
+    # at its two ends.
+    tool.STABLED_AT = {f"{TRAM}:A": "交通局前", f"{TRAM}:B": "上熊本", f"{NAGASAKI}:1": "浦上車庫",
+                       f"{NAGASAKI}:3": "螢茶屋"}
     # Decision 898: the Nanakuma Line is bought with a depot past
     # Hashimoto, its end (`RealLineDepotSite.hashimoto`), counts its trains
     # by the game's dwell, and has three minutes at Hashimoto to make a

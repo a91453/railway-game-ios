@@ -413,8 +413,14 @@ def balanced(found, start, stops, prompt=False):
                 out = stretch(found, origin, via, leaves)
                 if out is None:
                     return None, f"weekday {day}: no real train runs {origin} to {via} to time a positioning run"
-                found.append({"train": "回送", "type": "回送", "calls": out, "days": [day], "positioning": True})
-                free, origin = out[-1][1] + TURNAROUND, via
+                run = {"train": "回送", "type": "回送", "calls": out, "days": [day], "positioning": True}
+                found.append(run)
+                # Decision 1102: free when `play` frees it, with the late
+                # calls a line counting the game's dwell adds (Nagasaki's
+                # Route 1, its trams from Akasako taken round by
+                # Sofukuji into the Urakami depot); a turnaround after
+                # its arrival only, they left before it was in.
+                free, origin = ready_after(run), via
             if prompt == "spare":
                 last = free - TURNAROUND
             elif prompt:

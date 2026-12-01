@@ -293,6 +293,7 @@ NE	北東
 NEW	初目撃
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
 NW	北西
+Nagasaki Electric Tramway	長崎電気軌道
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名

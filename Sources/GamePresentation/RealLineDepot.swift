@@ -420,6 +420,55 @@ struct RealLineDepotSite: Sendable {
         sidings: 9, beyond: "上熊本", compact: true
     )
 
+    /// Decision 1102 (NAGASAKI-TRAM): the Nagasaki Electric Tramway's
+    /// Urakami depot (浦上車庫), Route 1's, beside the line west of it
+    /// between Urakami-shako and Iwayabashi. Its yard tracks (ways
+    /// 253888925 to 253888941, the longest 159 m) run north-south between
+    /// the line and the Urakami River, some 30 to 60 m off the line, and
+    /// their leads (ways 253888925 and 253888939) leave the line's west
+    /// track 30 and 80 m north of the stop
+    /// (`tools/rail-depots/nagasaki_tram_depot_site.py`, osmtoday's whole
+    /// extract of Kyushu, 2026-12-01). The game's wye and its two
+    /// crossovers take some 400 m of line clear of the stops, which none
+    /// of the stretches either side of Urakami-shako has (310 m to
+    /// Iwayabashi, 175 m to Ōhashi); so, as Ōe's (``oe``), ``junction`` is
+    /// moved to the nearest stretch long enough, 160 m south of Ōhashi on
+    /// the 465 m to Heiwa-kōen, and the lead runs north from there to the
+    /// yard, ``yard`` its tracks' south ends to their north ends, moved
+    /// some 40 m west (129.8607, the real tracks 129.8611 to 129.8618) so
+    /// that the lead leaves on the line's west side rather than across
+    /// it (``mayLeaveTheFirstTrack``). The
+    /// timetable (laid out from the operator's first and last trams,
+    /// `build_nagasaki_tram.py`) starts the morning's trams here and ends
+    /// the night's here, and every one of the route's trams stands here
+    /// overnight (`extract_metro_runs.STABLED_AT`); its sidings hold them,
+    /// one each.
+    static let urakami = RealLineDepotSite(
+        line: "nagasakitram:1", english: "Urakami Depot", chinese: "浦上車庫",
+        junction: (32.776493, 129.861607),
+        yard: ((32.780350, 129.860700), (32.781200, 129.860700)),
+        sidings: 14, beyond: nil, compact: true
+    )
+
+    /// Decision 1102 (NAGASAKI-TRAM): the Nagasaki Electric Tramway's
+    /// Hotarujaya depot (蛍茶屋車庫), Route 3's, at its end. The real
+    /// line's two tracks run on past the stop some 150 m east-south-east
+    /// (ways 1409539349 to 1409539354) into the depot's shed, of which
+    /// OpenStreetMap has no tracks. So, as Kami-Kumamoto's
+    /// (``kamiKumamoto``), the game's leads go on past the end along the
+    /// line's last bearing (114°), ``junction`` 100 m on from the stop and
+    /// the yard from 200 m on. Every one of Route 3's trams stands there
+    /// overnight (`extract_metro_runs.STABLED_AT`): 6 when it is bought
+    /// after Route 1, as it is sold, and 10 when it was bought first (an
+    /// old game's order, `SharedStationLayoutTests`); its sidings hold the
+    /// 10, one each.
+    static let hotarujaya = RealLineDepotSite(
+        line: "nagasakitram:3", english: "Hotarujaya Depot", chinese: "螢茶屋車庫",
+        junction: (32.751054, 129.894538),
+        yard: ((32.750687, 129.895516), (32.750358, 129.896395)),
+        sidings: 10, beyond: "螢茶屋", compact: true
+    )
+
     /// THSR-SALE (decision 993): the High Speed Rail's depot past Nangang,
     /// its north end, on from its track there along the real line's way
     /// east, where the real Nangang sidings (南港留置線, ``HighSpeedDemo/realDepots``)
@@ -503,7 +552,7 @@ struct RealLineDepotSite: Sendable {
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
-            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto,
+            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto, urakami, hotarujaya,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -523,10 +572,12 @@ struct RealLineDepotSite: Sendable {
     /// Decision 1030 / 1082: and Tomiai's (east) and Sendai's (west) on the
     /// Kyushu Shinkansen.
     /// Decision 1041: and the Ōe depot, north of Line A.
+    /// Decision 1102: and the Urakami depot, west of Route 1.
     /// Decision 1093: and the Yilan Line's yards at Yilan and Su'aoxin,
     /// east of the line.
     var mayLeaveTheFirstTrack: Bool {
-        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A" || line == RealBranchLine.yilanLine
+        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A" || line == "nagasakitram:1"
+            || line == RealBranchLine.yilanLine
     }
 
     func name(in language: DisplayLanguage) -> String {

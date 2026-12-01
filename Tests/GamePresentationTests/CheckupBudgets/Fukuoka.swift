@@ -72,5 +72,12 @@ extension TimetableCheckupBudgets {
         // assets-2 `docs/priorities/KUMAMOTO-TRAM.md`).
         "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 30, lateOutOfDepot: 7, peakGapMinutes: 17),
         "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 23, lateOutOfDepot: 6, peakGapMinutes: 8),
+        // Decision 1102: the Nagasaki tram's Routes 1 and 3, bought
+        // together from a game begun round Nagasaki (2026-12-01): every run
+        // sent; the timetable is laid out from first and last trams and
+        // headways to the minute, so a few trips run late
+        // (NAGASAKI-TRAM-REAL-TIMES, in assets-2 `docs/priorities/NAGASAKI-TRAM.md`).
+        "fukuoka nagasakitram:1+3 simple": .init(notSent: 0, late: 13, lateOutOfDepot: 2, peakGapMinutes: 8),
+        "fukuoka nagasakitram:1+3 realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 1, peakGapMinutes: 2),
     ]
 }

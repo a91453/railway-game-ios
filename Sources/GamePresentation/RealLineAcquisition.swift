@@ -122,6 +122,12 @@ public struct RealBranchLine: Hashable, Sendable {
         Self.streetTramStop(system: system) ?? Self.platformLength(cars: cars, of: trainType, real: real)
     }
 
+    /// Decisions 1041 and 1102: the systems that run street trams, the
+    /// Kumamoto City Tram and the Nagasaki Electric Tramway, whose trams
+    /// stop at ``streetTramStop(system:)`` and run as
+    /// ``streetTramPerformance(system:)``.
+    static let streetTramSystems: Set<String> = ["kumamotocity", "nagasakitram"]
+
     /// Decision 1041: the length of a street tram's stop, where `system`
     /// runs street trams: the Kumamoto City Tram's 26 m, the studio's
     /// unroofed stop (``Map3DTramStop``), which holds its longest real
@@ -130,7 +136,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// would be longer than a stop, and drawn as a platform with a
     /// canopy. `nil` for the other systems.
     static func streetTramStop(system: String) -> Int64? {
-        system == "kumamotocity" ? 26 * WorldCoordinate.unitsPerMetre : nil
+        Self.streetTramSystems.contains(system) ? 26 * WorldCoordinate.unitsPerMetre : nil
     }
 
     /// Decision 1041: how its trams run where `system` runs street trams:
@@ -140,8 +146,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// metro trains do. `nil` for the other systems, whose trains run as
     /// their type does.
     static func streetTramPerformance(system: String) -> TrainPerformance? {
-        system == "kumamotocity" ? TrainPerformance(acceleration: TrainPerformance.metro.acceleration,
-                                                    braking: TrainPerformance.metro.braking, topSpeed: 40) : nil
+        Self.streetTramSystems.contains(system)
+            ? TrainPerformance(acceleration: TrainPerformance.metro.acceleration,
+                               braking: TrainPerformance.metro.braking, topSpeed: 40) : nil
     }
 
     /// REVIEW-L39 P3-1: ``streetTramPerformance(system:)`` of line `line`,
@@ -700,6 +707,8 @@ public struct RealBranchLine: Hashable, Sendable {
         "jrkyushu|RK": "リレーかもめ",
         "kumamotocity|A": "熊本市電A系統",
         "kumamotocity|B": "熊本市電B系統",
+        "nagasakitram|1": "長崎電気軌道1号系統",
+        "nagasakitram|3": "長崎電気軌道3号系統",
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where

@@ -41,11 +41,12 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// company's, on another gauge, and (decision 1028) JR Kyushu's
     /// conventional lines' (`jrkyushu.json`, the Relay Kamome's) and
     /// (decision 1029) JR West's Sanyo Shinkansen's (`sanyoshinkansen.json`)
-    /// and (decision 1041) the Kumamoto City Tram's (`kumamotocity.json`).
+    /// and (decision 1041) the Kumamoto City Tram's (`kumamotocity.json`)
+    /// and (decision 1102) the Nagasaki Electric Tramway's (`nagasakitram.json`).
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
-        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity"]
+        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram"]
         }
     }
 
@@ -788,6 +789,14 @@ extension RealRailways.System {
             "kumamotocity|A": RealRailways.RGB(0xE50014),
             "kumamotocity|B": RealRailways.RGB(0x005BAC),
         ]),
+        // Decision 1102: the Nagasaki Electric Tramway (長崎電気軌道),
+        // street trams, a system of their own. The colours are the
+        // operator's route map's (`build_nagasaki_tram.py`'s `LINES`).
+        RealRailways.System(id: "nagasakitram", english: "Nagasaki Electric Tramway", chinese: "長崎電氣軌道", lineColors: [
+            "nagasakitram|1": RealRailways.RGB(0x0079C3),
+            "nagasakitram|3": RealRailways.RGB(0xE60012),
+            "nagasakitram|5": RealRailways.RGB(0x6FBA2C),
+        ]),
     ]
 
     /// Every system of the cities outside Taiwan.
@@ -867,6 +876,19 @@ extension RealBranchLine {
         // (as Danhai's Blue Coast Line after the Green Mountain Line).
         ("kumamotocity", "A", "Kumamoto City Tram Line A", "熊本市電A系統", nil, .lightRail, false),
         ("kumamotocity", "B", "Kumamoto City Tram Line B", "熊本市電B系統", "kumamotocity:A", .lightRail, false),
+        // Decision 1102 (NAGASAKI-TRAM): the Nagasaki Electric Tramway's
+        // Routes 1 and 3 (Route 4 has not run since 2026-02-18), street
+        // trams bought as a light rail, to a timetable laid out from the
+        // operator's first and last trams and headways
+        // (`build_nagasaki_tram.py`). They share Akasako to Nagasaki
+        // Station, so they are sold together: Route 1 laid first and
+        // Route 3 from Nagasaki Station, where it leaves Route 1. Route 5
+        // is in the pack (and `5 after 3` in its runs) but not on sale:
+        // it runs on Route 1's track between Nishi-Hamanomachi and Shinchi
+        // Chinatown, crossing it on the flat, which a line laid on its own
+        // cannot yet do (decision 1102 §2).
+        ("nagasakitram", "1", "Nagasaki Tram Route 1", "長崎電車1號系統", nil, .lightRail, false),
+        ("nagasakitram", "3", "Nagasaki Tram Route 3", "長崎電車3號系統", "nagasakitram:1", .lightRail, false),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
