@@ -6,8 +6,8 @@ import XCTest
 final class MusicMoodPoolTests: XCTestCase {
     func testSixteenPoolsHaveUniqueIDsDistinctProfilesAndTrilingualLabels() {
         let all = MusicMoodPool.allCases
-        XCTAssertEqual(all.count, 16)
-        XCTAssertEqual(Set(all.map(\.id)).count, 16)
+        XCTAssertEqual(all.count, 20)
+        XCTAssertEqual(Set(all.map(\.id)).count, 20)
 
         // Every pool round-trips through its id, exposes gentle profile bounds,
         // and has non-empty labels in all 3 languages.
@@ -93,6 +93,9 @@ final class MusicMoodPoolTests: XCTestCase {
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 23.9910, longitude: 121.6011), .coastal)
         // Taiwan: Alishan -> mountain
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 23.5106, longitude: 120.8045), .mountain)
+        // Taiwan: Chishang East Rift Valley & Dongshan Lanyang Plain -> countryside
+        XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 23.1259, longitude: 121.2194), .countryside)
+        XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 24.6345, longitude: 121.7921), .countryside)
         // Taiwan: Pingxi -> mountain
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 25.0256, longitude: 121.7385), .mountain)
         // Taiwan: Neiwan -> mountain
@@ -115,6 +118,12 @@ final class MusicMoodPoolTests: XCTestCase {
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 25.0478, longitude: 121.5170, place: alishanPlace), .mountain)
         let tamsuiPlace = CurrentPlaceName(primary: "淡水老街", secondary: "Tamsui Old Street", kind: .place)
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 25.0478, longitude: 121.5170, place: tamsuiPlace), .coastal)
+        let chishangPlace = CurrentPlaceName(primary: "池上車站", secondary: "Chishang Station", kind: .station)
+        XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 25.0478, longitude: 121.5170, place: chishangPlace), .countryside)
+
+        // Hong Kong New Territories & Kyushu Saga plains -> countryside
+        XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 22.4445, longitude: 114.0222), .countryside)
+        XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 33.2635, longitude: 130.3008), .countryside)
 
         // Elevation cue
         XCTAssertEqual(MusicMoodPool.resolveZone(latitude: 25.0478, longitude: 121.5170, elevationMetres: 600), .mountain)
@@ -172,7 +181,7 @@ final class MusicMoodPoolTests: XCTestCase {
         XCTAssertEqual(MusicMoodMode(rawValue: nil), .automatic)
         XCTAssertEqual(MusicMoodMode(rawValue: "auto"), .automatic)
         XCTAssertEqual(MusicMoodMode(rawValue: "unknown-value"), .automatic)
-        XCTAssertEqual(MusicMoodMode.allChoices.count, 17)
+        XCTAssertEqual(MusicMoodMode.allChoices.count, 21)
 
         for pool in MusicMoodPool.allCases {
             let locked = MusicMoodMode.locked(pool)
@@ -197,5 +206,41 @@ final class MusicMoodPoolTests: XCTestCase {
         let place = CurrentPlaceName(primary: "阿里山車站", secondary: "Alishan", kind: .station)
         session.updateMusicMoodFocus(worldX: 0, worldY: 0, place: place, at: 1.0)
         XCTAssertEqual(received.last?.zone, .mountain)
+    }
+
+    /// Decision 1088 (later): every scenic zone has its own bespoke real-instrument
+    /// `.m4a` track bundled in the app, listed in `tools/audio/manifest.json` at the
+    /// same loudness as the main theme (`-15.95 LUFS ± 0.5 LU`), ringing out cleanly
+    /// to silence, and at least 60 seconds long to avoid ear fatigue.
+    func testEveryZoneMoodTrackIsBundledAndMeasuredInManifest() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let manifestData = try Data(contentsOf: root.appendingPathComponent("tools/audio/manifest.json"))
+        let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: manifestData) as? [String: Any])
+        let entries = manifest["files"] as? [[String: Any]] ?? []
+        let project = try String(
+            contentsOf: root.appendingPathComponent("RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj"),
+            encoding: .utf8
+        )
+
+        var loudness: [Double] = []
+        for zone in MusicMoodZone.allCases {
+            let file = "music-mood-\(zone.rawValue).m4a"
+            let entry = try XCTUnwrap(entries.first { $0["file"] as? String == file }, file)
+            XCTAssertEqual(entry["kind"] as? String, "music", file)
+            XCTAssertEqual(entry["tune"] as? String, "mood-\(zone.rawValue)", file)
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(entry["seconds"] as? Double, file), 60.0, file)
+            XCTAssertEqual(try XCTUnwrap(entry["endLevel"] as? Double, file), 0.0, accuracy: 0.001, "\(file) rings out to silence")
+            let lufs = try XCTUnwrap(entry["loudnessLufs"] as? Double, file)
+            XCTAssertEqual(lufs, -15.95, accuracy: 0.5, "\(file) matches theme loudness")
+            loudness.append(lufs)
+
+            let audioPath = root.appendingPathComponent("RailwayGameApp/Resources/Audio/\(file)").path
+            XCTAssertTrue(FileManager.default.fileExists(atPath: audioPath), "\(file) exists in Resources/Audio")
+            XCTAssertTrue(project.contains("\(file) in Resources"), "\(file) is bundled in project.pbxproj")
+        }
+        XCTAssertLessThanOrEqual((loudness.max() ?? 0) - (loudness.min() ?? 0), 0.5)
     }
 }
