@@ -151,6 +151,7 @@ Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
 Railway	鉄道
 Railway Data	鉄道データ
+Railway Station	鉄道駅
 Railway Tycoon	鉄道王
 Railway museum	鉄道博物館
 Railway sound materials (てつおん素材), 313 series (3000 番台), from Simulation Country GAPAN 月本國, https://gepponkoku.nation.jp. The game plays none of the recordings themselves: its sounds are made after them.	てつおん素材 313系（3000 番台）、Simulation Country GAPAN 月本國、https://gepponkoku.nation.jp。ゲームは録音そのものは再生せず、それをもとに音を作っています。
@@ -259,6 +260,7 @@ Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
 Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
+Residential Building	住宅建物
 Residents	住民
 Residents and jobs within 800 m of a station: {0} (straight-line estimate)	駅から800 m以内の住民と雇用：{0}（直線距離による推定）
 Residents {0} · Jobs {1}	住民 {0}人 · 雇用 {1}人

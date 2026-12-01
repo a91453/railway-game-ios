@@ -572,6 +572,7 @@ Chuseok	チュソク
 Cities	都市
 City	都市
 City Airport	都市空港
+City Building	都市の建物
 City airport	都市の空港
 City airport up close	都市空港を間近で
 City bus routes	市内バス路線
@@ -584,6 +585,7 @@ City subsidies	都市の補助金
 City subsidies (monthly)	都市の補助金（月次）
 City's trust {0} · {1} of {2} in hand	都市の信頼 {0} · 受託中 {1}/{2}件
 Civic	公共
+Civic Building	公共施設
 Civil Aviation Administration	交通部民用航空局
 Class A Simple Station	甲種簡易駅
 Class B Simple Station	乙種簡易駅
@@ -620,7 +622,10 @@ Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
 Collection	図鑑
 Colour	色
+Commercial	商業
+Commercial Building	商業ビル
 Company	自社
+Company Building	自社建物
 Company Feeder Buses	自社フィーダーバス
 Company Line	自社路線
 Company Milestone	経営の記録
