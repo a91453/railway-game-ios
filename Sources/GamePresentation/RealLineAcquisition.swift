@@ -349,8 +349,15 @@ public struct RealBranchLine: Hashable, Sendable {
             default: nil
             }
         }
-        guard system == "kyushushinkansen" else { return nil }
         let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        // Real Kokura Shinkansen station has two island platforms and four tracks
+        // (島式 2 面 4 線, 11–14 番線): tracks 11–13 serve Sanyo Shinkansen while
+        // track 14 keeps Sanyo–Kyushu through trains clear of Sanyo arrivals.
+        if system == "sanyoshinkansen", network == "SY" {
+            guard end, name == "小倉" else { return nil }
+            return [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+        }
+        guard system == "kyushushinkansen" else { return nil }
         if network == "NK" {
             guard end else { return nil }
             return switch name {
@@ -489,6 +496,7 @@ public struct RealBranchLine: Hashable, Sendable {
         case "kyushushinkansen:KS": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
+        case "sanyoshinkansen:SY": ["小倉": 4]
         default: [:]
         }
     }
@@ -968,10 +976,11 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         public let cars: Int
         public let trainType: TrainType
         public let trains: [Start]
+        public let depots: [StationID]?
 
         public init(
             realLine: String, lineName: String, color: LineColor?, beforeJoin: [StationID], ownStops: [Int],
-            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start]
+            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start], depots: [StationID]? = nil
         ) {
             self.realLine = realLine
             self.lineName = lineName
@@ -982,6 +991,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
             self.cars = cars
             self.trainType = trainType
             self.trains = trains
+            self.depots = depots
         }
     }
 
@@ -3715,11 +3725,30 @@ extension RealLineLaying {
         // platforms that line's trains take.
         // SANYO-HAKATA-SHARED (decision 1032): a leg it names there in
         // place of its own station's.
-        let onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
+        var onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
+        var ownPlatformsOf = platformsOf
+        if acquisition.through != nil, let kokuraAll = platformsOf[0], kokuraAll.count >= 4 {
+            // Reserve one spare Kokura platform (not Sanyo's two overnight
+            // tracks 0..1 and not Sanyo's leavingWalk primary) for the through
+            // service, and give Sanyo the remaining three tracks with alternates
+            // so Sanyo arrivals never block on or displace through sets.
+            let leavingPlatform = onTrack.first(where: { $0.to == 0 })?.platform
+            let kokuraThrough = kokuraAll.dropFirst(2).first(where: { $0 != leavingPlatform }) ?? kokuraAll[2]
+            let kokuraSanyo = kokuraAll.filter { $0 != kokuraThrough }
+            ownPlatformsOf[0] = kokuraSanyo
+            onTrack = onTrack.map { pref in
+                guard pref.to == 0 else { return pref }
+                let alts = kokuraSanyo.filter { $0 != pref.platform }
+                return LineRoutePreference(
+                    from: pref.from, to: pref.to, tracks: pref.tracks, platform: pref.platform,
+                    alternates: Array(alts.prefix(LineRoutePreference.maximumAlternates))
+                )
+            }
+        }
         try world.setLineRoutePreferences(
-            line.id, to: ring ? Self.ringRoutePreferences(platformsOf, stops: stations.count)
+            line.id, to: ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count)
                 : Self.routePreferences(
-                    platformsOf, stops: stations.count, keepingRight: keepsRight,
+                    ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
                     onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail
                 ).filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to } } + onTrack
         )
@@ -3787,6 +3816,9 @@ extension RealLineLaying {
                 of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, in: world
             )
             try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
+            if let throughDepots = through.depots, !throughDepots.isEmpty {
+                try world.setLineDepots(throughLine.id, to: throughDepots)
+            }
             let throughCount = through.trains.count
             try world.setLineTrainsInService(throughLine.id, to: TrainsInService(peak: throughCount, offPeak: throughCount, low: throughCount))
             let throughLength = RealBranchLine.platformLength(cars: through.cars, of: through.trainType, real: world.realCarLengths)

@@ -346,13 +346,14 @@ struct RealLineDepotSite: Sendable {
     /// (`tools/fukuoka-map/kyushu-shinkansen/depot.json`, osmtoday's whole
     /// extract of Kyushu). Decision 1082 retires the temporary yard past
     /// Kumamoto (decision 975) so Kumamoto keeps its real 2面4線 platforms
-    /// and Kumamoto's overnight sets stand here (seven sidings, within the
-    /// real thirteen).
+    /// and Kumamoto's overnight sets stand here (ten sidings, within the
+    /// real thirteen: seven for the Kyushu Shinkansen's Kumamoto sets and
+    /// three for Sanyo–Kyushu Mizuho/Sakura through sets).
     static let tomiai = RealLineDepotSite(
         line: "kyushushinkansen:KS", english: "Kumamoto General Depot", chinese: "熊本綜合車輛所",
         junction: (32.716903, 130.673816),
         yard: ((32.703771, 130.672198), (32.701221, 130.671665)),
-        sidings: 7, beyond: nil, compact: false
+        sidings: 10, beyond: nil, compact: false
     )
 
     /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): Sendai Sidings

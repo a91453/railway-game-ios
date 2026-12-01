@@ -94,7 +94,7 @@ final class KyushuShinkansenTests: XCTestCase {
     /// Bought alone from a new game's four tiles round central Fukuoka:
     /// all twelve stations with their real platforms (Sendai at ground level,
     /// the other eleven on viaducts; 400 m at Hakata, 200 m elsewhere), the
-    /// two real depots (Tomiai 7 sidings, Sendai Sidings 5 sidings), thirteen
+    /// two real depots (Tomiai 10 sidings, Sendai Sidings 5 sidings), thirteen
     /// high-speed sets on Shinkansen track at 260 km/h, official fares, and a
     /// whole day with all 108 runs sent and zero deadlocks.
     func testTheLineIsBoughtAloneAndRunsItsDay() throws {
@@ -116,7 +116,7 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(acquisition.trainType, .highSpeed)
         let depots = ([acquisition.depot].compactMap { $0 }) + (acquisition.moreDepots ?? [])
         XCTAssertEqual(depots.map(\.name), ["熊本綜合車輛所", "川內留置線"])
-        XCTAssertEqual(depots.map(\.platforms.count), [7, 5])
+        XCTAssertEqual(depots.map(\.platforms.count), [10, 5])
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
 
         let world = session.world
