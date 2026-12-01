@@ -626,12 +626,19 @@ extension Map3DStationExterior {
             }
         }
         var vertices: [Map3DVertex] = [], indices: [UInt32] = [], left: Float = 0
+        var seen: [Map3DVertex: UInt32] = [:]
         for (index, pieces) in kept.enumerated() where stands[index] {
             if let whole = framed[index] { left += whole }
             for piece in pieces {
                 for vertex in [piece.0, piece.1, piece.2] {
-                    indices.append(UInt32(vertices.count))
-                    vertices.append(vertex)
+                    if let existing = seen[vertex] {
+                        indices.append(existing)
+                    } else {
+                        let next = UInt32(vertices.count)
+                        seen[vertex] = next
+                        vertices.append(vertex)
+                        indices.append(next)
+                    }
                 }
                 if framed[index] == nil { left += area(piece.0.position, piece.1.position, piece.2.position) }
             }
