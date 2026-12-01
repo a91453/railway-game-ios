@@ -99,6 +99,11 @@ extension StationKitBuilder {
             japanStation(back: 7, far: far)
             return
         }
+        // Rovaniemi main station (ROI): dedicated 1954 winter station building.
+        if rovaniemiMainStation, Map3DRovaniemiStationWinter.replaces(profile: station.profile) {
+            rovaniemiStationWinter(back: 7, far: far)
+            return
+        }
         // Decision 929: in Finland, the studio's Finnish country station.
         if finnish, Map3DFinlandStation.replaces(profile: station.profile, expansion: expansion) {
             finlandStation(back: 7, far: far)

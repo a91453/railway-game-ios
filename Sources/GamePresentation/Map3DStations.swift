@@ -573,7 +573,7 @@ extension Map3DScene.Builder {
                 // in the road and nothing else: no building, no entrance
                 // (one stood in the carriageway beside it).
             } else if Map3DStationKit.hasHouse(station.profile) {
-                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle) })
+                outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle, frame: frame) })
             } else {
                 addEntrances(station, id: id, platforms: open, path: longest, middle: middle)
             }
@@ -794,13 +794,17 @@ extension Map3DScene.Builder {
     /// the middle of its underground platforms. Close up the kit's model
     /// with its shadow, far off a box. The cells it stands on.
     private mutating func addHouse(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform],
-                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) -> Set<Map3DScene.ChunkKey> {
+                                   middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+                                   frame: RealWorldFrame? = nil) -> Set<Map3DScene.ChunkKey> {
         var kit = StationKitBuilder()
         let gameStation = world.station(id: id)
         // Review L19, P3-17: its name boards say the game's station's name.
         kit.gameName = gameStation?.name
         kit.japanese = look.buildings == .japan
         kit.finnish = look.buildings == .nordic
+        kit.rovaniemiMainStation = kit.finnish && Map3DRovaniemiStationWinter.isMainStation(
+            at: (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre),
+            frame: frame, name: kit.gameName)
         kit.hongKong = look.buildings == .hongKong
         kit.commerce = gameStation?.commerce
         kit.terminus = Map3DTerminalHall.isTerminus(id, in: world)
@@ -833,6 +837,7 @@ extension Map3DScene.Builder {
             var farKit = StationKitBuilder()
             farKit.japanese = kit.japanese
             farKit.finnish = kit.finnish
+            farKit.rovaniemiMainStation = kit.rovaniemiMainStation
             farKit.hongKong = kit.hongKong
             farKit.commerce = kit.commerce
             farKit.terminus = kit.terminus
