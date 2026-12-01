@@ -491,7 +491,7 @@ final class RoadsTurnOnTests: XCTestCase {
         let kyushuExtent = MapPack.Extent(north: 34.03, south: 30.98, west: 129.34, east: 131.33)
         let kyushuAnchor = try XCTUnwrap(kyushuExtent.anchor)
         let kyushuBounds = try XCTUnwrap(kyushuExtent.bounds)
-        let kyushuWorld = GameWorld.newGame(bounds: kyushuBounds, anchor: kyushuAnchor, land: [])
+        let kyushuWorld = GameWorld.newGame(anchor: kyushuAnchor, bounds: kyushuBounds, land: [])
         XCTAssertTrue(RoadsOffer.baseMapHasRoads(for: kyushuWorld, in: fukuokaOnly))
         let kyushuSession = GameSession(world: kyushuWorld)
         kyushuSession.baseMap = fukuokaOnly
