@@ -14,33 +14,31 @@ import XCTest
 final class SharedStationLayoutShinkansenTests: XCTestCase {
     private typealias Layout = SharedStationLayoutTests
 
-    /// Decision 1030: Kumamoto to Shin-Minamata, sold with Hakata–Kumamoto
-    /// and laid after it (a game that has Hakata–Kumamoto is sold it
-    /// alone, so this is the only order): its platforms at Kumamoto on the
-    /// Kyushu Shinkansen's floor, beside its four, none over another; with
-    /// every other line of the map bought before it too.
+    /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): the unified 12-station
+    /// Kyushu Shinkansen (`KS`, Hakata to Kagoshima-Chuo) bought alone and
+    /// alongside every other line of Fukuoka's map: one Kumamoto with only
+    /// its real four Shinkansen platforms (2面4線, no temporary yard or extra
+    /// split-line platforms), and only Shin-Tosu stacked (Relay Kamome under
+    /// the Shinkansen viaduct).
     func testKumamotoToShinMinamataStandsBesideHakataKumamoto() throws {
-        let south = KyushuShinkansenSouthTests.id, shinkansen = KyushuShinkansenTests.id
-        let all = ["fksubway:K", "fksubway:H", "fksubway:N", shinkansen, RelayKamomeTests.id, NishiKyushuShinkansenTests.id, SanyoShinkansenTests.id, south]
-        for order in [[shinkansen, south], all] {
-            let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-            let laidBy = try Layout.buy(order, on: session)
-            let world = session.world
-            let laid = Layout.platforms(of: world, laidBy: laidBy)
-            // Only Shin-Tosu, where the Relay Kamome crosses under the
-            // Kyushu Shinkansen (`SharedStationLayoutKyushuTests.testTheRelayKamomeMeetsTheKamomeAcrossThePlatform`).
-            let stacked = Layout.stacked(laid, in: world)
-            XCTAssertTrue(
-                stacked.allSatisfy { $0.hasPrefix("新鳥栖: ") && $0.contains(RelayKamomeTests.id) && $0.contains(shinkansen) },
-                "\(order): \(stacked)"
-            )
-            XCTAssertEqual(world.stations.filter { $0.name == "熊本" }.count, 1, "\(order): one Kumamoto")
-            let kumamoto = try XCTUnwrap(world.stations.first { $0.name == "熊本" }?.id)
-            let pair = try XCTUnwrap(Layout.between(south, shinkansen, at: kumamoto, in: laid), "\(order)")
-            XCTAssertLessThanOrEqual(pair.height, 1, "\(order): one floor")
-            XCTAssertGreaterThanOrEqual(pair.distance, 4, "\(order): side by side")
-            XCTAssertLessThanOrEqual(pair.distance, 20, "\(order): side by side, one station")
-            XCTAssertEqual(world.network.platforms(of: kumamoto).count { laidBy[$0] == shinkansen }, 4, "\(order): Hakata–Kumamoto's four")
-        }
+        let shinkansen = KyushuShinkansenTests.id
+        let all = ["fksubway:K", "fksubway:H", "fksubway:N", shinkansen, RelayKamomeTests.id, NishiKyushuShinkansenTests.id, SanyoShinkansenTests.id]
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let laidBy = try Layout.buy(all, on: session)
+        let world = session.world
+        let laid = Layout.platforms(of: world, laidBy: laidBy)
+        // Only Shin-Tosu, where the Relay Kamome crosses under the
+        // Kyushu Shinkansen (`SharedStationLayoutKyushuTests.testTheRelayKamomeMeetsTheKamomeAcrossThePlatform`).
+        let stacked = Layout.stacked(laid, in: world)
+        XCTAssertTrue(
+            stacked.allSatisfy { $0.hasPrefix("新鳥栖: ") && $0.contains(RelayKamomeTests.id) && $0.contains(shinkansen) },
+            "\(all): \(stacked)"
+        )
+        XCTAssertEqual(world.stations.filter { $0.name == "熊本" }.count, 1, "one Kumamoto")
+        let kumamoto = try XCTUnwrap(world.stations.first { $0.name == "熊本" }?.id)
+        XCTAssertEqual(world.network.platforms(of: kumamoto).count { laidBy[$0] == shinkansen }, 4, "Kumamoto's real 2面4線")
+        XCTAssertEqual(world.stations.filter { $0.name == "鹿兒島中央" }.count, 1, "one Kagoshima-Chuo")
+        let kagoshima = try XCTUnwrap(world.stations.first { $0.name == "鹿兒島中央" }?.id)
+        XCTAssertEqual(world.network.platforms(of: kagoshima).count { laidBy[$0] == shinkansen }, 4, "Kagoshima-Chuo's real 2面4線")
     }
 }

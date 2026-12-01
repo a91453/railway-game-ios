@@ -335,52 +335,41 @@ struct RealLineDepotSite: Sendable {
         sidings: 19, beyond: "橋本", compact: true
     )
 
-    /// SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen's depot, laid
-    /// past Kumamoto, the line's end on Japan's map, on from its track
-    /// there along the real line's way south (way 705285309), as
-    /// Hashimoto's is. The real one, JR Kyushu's Kumamoto General Rolling
-    /// Stock Depot (熊本総合車両所) at Tomiai, leaves the main line 8.45 km
-    /// further south (`tools/fukuoka-map/kyushu-shinkansen/depot.json`),
-    /// past the stretch the game sells; so ``junction`` and ``yard`` are
-    /// the game's own. JR Kyushu publishes no stabling plan; its sidings
-    /// hold the line's eight trains, one each. PLATFORM-OSM-ALIGN
-    /// (2026-11-29): moved 104 m on along the line with Kumamoto, which
-    /// now stands at the middle of its real platforms, not their north
-    /// end (`build_kyushu_shinkansen.end_at_kumamotos_middle`).
-    /// KUMAMOTO-LOOPS-STRAIGHT (decision 993 §12, 2026-11-29): and 54.5 m
-    /// further on along its yard's way (from 32.788017, 130.687091 and
-    /// 32.787521, 130.686840 to 32.785036, 130.685604), so the line's own
-    /// track runs 372 m past Kumamoto, not 317 m: clear of the station's
-    /// loops, which reach 341 m either side to run straight beside its
-    /// platforms (``RealLineLayout/ends(of:at:)``). Whether the line can
-    /// be bought, how far Kumamoto to Shin-Minamata's platforms stand
-    /// from this line's and which roads the yard and its lead lie on all
-    /// turn on a few metres of it (decision 993 §12's table).
-    static let kumamoto = RealLineDepotSite(
-        line: "kyushushinkansen:KS", english: "Kumamoto Depot", chinese: "熊本車輛基地",
-        junction: (32.7875640, 130.6868657),
-        yard: ((32.7870680, 130.6866147), (32.7845830, 130.6853787)),
-        sidings: 8, beyond: "熊本", compact: true
-    )
-
-    /// Decision 1030 (KYUSHU-SHINKANSEN-MINAMATA): Kumamoto to
-    /// Shin-Minamata's depot, the real one, JR Kyushu's Kumamoto General
-    /// Rolling Stock Depot (熊本総合車両所, landuse way 732086837) at
-    /// Tomiai, beside the line east of it 8.45 km south of Kumamoto, as
-    /// the High Speed Rail's Wuri depot is (``thsrWuri``). Its lead leaves
-    /// the line at (32.716903, 130.673816) and runs 1.47 km south to the
-    /// yard, whose thirteen 288 m stabling tracks run from round 32.7038,
-    /// 130.6722 to 32.7012, 130.6717
-    /// (`tools/fukuoka-map/kyushu-shinkansen-south/depot.json`, osmtoday's
-    /// whole extract of Kyushu, 2026-11-27). JR Kyushu publishes no
-    /// stabling plan; its sidings hold the line's three sets, one each.
-    /// Hakata to Kumamoto keeps the depot of its own past Kumamoto
-    /// (``kumamoto``), laid before this line is.
+    /// Decision 1030 (KYUSHU-SHINKANSEN-MINAMATA) & decision 1082
+    /// (KYUSHU-SHINKANSEN-KAGOSHIMA): the Kyushu Shinkansen's main depot,
+    /// JR Kyushu's Kumamoto General Rolling Stock Depot (熊本総合車両所,
+    /// landuse way 732086837) at Tomiai, beside the line east of it 8.45 km
+    /// south of Kumamoto, as the High Speed Rail's Wuri depot is
+    /// (``thsrWuri``). Its lead leaves the line at (32.716903, 130.673816)
+    /// and runs 1.47 km south to the yard, whose thirteen 288 m stabling
+    /// tracks run from round 32.7038, 130.6722 to 32.7012, 130.6717
+    /// (`tools/fukuoka-map/kyushu-shinkansen/depot.json`, osmtoday's whole
+    /// extract of Kyushu). Decision 1082 retires the temporary yard past
+    /// Kumamoto (decision 975) so Kumamoto keeps its real 2面4線 platforms
+    /// and Kumamoto's overnight sets stand here (ten sidings, within the
+    /// real thirteen: seven for the Kyushu Shinkansen's Kumamoto sets and
+    /// three for Sanyo–Kyushu Mizuho/Sakura through sets).
     static let tomiai = RealLineDepotSite(
-        line: "kyushushinkansen:KS2", english: "Kumamoto General Depot", chinese: "熊本綜合車輛所",
+        line: "kyushushinkansen:KS", english: "Kumamoto General Depot", chinese: "熊本綜合車輛所",
         junction: (32.716903, 130.673816),
         yard: ((32.703771, 130.672198), (32.701221, 130.671665)),
-        sidings: 3, beyond: nil, compact: false, stablesFor: "熊本"
+        sidings: 10, beyond: nil, compact: false
+    )
+
+    /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): Sendai Sidings
+    /// (川內留置線, former 川内新幹線車両センター, landuse way 190517677),
+    /// beside the line on its west side south of Sendai station. Its lead
+    /// (way 605846374) leaves the ground main line 638 m south of Sendai at
+    /// (31.807888, 130.314118) and runs south-southeast to its eight 336 m
+    /// stabling tracks (`tools/fukuoka-map/kyushu-shinkansen/sendai_depot.json`).
+    /// Kagoshima-Chuo has no stabling yard of its own, so Sendai Sidings
+    /// stables Kagoshima-Chuo's and Sendai's overnight trains (six sidings:
+    /// one for Sendai's morning Tsubame 301 and five for Kagoshima-Chuo).
+    static let sendai = RealLineDepotSite(
+        line: "kyushushinkansen:KS", english: "Sendai Sidings", chinese: "川內留置線",
+        junction: (31.807888, 130.314118),
+        yard: ((31.802778, 130.315464), (31.799914, 130.316574)),
+        sidings: 5, beyond: nil, compact: false, stablesFor: "鹿兒島中央"
     )
 
     /// Decision 1041 (KUMAMOTO-TRAM): the Kumamoto City Tram's Ōe depot
@@ -462,12 +451,10 @@ struct RealLineDepotSite: Sendable {
 
     /// THSR-SALE (decision 993): the High Speed Rail's depot past
     /// Zuoying, its south end, on from its track there along the real
-    /// line's way south-west, as the Kyushu Shinkansen's past Kumamoto
-    /// (``kumamoto``). The real Zuoying depot (左營機廠) lies beside the
-    /// line north of the station; the game's leads go on past the end, so
-    /// its trains run in and out without crossing the line's. Its sidings
-    /// hold the thirty sets that stand at the south end overnight, one
-    /// each.
+    /// line's way south-west. The real Zuoying depot (左營機廠) lies beside
+    /// the line north of the station; the game's leads go on past the end,
+    /// so its trains run in and out without crossing the line's. Its sidings
+    /// hold the thirty sets that stand at the south end overnight, one each.
     static let thsrZuoying = RealLineDepotSite(
         line: "thsr_sched:THSR", english: "Zuoying Depot", chinese: "左營機廠",
         junction: (22.685040, 120.305020),
@@ -511,11 +498,12 @@ struct RealLineDepotSite: Sendable {
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
-    /// beside the line).
+    /// beside the line; decision 1082, the Kyushu Shinkansen Tomiai and
+    /// Sendai beside the line).
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
-            wongChukHang, siuHoWan, hashimoto, kumamoto, tomiai, oe, kamiKumamoto,
+            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -532,12 +520,13 @@ struct RealLineDepotSite: Sendable {
     /// are laid only on the second track's side, as they were.
     /// THSR-SALE (decision 993): and the High Speed Rail's Wuri depot,
     /// east of the line.
-    /// Decision 1030: and Tomiai's, east of the line.
+    /// Decision 1030 / 1082: and Tomiai's (east) and Sendai's (west) on the
+    /// Kyushu Shinkansen.
     /// Decision 1041: and the Ōe depot, north of Line A.
     /// Decision 1093: and the Yilan Line's yards at Yilan and Su'aoxin,
     /// east of the line.
     var mayLeaveTheFirstTrack: Bool {
-        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS2" || line == "kumamotocity:A" || line == RealBranchLine.yilanLine
+        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A" || line == RealBranchLine.yilanLine
     }
 
     func name(in language: DisplayLanguage) -> String {

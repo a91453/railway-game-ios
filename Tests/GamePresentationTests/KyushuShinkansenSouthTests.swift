@@ -3,145 +3,113 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1030 (KYUSHU-SHINKANSEN-MINAMATA): the Kyushu Shinkansen on
-/// south from Kumamoto to Shin-Minamata, a line of its own
-/// (`kyushushinkansen:KS2`) beside Hakata–Kumamoto's: a new game buys the
-/// two together, Hakata–Kumamoto first (decision 862, they share
-/// Kumamoto); a game that already has Hakata–Kumamoto is sold the rest
-/// and keeps what it has. Its depot is the real one at Tomiai, beside the
-/// line 8 km south of Kumamoto (`RealLineDepotSite.tomiai`). Its day's
-/// lateness is the checkup's
-/// (`TimetableCheckupAllBoughtTests.testFukuokaShinkansen`).
+/// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): verifies the Kyushu Shinkansen
+/// south extension (Shin-Yatsushiro, Shin-Minamata, Izumi, Sendai,
+/// Kagoshima-Chuo), retirement of the temporary split `KS2` line and temporary
+/// Kumamoto yard, multi-tier service (Mizuho / Sakura / Tsubame + Sendai
+/// Tsubame 301), 260 km/h speed limit, and 2025-04-01 official JR Kyushu fares.
 @MainActor
 final class KyushuShinkansenSouthTests: XCTestCase {
-    static let id = "kyushushinkansen:KS2"
-    private static let metre = Double(WorldCoordinate.unitsPerMetre)
-    static let stops = ["熊本", "新八代", "新水俁"]
+    static let id = KyushuShinkansenTests.id
+    static let southStops = ["新八代", "新水俁", "出水", "川內", "鹿兒島中央"]
 
-    /// Its three stations with their English names, 21 trains each way
-    /// from Kumamoto (the temporary timetable of 2026-09-18 has 21 and
-    /// 23), every one calling at all three; on Shinkansen track, its
-    /// depot the real one at Tomiai; sold with Hakata–Kumamoto.
-    func testThePackHasTheLine() throws {
-        XCTAssertEqual(FukuokaRailwaysTests.open.issues, [])
+    /// Decision 1082 retired the temporary `KS2` split line and the temporary
+    /// Kumamoto yard (`熊本車輛基地`), unifying Hakata–Kagoshima-Chuo under `KS`
+    /// with only the two real facilities: Kumamoto General Depot (Tomiai) and
+    /// Sendai Sidings.
+    func testTemporarySplitAndKumamotoYardAreRetired() throws {
         let railways = try FukuokaRailwaysTests.railways()
-        XCTAssertFalse(railways.lines.filter { $0.lineKey == "kyushushinkansen|KS2" }.isEmpty)
-        let stations = railways.stations.filter { $0.system.id == "kyushushinkansen" && Self.stops.contains($0.chinese) }
-        XCTAssertEqual(Set(stations.map(\.chinese)), Set(Self.stops))
-        XCTAssertEqual(stations.first { $0.chinese == "新八代" }?.english, "Shin-Yatsushiro")
-        XCTAssertEqual(stations.first { $0.chinese == "新水俁" }?.english, "Shin-Minamata")
+        XCTAssertNil(railways.metroRuns["kyushushinkansen:KS2"], "KS2 retired into unified KS")
+        XCTAssertTrue(railways.lines.filter { $0.lineKey == "kyushushinkansen|KS2" }.isEmpty)
+        let sites = RealLineDepotSite.sites(of: KyushuShinkansenTests.id)
+        XCTAssertEqual(sites.map(\.chinese), ["熊本綜合車輛所", "川內留置線"])
+        XCTAssertFalse(sites.contains { $0.chinese == "熊本車輛基地" }, "temporary Kumamoto yard removed")
+        XCTAssertEqual(sites[0].beyond, nil)
+        XCTAssertEqual(sites[1].stablesFor, "鹿兒島中央")
+    }
 
+    /// The 108 daily runs cover all three real service tiers (Mizuho nonstop &
+    /// Kurume/Sendai, Sakura rapid & standard & north-short, Tsubame full &
+    /// north-short & south-short & Sendai Tsubame 301), and Kyushu Shinkansen
+    /// uses 260 km/h while Sanyo Shinkansen keeps 300 km/h.
+    func testServiceTiersAndSpeed() throws {
+        let railways = try FukuokaRailwaysTests.railways()
         let runs = try XCTUnwrap(railways.metroRuns[Self.id])
-        XCTAssertEqual(runs.stops, Self.stops)
         let real = runs.runs.filter { !$0.positioning }
-        XCTAssertEqual(real.count, 42)
-        XCTAssertEqual(real.filter { $0.calls.first?.station == "熊本" }.count, 21)
-        XCTAssertTrue(real.allSatisfy { $0.passes.isEmpty && $0.calls.count == 3 }, "every train calls at every station")
-        XCTAssertEqual(runs.overnight, ["熊本": 3], "every set spends the night at Kumamoto's end, in the depot")
-        XCTAssertEqual(runs.tracks["新水俁"], 3, "the real station's three tracks where the trains turn")
+        XCTAssertEqual(real.count, 108)
 
-        XCTAssertEqual(TrackGauge.ofRealLine(Self.id), .shinkansen)
-        XCTAssertEqual(RealLineDepotSite.sites(of: Self.id).map(\.chinese), ["熊本綜合車輛所"])
-        XCTAssertEqual(RealLineDepotSite.sites(of: KyushuShinkansenTests.id).map(\.chinese), ["熊本車輛基地"], "Hakata–Kumamoto's as it was")
+        let mizuhoNonstop = real.filter { $0.calls.count == 12 && $0.passes.count == 9 }
+        let mizuhoKS = real.filter { $0.calls.count == 12 && $0.passes.count == 7 }
+        let sakuraRapid = real.filter { $0.calls.count == 12 && $0.passes.count == 6 }
+        let sakuraStd = real.filter { $0.calls.count == 12 && $0.passes.count == 3 }
+        let sakuraKM = real.filter { $0.calls.count == 7 && $0.passes.count == 3 }
+        let tsubameFull = real.filter { $0.calls.count == 12 && $0.passes.isEmpty }
+        let tsubameKM = real.filter { $0.calls.count == 7 && $0.passes.isEmpty }
+        let tsubameSO = real.filter { $0.calls.count == 6 && $0.passes.isEmpty }
+        let tsubameSD = real.filter { $0.calls.count == 2 && $0.passes.isEmpty }
 
-        let bundles = try FukuokaRailwaysTests.fukuoka().realLineListings.map { $0.bundle.lines.map(\.id) }
-            .filter { $0.contains(Self.id) }
-        XCTAssertEqual(bundles, [[KyushuShinkansenTests.id, Self.id]], "sold with Hakata–Kumamoto, which is laid first")
+        XCTAssertEqual(mizuhoNonstop.count, 12, "6 Mizuho nonstop pairs")
+        XCTAssertEqual(mizuhoKS.count, 4, "2 Mizuho Kurume/Sendai pairs")
+        XCTAssertEqual(sakuraRapid.count, 12, "6 Sakura rapid pairs")
+        XCTAssertEqual(sakuraStd.count, 32, "16 Sakura standard pairs")
+        XCTAssertEqual(sakuraKM.count, 2, "1 Sakura Hakata–Kumamoto pair")
+        XCTAssertEqual(tsubameFull.count, 12, "6 Tsubame full-line pairs")
+        XCTAssertEqual(tsubameKM.count, 26, "13 Tsubame Hakata–Kumamoto pairs")
+        XCTAssertEqual(tsubameSO.count, 6, "3 Tsubame Kumamoto–Kagoshima-Chuo pairs")
+        XCTAssertEqual(tsubameSD.count, 2, "1 Tsubame Sendai–Kagoshima-Chuo pair (Tsubame 301)")
+        XCTAssertEqual(
+            mizuhoNonstop.count + mizuhoKS.count + sakuraRapid.count + sakuraStd.count + sakuraKM.count
+                + tsubameFull.count + tsubameKM.count + tsubameSO.count + tsubameSD.count,
+            108
+        )
+
+        let kyushuPerf = RealBranchLine.highSpeedPerformance(system: "kyushushinkansen")
+        let sanyoPerf = RealBranchLine.highSpeedPerformance(system: "sanyoshinkansen")
+        XCTAssertEqual(kyushuPerf.topSpeed, 260)
+        XCTAssertEqual(sanyoPerf.topSpeed, 300)
+        XCTAssertTrue(kyushuPerf.isHighSpeed)
+        XCTAssertTrue(sanyoPerf.isHighSpeed)
     }
 
-    /// A new game buys the two together: Hakata–Kumamoto with its depot
-    /// past Kumamoto as before, then the line south with three sets of
-    /// eight high-speed cars and the Tomiai depot beside it; and a whole
-    /// day with every train of both sent and none in a deadlock.
-    func testANewGameBuysItWithHakataKumamoto() throws {
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == Self.id } })
-        XCTAssertTrue(listing.isBuyable)
-        let offer = session.realLineBundleOffer(for: listing.bundle)
-        XCTAssertNil(offer.problem)
-        let acquisitions = try XCTUnwrap(offer.acquisitions)
-        XCTAssertEqual(acquisitions.map(\.realLine), [KyushuShinkansenTests.id, Self.id])
-        XCTAssertEqual(acquisitions[0].depot?.name, "熊本車輛基地")
-        XCTAssertEqual(acquisitions[1].depot?.name, "熊本綜合車輛所")
-        XCTAssertEqual(acquisitions[1].depot?.platforms.count, 3)
-        XCTAssertEqual(acquisitions[1].trains.count, 3)
-        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
-        try Self.checkTheLine(in: session.world)
-        try Self.playTheDay(session.world, lines: [KyushuShinkansenTests.id: 86, Self.id: 42])
-    }
+    /// Official 2025-04-01 JR Kyushu unreserved fares and operating distances
+    /// (288.9 km Hakata–Kagoshima-Chuo, 256.8 km real).
+    func testOfficialFaresAndOperatingDistance() throws {
+        XCTAssertEqual(KyushuShinkansenFares.stations.count, 12)
+        XCTAssertEqual(Double(KyushuShinkansenFares.stations.last?.operatingTenthsKm ?? 0) / 10.0, 288.9, accuracy: 0.05)
+        XCTAssertEqual(Double(KyushuShinkansenFares.stations.last?.realTenthsKm ?? 0) / 10.0, 256.8, accuracy: 0.05)
 
-    /// A game that bought Hakata–Kumamoto before this line was on sale
-    /// (bought here by itself, as it was sold then) keeps it as it is and
-    /// is sold the line south by itself, which shares its Kumamoto.
-    func testAGameWithHakataKumamotoIsSoldTheRest() throws {
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        let first = try XCTUnwrap(session.buyableRealLines.first { $0.id == KyushuShinkansenTests.id })
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: first)), session.message?.text ?? "")
-        let before = session.world
-        let kumamoto = try XCTUnwrap(before.stations.first { $0.name == "熊本" && !before.network.platforms(of: $0.id).isEmpty })
-        let tracks = before.network.platforms(of: kumamoto.id).map(\.edge)
-
-        let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == Self.id } })
-        XCTAssertEqual(listing.bundle.lines.map(\.id), [Self.id], "the rest of the group, by itself")
-        let offer = session.realLineBundleOffer(for: listing.bundle)
-        XCTAssertNil(offer.problem)
-        XCTAssertEqual(offer.acquisitions?.first?.depot?.name, "熊本綜合車輛所")
-        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
-
-        let world = session.world
-        let south = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: Self.id)?.line)))
-        XCTAssertTrue(south.stops.contains(kumamoto.id), "Kumamoto shared")
-        XCTAssertTrue(Set(world.network.platforms(of: kumamoto.id).map(\.edge)).isSuperset(of: tracks), "Hakata–Kumamoto's platforms kept")
-        let north = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: KyushuShinkansenTests.id)?.line)))
-        XCTAssertEqual(north, try XCTUnwrap(before.line(id: north.id)), "Hakata–Kumamoto unchanged")
-        try Self.checkTheLine(in: world)
-        try Self.playTheDay(world, lines: [KyushuShinkansenTests.id: 86, Self.id: 42])
-    }
-
-    /// The line south as bought: high-speed, its three stations on the
-    /// viaduct with 200 m platforms, two tracks at Shin-Yatsushiro and
-    /// Shin-Minamata, three sets of eight cars and the Tomiai depot's
-    /// three tracks.
-    static func checkTheLine(in world: GameWorld) throws {
-        let bought = try XCTUnwrap(world.acquisition(of: id))
-        let line = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
-        XCTAssertTrue(line.isHighSpeed)
-        XCTAssertEqual(Set(line.stops.compactMap { world.station(id: $0)?.name }), Set(stops))
-        XCTAssertEqual(line.trains.count, 3)
-        for train in line.trains {
-            XCTAssertEqual(try XCTUnwrap(world.train(id: train)).cars, 8)
-        }
-        XCTAssertEqual(line.depots.compactMap { world.station(id: $0)?.name }, ["熊本綜合車輛所"])
-        XCTAssertEqual(world.network.platforms(of: try XCTUnwrap(line.depots.first)).count, 3)
-        let track = Set(try XCTUnwrap(bought.track))
-        XCTAssertEqual(Set(world.network.edges.filter { track.contains($0.id) }.map(\.gauge)), [.shinkansen])
-        for stop in line.stops {
-            let name = try XCTUnwrap(world.station(id: stop)?.name)
-            let platforms = world.network.platforms(of: stop)
-            if name != "熊本" {
-                XCTAssertEqual(platforms.count, name == "新水俁" ? 3 : 2, name)
-            }
-            for platform in platforms {
-                XCTAssertEqual(Double(platform.end - platform.start) / metre, 200, accuracy: 0.5, name)
-            }
-            let over = SharedStationLayoutTests.overGround(stop, in: world)
-            XCTAssertTrue(over.allSatisfy { $0 > 8 && $0 < 30 }, "\(name): on the viaduct, \(over) m over the ground")
-        }
-    }
-
-    /// A whole day: every run of `lines` sent, no minute with a train in
-    /// a deadlock.
-    static func playTheDay(_ world: GameWorld, lines: [String: Int]) throws {
-        var played = world
-        var stuck = 0
-        for _ in 0..<(24 * 60) {
-            try played.advance(ticks: 1)
-            if !played.deadlockedTrains().isEmpty { stuck += 1 }
-        }
-        XCTAssertEqual(stuck, 0, "minutes of the day with a deadlock")
-        for (id, runs) in lines {
-            let line = try XCTUnwrap(played.line(id: try XCTUnwrap(played.acquisition(of: id)?.line)))
-            XCTAssertEqual(zip(line.runs, line.runDays).filter { $0.1 != nil }.count, runs, "\(id): every run of the day sent")
+        // All 23 official 2025-04-01 unreserved JPY fares from research pack `data/kyushu_shinkansen.json`.
+        let expectedJpy: [(String, String, Int64)] = [
+            ("博多", "新鳥栖", 1_530),
+            ("博多", "久留米", 1_740),
+            ("博多", "筑後船小屋", 2_690),
+            ("博多", "新大牟田", 3_520),
+            ("博多", "新玉名", 4_140),
+            ("博多", "熊本", 5_310),
+            ("博多", "新八代", 6_190),
+            ("博多", "新水俁", 7_880),
+            ("博多", "出水", 8_940),
+            ("博多", "川內", 9_820),
+            ("博多", "鹿兒島中央", 11_420),
+            ("熊本", "新八代", 1_630),
+            ("熊本", "新水俁", 3_740),
+            ("熊本", "出水", 4_140),
+            ("熊本", "川內", 5_750),
+            ("熊本", "鹿兒島中央", 7_440),
+            ("新八代", "川內", 4_140),
+            ("新八代", "鹿兒島中央", 5_750),
+            ("新水俁", "川內", 2_480),
+            ("新水俁", "鹿兒島中央", 4_140),
+            ("出水", "川內", 2_150),
+            ("出水", "鹿兒島中央", 3_740),
+            ("川內", "鹿兒島中央", 1_960),
+        ]
+        for (a, b, jpy) in expectedJpy {
+            let i = try XCTUnwrap(KyushuShinkansenFares.stations.firstIndex { $0.chinese == a }, a)
+            let j = try XCTUnwrap(KyushuShinkansenFares.stations.firstIndex { $0.chinese == b }, b)
+            XCTAssertEqual(KyushuShinkansenFares.totalJPY(between: i, and: j), jpy, "\(a)-\(b)")
+            XCTAssertEqual(KyushuShinkansenFares.totalJPY(between: j, and: i), jpy, "\(b)-\(a)")
+            XCTAssertEqual(KyushuShinkansenFares.fare(between: a, and: b), KyushuShinkansenFares.money(fromJPY: jpy), "\(a)-\(b)")
         }
     }
 }

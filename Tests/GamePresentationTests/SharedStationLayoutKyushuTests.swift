@@ -28,7 +28,7 @@ final class SharedStationLayoutKyushuTests: XCTestCase {
     func testTheKyushuShinkansensHakataStandsOverTheSubways() throws {
         let shinkansen = KyushuShinkansenTests.id
         for order in [["fksubway:K", "fksubway:H", "fksubway:N", shinkansen], [shinkansen, "fksubway:N", "fksubway:H", "fksubway:K"]] {
-            let session = try FukuokaRailwaysTests.fukuoka()
+            let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
             let laidBy = try Layout.buy(order, on: session)
             let world = session.world
             let laid = Layout.platforms(of: world, laidBy: laidBy)

@@ -11,14 +11,13 @@ import XCTest
 /// on a slow runner); its helper stays there.
 @MainActor
 final class RealLineBoughtAgainKyushuTests: XCTestCase {
-    /// SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen, removed and
-    /// bought again: its viaduct, its deep tunnels and its depot past
-    /// Kumamoto where the first purchase stood them. Since decision 1030
-    /// a new game buys it with Kumamoto to Shin-Minamata, which shares
-    /// Kumamoto, so the two are the group (and cost more than the map's
-    /// opening money).
+    /// SHINKANSEN-SALE (decision 975) & decision 1082
+    /// (KYUSHU-SHINKANSEN-KAGOSHIMA): the unified 12-station Kyushu Shinkansen,
+    /// removed and bought again: its viaduct, deep tunnels, ground Sendai
+    /// stretch, and Tomiai and Sendai depots where the first purchase stood
+    /// them.
     func testTheKyushuShinkansenIsBoughtAgain() throws {
-        try RealLineBoughtAgainTests.boughtAgain([KyushuShinkansenTests.id, KyushuShinkansenSouthTests.id]) {
+        try RealLineBoughtAgainTests.boughtAgain([KyushuShinkansenTests.id]) {
             try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         }
     }

@@ -34,8 +34,8 @@ extension DataSourceCredits {
                     id: "kyushuShinkansen",
                     title: language.text("Kyushu Shinkansen", "九州新幹線"),
                     detail: language.text(
-                        "The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names in Chinese, English and Japanese. Its trains call at every station, at estimated times.",
-                        "九州新幹線博多到熊本這一段，七個車站有中文、英文與日文站名。列車每站都停，照估計的時刻行駛。"
+                        "The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’ names in Chinese, English and Japanese, running Mizuho, Sakura and Tsubame patterns at estimated times.",
+                        "九州新幹線博多到鹿兒島中央全線，十二個車站有中文、英文與日文站名，含瑞穗、櫻花、燕子號停站模式，照估計的時刻行駛。"
                     ),
                     notice: language.text(
                         "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
