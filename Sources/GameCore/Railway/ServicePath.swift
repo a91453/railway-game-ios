@@ -252,11 +252,10 @@ extension GameWorld {
         // do not): the side is the line's.
         let mirrored = keepingLeft && keepsRight(toward: id)
         // A passing train avoids intermediate station side loops when
-        // keeping left/right would otherwise pull it off the central through
-        // track, in managed/realistic worlds or whenever lines declare route
-        // preferences (leaving legacy uncontrolled fixtures untouched).
-        let avoidPassingLoops = (keepsLeft || mirrored)
-            && (isTrafficControlEnabled || curveSpeedLimits || lines.contains { !$0.routePreferences.isEmpty })
+        // keeping left would otherwise pull it off the central through track
+        // in a managed/realistic world (leaving uncontrolled demos, legacy
+        // fixtures, and right-running metro/tram lines untouched).
+        let avoidPassingLoops = keepsLeft && !mirrored && (isTrafficControlEnabled || curveSpeedLimits)
         // Each traversal's berths, nearest first. Only looked up by key.
         var berthsAlong: [TrackTraversal: [Int64]] = [:]
         for berth in berths(of: id, length: length) where (only == nil || berth == only) && eligible?.contains(berth) != false {
@@ -366,7 +365,9 @@ extension GameWorld {
         while index < platforms.count, platforms[index].edge == edge {
             let stationID = platforms[index].station
             if stationID == destination { return .destination }
-            if station(id: stationID)?.isDepot != true { hasIntermediateStation = true }
+            if station(id: stationID)?.isDepot != true, stationAvoidsPassingLoops(stationID) {
+                hasIntermediateStation = true
+            }
             index += 1
         }
         guard hasIntermediateStation else { return .none }
@@ -374,6 +375,25 @@ extension GameWorld {
         let result = isPassingLoop(edge: edge)
         cache[edge] = result
         return result ? .passingLoop : .none
+    }
+
+    /// Whether passing trains through `stationID` should stay on its central
+    /// through track rather than entering a side loop: true for stations with
+    /// no assigned lines yet, player-built lines (no explicit route
+    /// preferences), lines without timetable runs yet, or any line with
+    /// express patterns or skip-stop runs; false when every line calling there
+    /// is an all-stops real-timetable line whose extra track is a
+    /// turnback/stabling loop (e.g. Kumamoto Tram).
+    private func stationAvoidsPassingLoops(_ stationID: StationID) -> Bool {
+        var served = false
+        for line in lines where line.stops.contains(stationID) {
+            served = true
+            if line.routePreferences.isEmpty || !line.patterns.isEmpty || line.runs.isEmpty
+                || line.runs.contains(where: { !$0.passes.isEmpty }) {
+                return true
+            }
+        }
+        return !served
     }
 
     /// Whether `edgeID` is part of a station side loop that branches off a

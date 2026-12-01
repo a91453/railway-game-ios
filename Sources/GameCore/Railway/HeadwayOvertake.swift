@@ -182,7 +182,7 @@ extension GameWorld {
     func sameTrafficCorridor(_ plan: inout TrafficPlan, _ a: Int, _ i: Int, _ b: Int, _ j: Int) -> Bool {
         let pa = plan.services[a].points[i], pb = plan.services[b].points[j]
         if pa.berth.traversal == pb.berth.traversal { return true }
-        guard keepLeft, pa.station == pb.station else { return false }
+        guard keepLeft, pa.station == pb.station, pa.calls != pb.calls else { return false }
         return keptStraightBerth(&plan, service: a, at: i).traversal == keptStraightBerth(&plan, service: b, at: j).traversal
     }
 }
