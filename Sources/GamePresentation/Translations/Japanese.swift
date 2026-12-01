@@ -1508,6 +1508,7 @@ Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kyushu Shinkansen	九州新幹線
 Kyushu’s weather	九州の天気
+LED Board	LED表示
 Labour Day	労働節
 Laid {0} real {1} with {2} stations; the trains are running.	実在の路線を{0}本、駅を{2}か所敷きました。列車が走り出しています。
 Land	土地
@@ -1874,6 +1875,7 @@ Next: {0} · {1}/{2}	次：{0} · {1}／{2}
 Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
+Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
@@ -2768,6 +2770,7 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Split-Flap	パタパタ
 Spot name	視点の名前
 Spot {0}	視点 {0}
 Spots	視点
@@ -2897,6 +2900,8 @@ Surface	地平
 Surroundings	周辺と土地
 Suspended (no buses)	運休中（配車なし）
 Suspended monorail beam	懸垂式モノレール軌道桁
+Switch to LED Board	LED表示に切り替え
+Switch to Split-Flap	パタパタ表示に切り替え
 Switch to {0}	{0}に切り替え
 Switches no longer take time to throw.	分岐器の転換に時間がかからなくなりました。
 Switches now take time to throw. A train waits for them before it moves.	分岐器の転換に時間がかかるようになりました。列車は転換を待ってから動きます。
