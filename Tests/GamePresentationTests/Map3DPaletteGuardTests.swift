@@ -113,5 +113,7 @@ final class Map3DPaletteGuardTests: XCTestCase {
         check(Map3DLandmarkRegistry.landmarks.flatMap(\.palette).filter { $0 != Map3DDepotFacilities.glass }, "registered landmarks")
         typealias Prop = Map3DSceneryProp
         check([Prop.bunkerBrick, Prop.bunkerStone, Prop.bunkerSteel, Prop.bunkerCoal, Prop.bunkerWood], "coal bunker")
+        check(Map3DGarbageTruck.meshPalette, "garbage and recycling trucks")
+        check(Prop.BusStopPole.palette, "Taiwan bus stop pole")
     }
 }

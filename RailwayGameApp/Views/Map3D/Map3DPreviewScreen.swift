@@ -91,6 +91,11 @@ struct Map3DPreviewScreen: View {
     @State private var photo = Map3DPhotoState()
     /// Decision 987 (PHOTO-MODE): the photo mode while it is open.
     @State private var photoMode = Map3DPhotoModeState()
+    /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
+    @State private var cameraSpots: [CameraSpot] = []
+    @State private var showsCameraSpots = false
+    /// Decision 1089 (REF-RAIL-DISCOVERY): active guided scenic tour, if any.
+    @State private var discoveryTour: RailDiscoveryTour?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 437: plays the evening garbage truck's tune.
     @Environment(GameAudio.self) private var audio: GameAudio?
@@ -236,6 +241,16 @@ struct Map3DPreviewScreen: View {
                         // player drives or a lesson points at the map.
                         if driving == nil, session.tutorial == nil {
                             Map3DPhotoModeButton(language: language, open: openPhotoMode)
+                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+                            // spots for this map; hidden in clean screenshots.
+                            if !Self.screenshotClean {
+                                CameraSpotsButton(
+                                    count: cameraSpots.count,
+                                    language: language,
+                                    accessibilityID: "map3D.cameraSpots",
+                                    open: openCameraSpots
+                                )
+                            }
                         }
                         if !session.isFollowingVehicle {
                             Map3DCompassButton(state: compass, language: language)
@@ -340,6 +355,26 @@ struct Map3DPreviewScreen: View {
                     // Decision 702 (FOLLOW-AIR).
                     Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto)
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                } else if let tour = discoveryTour, let spot = tour.currentSpot, !Self.screenshotClean {
+                    // Decision 1089 (REF-RAIL-DISCOVERY): compact guided tour
+                    // capsule with prev/next stepping and one-tap bookmarking.
+                    let frame = RealWorldFrame(world: session.map3DWorld)
+                    let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: cameraSpots, frame: $0) } ?? false
+                    RailDiscoveryTourCapsule(
+                        tour: tour,
+                        isBookmarked: bookmarked,
+                        canBookmark: frame != nil && cameraSpots.count < CameraSpotStore.maximumSpots,
+                        language: language,
+                        onPrevious: { stepDiscoveryTour(forward: false, language: language) },
+                        onNext: { stepDiscoveryTour(forward: true, language: language) },
+                        onBookmark: {
+                            if let frame {
+                                saveCameraSpot(spot.cameraSpot(in: frame, language: language))
+                            }
+                        },
+                        onClose: { discoveryTour = nil }
+                    )
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else if !Self.screenshotClean {
                     Text(verbatim: handedOver == nil
                          ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
@@ -362,12 +397,14 @@ struct Map3DPreviewScreen: View {
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.aircraftFollowBar != nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driver?.prompt == nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driving)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: discoveryTour != nil)
             .ambientHidden(ambient != nil)
             // Decision 987: not there at all while the photo mode is open.
             .putAway(photoMode.isOpen)
             if photoMode.isOpen, ambient == nil {
                 Map3DPhotoBar(state: photoMode, session: session, isReady: scene != nil,
-                              go: goToPhotoSpot, shoot: shootPhoto, close: closePhotoMode)
+                              savedSpotCount: cameraSpots.count, go: goToPhotoSpot,
+                              openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -392,7 +429,7 @@ struct Map3DPreviewScreen: View {
                    value: session.airFlightWindow != nil)
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
-        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette)) {
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, vintageLines: session.vintageLineIDs)) {
             let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
@@ -478,6 +515,10 @@ struct Map3DPreviewScreen: View {
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
+            currentPlace.onFocusChange = { [weak session] worldX, worldY, place, time in
+                session?.updateMusicMoodFocus(worldX: worldX, worldY: worldY, place: place, at: time)
+            }
+            refreshCameraSpots()
         }
         .onDisappear {
             // Decision 987: a train the photo mode followed is let go.
@@ -496,6 +537,102 @@ struct Map3DPreviewScreen: View {
         .sheet(item: $photo.snapshot) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
         }
+        .sheet(isPresented: $showsCameraSpots) {
+            CameraSpotsSheet(
+                spots: cameraSpots,
+                suggestedName: suggestedCameraSpotName(language: language),
+                canSaveCurrent: scene != nil && cameraLink.camera != nil,
+                world: session.map3DWorld,
+                railways: session.railways,
+                language: language,
+                onSaveCurrent: { saveCurrentCameraSpot(language: language) },
+                onSaveSpot: saveCameraSpot,
+                onJump: jumpToCameraSpot,
+                onRename: renameCameraSpot,
+                onDelete: deleteCameraSpot,
+                onStartTour: { tour in
+                    discoveryTour = tour
+                }
+            )
+        }
+    }
+
+    // MARK: - Camera Spots (Decision 1081, FUSE-CAMERA-SPOTS)
+
+    private var cameraSpotMapKey: String {
+        CameraSpotStore.mapKey(for: session.map3DWorld)
+    }
+
+    private func refreshCameraSpots() {
+        cameraSpots = CameraSpotStore.load(for: cameraSpotMapKey)
+    }
+
+    private func openCameraSpots() {
+        refreshCameraSpots()
+        showsCameraSpots = true
+    }
+
+    private func suggestedCameraSpotName(language: DisplayLanguage) -> String {
+        let resolvedPlace: CurrentPlaceName?
+        if let existing = currentPlace.place {
+            resolvedPlace = existing
+        } else if let scene, let camera = cameraLink.camera {
+            let worldPos = scene.worldPosition(of: camera.target)
+            resolvedPlace = CurrentPlaceName.resolve(
+                worldX: worldPos.x,
+                worldY: worldPos.y,
+                world: session.map3DWorld,
+                railways: session.railways,
+                placeNames: session.placeNames,
+                language: language
+            )
+        } else {
+            resolvedPlace = nil
+        }
+        return CameraSpotStore.defaultName(
+            place: resolvedPlace,
+            existingCount: cameraSpots.count,
+            language: language
+        )
+    }
+
+    private func saveCurrentCameraSpot(language: DisplayLanguage) {
+        guard let scene, let camera = cameraLink.camera else { return }
+        let name = suggestedCameraSpotName(language: language)
+        let spot = CameraSpot.capture(from: camera, in: scene, name: name)
+        saveCameraSpot(spot)
+    }
+
+    private func saveCameraSpot(_ spot: CameraSpot) {
+        if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+            cameraSpots = updated
+        }
+    }
+
+    private func stepDiscoveryTour(forward: Bool, language: DisplayLanguage) {
+        guard var tour = discoveryTour, let frame = RealWorldFrame(world: session.map3DWorld) else { return }
+        let target = forward ? tour.next() : tour.previous()
+        discoveryTour = tour
+        if let target {
+            jumpToCameraSpot(target.cameraSpot(in: frame, language: language))
+        }
+    }
+
+    private func jumpToCameraSpot(_ spot: CameraSpot) {
+        guard let scene, let view = cameraLink.view else { return }
+        let world = session.map3DWorld
+        leavePhotoFollow()
+        view.fly(reduceMotion: reduceMotion) { camera in
+            spot.camera3D(from: camera, in: scene, world: world)
+        }
+    }
+
+    private func renameCameraSpot(_ spot: CameraSpot, to newName: String) {
+        cameraSpots = CameraSpotStore.renameAndSave(id: spot.id, to: newName, for: cameraSpotMapKey)
+    }
+
+    private func deleteCameraSpot(_ spot: CameraSpot) {
+        cameraSpots = CameraSpotStore.removeAndSave(id: spot.id, for: cameraSpotMapKey)
     }
 
     /// Decision 403 (續二): the 3D map as drawn next, without the cards
@@ -971,16 +1108,11 @@ final class Map3DUploadedModels: @unchecked Sendable {
     /// (`nil` when no model glows).
     let glows: Map3DGlow.Table
     let glowBuffer: MTLBuffer?
-    /// Decision 653: each model's own texture (``Map3DModelTexture``), one
-    /// a model, `nil` where it has none (or its bytes would not load: it
-    /// then shows its vertices' colours).
-    let textures: [MTLTexture?]
 
-    private init(pack: Map3DModelPack, buffers: Map3DModelBuffers, textures: [MTLTexture?], glass: Map3DTransparentGlass.Cache,
+    private init(pack: Map3DModelPack, buffers: Map3DModelBuffers, glass: Map3DTransparentGlass.Cache,
                  glows: Map3DGlow.Table, glowBuffer: MTLBuffer?) {
         self.pack = pack
         self.buffers = buffers
-        self.textures = textures
         self.glass = glass
         self.glows = glows
         self.glowBuffer = glowBuffer
@@ -1012,8 +1144,6 @@ final class Map3DUploadedModels: @unchecked Sendable {
         Map3DModelPack.letGoOfStandardVertices()
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         // What is read from the vertices, before they go.
-        let loader = MTKTextureLoader(device: device)
-        let textures = full.models.map { model in model.texture.flatMap { texture(of: model.name, $0, loader: loader) } }
         let glass = Map3DTransparentGlass.Cache(models: full.models)
         let glows = Map3DGlow.Table(models: full.models)
         let glowBuffer = glows.floats.withUnsafeBytes { bytes in
@@ -1037,28 +1167,8 @@ final class Map3DUploadedModels: @unchecked Sendable {
             }
             buffers = Map3DModelBuffers(device: device, all: made)
         }
-        return Map3DUploadedModels(pack: full.withoutVertices(), buffers: buffers, textures: textures, glass: glass, glows: glows,
+        return Map3DUploadedModels(pack: full.withoutVertices(), buffers: buffers, glass: glass, glows: glows,
                                    glowBuffer: glowBuffer)
-    }
-
-    /// Decision 653: `texture` on the GPU, its texels as stored (not sRGB:
-    /// they tint and are tinted as the vertices' colours are). A PNG or
-    /// JPEG has its mipmaps made here; a KTX (ASTC on iPhone) brings its
-    /// own, compressed ahead.
-    private static func texture(of name: String, _ texture: Map3DModelTexture, loader: MTKTextureLoader) -> MTLTexture? {
-        let options: [MTKTextureLoader.Option: Any] = [
-            .SRGB: false,
-            .generateMipmaps: texture.kind != .ktx,
-            .textureUsage: MTLTextureUsage.shaderRead.rawValue,
-            .textureStorageMode: MTLStorageMode.private.rawValue,
-        ]
-        do {
-            return try loader.newTexture(data: Data(texture.bytes), options: options)
-        } catch {
-            Logger(subsystem: Bundle.main.bundleIdentifier ?? "RailwayGame", category: "map3d")
-                .error("model \(name, privacy: .public): texture not loaded: \(error, privacy: .public)")
-            return nil
-        }
     }
 }
 
@@ -1227,7 +1337,8 @@ final class Map3DSceneCache {
     }
 
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Task<Map3DBuiltScene, Never> {
-        let key = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette)
+        let vintageLines = session.vintageLineIDs
+        let key = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette, vintageLines: vintageLines)
         if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: session.map3DWorld) {
             hold.reuse()
             return building
@@ -1285,13 +1396,14 @@ final class Map3DSceneCache {
         let facades = key.facades
         let task = Task.detached(priority: .userInitiated) {
             let seconds = { (duration: Duration) in Double(duration.components.seconds) + Double(duration.components.attoseconds) * 1e-18 }
+            let vintageEdges = Map3DVintageLineAccessories.vintageEdges(in: world, lines: vintageLines)
             // Decision 517 續 (PR 3b): the scene before, once built, with
             // its chunks round the change built again from its files.
             if let partOf {
                 let old = await partOf.task.value
                 let clock = ContinuousClock()
                 let started = clock.now
-                let source = old.source.with(world, lineBands: Map3DLineBands(world: world, palette: palette))
+                let source = old.source.with(world, lineBands: Map3DLineBands(world: world, palette: palette), vintageEdges: vintageEdges)
                 if Map3DSceneRebuild.fits(old.scene, world: world, focus: centre) {
                     let read = clock.now
                     let keys = Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: old.source.snapshot, old.source.world,
@@ -1323,7 +1435,7 @@ final class Map3DSceneCache {
                                           lineBands: Map3DLineBands(world: world, palette: palette), railways: railways,
                                           temples: BaseMapFiles.temples(temples),
                                           noBuild: BaseMapFiles.noBuildLand(noBuild, airfields: airfields), water: water,
-                                          facades: facades)
+                                          facades: facades, vintageEdges: vintageEdges)
             let read = clock.now
             let scene = source.scene(focus: centre)
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
@@ -1381,19 +1493,21 @@ struct Map3DChunkSource: Sendable {
     /// Decision 610 續 (review L12-1): whether the real buildings' street
     /// fronts are built (``Map3DQuality/scenesKeepFacades``).
     let facades: Bool
+    /// Decision 1095 (FUSE-LINE-ERA): track edges rendered in vintage era style.
+    let vintageEdges: Set<TrackEdgeID>
 
     func scene(focus: (x: Double, y: Double)?) -> Map3DScene {
         Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
                    footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                   water: water, facades: facades)
+                   water: water, facades: facades, vintageEdges: vintageEdges)
     }
 
     /// Decision 517 續 (PR 3b): the same files for `world`, its track,
     /// city and the lines' bands (`lineBands`) worked out again.
-    func with(_ world: GameWorld, lineBands: Map3DLineBands) -> Map3DChunkSource {
+    func with(_ world: GameWorld, lineBands: Map3DLineBands, vintageEdges: Set<TrackEdgeID>) -> Map3DChunkSource {
         Map3DChunkSource(world: world, snapshot: world.railwaySnapshot(), skyline: CitySkyline(world: world), baseMap: baseMap,
                          cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
-                         temples: temples, noBuild: noBuild, water: water, facades: facades)
+                         temples: temples, noBuild: noBuild, water: water, facades: facades, vintageEdges: vintageEdges)
     }
 
     /// Decision 517 續 (PR 3b): `old` with its chunks at `keys` built
@@ -1402,7 +1516,7 @@ struct Map3DChunkSource: Sendable {
     func scene(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene) -> Map3DScene {
         Map3DScene(rebuilding: keys, of: old, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
                    footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                   water: water, detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades)
+                   water: water, detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades, vintageEdges: vintageEdges)
     }
 
     /// Decision 359 (續): with the scene's `trackCover`, which lays the
@@ -1412,7 +1526,7 @@ struct Map3DChunkSource: Sendable {
                 detailAhead: Map3DPoint? = nil) -> [Map3DScene.Chunk] {
         Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
                           footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades)
+                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades, vintageEdges: vintageEdges)
     }
 }
 
@@ -1582,9 +1696,12 @@ struct Map3DSceneKey: Hashable {
     /// Decision 847 續: the screen doors the player chose for their own
     /// metro stations (``Map3DScreenDoors/PlayerDoors``).
     let playerDoors: [StationID: Map3DScreenDoors.Doors]
+    /// Decision 1095 (FUSE-LINE-ERA): lines styled in vintage era, so toggling
+    /// between modern and vintage rebuilds the 3D scene immediately.
+    let vintageLines: Set<LineID>
 
     init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
-         facades: Bool = Map3DQuality.scenesKeepFacades) {
+         facades: Bool = Map3DQuality.scenesKeepFacades, vintageLines: Set<LineID> = []) {
         self.facades = facades
         self.hasHeights = hasHeights
         self.hasRailways = hasRailways && world.geoAnchor != nil
@@ -1606,6 +1723,7 @@ struct Map3DSceneKey: Hashable {
         guideways = Map3DGuidewaySignature(world: world)
         trackKinds = Map3DTrackKindSignature(world: world)
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: Map3DScreenDoors.PlayerDoors.saved())
+        self.vintageLines = vintageLines
     }
 
     /// Decision 517 續 (PR 3b): whether `other` differs from this only in
@@ -1616,6 +1734,7 @@ struct Map3DSceneKey: Hashable {
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && exhibits == other.exhibits && freightYards == other.freightYards
             && guideways == other.guideways && trackKinds == other.trackKinds && playerDoors == other.playerDoors
+            && vintageLines == other.vintageLines
     }
 }
 
@@ -2209,28 +2328,15 @@ private struct Map3DView: UIViewRepresentable {
         Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
     }
 
-    /// Decision 230: the train models, made in code once.
-    // The evening trucks (decision 437) and the conifers,
-    // bushes and tanks (decision 458) from their files, or the code-made
-    // ones. K1-1, K2-4: made off the main thread (the screen's
-    // `modelsReady`), never first read in `makeUIView`.
+    /// Decision 230 / 1084: the 3D map's model pack, built in code once
+    /// (every vehicle and scenery prop is now a palette-indexed Swift mesh
+    /// in ``Map3DModelPack/standard``; no `.m3dmodel` files are read here).
+    // K1-1, K2-4: made off the main thread (the screen's `modelsReady`),
+    // never first read in `makeUIView`.
     // Decision 608: made once, by ``Map3DTrainModels``, which keeps
     // them on the GPU (``Map3DUploadedModels``), not held here.
     nonisolated static func makeModels() -> Map3DModelPack? {
-        let pack = Map3DSceneryProp.pack(Map3DGarbageTruck.pack(
-        .standard,
-        files: Map3DGarbageTruck.fileNames.compactMapValues { Bundle.main.url(forResource: $0, withExtension: Map3DGarbageTruck.fileExtension) }),
-        files: Dictionary(uniqueKeysWithValues: Map3DSceneryProp.allCases.compactMap { prop in
-            Bundle.main.url(forResource: prop.fileName, withExtension: Map3DSceneryProp.fileExtension).map { (prop, $0) }
-        }))
-        // Decision 743: Hong Kong's double-decker, minibus and taxi.
-        let hongKong = Map3DHongKongVehicles.pack(pack, files: Map3DHongKongVehicles.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DHongKongVehicles.fileExtension)
-        })
-        // Decision 838: Taiwan's saloon, SUV, van and yellow taxi.
-        return Map3DTaiwanCars.pack(hongKong, files: Map3DTaiwanCars.fileNames.compactMapValues {
-            Bundle.main.url(forResource: $0, withExtension: Map3DTaiwanCars.fileExtension)
-        })
+        .standard
     }
 
     func makeUIView(context: Context) -> UIView {
@@ -2584,6 +2690,7 @@ private struct Map3DView: UIViewRepresentable {
             ) {
                 currentPlace.place = placeTracker.current
             }
+            currentPlace.onFocusChange?(position.x, position.y, placeTracker.current, time)
         }
 
         /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): updates the edge-of-screen
@@ -2803,6 +2910,7 @@ final class Map3DCompassState {
 @Observable
 final class Map3DCurrentPlaceState {
     var place: CurrentPlaceName?
+    @ObservationIgnored var onFocusChange: (@MainActor (Double, Double, CurrentPlaceName?, Double) -> Void)?
 }
 
 /// Decision 1074 (CURRENT-PLACE-NAME): 3D HUD badge under the clock showing

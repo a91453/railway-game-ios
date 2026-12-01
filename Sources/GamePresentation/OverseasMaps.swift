@@ -829,10 +829,11 @@ extension RealBranchLine {
         ("vr", "KJA", "Kemijärvi Line", "凱米耶爾維線", nil, .branch, false),
         ("vr", "MUL", "Rovaniemi–Muurola", "羅瓦涅米—穆羅拉", nil, .branch, false),
         // Decision 854: the Fukuoka City Subway's three lines, bought as
-        // a metro. Each runs its own stretch (the Hakozaki Line's trains
-        // on to Meinohama are left out).
+        // a metro. Decision 1067 (HAKOZAKI-THROUGH): the Hakozaki Line's
+        // trains run through onto the Kuko Line's track at Nakasu-Kawabata
+        // to Meinohama (``leavesAt``).
         ("fksubway", "K", "Kuko Line", "空港線", nil, .metro, false),
-        ("fksubway", "H", "Hakozaki Line", "箱崎線", nil, .metro, false),
+        ("fksubway", "H", "Hakozaki Line", "箱崎線", "fksubway:K", .metro, false),
         ("fksubway", "N", "Nanakuma Line", "七隈線", nil, .metro, false),
         // SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen, Hakata to
         // Kumamoto (the map's south edge is just past Kumamoto), every

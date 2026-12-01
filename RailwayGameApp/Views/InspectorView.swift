@@ -745,8 +745,10 @@ private struct TrackUpgradeControls: View {
                 }
             }
             // Decision 716: closed to trains, being closed, or open again.
-            if session.canCloseSelectedTrack {
+            if session.canCloseSelectedTrack, let edge = session.selectedTrackEdge {
                 let closure = session.selectedTrackClosure
+                // Decision 1097: preview or inspect passenger and detour impact of this track closure.
+                TrackClosureImpactCard(session: session, edge: edge, closure: closure)
                 if closure != .open {
                     Label {
                         Text(verbatim: closure == .closed
@@ -791,5 +793,124 @@ private struct TrackUpgradeControls: View {
         }
         .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
         .accessibilityIdentifier(id)
+    }
+}
+
+/// Decision 1097: compact passenger, detour, and cross-line impact preview shown
+/// inline inside the track inspector whenever track closure is available.
+private struct TrackClosureImpactCard: View {
+    let session: GameSession
+    let edge: TrackEdgeID
+    let closure: TrackClosureState
+
+    private struct CacheKey: Equatable {
+        let revision: Int
+        let edge: TrackEdgeID
+        let closure: TrackClosureState
+        let keepsPassengerPlan: Bool
+    }
+
+    @MainActor
+    private final class ImpactCache {
+        var key: CacheKey?
+        var impact: TrackClosureImpact?
+
+        func value(for key: CacheKey, compute: () -> TrackClosureImpact?) -> TrackClosureImpact? {
+            if self.key == key { return impact }
+            let computed = compute()
+            self.key = key
+            self.impact = computed
+            return computed
+        }
+    }
+
+    @State private var cache = ImpactCache()
+
+    var body: some View {
+        let key = CacheKey(
+            revision: session.commandRevision,
+            edge: edge,
+            closure: closure,
+            keepsPassengerPlan: session.world.keepsPassengerPlan
+        )
+        if let impact = cache.value(for: key, compute: { session.selectedTrackClosureImpact }) {
+            let language = session.language
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(verbatim: impact.severity.badgeText(in: language))
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(badgeBackground(impact.severity))
+                        .foregroundStyle(badgeForeground(impact.severity))
+                        .clipShape(Capsule())
+                        .accessibilityIdentifier("inspector.track.closureImpact.severity")
+
+                    if let metrics = impact.metricsSummary(in: language) {
+                        Text(verbatim: metrics)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                Text(verbatim: impact.headline(in: language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let detour = impact.detourAdvice(in: language), !impact.affectedLines.isEmpty {
+                    Label {
+                        Text(verbatim: detour)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: impact.detourAvailable ? "arrow.triangle.branch" : "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(impact.detourAvailable ? Theme.primary : Theme.error)
+                            .accessibilityHidden(true)
+                    }
+                }
+
+                if let cross = impact.crossLineSummary(in: language) {
+                    Label {
+                        Text(verbatim: cross)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "arrow.left.arrow.right")
+                            .font(.caption2)
+                            .foregroundStyle(impact.crossLineImpacts.contains(where: \.isStranded) ? Theme.error : Theme.warning)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.chip)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: impact.summary(in: language)))
+            .accessibilityIdentifier("inspector.track.closureImpact")
+        }
+    }
+
+    private func badgeBackground(_ severity: TrackClosureImpact.Severity) -> Color {
+        switch severity {
+        case .low: Theme.success
+        case .moderate: Theme.warning
+        case .high: Theme.error
+        }
+    }
+
+    private func badgeForeground(_ severity: TrackClosureImpact.Severity) -> Color {
+        switch severity {
+        case .low, .moderate: Theme.onPrimary
+        case .high: Theme.onError
+        }
     }
 }

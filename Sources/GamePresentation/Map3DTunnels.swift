@@ -56,17 +56,242 @@ extension Map3DScene.Builder {
     /// The band round the opening, as wide and as far proud.
     static let portalRing: Float = 0.6
     static let portalRingProud: Float = 0.2
+    /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): clearance envelope around
+    /// neighbouring or skewed tracks kept free of tunnel portal walls and
+    /// wingwalls, in metres from the rails' centreline.
+    static let portalTrackClearanceHalfWidth: Float = 2.05
+    static let portalTrackClearanceBelow: Float = -0.2
+    static let portalTrackClearanceAbove: Float = 4.8
+    static let portalTrackClearanceEndPad: Float = 0.02
+    /// Minimum clear length (metres) for a retracted wingwall before it is
+    /// omitted on a tightly crowded side.
+    static let minWingwallLength: Float = 0.75
+
+    /// Decision 1096: a 3D convex track clearance prism (six half-spaces and
+    /// an axis-aligned bounding box) used to clip portal walls and retract
+    /// skewed wingwalls so they never protrude into neighbouring track
+    /// envelopes.
+    struct PortalClearanceVolume: Sendable {
+        struct Plane: Sendable {
+            let nx: Float
+            let ny: Float
+            let nz: Float
+            let d: Float
+
+            func distance(to p: Map3DPoint) -> Float {
+                nx * p.x + ny * p.y + nz * p.z + d
+            }
+        }
+
+        let min: Map3DPoint
+        let max: Map3DPoint
+        let planes: [Plane]
+
+        init?(
+            from a: Map3DPoint,
+            to b: Map3DPoint,
+            halfWidth: Float = Map3DScene.Builder.portalTrackClearanceHalfWidth,
+            below: Float = Map3DScene.Builder.portalTrackClearanceBelow,
+            above: Float = Map3DScene.Builder.portalTrackClearanceAbove,
+            endPad: Float = Map3DScene.Builder.portalTrackClearanceEndPad
+        ) {
+            let dx = b.x - a.x, dz = b.z - a.z
+            let length = (dx * dx + dz * dz).squareRoot()
+            guard length >= 0.001 else { return nil }
+            let tx = dx / length, tz = dz / length
+            let ux = -tz, uz = tx
+            let slope = (b.y - a.y) / length
+            let reach = halfWidth + endPad
+            min = Map3DPoint(Swift.min(a.x, b.x) - reach, Swift.min(a.y, b.y) + below, Swift.min(a.z, b.z) - reach)
+            max = Map3DPoint(Swift.max(a.x, b.x) + reach, Swift.max(a.y, b.y) + above, Swift.max(a.z, b.z) + reach)
+
+            func plane(_ nx: Float, _ ny: Float, _ nz: Float, offset: Float) -> Plane {
+                Plane(nx: nx, ny: ny, nz: nz, d: offset - (nx * a.x + ny * a.y + nz * a.z))
+            }
+
+            planes = [
+                plane(tx, 0, tz, offset: endPad),
+                plane(-tx, 0, -tz, offset: length + endPad),
+                plane(ux, 0, uz, offset: halfWidth),
+                plane(-ux, 0, -uz, offset: halfWidth),
+                plane(-slope * tx, 1, -slope * tz, offset: -below),
+                plane(slope * tx, -1, slope * tz, offset: above),
+            ]
+        }
+
+        /// Whether `point` lies inside this clearance prism (optionally
+        /// inflated by `margin` metres).
+        func contains(_ point: Map3DPoint, margin: Float = 0) -> Bool {
+            guard point.x >= min.x - margin && point.x <= max.x + margin
+                    && point.y >= min.y - margin && point.y <= max.y + margin
+                    && point.z >= min.z - margin && point.z <= max.z + margin else { return false }
+            return planes.allSatisfy { $0.distance(to: point) >= -margin }
+        }
+    }
+
+    /// Decision 1096: wingwall horizontal splay and outward length (metres)
+    /// selected to stay clear of neighbouring and skewed tracks.
+    struct WingwallExtent: Equatable, Sendable {
+        let splay: Float
+        let length: Float
+    }
+
+    /// Decision 1096: subtracts every track clearance prism in `volumes` from
+    /// convex 3D polygon `polygon`, returning only the convex pieces that lie
+    /// outside all track clearance envelopes.
+    static func outsideClearance(_ polygon: [Map3DPoint], volumes: [PortalClearanceVolume]) -> [[Map3DPoint]] {
+        guard polygon.count >= 3 else { return [] }
+        guard !volumes.isEmpty else { return [polygon] }
+        var pieces = [polygon]
+        for volume in volumes {
+            var next: [[Map3DPoint]] = []
+            for poly in pieces {
+                if poly.allSatisfy({ $0.x < volume.min.x }) || poly.allSatisfy({ $0.x > volume.max.x })
+                    || poly.allSatisfy({ $0.y < volume.min.y }) || poly.allSatisfy({ $0.y > volume.max.y })
+                    || poly.allSatisfy({ $0.z < volume.min.z }) || poly.allSatisfy({ $0.z > volume.max.z }) {
+                    next.append(poly)
+                    continue
+                }
+                var inside = poly
+                var carved: [[Map3DPoint]] = []
+                for plane in volume.planes {
+                    guard inside.count >= 3 else { break }
+                    var kept: [Map3DPoint] = []
+                    var outside: [Map3DPoint] = []
+                    for index in inside.indices {
+                        let a = inside[index]
+                        let b = inside[(index + 1) % inside.count]
+                        let da = plane.distance(to: a)
+                        let db = plane.distance(to: b)
+                        let aIn = da >= 0
+                        let bIn = db >= 0
+                        if aIn { kept.append(a) } else { outside.append(a) }
+                        if aIn != bIn {
+                            let t = da / (da - db)
+                            let hit = a + (b - a) * t
+                            kept.append(hit)
+                            outside.append(hit)
+                        }
+                    }
+                    let cleanedOutside = deduplicatedPolygon(outside)
+                    if cleanedOutside.count >= 3 { carved.append(cleanedOutside) }
+                    inside = deduplicatedPolygon(kept)
+                }
+                // Only replace `poly` with the carved pieces if it actually
+                // penetrated the convex clearance prism; disjoint polygons
+                // (even those straddling a prism corner) stay completely intact.
+                if inside.count >= 3, polygonArea(inside) > 1e-4 {
+                    next += carved
+                } else {
+                    next.append(poly)
+                }
+            }
+            pieces = next
+            if pieces.isEmpty { break }
+        }
+        return pieces
+    }
+
+    private static func deduplicatedPolygon(_ points: [Map3DPoint]) -> [Map3DPoint] {
+        var result: [Map3DPoint] = []
+        result.reserveCapacity(points.count)
+        for point in points {
+            if let last = result.last, (point - last).length <= 1e-4 { continue }
+            result.append(point)
+        }
+        while result.count > 1, let first = result.first, let last = result.last, (first - last).length <= 1e-4 {
+            result.removeLast()
+        }
+        return result
+    }
+
+    private static func polygonArea(_ points: [Map3DPoint]) -> Float {
+        guard points.count >= 3 else { return 0 }
+        var total: Float = 0
+        let origin = points[0]
+        for index in 1..<(points.count - 1) {
+            total += (points[index] - origin).cross(points[index + 1] - origin).length * 0.5
+        }
+        return total
+    }
+
+    /// Decision 1096: computes a safe wingwall splay and length on `side`
+    /// (`-1` or `+1`) of `portal` that avoids encroaching on any track
+    /// clearance prism in `volumes`; returns `nil` when the side is too tight
+    /// even for a minimal wingwall (headwall clipping still protects the
+    /// shoulder).
+    static func safeWingwallExtent(
+        portal: Portal,
+        side: Float,
+        outer: Float,
+        volumes: [PortalClearanceVolume]
+    ) -> WingwallExtent? {
+        let defaultExtent = WingwallExtent(splay: portalSplay, length: portalWing)
+        guard !volumes.isEmpty else { return defaultExtent }
+        let t = portal.into, u = Map3DPoint(-t.z, 0, t.x), origin = portal.point
+        let wingTop = boreCrown + portalOverRoof - 0.22
+        let tip: Float = 0.6
+        let th = wingThickness * side
+
+        func isClear(splay: Float, length: Float) -> Bool {
+            let steps = 16
+            for step in 0...steps {
+                let f = Float(step) / Float(steps)
+                let d = -length * f
+                let acrossInner = side * (outer + splay * f)
+                let acrossOuter = acrossInner + th
+                let topHere = wingTop + (tip - wingTop) * f
+                let heights: [Float] = [0.2, min(topHere, 1.8), min(topHere, 3.6)]
+                for across in [acrossInner, acrossOuter] {
+                    let base = origin + u * across + t * d
+                    for y in heights where y <= topHere + 0.05 {
+                        let p = base + Map3DPoint(0, y, 0)
+                        if volumes.contains(where: { $0.contains(p) }) { return false }
+                    }
+                }
+            }
+            return true
+        }
+
+        if isClear(splay: portalSplay, length: portalWing) { return defaultExtent }
+        for splay in [portalSplay * 0.5, Float(0)] {
+            if isClear(splay: splay, length: portalWing) {
+                return WingwallExtent(splay: splay, length: portalWing)
+            }
+        }
+        // Even at zero splay, a skewed or curving track crosses the wingwall
+        // path: binary-search the longest clear length from the headwall out.
+        guard isClear(splay: 0, length: minWingwallLength) else { return nil }
+        var lo = minWingwallLength, hi = portalWing
+        for _ in 0..<8 {
+            let mid = (lo + hi) * 0.5
+            if isClear(splay: 0, length: mid) { lo = mid } else { hi = mid }
+        }
+        let safeLength = max(lo - 0.15, 0)
+        guard safeLength >= minWingwallLength else { return nil }
+        return WingwallExtent(splay: 0, length: safeLength)
+    }
 
     /// The face through `corners`, turned to face `facing` (seen from that
-    /// side its corners run counter-clockwise).
-    private static func face(_ mesh: inout Map3DMesh, _ corners: [Map3DPoint], facing: Map3DPoint, color: UInt32, paint: Map3DPaint? = nil) {
-        guard corners.count >= 3, let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized
-                ?? (corners.count > 3 ? (corners[2] - corners[0]).cross(corners[3] - corners[0]).normalized : nil) else { return }
-        let turned = normal.dot(facing) < 0 ? Array(corners.reversed()) : corners
-        if turned.count == 4 {
-            mesh.addQuad(turned[0], turned[1], turned[2], turned[3], color: color, paint: paint)
-        } else {
-            mesh.addFacet(turned, color: color, paint: paint)
+    /// side its corners run counter-clockwise), optionally clipped outside
+    /// neighbouring track clearance envelopes (`clearOf`).
+    private static func face(
+        _ mesh: inout Map3DMesh,
+        _ corners: [Map3DPoint],
+        facing: Map3DPoint,
+        color: UInt32,
+        paint: Map3DPaint? = nil,
+        clearOf volumes: [PortalClearanceVolume] = []
+    ) {
+        for piece in outsideClearance(corners, volumes: volumes) {
+            guard piece.count >= 3, let normal = (piece[1] - piece[0]).cross(piece[2] - piece[0]).normalized
+                    ?? (piece.count > 3 ? (piece[2] - piece[0]).cross(piece[3] - piece[0]).normalized : nil) else { continue }
+            let turned = normal.dot(facing) < 0 ? Array(piece.reversed()) : piece
+            if turned.count == 4 {
+                mesh.addQuad(turned[0], turned[1], turned[2], turned[3], color: color, paint: paint)
+            } else {
+                mesh.addFacet(turned, color: color, paint: paint)
+            }
         }
     }
 
@@ -254,21 +479,26 @@ extension Map3DScene.Builder {
         let top = crown + Self.portalOverRoof
         let wall = Map3DPalette.concrete, trim = Map3DPalette.portal
         let out = t * -1
+        // Decision 1096: neighbouring and skewed track clearance prisms around
+        // this portal so headwall shoulders and wingwalls never encroach into
+        // adjacent track envelopes.
+        let clearanceRadius = outer + Self.portalSplay + Self.portalWing + Self.portalTrackClearanceHalfWidth + 2
+        let clearance = trackCover.portalClearanceVolumes(near: origin, radius: clearanceRadius)
         // The head wall's two faces: either side of the opening, and over it.
         for (d, facing) in [(Float(0), out), (thick, t)] {
             for side: Float in [-1, 1] {
                 Self.face(&mesh, [at(side * outer, foot(side * outer), d), at(side * hw, foot(side * hw), d), at(side * hw, spring, d),
-                                  at(side * outer, spring, d)], facing: facing, color: wall, paint: Self.concrete)
+                                  at(side * outer, spring, d)], facing: facing, color: wall, paint: Self.concrete, clearOf: clearance)
                 Self.face(&mesh, [at(side * outer, spring, d), at(side * hw, spring, d), at(side * roofEdge, crown, d), at(side * roofEdge, top, d),
-                                  at(side * outer, top, d)], facing: facing, color: wall, paint: Self.concrete)
+                                  at(side * outer, top, d)], facing: facing, color: wall, paint: Self.concrete, clearOf: clearance)
             }
             Self.face(&mesh, [at(-roofEdge, crown, d), at(roofEdge, crown, d), at(roofEdge, top, d), at(-roofEdge, top, d)], facing: facing,
-                      color: wall, paint: Self.concrete)
+                      color: wall, paint: Self.concrete, clearOf: clearance)
         }
         // Its ends, and a coping along its top.
         for side: Float in [-1, 1] {
             Self.face(&mesh, [at(side * outer, foot(side * outer), 0), at(side * outer, foot(side * outer, thick), thick), at(side * outer, top, thick),
-                              at(side * outer, top, 0)], facing: u * side, color: wall, paint: Self.concrete)
+                              at(side * outer, top, 0)], facing: u * side, color: wall, paint: Self.concrete, clearOf: clearance)
         }
         mesh.addBox(base: at(0, top - 0.2, thick / 2), forward: t, length: thick + 0.36, width: 2 * outer + 0.36, height: 0.4, top: trim, side: trim)
         // The band round the opening, a little proud of the wall: the
@@ -279,27 +509,31 @@ extension Map3DScene.Builder {
         for index in 1..<outline.count {
             let corners = [at(outline[index - 1].0, outline[index - 1].1, proud), at(outline[index].0, outline[index].1, proud),
                            at(band[index].0, band[index].1, proud), at(band[index - 1].0, band[index - 1].1, proud)]
-            Self.face(&mesh, corners, facing: out, color: trim)
+            Self.face(&mesh, corners, facing: out, color: trim, clearOf: clearance)
             // Its outer edge, back to the wall.
             Self.face(&mesh, [at(band[index - 1].0, band[index - 1].1, proud), at(band[index].0, band[index].1, proud),
                               at(band[index].0, band[index].1, 0), at(band[index - 1].0, band[index - 1].1, 0)],
-                      facing: at(band[index - 1].0 + band[index].0, band[index - 1].1 + band[index].1) - at(0, spring * 2), color: trim)
+                      facing: at(band[index - 1].0 + band[index].0, band[index - 1].1 + band[index].1) - at(0, spring * 2), color: trim, clearOf: clearance)
         }
         // The wings: from the head wall's shoulders out and down, 2 m wider
-        // over 8 m, to 0.6 m over the rails.
-        let wingTop = top - 0.22, tip: Float = 0.6, reach = outer + Self.portalSplay, length = -Self.portalWing
+        // over 8 m, to 0.6 m over the rails; retracted or clipped when a
+        // skewed or neighbouring track approaches closely (decision 1096).
+        let wingTop = top - 0.22, tip: Float = 0.6
         for side: Float in [-1, 1] {
+            guard let extent = Self.safeWingwallExtent(portal: portal, side: side, outer: outer, volumes: clearance) else { continue }
+            let reach = outer + extent.splay, length = -extent.length
+            let tipHeight = wingTop + (tip - wingTop) * (extent.length / Self.portalWing)
             let th = Self.wingThickness * side
-            let inner = [at(side * outer, foot(side * outer), 0), at(side * outer, wingTop, 0), at(side * reach, tip, length),
+            let inner = [at(side * outer, foot(side * outer), 0), at(side * outer, wingTop, 0), at(side * reach, tipHeight, length),
                          at(side * reach, foot(side * reach, length), length)]
             let outerFace = [at(side * outer + th, foot(side * outer + th), 0), at(side * outer + th, wingTop, 0),
-                             at(side * reach + th, tip, length), at(side * reach + th, foot(side * reach + th, length), length)]
+                             at(side * reach + th, tipHeight, length), at(side * reach + th, foot(side * reach + th, length), length)]
             let sideways = (inner[2] - inner[1]).cross(Map3DPoint(0, 1, 0)).normalized ?? u * side
             let toTrack = sideways.dot(u * side) > 0 ? sideways * -1 : sideways
-            Self.face(&mesh, inner, facing: toTrack, color: wall, paint: Self.concrete)
-            Self.face(&mesh, outerFace, facing: toTrack * -1, color: wall, paint: Self.concrete)
-            Self.face(&mesh, [inner[1], outerFace[1], outerFace[2], inner[2]], facing: Map3DPoint.up, color: trim)
-            Self.face(&mesh, [inner[2], outerFace[2], outerFace[3], inner[3]], facing: out, color: wall, paint: Self.concrete)
+            Self.face(&mesh, inner, facing: toTrack, color: wall, paint: Self.concrete, clearOf: clearance)
+            Self.face(&mesh, outerFace, facing: toTrack * -1, color: wall, paint: Self.concrete, clearOf: clearance)
+            Self.face(&mesh, [inner[1], outerFace[1], outerFace[2], inner[2]], facing: Map3DPoint.up, color: trim, clearOf: clearance)
+            Self.face(&mesh, [inner[2], outerFace[2], outerFace[3], inner[3]], facing: out, color: wall, paint: Self.concrete, clearOf: clearance)
         }
         // Decision 672: where the bank of earth over a shallow bore
         // (``addBore(_:into:)``) comes out to the portal, its end past the
@@ -312,7 +546,7 @@ extension Map3DScene.Builder {
             if atShoulder > bankFoot + 0.01 {
                 for side: Float in [-1, 1] {
                     Self.face(&mesh, [at(side * outer, bankFoot), at(side * outer, atShoulder), at(side * (bankEdge + bankTop - bankFoot), bankFoot)],
-                              facing: out, color: Map3DPalette.embankment, paint: Self.bank)
+                              facing: out, color: Map3DPalette.embankment, paint: Self.bank, clearOf: clearance)
                 }
             }
         }
@@ -368,5 +602,40 @@ extension Map3DTrackCover {
             }
         }
         return (minus, plus)
+    }
+
+    /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): clearance prisms of every
+    /// track piece within `radius` metres horizontally of `point`, returned in
+    /// deterministic piece-index order so chunked and whole-scene portal builds
+    /// produce identical geometry.
+    func portalClearanceVolumes(near point: Map3DPoint, radius: Float) -> [Map3DScene.Builder.PortalClearanceVolume] {
+        guard !pieces.isEmpty, radius > 0 else { return [] }
+        let low = Self.key(x: point.x - radius, z: point.z - radius)
+        let high = Self.key(x: point.x + radius, z: point.z + radius)
+        var seen = Set<Int>()
+        var indices: [Int] = []
+        for row in low.row...high.row {
+            for column in low.column...high.column {
+                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where seen.insert(index).inserted {
+                    indices.append(index)
+                }
+            }
+        }
+        indices.sort()
+        let verticalReach = Map3DScene.Builder.portalDeepest + Map3DScene.Builder.portalTrackClearanceAbove + 10
+        var volumes: [Map3DScene.Builder.PortalClearanceVolume] = []
+        for index in indices {
+            let piece = pieces[index]
+            let minX = min(piece.a.x, piece.b.x), maxX = max(piece.a.x, piece.b.x)
+            let minZ = min(piece.a.z, piece.b.z), maxZ = max(piece.a.z, piece.b.z)
+            guard maxX >= point.x - radius && minX <= point.x + radius
+                    && maxZ >= point.z - radius && minZ <= point.z + radius else { continue }
+            let minY = min(piece.a.y, piece.b.y), maxY = max(piece.a.y, piece.b.y)
+            guard maxY >= point.y - verticalReach && minY <= point.y + verticalReach else { continue }
+            if let volume = Map3DScene.Builder.PortalClearanceVolume(from: piece.a, to: piece.b) {
+                volumes.append(volume)
+            }
+        }
+        return volumes
     }
 }

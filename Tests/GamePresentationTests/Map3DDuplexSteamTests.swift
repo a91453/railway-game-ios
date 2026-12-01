@@ -17,7 +17,7 @@ final class Map3DDuplexSteamTests: XCTestCase {
             }
         }
         XCTAssertEqual(i,formation.vertices.count)
-        XCTAssertLessThanOrEqual(formation.triangleCount,Map3DModelFile.maximumTriangles)
+        XCTAssertLessThanOrEqual(formation.triangleCount,Map3DModelPack.Model.maximumTriangles)
         for id in ["metro-four-leading","blue-seven-formation","lrt-five-formation","urban-three-leading"] {
             XCTAssertNotNil(Map3DModelPack.standard.index(of:id))
         }

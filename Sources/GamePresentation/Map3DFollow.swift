@@ -185,6 +185,10 @@ public struct Map3DFollow: Hashable, Sendable {
         /// (``Map3DFollow/windowEyeAcross``, ``Map3DFollow/windowEyeHeight``
         /// over ``middle``, ``Map3DFollow/windowLookDown``): a cabin's seat.
         public var window: Window?
+        /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): drawn forward speed
+        /// in metres a second (0 standing), used to blend forward leading
+        /// headroom smoothly without jumping when starting or stopping.
+        public var speed: Float
 
         /// Decision 583: where the window view sits in a vehicle.
         public struct Window: Equatable, Sendable {
@@ -208,7 +212,8 @@ public struct Map3DFollow: Hashable, Sendable {
 
         public init(forward: Map3DPoint, nose: Map3DPoint, rail: Map3DPoint, middle: Map3DPoint? = nil, length: Float = 0,
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
-                    bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil) {
+                    bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
+                    speed: Float = 0) {
             self.cabLookDown = cabLookDown
             self.bodyHeight = bodyHeight
             self.window = window
@@ -220,6 +225,7 @@ public struct Map3DFollow: Hashable, Sendable {
             self.ground = ground
             self.inTunnel = inTunnel
             self.eyeHeight = eyeHeight
+            self.speed = speed
         }
     }
 
@@ -627,9 +633,85 @@ public struct Map3DFollow: Hashable, Sendable {
         let share = turnsAtOnce ? 1 : Self.headingShare(elapsed: elapsed)
         next.heading = Map3DCamera.turnFromNorth(camera.heading + Map3DCamera.turnFromNorth(wanted - camera.heading) * share)
         switch subject {
-        case .train, .realTrain: return Self.lookingAhead(next)
+        case .train, .realTrain:
+            // Decision 1096: subtle speed-blended, curve-clamped forward lead
+            // along the travel tangent so the locomotive nose and upcoming
+            // track/signals sit with comfortable breathing room.
+            let headingLag = Map3DCamera.turnFromNorth(wanted - next.heading)
+            let lead = Self.leadingHeadroom(
+                speed: head.speed,
+                headingDelta: headingLag,
+                distance: next.distance,
+                tilt: next.tilt,
+                viewport: camera.viewport
+            )
+            if lead > 0, let tangent = Map3DPoint(head.forward.x, 0, head.forward.z).normalized {
+                next.target = next.target + tangent * lead
+            }
+            return Self.lookingAhead(next)
         default: return next
         }
+    }
+
+    /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): speed below which leading
+    /// headroom is strictly zero (m/s), ensuring zero jump on start or stop.
+    public static let leadMinSpeed: Float = 0.5
+    /// Decision 1096: speed at which leading headroom reaches full blend (m/s,
+    /// ~80 km/h).
+    public static let leadFullSpeed: Float = 22
+    /// Decision 1096: maximum forward tangent lead offset in metres.
+    public static let maxLeadDistance: Float = 16
+    /// Decision 1096: maximum vertical NDC share of the follow viewport that
+    /// the forward lead may consume, keeping the locomotive nose safely above
+    /// the bottom edge even when pinched close.
+    public static let leadViewportShare: Float = 0.18
+    /// Decision 1096: heading-lag angle (radians) at which curve clamping
+    /// begins (~8°).
+    public static let leadCurveStart: Float = 8 * .pi / 180
+    /// Decision 1096: heading-lag angle (radians) by which curve clamping
+    /// reaches its tight-curve floor (~40°).
+    public static let leadCurveEnd: Float = 40 * .pi / 180
+
+    /// Decision 1096: forward tangent lead distance (metres) for a followed
+    /// train moving at `speed` (m/s) with camera-to-tangent lag `headingDelta`
+    /// (radians), follow `distance` (metres), camera `tilt` (radians) and
+    /// `viewport` size (points).
+    ///
+    /// Pure, deterministic, speed-blended (`0` at rest), viewport-bounded so
+    /// close pinches never push the nose out of frame, and smoothly clamped on
+    /// tight curves so the camera never swings off the track.
+    public static func leadingHeadroom(
+        speed: Float,
+        headingDelta: Float,
+        distance: Float,
+        tilt: Float,
+        viewport: (width: Float, height: Float)
+    ) -> Float {
+        guard speed.isFinite, speed > leadMinSpeed,
+              distance.isFinite, distance > 0,
+              tilt.isFinite else { return 0 }
+        let speedBlend = smoothstep(leadMinSpeed, leadFullSpeed, speed)
+        guard speedBlend > 0 else { return 0 }
+
+        let turn = abs(Map3DCamera.turnFromNorth(headingDelta))
+        let curveFactor = 1 - smoothstep(leadCurveStart, leadCurveEnd, turn)
+        guard curveFactor > 0 else { return 0 }
+
+        let halfHeight = distance * tanf(followLens / 2)
+        let aspect = max(viewport.width, 1) / max(viewport.height, 1)
+        let halfWidth = halfHeight * aspect
+        let cosTilt = max(cosf(min(max(tilt, 0), .pi / 2 - 0.01)), 0.08)
+        let verticalCap = (halfHeight * leadViewportShare) / max(cosTilt, 0.25)
+        let lateralCap = (halfWidth * 0.25) / max(abs(sinf(turn)), 0.15)
+        let viewportCap = min(verticalCap, lateralCap, distance * 0.22)
+
+        return max(0, min(maxLeadDistance, viewportCap) * speedBlend * curveFactor)
+    }
+
+    private static func smoothstep(_ low: Float, _ high: Float, _ x: Float) -> Float {
+        guard high > low else { return x < low ? 0 : 1 }
+        let t = min(max((x - low) / (high - low), 0), 1)
+        return t * t * (3 - 2 * t)
     }
 
     /// Decision 778: a followed train's view from behind (and above

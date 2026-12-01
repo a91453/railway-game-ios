@@ -18,16 +18,50 @@
       "phraseBars": 4,
       "stems": {
         "theme-melody": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          }
         ],
         "theme-harmony": [
-          {"program": 45, "name": "pizzicato strings", "volume": 95, "pan": 70, "looseness": 6},
-          {"program": 45, "name": "pizzicato strings", "volume": 110, "pan": 70, "looseness": 4},
-          {"program": 45, "name": "pizzicato strings", "volume": 114, "pan": 70, "looseness": 4},
-          {"program": 49, "name": "slow strings", "volume": 92, "pan": 64, "looseness": 10}
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 95,
+            "pan": 70,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 110,
+            "pan": 70,
+            "looseness": 4
+          },
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 114,
+            "pan": 70,
+            "looseness": 4
+          },
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 92,
+            "pan": 64,
+            "looseness": 10
+          }
         ],
         "theme-rhythm": [
-          {"synth": "clack", "level": 0.05}
+          {
+            "synth": "clack",
+            "level": 0.05
+          }
         ]
       }
     },
@@ -38,20 +72,79 @@
       "phraseBars": 4,
       "stems": {
         "winter-melody": [
-          {"program": 0, "name": "piano", "volume": 97, "pan": 60, "looseness": 3, "pedal": 2},
-          {"program": 8, "name": "celesta", "transpose": -12, "volume": 104, "pan": 56, "looseness": 3},
-          {"program": 14, "name": "tubular bells", "volume": 56, "pan": 80, "looseness": 5}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 97,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 2
+          },
+          {
+            "program": 8,
+            "name": "celesta",
+            "transpose": -12,
+            "volume": 104,
+            "pan": 56,
+            "looseness": 3
+          },
+          {
+            "program": 14,
+            "name": "tubular bells",
+            "volume": 56,
+            "pan": 80,
+            "looseness": 5
+          }
         ],
         "winter-harmony": [
-          {"program": 49, "name": "slow strings", "volume": 54, "pan": 54, "looseness": 10},
-          {"program": 49, "name": "slow strings", "volume": 57, "pan": 64, "looseness": 10},
-          {"program": 49, "name": "slow strings", "volume": 74, "pan": 74, "looseness": 10},
-          {"program": 45, "name": "pizzicato strings", "volume": 97, "pan": 64, "looseness": 7},
-          {"program": 46, "name": "harp", "volume": 94, "pan": 86, "looseness": 7}
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 54,
+            "pan": 54,
+            "looseness": 10
+          },
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 57,
+            "pan": 64,
+            "looseness": 10
+          },
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 74,
+            "pan": 74,
+            "looseness": 10
+          },
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 97,
+            "pan": 64,
+            "looseness": 7
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 94,
+            "pan": 86,
+            "looseness": 7
+          }
         ],
         "winter-rhythm": [
-          {"drum": 83, "name": "jingle bell", "volume": 64, "pan": 44, "looseness": 6},
-          {"synth": "clack", "level": 0.05}
+          {
+            "drum": 83,
+            "name": "jingle bell",
+            "volume": 64,
+            "pan": 44,
+            "looseness": 6
+          },
+          {
+            "synth": "clack",
+            "level": 0.05
+          }
         ]
       }
     },
@@ -63,8 +156,21 @@
       "phraseBars": 4,
       "stems": {
         "departure-a": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 46, "name": "harp", "volume": 94, "pan": 72, "looseness": 5}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 94,
+            "pan": 72,
+            "looseness": 5
+          }
         ]
       }
     },
@@ -76,8 +182,21 @@
       "phraseBars": 4,
       "stems": {
         "departure-b": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 45, "name": "pizzicato strings", "volume": 104, "pan": 70, "looseness": 5}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 104,
+            "pan": 70,
+            "looseness": 5
+          }
         ]
       }
     },
@@ -89,9 +208,28 @@
       "phraseBars": 4,
       "stems": {
         "departure-c": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 46, "name": "harp", "volume": 90, "pan": 72, "looseness": 5},
-          {"program": 49, "name": "slow strings", "volume": 70, "pan": 64, "looseness": 10}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 90,
+            "pan": 72,
+            "looseness": 5
+          },
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 70,
+            "pan": 64,
+            "looseness": 10
+          }
         ]
       }
     },
@@ -103,8 +241,21 @@
       "phraseBars": 4,
       "stems": {
         "departure-d": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 46, "name": "harp", "volume": 94, "pan": 72, "looseness": 5}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 94,
+            "pan": 72,
+            "looseness": 5
+          }
         ]
       }
     },
@@ -116,8 +267,21 @@
       "phraseBars": 4,
       "stems": {
         "departure-e": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 45, "name": "pizzicato strings", "volume": 104, "pan": 70, "looseness": 5}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 45,
+            "name": "pizzicato strings",
+            "volume": 104,
+            "pan": 70,
+            "looseness": 5
+          }
         ]
       }
     },
@@ -129,9 +293,327 @@
       "phraseBars": 4,
       "stems": {
         "departure-f": [
-          {"program": 0, "name": "piano", "volume": 96, "pan": 60, "looseness": 3, "pedal": 1},
-          {"program": 46, "name": "harp", "volume": 90, "pan": 72, "looseness": 5},
-          {"program": 49, "name": "slow strings", "volume": 70, "pan": 64, "looseness": 10}
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 96,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 1
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 90,
+            "pan": 72,
+            "looseness": 5
+          },
+          {
+            "program": 49,
+            "name": "slow strings",
+            "volume": 70,
+            "pan": 64,
+            "looseness": 10
+          }
+        ]
+      }
+    },
+    "mood-metro": {
+      "once": "music-mood-metro.m4a",
+      "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
+      "reverb": 0.28,
+      "phraseBars": 4,
+      "stems": {
+        "mood-metro-melody": [
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 98,
+            "pan": 58,
+            "looseness": 3,
+            "pedal": 1
+          }
+        ],
+        "mood-metro-harmony": [
+          {
+            "program": 45,
+            "name": "pizzicato bass",
+            "volume": 96,
+            "pan": 70,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato mid 1",
+            "volume": 98,
+            "pan": 72,
+            "looseness": 4
+          },
+          {
+            "program": 45,
+            "name": "pizzicato mid 2",
+            "volume": 98,
+            "pan": 74,
+            "looseness": 4
+          },
+          {
+            "program": 46,
+            "name": "harp",
+            "volume": 80,
+            "pan": 46,
+            "looseness": 6
+          },
+          {
+            "program": 49,
+            "name": "slow strings lo",
+            "volume": 74,
+            "pan": 58,
+            "looseness": 10
+          },
+          {
+            "program": 49,
+            "name": "slow strings counter",
+            "volume": 66,
+            "pan": 72,
+            "looseness": 10
+          }
+        ],
+        "mood-metro-rhythm": [
+          {
+            "synth": "clack",
+            "level": 0.042
+          }
+        ]
+      }
+    },
+    "mood-coastal": {
+      "once": "music-mood-coastal.m4a",
+      "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
+      "reverb": 0.36,
+      "phraseBars": 4,
+      "stems": {
+        "mood-coastal-melody": [
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 102,
+            "pan": 60,
+            "looseness": 3,
+            "pedal": 3
+          }
+        ],
+        "mood-coastal-harmony": [
+          {
+            "program": 46,
+            "name": "concert harp",
+            "volume": 80,
+            "pan": 46,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato bass",
+            "volume": 86,
+            "pan": 72,
+            "looseness": 7
+          },
+          {
+            "program": 49,
+            "name": "slow strings lo",
+            "volume": 74,
+            "pan": 64,
+            "looseness": 10
+          },
+          {
+            "program": 49,
+            "name": "slow strings hi",
+            "volume": 62,
+            "pan": 72,
+            "looseness": 10
+          }
+        ],
+        "mood-coastal-rhythm": [
+          {
+            "synth": "clack",
+            "level": 0.032
+          }
+        ]
+      }
+    },
+    "mood-mountain": {
+      "once": "music-mood-mountain.m4a",
+      "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
+      "reverb": 0.36,
+      "phraseBars": 4,
+      "stems": {
+        "mood-mountain-melody": [
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 100,
+            "pan": 56,
+            "looseness": 3,
+            "pedal": 2
+          },
+          {
+            "program": 49,
+            "name": "chamber strings lead",
+            "volume": 80,
+            "pan": 72,
+            "looseness": 10
+          }
+        ],
+        "mood-mountain-harmony": [
+          {
+            "program": 46,
+            "name": "concert harp",
+            "volume": 82,
+            "pan": 46,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato bass",
+            "volume": 90,
+            "pan": 68,
+            "looseness": 7
+          },
+          {
+            "program": 49,
+            "name": "slow strings lo",
+            "volume": 74,
+            "pan": 58,
+            "looseness": 10
+          }
+        ],
+        "mood-mountain-rhythm": [
+          {
+            "synth": "clack",
+            "level": 0.036
+          }
+        ]
+      }
+    },
+    "mood-nordic": {
+      "once": "music-mood-nordic.m4a",
+      "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
+      "reverb": 0.36,
+      "phraseBars": 4,
+      "stems": {
+        "mood-nordic-melody": [
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 98,
+            "pan": 58,
+            "looseness": 3,
+            "pedal": 2
+          },
+          {
+            "program": 8,
+            "name": "celesta glints",
+            "transpose": -12,
+            "volume": 72,
+            "pan": 46,
+            "looseness": 4
+          }
+        ],
+        "mood-nordic-harmony": [
+          {
+            "program": 46,
+            "name": "concert harp",
+            "volume": 87,
+            "pan": 74,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato bass",
+            "volume": 88,
+            "pan": 66,
+            "looseness": 7
+          },
+          {
+            "program": 49,
+            "name": "slow strings lo",
+            "volume": 78,
+            "pan": 58,
+            "looseness": 10
+          },
+          {
+            "program": 49,
+            "name": "slow strings hi",
+            "volume": 64,
+            "pan": 70,
+            "looseness": 10
+          }
+        ],
+        "mood-nordic-rhythm": [
+          {
+            "synth": "clack",
+            "level": 0.03
+          }
+        ]
+      }
+    },
+    "mood-countryside": {
+      "once": "music-mood-countryside.m4a",
+      "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
+      "reverb": 0.34,
+      "phraseBars": 4,
+      "stems": {
+        "mood-countryside-melody": [
+          {
+            "program": 0,
+            "name": "piano",
+            "volume": 98,
+            "pan": 56,
+            "looseness": 3,
+            "pedal": 2
+          },
+          {
+            "program": 49,
+            "name": "chamber strings lead",
+            "volume": 74,
+            "pan": 72,
+            "looseness": 10
+          }
+        ],
+        "mood-countryside-harmony": [
+          {
+            "program": 45,
+            "name": "pizzicato bass",
+            "volume": 94,
+            "pan": 68,
+            "looseness": 6
+          },
+          {
+            "program": 45,
+            "name": "pizzicato mid",
+            "volume": 96,
+            "pan": 74,
+            "looseness": 5
+          },
+          {
+            "program": 46,
+            "name": "concert harp",
+            "volume": 78,
+            "pan": 46,
+            "looseness": 6
+          },
+          {
+            "program": 49,
+            "name": "slow strings lo",
+            "volume": 76,
+            "pan": 58,
+            "looseness": 10
+          }
+        ],
+        "mood-countryside-rhythm": [
+          {
+            "synth": "clack",
+            "level": 0.036
+          }
         ]
       }
     }

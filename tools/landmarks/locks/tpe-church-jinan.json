@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tpe-church-jinan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tpe-church-jinan" : {
+      "hash" : "ec5fe711f9d2cd53",
+      "triangles" : 1798
+    },
+    "tpe-church-jinan-far" : {
+      "hash" : "bc3b12e242d1215b",
+      "triangles" : 449
+    }
+  }
+}

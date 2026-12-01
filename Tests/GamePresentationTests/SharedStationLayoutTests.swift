@@ -198,9 +198,16 @@ final class SharedStationLayoutTests: XCTestCase {
                     let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
                     XCTAssertTrue(line.stops.contains(station), "\(order): \(id) stops at \(name)")
                 }
-                let pair = try XCTUnwrap(Self.between(ids[0], ids[1], at: station, in: laid), "\(order): \(name)")
-                XCTAssertLessThanOrEqual(pair.height, 0.5, "\(order): \(name): the two lines' platforms at one height")
-                XCTAssertGreaterThanOrEqual(pair.distance, 8, "\(order): \(name): an island's width or more between the two lines")
+                // Decision 1067 (HAKOZAKI-THROUGH): when Kuko is bought before
+                // Hakozaki, Hakozaki joins Kuko's track at Nakasu-Kawabata and
+                // lays no platforms of its own there.
+                if name == "中洲川端", order.firstIndex(of: "fksubway:K")! < order.firstIndex(of: "fksubway:H")! {
+                    XCTAssertEqual(world.network.platforms(of: station).count, 2, "\(order): Nakasu-Kawabata keeps Kuko's 2 tracks")
+                } else {
+                    let pair = try XCTUnwrap(Self.between(ids[0], ids[1], at: station, in: laid), "\(order): \(name)")
+                    XCTAssertLessThanOrEqual(pair.height, 0.5, "\(order): \(name): the two lines' platforms at one height")
+                    XCTAssertGreaterThanOrEqual(pair.distance, 8, "\(order): \(name): an island's width or more between the two lines")
+                }
             }
         }
     }

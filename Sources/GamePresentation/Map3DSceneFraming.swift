@@ -106,7 +106,7 @@ extension Map3DScene {
                 baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
                 landCover: LandCoverGrid? = nil,
                 lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
-                water: WaterGrid? = nil, facades: Bool = true) {
+                water: WaterGrid? = nil, facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) {
         // Decision 368: on a map the camera builds ahead on (decision 358),
         // the city in full only round the middle, which the window builds
         // in full as the camera comes near.
@@ -114,7 +114,8 @@ extension Map3DScene {
                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
                   temples: temples, noBuild: noBuild, water: water,
                   detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades,
-                  studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region))
+                  studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region),
+                  vintageEdges: vintageEdges)
     }
 
     /// Review L14-7: where a station study (decision 625) of a scene of
@@ -143,7 +144,7 @@ extension Map3DScene {
                               landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil,
                               noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil,
                               trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil,
-                              facades: Bool = true) -> [Chunk] {
+                              facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) -> [Chunk] {
         guard let box = streaming.region(of: keys) else { return [] }
         let apron = Map3DStreaming.apron * Double(WorldCoordinate.unitsPerMetre), map = streaming.map
         let region = WorldRegion(minX: max(map.minX, box.minX - apron), minY: max(map.minY, box.minY - apron),
@@ -154,7 +155,7 @@ extension Map3DScene {
         let scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (region, streaming.originX, streaming.originY),
                                baseMap: baseMap, cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover,
                                lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, water: water, trackCover: trackCover,
-                               detail: detail, detailAhead: detailAhead, facades: facades, studies: map)
+                               detail: detail, detailAhead: detailAhead, facades: facades, studies: map, vintageEdges: vintageEdges)
         let wanted = Set(keys)
         return scene.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
     }

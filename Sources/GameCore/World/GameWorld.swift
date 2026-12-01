@@ -3034,6 +3034,9 @@ public struct GameWorld: Equatable, Sendable {
         }
         lines[index].runs = runs
         lines[index].runDays = Array(repeating: nil, count: runs.count)
+        let updated = lines[index]
+        let order = updated.routeOrder(service: 0)
+        lines[index].routePreferences = updated.routePreferences.filter { updated.isValidRoute($0, order: order) }
         if !runs.isEmpty {
             // Decision 309: the runs' times send the trains out, so the
             // line spaces them evenly, as a ring does.

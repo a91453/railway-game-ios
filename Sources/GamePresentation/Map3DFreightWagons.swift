@@ -68,6 +68,8 @@ public enum Map3DFreightWagons {
     public static let bulkKey = "FREIGHTBULK"
     /// Decision 1033: one carrying cement (``Map3DCementWagon``).
     public static let cementKey = "FREIGHTCEMENT"
+    /// Mixed scenic freight: tank car, boxcar and timber gondola (``Map3DScenicFreightWagons``).
+    public static let mixedKey = "FREIGHTMIXED"
 
     public enum Wagon: String, CaseIterable, Sendable {
         /// The bare flat wagon.
@@ -130,11 +132,12 @@ public enum Map3DFreightWagons {
     static let registration = Map3DTrainRegistration(
         id: "freightWagons",
         sets: [Map3DTrainSet.freightEmpty(), .freightEmpty(far: true), .freightBulk(), .freightBulk(far: true),
-               .freightCement(), .freightCement(far: true)],
+               .freightCement(), .freightCement(far: true), .freightMixed(), .freightMixed(far: true)],
         showcase: [
             .init(emptyKey, "Empty freight, R200 diesel", "空車貨物列車（R200 柴電機車）", .taiwanRailway, cars: 8, most: 12),
             .init(bulkKey, "Stone freight, R200 diesel", "砂石列車（R200 柴電機車）", .taiwanRailway, cars: 8, most: 12),
             .init(cementKey, "Cement freight, R200 diesel", "水泥列車（R200 柴電機車）", .taiwanRailway, cars: 8, most: 12),
+            .init(mixedKey, "Mixed freight, R200 diesel", "混合貨物列車（R200 柴電機車）", .taiwanRailway, cars: 8, most: 12),
         ],
         // Decision 1033: from the cement wagon's 11.6 m.
         triangles: 300...4_100, length: 11.5...14.3)

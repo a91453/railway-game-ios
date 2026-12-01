@@ -381,6 +381,12 @@ public enum Map3DShowcase {
                                 signs: [], coarse: false)
     }
 
+    /// Decision 1087: builds the showcase ground with a handcrafted miniature
+    /// 3D diorama (`GarageDiorama.Theme`) framing the trains.
+    public static func ground(_ rows: [Row], diorama: GarageDiorama.Theme) -> Map3DScene.Chunk {
+        GarageDiorama.ground(rows, theme: diorama)
+    }
+
     // MARK: - The light
 
     /// The times of day the showcase is lit at, with the 3D map's own light

@@ -6,15 +6,20 @@ import Foundation
 /// pedestrian faces with no countdown and Taiwan's bus shelter that stood
 /// there with no models of their own.
 ///
-/// - The utility poles are the owner's own models from the earlier
-///   version (its list's 「電柱」, 401–405), written here by
-///   `tools/fukuoka-map/japan_pole.py` (``poleEncoded``) in the game's
-///   colours: a concrete pole about 10 m tall with two galvanised
-///   crossarms and white insulators; one with a transformer; one with two
-///   transformers on a frame and their cut-outs; a bare one with its step
-///   bolts; and a shorter one with a street light on a short arm, lit
-///   after dark. The crossarms, the cut-outs and the light reach toward
-///   the model's left (the road, as ``Map3DProp/lamp``'s).
+/// - The utility poles were modelled by the local studio from photographs
+///   (`a91453/railway-assets-private-2`
+///   `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
+///   replacing the earlier version's 「電柱」 (401–405), and written here
+///   by `tools/train-models/glb_to_swift.py` (`to_game_swift.py --table
+///   poleEncoded`, ``poleEncoded``) in the game's colours: a tapered
+///   concrete pole 10 m tall with two galvanised crossarms, V-braces,
+///   step bolts and six white porcelain insulators; one (9.2 m) with a
+///   cylindrical transformer and cut-out toward the model's left (the
+///   road); one (10 m) with two transformers on a bracket and twin
+///   cut-outs; a slimmer bare pole (8.2 m) with an upper bracket and step
+///   bolts; and a shorter pole (7.2 m) with a street light on a short
+///   curved arm reaching toward the model's left (the road, as
+///   ``Map3DProp/lamp``'s), lit after dark on its downward lens alone.
 /// - The pedestrian signals were modelled by the local studio from
 ///   photographs (`a91453/railway-assets-private-2`
 ///   `game-art-previews/docs/art/jp-street-signals-2026-11/revision-2`,
@@ -48,18 +53,18 @@ public enum Map3DJapanStreet {
         /// A pedestrian signal's face.
         var isWalk: Bool { self == .walkStop || self == .walkDark || self == .walkWalk }
 
-        /// One the studio made (``encoded``), not the earlier version's
-        /// (``poleEncoded``).
+        /// A pedestrian signal or bus stop (``encoded``, ``studioPalette``),
+        /// rather than a utility pole (``poleEncoded``, ``polePalette``).
         var isStudios: Bool { isWalk || self == .busStop }
     }
 
-    /// The utility poles' colours, in `japan_pole.py`'s order: concrete,
-    /// steel, insulator, tankSteel, lamp_lit. All the game's own: Taiwan's
-    /// pole's concrete (``Map3DPalette/concrete``), the galvanised grey
-    /// (``Map3DPalette/steel``), the insulators' white
-    /// (``Map3DPalette/tileWhite``), the pale grey of the light's shade
-    /// (``Map3DPalette/tankSteel``) and the street lights' warm white
-    /// (``Map3DProp/lampLight``).
+    /// The utility poles' colours, in `glb_to_swift.py --materials`'s order:
+    /// concrete, steel, insulator, tankSteel, lamp_lit. All the game's own:
+    /// Taiwan's pole's concrete (``Map3DPalette/concrete``), the galvanised
+    /// grey (``Map3DPalette/steel``), the insulators' white
+    /// (``Map3DPalette/tileWhite``), the pale grey of the transformer cans
+    /// and light's shade (``Map3DPalette/tankSteel``) and the street lights'
+    /// warm white (``Map3DProp/lampLight``).
     static let polePalette: [UInt32] = [
         Map3DPalette.concrete, Map3DPalette.steel, Map3DPalette.tileWhite, Map3DPalette.tankSteel, Map3DProp.lampLight,
     ]

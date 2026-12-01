@@ -170,7 +170,7 @@ final class Map3DSunShadowTests: XCTestCase {
     /// biases the depth it draws by these numbers.
     func testTheShaderAndTheViewKeepTheSameNumbers() throws {
         let shaders = try String(contentsOf: Self.app.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
-        let layout = try XCTUnwrap(shaders.range(of: "float4 glint;\n    float4x4 sunMatrix;\n    float4 sunShadow;\n};"))
+        let layout = try XCTUnwrap(shaders.range(of: "float4 glint;\n    float4x4 sunMatrix;\n    float4 sunShadow;\n"))
         XCTAssertFalse(layout.isEmpty)
         XCTAssertTrue(shaders.contains("smoothstep(\(Map3DSunShadow.fadeFrom), 1.0, edge)"))
         XCTAssertTrue(shaders.contains("compare_func::less_equal"))

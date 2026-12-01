@@ -7,7 +7,7 @@ final class Map3DTaichungGreenTests: XCTestCase {
         for role in Map3DTaichungGreen.Role.allCases {
             let near=Map3DTaichungGreen.model(role), far=Map3DTaichungGreen.model(role,far:true)
             XCTAssertNotNil(Map3DModelPack.studies.index(of:near.name))
-            XCTAssertLessThan(near.triangleCount,Map3DModelFile.maximumTriangles)
+            XCTAssertLessThan(near.triangleCount,Map3DModelPack.Model.maximumTriangles)
             XCTAssertLessThan(far.triangleCount*2,near.triangleCount)
             for model in [near,far] {
                 XCTAssertEqual(model.length,22.17,accuracy:0.0001)

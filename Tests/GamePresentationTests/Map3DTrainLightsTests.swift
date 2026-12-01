@@ -101,12 +101,7 @@ final class Map3DTrainLightsTests: XCTestCase {
         XCTAssertEqual(replaced.lights.keys.sorted(), pack.lights.keys.sorted())
         XCTAssertEqual(replaced.locked, pack.locked)
 
-        let models = Map3DCityBusTests.root.appendingPathComponent("RailwayGameApp/Resources/Models")
-        var files: [Map3DStreetModel: URL] = [:]
-        for (model, name) in Map3DGarbageTruck.fileNames {
-            files[model] = models.appendingPathComponent(name + "." + Map3DGarbageTruck.fileExtension)
-        }
-        let both = Map3DGarbageTruck.pack(pack, files: files)
+        let both = pack.replacing(Map3DGarbageTruck.model(.garbageTruck)).replacing(Map3DGarbageTruck.model(.recyclingTruck))
         XCTAssertEqual(both.lights.keys.sorted(), pack.lights.keys.sorted())
 
         // The night lamps are still added to a train drawn from that pack.

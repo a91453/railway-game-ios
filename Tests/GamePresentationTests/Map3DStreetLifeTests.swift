@@ -20,7 +20,9 @@ final class Map3DStreetLifeTests: XCTestCase {
     func testTheModelsAreSmallAndTheirRealSizes() throws {
         for (kind, height, length, triangles) in [
             (Map3DStreetModel.standing, Float(1.67), Float(0.3), 60...90), (.walking, 1.67, 0.45, 60...90),
-            (.scooter, 1.68, 1.9, 120...200), (.scooterPair, 1.68, 1.9, 150...260), (.car, 1.46, 4.5, 80...160), (.van, 1.9, 4.7, 80...160),
+            (.scooter, 1.68, 1.9, 120...200), (.scooterPair, 1.68, 1.9, 150...260),
+            // Decision 838 / 1084: Taiwan's saloon and van from their palette-indexed Swift meshes.
+            (.car, 1.44, 4.63, 900...1100), (.van, 1.95, 4.7, 900...1100),
         ] {
             let shape = try model(kind)
             XCTAssertEqual(shape.minimum.z, 0, accuracy: 0.01, "\(kind) stands on the ground")

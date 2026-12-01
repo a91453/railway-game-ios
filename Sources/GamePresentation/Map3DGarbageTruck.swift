@@ -232,37 +232,38 @@ public enum Map3DGarbageTruck {
 extension Map3DGarbageTruck {
     // MARK: The models
 
-    /// The models' files in the app's resources. Decision 908: the local
-    /// studio's rebuild of the owner's Meshy models
-    /// (`a91453/railway-assets-private-2`
+    /// Their keys in ``encoded``. Decision 908: the local studio's rebuild
+    /// of the owner's Meshy models (`a91453/railway-assets-private-2`
     /// `game-art-previews/docs/art/tw-garbage-trucks-2026-11/revision-3`,
     /// #229; lessons in `docs/studio/lessons/tw-garbage-trucks.md`),
-    /// converted by `tools/glb-to-m3dmodel/convert.mjs` (`front` `+x`,
-    /// 6.5 m, glTF's linear colours) with the Meshy batch's record kept.
-    public static let fileNames: [Map3DStreetModel: String] = [.garbageTruck: "garbage-truck", .recyclingTruck: "recycling-truck"]
-    public static let fileExtension = "m3dmodel"
+    /// stored as palette-indexed Swift meshes since decision 1084
+    /// (`Map3DGarbageTruckMesh.swift`).
+    static let meshNames: [Map3DStreetModel: String] = [.garbageTruck: "garbage-truck", .recyclingTruck: "recycling-truck"]
 
-    /// `pack` with the trucks read from `files` in place of the box-built
-    /// ones (``Map3DStreetModel/garbageTruck``,
-    /// ``Map3DStreetModel/recyclingTruck``), each where its file can be
-    /// read; the box-built one stays where it cannot.
-    public static func pack(_ pack: Map3DModelPack, files: [Map3DStreetModel: URL]) -> Map3DModelPack {
-        var pack = pack
-        for (model, url) in files.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            guard let name = fileNames[model], let data = try? Data(contentsOf: url),
-                  let file = try? Map3DModelFile(decoding: data, named: name), Map3DCityBus.canFit(file.model) else { continue }
-            pack = pack.replacing(self.model(model, from: file))
-        }
-        return pack
+    /// The colours of the mesh's palette indices, in the order
+    /// `Map3DGarbageTruckMesh.swift` encodes them: dark, platformEdge,
+    /// steel, glazing, tankSteel, sidewalk. All from ``Map3DPalette``.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.dark, Map3DPalette.platformEdge, Map3DPalette.steel,
+        Map3DPalette.glazing, Map3DPalette.tankSteel, Map3DPalette.sidewalk,
+    ]
+
+    /// The raw decoded mesh of `model`, before fitting and lamps
+    /// (for geometry verification tests).
+    static func rawMesh(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
+        guard let name = meshNames[model], let text = encoded[name],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: meshPalette)
+        else { preconditionFailure("Map3DGarbageTruck: missing encoded mesh for \(model)") }
+        return decoded
     }
 
-    /// The truck `model` from `file`: fitted to ``size``, its middle at the
-    /// origin and its wheels on the ground; its colours the game's own
-    /// (``colour(_:of:)``); with the lamps that light at night (the
-    /// generated models have none) and, on the garbage truck, its amber
-    /// beacon. Named as `model`.
-    public static func model(_ model: Map3DStreetModel, from file: Map3DModelFile) -> Map3DModelPack.Model {
-        let source = file.model
+    /// Decision 1084: the truck `model` decoded from ``encoded``, fitted
+    /// to ``size``, its middle at the origin and its wheels on the ground,
+    /// with the lamps that light at night and, on the garbage truck, its
+    /// amber beacon. Named as `model`.
+    public static func model(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
+        let source = rawMesh(model)
         let extent = source.maximum - source.minimum
         let height = model == .garbageTruck ? size.height.garbage : size.height.recycling
         let scale = Map3DPoint(size.length / extent.x, size.width / extent.y, height / extent.z)
@@ -270,8 +271,7 @@ extension Map3DGarbageTruck {
         var vertices = source.vertices.map { vertex in
             let p = vertex.position - middle
             let normal = Map3DPoint(vertex.nx / scale.x, vertex.ny / scale.y, vertex.nz / scale.z).normalized ?? Map3DPoint(0, 0, 1)
-            return Map3DVertex(Map3DPoint(p.x * scale.x, p.y * scale.y, p.z * scale.z), normal: normal, color: colour(vertex.color, of: model),
-                               layer: vertex.layer)
+            return Map3DVertex(Map3DPoint(p.x * scale.x, p.y * scale.y, p.z * scale.z), normal: normal, color: vertex.color, layer: vertex.layer)
         }
         var lamps = Map3DMesh()
         addLamps(to: &lamps, of: model)
@@ -284,47 +284,14 @@ extension Map3DGarbageTruck {
         return Map3DModelPack.Model(name: model.modelName, vertices: vertices, minimum: low, maximum: high)
     }
 
-    /// The colours the trucks are drawn in: the game's, not the generated
-    /// model's (the art style's rule for what comes from a reference). The
-    /// garbage truck's yellow is the platform edge's; the recycling truck's
-    /// cab is the parks' green.
-    static let yellow = Map3DColor.rgb(0xF2C94C)
-    static let green = Map3DColor.rgb(0x8DC27A)
+    /// The colours the trucks are drawn in: the garbage truck's yellow is
+    /// the platform edge's; the cab's beacon is amber.
+    static let yellow = Map3DPalette.platformEdge
     static let beacon = Map3DColor.rgb(0xF0A93C)
 
     /// Decision 908: the studio's six materials, each one of the game's
-    /// colours (its brief's §5), kept one for one: the garbage truck's
-    /// yellow, the recycling truck's white cab, its rails, the steel bed,
-    /// the dark chassis and the windows.
-    static let studioColours: Set<UInt32> = [
-        Map3DPalette.platformEdge, Map3DPalette.sidewalk, Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.dark,
-        Map3DPalette.glazing,
-    ]
-
-    /// A file's colour as the game draws it: one of ``studioColours`` as it
-    /// is; any other (a generated model's) by what it is (its hue and
-    /// lightness): the tyres and the chassis dark, a grey bed or trim the
-    /// game's steel or trim, the windows the vehicles' glass, the body
-    /// the truck's own colour.
-    static func colour(_ color: UInt32, of model: Map3DStreetModel) -> UInt32 {
-        let opaque = color | 0xFF00_0000
-        if studioColours.contains(opaque) { return opaque }
-        let r = Float(color & 0xFF) / 255, g = Float((color >> 8) & 0xFF) / 255, b = Float((color >> 16) & 0xFF) / 255
-        let high = max(r, g, b), low = min(r, g, b), lightness = (high + low) / 2
-        let chroma = high - low
-        let saturation = chroma == 0 ? 0 : chroma / (1 - abs(2 * lightness - 1))
-        var hue: Float = 0
-        if chroma > 0 {
-            hue = high == r ? (g - b) / chroma : high == g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma
-            hue = (hue * 60 + 360).truncatingRemainder(dividingBy: 360)
-        }
-        if lightness < 0.16 { return Map3DStreetModel.tyre }
-        if saturation < 0.15 { return lightness < 0.3 ? Map3DStreetModel.trim : Map3DStreetModel.steel }
-        if hue >= 160, hue < 230, lightness > 0.4 { return Map3DStreetModel.glass }
-        if hue >= 30, hue < 65 { return lightness >= 0.2 ? yellow : Map3DStreetModel.trim }
-        if hue >= 65, hue < 160 { return green }
-        return Map3DStreetModel.trim
-    }
+    /// colours (its brief's §5).
+    static let studioColours: Set<UInt32> = Set(meshPalette)
 
     /// The trucks' headlamps and tail lamps, lit at night, and the garbage
     /// truck's beacon on its cab, in the scene's axes (x the front, y up,

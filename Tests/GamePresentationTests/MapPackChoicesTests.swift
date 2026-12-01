@@ -9,7 +9,7 @@ final class MapPackChoicesTests: XCTestCase {
     private func defaults() throws -> UserDefaults {
         let name = "MapPackChoicesTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        addTeardownBlock { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
         return defaults
     }
 

@@ -21,7 +21,7 @@ final class Map3DEMU900Tests: XCTestCase {
     func testEveryDeliveredRoleHasLegalNearFarAndExactReverse() {
         for role in Map3DEMU900.Role.allCases {for (far,light) in [(false,false),(true,false),(false,true)] {
             let m=Map3DEMU900.model(role,far:far,light:light),r=Map3DEMU900.model(role,reversed:true,far:far,light:light)
-            XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelFile.maximumTriangles)
+            XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelPack.Model.maximumTriangles)
             XCTAssertGreaterThan(m.triangleCount,100)
             if light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 2467:1592)}
             if !far && !light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 11506:5400)}

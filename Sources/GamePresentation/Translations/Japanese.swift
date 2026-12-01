@@ -381,6 +381,8 @@ Achievements {0}/{1}	実績 {0}/{1}
 Achievements {0}/{1}: not counted with unlimited funds	実績 {0}/{1}：資金無制限では対象外
 Acquire all real lines	マップ上の実在路線をすべて買収
 Acquire every real railway line available for sale on this map.	このマップで買収可能な実在鉄道路線をすべて買収します。
+Acquired	買収済み
+Acquired Rail	買収路線
 Across from {0}	{0}の向かい
 Across the platform, {0} min	対面乗り換え {0}分
 Actual	実績
@@ -464,6 +466,7 @@ Always {0}	常に{0}
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
+Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
 An X crossover joins two tracks at one level.	X形渡り線は同じ高さの2本の線路をつなぎます。
@@ -555,6 +558,9 @@ Blue Train sightseeing train	藍皮解憂号
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
+Bookmark Spot	視点に登録
+Bookmarked	登録済み
+Bookmarks	ブックマーク
 Borrow	借り入れ
 Borrow {0}	{0}を借り入れ
 Borrow {0}…	{0}を借り入れ…
@@ -697,6 +703,7 @@ Cableway fares	ロープウェイ運賃
 Cableway running costs	ロープウェイ運行費
 Cableways (daily)	ロープウェイ（日次）
 Calls at	停車
+Camera Spots	ビューポイント
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
 Can't cross other track on the level	他の線路と平面交差できません
@@ -814,6 +821,9 @@ Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
 Collection	図鑑
 Colour	色
+Company	自社
+Company Feeder Buses	自社フィーダーバス
+Company Line	自社路線
 Company Milestone	経営の記録
 Company equity	純資産
 Company equity {0}	純資産 {0}
@@ -864,6 +874,7 @@ Crossroads	交差点
 Crowd surge	大規模イベント
 Crowded · {0}	混雑 · {0}人
 Crystal cabin	クリスタルキャビン
+Curated Viewpoints	厳選ビューポイント
 Current cargo {0} t · Rated load {1} t	現在の積載 {0} t · 定格積載 {1} t
 Current location: {0}	現在地：{0}
 Current passengers {0} · Rated capacity {1}	現在の乗客 {0} · 定員 {1}
@@ -948,6 +959,7 @@ Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
+Discovery	巡礼
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -1052,6 +1064,7 @@ Empty	なし
 Empty land	空き地
 Empty run	回送
 End	終点
+End Tour	巡礼を終了
 End of the run	運行終了
 Ending here	当駅止まり
 Energy	エネルギー
@@ -1062,6 +1075,7 @@ Entering depot	入庫中
 Entries	入場
 Equity	純資産
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
+Est. every {0} min	約 {0} 分間隔
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -1082,6 +1096,8 @@ Every train runs on a line or a timetable of its own.	すべての列車が路�
 Every {0}	{0}間隔
 Every {0} min	{0}分間隔
 Every {0} min (add {1} {2} · {3})	{0}分間隔（列車{1}本追加 · {3}）
+Every {0} min · {1} buses	{0} 分間隔・{1} 台
+Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Exhibition	展示会
 Exhibits	展示
@@ -1156,6 +1172,7 @@ Flights between {0} and {1} are open. On the start screen, tap New Game, then Re
 Flights come and go by themselves at the airports of a real-world map. Build a station that trains call at within 800 m of a terminal and its passengers ride your trains.	実在の地図の空港では、航空便が自動で発着します。ターミナルから800 m以内に列車が停まる駅を造ると、その旅客があなたの列車に乗ります。
 Flights come and go by themselves. A station of yours by a terminal brings its passengers onto your trains, and tourists set out from it to the sights.	航空便は自動で発着します。ターミナルのそばに自社の駅があると、その旅客があなたの列車に乗り、観光客もそこから観光地へ向かいます。
 Flow control	入場規制
+Fly to this viewpoint.	この視点へ移動します。
 Fly {0}	{0}にする
 Flying home to Rovaniemi	ロヴァニエミへ帰る
 Flying over the map	地図の上空を飛行
@@ -1315,6 +1332,7 @@ Hide the overview map	ミニマップを隠す
 Hides its sections.	この項目を隠します。
 Hides the controls, goes to places worth a picture and saves pictures to Photos.	操作を隠し、撮影向きの場所へ移動して写真に保存します。
 Hides the list.	一覧を隠します。
+High Frequency	高頻度接続
 High Quality	高画質
 High Speed Rail	高鉄
 High Speed Rail operating statistics	高鉄の営業統計
@@ -1465,6 +1483,7 @@ Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
 Join your stations into a line	駅を結んで路線にする
 Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接続します（費用なし）。
+Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kaohsiung Metro	高雄MRT
@@ -1489,6 +1508,7 @@ Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kyushu Shinkansen	九州新幹線
 Kyushu’s weather	九州の天気
+LED Board	LED表示
 Labour Day	労働節
 Laid {0} real {1} with {2} stations; the trains are running.	実在の路線を{0}本、駅を{2}か所敷きました。列車が走り出しています。
 Land	土地
@@ -1591,6 +1611,7 @@ Line Code	路線記号
 Line code {0}	路線記号 {0}
 Line name	路線名
 Line power and traction	路線の電力・牽引
+Line style	路線スタイル
 Line {0} of {1}	路線{0}／{1}
 Line {0}, {1} riding of {2}	{0}線、乗車{1}／定員{2}
 Line's default	路線の既定
@@ -1617,6 +1638,7 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
+Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -1715,6 +1737,7 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Modern	現代
 Money	財務
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
 Monorail beam	跨座式モノレール軌道桁
@@ -1739,6 +1762,7 @@ Most people this close walk or ride	この近さでは多くの人が徒歩や�
 Mountain	山岳
 Move Stops	停留所を変更
 Move down	後ろへ移動
+Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
 Move up	前へ移動
 Moves alongside the aircraft, showing all of it.	機体の横を並んで移動し、全体を映します。
@@ -1764,7 +1788,9 @@ N700S	N700S
 N700S / Series 700	N700S／700系
 N700S Kamome	N700S かもめ
 N700ST	N700ST
+NE	北東
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
+NW	北西
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
@@ -1787,6 +1813,7 @@ Near a park + {0}	公園に近い + {0}
 Near your buildings + {0}	自社建物に近い + {0}
 Near your school or hospital + {0}	自社の学校・病院に近い + {0}
 Near {0}	{0}付近
+Nearby City Buses	周辺の路線バス
 Needs attention	要注意
 Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
@@ -1833,6 +1860,7 @@ Next	次へ
 Next 7 days	今後7日間
 Next Lesson	次のレッスン
 Next Line	次の路線
+Next Spot	次の見どころ
 Next due {0}: {1}	次の期日 {0}：{1}
 Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
@@ -1849,8 +1877,10 @@ Next: {0} · {1}/{2}	次：{0} · {1}／{2}
 Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
+Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
 No Operating Lines	運行中の路線はありません
+No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
 No Upcoming Departures	発車予定の列車はありません
 No accounts yet	まだ明細がありません
@@ -1878,6 +1908,8 @@ No line runs here	通る路線なし
 No line runs over a depot's sidings, and a line would then have no way along its stops.	車両基地の留置線を通る路線はなく、路線が停車駅間を走れなくなります。
 No line yet. Tap Lines, then Pick on Map and your two stations.	まだ路線がありません。「路線」→「地図で選ぶ」の順にタップし、2つの駅をタップしてください。
 No loan	借入金なし
+No matching routes or stations	一致する路線・駅がありません
+No matching viewpoints	一致する見どころがありません
 No month has closed yet.	まだ締めた月はありません。
 No more sailings	本日の便は終了
 No news yet	ニュースはまだありません
@@ -2022,12 +2054,14 @@ Oceania and Africa	オセアニア・アフリカ
 Of which business tax	うち事業税
 Off	オフ
 Off your map ({0})	地図外（{0}）
+Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
 Office	オフィス
 Office block	オフィスビル
 Offices	オフィス
 Old town	古い町並み
 Oldest first	古い順
+On Current Map	現在のマップ内
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
@@ -2150,6 +2184,7 @@ Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
 Out of days	時間切れ
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
+Outside Map Bounds	マップ範囲外
 Outside connection: +{0} a trip	外部接続駅：1乗車 +{0}
 Outside connection: travellers from beyond the map's edge ride from here, paying {0} more a trip.	外部接続駅：地図の外から来る旅客がここから乗り、1乗車ごとに{0}多く支払います。
 Outside connections	地図外との接続
@@ -2274,6 +2309,7 @@ Preparing the map…	地図を準備中…
 Preview	プレビュー
 Previous	前へ
 Previous Line	前の路線
+Previous Spot	前の見どころ
 Price	価格
 Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
@@ -2306,6 +2342,7 @@ Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに�
 Quiet	空いている
 Quit it and open it again.	終了してから、もう一度開いてください。
 Radius {0} m	半径 {0} m
+Rail Discovery	鉄道巡礼
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Tycoon	鉄道王
@@ -2392,6 +2429,7 @@ Removed {0} and sold its {1} {2} for {3}.	{0}を削除し、列車{1}本を{3}�
 Removed {0}.	{0}を削除しました。
 Rename	名前を変更
 Rename Line	路線名を変更
+Rename Spot	視点の名前を変更
 Rename Station	駅名を変更
 Rename the station	駅名を変更
 Renamed {0} to {1}.	{0}を{1}に改名しました。
@@ -2480,6 +2518,7 @@ Round trip {0} · legs {1}	往復 {0} · 各区間 {1}
 Round trip, back through the first stop	往復（始発駅を通って戻る）
 Route	進路待ち
 Route length, one way	路線長（片道）
+Routes	路線
 Rovaniemi	ロヴァニエミ
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi’s Railways	ロヴァニエミの鉄道
@@ -2516,6 +2555,8 @@ Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
 Rush {0}	ラッシュ {0}
 S	南
+SE	南東
+SW	南西
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
@@ -2526,8 +2567,12 @@ Save	保存
 Save As	名前を付けて保存
 Save As…	名前を付けて保存…
 Save Bus Route	バス路線を保存
+Save Current View	現在の視点を保存
 Save Options	セーブのオプション
+Save and jump back to your favorite viewpoints on this map.	この地図のお気に入り視点を保存してワンタップで移動できます。
+Save this viewpoint to Camera Spots.	この視点をカメラブックマークに保存します。
 Save, Export or Go Back	保存・書き出し・戻る
+Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
 Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
@@ -2545,6 +2590,7 @@ Screen pace test on {0}:	{0}の画面ペーステスト：
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
 Search stations	駅を検索
+Search stations, lines, or spots	駅・路線・見どころを検索
 Search trains or lines	列車・路線を検索
 Search: extend a line, loan, fares…	検索：路線延長、借入金、運賃…
 Seas, lakes and rivers on the 3D map now have a flat water surface.	3D地図の海・湖・川の水面が平らになりました。
@@ -2627,6 +2673,7 @@ Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
+Show fewer stops	停留所を折りたたむ
 Show on map	地図で見る
 Show on the map	地図で見る
 Show the Routes	経路を見る
@@ -2634,6 +2681,7 @@ Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
+Show {0} more stops	残り {0} か所の停留所を表示
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
@@ -2724,6 +2772,10 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Split-Flap	パタパタ
+Spot name	視点の名前
+Spot {0}	視点 {0}
+Spots	視点
 Staff	人件費
 Staff (daily)	人件費（日次）
 Stall alley	屋台通り
@@ -2741,6 +2793,7 @@ Star Ferry · about {0} m across Victoria Harbour, 8 minutes	スターフェリ�
 Star Ferry · about {0} m across Victoria Harbour, 9 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、9分
 Start	開始
 Start Free Play	フリープレイを始める
+Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
 Start New Game	ゲームを始める
 Start Over	最初から
@@ -2796,6 +2849,7 @@ Statistical areas’ population	統計区の人口
 Status	状況
 Stays on track {0}	線路 {0} にとどまる
 Steady	普通
+Steady Feeder	安定接続
 Steam train	蒸気列車
 Steep slope (over 30%): the city does not build here	急斜面（30%超）：都市は開発しません
 Steep slope, over 30%	急斜面（30%超）
@@ -2846,10 +2900,14 @@ Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1
 Sun Moon Lake Ropeway	日月潭ロープウェイ
 Surface	地平
 Surroundings	周辺と土地
+Suspended (no buses)	運休中（配車なし）
 Suspended monorail beam	懸垂式モノレール軌道桁
+Switch to LED Board	LED表示に切り替え
+Switch to Split-Flap	パタパタ表示に切り替え
 Switch to {0}	{0}に切り替え
 Switches no longer take time to throw.	分岐器の転換に時間がかからなくなりました。
 Switches now take time to throw. A train waits for them before it moves.	分岐器の転換に時間がかかるようになりました。列車は転換を待ってから動きます。
+Switches this line's 3D catenary masts, semaphores and trackside fences to vintage style. Kept on this device; trains and passengers are unchanged.	3D地図上でこの路線の架線柱・腕木式信号機・線路脇の木柵をレトロ仕様に切り替えます。この端末のみに保存され、列車や乗客の挙動は変わりません。
 Sync Now	今すぐ同期
 Syncing with iCloud…	iCloudと同期中…
 System: {0}, {1}	システム：{0}、{1}
@@ -2947,6 +3005,7 @@ Tap a stretch of track, then Make double track.	線路の区間をタップし�
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
+Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
 Tap for help	タップでヘルプ
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
@@ -3130,7 +3189,7 @@ The device is warm, so the game slows down for now.	端末が熱くなってい�
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
-The evening garbage truck and recycling truck, the bus stop signs on the pavements, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、歩道のバス停標識、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。
+The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。
 The event ends on 6 January. Here are the badges you earned.	イベントは1月6日に終了します。獲得したバッジはこちらです。
 The ferry route is closed.	フェリー航路を廃止しました。
 The file could not be written: {0}	ファイルを書き出せませんでした：{0}
@@ -3387,6 +3446,7 @@ Top {0} km/h · accelerates {1} · brakes {2} km/h/s	最高 {0} km/h · 加速 {
 Total	合計
 Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
+Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
@@ -3461,6 +3521,7 @@ Trains up close	列車を間近で
 Trains waiting for their next trip are given the chosen type and cars; trains on a trip are left as they are.	次の便を待つ列車は選んだ車種と両数になります。運行中の列車はそのままです。
 Trains waiting for their next trip change type and keep their cars; the refit is paid for. Trains on a trip are left as they are.	次の便を待つ列車は両数そのまま車種を変え、改造費がかかります。運行中の列車はそのままです。
 Trains waiting on single track	単線で列車が待機中
+Transfer Hub	乗換拠点
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
 Transfers: {0}	乗り換え：{0}
@@ -3504,6 +3565,7 @@ Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報�
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
+Unacquired	未買収
 Unavailable here	この区間は不可
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
@@ -3523,6 +3585,7 @@ Unlimited funds: building and buying cost nothing. Fares and costs are still cou
 Unlimited: building and buying cost nothing, and fares, costs, passengers and towns follow the usual rules. Games with unlimited funds do not count for achievements.	無制限：建設・購入は無料で、運賃・費用・乗客・町は通常のルールに従います。資金無制限のゲームは実績の対象外です。
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
+Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
 Up to {0} trains of this line are at {1} at once, but the list has {2} platforms: the others wait at the stop before.	この路線の列車は{1}に同時に最大{0}本いますが、一覧のホームは{2}面です：残りは手前の駅で待ちます。
 Up to {0} while following in 3D	3D追従時は最大{0}
@@ -3543,6 +3606,7 @@ Viaducts and bridges	高架と橋
 View	視点
 View Celebration & Credits	達成記念とクレジットを再表示
 Village	村
+Vintage	レトロ
 Visitors by sight	観光地の来訪者数
 Visitors of {0}{1} ride it	{0}{1}の観光客が利用します
 Visitors to your sights can buy one ticket for a day of rides. Holders also ride on to the next sight and drop in at your park, store and hotel near the stations they visit.	観光地に来た人は、1日乗り放題の乗車券を買えます。持っている人は次の観光地まで乗り継ぎ、訪れた駅の近くにあるあなたの遊園地、百貨店、ホテルにも立ち寄ります。
@@ -4000,12 +4064,16 @@ yesterday {0}	昨日{0}人
 {0} at {1} today, {2}: crowds leave around {3}. Run more trains then.	今日{1}で{0}（{2}）：{3}ごろに人が帰ります。その時間に増発しましょう。
 {0} at {1} · due {2}	{0} · 年利 {1} · 期日 {2}
 {0} begins: +{1}% demand on every line for {2} day{3}.	{0}開始：{2}日間、全路線の需要が+{1}%。
+{0} bus routes	路線バス {0} 系統
 {0} cannot be added: 	{0}を追加できません：
 {0} cannot be rebuilt: 	{0}を改良できません：
 {0} carries passengers again.	{0}は旅客路線に戻りました。
 {0} cells of your road	自分の道路 {0} マス
 {0} closing	{0}決算
+{0} coach routes	高速バス {0} 路線
 {0} coaches call today, with {1} passengers getting on and off.	今日は高速バス{0}便が停車し、{1}人が乗り降りします。
+{0} coaches/day	1日 {0} 便
+{0} coaches/day · {1} rail transfers	1日 {0} 便・昨日 {1} 人乗換
 {0} d ago	{0}日前
 {0} day{1} left	残り{0}日
 {0} deadlocked	デッドロック {0} 本
@@ -4094,6 +4162,7 @@ yesterday {0}	昨日{0}人
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
 {0} min	{0}分
 {0} min ago	{0}分前
@@ -4218,6 +4287,7 @@ yesterday {0}	昨日{0}人
 {0} stays in the fleet, not assigned to {1}: 	{0}は{1}に割り当てられず、保有車両に残ります：
 {0} stops	{0}駅
 {0} stops at {1}.	{0}は{1}に停車します。
+{0} stops · {1} routes within {2} m	{2} m 以内に {0} 停留所・{1} 系統
 {0} stops, back to the start	{0}駅（始発に戻る）
 {0} t aboard · {1}%	積載 {0} t · {1}%
 {0} t of freight	貨物 {0} t

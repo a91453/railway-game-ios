@@ -14,7 +14,7 @@ final class Map3DRecreationKitTests: XCTestCase {
         let models=Map3DRecreationKit.Part.allCases.map(Map3DRecreationKit.model(for:))+Map3DRecreationKit.Example.allCases.map(Map3DRecreationKit.model(for:))
         for m in models {
             XCTAssertEqual(m.minimum.z,0,accuracy:0.001,m.name)
-            XCTAssertGreaterThan(m.triangleCount,0);XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelFile.maximumTriangles,m.name)
+            XCTAssertGreaterThan(m.triangleCount,0);XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelPack.Model.maximumTriangles,m.name)
             XCTAssertTrue(m.vertices.contains { $0.nz < -0.5 },m.name)
             for v in m.vertices {
                 XCTAssertTrue([v.x,v.y,v.z,v.nx,v.ny,v.nz].allSatisfy(\.isFinite),m.name)

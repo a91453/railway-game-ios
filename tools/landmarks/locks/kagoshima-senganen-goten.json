@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-senganen-goten: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-senganen-goten" : {
+      "hash" : "690be3bc48ae959e",
+      "triangles" : 2928
+    },
+    "kagoshima-senganen-goten-far" : {
+      "hash" : "c0f18ae48ee307ff",
+      "triangles" : 1324
+    }
+  }
+}

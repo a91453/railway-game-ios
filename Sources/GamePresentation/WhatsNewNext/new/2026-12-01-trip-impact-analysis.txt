@@ -1,0 +1,2 @@
+en: Track cards now preview passenger impact, detour lines, and cross-line transfer disruption before or during a track closure.
+zh: 選取軌道準備封閉時，即時分析受影響路線、替代繞道建議、跨線轉乘衝擊與預估旅次。

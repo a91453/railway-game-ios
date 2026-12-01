@@ -14,7 +14,7 @@ final class Map3DCoastalKitTests: XCTestCase {
     func testEveryMeshIsFiniteOpaqueNondegenerateAndWithinLoaderBudget() {
         let models=Map3DCoastalKit.Part.allCases.map(Map3DCoastalKit.model(for:))+Map3DCoastalKit.Example.allCases.map(Map3DCoastalKit.model(for:))
         for m in models {
-            XCTAssertGreaterThan(m.triangleCount,0,m.name);XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelFile.maximumTriangles,m.name)
+            XCTAssertGreaterThan(m.triangleCount,0,m.name);XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelPack.Model.maximumTriangles,m.name)
             XCTAssertTrue(m.vertices.contains { $0.nz < -0.5 },m.name+" missing underside")
             for v in m.vertices {
                 XCTAssertTrue([v.x,v.y,v.z,v.nx,v.ny,v.nz].allSatisfy(\.isFinite),m.name)

@@ -31,6 +31,13 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         return (Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights), frame, region, ground)
     }
 
+    static let kagoshimaLandmarks = [
+        Map3DKagoshimaSenganenGoten.registration, Map3DKagoshimaSenganenSuzumon.registration,
+        Map3DKagoshimaTsurumaruGoromon.registration, Map3DKagoshimaTerukuniTorii.registration,
+        Map3DKagoshimaTerukuniHaiden.registration, Map3DKagoshimaSakurajimaFerryTerminal.registration,
+        Map3DKagoshimaAquarium.registration, Map3DKagoshimaCityHall.registration,
+    ]
+
     /// Each is built where it stands, on its map's ground, no lower than
     /// the lowest ground under it.
     func testTheyStandOnFukuokasMap() throws {
@@ -40,6 +47,18 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
             let feet = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 20 }.map(\.y)
             XCTAssertGreaterThan(feet.max() ?? 0, (feet.min() ?? 0) + 5, "\(landmark.id) stands up")
+        }
+    }
+
+    /// Each of the 8 Kagoshima landmarks stands on the Kagoshima end of
+    /// Fukuoka's map with its expected height (Suzumon is 4.80 m tall).
+    func testKagoshimaLandmarksStandOnFukuokasMap() throws {
+        for landmark in Self.kagoshimaLandmarks {
+            XCTAssertEqual(landmark.map, "fukuoka")
+            var (builder, frame, _, _) = try scene(round: landmark)
+            XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
+            let feet = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 20 }.map(\.y)
+            XCTAssertGreaterThan(feet.max() ?? 0, (feet.min() ?? 0) + 4, "\(landmark.id) stands up")
         }
     }
 
