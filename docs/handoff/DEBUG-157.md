@@ -47,7 +47,7 @@
 本分支上用 `only_testing` 重跑這三支（`ios-build.yml` run `46727656090`）：
 
 - `CoverageShortcutUITests`：**過**（71 s）。full lane 那次是 Simulator 啟動 App 失敗，不是 App 的錯。
-- `SettingsUITests`：音效開關那段過了，但後面的音樂音量滑桿現在在音效開關**上面**（音樂開關 → 音樂音量 → 音樂情境兩列 → 音效開關），捲到音效開關後 List 丟掉那列、往下拖 24 次都回不來。**本 PR 第二個 commit 改成先檢查音樂音量、再去音效開關**；車站鈴聲與其他音效照舊在後面。重跑結果見 PR。
+- `SettingsUITests`：音效開關那段過了，但後面的音樂音量滑桿現在在音效開關**上面**（音樂開關 → 音樂音量 → 音樂情境兩列 → 音效開關），捲到音效開關後 List 丟掉那列、往下拖 24 次都回不來。**本 PR 第二個 commit 改成先檢查音樂音量、再去音效開關**；車站鈴聲與其他音效照舊在後面。重跑 `SettingsUITests` 九支全過（run `46738490444`）。
 - `RealWorldMapUITests.testTheRealWorldMapIsReachedWithTheLargestText`：**仍紅**。點台北那列後 10 秒內找不到 `realWorld.start`（Build Here，工具列按鈕）；整支跑 440 s（上限 600 s），光捲地點清單就 217 s。`RealWorldPicker.swift` 在 156 之後沒改過；只在 full lane 跑、不擋 PR。**沒修**，原因未查清（§4）。
 
 ## 4. 留給下一個
