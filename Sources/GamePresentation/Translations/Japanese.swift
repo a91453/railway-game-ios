@@ -1157,6 +1157,8 @@ First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
 First, build two stations	まず駅を2つ建設
+Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
+Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Fixed	修正
 Flat	平坦
 Flat ground: track on this map is always level. Change it in New Game Options.	平坦な地形：この地図の線路は常に水平です。「ニューゲームの設定」で変更できます。
@@ -2664,6 +2666,8 @@ Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new b
 Short of building materials	建設資材が不足
 Short of building materials: {0}	建材不足：{0}
 Short of cash	資金不足
+Short track: fits {0} (< 1 car)	短い区間：{0}まで（1両未満）
+Short track: fits {0} · {1}	短い区間：{0} · {1}まで
 Short working 	区間運転 
 Short, {0} to go	手前、あと{0}
 Shorter than the train	列車より短い
