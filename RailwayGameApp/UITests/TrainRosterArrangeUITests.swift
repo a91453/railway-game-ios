@@ -93,10 +93,14 @@ final class TrainRosterArrangeUITests: XCTestCase {
         XCTAssertLessThan(row.frame.minY, before - 20, "The rows scroll on Arrange: the first row was at \(before), is at \(row.frame.minY)")
         let card = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "trainRoster.waiting.")).firstMatch
         XCTAssertTrue(card.appears(within: 5), "A waiting train shows")
-        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let held = app.descendants(matching: .any)[card.identifier].firstMatch
+        held.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 1.2, thenDragTo: table.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)))
         Thread.sleep(forTimeInterval: 2.5)
         XCTAssertEqual(app.state, .runningForeground, "The app closed as a waiting train was dropped on a row")
+        // Held, it was dragged: dropped on a line's row, it runs there
+        // and leaves the waiting trains.
+        XCTAssertTrue(held.disappears(within: 5), "The waiting train dropped on a row runs on its line; the note says \(hint.label)")
         XCTAssertTrue(arrange.exists, "The roster is still up")
     }
 }

@@ -11,9 +11,11 @@
 
 ## 修正
 
-- 三個手勢改成 `.simultaneousGesture`：手指先移動就是捲動（長按在移動 10 點內就失敗），按住不動到時間才是拖。
-- 按住的那一刻（`lineDrag`／`shiftDrag`／`waitingDrag` 有值）`.scrollDisabled(holding)`，表格與右欄停止捲動，放開再恢復；外層的 `.scrollDisabled` 也管住裡面左右捲的時刻。
-- 車名列加 `trainRoster.row.<train>` 的 identifier，UI 測試記下第一列位置，拖過之後要往上移 20 點以上。
+- 第一次只把三個手勢改成 `.simultaneousGesture`：Simulator 上照樣紅（iOS 26 SDK 編出來，`.simultaneousGesture` 一樣搶捲動；Apple 論壇 thread 802903、806643、811434 有同樣回報，沒有官方解法）。
+- 改用 UIKit 的長按（`TrainRosterHold`，`UIGestureRecognizerRepresentable` 包 `UILongPressGestureRecognizer`，0.35 秒）：手指在按滿之前移動就失敗，ScrollView 自己的捲動接手；按滿後開始拖，位置用 `context.converter.location(in:)` 換到原本的座標空間（車名：表格；格子：Canvas 自己；待排：整頁）。
+- `@GestureState` 改 `@State`，放開或取消時清掉；原本記起點的 `nameTarget`／`heldBox`／`waitingTarget` 不用了（放開時用拖曳中記下的線，L3-7 的顧慮照舊）。
+- 按住時 `.scrollDisabled(holding)`，表格（連裡面左右捲的時刻）與右欄停捲，放開恢復。
+- 車名列加 `trainRoster.row.<train>` identifier；UI 測試記下第一列位置，拖過之後要上移 20 點以上；待排的車拖到列上之後要離開右欄（以前只查沒閃退）。
 
 ## 驗證
 
