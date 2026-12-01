@@ -877,4 +877,52 @@ final class NetworkBuildingSessionTests: XCTestCase {
             XCTAssertEqual(session.platformLengthText(), "月台長 4 節車廂 · 64 公尺")
         }
     }
+
+    func testShortEdgeShowsFittedPlatformLengthInPanelAndCaption() async throws {
+        var world = try GameWorld.newGame()
+        let car = world.platformCarLength
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 4_096, y: 4_096))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 4 * car, y: 4_096))
+        let shortEdge = try world.buildTrackEdge(from: a, to: b)
+        let c = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 4 * car, y: 8_192))
+        let d = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 14 * car, y: 8_192))
+        let longEdge = try world.buildTrackEdge(from: c, to: d)
+        let totals = LandTotals(residents: 1_200, jobs: 300)
+
+        await MainActor.run {
+            let session = GameSession(world: world, language: .traditionalChinese)
+            session.tool = .network
+            session.networkMode = .platform
+            session.platformCars = 8
+
+            // Long edge fits all 8 cars: keep regular label and no short-track notice.
+            session.networkEdgePoint = TrackEdgePoint(edge: longEdge, distance: 5 * car)
+            XCTAssertNil(session.networkPlatformFittedSpan)
+            XCTAssertEqual(session.platformLengthText(), "月台長 8 節車廂 · \(NetworkBuilding.lengthText(8 * car, in: .traditionalChinese))")
+            XCTAssertNil(session.shortPlatformNotice())
+            XCTAssertEqual(
+                session.platformSiteCaption(totals, at: PlanPoint(x: 8_192, y: 8_192)),
+                "800 公尺內：居民 1,200 · 工作 300"
+            )
+
+            // Short edge fits only 4 cars: both panel label and confirmation caption warn clearly.
+            session.networkEdgePoint = TrackEdgePoint(edge: shortEdge, distance: 2 * car)
+            XCTAssertEqual(session.networkPlatformFittedSpan?.cars, 4)
+            let actualText = NetworkBuilding.lengthText(4 * car, in: .traditionalChinese)
+            XCTAssertEqual(session.platformLengthText(), "此段僅 4 節車廂 · \(actualText)（設為 8 節）")
+            XCTAssertEqual(session.shortPlatformNotice(), "軌道較短：僅能蓋 4 節車廂 · \(actualText)")
+            XCTAssertTrue(session.platformSiteCaption(totals, at: PlanPoint(x: 6_000, y: 4_096)).contains("軌道較短：僅能蓋 4 節車廂 · \(actualText)"))
+        }
+
+        await MainActor.run {
+            let session = GameSession(world: world, language: .english)
+            session.tool = .network
+            session.networkMode = .platform
+            session.platformCars = 8
+            session.networkEdgePoint = TrackEdgePoint(edge: shortEdge, distance: 2 * car)
+            let actualText = NetworkBuilding.lengthText(4 * car, in: .english)
+            XCTAssertEqual(session.platformLengthText(), "Fits 4 cars · \(actualText) here (set: 8)")
+            XCTAssertEqual(session.shortPlatformNotice(), "Short track: fits 4 cars · \(actualText)")
+        }
+    }
 }
