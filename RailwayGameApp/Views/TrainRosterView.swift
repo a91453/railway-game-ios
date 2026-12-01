@@ -440,6 +440,7 @@ struct TrainRosterView: View {
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: spoken(row)))
                                 .accessibilityActions { if arranging { arrangeActions(row) } }
+                                .accessibilityIdentifier("trainRoster.row.\(row.train.rawValue)")
                                 .id(row.train)
                         }
                     }

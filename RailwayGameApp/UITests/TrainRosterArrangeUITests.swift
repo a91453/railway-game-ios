@@ -79,10 +79,18 @@ final class TrainRosterArrangeUITests: XCTestCase {
         arrange.tap()
         XCTAssertTrue(hint.appears(within: 10), "Arrange says how; the app is \(app.state.rawValue)")
         let table = app.descendants(matching: .any)["trainRoster"].firstMatch
+        // The owner's report on 157: on Arrange the rows did not move at
+        // all, while the roster's page scrolled. A row's name is followed
+        // by its own identifier, so it is the same row before and after.
+        let firstRow = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "trainRoster.row.")).firstMatch
+        XCTAssertTrue(firstRow.appears(within: 5), "The rows show on Arrange")
+        let row = app.descendants(matching: .any)[firstRow.identifier].firstMatch
+        let before = row.frame.minY
         let middle = table.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
         middle.press(forDuration: 0.05, thenDragTo: table.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.35)))
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(app.state, .runningForeground, "The app closed as the rows scrolled")
+        XCTAssertLessThan(row.frame.minY, before - 20, "The rows scroll on Arrange: the first row was at \(before), is at \(row.frame.minY)")
         let card = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "trainRoster.waiting.")).firstMatch
         XCTAssertTrue(card.appears(within: 5), "A waiting train shows")
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
