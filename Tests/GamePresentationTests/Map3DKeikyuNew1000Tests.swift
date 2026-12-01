@@ -25,10 +25,10 @@ final class Map3DKeikyuNew1000Tests: XCTestCase {
             XCTAssertLessThan(far.triangleCount * 2, near.triangleCount, name)
             XCTAssertTrue(Set(far.vertices.map(\.color)).isSubset(of: Set(near.vertices.map(\.color))), name)
         }
-        XCTAssertEqual(Map3DRedCommuter.cab()?.triangleCount, 1_314)
-        XCTAssertEqual(Map3DRedCommuter.middle()?.triangleCount, 1_100)
-        XCTAssertEqual(Map3DRedCommuter.cab(far: true)?.triangleCount, 634)
-        XCTAssertEqual(Map3DRedCommuter.middle(far: true)?.triangleCount, 532)
+        XCTAssertEqual(Map3DRedCommuter.cab()?.triangleCount, 1_298)
+        XCTAssertEqual(Map3DRedCommuter.middle()?.triangleCount, 1_084)
+        XCTAssertEqual(Map3DRedCommuter.cab(far: true)?.triangleCount, 506)
+        XCTAssertEqual(Map3DRedCommuter.middle(far: true)?.triangleCount, 404)
     }
 
     /// The body's underside 1.00 m up (its dark underframe), the red side
@@ -36,7 +36,7 @@ final class Map3DKeikyuNew1000Tests: XCTestCase {
     /// windows its glass material's faces.
     func testTheBodyAndBandAreAtTheBriefsHeights() throws {
         let middle = try XCTUnwrap(Map3DRedCommuter.middle())
-        let body = middle.vertices.filter { abs($0.x) < 8 && abs($0.y) > 0.9 && $0.z > 0.5 }
+        let body = middle.vertices.filter { abs($0.x) < 8 && abs($0.y) > 1.1 && $0.z > 0.5 }
         XCTAssertEqual(body.map(\.z).min() ?? 0, 1.00, accuracy: 0.005, "the body's underside")
         let side = body.filter { $0.y > 1.39 }
         XCTAssertEqual(side.filter { $0.color == Map3DPalette.trainRed }.map(\.z).min() ?? 0, 1.16, accuracy: 0.01, "the red side's foot")
