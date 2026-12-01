@@ -267,11 +267,18 @@ extension Map3DScene.Builder {
         // fourteen storeys, the resort round its pool, the hot-spring inn.
         var hotels = [Estate.towerHotel, .resortHotel, .hotSpringInn].map { PlacedKitLayout([estate($0)], pad: forecourt, recolours: true) }
         // Decision 398's sequel: the tower the studio's, in three colour
-        // groups by the building's number.
+        // groups by the building's number; the hot-spring inn (look 2) the
+        // studio's onsen ryokan, with its far version.
         if let tower = PlacedKitLayout(studio: Map3DEstateHotelTower.groups.indices.map {
             (Map3DEstateHotelTower.model(Map3DEstateHotelTower.name, group: $0), Map3DEstateHotelTower.model(Map3DEstateHotelTower.farName, group: $0))
         }, pad: forecourt) {
             hotels[0] = tower
+        }
+        if let onsen = PlacedKitLayout(studio: [
+            (Map3DEstateNightLeisure.model(Map3DEstateNightLeisure.onsenRyokanName),
+             Map3DEstateNightLeisure.model(Map3DEstateNightLeisure.onsenRyokanFarName)),
+        ], pad: forecourt) {
+            hotels[2] = onsen
         }
         // A department store (46 m) four commercial halls round a cross of
         // walks, the front two facing the street and the back two away.
