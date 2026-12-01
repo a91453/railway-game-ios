@@ -98,9 +98,31 @@ C 只用在要看的那一段，看完就回雲端：
 - C 在作者的 Mac 上跑時，同一台 Mac 的 runner（B）和工作室也在用：本機建置會讓 PR 的 iOS 檢查變慢；
   一次只開一個 C。
 
-## 6. 雲端怎麼省 token
+## 6. 雲端怎麼省 token 與時間
 
 - 推一次完整的改動，不要一段一段推（每推一次就多一輪 CI、多讀一次結果）。
 - 等 CI 不輪詢：訂閱 PR 的事件，結束這一回合，結果來了再醒。
 - CI 紅了只讀失敗那個 job 的最後幾十行，修好只重跑失敗的（CLAUDE.md「Environments and validation」）。
 - 截圖、full lane、`full-ci` 都不是預設：照 ui-review 的三級與 CLAUDE.md 的規則，用得到才開。
+
+### 6.1 雲端 2 核容器與 Mac／CI 分工線（2026-12-01，PR `#2989` 經驗）
+
+- **雲端容器只做**：改碼、Python 資料與靜態檢查、**< 30 秒**的快速單元測試、局部語法／編譯確認。
+- **一律交給 GitHub Actions CI 或本機 Mac**：
+  - 合併到 `GameCore` 變動後的全量 `swift build --build-tests`（2 核容器單核編譯可能要 30–50 分鐘，GitHub Actions 只要約 3 分鐘）。
+  - 24 小時長模擬測試（如 `ShinkansenThroughRunsTests`、全天 `TimetableCheckup`，在 2 核容器 Debug 單次約 13 分鐘）。
+  - `PLACEMENT_AUDIT=1` 全境放置稽核（依 `PLAN-4-HANDOFF.md` §B 第 4 條由 Mac 或 CI 跑）。
+- 只要編譯 0 警告、快測試通過，就先推分支開 PR 讓 CI／Mac 接手重型測試，不要在雲端容器裡空燒時間與額度。
+
+### 6.2 派單前置與多線排點規則（2026-12-01，PR `#2989` 經驗）
+
+- **舊臨時方案退場先寫死**：凡是舊版留有臨時分段線或臨時基地（如 `KS2`、臨時站外車輛基地），開工需求就先明定是否同單撤除，避免寫到一半全線重整。
+- **拓撲／基地變更排在直通之前**：會改變車站角色（如端點站恢復中間通過站）或收容基地的單，優先順序排在依賴該站過夜／折返的直通單之前，避免兩張 PR 互撞重工。
+- **多線共用站衝突先用 Python 0.5 秒靜態掃描**：只要兩條以上路線共用車站或機廠，先用 Python 檢查「合併所有線後的同時佔股數」與「同向／對向咽喉最小間距（至少留 ≥ 6 分鐘緩衝）」，不要把 13 分鐘的 24 小時 XCTest 當試誤工具。
+
+### 6.3 雲端 Linux 容器防呆三條（2026-12-01，PR `#2989` 經驗）
+
+1. **長指令絕不用 `IsDaemon: true`**：背景設成 daemon 結束不會主動喚醒，會讓容器進入休眠卡死；改用 `tmux` 搭配非 daemon 的 `timeout` 監控。
+2. **Linux Swift 工具鏈一律裝與 CI（`swift:6.4-noble`）一致的最新修訂版**（例如 `6.4.3`，不要裝 `6.4.0`）：`6.4.0` 的 `swift-backtrace` 在出錯時自己也會崩潰，會把真正的錯誤堆疊吃掉。
+3. **容器休眠復原後若 `swift build` 在 `[Starting]` 階段立刻報 `Signal 4`（exit code 132）**：根因是跨核心時鐘偏移導致 `swift-build` 的 `ElapsedTimer.elapsedTime()` 觸發 `UInt64` 減法 trap，**不要浪費時間清 `.build` 或換 build system**；改用 `taskset -c 0 swift build ...` 釘單核（或直接推分支交由 CI 編譯）即可避開。
+
