@@ -1,2 +1,2 @@
-en: Kagoshima now has six hand-built landmarks (eight models): Sengan-en Goten and Suzumon, Tsurumaru Castle Goromon, Terukuni Shrine Otorii and Haiden, Sakurajima Ferry Terminal, Kagoshima City Aquarium, and Kagoshima City Hall.
-zh: 鹿兒島新增 6 處手工地標（8 座模型）：仙巖園御殿與錫門、鶴丸城跡御樓門、照國神社大鳥居與拜殿、櫻島渡輪航廈、鹿兒島水族館與鹿兒島市役所本館。
+en: Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.
+zh: 鹿兒島新增六處地標：仙巖園、鶴丸城御樓門、照國神社、櫻島渡輪航廈、鹿兒島水族館與市役所。
