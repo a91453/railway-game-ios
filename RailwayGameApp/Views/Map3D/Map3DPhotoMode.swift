@@ -403,6 +403,15 @@ struct CameraSpotsSheet: View {
     @State private var searchQuery = ""
     @State private var renamingSpot: CameraSpot?
     @State private var renameDraft = ""
+    /// The network tab's lists, built off the main thread once per
+    /// ``RailDiscoveryNetwork/Key`` and only filtered after that, so a tab
+    /// or filter tap and the game clock ticking behind the sheet no longer
+    /// rebuild them (decision 1089's later note).
+    @State private var network: RailDiscoveryNetwork?
+    @State private var networkBuiltFor: RailDiscoveryNetwork.Key?
+    /// Worked out once: the map's country does not change while the sheet
+    /// is open, and looking it up walks every border.
+    private let discoveryRegion: RailDiscoveryRegion?
 
     init(
         spots: [CameraSpot],
@@ -430,16 +439,13 @@ struct CameraSpotsSheet: View {
         self.onRename = onRename
         self.onDelete = onDelete
         self.onStartTour = onStartTour
-        let hasCurated = RailDiscoveryRegion.detect(for: world) != nil
-        _selectedTab = State(initialValue: hasCurated && spots.isEmpty ? .discovery : .bookmarks)
+        let region = RailDiscoveryRegion.detect(for: world)
+        discoveryRegion = region
+        _selectedTab = State(initialValue: region != nil && spots.isEmpty ? .discovery : .bookmarks)
     }
 
     private var isFull: Bool {
         spots.count >= CameraSpotStore.maximumSpots
-    }
-
-    private var discoveryRegion: RailDiscoveryRegion? {
-        RailDiscoveryRegion.detect(for: world)
     }
 
     private var availableTabs: [Tab] {
@@ -451,15 +457,13 @@ struct CameraSpotsSheet: View {
     }
 
     private var curatedSpots: [RailScenicSpot] {
-        RailDiscovery.curatedSpots(for: world, category: selectedCategory, query: searchQuery)
+        RailDiscovery.curatedSpots(for: world, region: discoveryRegion, category: selectedCategory, query: searchQuery)
     }
 
-    private var liveRoutes: [RailDiscoveryRoute] {
-        RailDiscovery.routes(in: world, railways: railways, language: language, ownership: ownershipFilter, query: searchQuery)
-    }
-
-    private var liveStations: [RailDiscoveryStation] {
-        RailDiscovery.stations(in: world, railways: railways, language: language, ownership: ownershipFilter, query: searchQuery)
+    /// What ``network`` is built from; it changes when a line, station,
+    /// purchase or train on the track does, not on every game tick.
+    private var networkKey: RailDiscoveryNetwork.Key? {
+        selectedTab == .network ? RailDiscoveryNetwork.Key(world: world, railways: railways, language: language) : nil
     }
 
     var body: some View {
@@ -485,6 +489,16 @@ struct CameraSpotsSheet: View {
                         bookmarksSections
                     }
                 }
+            }
+            .task(id: networkKey) {
+                guard let key = networkKey, key != networkBuiltFor else { return }
+                let world = self.world, railways = self.railways, language = self.language
+                let built = await Task.detached(priority: .userInitiated) {
+                    RailDiscoveryNetwork(world: world, railways: railways, language: language)
+                }.value
+                guard !Task.isCancelled else { return }
+                network = built
+                networkBuiltFor = key
             }
             .searchable(
                 text: $searchQuery,
@@ -543,6 +557,8 @@ struct CameraSpotsSheet: View {
 
     @ViewBuilder
     private var discoverySections: some View {
+        let curatedSpots = self.curatedSpots
+        let frame = self.frame
         Section {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -693,6 +709,8 @@ struct CameraSpotsSheet: View {
 
     @ViewBuilder
     private var networkSections: some View {
+        let liveRoutes = network?.routes(ownership: ownershipFilter, query: searchQuery) ?? []
+        let liveStations = network?.stations(ownership: ownershipFilter, query: searchQuery) ?? []
         Section {
             Picker(language.text("Filter", "篩選"), selection: $ownershipFilter) {
                 ForEach(RailDiscoveryOwnershipFilter.allCases) { mode in
@@ -703,7 +721,13 @@ struct CameraSpotsSheet: View {
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         }
 
-        if liveRoutes.isEmpty && liveStations.isEmpty {
+        if network == nil {
+            Section {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 12)
+            }
+        } else if liveRoutes.isEmpty && liveStations.isEmpty {
             Section {
                 Text(verbatim: language.text("No matching routes or stations", "找不到符合的路線或車站"))
                     .font(.subheadline)
