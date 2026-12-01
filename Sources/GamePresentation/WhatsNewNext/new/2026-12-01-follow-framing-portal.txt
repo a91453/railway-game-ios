@@ -1,0 +1,2 @@
+en: 3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.
+zh: 3D 跟車視角行駛時會自然前導留白、斜交隧道洞口翼牆自動退讓淨空，列車進出隧道改為逐節平滑亮滅燈。
