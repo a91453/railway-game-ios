@@ -33,7 +33,7 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
     /// Station's curtain glass is its blue-grey glass alone; the dome has
     /// no glass.
     func testTheirGlass() {
-        let sky = Map3DPalette.officeWalls[2]
+        let sky = Map3DPalette.paneSky
         for full in [true, false] {
             let vertices = Map3DFukuokaTower.registration.model(full: full).vertices
             let banded = vertices.filter { $0.layer == Map3DVertex.floorLines }

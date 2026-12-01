@@ -13,7 +13,7 @@ enum Map3DLuceChapel {
         // OpenStreetMap's outline's middle (way 227101621).
         latitude: 24.1788938, longitude: 120.6005433,
         // tile, rib (the walls' edges), slot (the glass), cross, base.
-        palette: [Map3DPalette.gold, Map3DPalette.concrete, Map3DPalette.mtrCharcoal, Map3DPalette.dark, Map3DPalette.granite],
+        palette: [Map3DPalette.gold, Map3DPalette.limestoneWarm, Map3DPalette.mtrCharcoal, Map3DPalette.dark, Map3DPalette.granite],
         encoded: encoded,
         // The turned chapel on its base, 26.3 m by 26.2 m; the cross
         // 21.4 m.

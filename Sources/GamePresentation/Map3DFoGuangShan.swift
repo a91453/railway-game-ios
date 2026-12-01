@@ -16,7 +16,7 @@
 enum Map3DFoGuangShanBuddha {
     /// gold, sandstone, terrace, dark: the bronze, the pale stone of the
     /// terrace walls, its paving, the shadowed openings.
-    static let palette: [UInt32] = [Map3DPalette.gold, Map3DPalette.cityConcreteWalls[3], Map3DPalette.terrazzo, Map3DPalette.dark]
+    static let palette: [UInt32] = [Map3DPalette.gold, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "fgs-big-buddha", map: "taiwan",
@@ -30,7 +30,7 @@ enum Map3DFoGuangShanBuddha {
 /// The main hall (本館) on its platform, the stupa at its middle.
 enum Map3DFoGuangShanMainHall {
     /// sandstone, terrace, gold, dark, pagodaBody.
-    static let palette: [UInt32] = [Map3DPalette.cityConcreteWalls[3], Map3DPalette.terrazzo, Map3DPalette.gold, Map3DPalette.dark, Map3DPalette.arcade]
+    static let palette: [UInt32] = [Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.gold, Map3DPalette.dark, Map3DPalette.arcade]
 
     static let registration = Map3DLandmarkRegistration(
         id: "fgs-main-hall", map: "taiwan",
@@ -44,7 +44,7 @@ enum Map3DFoGuangShanMainHall {
 /// The eight pagodas (八塔), one model at each pagoda's outline middle.
 enum Map3DFoGuangShanPagodas {
     /// templeRoof, pagodaBody, sandstone, terrace, gold, dark.
-    static let palette: [UInt32] = [Map3DPalette.templeRoof, Map3DPalette.arcade, Map3DPalette.cityConcreteWalls[3], Map3DPalette.terrazzo, Map3DPalette.gold, Map3DPalette.dark]
+    static let palette: [UInt32] = [Map3DPalette.templeRoof, Map3DPalette.arcade, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.gold, Map3DPalette.dark]
 
     /// The pagoda's near and far meshes under the landmark `id`'s names.
     static func model(as id: String) -> [String: String] {

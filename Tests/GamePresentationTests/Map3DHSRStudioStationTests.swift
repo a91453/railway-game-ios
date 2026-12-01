@@ -28,7 +28,7 @@ final class Map3DHSRStudioStationTests: XCTestCase {
         // The colours two stations give one name.
         XCTAssertTrue(try XCTUnwrap(Station.changhua.model()).vertices.contains { $0.color == Map3DPalette.trimBlue })
         XCTAssertTrue(try XCTUnwrap(Station.chiayi.model()).vertices.contains { $0.color == Map3DPalette.gymGreen })
-        XCTAssertTrue(try XCTUnwrap(Station.chiayi.model()).vertices.contains { $0.color == Map3DPalette.bridge }, "its skylight")
+        XCTAssertTrue(try XCTUnwrap(Station.chiayi.model()).vertices.contains { $0.color == Map3DPalette.paneSky }, "its skylight")
         XCTAssertTrue(try XCTUnwrap(Station.miaoli.model()).vertices.contains { $0.color == Map3DPalette.tileWhite }, "its white columns")
     }
 
