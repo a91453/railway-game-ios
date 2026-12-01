@@ -93,12 +93,6 @@ final class GameAudio {
     @ObservationIgnored private var isActive = false
     /// Whether the app is active, as the scene last said.
     @ObservationIgnored private var appIsActive = false
-    /// Decision 883 (later): whether a sound the player asked for is
-    /// playing through the silent switch (``preview(_:)``), which one (a
-    /// newer press takes over), and the wait for its end.
-    @ObservationIgnored private var isAuditioning = false
-    @ObservationIgnored private var auditionSerial = 0
-    @ObservationIgnored private var audition: Task<Void, Never>?
     /// Decision 184: the latest tap of the phone a cue asked for, which
     /// the app's scene gives (`sensoryFeedback`): a refusal, a warning or
     /// something put up.
@@ -291,12 +285,8 @@ final class GameAudio {
         appIsActive = active
         guard active else {
             // The next time the app is active sets the session again.
-            if isAuditioning {
-                isAuditioning = false
-                audition?.cancel()
-                audition = nil
-                cues.stopPreviews()
-            }
+            // A sound the player asked for stops with the app.
+            cues.stopPreviews()
             isActive = false
             updatePlayers()
             return
@@ -321,7 +311,7 @@ final class GameAudio {
     /// The session is set: play, unless the app has left the foreground
     /// since.
     private func sessionIsSet() {
-        guard appIsActive, !isActive, !isAuditioning else { return }
+        guard appIsActive, !isActive else { return }
         isActive = true
         updatePlayers()
     }
@@ -373,48 +363,19 @@ final class GameAudio {
     /// ``previewLevel`` of its own volume, so a press always answers. The
     /// arrivals and departures that follow keep their spacing from it.
     ///
-    /// Decision 883 (later, the second note): it sounds with the phone's
-    /// silent switch on too. The game's session follows the switch
-    /// (ambient); for as long as the sound lasts the session is one that
-    /// does not (playback, still mixing with the player's own music), and
-    /// everything else the game plays is paused meanwhile, so nothing but
-    /// what was asked for is heard through the switch.
+    /// Decision 883 (later, the third note): it plays in the game's own
+    /// session, as every other sound, so it follows the phone's silent
+    /// switch. The second note switched the session to playback for as
+    /// long as it lasted and back after, pausing the game's other
+    /// sounds meanwhile; on 0.6.0 (157) the owner's iPhone recorded the
+    /// main thread standing still 4.7 to 8.5 s at those previews
+    /// (2026-12-01), which a player took for a crash. Nothing here
+    /// touches the session.
     func preview(_ cue: SoundCue) {
-        guard plays, appIsActive, isActive || isAuditioning else { return }
+        guard plays, isActive else { return }
         lastPlayed[Self.spacingKey(of: cue)] = .now
         let level = max(Float(volumes.level(of: cue.category)), Self.previewLevel)
-        let volume = Self.baseVolume(of: cue) * level
-        auditionSerial &+= 1
-        let serial = auditionSerial
-        isAuditioning = true
-        isActive = false
-        updatePlayers()
-        let cues = cues
-        Self.sessionQueue.async {
-            _ = try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
-            cues.play(cue, volume: volume, again: true)
-        }
-        audition?.cancel()
-        audition = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(cue.previewSeconds))
-            guard !Task.isCancelled, let self, self.auditionSerial == serial else { return }
-            self.endAudition()
-        }
-    }
-
-    /// The asked-for sound has rung out (or the app left the foreground):
-    /// the session follows the silent switch again, and the game's own
-    /// sounds come back.
-    private func endAudition() {
-        guard isAuditioning else { return }
-        isAuditioning = false
-        audition?.cancel()
-        audition = nil
-        cues.stopPreviews()
-        Self.sessionQueue.async {
-            _ = try? AVAudioSession.sharedInstance().setCategory(.ambient)
-            Task { @MainActor in self.sessionIsSet() }
-        }
+        cues.play(cue, volume: Self.baseVolume(of: cue) * level, again: true)
     }
 
     /// The least share of a sound's own volume a preview plays at
@@ -923,7 +884,8 @@ private final class CuePlayers: @unchecked Sendable {
 
     /// Plays `cue` at `volume`, on a free player of its few, soon after.
     /// Decision 883 (later): the cue a preview last played, stopped when
-    /// its turn through the silent switch ends; only on ``queue``.
+    /// another preview starts or the app leaves the foreground; only on
+    /// ``queue``.
     private var previewed: SoundCue?
 
     /// Stops the preview still sounding, if any.
