@@ -67,8 +67,8 @@ final class Map3DTerminalHallTests: XCTestCase {
     }
 
     func testTerminusDetectionDistinguishesEndsFromThroughStations() throws {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        let world = try newGameLine(through: Array(towns.prefix(3)))
+        let metre = WorldCoordinate.unitsPerMetre
+        let world = try newGameLine(through: (0..<3).map { PlanPoint(x: (1_000 + $0 * 1_500) * metre, y: 4_000 * metre) })
         let stations = world.stations.filter { !$0.isDepot }
         XCTAssertEqual(stations.count, 3)
         XCTAssertTrue(Map3DTerminalHall.isTerminus(stations[0].id, in: world))

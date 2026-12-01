@@ -549,8 +549,21 @@ extension Map3DScene.Builder {
         }
         mesh(at: centre) { mesh in
             for (placement, foot) in zip(placements, grounded) {
-                Map3DFlatironBuildings.append(placement.variant, far: far, to: &mesh,
-                                              at: foot, apexDirection: placement.apexDirection)
+                if far {
+                    // Decision 455: simplified distant city keeps buildings as instanced boxes
+                    // so chunk.far stays within the 1/3 memory budget while preserving skyline mass.
+                    let variant = placement.variant
+                    let wall: UInt32 = variant == .lowShop ? Map3DPalette.redBrick : Map3DPalette.terrazzo
+                    let surface: Map3DSurface = variant == .lowShop ? .flatWindows : .officeGlass
+                    let windows = Map3DPaint.bays(surface, bay: 3.4, floors: variant.storeys)
+                    mesh.addBox(base: foot, forward: placement.apexDirection,
+                                length: variant.depth * 0.72, width: variant.width * 0.72, height: variant.height,
+                                top: Map3DPalette.roof, side: wall,
+                                topPaint: Self.roofing, frontPaint: windows, flankPaint: windows)
+                } else {
+                    Map3DFlatironBuildings.append(placement.variant, far: false, to: &mesh,
+                                                  at: foot, apexDirection: placement.apexDirection)
+                }
             }
         }
         for (placement, foot) in zip(placements, grounded) {

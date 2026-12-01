@@ -67,7 +67,7 @@ final class Map3DFlatironBuildingsTests: XCTestCase {
             XCTAssertFalse(flatiron.overlaps(house))
         }
 
-        // Drawing near and far produces meshes with far lighter than near.
+        // Drawing near uses the studio flatiron mesh; far emits an instanced box silhouette (10 tris uninstanced).
         builder.target = .near
         builder.drawFlatirons(laid.flatirons, column: cell.column, row: cell.row)
         builder.target = .far
@@ -75,7 +75,7 @@ final class Map3DFlatironBuildingsTests: XCTestCase {
         let nearTris = builder.nearMeshes.values.reduce(0) { $0 + $1.triangleCount }
         let farTris = builder.farMeshes.values.reduce(0) { $0 + $1.triangleCount }
         XCTAssertEqual(nearTris, 684)
-        XCTAssertEqual(farTris, 300)
+        XCTAssertEqual(farTris, 10)
     }
 
     func testHighDensityAcuteCornerPlacesHighTower() throws {
