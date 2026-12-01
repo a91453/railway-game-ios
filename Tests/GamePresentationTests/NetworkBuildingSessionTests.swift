@@ -892,7 +892,7 @@ final class NetworkBuildingSessionTests: XCTestCase {
         await MainActor.run {
             let session = GameSession(world: world, language: .traditionalChinese)
             session.selectTool(.network)
-            session.networkMode = .platform
+            session.setNetworkMode(.platform)
             session.platformCars = 8
 
             // Long edge fits all 8 cars: keep regular label and no short-track notice.
@@ -917,7 +917,7 @@ final class NetworkBuildingSessionTests: XCTestCase {
         await MainActor.run {
             let session = GameSession(world: world, language: .english)
             session.selectTool(.network)
-            session.networkMode = .platform
+            session.setNetworkMode(.platform)
             session.platformCars = 8
             session.networkEdgePoint = NetworkEdgePoint(edge: shortEdge, distance: 2 * car)
             let actualText = NetworkBuilding.lengthText(4 * car, in: .english)
