@@ -26,6 +26,16 @@ final class GameAudio {
     private(set) var soundsOn: Bool
     /// The player's three volumes (decision 219, stage 2).
     private(set) var volumes: SoundVolumes
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): automatic or manually locked mood mode.
+    private(set) var moodMode: MusicMoodMode
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): currently active zone × period pool.
+    private(set) var activeMoodPool: MusicMoodPool
+    @ObservationIgnored private var moodTracker: MusicMoodTracker
+    @ObservationIgnored private var moodDwellTask: Task<Void, Never>?
+    @ObservationIgnored private var moodPadPlayer: AVAudioPlayer?
+    @ObservationIgnored private var moodPadPool: MusicMoodPool?
+    @ObservationIgnored private var moodPadCache: [MusicMoodPool: Data] = [:]
+    @ObservationIgnored private var moodPadLoadTask: Task<Void, Never>?
     /// Decision 219, stage 2: the factor on the music while a followed
     /// train runs into an interchange (``MusicDuck``), or a quiet night is
     /// skipped (decision 372); 1 otherwise.
@@ -68,6 +78,7 @@ final class GameAudio {
     /// to 6 January the winter tune and the theme in turns, the theme
     /// looping otherwise.
     @ObservationIgnored private var musicPlay: MusicPlay?
+    @ObservationIgnored private var musicResource: (name: String, extension: String)?
     /// Tells this object when a turn of the music has played to its end
     /// (made with the first player).
     @ObservationIgnored private var musicEnd: MusicEnd?
@@ -118,6 +129,11 @@ final class GameAudio {
         musicOn = defaults.object(forKey: Key.music) as? Bool ?? true
         soundsOn = defaults.object(forKey: Key.sounds) as? Bool ?? true
         volumes = SoundVolumes(stored: { defaults.object(forKey: $0) })
+        let storedMood = MusicMoodMode(rawValue: defaults.string(forKey: MusicMoodMode.storageKey))
+        let tracker = MusicMoodTracker(initialPool: .defaultPool, mode: storedMood)
+        moodMode = storedMood
+        moodTracker = tracker
+        activeMoodPool = tracker.activePool
         // A call, an alarm or another app can stop the music while the app
         // stays active (a call declined from its banner): pick it up again
         // when iOS says the interruption is over. The observer lives as
@@ -156,6 +172,7 @@ final class GameAudio {
         defaults.set(volumes.level(of: category), forKey: SoundVolumes.key(for: category))
         if category == .music {
             music?.volume = musicLevel
+            moodPadPlayer?.volume = moodPadLevel
         }
         if category == .effects {
             updateRunning()
@@ -209,11 +226,62 @@ final class GameAudio {
         let fade = MusicDuck.fadeSeconds(from: musicDuck, to: gain)
         musicDuck = gain
         music?.setVolume(musicLevel, fadeDuration: fade)
+        moodPadPlayer?.setVolume(moodPadLevel, fadeDuration: fade)
     }
 
-    /// What the music plays at: its own volume, the player's and the duck.
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): switches between automatic
+    /// scenery/time tracking and a player-locked mood pool, persisted on device.
+    func setMoodMode(_ mode: MusicMoodMode) {
+        guard mode != moodMode else { return }
+        moodMode = mode
+        defaults.set(mode.rawValue, forKey: MusicMoodMode.storageKey)
+        moodDwellTask?.cancel()
+        moodDwellTask = nil
+        let now = ProcessInfo.processInfo.systemUptime
+        if moodTracker.setMode(mode, at: now) {
+            activeMoodPool = moodTracker.activePool
+            applyMoodPool(crossfade: MusicMoodPool.crossfadeSeconds)
+        }
+    }
+
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): feeds the scene's target mood pool
+    /// into the hysteresis tracker, scheduling a dwell commit if the camera
+    /// settles in a new zone.
+    func updateMoodTarget(_ target: MusicMoodPool, at timestamp: Double) {
+        if moodTracker.update(target: target, at: timestamp) {
+            moodDwellTask?.cancel()
+            moodDwellTask = nil
+            activeMoodPool = moodTracker.activePool
+            applyMoodPool(crossfade: MusicMoodPool.crossfadeSeconds)
+            return
+        }
+        guard let wait = moodTracker.pendingDwellRemaining(at: timestamp),
+              let pending = moodTracker.pendingTarget else {
+            moodDwellTask?.cancel()
+            moodDwellTask = nil
+            return
+        }
+        moodDwellTask?.cancel()
+        moodDwellTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(wait + 0.05))
+            guard !Task.isCancelled, let self else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            if self.moodTracker.update(target: pending, at: now) {
+                self.activeMoodPool = self.moodTracker.activePool
+                self.applyMoodPool(crossfade: MusicMoodPool.crossfadeSeconds)
+            }
+        }
+    }
+
+    /// What the music plays at: its own volume, the player's, the duck and the
+    /// active mood pool's period balance.
     private var musicLevel: Float {
-        volumes.volume(Self.musicVolume, for: .music) * Float(musicDuck)
+        volumes.volume(Self.musicVolume, for: .music) * Float(musicDuck) * activeMoodPool.profile.volumeScale
+    }
+
+    /// What the procedural harmonic ambient pad plays at under the music.
+    private var moodPadLevel: Float {
+        volumes.volume(Self.musicVolume * activeMoodPool.profile.padGain, for: .music) * Float(musicDuck)
     }
 
     /// Follows the app in and out of the foreground: the music plays only
@@ -364,25 +432,121 @@ final class GameAudio {
     /// the music starts, a turn ends or the app comes back to the
     /// foreground, so the winter tune begins on 1 December and gives way
     /// on 7 January; in between it and the theme take turns.
+    /// Decision 1088: layers the active ``MusicMoodPool`` harmonic pad and
+    /// checks reserved bespoke pool/zone track slots before falling back to
+    /// the native theme loop.
     private func updateMusic() {
         musicRest?.cancel()
         musicRest = nil
         if plays && musicOn && isActive {
             let play = MusicTune.play(at: Date(), continuing: musicPlay)
-            if music == nil || musicPlay.map({ $0.resource != play.resource }) ?? true {
+            let resource = resolvedMusicResource(for: play)
+            if music == nil || musicResource.map({ $0 != resource }) ?? true {
                 music?.stop()
-                music = Self.player(named: play.resource.name, extension: play.resource.extension, volume: musicLevel)
+                music = Self.player(named: resource.name, extension: resource.extension, volume: musicLevel, rate: true)
+                musicResource = resource
                 if musicEnd == nil {
                     musicEnd = MusicEnd { [weak self] player in self?.musicEnded(player) }
                 }
                 music?.delegate = musicEnd
             }
+            music?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
             music?.numberOfLoops = play.loops ? -1 : 0
             musicPlay = play
             music?.play()
+            updateMoodPad(fadeDuration: 1.0)
         } else {
             music?.pause()
+            moodPadPlayer?.pause()
         }
+    }
+
+    /// Decision 1088: checks whether a bespoke pool or zone track is bundled
+    /// in the future custom track slot when looping the main theme; falls back
+    /// cleanly to ``MusicPlay/resource``.
+    private func resolvedMusicResource(for play: MusicPlay) -> (name: String, extension: String) {
+        guard play.tune == .theme, play.loops else { return play.resource }
+        let poolSlot = activeMoodPool.customTrackResource
+        if Bundle.main.url(forResource: poolSlot.name, withExtension: poolSlot.extension) != nil {
+            return poolSlot
+        }
+        let zoneSlot = activeMoodPool.zoneTrackResource
+        if Bundle.main.url(forResource: zoneSlot.name, withExtension: zoneSlot.extension) != nil {
+            return zoneSlot
+        }
+        return play.resource
+    }
+
+    /// Smoothly transitions the main soundtrack parameters and crossfades the
+    /// procedural ambient pad to ``activeMoodPool``.
+    private func applyMoodPool(crossfade: Double) {
+        guard plays && musicOn && isActive else { return }
+        if let play = musicPlay {
+            let resource = resolvedMusicResource(for: play)
+            if musicResource.map({ $0 != resource }) ?? false {
+                updateMusic()
+                return
+            }
+            if play.tune == .theme {
+                music?.rate = activeMoodPool.profile.tempoRate
+            }
+        }
+        music?.setVolume(musicLevel, fadeDuration: crossfade)
+        updateMoodPad(fadeDuration: crossfade)
+    }
+
+    /// Starts, resumes, or crossfades the procedural harmonic ambient pad loop
+    /// for ``activeMoodPool``.
+    private func updateMoodPad(fadeDuration: Double) {
+        let pool = activeMoodPool
+        let targetLevel = moodPadLevel
+        guard plays && musicOn && isActive && targetLevel > 0 else {
+            moodPadPlayer?.pause()
+            return
+        }
+        if moodPadPool == pool, let player = moodPadPlayer {
+            if !player.isPlaying {
+                player.volume = 0
+                player.play()
+            }
+            player.setVolume(targetLevel, fadeDuration: fadeDuration)
+            return
+        }
+        if let cached = moodPadCache[pool] {
+            installMoodPad(data: cached, for: pool, fadeDuration: fadeDuration)
+            return
+        }
+        moodPadLoadTask?.cancel()
+        moodPadLoadTask = Task.detached(priority: .utility) { [weak self] in
+            let wav = Data(MusicMoodPadSynth.wav(for: pool))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                guard let self else { return }
+                self.moodPadCache[pool] = wav
+                guard self.activeMoodPool == pool, self.plays, self.musicOn, self.isActive else { return }
+                self.installMoodPad(data: wav, for: pool, fadeDuration: fadeDuration)
+            }
+        }
+    }
+
+    /// Crossfades out any previous mood pad player and fades in the new one.
+    private func installMoodPad(data: Data, for pool: MusicMoodPool, fadeDuration: Double) {
+        guard let next = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else { return }
+        next.numberOfLoops = -1
+        next.volume = 0
+        next.prepareToPlay()
+        next.play()
+        next.setVolume(moodPadLevel, fadeDuration: fadeDuration)
+
+        if let previous = moodPadPlayer, previous !== next {
+            previous.setVolume(0, fadeDuration: fadeDuration)
+            Task { @MainActor [weak previous] in
+                try? await Task.sleep(for: .seconds(fadeDuration + 0.1))
+                previous?.stop()
+            }
+        }
+        moodPadPlayer = next
+        moodPadPool = pool
     }
 
     /// A turn of the music has played to its end: after a rest, the next

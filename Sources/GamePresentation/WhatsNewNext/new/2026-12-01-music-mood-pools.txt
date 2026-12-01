@@ -1,0 +1,2 @@
+en: Background music now adapts to the map's scenery and time of day across 16 metro, coastal, mountain and Nordic moods, with a mood picker in Settings.
+zh: 背景音樂會隨地圖地形（都會、海岸、山岳、雪國）與遊戲時段柔和切換氛圍，也可在設定中手動鎖定。
