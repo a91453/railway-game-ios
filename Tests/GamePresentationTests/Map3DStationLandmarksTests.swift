@@ -137,13 +137,19 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// to lower conventional track or disappearing over `stationCutShare`.
     func testHakataStandsAcrossMultipleAcquiredLines() throws {
         let landmark = Map3DHakataStation.registration
-        let session = try FukuokaRailwaysTests.fukuoka()
-        let lineOrder = ["jrkyushu:RK", "kyushushinkansen:KS", "sanyoshinkansen:SY", "fksubway:K", "fksubway:N"]
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let milestones: [[String]] = [
+            ["jrkyushu:RK"],
+            ["kyushushinkansen:KS", "sanyoshinkansen:SY"],
+            ["fksubway:K", "fksubway:N"]
+        ]
         var acquired: [String] = []
-        for id in lineOrder {
-            guard let buyable = session.buyableRealLines.first(where: { $0.id == id }) else { continue }
-            XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: buyable)), "\(id): \(session.message?.text ?? "")")
-            acquired.append(id)
+        for batch in milestones {
+            for id in batch {
+                let buyable = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "missing \(id)")
+                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: buyable)), "\(id): \(session.message?.text ?? "")")
+                acquired.append(id)
+            }
             let (builder, built) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
             let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
             var probe = builder

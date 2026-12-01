@@ -203,10 +203,11 @@ extension Map3DTrainRoom {
     /// The rails' height of the track stretch (``Map3DScene/Builder/stationCarHalf``
     /// wide) whose middle line comes nearest `point` on the ground, within
     /// `reach` metres. When a multi-level hub (such as Hakata) has both
-    /// elevated Shinkansen and lower conventional tracks within reach, the
-    /// highest track level wins (picking the nearest stretch within 1.5 m of
-    /// the maximum rail height) so acquiring a lower conventional line never
-    /// sinks the station building down through the upper viaduct.
+    /// elevated Shinkansen and lower conventional tracks within reach
+    /// (separated by at least 4 m vertically), the upper track level wins so
+    /// acquiring a lower conventional line never sinks the station building
+    /// down through the upper viaduct; single-level sloped stations keep the
+    /// nearest stretch.
     func railHeight(near point: Map3DPoint, within reach: Float) -> Float? {
         var candidates: [(distance: Float, height: Float)] = []
         for s in stretches where s.half == Map3DScene.Builder.stationCarHalf {
@@ -216,9 +217,11 @@ extension Map3DTrainRoom {
             guard distance <= reach else { continue }
             candidates.append((distance, s.a.y + (s.b.y - s.a.y) * share))
         }
-        guard let highest = candidates.map(\.height).max() else { return nil }
+        guard let nearest = candidates.min(by: { $0.distance < $1.distance }),
+              let highest = candidates.map(\.height).max() else { return nil }
+        guard highest - nearest.height >= 4.0 else { return nearest.height }
         return candidates
-            .filter { $0.height >= highest - 1.5 }
+            .filter { $0.height >= highest - 4.0 }
             .min { $0.distance < $1.distance }?
             .height
     }
