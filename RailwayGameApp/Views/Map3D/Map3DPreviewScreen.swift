@@ -94,6 +94,11 @@ struct Map3DPreviewScreen: View {
     @State private var showsCameraSpots = false
     /// Decision 1089 (REF-RAIL-DISCOVERY): active guided scenic tour, if any.
     @State private var discoveryTour: RailDiscoveryTour?
+    /// AIRPORT-TV-SPOTTER: flight card shown when tapping an aircraft on the 3D map.
+    @State private var tappedAircraftCard: AircraftFlightCard?
+    /// AIRPORT-TV-SPOTTER: Airport TV Spotter auto-rotation state and corner card.
+    @State private var spotterTV = AirSpotterTV()
+    @State private var spotterTVCard: AircraftFlightCard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 437: plays the evening garbage truck's tune.
     @Environment(GameAudio.self) private var audio: GameAudio?
@@ -248,6 +253,15 @@ struct Map3DPreviewScreen: View {
                                     accessibilityID: "map3D.cameraSpots",
                                     open: openCameraSpots
                                 )
+                                // AIRPORT-TV-SPOTTER: auto-rotating airport spotter TV
+                                // mode, shown on real-world maps that have airports.
+                                if !session.map3DWorld.airports.isEmpty {
+                                    Map3DSpotterTVButton(
+                                        isActive: spotterTV.isActive,
+                                        language: language,
+                                        toggle: { toggleSpotterTV(language: language) }
+                                    )
+                                }
                             }
                         }
                         if !session.isFollowingVehicle {
@@ -329,6 +343,41 @@ struct Map3DPreviewScreen: View {
                     .padding(.bottom, 8)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 }
+                if driving == nil, !Self.screenshotClean {
+                    if spotterTV.isActive {
+                        HStack {
+                            if let card = spotterTVCard {
+                                Map3DAircraftFlightCardView(
+                                    card: card,
+                                    isSpotterTV: true,
+                                    language: language,
+                                    onNextFlight: { advanceSpotterTV(language: language) },
+                                    onDismiss: { stopSpotterTV(stopFollow: true) }
+                                )
+                            } else {
+                                Map3DSpotterTVWaitingPill(language: language) {
+                                    stopSpotterTV(stopFollow: true)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.bottom, 8)
+                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    } else if let card = tappedAircraftCard, !session.isFollowingVehicle {
+                        HStack {
+                            Map3DAircraftFlightCardView(
+                                card: card,
+                                isSpotterTV: false,
+                                language: language,
+                                onFollow: { followFromAircraftCard(card) },
+                                onDismiss: { tappedAircraftCard = nil }
+                            )
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.bottom, 8)
+                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    }
+                }
                 if driving != nil {
                     // Decision 704 (later): nothing between the train's
                     // nose and the vanishing point while the player
@@ -351,8 +400,10 @@ struct Map3DPreviewScreen: View {
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else if let aircraft = session.aircraftFollowBar {
                     // Decision 702 (FOLLOW-AIR).
-                    Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto) {
+                        stopSpotterTV(stopFollow: false)
+                    }
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else if let tour = discoveryTour, let spot = tour.currentSpot, !Self.screenshotClean {
                     // Decision 1089 (REF-RAIL-DISCOVERY): compact guided tour
                     // capsule with prev/next stepping and one-tap bookmarking.
@@ -396,6 +447,9 @@ struct Map3DPreviewScreen: View {
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driver?.prompt == nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driving)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: discoveryTour != nil)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: spotterTV.isActive)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: spotterTVCard != nil)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: tappedAircraftCard != nil)
             .ambientHidden(ambient != nil)
             // Decision 987: not there at all while the photo mode is open.
             .putAway(photoMode.isOpen)
@@ -486,6 +540,32 @@ struct Map3DPreviewScreen: View {
         // this map cannot find (in a tunnel, past the scene) for a while
         // is passed over.
         .task(id: ambientScreen?.ambient?.realTrain) { await watchRealTrain() }
+        // AIRPORT-TV-SPOTTER: auto-rotate through active landing, taking-off
+        // and taxiing flights while Spotter TV mode is active.
+        .task(id: spotterTV.isActive) {
+            guard spotterTV.isActive else { return }
+            while !Task.isCancelled, spotterTV.isActive {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, spotterTV.isActive else { break }
+                stepSpotterTV(by: 1, language: DisplayLanguage.app)
+            }
+        }
+        // AIRPORT-TV-SPOTTER: record any followed aircraft livery sighting and
+        // keep the Spotter TV corner card synced with live phase changes.
+        .onChange(of: session.aircraftFollowBar) { _, facts in
+            guard let state = facts?.state else { return }
+            let result = AirSpotterStore.record(state)
+            if spotterTV.isActive, spotterTV.currentFlight == state.flight {
+                let keepNew = result.isNew || (spotterTVCard?.state.flight == state.flight && spotterTVCard?.isNewSighting == true)
+                spotterTVCard = AircraftFlightCard.make(
+                    from: state,
+                    in: session.map3DWorld,
+                    language: DisplayLanguage.app,
+                    isNewSighting: keepNew,
+                    spottedCount: result.collection.count
+                )
+            }
+        }
         #if DEBUG
         .task { await followAircraftForScreenshot() }
         #endif
@@ -519,6 +599,8 @@ struct Map3DPreviewScreen: View {
             refreshCameraSpots()
         }
         .onDisappear {
+            stopSpotterTV(stopFollow: false)
+            tappedAircraftCard = nil
             // Decision 987: a train the photo mode followed is let go.
             if photoMode.close() { session.stopFollowingTrain() }
             session.endManualDrive()
@@ -666,6 +748,8 @@ struct Map3DPreviewScreen: View {
     }
 
     private func openPhotoMode() {
+        stopSpotterTV(stopFollow: false)
+        tappedAircraftCard = nil
         photoMode.open(language: DisplayLanguage.app)
     }
 
@@ -832,6 +916,7 @@ struct Map3DPreviewScreen: View {
         if session.tool == .select, session.tutorial == nil,
            let bus = feed.bus(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
             buildingCard = nil
+            tappedAircraftCard = nil
             session.followBus(bus)
             return
         }
@@ -839,6 +924,7 @@ struct Map3DPreviewScreen: View {
         if session.tool == .select, session.tutorial == nil,
            let cabin = feed.cabin(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
             buildingCard = nil
+            tappedAircraftCard = nil
             session.followCabin(cabin)
             return
         }
@@ -846,20 +932,31 @@ struct Map3DPreviewScreen: View {
         if session.tool == .select, session.tutorial == nil,
            let boat = feed.ferryBoat(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
             buildingCard = nil
+            tappedAircraftCard = nil
             session.followFerryBoat(boat)
             return
         }
         let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
-        // Decision 702 (FOLLOW-AIR): and an aircraft landing, leaving or
-        // taxiing. Review L19, P3-16: with a station under the finger only
-        // an aircraft whose middle is, not one whose long body reaches it.
+        // Decision 702 (FOLLOW-AIR) & AIRPORT-TV-SPOTTER: tapping an aircraft
+        // records its original livery sighting and pops up the compact flight
+        // card with a one-tap Follow button. Review L19, P3-16: with a station
+        // under the finger only an aircraft whose middle is, not one whose
+        // long body reaches it.
         let overStation = hit.flatMap { session.stationUnderMap3D(at: $0, reach: Map3DTap.reach(at: $0.point, camera: camera)) } != nil
         if session.tool == .select, session.tutorial == nil,
            let aircraft = feed.aircraft(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene, tight: overStation) {
             buildingCard = nil
-            session.followAircraft(aircraft.state)
+            let result = AirSpotterStore.record(aircraft.state)
+            tappedAircraftCard = AircraftFlightCard.make(
+                from: aircraft.state,
+                in: session.map3DWorld,
+                language: DisplayLanguage.app,
+                isNewSighting: result.isNew,
+                spottedCount: result.collection.count
+            )
             return
         }
+        tappedAircraftCard = nil
         guard let hit else {
             buildingCard = nil
             return
@@ -876,6 +973,90 @@ struct Map3DPreviewScreen: View {
         } else {
             buildingCard = nil
         }
+    }
+
+    // MARK: - Airport TV Spotter (AIRPORT-TV-SPOTTER)
+
+    private func toggleSpotterTV(language: DisplayLanguage) {
+        if spotterTV.isActive {
+            stopSpotterTV(stopFollow: true)
+        } else {
+            startSpotterTV(language: language)
+        }
+    }
+
+    private func startSpotterTV(language: DisplayLanguage) {
+        buildingCard = nil
+        tappedAircraftCard = nil
+        let candidates = scene.map { feed.followableAircraft(in: $0).map(\.state) } ?? []
+        if let picked = spotterTV.start(candidates: candidates) {
+            lockSpotterTV(onto: picked, language: language)
+        } else {
+            spotterTVCard = nil
+        }
+    }
+
+    private func stopSpotterTV(stopFollow: Bool) {
+        let wasActive = spotterTV.isActive
+        spotterTV.stop()
+        spotterTVCard = nil
+        if stopFollow, wasActive, session.isFollowingAircraft {
+            session.stopFollowingTrain()
+        }
+    }
+
+    private func stepSpotterTV(by deltaSeconds: Double, language: DisplayLanguage) {
+        guard spotterTV.isActive, let scene else { return }
+        let candidates = feed.followableAircraft(in: scene).map(\.state)
+        switch spotterTV.step(by: deltaSeconds, candidates: candidates) {
+        case .inactive:
+            spotterTVCard = nil
+        case .waiting:
+            spotterTVCard = nil
+        case .stay(let live):
+            let collection = AirSpotterStore.load()
+            let keepNew = spotterTVCard?.state.flight == live.flight && spotterTVCard?.isNewSighting == true
+            spotterTVCard = AircraftFlightCard.make(
+                from: live,
+                in: session.map3DWorld,
+                language: language,
+                isNewSighting: keepNew,
+                spottedCount: collection.count
+            )
+            if session.followedAircraftID != live.flight {
+                session.followAircraft(live)
+            }
+        case .switchTo(let next):
+            lockSpotterTV(onto: next, language: language)
+        }
+    }
+
+    private func advanceSpotterTV(language: DisplayLanguage) {
+        guard spotterTV.isActive, let scene else { return }
+        let candidates = feed.followableAircraft(in: scene).map(\.state)
+        if let next = spotterTV.nextFlight(candidates: candidates) {
+            lockSpotterTV(onto: next, language: language)
+        } else {
+            spotterTVCard = nil
+        }
+    }
+
+    private func lockSpotterTV(onto state: Map3DAircraft.State, language: DisplayLanguage) {
+        let result = AirSpotterStore.record(state)
+        session.followAircraft(state)
+        spotterTVCard = AircraftFlightCard.make(
+            from: state,
+            in: session.map3DWorld,
+            language: language,
+            isNewSighting: result.isNew,
+            spottedCount: result.collection.count
+        )
+    }
+
+    private func followFromAircraftCard(_ card: AircraftFlightCard) {
+        tappedAircraftCard = nil
+        buildingCard = nil
+        session.followAircraft(card.state)
     }
 
     #if DEBUG
