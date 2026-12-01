@@ -346,12 +346,12 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
 
 - Claude Code cloud sessions run on **Linux**: `swift build` and `swift test`
   work. The SessionStart hook (`.claude/hooks/session-start.sh`) installs the
-  official swift.org toolchain, Swift 6.4.0 (CI's `swift:6.4-noble`), into
+  official swift.org toolchain, Swift 6.4.3 (what CI's `swift:6.4-noble` resolves to on 2026-12-01), into
   `/opt/swift` and puts it on the `PATH`; it is the only toolchain checks use.
   If it ever needs installing by hand, use
-  `.github/scripts/install-swift-linux.sh 6.4.0 /opt/swift` rather than
+  `.github/scripts/install-swift-linux.sh 6.4.3 /opt/swift` rather than
   writing a download URL: swift.org names every release with three numbers
-  (`swift-6.4.0-RELEASE`), so a URL built from `6.4` does not exist. When CI
+  (`swift-6.4.3-RELEASE`), so a URL built from `6.4` does not exist. When CI
   moves to a new Swift, update the hook's version with it. Xcode,
   `xcodebuild`, the iOS Simulator, SwiftUI and UIKit are **not** available
   there.
