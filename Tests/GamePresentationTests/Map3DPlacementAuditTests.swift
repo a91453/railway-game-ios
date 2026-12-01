@@ -115,6 +115,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
     /// What the counts read, for decision 1012's selection.
     static let watchedSources = [
         "Sources/GamePresentation/Map3DRoadBridge.swift",
+        "Sources/GamePresentation/Map3DRoadBridgeBuilder.swift",
+        "Sources/GamePresentation/Map3DRoadBridgePiers.swift",
         "Sources/GamePresentation/Map3DRoadBed.swift",
         "Sources/GamePresentation/Map3DRoadGrade.swift",
         "Sources/GamePresentation/Map3DRoadTunnels.swift",
