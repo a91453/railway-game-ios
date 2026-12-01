@@ -462,13 +462,51 @@ struct RealLineDepotSite: Sendable {
         sidings: 30, beyond: "左營", compact: true
     )
 
+    /// Decision 1093: the Yilan Line's north-end depot past Badu, running
+    /// south-west along the Western Trunk Line toward Qidu Marshalling Yard
+    /// (七堵調車場). Its sidings hold the ten sets standing overnight at
+    /// Badu (`tools/real-timetables/extract_yilan_runs.py`), one each.
+    static let yilanBadu = RealLineDepotSite(
+        line: RealBranchLine.yilanLine, english: "Qidu Yard (Badu)", chinese: "七堵調車場（八堵側）",
+        junction: (25.106020, 121.725510),
+        yard: ((25.104500, 121.725000), (25.101200, 121.724000)),
+        sidings: 12, beyond: "八堵", compact: true
+    )
+
+    /// Decision 1093: the Yilan Line's mid-line stabling yard north of
+    /// Yilan station, beside the flat ground stretch between Yilan and
+    /// Sicheng (clear of the Lanyang River bridge south of Yilan). Holds
+    /// the seven sets stabled overnight at Yilan.
+    static let yilanDepot = RealLineDepotSite(
+        line: RealBranchLine.yilanLine, english: "Yilan Yard", chinese: "宜蘭機務分段",
+        junction: (24.770671, 121.761706),
+        yard: ((24.770000, 121.764000), (24.766500, 121.764500)),
+        sidings: 10, beyond: nil, compact: true
+    )
+
+    /// Decision 1093: the Yilan Line's southern stabling yard beside the
+    /// flat surface stretch south of Su'aoxin (clear of Dongshan viaduct
+    /// to the north and Su'ao Harbor to the east). Holds the five sets
+    /// stabled overnight at Su'aoxin.
+    static let yilanSuaoxin = RealLineDepotSite(
+        line: RealBranchLine.yilanLine, english: "Su'aoxin Yard", chinese: "蘇澳新調車場",
+        junction: (24.601497, 121.835010),
+        yard: ((24.601200, 121.837200), (24.599000, 121.837500)),
+        sidings: 10, beyond: nil, compact: true
+    )
+
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
     /// beside the line; decision 1082, the Kyushu Shinkansen Tomiai and
     /// Sendai beside the line).
     static func sites(of line: String) -> [RealLineDepotSite] {
-        [sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto, thsrNangang, thsrWuri, thsrZuoying].filter { $0.line == line }
+        [
+            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
+            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, oe, kamiKumamoto,
+            thsrNangang, thsrWuri, thsrZuoying,
+            yilanBadu, yilanDepot, yilanSuaoxin,
+        ].filter { $0.line == line }
     }
 
     /// Decision 556: whether its sidings fan out away from the line, not
@@ -485,8 +523,10 @@ struct RealLineDepotSite: Sendable {
     /// Decision 1030 / 1082: and Tomiai's (east) and Sendai's (west) on the
     /// Kyushu Shinkansen.
     /// Decision 1041: and the Ōe depot, north of Line A.
+    /// Decision 1093: and the Yilan Line's yards at Yilan and Su'aoxin,
+    /// east of the line.
     var mayLeaveTheFirstTrack: Bool {
-        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A"
+        line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS" || line == "kumamotocity:A" || line == RealBranchLine.yilanLine
     }
 
     func name(in language: DisplayLanguage) -> String {

@@ -149,7 +149,7 @@ extension GameSession {
            let route = world.airRoute(id: window.leg.route) {
             airFlightWindow = nil
             followAircraft(Map3DAircraft.State(flight: landing, kind: Map3DAircraft.kind(of: route.size), phase: .approach,
-                                               airport: landing.leg?.airport))
+                                               airport: landing.leg?.airport, livery: Map3DAircraft.companyLivery))
             return
         }
         if made != window { airFlightWindow = made }

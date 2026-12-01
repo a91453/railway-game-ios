@@ -30,6 +30,7 @@ extension TimetableCheckupBudgets {
     /// Simple rules have no line of it: it is not sold without block sections.
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
         "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 7, peakGapMinutes: 14),
+        "tra:宜蘭線 realistic": .init(notSent: 0, late: 18, lateOutOfDepot: 10, peakGapMinutes: 3),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),

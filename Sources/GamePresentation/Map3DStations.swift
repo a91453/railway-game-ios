@@ -312,6 +312,9 @@ extension Map3DScene.Builder {
         /// under-viaduct house or 76 m roofed box (``Map3DOldElevatedStation``),
         /// and their pier-exclusion zones.
         var elevatedStations: [StationID: PlacedElevatedStation] = [:]
+        /// Decision 945 (continued): elevated through-track studio stations
+        /// (Dongshan's melon-canopy viaduct station) straddling their tracks.
+        var throughTrackStudioStations: [StationID: PlacedThroughTrackStudioStation] = [:]
         var elevatedPierExclusions: [ElevatedPierExclusion] = []
     }
 
@@ -459,11 +462,12 @@ extension Map3DScene.Builder {
                 for (index, range) in placed.keepOut { state.stationCrossings.crossingKeepOut[index] = range }
             }
         }
-        // Decision 1068: in Japan, elevated stations use the studio's
-        // redesigned under-viaduct house or 76 m roofed box (island / side),
-        // and omit game piers inside the station (adding one outside each end).
+        // Decision 1068 & Decision 945 (continued): elevated through-track
+        // studio stations (Dongshan) in any region, and Japan's redesigned
+        // elevated stations, omitting generic piers inside the station and
+        // suppressing kit canopies under roofed shells.
         var roofedElevated = Set<StationID>()
-        if look.buildings == .japan {
+        do {
             var partial = Set<StationID>(), underground = Set<StationID>()
             for platform in snapshot.platforms where platform.points.count > 1 {
                 if platform.structure == .tunnel { underground.insert(platform.platform.station); continue }
@@ -471,8 +475,10 @@ extension Map3DScene.Builder {
             }
             var byStation: [StationID: [Int]] = [:]
             for (index, platform) in state.platforms.laidPlatforms.enumerated() { byStation[platform.station, default: []].append(index) }
-            let tracks = state.track.trackLines.filter { $0.kind != .tunnel }.compactMap { Map3DStreetLife.Path($0.points) }
-            let hsEdges = highSpeedTrack()
+            let tracks = look.buildings == .japan
+                ? state.track.trackLines.filter { $0.kind != .tunnel }.compactMap { Map3DStreetLife.Path($0.points) }
+                : []
+            let hsEdges = look.buildings == .japan ? highSpeedTrack() : []
             let skipped = Set(shells.keys).union(underLandmarks)
             for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) {
                 let platforms = indices.map { state.platforms.laidPlatforms[$0] }
@@ -483,8 +489,17 @@ extension Map3DScene.Builder {
                 let middle = longest.at(longest.length / 2)
                 let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
                 let station = Map3DStationKit.recipe(for: id, at: at, layout: .elevated, frame: frame)
-                guard !drawnElsewhere.contains(station.profile), Map3DStudioStation(rawValue: station.id) == nil,
+                guard !drawnElsewhere.contains(station.profile),
                       exterior(for: id, profile: station.profile, at: anchors[id] ?? middle.point) == nil else { continue }
+                if let own = Map3DStudioStation(rawValue: station.id) {
+                    if own.isThroughTrack, let placed = planThroughTrackStudioStation(own, indices: indices) {
+                        state.stations.throughTrackStudioStations[id] = placed
+                        state.stations.elevatedPierExclusions.append(placed.pierExclusion)
+                        roofedElevated.insert(id)
+                    }
+                    continue
+                }
+                guard look.buildings == .japan else { continue }
                 let highSpeed = station.profile == .highSpeed
                     || Map3DViaduct(system: station.system) == .highSpeed
                     || platforms.contains { $0.edge.map { hsEdges.contains($0) } == true }
@@ -565,6 +580,9 @@ extension Map3DScene.Builder {
             } else if let placed = state.stations.overtracks[id] {
                 // Decision 1043: its building over its tracks.
                 outlined.formUnion(outlining { $0.addOvertrack(placed) })
+            } else if let placed = state.stations.throughTrackStudioStations[id] {
+                // Decision 945 (continued): elevated through-track studio station (Dongshan).
+                outlined.formUnion(outlining { $0.addThroughTrackStudioStation(placed) })
             } else if let placed = state.stations.elevatedStations[id] {
                 // Decision 1068: its elevated station house or 76 m roofed box.
                 outlined.formUnion(outlining { $0.addElevatedStation(placed) })

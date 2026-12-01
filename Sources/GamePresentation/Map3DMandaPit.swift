@@ -21,8 +21,8 @@ enum Map3DMandaPit {
     /// collar, the footings, the stone bands), mtrCharcoal (the slate
     /// roofs), roofRidge (the ridges, the lantern), dark (the windows and
     /// doors, the shaft).
-    static let palette: [UInt32] = [Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.redBrick, Map3DPalette.concrete,
-                                    Map3DPalette.mtrCharcoal, Map3DPalette.cityRoofs[1].color, Map3DPalette.dark]
+    static let palette: [UInt32] = [Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.heritageBrick, Map3DPalette.concrete,
+                                    Map3DPalette.slateRoofTile, Map3DPalette.cityRoofs[1].color, Map3DPalette.dark]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-manda-pit", map: "fukuoka",

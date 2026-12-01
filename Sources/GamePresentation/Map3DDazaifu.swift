@@ -21,7 +21,7 @@
 enum Map3DDazaifuHonden {
     /// portal (the stone base), dark, tileWhite, barkRoof, woodDark, gold,
     /// vermilion, paintGreen (the painted ground under the eaves).
-    static let palette: [UInt32] = [Map3DPalette.portal, Map3DPalette.dark, Map3DPalette.tileWhite, Map3DPalette.arcade,
+    static let palette: [UInt32] = [Map3DPalette.portal, Map3DPalette.dark, Map3DPalette.tileWhite, Map3DPalette.slateRoofTile,
                                     Map3DPalette.cityRoofs[2].color, Map3DPalette.gold, Map3DPalette.lantern, Map3DPalette.cityRoofs[3].color]
 
     static let registration = Map3DLandmarkRegistration(
@@ -46,7 +46,7 @@ enum Map3DDazaifuHonden {
 enum Map3DDazaifuRomon {
     /// portal, vermilion, tileWhite, dark, barkRoof, woodDark, gold.
     static let palette: [UInt32] = [Map3DPalette.portal, Map3DPalette.lantern, Map3DPalette.tileWhite, Map3DPalette.dark,
-                                    Map3DPalette.arcade, Map3DPalette.cityRoofs[2].color, Map3DPalette.gold]
+                                    Map3DPalette.slateRoofTile, Map3DPalette.cityRoofs[2].color, Map3DPalette.gold]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-dazaifu-romon", map: "fukuoka",
@@ -68,7 +68,7 @@ enum Map3DDazaifuRomon {
 /// bridges' ends.
 enum Map3DDazaifuTaikoBridge {
     /// portal (the stone), vermilion (the railings), bronze (the finials).
-    static let palette: [UInt32] = [Map3DPalette.portal, Map3DPalette.lantern, Map3DPalette.cityRoofs[1].color]
+    static let palette: [UInt32] = [Map3DPalette.portal, Map3DPalette.lantern, Map3DPalette.patinaGreen]
 
     static let registration = Map3DLandmarkRegistration(
         id: "jp-dazaifu-taiko-bridge", map: "fukuoka",

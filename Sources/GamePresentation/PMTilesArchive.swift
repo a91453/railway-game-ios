@@ -24,6 +24,10 @@ struct PMTilesArchive: Sendable {
     /// 1 none, 2 gzip, of the directories and of the tiles.
     let directoryCompression: UInt8, tileCompression: UInt8
     let minimumZoom: Int, maximumZoom: Int
+    /// The archive's geographic bounds from the PMTiles v3 header
+    /// (bytes 102..117, little-endian Int32 in ten-millionths of a degree,
+    /// the same unit as ``GeoAnchor``).
+    let minLongitude: Int64, minLatitude: Int64, maxLongitude: Int64, maxLatitude: Int64
     /// Decision 876 (later, PERF-3D-BLOCK-FIXED): the directories read
     /// before, unpacked, so a tile does not unpack its root and leaf
     /// directories again (a 3D block reads dozens of tiles, each through
@@ -38,6 +42,11 @@ struct PMTilesArchive: Sendable {
             for byte in (0..<8).reversed() { value = value << 8 | UInt64(data[data.startIndex + at + byte]) }
             return Int(truncatingIfNeeded: value)
         }
+        func e7(_ at: Int) -> Int64 {
+            var bits: UInt32 = 0
+            for byte in (0..<4).reversed() { bits = bits << 8 | UInt32(data[data.startIndex + at + byte]) }
+            return Int64(Int32(bitPattern: bits))
+        }
         rootOffset = number(8)
         rootLength = number(16)
         leafOffset = number(40)
@@ -46,8 +55,32 @@ struct PMTilesArchive: Sendable {
         tileCompression = data[data.startIndex + 98]
         minimumZoom = Int(data[data.startIndex + 100])
         maximumZoom = Int(data[data.startIndex + 101])
+        minLongitude = e7(102)
+        minLatitude = e7(106)
+        maxLongitude = e7(110)
+        maxLatitude = e7(114)
         guard rootOffset + rootLength <= data.count else { throw .malformed }
         guard [1, 2].contains(directoryCompression), [1, 2].contains(tileCompression) else { throw .unsupportedCompression }
+    }
+
+    /// Whether the archive header's bounding box covers (`latitudeE7`, `longitudeE7`)
+    /// (ten-millionths of a degree).
+    func covers(latitudeE7: Int64, longitudeE7: Int64) -> Bool {
+        guard minLatitude < maxLatitude, minLongitude < maxLongitude else { return false }
+        return (minLatitude...maxLatitude).contains(latitudeE7)
+            && (minLongitude...maxLongitude).contains(longitudeE7)
+    }
+
+    /// Whether the archive header's bounding box intersects the geographic
+    /// rectangle `[southLatitude...northLatitude] × [westLongitude...eastLongitude]`
+    /// (degrees).
+    func intersects(southLatitude: Double, northLatitude: Double, westLongitude: Double, eastLongitude: Double) -> Bool {
+        guard minLatitude < maxLatitude, minLongitude < maxLongitude else { return false }
+        let south = Int64((southLatitude * 10_000_000).rounded())
+        let north = Int64((northLatitude * 10_000_000).rounded())
+        let west = Int64((westLongitude * 10_000_000).rounded())
+        let east = Int64((eastLongitude * 10_000_000).rounded())
+        return minLatitude <= north && maxLatitude >= south && minLongitude <= east && maxLongitude >= west
     }
 
     /// The tile at zoom `zoom`, column `x`, row `y` (from the north), its

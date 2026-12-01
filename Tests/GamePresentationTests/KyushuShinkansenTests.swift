@@ -171,7 +171,7 @@ final class KyushuShinkansenTests: XCTestCase {
             XCTAssertEqual(laid.count, real.tracks, "\(station.name): a platform beside every track")
             XCTAssertTrue(drawn == (real.islands, real.sides), "\(station.name): \(drawn) drawn, \(real) real")
         }
-        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [7, 5])
+        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [10, 5])
 
         // All 66 station-pair official 2025-04-01 fares populated in GameWorld.
         XCTAssertEqual(world.accounts.highSpeedFares.count, 66)

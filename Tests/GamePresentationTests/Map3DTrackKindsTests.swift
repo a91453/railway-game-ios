@@ -165,7 +165,7 @@ final class Map3DTrackKindsTests: XCTestCase {
     @MainActor
     func testTheMetrosWiredFromAboveHaveNoThirdRail() throws {
         XCTAssertEqual(Map3DTrackKind.wiredMetro.hasOverheadLine, true)
-        let session = try FukuokaRailwaysTests.fukuoka()
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         for id in ["fksubway:K", "kyushushinkansen:KS"] {
             let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, id)
             XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")

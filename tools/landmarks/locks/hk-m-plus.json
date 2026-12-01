@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-m-plus: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-m-plus" : {
-      "hash" : "5b1f501124b28433",
+      "hash" : "3c25dc89b3521a9f",
       "triangles" : 3832
     },
     "hk-m-plus-far" : {
-      "hash" : "b87a917376ef9bf0",
+      "hash" : "7c7df3c4bd3cd454",
       "triangles" : 752
     }
   }

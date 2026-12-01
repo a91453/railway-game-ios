@@ -21,7 +21,7 @@ final class Map3DN700SKamomeTests: XCTestCase {
     /// 27.35 m, 3.36 m wide and 3.60 m to the roof; the pantograph car's
     /// cover over its roof at its back.
     func testTheThreeUnitsDecodeAtTheRealSize() throws {
-        XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.model($0)?.triangleCount }, [3448, 3447, 3567])
+        XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.model($0)?.triangleCount }, [3688, 3687, 3807])
         for unit in Kamome.Unit.allCases {
             let model = try XCTUnwrap(Kamome.model(unit), unit.rawValue)
             XCTAssertEqual(model.length, unit.pitch, accuracy: 0.01, unit.rawValue)
@@ -155,7 +155,8 @@ final class Map3DN700SKamomeTests: XCTestCase {
             let doors = Kamome.doors(unit)
             XCTAssertEqual(doors.map(\.side), Array(repeating: [Float(1), -1], count: doors.count / 2).flatMap { $0 }, unit.rawValue)
             let runs = doors.map { $0.triangles(side: $0.side) }.sorted { $0.lowerBound < $1.lowerBound }
-            XCTAssertEqual(runs.last?.upperBound, model.triangleCount, unit.rawValue)
+            // The refreshed bogies (2 × 260 = 520 triangles) follow the door nodes.
+            XCTAssertEqual(runs.last?.upperBound, model.triangleCount - 520, unit.rawValue)
             for (run, next) in zip(runs, runs.dropFirst()) { XCTAssertEqual(run.upperBound, next.lowerBound, unit.rawValue) }
             let owned = Set(runs.flatMap { Array($0) })
             func corners(_ triangle: Int) -> [Map3DPoint] {

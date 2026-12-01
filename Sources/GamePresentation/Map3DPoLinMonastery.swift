@@ -18,7 +18,7 @@ enum Map3DPoLinMonastery {
         // walls and gallery rails), stone (the terraces), tileWhite (the
         // terraces' balustrades), dark (the window bands and doors),
         // concrete (the path between the halls).
-        palette: [Map3DPalette.templeRoof, Map3DPalette.templeRidge, Map3DPalette.stone, Map3DPalette.tileWhite,
+        palette: [Map3DPalette.templeRoof, Map3DPalette.templeRidge, Map3DPalette.limestoneWarm, Map3DPalette.tileWhite,
                   Map3DPalette.dark, Map3DPalette.concrete],
         encoded: encoded,
         // The two halls 75.2 m from back to front and 51 m across, turned

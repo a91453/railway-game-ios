@@ -77,10 +77,11 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         var central = builder()
         let names = central.addHongKongLandmarks(frame: frame)
         let built = Set(names.compactMap(Map3DHongKongLandmark.init(rawValue:)))
-        // Decision 925: the Observation Wheel, registered, stands on the
-        // Central waterfront within the scene too.
+        // Decision 925 / 895: the Observation Wheel, Court of Final Appeal,
+        // and Peninsula Hotel (registered) stand within the Central / Victoria
+        // Harbour scene too.
         let registered = names.compactMap(Map3DLandmarkRegistry.registration)
-        XCTAssertEqual(Set(registered.map(\.id)), ["hk-observation-wheel"], "\(names)")
+        XCTAssertEqual(Set(registered.map(\.id)), ["hk-observation-wheel", "hk-court-of-final-appeal", "hk-peninsula-hotel"], "\(names)")
         XCTAssertEqual(built.count + registered.count, names.count, "\(names)")
         XCTAssertTrue(built.isSuperset(of: [.twoIFC, .bankOfChinaTower, .cheungKongCenter, .hsbcMainBuilding, .theCenter, .centralPlaza, .conventionCentre]), "\(built)")
         let triangles = { (meshes: [Map3DScene.ChunkKey: Map3DMesh]) in meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }

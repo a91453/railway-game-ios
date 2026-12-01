@@ -10,8 +10,8 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
     /// The colours `tools/tpe-temples/recipes.mjs` paints the parts in,
     /// lightened toward decision 720's paving with their colour kept
     /// (`soften`; `palette()` in build.mjs prints them).
-    static let palette: Set<UInt32> = Set([0x595453, 0x827470, 0x8EB6A3, 0x9AB8A5, 0x9E7A70, 0xA5867C, 0xAAB0B8, 0xC67868, 0xC8C4BD,
-                                           0xC9C4BB, 0xD2A695, 0xD37566, 0xD98E79, 0xDB9E7F, 0xDE7F63, 0xE3DCCF, 0xE5C581, 0xE6A499,
+    static let palette: Set<UInt32> = Set([0x595453, 0x827470, 0x8EB6A3, 0x9AB8A5, 0x9E5846, 0x9E7A70, 0xA5867C, 0xAAB0B8, 0xB56A4C,
+                                           0xC67868, 0xC8C4BD, 0xC9C4BB, 0xD2A695, 0xD37566, 0xDB9E7F, 0xE3DCCF, 0xE5C581, 0xE6A499,
                                            0xEDE6DC].map(Map3DColor.rgb))
 
     /// All ten are registered in `Map3DLandmarkRegistry`, decode near and far,

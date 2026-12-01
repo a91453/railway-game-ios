@@ -69,10 +69,13 @@ final class DiscoverableEntriesTests: XCTestCase {
     }
 
     func testAMapWhoseLinesAreBoughtSaysSo() throws {
-        let pingxi = try middle(of: "PINGXI")
-        // 12 km: the Pingxi Line, short of the Shenao Line's far end.
-        let session = try game(latitude: pingxi.latitude, longitude: pingxi.longitude, side: 12_000 * WorldCoordinate.unitsPerMetre)
-        XCTAssertEqual(session.buyableRealLines.map(\.network), ["PINGXI"])
+        // Decision 1093: the Yilan Line now runs through Sandiaoling (inside
+        // a 12 km box round the Pingxi Line), so check the note on the Jiji
+        // Line, whose 28 km box holds all 7 of its stations and stays clear
+        // of THSR Changhua (17.4 km west) and every other line on sale.
+        let jiji = try middle(of: "JIJI")
+        let session = try game(latitude: jiji.latitude, longitude: jiji.longitude, side: 28_000 * WorldCoordinate.unitsPerMetre)
+        XCTAssertEqual(session.buyableRealLines.map(\.network), ["JIJI"])
         for line in session.buyableRealLines {
             XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
         }

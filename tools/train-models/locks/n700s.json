@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train n700s: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 6,
-  "lamps" : "d8b3c85d977c6f1f",
+  "lamps" : "bea149e2e9d132f1",
   "models" : {
     "light-set-n700s-car" : {
       "hash" : "a42e5cf291fe7699",
@@ -28,28 +28,28 @@
       "triangles" : 150
     },
     "set-n700s-car" : {
-      "hash" : "d4dd4c1cce555534",
-      "triangles" : 2664
+      "hash" : "f7cce52519fca1d0",
+      "triangles" : 2904
     },
     "set-n700s-carBack" : {
-      "hash" : "b68e37798be7f166",
-      "triangles" : 2664
+      "hash" : "dc62cb967b43939e",
+      "triangles" : 2904
     },
     "set-n700s-head" : {
-      "hash" : "50b796d9e0096987",
-      "triangles" : 4865
+      "hash" : "1c0442387c68ac1b",
+      "triangles" : 5105
     },
     "set-n700s-panto" : {
-      "hash" : "64ce170b5f420f6a",
-      "triangles" : 2898
+      "hash" : "6a13bb1740791504",
+      "triangles" : 3138
     },
     "set-n700s-pantoBack" : {
-      "hash" : "433dddf1e63d7fe6",
-      "triangles" : 2898
+      "hash" : "50d0886ec5eb3454",
+      "triangles" : 3138
     },
     "set-n700s-tail" : {
-      "hash" : "77c8e7ffe5a38d06",
-      "triangles" : 4865
+      "hash" : "6a617868f66535f4",
+      "triangles" : 5105
     }
   }
 }
