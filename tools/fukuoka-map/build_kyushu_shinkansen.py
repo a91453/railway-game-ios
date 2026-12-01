@@ -227,7 +227,7 @@ NORTHBOUND_SCHEDULE = [
     ("10:48", "T_KM"),   # staggered clear of Sanyo-Kyushu through :10/:38
     ("09:30", "S_STD"),
     ("10:10", "M_NS"),
-    ("11:48", "T_KM"),
+    ("11:58", "T_KM"),
     ("10:30", "S_STD"),
     ("11:04", "S_RP"),
     ("12:48", "T_KM"),
@@ -236,7 +236,7 @@ NORTHBOUND_SCHEDULE = [
     ("13:48", "T_KM"),
     ("12:30", "S_STD"),
     ("13:04", "S_RP"),
-    ("14:48", "T_KM"),
+    ("14:58", "T_KM"),
     ("13:30", "S_STD"),
     ("14:04", "S_RP"),
     ("15:48", "T_KM"),
