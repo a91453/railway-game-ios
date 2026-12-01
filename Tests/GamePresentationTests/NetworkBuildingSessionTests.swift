@@ -881,14 +881,19 @@ final class NetworkBuildingSessionTests: XCTestCase {
     func testShortEdgeShowsFittedPlatformLengthInPanelAndCaption() async throws {
         var world = GameWorld.newGame()
         let car = world.platformCarLength
-        let a = try world.buildTrackNode(at: WorldCoordinate(x: 4_096, y: 4_096))
-        let b = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 4 * car, y: 4_096))
+        // Keep the test tracks inland (outside DistanceDemand.outsideMargin = 64_000)
+        // so platformSiteCaption does not also append the outside-connection line.
+        let originX: Int64 = 131_072
+        let shortY: Int64 = 131_072
+        let longY: Int64 = 135_168
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: originX, y: shortY))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: originX + 4 * car, y: shortY))
         let shortEdge = try world.buildTrackEdge(from: a, to: b)
-        let c = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 4 * car, y: 8_192))
-        let d = try world.buildTrackNode(at: WorldCoordinate(x: 4_096 + 14 * car, y: 8_192))
+        let c = try world.buildTrackNode(at: WorldCoordinate(x: originX + 4 * car, y: longY))
+        let d = try world.buildTrackNode(at: WorldCoordinate(x: originX + 14 * car, y: longY))
         let longEdge = try world.buildTrackEdge(from: c, to: d)
-        let shortMid = PlanPoint(x: 4_096 + 2 * car, y: 4_096)
-        let longMid = PlanPoint(x: 4_096 + 9 * car, y: 8_192)
+        let shortMid = PlanPoint(x: originX + 2 * car, y: shortY)
+        let longMid = PlanPoint(x: originX + 9 * car, y: longY)
         let totals = LandTotals(residents: 1_200, jobs: 300)
 
         await MainActor.run {
@@ -904,7 +909,7 @@ final class NetworkBuildingSessionTests: XCTestCase {
             XCTAssertEqual(session.platformLengthText(), "月台長 8 節車廂 · \(NetworkBuilding.lengthText(8 * car, in: .traditionalChinese))")
             XCTAssertNil(session.shortPlatformNotice())
             XCTAssertEqual(
-                session.platformSiteCaption(totals, at: PlanPoint(x: 8_192, y: 8_192)),
+                session.platformSiteCaption(totals, at: longMid),
                 "800 公尺內：居民 1,200 · 工作 300"
             )
 
@@ -916,7 +921,10 @@ final class NetworkBuildingSessionTests: XCTestCase {
             let actualText = NetworkBuilding.lengthText(4 * car, in: .traditionalChinese)
             XCTAssertEqual(session.platformLengthText(), "此段僅 4 節車廂 · \(actualText)（設為 8 節）")
             XCTAssertEqual(session.shortPlatformNotice(), "軌道較短：僅能蓋 4 節車廂 · \(actualText)")
-            XCTAssertTrue(session.platformSiteCaption(totals, at: PlanPoint(x: 6_000, y: 4_096)).contains("軌道較短：僅能蓋 4 節車廂 · \(actualText)"))
+            XCTAssertEqual(
+                session.platformSiteCaption(totals, at: shortMid),
+                "800 公尺內：居民 1,200 · 工作 300\n軌道較短：僅能蓋 4 節車廂 · \(actualText)"
+            )
         }
 
         await MainActor.run {
