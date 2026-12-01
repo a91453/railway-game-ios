@@ -94,6 +94,8 @@ struct Map3DPreviewScreen: View {
     /// Decision 1081 (FUSE-CAMERA-SPOTS): saved camera spots for this map.
     @State private var cameraSpots: [CameraSpot] = []
     @State private var showsCameraSpots = false
+    /// Decision 1089 (REF-RAIL-DISCOVERY): active guided scenic tour, if any.
+    @State private var discoveryTour: RailDiscoveryTour?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 437: plays the evening garbage truck's tune.
     @Environment(GameAudio.self) private var audio: GameAudio?
@@ -353,6 +355,26 @@ struct Map3DPreviewScreen: View {
                     // Decision 702 (FOLLOW-AIR).
                     Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto)
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                } else if let tour = discoveryTour, let spot = tour.currentSpot, !Self.screenshotClean {
+                    // Decision 1089 (REF-RAIL-DISCOVERY): compact guided tour
+                    // capsule with prev/next stepping and one-tap bookmarking.
+                    let frame = RealWorldFrame(world: session.map3DWorld)
+                    let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: cameraSpots, frame: $0) } ?? false
+                    RailDiscoveryTourCapsule(
+                        tour: tour,
+                        isBookmarked: bookmarked,
+                        canBookmark: frame != nil && cameraSpots.count < CameraSpotStore.maximumSpots,
+                        language: language,
+                        onPrevious: { stepDiscoveryTour(forward: false, language: language) },
+                        onNext: { stepDiscoveryTour(forward: true, language: language) },
+                        onBookmark: {
+                            if let frame {
+                                saveCameraSpot(spot.cameraSpot(in: frame, language: language))
+                            }
+                        },
+                        onClose: { discoveryTour = nil }
+                    )
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else if !Self.screenshotClean {
                     Text(verbatim: handedOver == nil
                          ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
@@ -375,6 +397,7 @@ struct Map3DPreviewScreen: View {
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.aircraftFollowBar != nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driver?.prompt == nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: driving)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: discoveryTour != nil)
             .ambientHidden(ambient != nil)
             // Decision 987: not there at all while the photo mode is open.
             .putAway(photoMode.isOpen)
@@ -519,11 +542,17 @@ struct Map3DPreviewScreen: View {
                 spots: cameraSpots,
                 suggestedName: suggestedCameraSpotName(language: language),
                 canSaveCurrent: scene != nil && cameraLink.camera != nil,
+                world: session.map3DWorld,
+                railways: session.railways,
                 language: language,
                 onSaveCurrent: { saveCurrentCameraSpot(language: language) },
+                onSaveSpot: saveCameraSpot,
                 onJump: jumpToCameraSpot,
                 onRename: renameCameraSpot,
-                onDelete: deleteCameraSpot
+                onDelete: deleteCameraSpot,
+                onStartTour: { tour in
+                    discoveryTour = tour
+                }
             )
         }
     }
@@ -571,8 +600,21 @@ struct Map3DPreviewScreen: View {
         guard let scene, let camera = cameraLink.camera else { return }
         let name = suggestedCameraSpotName(language: language)
         let spot = CameraSpot.capture(from: camera, in: scene, name: name)
+        saveCameraSpot(spot)
+    }
+
+    private func saveCameraSpot(_ spot: CameraSpot) {
         if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
             cameraSpots = updated
+        }
+    }
+
+    private func stepDiscoveryTour(forward: Bool, language: DisplayLanguage) {
+        guard var tour = discoveryTour, let frame = RealWorldFrame(world: session.map3DWorld) else { return }
+        let target = forward ? tour.next() : tour.previous()
+        discoveryTour = tour
+        if let target {
+            jumpToCameraSpot(target.cameraSpot(in: frame, language: language))
         }
     }
 

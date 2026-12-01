@@ -381,6 +381,8 @@ Achievements {0}/{1}	実績 {0}/{1}
 Achievements {0}/{1}: not counted with unlimited funds	実績 {0}/{1}：資金無制限では対象外
 Acquire all real lines	マップ上の実在路線をすべて買収
 Acquire every real railway line available for sale on this map.	このマップで買収可能な実在鉄道路線をすべて買収します。
+Acquired	買収済み
+Acquired Rail	買収路線
 Across from {0}	{0}の向かい
 Across the platform, {0} min	対面乗り換え {0}分
 Actual	実績
@@ -555,6 +557,9 @@ Blue Train sightseeing train	藍皮解憂号
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
+Bookmark Spot	視点に登録
+Bookmarked	登録済み
+Bookmarks	ブックマーク
 Borrow	借り入れ
 Borrow {0}	{0}を借り入れ
 Borrow {0}…	{0}を借り入れ…
@@ -815,6 +820,8 @@ Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
 Collection	図鑑
 Colour	色
+Company	自社
+Company Line	自社路線
 Company Milestone	経営の記録
 Company equity	純資産
 Company equity {0}	純資産 {0}
@@ -865,6 +872,7 @@ Crossroads	交差点
 Crowd surge	大規模イベント
 Crowded · {0}	混雑 · {0}人
 Crystal cabin	クリスタルキャビン
+Curated Viewpoints	厳選ビューポイント
 Current cargo {0} t · Rated load {1} t	現在の積載 {0} t · 定格積載 {1} t
 Current location: {0}	現在地：{0}
 Current passengers {0} · Rated capacity {1}	現在の乗客 {0} · 定員 {1}
@@ -949,6 +957,7 @@ Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
+Discovery	巡礼
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -1053,6 +1062,7 @@ Empty	なし
 Empty land	空き地
 Empty run	回送
 End	終点
+End Tour	巡礼を終了
 End of the run	運行終了
 Ending here	当駅止まり
 Energy	エネルギー
@@ -1157,6 +1167,7 @@ Flights between {0} and {1} are open. On the start screen, tap New Game, then Re
 Flights come and go by themselves at the airports of a real-world map. Build a station that trains call at within 800 m of a terminal and its passengers ride your trains.	実在の地図の空港では、航空便が自動で発着します。ターミナルから800 m以内に列車が停まる駅を造ると、その旅客があなたの列車に乗ります。
 Flights come and go by themselves. A station of yours by a terminal brings its passengers onto your trains, and tourists set out from it to the sights.	航空便は自動で発着します。ターミナルのそばに自社の駅があると、その旅客があなたの列車に乗り、観光客もそこから観光地へ向かいます。
 Flow control	入場規制
+Fly to this viewpoint.	この視点へ移動します。
 Fly {0}	{0}にする
 Flying home to Rovaniemi	ロヴァニエミへ帰る
 Flying over the map	地図の上空を飛行
@@ -1838,6 +1849,7 @@ Next	次へ
 Next 7 days	今後7日間
 Next Lesson	次のレッスン
 Next Line	次の路線
+Next Spot	次の見どころ
 Next due {0}: {1}	次の期日 {0}：{1}
 Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
@@ -1884,6 +1896,8 @@ No line runs here	通る路線なし
 No line runs over a depot's sidings, and a line would then have no way along its stops.	車両基地の留置線を通る路線はなく、路線が停車駅間を走れなくなります。
 No line yet. Tap Lines, then Pick on Map and your two stations.	まだ路線がありません。「路線」→「地図で選ぶ」の順にタップし、2つの駅をタップしてください。
 No loan	借入金なし
+No matching routes or stations	一致する路線・駅がありません
+No matching viewpoints	一致する見どころがありません
 No month has closed yet.	まだ締めた月はありません。
 No more sailings	本日の便は終了
 No news yet	ニュースはまだありません
@@ -2034,6 +2048,7 @@ Office block	オフィスビル
 Offices	オフィス
 Old town	古い町並み
 Oldest first	古い順
+On Current Map	現在のマップ内
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
@@ -2156,6 +2171,7 @@ Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
 Out of days	時間切れ
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
+Outside Map Bounds	マップ範囲外
 Outside connection: +{0} a trip	外部接続駅：1乗車 +{0}
 Outside connection: travellers from beyond the map's edge ride from here, paying {0} more a trip.	外部接続駅：地図の外から来る旅客がここから乗り、1乗車ごとに{0}多く支払います。
 Outside connections	地図外との接続
@@ -2280,6 +2296,7 @@ Preparing the map…	地図を準備中…
 Preview	プレビュー
 Previous	前へ
 Previous Line	前の路線
+Previous Spot	前の見どころ
 Price	価格
 Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
@@ -2312,6 +2329,7 @@ Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに�
 Quiet	空いている
 Quit it and open it again.	終了してから、もう一度開いてください。
 Radius {0} m	半径 {0} m
+Rail Discovery	鉄道巡礼
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Tycoon	鉄道王
@@ -2487,6 +2505,7 @@ Round trip {0} · legs {1}	往復 {0} · 各区間 {1}
 Round trip, back through the first stop	往復（始発駅を通って戻る）
 Route	進路待ち
 Route length, one way	路線長（片道）
+Routes	路線
 Rovaniemi	ロヴァニエミ
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi’s Railways	ロヴァニエミの鉄道
@@ -2538,6 +2557,7 @@ Save Bus Route	バス路線を保存
 Save Current View	現在の視点を保存
 Save Options	セーブのオプション
 Save and jump back to your favorite viewpoints on this map.	この地図のお気に入り視点を保存してワンタップで移動できます。
+Save this viewpoint to Camera Spots.	この視点をカメラブックマークに保存します。
 Save, Export or Go Back	保存・書き出し・戻る
 Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
@@ -2557,6 +2577,7 @@ Screen pace test on {0}:	{0}の画面ペーステスト：
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
 Search stations	駅を検索
+Search stations, lines, or spots	駅・路線・見どころを検索
 Search trains or lines	列車・路線を検索
 Search: extend a line, loan, fares…	検索：路線延長、借入金、運賃…
 Seas, lakes and rivers on the 3D map now have a flat water surface.	3D地図の海・湖・川の水面が平らになりました。
@@ -2756,6 +2777,7 @@ Star Ferry · about {0} m across Victoria Harbour, 8 minutes	スターフェリ�
 Star Ferry · about {0} m across Victoria Harbour, 9 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、9分
 Start	開始
 Start Free Play	フリープレイを始める
+Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
 Start New Game	ゲームを始める
 Start Over	最初から
@@ -3402,6 +3424,7 @@ Top {0} km/h · accelerates {1} · brakes {2} km/h/s	最高 {0} km/h · 加速 {
 Total	合計
 Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
+Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
@@ -3476,6 +3499,7 @@ Trains up close	列車を間近で
 Trains waiting for their next trip are given the chosen type and cars; trains on a trip are left as they are.	次の便を待つ列車は選んだ車種と両数になります。運行中の列車はそのままです。
 Trains waiting for their next trip change type and keep their cars; the refit is paid for. Trains on a trip are left as they are.	次の便を待つ列車は両数そのまま車種を変え、改造費がかかります。運行中の列車はそのままです。
 Trains waiting on single track	単線で列車が待機中
+Transfer Hub	乗換拠点
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
 Transfers: {0}	乗り換え：{0}
@@ -3519,6 +3543,7 @@ Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報�
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
+Unacquired	未買収
 Unavailable here	この区間は不可
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
