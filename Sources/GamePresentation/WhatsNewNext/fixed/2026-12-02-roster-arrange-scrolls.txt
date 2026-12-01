@@ -1,0 +1,2 @@
+en: On the train roster's Arrange page, the rows and the hours scroll again; hold a name or a box still to drag it.
+zh: 列車運用表的「編排」頁又能上下左右捲動；按住車名或格子不動，才會拖起來。

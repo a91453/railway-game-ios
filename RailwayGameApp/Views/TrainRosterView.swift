@@ -108,6 +108,13 @@ struct TrainRosterView: View {
     private var compactWidth: Bool { horizontalSizeClass == .compact }
     /// Whether the trains can be dragged (decision 512): the Arrange page.
     private var arranging: Bool { page == .arrange }
+    /// Whether a name, a waiting train or a planned box is held. The
+    /// drags sit beside the scroll views' own pan (`simultaneousGesture`),
+    /// not over it: as `.gesture` they took every touch on the Arrange
+    /// page, and neither the rows nor the hours scrolled (the owner's
+    /// report on 157). So a finger that moves before the hold scrolls,
+    /// and one held still stops the scrolling until it lets go.
+    private var holding: Bool { lineDrag != nil || shiftDrag != nil || waitingDrag != nil }
     /// The waiting trains' column on the Arrange page.
     private var waitingWidth: CGFloat { compactWidth ? 132 : 188 }
     /// Points an hour takes across.
@@ -436,7 +443,7 @@ struct TrainRosterView: View {
                                     }
                                 }
                                 .contentShape(Rectangle())
-                                .gesture(nameDrag(row, roster: roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
+                                .simultaneousGesture(nameDrag(row, roster: roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: spoken(row)))
                                 .accessibilityActions { if arranging { arrangeActions(row) } }
@@ -455,6 +462,8 @@ struct TrainRosterView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageSpace)).minY } action: { rowsTop = $0 }
                 .overlay(alignment: .topLeading) { lineDragMarks(rowHeight: rowHeight, width: size.width) }
             }
+            // The hours' scroll view inside reads this too.
+            .scrollDisabled(holding)
             .onAppear {
                 if let focus { reader.scrollTo(focus, anchor: .center) }
             }
@@ -539,7 +548,7 @@ struct TrainRosterView: View {
                         chart.draw(in: &context)
                     }
                     .frame(width: width, height: height)
-                    .gesture(boxDrag(roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
+                    .simultaneousGesture(boxDrag(roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
                     .accessibilityHidden(true)
                     // Where the hours scroll to: now, or the day's first
                     // trip for yesterday.
@@ -667,6 +676,7 @@ struct TrainRosterView: View {
                         }
                     }
                 }
+                .scrollDisabled(holding)
             }
         }
         .frame(width: waitingWidth, alignment: .topLeading)
@@ -701,7 +711,7 @@ struct TrainRosterView: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.panelBorder))
         .opacity(waitingDrag?.train == waiting.train ? 0.4 : 1)
         .contentShape(Rectangle())
-        .gesture(waitingDragGesture(waiting, rows: rows))
+        .simultaneousGesture(waitingDragGesture(waiting, rows: rows))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: waiting.name + "，" + waiting.detailText(in: language)))
         .accessibilityActions {
