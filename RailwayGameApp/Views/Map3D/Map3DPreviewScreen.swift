@@ -492,6 +492,9 @@ struct Map3DPreviewScreen: View {
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
+            currentPlace.onFocusChange = { [weak session] worldX, worldY, place, time in
+                session?.updateMusicMoodFocus(worldX: worldX, worldY: worldY, place: place, at: time)
+            }
             refreshCameraSpots()
         }
         .onDisappear {
@@ -2636,6 +2639,7 @@ private struct Map3DView: UIViewRepresentable {
             ) {
                 currentPlace.place = placeTracker.current
             }
+            currentPlace.onFocusChange?(position.x, position.y, placeTracker.current, time)
         }
 
         /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): updates the edge-of-screen
@@ -2855,6 +2859,7 @@ final class Map3DCompassState {
 @Observable
 final class Map3DCurrentPlaceState {
     var place: CurrentPlaceName?
+    @ObservationIgnored var onFocusChange: (@MainActor (Double, Double, CurrentPlaceName?, Double) -> Void)?
 }
 
 /// Decision 1074 (CURRENT-PLACE-NAME): 3D HUD badge under the clock showing
