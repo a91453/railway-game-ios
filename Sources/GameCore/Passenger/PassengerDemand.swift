@@ -1210,6 +1210,43 @@ extension GameWorld {
         passengers.removeAll { $0.isEmpty }
     }
 
+    /// The end of ``passengerProblem()``'s answer for a group waiting for
+    /// a trip no line takes that way (decision 1101: a save is not refused
+    /// for it, ``sendAwayPassengersWaitingForNoTrip()``).
+    static let waitingForNoTrip = "wait for a trip no line takes that way."
+
+    /// Decision 1101: when a save is read, every group waiting for a trip
+    /// no line takes that way leaves its station, counted as abandoned at
+    /// its origin, as ``abandonUnservedPassengers()`` does after an edit,
+    /// rather than the whole save being refused (``passengerProblem()``).
+    /// The game while it runs could leave such a group behind until the
+    /// next edit: 0.6.0 (157) put passengers on a stretch of a line with
+    /// runs where every run going that way passes their stop, and every
+    /// save made meanwhile was refused. Only what that check would refuse
+    /// goes: a group at a station that no longer exists, or whose origin
+    /// keeps no record, is left for it to refuse.
+    mutating func sendAwayPassengersWaitingForNoTrip() {
+        let world = self
+        let valid = servedWaitingLegs(onFreightLines: true)
+        var abandoned: [StationID: Int64] = [:]
+        for index in passengers.indices {
+            let station = passengers[index].station
+            guard world.station(id: station) != nil else { continue }
+            for group in passengers[index].abandonGroups(unless: { group in
+                let origin = group.journey?.origin ?? station
+                return !world.passengers.contains { $0.station == origin }
+                    || world.isServed(group, at: station, checkingLeg: { valid.contains($0) }, onFreightLines: true)
+            }) {
+                abandoned[group.journey?.origin ?? station, default: 0] += group.count
+            }
+        }
+        for origin in abandoned.keys.sorted() {
+            if let index = passengers.firstIndex(where: { $0.station == origin }) {
+                passengers[index].abandoned += abandoned[origin]!
+            }
+        }
+    }
+
     /// Validate each distinct planned leg once, even with a full station's
     /// thousands of minute groups. Legacy direct queues need no graph work.
     /// Whether a leg's service runs (``isScheduled(_:pattern:)``, which works
@@ -1288,7 +1325,7 @@ extension GameWorld {
             }
             for group in record.waiting {
                 guard isServed(group, at: record.station, checkingLeg: { valid.contains($0) }, onFreightLines: true) else {
-                    return "Passengers at station \(id) wait for a trip no line takes that way."
+                    return "Passengers at station \(id) \(Self.waitingForNoTrip)"
                 }
                 if let journey = group.journey,
                    !passengers.contains(where: { $0.station == journey.origin && $0.released > 0 }) {
