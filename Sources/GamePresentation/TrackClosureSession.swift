@@ -30,6 +30,18 @@ extension GameSession {
         return closure(of: trackRun(through: id))
     }
 
+    /// Passenger, detour, and cross-line interchange impact of closing the
+    /// picked track run (decision 1097), or `nil` when no closable track is
+    /// selected.
+    public var selectedTrackClosureImpact: TrackClosureImpact? {
+        guard canCloseSelectedTrack, let id = selectedTrackEdge else { return nil }
+        let run = trackRun(through: id)
+        let cachedLineMap: LineMap? = run.allSatisfy { !world.isTrackClosed($0) && !world.isTrackClosing($0) }
+            ? commandLineMap()
+            : nil
+        return world.trackClosureImpact(of: run, lineMap: cachedLineMap)
+    }
+
     func closure(of run: [TrackEdgeID]) -> TrackClosureState {
         if run.contains(where: world.isTrackClosing) { return .closing }
         return run.contains(where: world.isTrackClosed) ? .closed : .open
