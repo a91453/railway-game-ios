@@ -189,83 +189,30 @@ struct Map3DPreviewScreen: View {
             }
             VStack {
                 HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let toMap2D {
-                            // Decision 313: the way back to the 2D map, said
-                            // plainly, where the close button was.
-                            Button {
-                                leave(to: toMap2D)
-                            } label: {
-                                Label {
-                                    Text(verbatim: "2D")
-                                } icon: {
-                                    Image(systemName: "map")
-                                }
-                                .font(.headline)
-                                .padding(.horizontal, 14)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .glassBackground(in: Capsule(), interactive: true)
+                    // TestFlight 0.6.0 (157): on a phone on its side the
+                    // column reached six buttons with the Spotter TV's, and
+                    // with the follow bar under it the stack grew taller
+                    // than the screen, which cut off its top and its foot.
+                    // On its side the map's buttons stand in two columns.
+                    if verticalSizeClass == .compact {
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                placeButtons(language: language)
+                                compassButton(language: language)
                             }
-                            .accessibilityLabel(Text(verbatim: language.text("2D Map", "平面地圖")))
-                            .accessibilityHint(Text(verbatim: language.text("Goes back to the flat map, here.", "回到這裡的平面地圖。")))
-                            .accessibilityIdentifier("map3D.close")
-                        } else {
-                            Button(action: close) {
-                                Image(systemName: "xmark")
-                                    .font(.headline)
-                                    .frame(width: 44, height: 44)
-                                    .glassBackground(in: Circle(), interactive: true)
-                            }
-                            .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
-                            .accessibilityIdentifier("map3D.close")
-                        }
-                        if let build {
-                            // Decision 313: building is on the 2D map; this
-                            // takes the player there with the tools out.
-                            Button {
-                                guard let scene, let camera = cameraLink.camera else { return close() }
-                                build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
-                            } label: {
-                                Label {
-                                    Text(verbatim: language.text("Build", "建設"))
-                                } icon: {
-                                    Image(systemName: "hammer.fill")
-                                }
-                                .font(.headline)
-                                .padding(.horizontal, 14)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .glassBackground(in: Capsule(), interactive: true)
-                            }
-                            .accessibilityHint(Text(verbatim: language.text("Goes back to the flat map, here, with the track, train and building tools.",
-                                                                            "回到這裡的平面地圖，打開軌道、列車與建物的工具。")))
-                            .accessibilityIdentifier("map3D.build")
-                        }
-                        // Decision 987: the photo mode, not while the
-                        // player drives or a lesson points at the map.
-                        if driving == nil, session.tutorial == nil {
-                            Map3DPhotoModeButton(language: language, open: openPhotoMode)
-                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
-                            // spots for this map; hidden in clean screenshots.
-                            if !Self.screenshotClean {
-                                CameraSpotsButton(
-                                    count: cameraSpots.count,
-                                    language: language,
-                                    accessibilityID: "map3D.cameraSpots",
-                                    open: openCameraSpots
-                                )
-                                // AIRPORT-TV-SPOTTER: auto-rotating airport spotter TV
-                                // mode, shown on real-world maps that have airports.
-                                if !session.map3DWorld.airports.isEmpty {
-                                    Map3DSpotterTVButton(
-                                        isActive: spotterTV.isActive,
-                                        language: language,
-                                        toggle: { toggleSpotterTV(language: language) }
-                                    )
+                            if showsLookButtons {
+                                VStack(spacing: 8) {
+                                    lookButtons(language: language)
                                 }
                             }
                         }
-                        if !session.isFollowingVehicle {
-                            Map3DCompassButton(state: compass, language: language)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            placeButtons(language: language)
+                            if showsLookButtons {
+                                lookButtons(language: language)
+                            }
+                            compassButton(language: language)
                         }
                     }
                     Spacer(minLength: 8)
@@ -277,6 +224,14 @@ struct Map3DPreviewScreen: View {
                     } else if verticalSizeClass == .compact, driving != nil {
                         // Decision 704: the run's way and stop in its place.
                         Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
+                            .transition(.card(from: .top, reduceMotion: reduceMotion))
+                        Spacer(minLength: 8)
+                    } else if verticalSizeClass == .compact, showsAircraftCard {
+                        // TestFlight 0.6.0 (157): on its side the flight's
+                        // card stands in the top row, where a followed
+                        // train's strip goes, not over the follow bar,
+                        // where it pushed the screen's top and foot off.
+                        aircraftCard(language: language)
                             .transition(.card(from: .top, reduceMotion: reduceMotion))
                         Spacer(minLength: 8)
                     }
@@ -343,40 +298,13 @@ struct Map3DPreviewScreen: View {
                     .padding(.bottom, 8)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 }
-                if driving == nil, !Self.screenshotClean {
-                    if spotterTV.isActive {
-                        HStack {
-                            if let card = spotterTVCard {
-                                Map3DAircraftFlightCardView(
-                                    card: card,
-                                    isSpotterTV: true,
-                                    language: language,
-                                    onNextFlight: { advanceSpotterTV(language: language) },
-                                    onDismiss: { stopSpotterTV(stopFollow: true) }
-                                )
-                            } else {
-                                Map3DSpotterTVWaitingPill(language: language) {
-                                    stopSpotterTV(stopFollow: true)
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.bottom, 8)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                    } else if let card = tappedAircraftCard, !session.isFollowingVehicle {
-                        HStack {
-                            Map3DAircraftFlightCardView(
-                                card: card,
-                                isSpotterTV: false,
-                                language: language,
-                                onFollow: { followFromAircraftCard(card) },
-                                onDismiss: { tappedAircraftCard = nil }
-                            )
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.bottom, 8)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                if verticalSizeClass != .compact, showsAircraftCard {
+                    HStack {
+                        aircraftCard(language: language)
+                        Spacer(minLength: 0)
                     }
+                    .padding(.bottom, 8)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 }
                 if driving != nil {
                     // Decision 704 (later): nothing between the train's
@@ -633,6 +561,137 @@ struct Map3DPreviewScreen: View {
                 onStartTour: { tour in
                     discoveryTour = tour
                 }
+            )
+        }
+    }
+
+    // MARK: - The map's buttons
+
+    /// Decision 987: the photo mode and what goes with it, not while the
+    /// player drives or a lesson points at the map.
+    private var showsLookButtons: Bool {
+        session.manualDrivePhase == nil && session.tutorial == nil
+    }
+
+    /// The way back to the 2D map (or Close) and Build.
+    @ViewBuilder
+    private func placeButtons(language: DisplayLanguage) -> some View {
+        if let toMap2D {
+            // Decision 313: the way back to the 2D map, said
+            // plainly, where the close button was.
+            Button {
+                leave(to: toMap2D)
+            } label: {
+                Label {
+                    Text(verbatim: "2D")
+                } icon: {
+                    Image(systemName: "map")
+                }
+                .font(.headline)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 44, minHeight: 44)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .accessibilityLabel(Text(verbatim: language.text("2D Map", "平面地圖")))
+            .accessibilityHint(Text(verbatim: language.text("Goes back to the flat map, here.", "回到這裡的平面地圖。")))
+            .accessibilityIdentifier("map3D.close")
+        } else {
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.headline)
+                    .frame(width: 44, height: 44)
+                    .glassBackground(in: Circle(), interactive: true)
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
+            .accessibilityIdentifier("map3D.close")
+    }
+    if let build {
+        // Decision 313: building is on the 2D map; this
+        // takes the player there with the tools out.
+        Button {
+            guard let scene, let camera = cameraLink.camera else { return close() }
+            build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
+        } label: {
+            Label {
+                Text(verbatim: language.text("Build", "建設"))
+            } icon: {
+                Image(systemName: "hammer.fill")
+            }
+            .font(.headline)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+        }
+        .accessibilityHint(Text(verbatim: language.text("Goes back to the flat map, here, with the track, train and building tools.",
+                                                        "回到這裡的平面地圖，打開軌道、列車與建物的工具。")))
+        .accessibilityIdentifier("map3D.build")
+    }
+    }
+
+    /// The photo mode, the camera spots and the Spotter TV.
+    @ViewBuilder
+    private func lookButtons(language: DisplayLanguage) -> some View {
+        Map3DPhotoModeButton(language: language, open: openPhotoMode)
+        // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+        // spots for this map; hidden in clean screenshots.
+        if !Self.screenshotClean {
+            CameraSpotsButton(
+                count: cameraSpots.count,
+                language: language,
+                accessibilityID: "map3D.cameraSpots",
+                open: openCameraSpots
+            )
+            // AIRPORT-TV-SPOTTER: auto-rotating airport spotter TV
+            // mode, shown on real-world maps that have airports.
+            if !session.map3DWorld.airports.isEmpty {
+                Map3DSpotterTVButton(
+                    isActive: spotterTV.isActive,
+                    language: language,
+                    toggle: { toggleSpotterTV(language: language) }
+                )
+            }
+    }
+    }
+
+    @ViewBuilder
+    private func compassButton(language: DisplayLanguage) -> some View {
+        if !session.isFollowingVehicle {
+            Map3DCompassButton(state: compass, language: language)
+        }
+    }
+
+    /// AIRPORT-TV-SPOTTER: whether a flight's card shows, the Spotter TV's
+    /// or one tapped on the map.
+    private var showsAircraftCard: Bool {
+        guard session.manualDrivePhase == nil, !Self.screenshotClean else { return false }
+        return spotterTV.isActive || (tappedAircraftCard != nil && !session.isFollowingVehicle)
+    }
+
+    /// AIRPORT-TV-SPOTTER: the Spotter TV's card (or its wait), or the card
+    /// of a flight tapped on the map.
+    @ViewBuilder
+    private func aircraftCard(language: DisplayLanguage) -> some View {
+        if spotterTV.isActive {
+            if let card = spotterTVCard {
+                Map3DAircraftFlightCardView(
+                    card: card,
+                    isSpotterTV: true,
+                    language: language,
+                    onNextFlight: { advanceSpotterTV(language: language) },
+                    onDismiss: { stopSpotterTV(stopFollow: true) }
+                )
+            } else {
+                Map3DSpotterTVWaitingPill(language: language) {
+                    stopSpotterTV(stopFollow: true)
+                }
+            }
+        } else if let card = tappedAircraftCard, !session.isFollowingVehicle {
+            Map3DAircraftFlightCardView(
+                card: card,
+                isSpotterTV: false,
+                language: language,
+                onFollow: { followFromAircraftCard(card) },
+                onDismiss: { tappedAircraftCard = nil }
             )
         }
     }

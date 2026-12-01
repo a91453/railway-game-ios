@@ -332,7 +332,7 @@ final class StationPIDSBoardTests: XCTestCase {
         XCTAssertEqual(atNightThreshold.visualTheme(for: .led), .ledNight)
     }
 
-    func testPerSecondCountdownBoundariesAndClockWithSeconds() {
+    func testCountdownBoundariesInWholeMinutes() {
         func makeEntry(secondsAway: Int64, isBoarding: Bool = false) -> StationPIDSBoard.Entry {
             StationPIDSBoard.Entry(
                 id: "e-\(secondsAway)-\(isBoarding)",
@@ -366,28 +366,31 @@ final class StationPIDSBoardTests: XCTestCase {
         let negative = makeEntry(secondsAway: -10)
         XCTAssertEqual(negative.liveCountdownText(in: .traditionalChinese), "即將進站")
 
+        // Decision 1094 (later note): no seconds on the board; under a
+        // minute it says the train is coming, else whole minutes.
         let imminent = makeEntry(secondsAway: 45)
         XCTAssertEqual(imminent.countdownPhase, .imminent)
         XCTAssertTrue(imminent.countdownPhase.shouldPulse)
-        XCTAssertEqual(imminent.liveCountdownText(in: .english), "00:45")
-        XCTAssertEqual(imminent.liveCountdownText(in: .traditionalChinese), "00:45")
+        XCTAssertEqual(imminent.liveCountdownText(in: .english), "Arriving")
+        XCTAssertEqual(imminent.liveCountdownText(in: .traditionalChinese), "即將進站")
 
         let edge59 = makeEntry(secondsAway: 59)
         XCTAssertEqual(edge59.countdownPhase, .imminent)
-        XCTAssertEqual(edge59.liveCountdownText(in: .english), "00:59")
+        XCTAssertEqual(edge59.liveCountdownText(in: .english), "Arriving")
 
         let edge60 = makeEntry(secondsAway: 60)
         XCTAssertEqual(edge60.countdownPhase, .approaching)
         XCTAssertFalse(edge60.countdownPhase.shouldPulse)
-        XCTAssertEqual(edge60.liveCountdownText(in: .english), "01:00")
+        XCTAssertEqual(edge60.liveCountdownText(in: .english), "1 min")
 
         let ninety = makeEntry(secondsAway: 90)
         XCTAssertEqual(ninety.countdownPhase, .approaching)
-        XCTAssertEqual(ninety.liveCountdownText(in: .traditionalChinese), "01:30")
+        XCTAssertEqual(ninety.liveCountdownText(in: .traditionalChinese), "1 分")
 
         let edge599 = makeEntry(secondsAway: 599)
         XCTAssertEqual(edge599.countdownPhase, .approaching)
-        XCTAssertEqual(edge599.liveCountdownText(in: .english), "09:59")
+        XCTAssertEqual(edge599.liveCountdownText(in: .english), "9 min")
+        XCTAssertEqual(edge599.liveCountdownText(in: .japanese), "9分")
 
         let edge600 = makeEntry(secondsAway: 600)
         XCTAssertEqual(edge600.countdownPhase, .scheduled)
@@ -395,10 +398,5 @@ final class StationPIDSBoardTests: XCTestCase {
         XCTAssertEqual(edge600.liveCountdownText(in: .english), "10 min")
         XCTAssertEqual(edge600.liveCountdownText(in: .traditionalChinese), "10 分")
         XCTAssertEqual(edge600.liveCountdownText(in: .japanese), "10分")
-
-        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 5)), "00:00:05")
-        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 8 * 3_600 + 15 * 60 + 30)), "08:15:30")
-        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: 23 * 3_600 + 59 * 60 + 59)), "23:59:59")
-        XCTAssertEqual(StationPIDSBoard.clockWithSecondsText(for: GameTime(seconds: GameTime.secondsPerDay + 65)), "00:01:05")
     }
 }
