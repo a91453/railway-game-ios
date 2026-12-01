@@ -729,7 +729,7 @@
         },
         {
           "score": "tools/audio/scores/mood-mountain-harmony.score.json",
-          "scoreSha256": "9d7c2127c4528651333d0558ec46cf0bb4bbf131add1099663216f340a82bcb5"
+          "scoreSha256": "d156d43ed7dc22aa16e4fb11cc5d7afb920f9828845004fb8fa2e51340490ad9"
         },
         {
           "score": "tools/audio/scores/mood-mountain-rhythm.score.json",
@@ -737,7 +737,7 @@
         }
       ],
       "arrangement": "tools/audio/sampled/arrangements.json",
-      "arrangementSha256": "68f680845f853e17408aa24a65c604f25ec588d07a28e5bf5d5c439fadd2b844",
+      "arrangementSha256": "9c4c1b55cd91ea79a05f1fc765f37149b2ef43478b2d3b319f42a27942b51c56",
       "bank": {
         "name": "GeneralUser GS v2.0.3",
         "commit": "684543d5e5efaef08d02be50dcda8d552478fa60",
@@ -752,12 +752,12 @@
       "kind": "music",
       "tune": "mood-mountain",
       "copyright": "Original composition for the game. Copyright (c) 2026 a91453. All rights reserved.",
-      "sha256": "ead2db91e1c3852acbc88343dcabe7366efee71eb699efe8ed1bc077584838ba",
-      "frames": 3600000,
-      "seconds": 75.0,
-      "peakDbfs": -1.38,
-      "rmsDbfs": -18.66,
-      "largestStep": 0.09827,
+      "sha256": "27a33c755e7236270b9b623bad93b2c2235f132615ceddef85e0b5c40e62a74e",
+      "frames": 3600384,
+      "seconds": 75.008,
+      "peakDbfs": -1.39,
+      "rmsDbfs": -18.63,
+      "largestStep": 0.08875,
       "endLevel": 0.0,
       "loudnessLufs": -15.98
     },
