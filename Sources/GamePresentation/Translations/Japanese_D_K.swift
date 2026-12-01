@@ -57,6 +57,7 @@ Demolished {0}.	{0}を解体しました。
 Demolished {0}. Its lines no longer call there.	{0}を撤去しました。各路線はもう停車しません。
 Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤去しました。{1}は停車駅が少なくなりすぎたため、路線も削除されました。
 Demolition	解体費
+Demolition Preview ({0})	解体プレビュー（{0}棟）
 Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
@@ -83,6 +84,7 @@ Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via th
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
 Discovery	巡礼
+Dismiss building info	建物情報を閉じる
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -268,6 +270,7 @@ Few people ride between its stops.	停留所間の利用者はわずかです。
 Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
 Files that could not be read	読み込めなかったファイル
+Filter	絞り込み
 Financing activities	財務活動
 Finding a height…	高さを探しています…
 Finding routes…	経路を検索中…
@@ -566,6 +569,8 @@ Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
 Indigo	藍
+Industrial	工業
+Industrial Building	工業施設
 Industry	工業
 Intensity	利用密度
 Interchange bell	乗換駅のベル
@@ -631,6 +636,7 @@ Kumamoto City Tram stops now stand level with the tram doors, and a stop on the 
 Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.	熊本市電を買ったあとで追加した電車も、ほかの電車と同じく最高40 km/hで走ります。
 Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
+Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki and Kagoshima Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島空港
 Kyushu Shinkansen	九州新幹線
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック

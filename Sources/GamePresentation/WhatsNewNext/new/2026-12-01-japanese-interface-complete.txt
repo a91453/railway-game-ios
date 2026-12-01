@@ -1,0 +1,2 @@
+en: Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.
+zh: 日文介面翻譯已達 100% 全覆蓋，補齊 3D 建物資訊、拍照篩選與資料來源說明等剩餘文字。

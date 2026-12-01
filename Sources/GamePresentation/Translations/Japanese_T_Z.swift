@@ -37,6 +37,7 @@ Taipei, {0} lines · {1}	台北、{0}路線 · {1}
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
 Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
+Taiwan Railway Corporation, 2026: train timetables and level crossings, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表および踏切、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
 Taiwan railway history	台湾鉄道史
@@ -347,6 +348,7 @@ The real line turns too tightly here for the track (a curve of about {0} m; the 
 The real railways are still loading.	実在の鉄道を読み込み中です。
 The real railways on the map	地図上の実在の鉄道
 The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, and the six branch lines you can buy on a real-world map.	台鉄の列車の実際の時刻：実在の地図での1週間分の台鉄全列車と駅カードの次発、実地図デモの平渓線、台鉄デモの宜蘭線、実在の地図で購入できる6支線。
+The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, the six branch lines you can buy on a real-world map, and the locations and track counts of TRA’s level crossings.	台鉄の列車の実際の時刻：実在の地図での1週間分の台鉄全列車と駅カードの次発、実地図デモの平渓線、台鉄デモの宜蘭線、実在の地図で購入できる6支線、および台鉄の踏切の位置と線路数。
 The real-world data is not ready yet.	実地図データがまだ準備できていません。
 The results are also sent with Report a Problem.	結果は「問題を報告」でも送信されます。
 The richest picture; the phone may run hot and use more battery.	最も豊かな画面です。端末が熱くなり、電池を多く使うことがあります。
@@ -560,6 +562,8 @@ Track can't be built there: it must stay on the map, at most 64 m above the grou
 Track can't go here	ここには敷けない
 Track closed. Trains go another way or wait.	線路を閉鎖しました。列車は迂回するか待機します。
 Track crosses water only on a bridge at least 4 m above it, or in a tunnel at least 10 m below.	線路が水上を渡れるのは、水面から4 m以上の橋か、10 m以上深いトンネルだけです。
+Track draft clears {0} buildings	線路案で建物{0}棟を解体予定
+Track draft clears {0} buildings (est. {1})	線路案で建物{0}棟を解体予定（解体費 約{1}）
 Track ends here: tap that end	線路の端あり：端をタップ
 Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
@@ -580,6 +584,7 @@ Traffic control on	運行管理オン
 Train	列車
 Train 1	列車1
 Train Garage	車庫
+Train Story	車両ストーリー
 Train diagram	列車ダイヤ
 Train diagram of {0}	{0}の列車ダイヤ
 Train full	満員
@@ -621,6 +626,8 @@ Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
 Transfers: {0}	乗り換え：{0}
 Transit	交通
+Transport	交通施設
+Transport Facility	交通施設
 Travel demand	移動需要
 Trends	推移
 Trips	便数
@@ -779,6 +786,8 @@ Wide-body jet	ワイドボディ機
 Wider line, more riders; red is over capacity	線が太いほど利用者が多く、赤は輸送力超過
 Wikidata’s data is available under CC0 1.0 (public domain).	Wikidata のデータは CC0 1.0（パブリックドメイン）で提供されています。
 Will be built	建設予定
+Will be demolished by track	線路敷設で解体予定
+Will be demolished by track (est. {0})	線路敷設で解体予定（解体費 約{0}）
 Window	窓側
 Winter Event {0}	冬のイベント {0}
 Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。バッジ獲得：{1}。
