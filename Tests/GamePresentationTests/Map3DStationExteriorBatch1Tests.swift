@@ -418,16 +418,16 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
         for vertex in canopy { XCTAssertLessThan(distanceOutside(vertex.x, -vertex.y), 2.5) }
     }
 
-    func testHsinchuStudyKeepsOSMWayAndHistoricRoofSeparateFromChineseRoofs() {
+    func testHsinchuStudyKeepsOSMWayAndUsesStudioHeritageModel() {
         let near = Map3DStationExteriorBatch1.model(for: .hsinchuTRA, detail: .near)
         let far = Map3DStationExteriorBatch1.model(for: .hsinchuTRA, detail: .far)
         XCTAssertGreaterThan(near.triangleCount, far.triangleCount)
         XCTAssertLessThanOrEqual(near.triangleCount, 6_000)
         XCTAssertLessThanOrEqual(far.triangleCount, 2_500)
         XCTAssertNil(Map3DStationKit.model(id: near.name))
-        XCTAssertGreaterThan(near.maximum.z, 26) // clock tower above the central hall
-        XCTAssertTrue(near.vertices.contains { abs($0.z - 18.7) < 0.05 }) // raised central ridge
-        XCTAssertTrue(near.vertices.contains { abs($0.z - 13.3) < 0.05 }) // pitched wing ridges
+        // Studio Hsinchu station: clock tower needle reaches Z = 20.50 m, green Mansard roof & washed stucco walls.
+        XCTAssertEqual(near.maximum.z, 20.50, accuracy: 0.05)
+        XCTAssertEqual(far.maximum.z, 20.50, accuracy: 0.05)
         for (east, north) in Map3DStationExteriorBatch1.hsinchuFootprint {
             XCTAssertTrue(near.vertices.contains {
                 abs($0.x - east) < 0.002 && abs($0.y + north) < 0.002 && abs($0.z - 0.32) < 0.002
@@ -439,17 +439,8 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
         XCTAssertEqual((along.max() ?? 0) - (along.min() ?? 0), 143.68, accuracy: 0.1)
         XCTAssertEqual((across.max() ?? 0) - (across.min() ?? 0), 16.87, accuracy: 0.1)
         let colours = Set(near.vertices.map(\.color))
-        XCTAssertTrue(colours.contains(Map3DColor.rgb(0x899780)))
-        XCTAssertTrue(colours.contains(Map3DColor.rgb(0xC79C89)))
-        XCTAssertTrue(colours.contains(Map3DColor.rgb(0xE5D8C3)))
-        let ordered = [0xF1EADD, 0xE5D8C3, 0xC79C89, 0x899780].map(Map3DColor.rgb)
-        func brightness(_ color: UInt32) -> Float {
-            Float(color & 255) * 0.2126 + Float((color >> 8) & 255) * 0.7152
-                + Float((color >> 16) & 255) * 0.0722
-        }
-        for (lighter, darker) in zip(ordered, ordered.dropFirst()) {
-            XCTAssertTrue(colours.contains(lighter))
-            XCTAssertGreaterThan(brightness(lighter), brightness(darker))
+        for expected in Map3DHsinchuStation.meshPalette {
+            XCTAssertTrue(colours.contains(expected), "missing studio Hsinchu palette colour")
         }
     }
 
@@ -467,19 +458,12 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
             XCTAssertTrue(near.vertices.contains { abs($0.x - x) < 0.002 && abs($0.y + north) < 0.002 && abs($0.z - 0.32) < 0.002 })
         }
         let colours = Set(near.vertices.map(\.color))
+        // New elevated hall retains its light concrete canopy and warm walls.
         XCTAssertTrue(colours.contains(Map3DColor.rgb(0xE5E7E2)))
-        XCTAssertTrue(colours.contains(Map3DColor.rgb(0xC79C89)))
-        XCTAssertTrue(colours.contains(Map3DColor.rgb(0x90979E)))
-        func brightness(_ color: UInt32) -> Float {
-            Float(color & 255) * 0.2126 + Float((color >> 8) & 255) * 0.7152
-                + Float((color >> 16) & 255) * 0.0722
-        }
-        let ordered = [StationKitBuilder.white, Map3DColor.rgb(0xEEE7DA),
-                       Map3DColor.rgb(0xE5E7E2), Map3DColor.rgb(0xC79C89),
-                       Map3DColor.rgb(0x90979E)]
-        for (lighter, darker) in zip(ordered, ordered.dropFirst()) {
-            XCTAssertTrue(colours.contains(lighter))
-            XCTAssertGreaterThan(brightness(lighter), brightness(darker))
+        XCTAssertTrue(colours.contains(Map3DColor.rgb(0xEEE7DA)))
+        // Old Taichung 1917 station uses the studio Tatsuno red-brick palette.
+        for expected in Map3DTaichungOldStation.meshPalette {
+            XCTAssertTrue(colours.contains(expected), "missing studio Old Taichung palette colour")
         }
     }
 }

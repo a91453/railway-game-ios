@@ -42,8 +42,9 @@ public enum Map3DStationExteriorBatch1 {
         let sideShades: [Float] = [1, 0.92, 0.80, 0.70, 0.86]
         switch station {
         case .taichungTRA:
-            return Set(sideShades.map { Map3DColor.shaded(Map3DPalette.glazing, $0) })
-        case .hsinchuTRA: colours = [0xAFC7CD]
+            return Set(sideShades.map { Map3DColor.shaded(Map3DPalette.glazing, $0) }).union([Map3DPalette.shadedGlass])
+        case .hsinchuTRA:
+            return [Map3DPalette.shadedGlass]
         case .hualienTRA: colours = [0x9BB7B9]
         case .taitungTRA: colours = [0x8CACB1]
         case .banqiaoTRA: colours = [0x728C94, 0x688189, 0x5B6970]
@@ -739,13 +740,29 @@ private extension StationKitBuilder {
         }
     }
 
+    /// Places a studio model (Blender/game space: +x along platforms, +y towards
+    /// platforms, +z up) into a Batch-1 exterior study (+x east, +y up, +z north)
+    /// without mirror-flipping, pre-flipping triangle winding so
+    /// ``Map3DStationExteriorBatch1/sceneMesh(for:detail:)`` restores outward normals.
+    mutating func addExteriorModel(_ model: Map3DModelPack.Model, at origin: Map3DPoint, bearing: Float) {
+        let angle = bearing * .pi / 180, s = sinf(angle), c = cosf(angle)
+        func placed(_ v: Map3DVertex) -> Map3DVertex {
+            Map3DVertex(
+                Map3DPoint(v.x * s - v.y * c, v.z, v.x * c + v.y * s) + origin,
+                normal: Map3DPoint(v.nx * s - v.ny * c, v.nz, v.nx * c + v.ny * s),
+                color: v.color, layer: v.layer
+            )
+        }
+        for i in stride(from: 0, to: model.vertices.count, by: 3) {
+            mesh.appendTriangle([placed(model.vertices[i]), placed(model.vertices[i + 2]), placed(model.vertices[i + 1])])
+        }
+    }
+
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
         footprint(Map3DStationExteriorBatch1.mainFootprint, color: Map3DPalette.concrete)
         footprint(Map3DStationExteriorBatch1.oldFootprint, color: Map3DPalette.brick)
         let paleRoof: UInt32 = Map3DColor.rgb(0xE5E7E2)
         let warmWall: UInt32 = Map3DColor.rgb(0xEEE7DA)
-        let darkRoof: UInt32 = Map3DColor.rgb(0x90979E)
-        let brick: UInt32 = Map3DColor.rgb(0xC79C89)
         // New elevated hall: OSM width/depth and height 318.276 × 118.043 × 37 m.
         // Roof curvature, column rhythm and platform elevation are visual estimates.
         var hall = StationKitBuilder()
@@ -773,82 +790,24 @@ private extension StationKitBuilder {
         // Reference OSM minimum rotated rectangle is 20.9529° east/north.
         add(.flat(named: "hall", from: hall.mesh), at: Map3DPoint(18, 0, -24), angle: 20.9529 * .pi / 180)
 
-        // Former station: brick Baroque body, hipped roof, central clock tower.
-        // OSM records two levels and roof:shape=hipped; 13 m total is estimated.
-        var old = StationKitBuilder()
-        old.box(0, 0.32, 0, 57.2, 14.2, 8.8, brick)
-        old.hip(0, 9.12, 0, 57.949, 14.772, 2.1, darkRoof)
-        old.box(0, 0.32, -7.3, 12, 2.0, 10.5, brick)
-        old.box(0, 8.8, 0, 8, 8, 2.4, brick)
-        old.gable(0, 10.9, -7.3, 12.5, 4.0, 2.0, darkRoof)
-        old.box(0, 2.0, -8.45, 5.5, 0.15, 7.9, StationKitBuilder.glass)
-        old.hip(0, 11.2, 0, 8.5, 8.5, 1.8, darkRoof)
-        if detail == .near {
-            for x in stride(from: Float(-24), through: 24, by: 8) {
-                if abs(x) < 4 { continue }
-                old.box(x, 2.2, -7.18, 3.2, 0.15, 3.8, warmWall)
-                old.box(x, 2.5, -7.30, 2.5, 0.16, 3.1, StationKitBuilder.glass)
-            }
-            old.clockFace(0, 9.45, -4.33, size: 2.0)
-        } else {
-            old.clockFace(0, 9.45, -4.33, size: 1.8)
+        // Decision 945 (continued): Old Taichung 1917 national-monument station
+        // (studio model `station-taichung-old`, 58.0 × 14.7 × 19.2 m) aligned to
+        // OSM way 223056023 (`oldFootprint`), front (−Y) facing NW 336.57° towards
+        // Taiwan Blvd, 1949 left wing (−X) towards the 2016 elevated hall.
+        if let old = Map3DTaichungOldStation.model(far: detail == .far) {
+            addExteriorModel(old, at: Map3DPoint(-146.91, 0, -46.90), bearing: 246.5674)
         }
-        add(.flat(named: "old-station", from: old.mesh), at: Map3DPoint(-147.5, 0, -45.7), angle: 23.4326 * .pi / 180)
     }
 
     mutating func hsinchuExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
         footprint(Map3DStationExteriorBatch1.hsinchuFootprint, color: Map3DPalette.stone)
-        let wall = Map3DColor.rgb(0xE5D8C3)
-        let trim = Map3DColor.rgb(0xF1EADD)
-        let brick = Map3DColor.rgb(0xC79C89)
-        let roof = Map3DColor.rgb(0x899780)
-        let glass = Map3DColor.rgb(0xAFC7CD)
-        var station = StationKitBuilder()
-        // OSM's 9 m is used for the two-level wing. Roof ridge and clock tower
-        // are estimates from photos because the way has no building:part tags.
-        station.box(-46, 0.32, 0, 47, 15.2, 8.68, wall)
-        station.box(46, 0.32, 0, 47, 15.2, 8.68, wall)
-        station.hip(-46, 9, 0, 49, 16.2, 4.3, roof)
-        station.hip(46, 9, 0, 49, 16.2, 4.3, roof)
-        // The broad raised central roof and its pale Baroque entrance.
-        station.box(0, 0.32, 0, 45, 17.2, 13.88, wall)
-        station.box(0, 0.32, -8.0, 22, 3.2, 13.88, wall)
-        station.gable(0, 14.2, -8.0, 23.0, 4.3, 3.0, trim)
-        station.hip(0, 14.2, 0, 47, 19.5, 4.5, roof)
-        station.box(0, 1.2, -9.68, 8, 0.2, 10.0, glass)
-        station.box(0, 11.2, -9.78, 14, 0.35, 0.8, trim)
-        station.box(0, 0.32, -9.62, 22, 0.5, 1.0, brick)
-        // Clock tower is separate from the measured OSM height.
-        station.box(0, 16.0, 0, 8.2, 8.2, 7.0, wall)
-        station.hip(0, 23.0, 0, 9, 9, 3.5, roof)
-        station.box(0, 26.5, 0, 0.35, 0.35, 1.2, StationKitBuilder.steel)
-        station.clockFace(0, 19.4, -4.23, size: 2.2)
-        if detail == .near {
-            for x in stride(from: Float(-63), through: 63, by: 8) {
-                if abs(x) < 19 { continue }
-                station.box(x, 1.6, -7.74, 3.6, 0.16, 4.4, trim)
-                station.box(x, 2.0, -7.84, 2.9, 0.18, 3.7, glass)
-                station.box(x, 6.1, -7.82, 4.8, 0.35, 0.55, trim)
-            }
-            for x in stride(from: Float(-66), through: 66, by: 11) {
-                station.box(x, 0.32, -10.2, 0.35, 0.35, 4.5, trim)
-            }
-            station.box(0, 4.7, -10.2, 137, 2.8, 0.25, roof)
-            station.litBox(0, 4.45, -10.5, 124, 0.24, 0.14, trim)
-            for x: Float in [-17, 17] {
-                station.box(x, 0.32, -7.8, 0.8, 0.8, 9.4, trim)
-                station.box(x, 8.8, -8.0, 1.3, 1.3, 0.5, brick)
-            }
-        } else {
-            for x in stride(from: Float(-56), through: 56, by: 16) {
-                if abs(x) < 19 { continue }
-                station.box(x, 2.1, -7.75, 5, 0.2, 3.7, glass)
-            }
-            station.box(0, 4.7, -9.5, 136, 1.5, 0.22, roof)
-            station.litBox(0, 4.45, -10.0, 120, 0.24, 0.14, trim)
+        // Decision 945 (continued): Hsinchu 1913 national-monument station
+        // (studio model `station-hsinchu`, 46.0 × 16.5 × 20.5 m) aligned to OSM
+        // way 293504390 (`hsinchuFootprint`), front (−Y) facing NW 327.80° towards
+        // Zhongzheng Rd, platform back (+Y = +6 m) facing SE towards the tracks.
+        if let station = Map3DHsinchuStation.model(far: detail == .far) {
+            addExteriorModel(station, at: Map3DPoint(-0.53, 0, -2.66), bearing: 237.8)
         }
-        // OSM's minimum-area rectangle long axis bears 32.2° north of east.
-        add(.flat(named: "hsinchu-station", from: station.mesh), at: .zero, angle: 32.2 * .pi / 180)
     }
 
     mutating func hualienExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {

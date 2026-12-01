@@ -209,11 +209,143 @@ enum Map3DRuifangStation {
     ]
 }
 
+/// Decision 945 (continued): Hsinchu's 1913 national-monument station, from
+/// the local studio (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-hsinchu-taichung-2026-12/revision-3`,
+/// #863; lessons in `docs/studio/lessons/tw-stations-hsinchu-taichung.md`),
+/// replacing both the kit's `hsinchu` recipe and the procedural `hsinchuTRA`
+/// exterior: grey washed-stucco masonry with pale stone quoins, steep green
+/// Mansard roof, central helmeted four-faced clock tower, arched bottle-column
+/// portico, right heritage wing, and front cast-iron veranda (no lettering).
+enum Map3DHsinchuStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// stuccoWall, stoneTrim, plinthDark, roofGreen, towerMetal, towerDome,
+    /// canopyRoof, windowFrame, paneDark, dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.trackPaving, Map3DPalette.concrete, Map3DPalette.arcade, Map3DPalette.trackLawn,
+        Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.roofSlate, Map3DPalette.terrazzo,
+        Map3DPalette.shadedGlass, Map3DPalette.dark,
+    ]
+
+    /// The model, near or `far`; `nil` if its mesh does not decode.
+    static func model(far: Bool = false) -> Map3DModelPack.Model? {
+        Map3DStudioStation.hsinchu.model(far: far)
+    }
+}
+
+/// Decision 945 (continued): Old Taichung's 1917 Tatsuno-style red-brick
+/// national-monument station (with its 1949 left brick wing), from the same
+/// studio ticket (`#863`), replacing the kit's `taichung` recipe and the
+/// procedural old-station block inside `taichungTRA` (while keeping the 2016
+/// elevated hall): red brick with pale terrazzo horizontal bands, steep slate
+/// hipped roof, symmetrical Baroque pediments, central verdigris clock spire,
+/// and front colonnade canopy (no lettering).
+enum Map3DTaichungOldStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// redBrick, whiteBand, stoneGrey, roofSlate, verandaRoof, towerSpire,
+    /// clockFace, paneDark, dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.hallWalls[3], Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.roofSlate,
+        Map3DPalette.ballast, Map3DPalette.gymGreen, Map3DPalette.sidewalk, Map3DPalette.shadedGlass,
+        Map3DPalette.dark,
+    ]
+
+    /// The model, near or `far`; `nil` if its mesh does not decode.
+    static func model(far: Bool = false) -> Map3DModelPack.Model? {
+        Map3DStudioStation.taichungOld.model(far: far)
+    }
+}
+
+/// Decision 945 (continued): Dongshan's 2008 elevated melon-canopy station on
+/// the Yilan Line, from the local studio (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-dongshan-chishang-2026-12/revision-2`,
+/// #861; lessons in `docs/studio/lessons/tw-stations-dongshan-chishang.md`):
+/// an 80 × 22 × 15.2 m elevated through-track structure with ten C-shaped
+/// steel arch ribs, scalloped white tensile membrane canopy, V-shaped concrete
+/// viaduct piers, and a detached brick ground hall below; tracks and trains
+/// pass straight through `X ±40, Y ±6.5, Z 7.55–12.60 m` (encoded with
+/// `--centimetres`, `perMetre: 100`).
+enum Map3DDongshanStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// membraneWhite, archSteel, archDark, concrete, deckPaving, hallBrick,
+    /// dark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.sidewalk, Map3DPalette.steel, Map3DPalette.roofSlate, Map3DPalette.concrete,
+        Map3DPalette.portal, Map3DPalette.redBrick, Map3DPalette.dark,
+    ]
+
+    static let halfLength: Float = 40
+    static let halfWidth: Float = 11
+    static let endPierAlong: Float = 42
+    /// Design deck surface height (`Z = 7.50 m`) and soffit (`Z = 6.00 m`) in model space.
+    static let designDeckTop: Float = 7.5
+    static let designSoffit: Float = 6.0
+    /// Sits 5 cm below the game's viaduct bed (`bedDrop = 0.35 m`) so ballast and rails sit cleanly without Z-fighting.
+    static let deckDrop: Float = 0.4
+
+    /// Vertically stretches Dongshan's V-piers to match an elevated track's
+    /// `railTop` above ground while keeping the detached ground hall at `Z = 0..4.2 m`
+    /// and lifting the viaduct deck + melon canopy rigidly as a unit.
+    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
+        let targetDeckTop = max(railTop - deckDrop, 6.5)
+        let delta = targetDeckTop - designDeckTop
+        let ay = abs(vertex.y)
+        // Detached ground station hall: X ±14, Y ±5.8, Z 0..4.2 m.
+        if vertex.z <= 4.5 && ay < 6.2 { return vertex.z }
+        // V-shaped concrete piers: |Y| ∈ [6.75, 7.65], Z 0..6.10 m (10 cm embedded in deck soffit).
+        if vertex.z <= 6.15 && ay >= 6.5 && ay <= 7.9 {
+            return vertex.z * ((designSoffit + delta) / designSoffit)
+        }
+        // Deck slab, corbels, parapets, handrails, C-ribs, lattice, and tensile membrane.
+        return vertex.z + delta
+    }
+
+    /// Appends Dongshan's near or far mesh into `mesh` centered on the elevated
+    /// track at `origin` with right-handed basis `(forward, left, up)`.
+    static func append(_ model: Map3DModelPack.Model, to mesh: inout Map3DMesh, at origin: Map3DPoint,
+                       forward: Map3DPoint, left: Map3DPoint, railTop: Float) {
+        let vertices = model.vertices
+        for start in stride(from: 0, to: vertices.count, by: 3) {
+            let a = vertices[start], b = vertices[start + 1], c = vertices[start + 2]
+            func transform(_ v: Map3DVertex) -> Map3DPoint {
+                let pz = stretchedZ(for: v, railTop: railTop)
+                return origin + forward * v.x + left * v.y + Map3DPoint.up * pz
+            }
+            let p0 = transform(a), p1 = transform(b), p2 = transform(c)
+            let normal = (p1 - p0).cross(p2 - p0).normalized ?? Map3DPoint.up
+            mesh.appendTriangle([
+                Map3DVertex(p0, normal: normal, color: a.color, layer: a.layer),
+                Map3DVertex(p1, normal: normal, color: b.color, layer: b.layer),
+                Map3DVertex(p2, normal: normal, color: c.color, layer: c.layer),
+            ])
+        }
+    }
+}
+
+/// Decision 945 (continued): Chishang's 2017 "harvest granary" timber station
+/// on the Taitung Line, from the same studio ticket (`#861`), in place of the
+/// kit's generic `regional` building: long pale-silver metal pitched roof with
+/// stepped clerestory ridges, grey rooftop monitor box, curved glulam timber
+/// gable porch with round clock face, open glazed timber hall on the left, and
+/// dark vertical timber-clad granary volume on the right (no lettering).
+enum Map3DChishangStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// roofMetal, monitorGrey, glulamWood, woodClad, woodDark, concrete,
+    /// paneDark, dark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tinRoofs[2], Map3DPalette.tankStand, Map3DPalette.timber, Map3DPalette.trunk,
+        Map3DPalette.timberSiding, Map3DPalette.concrete, Map3DPalette.shadedGlass, Map3DPalette.dark,
+        Map3DPalette.tinAwnings[3],
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
 /// them, +z up, the ground at z 0, the origin in the middle of the main
-/// body's plan, the platform side clear from y 6 on (but eaves).
+/// body's plan, the platform side clear from y 6 on (but eaves) — except
+/// through-track elevated stations (``isThroughTrack``), which straddle the
+/// elevated tracks around y 0.
 enum Map3DStudioStation: String, CaseIterable, Sendable {
     case pingxi = "station-tra_sched-a5dcd0a9"
     case rinan = "station-tra_sched-333125bf"
@@ -230,9 +362,27 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case ershui = "station-tra_sched-d598592a"
     case shuili = "station-tra_sched-7ee31358"
     case ruifang = "station-tra_sched-ed6aa4c3"
+    case hsinchu = "station-tra_sched-da5483c7"
+    case taichungOld = "station-tra_sched-0b0fb06e"
+    case dongshan = "station-tra_sched-e85b9104"
+    case chishang = "station-tra_sched-a34d8a41"
 
-    /// How far behind the origin the platform side's clear line is.
+    /// How far behind the origin the platform side's clear line is for
+    /// platform-side buildings.
     static let platformLine: Float = 6
+
+    /// Whether the model is an elevated through-track canopy straddling the
+    /// viaduct (`Y = 0` on track centreline) rather than a building beside the
+    /// `Y = +6` platform line.
+    var isThroughTrack: Bool {
+        self == .dongshan
+    }
+
+    /// Coordinate quantisation per metre (`100` for `--centimetres` models
+    /// reaching more than 32.7 m from the origin, `1000` otherwise).
+    var perMetre: Float {
+        self == .dongshan ? 100 : 1000
+    }
 
     var name: String {
         switch self {
@@ -247,6 +397,10 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .ershui: "station-ershui"
         case .shuili: "station-shuili"
         case .ruifang: "station-ruifang"
+        case .hsinchu: "station-hsinchu"
+        case .taichungOld: "station-taichung-old"
+        case .dongshan: "station-dongshan"
+        case .chishang: "station-chishang"
         }
     }
 
@@ -263,6 +417,10 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .ershui: Map3DErshuiStation.meshPalette
         case .shuili: Map3DShuiliStation.meshPalette
         case .ruifang: Map3DRuifangStation.meshPalette
+        case .hsinchu: Map3DHsinchuStation.meshPalette
+        case .taichungOld: Map3DTaichungOldStation.meshPalette
+        case .dongshan: Map3DDongshanStation.meshPalette
+        case .chishang: Map3DChishangStation.meshPalette
         }
     }
 
@@ -281,9 +439,13 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .ershui: Map3DErshuiStation.encoded[name]
         case .shuili: Map3DShuiliStation.encoded[name]
         case .ruifang: Map3DRuifangStation.encoded[name]
+        case .hsinchu: Map3DHsinchuStation.encoded[name]
+        case .taichungOld: Map3DTaichungOldStation.encoded[name]
+        case .dongshan: Map3DDongshanStation.encoded[name]
+        case .chishang: Map3DChishangStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
     }
 }
 
@@ -293,6 +455,93 @@ extension StationKitBuilder {
     /// ``genericStation(_:at:far:)`` lays the studio's.
     mutating func studioStation(_ station: Map3DStudioStation, back: Float = 7, far: Bool = false) {
         guard let model = station.model(far: far) else { return }
-        add(model, at: Map3DPoint(back + Map3DStudioStation.platformLine, 0.25, 0), angle: -Float.pi / 2)
+        let line = station.isThroughTrack ? model.maximum.y : Map3DStudioStation.platformLine
+        add(model, at: Map3DPoint(back + line, 0.25, 0), angle: -Float.pi / 2)
+    }
+}
+
+extension Map3DScene.Builder {
+    /// Decision 945 (continued): an elevated through-track studio station
+    /// (Dongshan's melon-canopy viaduct station) planned straddling its
+    /// elevated tracks and platforms.
+    struct PlacedThroughTrackStudioStation {
+        let station: Map3DStudioStation
+        /// Ground origin directly under the station's track centreline (`origin.y == railY - railTop`).
+        let origin: Map3DPoint
+        let forward: Map3DPoint
+        let left: Map3DPoint
+        let railTop: Float
+
+        var pierExclusion: ElevatedPierExclusion {
+            ElevatedPierExclusion(origin: origin, forward: forward, left: left,
+                                  halfLength: Map3DDongshanStation.halfLength,
+                                  halfWidth: Map3DDongshanStation.halfWidth,
+                                  endPierAlong: Map3DDongshanStation.endPierAlong)
+        }
+
+        func point(_ x: Float, _ y: Float, _ z: Float) -> Map3DPoint {
+            origin + forward * x + left * y + Map3DPoint.up * z
+        }
+    }
+
+    /// Plans an elevated through-track studio station straddling the elevated
+    /// platforms `indices` (of ``PlatformState/laidPlatforms``).
+    mutating func planThroughTrackStudioStation(_ station: Map3DStudioStation, indices: [Int]) -> PlacedThroughTrackStudioStation? {
+        guard station.isThroughTrack else { return nil }
+        let laid = state.platforms.laidPlatforms
+        let paths = indices.compactMap { index in Map3DStreetLife.Path(laid[index].line).map { (index: index, path: $0) } }
+        guard !paths.isEmpty, let reference = paths.max(by: { $0.path.length < $1.path.length }) else { return nil }
+        let here = reference.path.at(reference.path.length / 2)
+        var railHeights: [Float] = [], minLateral: Float = .infinity, maxLateral: Float = -.infinity
+        for (index, path) in paths {
+            let platform = laid[index]
+            guard let meeting = Self.meeting(of: path, across: here.right, through: here.point) else { continue }
+            let same: Float = meeting.direction.dot(here.along) >= 0 ? 1 : -1
+            let middle = meeting.lateral + platform.offset * same
+            minLateral = min(minLateral, meeting.lateral, middle - platform.width / 2)
+            maxLateral = max(maxLateral, meeting.lateral, middle + platform.width / 2)
+            railHeights.append(meeting.height)
+        }
+        guard let minRail = railHeights.min(), let maxRail = railHeights.max(), minLateral < maxLateral else { return nil }
+        let railY = (minRail + maxRail) / 2
+        let centre = (minLateral + maxLateral) / 2
+        let originXZ = here.point + here.right * centre
+        let groundY = drawnGround(x: originXZ.x, z: originXZ.z)
+        let rawRailTop = railY - groundY
+        guard rawRailTop >= 5.5 else { return nil }
+        let railTop = min(max(rawRailTop, 6), 15)
+        let forward = here.along
+        let left = Map3DPoint.up.cross(forward)
+        let origin = Map3DPoint(originXZ.x, railY - railTop, originXZ.z)
+        return PlacedThroughTrackStudioStation(station: station, origin: origin, forward: forward, left: left, railTop: railTop)
+    }
+
+    /// Draws an elevated through-track studio station (near and far) straddling
+    /// its viaduct tracks and returns the cells under its footprint.
+    mutating func addThroughTrackStudioStation(_ placed: PlacedThroughTrackStudioStation) -> Set<Map3DScene.ChunkKey> {
+        guard let nearModel = placed.station.model(far: false),
+              let farModel = placed.station.model(far: true) else { return [] }
+        var near = Map3DMesh(), far = Map3DMesh()
+        Map3DDongshanStation.append(nearModel, to: &near, at: placed.origin,
+                                    forward: placed.forward, left: placed.left, railTop: placed.railTop)
+        Map3DDongshanStation.append(farModel, to: &far, at: placed.origin,
+                                    forward: placed.forward, left: placed.left, railTop: placed.railTop)
+        Map3DLook.restyle(&near, keeping: keptColours, strength: Map3DStationKit.houseLook)
+        Map3DLook.restyle(&far, keeping: keptColours, strength: Map3DStationKit.houseLook)
+        let key = key(of: placed.origin)
+        if !isCoarse(key) {
+            ownColourNear[key, default: Map3DMesh()].append(near)
+            state.stations.houseTriangleCount += near.triangleCount
+        }
+        ownColourFar[key, default: Map3DMesh()].append(far)
+        let hl = Map3DDongshanStation.halfLength, hw = Map3DDongshanStation.halfWidth
+        let corners = [(-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw)].map { placed.point($0.0, $0.1, 0) }
+        let cell = Double(Land.cellLength)
+        func index(_ value: Float, _ origin: Double) -> Int { Int(((origin + Double(value) * Self.metre) / cell).rounded(.down)) }
+        let columns = corners.map { index($0.x, originX) }, rows = corners.map { index($0.z, originY) }
+        var cells = Set<Map3DScene.ChunkKey>()
+        for row in rows.min()!...rows.max()! { for column in columns.min()!...columns.max()! { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) } }
+        state.stations.houseFootprints.append(corners)
+        return cells
     }
 }
