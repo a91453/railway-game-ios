@@ -70,6 +70,10 @@ final class GameAudio {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var music: AVAudioPlayer?
+    /// Decision 1088 (later): outgoing zone soundtrack player fading out
+    /// during a 2.5-second crossfade to a new mood zone.
+    @ObservationIgnored private var fadingOutMusic: AVAudioPlayer?
+    @ObservationIgnored private var fadingOutMusicTask: Task<Void, Never>?
     /// Decision 815: what `music` plays (``MusicPlay``): from 1 December
     /// to 6 January the winter tune and the theme in turns, the theme
     /// looping otherwise.
@@ -421,38 +425,79 @@ final class GameAudio {
     /// the music starts, a turn ends or the app comes back to the
     /// foreground, so the winter tune begins on 1 December and gives way
     /// on 7 January; in between it and the theme take turns.
-    /// Decision 1088: checks reserved bespoke real-instrument pool/zone track
-    /// slots (`.caf` / `.m4a`) before falling back to the native theme loop,
-    /// and applies the active ``MusicMoodPool`` volume and subtle tempo balance.
-    private func updateMusic() {
+    /// Decision 1088: checks bundled real-instrument mood tracks (`.caf` /
+    /// `.m4a`) whenever playing a theme slot (year-round or alternating with
+    /// the winter tune during 1 Dec–6 Jan), crossfading smoothly over
+    /// `crossfade` seconds when switching zones, and applies the active
+    /// ``MusicMoodPool`` volume and subtle tempo balance.
+    private func updateMusic(crossfade: Double = 0) {
         musicRest?.cancel()
         musicRest = nil
         if plays && musicOn && isActive {
             let play = MusicTune.play(at: Date(), continuing: musicPlay)
             let resource = resolvedMusicResource(for: play)
-            if music == nil || musicResource.map({ $0 != resource }) ?? true {
-                music?.stop()
-                music = Self.player(named: resource.name, extension: resource.extension, volume: musicLevel, rate: true)
+            let loopsSeamlessly = play.loops && resource.extension == "caf"
+            let needsNewPlayer = music == nil || musicResource.map({ $0 != resource }) ?? true
+            if needsNewPlayer {
+                let outgoing = music
+                let useCrossfade = crossfade > 0 && outgoing?.isPlaying == true
+                if useCrossfade, let outgoing {
+                    stopFadingOutMusic()
+                    outgoing.delegate = nil
+                    fadingOutMusic = outgoing
+                    outgoing.setVolume(0, fadeDuration: crossfade)
+                    fadingOutMusicTask = Task { @MainActor [weak self, weak outgoing] in
+                        try? await Task.sleep(for: .seconds(crossfade + 0.1))
+                        guard !Task.isCancelled, let self, let outgoing,
+                              self.fadingOutMusic === outgoing else { return }
+                        outgoing.stop()
+                        self.fadingOutMusic = nil
+                        self.fadingOutMusicTask = nil
+                    }
+                } else {
+                    stopFadingOutMusic()
+                    outgoing?.stop()
+                }
+                let startVolume: Float = useCrossfade ? 0 : musicLevel
+                let incoming = Self.player(named: resource.name, extension: resource.extension, volume: startVolume, rate: true)
+                music = incoming
                 musicResource = resource
                 if musicEnd == nil {
                     musicEnd = MusicEnd { [weak self] player in self?.musicEnded(player) }
                 }
-                music?.delegate = musicEnd
+                incoming?.delegate = musicEnd
+                incoming?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
+                incoming?.numberOfLoops = loopsSeamlessly ? -1 : 0
+                musicPlay = play
+                incoming?.play()
+                if useCrossfade {
+                    incoming?.setVolume(musicLevel, fadeDuration: crossfade)
+                }
+            } else {
+                music?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
+                music?.numberOfLoops = loopsSeamlessly ? -1 : 0
+                musicPlay = play
+                music?.play()
             }
-            music?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
-            music?.numberOfLoops = play.loops ? -1 : 0
-            musicPlay = play
-            music?.play()
         } else {
+            stopFadingOutMusic()
             music?.pause()
         }
     }
 
+    private func stopFadingOutMusic() {
+        fadingOutMusicTask?.cancel()
+        fadingOutMusicTask = nil
+        fadingOutMusic?.stop()
+        fadingOutMusic = nil
+    }
+
     /// Decision 1088: checks whether a bespoke real-instrument pool or zone
-    /// track (`.caf` / `.m4a`) is bundled when looping the main theme; falls
-    /// back cleanly to ``MusicPlay/resource``.
+    /// track (`.caf` / `.m4a`) is bundled for any theme turn (both year-round
+    /// and alternating with the winter tune during 1 Dec–6 Jan); falls back
+    /// cleanly to ``MusicPlay/resource``.
     private func resolvedMusicResource(for play: MusicPlay) -> (name: String, extension: String) {
-        guard play.tune == .theme, play.loops else { return play.resource }
+        guard play.tune == .theme else { return play.resource }
         for candidate in activeMoodPool.bundledTrackResources {
             if Bundle.main.url(forResource: candidate.name, withExtension: candidate.extension) != nil {
                 return candidate
@@ -461,15 +506,15 @@ final class GameAudio {
         return play.resource
     }
 
-    /// Smoothly transitions the main soundtrack parameters to ``activeMoodPool``,
-    /// switching tracks only when a bundled real-instrument recording exists
-    /// for the active pool or zone.
+    /// Smoothly transitions the main soundtrack to ``activeMoodPool``,
+    /// crossfading over `crossfade` seconds when switching between bundled
+    /// zone recordings.
     private func applyMoodPool(crossfade: Double) {
         guard plays && musicOn && isActive else { return }
         if let play = musicPlay {
             let resource = resolvedMusicResource(for: play)
             if musicResource.map({ $0 != resource }) ?? false {
-                updateMusic()
+                updateMusic(crossfade: crossfade)
                 return
             }
             if play.tune == .theme {
