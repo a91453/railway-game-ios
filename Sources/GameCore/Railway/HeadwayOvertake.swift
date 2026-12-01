@@ -93,10 +93,10 @@ extension GameWorld {
         let l = plan.services[s], x = plan.services[f]
         guard let lp = progresses[s] ?? progress(of: l), let fp = progresses[f] ?? progress(of: x), let arrived = l.train.times?.arrival else { return nil }
         let at = l.points[lp.point]
-        // The fast one's point at the slow one's call, on the same track,
-        // not yet passed.
+        // The fast one's point at the slow one's call, on the same track (or
+        // the straight through track beside the slow one's loop), not yet passed.
         guard let start = x.points.indices.first(where: { $0 >= fp.point && x.points[$0].station == at.station }),
-              x.points[start].berth.traversal == at.berth.traversal,
+              sameTrafficCorridor(&plan, s, lp.point, f, start),
               !x.train.trafficVisits.contains(where: { $0.station == at.station && $0.stop == x.points[start].stop && $0.cycle == x.points[start].cycle && $0.departure != nil })
         else { return nil }
         // Behind: it cannot come past the call while the slow one stands
@@ -108,13 +108,13 @@ extension GameWorld {
         } else if start == fp.point {
             guard !lp.waiting, let left = l.train.times?.departure, let followed = x.train.times?.departure, left < followed else { return nil }
         } else {
-            guard start > fp.point, x.points[start].arrival + fp.late >= arrived.seconds || keptBehind(l, lp, x, fp, start, plan: &plan) else { return nil }
+            guard start > fp.point, x.points[start].arrival + fp.late >= arrived.seconds || keptBehind(s, lp, f, fp, start, plan: &plan) else { return nil }
         }
-        // The points both run through next, along the same track.
+        // The points both run through next, along the same corridor.
         var common: [(l: Int, x: Int)] = [(lp.point, start)]
         while let last = common.last, last.l + 1 < l.points.count, last.x + 1 < x.points.count,
               l.points[last.l + 1].station == x.points[last.x + 1].station,
-              l.points[last.l + 1].berth.traversal == x.points[last.x + 1].berth.traversal {
+              sameTrafficCorridor(&plan, s, last.l + 1, f, last.x + 1) {
             common.append((last.l + 1, last.x + 1))
         }
         // The first point the fast one would reach before the slow one has
@@ -147,9 +147,9 @@ extension GameWorld {
             let p = l.points[common[n].l]
             guard n == 0 else { return p.stop > at.stop }
             guard lp.waiting, case .onEdge(let standing, _)? = l.train.position else { return false }
-            // Decision 542: off the straight track, which decision 526 makes
-            // the main where keeping left takes the nominal way into a loop.
-            return standing.edge != at.berth.traversal.edge && standing.edge != keptStraightBerth(&plan, service: s, at: lp.point).traversal.edge
+            // Decision 542: off the straight track and off the passing
+            // train's track, so the fast train passes unobstructed.
+            return standing.edge != x.points[start].berth.traversal.edge && standing.edge != keptStraightBerth(&plan, service: s, at: lp.point).traversal.edge
         }
         func usable(_ n: Int) -> Bool {
             let c = common[n]
@@ -173,6 +173,18 @@ extension GameWorld {
                                         hold: Self.timetabledOvertakeHold)
         return (c.l, wait, q.arrival + fp.late)
     }
+
+    /// Whether point `i` of service `a` and point `j` of service `b` (at the
+    /// same station) share the same directional corridor: either the exact
+    /// same berth traversal, or the same straight main-line berth (such as a
+    /// calling train on a station side loop beside a passing train on the
+    /// central through track).
+    func sameTrafficCorridor(_ plan: inout TrafficPlan, _ a: Int, _ i: Int, _ b: Int, _ j: Int) -> Bool {
+        let pa = plan.services[a].points[i], pb = plan.services[b].points[j]
+        if pa.berth.traversal == pb.berth.traversal { return true }
+        guard keepLeft, pa.station == pb.station, pa.calls != pb.calls else { return false }
+        return keptStraightBerth(&plan, service: a, at: i).traversal == keptStraightBerth(&plan, service: b, at: j).traversal
+    }
 }
 
 extension GameWorld {
@@ -186,14 +198,15 @@ extension GameWorld {
     /// could have passed it at. Trains on one track keep their order; an
     /// express held up behind a stopping train is as late as that, not as
     /// its own departure says.
-    func keptBehind(_ l: TrafficService, _ lp: (point: Int, waiting: Bool, late: Int64), _ x: TrafficService,
+    func keptBehind(_ s: Int, _ lp: (point: Int, waiting: Bool, late: Int64), _ f: Int,
                     _ fp: (point: Int, waiting: Bool, late: Int64), _ start: Int, plan: inout TrafficPlan) -> Bool {
+        let l = plan.services[s], x = plan.services[f]
         let from = x.points[fp.point]
         guard lp.waiting, let back = l.points[..<lp.point].lastIndex(where: { $0.station == from.station }),
               start - fp.point == lp.point - back else { return false }
         for k in 1...(lp.point - back) {
             let a = l.points[back + k], b = x.points[fp.point + k]
-            guard a.station == b.station, a.berth.traversal == b.berth.traversal else { return false }
+            guard a.station == b.station, sameTrafficCorridor(&plan, s, back + k, f, fp.point + k) else { return false }
             if k < lp.point - back, trafficHasSiding(at: a, train: l.train, known: &plan.hasSiding) { return false }
         }
         if fp.waiting { return true }
