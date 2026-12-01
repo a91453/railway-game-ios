@@ -124,7 +124,8 @@ extension GameWorld {
         if !point.calls, !isPassingLoop(edge: point.berth.traversal.edge) { return point.berth }
         let start = trafficDeparture(service, at: j - 1, berth: points[j - 1].berth)
         let eligible: Set<Berth>?
-        if j < points.count - 1, !point.calls || isPassingLoop(edge: point.berth.traversal.edge) {
+        if j < points.count - 1, stationAvoidsPassingLoops(point.station),
+           !point.calls || isPassingLoop(edge: point.berth.traversal.edge) {
             let nonLoops = Set(berths(of: point.station, length: service.train.length).filter { !isPassingLoop(edge: $0.traversal.edge) })
             eligible = nonLoops.isEmpty ? nil : nonLoops
         } else {

@@ -365,7 +365,7 @@ extension GameWorld {
         while index < platforms.count, platforms[index].edge == edge {
             let stationID = platforms[index].station
             if stationID == destination { return .destination }
-            if station(id: stationID)?.isDepot != true, stationAvoidsPassingLoops(stationID) {
+            if station(id: stationID)?.isDepot != true, stationAvoidsPassingLoops(stationID, loopCache: &cache) {
                 hasIntermediateStation = true
             }
             index += 1
@@ -380,20 +380,50 @@ extension GameWorld {
     /// Whether passing trains through `stationID` should stay on its central
     /// through track rather than entering a side loop: true for stations with
     /// no assigned lines yet, player-built lines (no explicit route
-    /// preferences), lines without timetable runs yet, or any line with
-    /// express patterns or skip-stop runs; false when every line calling there
-    /// is an all-stops real-timetable line whose extra track is a
-    /// turnback/stabling loop (e.g. Kumamoto Tram).
-    private func stationAvoidsPassingLoops(_ stationID: StationID) -> Bool {
+    /// preferences), lines without timetable runs or patterns yet, or any
+    /// station that is actually passed by a pattern or skip-stop run AND whose
+    /// real-timetable calling platforms use a passing loop (so stations without
+    /// dedicated through tracks whose stopping trains already call on the
+    /// central tracks, e.g. Shin-Tosu, and mandatory-stop stations such as
+    /// Hakata or Kumamoto Tram, return false).
+    func stationAvoidsPassingLoops(_ stationID: StationID) -> Bool {
+        var loopCache: [TrackEdgeID: Bool] = [:]
+        return stationAvoidsPassingLoops(stationID, loopCache: &loopCache)
+    }
+
+    private func stationAvoidsPassingLoops(_ stationID: StationID, loopCache: inout [TrackEdgeID: Bool]) -> Bool {
         var served = false
-        for line in lines where line.stops.contains(stationID) {
+        var skipped = false
+        for line in lines {
+            let stopIndices = line.stops.indices.filter { line.stops[$0] == stationID }
+            guard !stopIndices.isEmpty else { continue }
             served = true
-            if line.routePreferences.isEmpty || !line.patterns.isEmpty || line.runs.isEmpty
-                || line.runs.contains(where: { !$0.passes.isEmpty }) {
+            if line.routePreferences.isEmpty || (line.runs.isEmpty && line.patterns.isEmpty) {
                 return true
             }
+            for stopIndex in stopIndices {
+                if line.patterns.contains(where: { pattern in
+                    guard let first = pattern.calls.first, let last = pattern.calls.last else { return false }
+                    return first < stopIndex && stopIndex < last && !pattern.calls.contains(stopIndex)
+                }) {
+                    skipped = true
+                    break
+                }
+                if line.runs.contains(where: { $0.passes.contains(stopIndex) }) {
+                    skipped = true
+                    break
+                }
+            }
         }
-        return !served
+        guard !served || skipped else { return false }
+        let calling = callingPlatforms(of: stationID)
+        guard !calling.isEmpty else { return true }
+        return calling.contains { edge in
+            if let cached = loopCache[edge] { return cached }
+            let result = isPassingLoop(edge: edge)
+            loopCache[edge] = result
+            return result
+        }
     }
 
     /// Whether `edgeID` is part of a station side loop that branches off a
