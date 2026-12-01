@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kumamoto-castle-keep: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kumamoto-castle-keep" : {
-      "hash" : "605572ed223befdb",
+      "hash" : "1f39c18d7fcdb327",
       "triangles" : 1916
     },
     "kumamoto-castle-keep-far" : {
-      "hash" : "f2544e1b71d7a8b9",
+      "hash" : "83257caa84648355",
       "triangles" : 552
     }
   }

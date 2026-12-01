@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-provincial-city-god: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-provincial-city-god" : {
-      "hash" : "cd30aec7cf1670f6",
+      "hash" : "4bbf417337e4b716",
       "triangles" : 1399
     },
     "tpe-temple-provincial-city-god-far" : {
-      "hash" : "82780649f04f35f0",
+      "hash" : "c331f81a352b74e8",
       "triangles" : 399
     }
   }

@@ -13,7 +13,7 @@ enum Map3DRovaniemiArcticGallery {
         latitude: 66.5080, longitude: 25.7268,
         // glassBright (the vault), stone (the retaining walls), frame (its
         // steel), dark (the entrances).
-        palette: [Map3DPalette.cityOfficeWalls[4], Map3DPalette.stone, Map3DPalette.steel, Map3DPalette.dark],
+        palette: [Map3DPalette.paneSky, Map3DPalette.stone, Map3DPalette.tankSteel, Map3DPalette.dark],
         glass: [0],
         encoded: encoded,
         size: (100.97, 151.48, 15.2))
