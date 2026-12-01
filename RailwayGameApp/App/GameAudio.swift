@@ -466,7 +466,7 @@ final class GameAudio {
                     musicEnd = MusicEnd { [weak self] player in self?.musicEnded(player) }
                 }
                 incoming?.delegate = musicEnd
-                incoming?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
+                incoming?.rate = musicRate(for: play, resource: resource)
                 incoming?.numberOfLoops = loopsSeamlessly ? -1 : 0
                 musicPlay = play
                 incoming?.play()
@@ -474,7 +474,7 @@ final class GameAudio {
                     incoming?.setVolume(musicLevel, fadeDuration: crossfade)
                 }
             } else {
-                music?.rate = play.tune == .theme ? activeMoodPool.profile.tempoRate : 1.0
+                music?.rate = musicRate(for: play, resource: resource)
                 music?.numberOfLoops = loopsSeamlessly ? -1 : 0
                 musicPlay = play
                 music?.play()
@@ -506,6 +506,15 @@ final class GameAudio {
         return play.resource
     }
 
+    /// The rate `resource` plays at: the pool's slight tempo balance only
+    /// for the shared theme recording. A zone's own track is already
+    /// written for its place and plays at its own speed; slowing it
+    /// stretched its harp and piano and made dusk and night sound heavier
+    /// on a phone (decision 1088, later).
+    private func musicRate(for play: MusicPlay, resource: (name: String, extension: String)) -> Float {
+        play.tune == .theme && resource == play.resource ? activeMoodPool.profile.tempoRate : 1.0
+    }
+
     /// Smoothly transitions the main soundtrack to ``activeMoodPool``,
     /// crossfading over `crossfade` seconds when switching between bundled
     /// zone recordings.
@@ -517,9 +526,7 @@ final class GameAudio {
                 updateMusic(crossfade: crossfade)
                 return
             }
-            if play.tune == .theme {
-                music?.rate = activeMoodPool.profile.tempoRate
-            }
+            music?.rate = musicRate(for: play, resource: resource)
         }
         music?.setVolume(musicLevel, fadeDuration: crossfade)
     }
