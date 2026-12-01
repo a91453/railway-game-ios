@@ -3,8 +3,11 @@
 The languages beside English and Traditional Chinese (decision 1034). The game's
 sentences are written at the call sites as `language.text(english, chinese)`;
 another language is a table from each English sentence's key (the literal with
-`{0}`, `{1}`, ... for its interpolations) to the language's sentence,
-`Sources/GamePresentation/Translations/<Language>.swift`.
+`{0}`, `{1}`, ... for its interpolations) to the language's sentence, stored in
+`Sources/GamePresentation/Translations/<Language>.swift` and its 6 alphabetical
+shard files (`<Language>_Other.swift`, `<Language>_A_C.swift`,
+`<Language>_D_K.swift`, `<Language>_L_O.swift`, `<Language>_P_S.swift`,
+`<Language>_T_Z.swift`).
 
 ```sh
 python3 -I tools/translations/extract.py --coverage ja          # how many sentences have Japanese
