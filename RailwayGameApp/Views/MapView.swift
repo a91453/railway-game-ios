@@ -1756,10 +1756,17 @@ struct MapView: View {
             spots: cameraSpots,
             suggestedName: suggested,
             canSaveCurrent: activeProjection != nil,
+            world: session.world,
+            railways: session.railways,
             language: session.language,
             onSaveCurrent: {
                 if let activeProjection {
                     saveCurrentCameraSpot(from: activeProjection)
+                }
+            },
+            onSaveSpot: { spot in
+                if let updated = CameraSpotStore.addAndSave(spot, for: cameraSpotMapKey) {
+                    cameraSpots = updated
                 }
             },
             onJump: { spot in
