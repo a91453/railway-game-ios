@@ -81,9 +81,10 @@ final class Map3DModelTests: XCTestCase {
             Map3DKaohsiungCAF.Unit.allCases.count * 2,
             Map3DKaohsiungCitadis.Unit.allCases.count * 2,
             // R100 two liveries x2, Breezy Blue four roles x2; R200 near/far;
-            // Tourism EMU500 x16; R21 G12, 45DR1000 near/far and two New
-            // Taipei fleets.
-            2 + 2 + 20 + 16 + 2 + 12,
+            // Tourism EMU500 x16; R21 G12 and two New Taipei fleets.
+            2 + 2 + 20 + 16 + 12,
+            // DR3100, DR3150 and 45DR1000, near and far (decision 1099).
+            Map3DTRADiesel.Unit.allCases.count * 2,
             Map3DTaoyuanAirport.Role.allCases.count * 2,
             Map3DEMU700.Role.allCases.count * 2,
             8,
