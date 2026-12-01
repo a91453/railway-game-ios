@@ -72,19 +72,27 @@ public enum Map3DTrains {
         }
 
         /// The height of train `id`'s body nearest world point (`x`, `y`),
-        /// in world units; 0 when it has none.
+        /// linearly interpolated along its segments, in world units; 0 when it
+        /// has none.
         func height(of id: TrainID, x: Double, y: Double) -> Double {
-            guard let body = bodies[id], var best = body.first else { return 0 }
+            guard let body = bodies[id], let first = body.first else { return 0 }
+            guard body.count > 1 else { return Double(first.z) }
             var bestDistance = Double.infinity
-            for point in body {
-                let dx = Double(point.x) - x, dy = Double(point.y) - y
-                let distance = dx * dx + dy * dy
+            var bestHeight = Double(first.z)
+            for index in 1..<body.count {
+                let a = body[index - 1], b = body[index]
+                let ax = Double(a.x), ay = Double(a.y)
+                let dx = Double(b.x) - ax, dy = Double(b.y) - ay
+                let squared = dx * dx + dy * dy
+                let t = squared > 0 ? min(max(((x - ax) * dx + (y - ay) * dy) / squared, 0), 1) : 0
+                let px = ax + dx * t - x, py = ay + dy * t - y
+                let distance = px * px + py * py
                 if distance < bestDistance {
                     bestDistance = distance
-                    best = point
+                    bestHeight = Double(a.z) + (Double(b.z) - Double(a.z)) * t
                 }
             }
-            return Double(best.z)
+            return bestHeight
         }
     }
 
@@ -261,8 +269,8 @@ public enum Map3DTrains {
                 // On the rails, which stand ``Map3DScene/railLift`` over the
                 // track's height (decision 231).
                 let lift = Map3DPoint(0, Map3DScene.railLift, 0)
-                let a = scene.point(worldX: front.x, worldY: front.y, height: heights.height(of: run.train, x: front.x, y: front.y)) + lift
-                let b = scene.point(worldX: back.x, worldY: back.y, height: heights.height(of: run.train, x: back.x, y: back.y)) + lift
+                let a = scene.point(worldX: front.x, worldY: front.y, height: front.z ?? heights.height(of: run.train, x: front.x, y: front.y)) + lift
+                let b = scene.point(worldX: back.x, worldY: back.y, height: back.z ?? heights.height(of: run.train, x: back.x, y: back.y)) + lift
                 let length = (a - b).length
                 guard length > 1 else { continue }
                 let base = (a + b) * 0.5
