@@ -46,6 +46,7 @@ TestFlight 與 App Store Connect 的東西不在這裡查（CLAUDE.md：那是�
 | 只有 Simulator 才答得出來 | 先想辦法把邏輯移進 GamePresentation，用 Linux 測試（例如 `TutorialCardPlacementTests`）；真的要 Simulator，用 `ios-build.yml` 的 `only_testing`，一次只開一個，PR 的 run 已經在測同一個 commit 就不開 |
 | GameCore 變慢 | 先量：`TICK_REPORT=300 swift test --filter TickCostReportTests`（要量的 tick 數）；網站用 cityview-benchmark。量到基準才改 |
 | 多線共用車站／機廠的 24 小時時刻表死結或漏發 | 不要反覆盲跑 13 分鐘的全天 XCTest 試誤：先用 Python（< 1 秒）靜態掃描所有共享車站／機廠的合併同時佔股數與咽喉最小間距（≥ 6 分鐘），掃乾淨再交給 CI 或 Mac 跑全天模擬（`CODING_ENVIRONMENTS.md` §6.2） |
+| 新增幹線／共站支線鋪軌報 `trackTooClose`、`trackOverWater` 或 `trackConflict` | 不要靠反覆重編 Swift 試誤：先用 Python（< 1 秒）量共站並線長度與離水距離，一次核對四點——並線逾 630 m 設 `sharedEnds(alongReach:)` 與共站 `crosses`、8 輛以上長編組拉長 `loopReach`、`overtakeStations` 不進 `islandStations`、沿河／海複線開 `besideTrack`（`CODING_ENVIRONMENTS.md` §6.2） |
 | 雲端 Linux 容器休眠復原後 `swift build` 在 `[Starting]` 報 `Signal 4`（exit code 132） | 跨核時鐘偏移觸發 `ElapsedTimer.elapsedTime()` `UInt64` trap（`6.4.0` 的 `swift-backtrace` 會連帶崩潰吃掉堆疊，裝與 CI 一致的 `6.4.3` 才看得到）：不必清 `.build`，直接改用 `taskset -c 0 swift build ...` 釘單核或直接推分支交 CI（`CODING_ENVIRONMENTS.md` §6.3） |
 
 **GameCore 是決定論的**：同一個世界、同一串指令，結果應該每次相同。如果「有時候會壞」，

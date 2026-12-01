@@ -32,7 +32,7 @@ swift test --skip-build --filter <Class>                    # 改到的測試類
 量測（tick 時間、卡頓）用只在要求時才跑的報告測試，照 `.claude/skills/diagnosing-bugs` 與
 `.claude/skills/economy-balance`；數字寫明是 Linux release，不是手機。
 
-- **2 核雲端容器邊界**（2026-12-01，見 [`CODING_ENVIRONMENTS.md`](CODING_ENVIRONMENTS.md) §6.1–§6.3）：容器內只跑 **< 30 秒**的快測試、Python 靜態檢查與局部編譯；24 小時模擬測試（如 `ShinkansenThroughRunsTests`、全天 `TimetableCheckup`）、`PLACEMENT_AUDIT=1` 全境稽核與 `GameCore` 變動後的全量重編，一律推 PR 交給 GitHub Actions CI 或本機 Mac。
+- **2 核雲端容器邊界**（2026-12-01，見 [`CODING_ENVIRONMENTS.md`](CODING_ENVIRONMENTS.md) §6.1–§6.3）：容器內只跑 **< 30 秒**的快測試、Python 靜態檢查與局部編譯（`PLACEMENT_AUDIT=1` 最多只跑 `testSampleHoldsItsBaseline`）；24 小時模擬測試（如 `ShinkansenThroughRunsTests`、全天 `TimetableCheckup`）、`PLACEMENT_AUDIT=1` 全境與單區完整稽核、以及 `GameCore` 變動後的全量重編，一律推 PR 交給 GitHub Actions CI 或本機 Mac。任何單一測試逾 **3 分鐘**即中止；無衝突不順手 `merge origin/main`；主實作已編譯過關後，收尾只補單行預算表／決策／`WhatsNewNext` 時跑完 `doc_numbers.py --check` 即可直接推 PR（不必重編），並附 **3 行交接卡**（`分支／HEAD`、`改了什麼`、`留給 Mac 測什麼`）。
 - **雲端容器工具鏈提醒**：Linux Swift 請裝與 CI 一致的最新修訂版（如 `6.4.3`，避開 `6.4.0` 的 `swift-backtrace` 崩潰）；容器休眠復原後若 `swift build` 報 `Signal 4`（exit code 132），以 `taskset -c 0 swift build ...` 釘單核或直接交 CI；長指令不用 `IsDaemon: true`。
 
 **報告**：跑過的寫「VERIFIED（Linux，`swift test --filter X`）」；整套交給 CI 的寫「其餘交給 CI」。
