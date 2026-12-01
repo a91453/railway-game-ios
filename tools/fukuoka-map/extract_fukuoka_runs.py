@@ -158,11 +158,13 @@ def append_hakozaki_through(folder, out, tool):
             trip += [index, t]
         return trip
 
-    # Real-world Hakozaki through service to Meinohama: staggered midway
-    # between Kuko Line trains (200 s peak, 300 s off-peak) with a headway
-    # that divides cleanly into both peak and off-peak cadences (1200 s =
-    # 6x Kuko peak, 4x Kuko off-peak) so through trains never collide with
-    # Kuko Line trains at Meinohama's throat or Nakasu-Kawabata's diamond.
+    # Real-world Hakozaki through service to Meinohama: staggered between
+    # Kuko Line trains (200 s peak, 300 s off-peak) with a 1200 s headway
+    # (6x Kuko peak, 4x Kuko off-peak). Offsets 120 s (eastbound from
+    # Meinohama) and 154 s (westbound from Kaizuka) clear both Meinohama's
+    # 7-track throat (>= 38 s from every Kuko arrival/departure) and the
+    # Nakasu-Kawabata flat diamond (>= 37 s from eastbound Kuko departures;
+    # the earlier 16 s westbound offset crossed within 1 s of a Kuko departure).
     peak_hw, offpeak_hw = 1200, 1200
 
     def leaves(offset):
@@ -174,8 +176,8 @@ def append_hakozaki_through(folder, out, tool):
         return times
 
     trips = (
-        [trip_at(list(range(count)), t) for t in leaves(100)]
-        + [trip_at(list(range(count - 1, -1, -1)), t) for t in leaves(16)]
+        [trip_at(list(range(count)), t) for t in leaves(120)]
+        + [trip_at(list(range(count - 1, -1, -1)), t) for t in leaves(154)]
     )
     timetable = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
     branch = tool.branch_tool()

@@ -177,4 +177,83 @@ final class RailDiscoveryTests: XCTestCase {
         let searched = RailDiscovery.stations(in: world, railways: nil, language: .traditionalChinese, query: "南港")
         XCTAssertEqual(searched.map(\.name), ["南港展覽"])
     }
+
+    /// The network tab builds its lists once (``RailDiscoveryNetwork``) and
+    /// filters that as the player switches All / Operating / Unacquired or
+    /// types, rather than projecting every real line again on each tap
+    /// (Chien's 0.6.0 (157) report: switching on the Rail Discovery sheet
+    /// stutters). The filtered lists must equal the one-off calls, and the
+    /// key must not change while the game only runs.
+    func testNetworkBuiltOnceFiltersLikeTheOneOffCalls() throws {
+        let loaded = RealRailways.load(overseas: [], pack: { _ in nil }) { name, ext in
+            try BundledRealData.file(name, ext)
+        }
+        let railways = try XCTUnwrap(loaded.railways)
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
+        var world = GameWorld.newGame(anchor: anchor)
+        let center = PlanPoint(x: world.bounds.width / 2, y: world.bounds.height / 2)
+        let s1 = try world.buildStation(named: "北門總站", at: center)
+        let s2 = try world.buildStation(named: "南港展覽", at: PlanPoint(x: center.x + 64 * 200, y: center.y))
+        let line = try world.createLine(named: "藍線快車", stops: [s1.id, s2.id])
+        let train = try world.purchaseTrain(named: "EMU900")
+        try world.assignTrain(train.id, to: line.id)
+
+        let clock = ContinuousClock()
+        var network: RailDiscoveryNetwork?
+        let built = clock.measure {
+            network = RailDiscoveryNetwork(world: world, railways: railways, language: .traditionalChinese)
+        }
+        let net = try XCTUnwrap(network)
+        XCTAssertGreaterThan(net.routes.count, 1, "Taiwan's real lines on the map are listed")
+        XCTAssertGreaterThan(net.stations.count, 2, "Taiwan's real stations on the map are listed")
+
+        var filtered: [RailDiscoveryStation] = []
+        let filtering = clock.measure {
+            for ownership in RailDiscoveryOwnershipFilter.allCases {
+                _ = net.routes(ownership: ownership)
+                filtered = net.stations(ownership: ownership, query: "台北")
+            }
+        }
+        print("RailDiscoveryNetwork: build \(built), three filters \(filtering), \(net.routes.count) routes, \(net.stations.count) stations")
+
+        for ownership in RailDiscoveryOwnershipFilter.allCases {
+            for query in ["", "台北", "臺北", "Taipei", "南港"] {
+                XCTAssertEqual(
+                    net.routes(ownership: ownership, query: query),
+                    RailDiscovery.routes(in: world, railways: railways, language: .traditionalChinese, ownership: ownership, query: query)
+                )
+                XCTAssertEqual(
+                    net.stations(ownership: ownership, query: query),
+                    RailDiscovery.stations(in: world, railways: railways, language: .traditionalChinese, ownership: ownership, query: query)
+                )
+            }
+        }
+        XCTAssertFalse(filtered.isEmpty)
+        XCTAssertTrue(net.routes(ownership: .owned).allSatisfy(\.isAcquired))
+        XCTAssertTrue(net.routes(ownership: .unacquired).allSatisfy { !$0.isAcquired })
+
+        let key = RailDiscoveryNetwork.Key(world: world, railways: railways, language: .traditionalChinese)
+        var later = world
+        try later.advance(ticks: 60)
+        XCTAssertEqual(RailDiscoveryNetwork.Key(world: later, railways: railways, language: .traditionalChinese), key,
+                       "The game clock alone does not rebuild the lists")
+        XCTAssertNotEqual(RailDiscoveryNetwork.Key(world: world, railways: railways, language: .english), key)
+        _ = try later.buildStation(named: "新站", at: PlanPoint(x: center.x, y: center.y + 64 * 200))
+        XCTAssertNotEqual(RailDiscoveryNetwork.Key(world: later, railways: railways, language: .traditionalChinese), key,
+                          "A new station rebuilds them")
+    }
+
+    func testCuratedSpotsWithKnownRegionMatchDetection() throws {
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
+        let world = GameWorld.newGame(anchor: anchor)
+        let region = RailDiscoveryRegion.detect(for: world)
+        XCTAssertEqual(region, .taiwan)
+        for category in [nil] + RailScenicCategory.allCases.map(Optional.some) {
+            XCTAssertEqual(
+                RailDiscovery.curatedSpots(for: world, region: region, category: category, query: "台"),
+                RailDiscovery.curatedSpots(for: world, category: category, query: "台")
+            )
+        }
+        XCTAssertTrue(RailDiscovery.curatedSpots(for: world, region: nil).isEmpty)
+    }
 }

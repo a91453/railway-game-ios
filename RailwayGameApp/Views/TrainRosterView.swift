@@ -1,6 +1,7 @@
 import GameCore
 import GamePresentation
 import SwiftUI
+import UIKit
 
 /// The train roster (列車運用表, ARCHITECTURE decision 223, point 3, layout
 /// A): a row for each train (its line's badge, its name, what it earned and
@@ -45,21 +46,14 @@ struct TrainRosterView: View {
     @State private var page: Page = .roster
     /// What the last drop did, said under the header.
     @State private var result: String?
-    @GestureState private var lineDrag: LineDrag? = nil
-    @GestureState private var shiftDrag: ShiftDrag? = nil
-    @GestureState private var waitingDrag: LineDrag? = nil
+    /// The drag under the finger, set by ``TrainRosterHold`` while a
+    /// finger is held and cleared when it lets go.
+    @State private var lineDrag: LineDrag? = nil
+    @State private var shiftDrag: ShiftDrag? = nil
+    @State private var waitingDrag: LineDrag? = nil
     /// The edits made here that Undo can take back (L3-6, #1588's review:
     /// Undo here took back what was built before the roster opened).
     @State private var rosterEdits = 0
-    /// The line under a dragged name, and the train of a held planned box,
-    /// for the drag that started at `start` (L3-7, #1588's review: the
-    /// roster is built again every second, and a row added above moved
-    /// what lay under the finger).
-    @State private var nameTarget: (start: CGPoint, line: LineID?)?
-    @State private var heldBox: (start: CGPoint, train: TrainID?)?
-    /// The line under a train dragged from the waiting column, for the
-    /// drag that started at `start`, as `nameTarget` is.
-    @State private var waitingTarget: (start: CGPoint, line: LineID?)?
     /// Where the table's panel is on the page, and the top of its rows
     /// (which scroll), for a train dragged in from the waiting column.
     @State private var tableFrame: CGRect = .zero
@@ -108,6 +102,10 @@ struct TrainRosterView: View {
     private var compactWidth: Bool { horizontalSizeClass == .compact }
     /// Whether the trains can be dragged (decision 512): the Arrange page.
     private var arranging: Bool { page == .arrange }
+    /// Whether a name, a waiting train or a planned box is held: the
+    /// rows, the hours and the waiting trains stop scrolling until it
+    /// lets go, so what is dragged stays under the finger.
+    private var holding: Bool { lineDrag != nil || shiftDrag != nil || waitingDrag != nil }
     /// The waiting trains' column on the Arrange page.
     private var waitingWidth: CGFloat { compactWidth ? 132 : 188 }
     /// Points an hour takes across.
@@ -436,10 +434,11 @@ struct TrainRosterView: View {
                                     }
                                 }
                                 .contentShape(Rectangle())
-                                .gesture(nameDrag(row, roster: roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
+                                .gesture(nameHold(row, roster: roster, rowHeight: rowHeight))
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: spoken(row)))
                                 .accessibilityActions { if arranging { arrangeActions(row) } }
+                                .accessibilityIdentifier("trainRoster.row.\(row.train.rawValue)")
                                 .id(row.train)
                         }
                     }
@@ -454,6 +453,8 @@ struct TrainRosterView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.pageSpace)).minY } action: { rowsTop = $0 }
                 .overlay(alignment: .topLeading) { lineDragMarks(rowHeight: rowHeight, width: size.width) }
             }
+            // The hours' scroll view inside reads this too.
+            .scrollDisabled(holding)
             .onAppear {
                 if let focus { reader.scrollTo(focus, anchor: .center) }
             }
@@ -538,7 +539,7 @@ struct TrainRosterView: View {
                         chart.draw(in: &context)
                     }
                     .frame(width: width, height: height)
-                    .gesture(boxDrag(roster, rowHeight: rowHeight), including: arranging ? .all : .subviews)
+                    .gesture(boxHold(roster, rowHeight: rowHeight))
                     .accessibilityHidden(true)
                     // Where the hours scroll to: now, or the day's first
                     // trip for yesterday.
@@ -568,40 +569,37 @@ struct TrainRosterView: View {
     // MARK: Arranging (decision 512)
 
     /// A train's name held, then dragged onto a row of another line.
-    private func nameDrag(_ row: TrainRoster.Row, roster: TrainRoster, rowHeight: CGFloat) -> some Gesture {
+    private func nameHold(_ row: TrainRoster.Row, roster: TrainRoster, rowHeight: CGFloat) -> TrainRosterHold<NamedCoordinateSpace> {
         let rows = roster.rows
         func target(_ y: CGFloat) -> Int? {
             TrainRosterDrag.row(atY: Double(y), axisHeight: Double(Self.axisHeight), rowHeight: Double(rowHeight), rows: rows.count)
         }
-        return LongPressGesture(minimumDuration: TrainRosterDrag.holdSeconds)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.table)))
-            .updating($lineDrag) { value, state, _ in
-                guard case .second(true, let drag) = value else { return }
-                var moving = state ?? LineDrag(train: row.train, name: row.name)
-                if let drag {
-                    moving.location = drag.location
-                    let index = target(drag.location.y)
-                    let line = index.flatMap { rows[$0].line }
-                    if index != moving.row || line != moving.line {
-                        moving.row = index
-                        moving.line = line
-                        moving.move = line.flatMap { session.rosterLineMove(of: row.train, to: $0) }
-                    }
+        return TrainRosterHold(enabled: arranging, space: .named(Self.table)) { phase, _, location in
+            switch phase {
+            case .moved:
+                var moving = lineDrag.flatMap { $0.train == row.train ? $0 : nil } ?? LineDrag(train: row.train, name: row.name)
+                moving.location = location
+                let index = target(location.y)
+                let line = index.flatMap { rows[$0].line }
+                if index != moving.row || line != moving.line {
+                    moving.row = index
+                    moving.line = line
+                    moving.move = line.flatMap { session.rosterLineMove(of: row.train, to: $0) }
                 }
-                state = moving
-            }
-            .onChanged { value in
-                guard case .second(true, let drag?) = value else { return }
-                let line = target(drag.location.y).flatMap { rows[$0].line }
-                if nameTarget?.start != drag.startLocation || nameTarget?.line != line {
-                    nameTarget = (drag.startLocation, line)
-                }
-            }
-            .onEnded { value in
-                guard case .second(true, let drag?) = value, let held = nameTarget, held.start == drag.startLocation,
-                      let line = held.line, session.rosterLineMove(of: row.train, to: line)?.drops == true else { return }
+                lineDrag = moving
+            case .ended:
+                // The line found as the finger moved, not again from the
+                // rows: the roster is built again every second, and a row
+                // added above moved what lay under the finger (L3-7).
+                let held = lineDrag
+                lineDrag = nil
+                guard let held, held.train == row.train, let line = held.line,
+                      session.rosterLineMove(of: row.train, to: line)?.drops == true else { return }
                 rosterEdit { session.moveTrain(row.train, toLine: line) }
+            case .cancelled:
+                lineDrag = nil
             }
+        }
     }
 
     /// Where the dragged name is, and the row it would land on.
@@ -666,6 +664,7 @@ struct TrainRosterView: View {
                         }
                     }
                 }
+                .scrollDisabled(holding)
             }
         }
         .frame(width: waitingWidth, alignment: .topLeading)
@@ -700,7 +699,7 @@ struct TrainRosterView: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.panelBorder))
         .opacity(waitingDrag?.train == waiting.train ? 0.4 : 1)
         .contentShape(Rectangle())
-        .gesture(waitingDragGesture(waiting, rows: rows))
+        .gesture(waitingHold(waiting, rows: rows))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: waiting.name + "，" + waiting.detailText(in: language)))
         .accessibilityActions {
@@ -716,7 +715,7 @@ struct TrainRosterView: View {
     /// A waiting train held, then dragged onto a line's row. The finger is
     /// followed on the page; the row is found from where the rows have
     /// scrolled to.
-    private func waitingDragGesture(_ waiting: TrainRoster.Waiting, rows: [TrainRoster.Row]) -> some Gesture {
+    private func waitingHold(_ waiting: TrainRoster.Waiting, rows: [TrainRoster.Row]) -> TrainRosterHold<NamedCoordinateSpace> {
         let frame = tableFrame
         let top = rowsTop
         let rowHeight = Double(TrainRosterLayout.fullRowHeight)
@@ -724,35 +723,29 @@ struct TrainRosterView: View {
             guard frame.contains(point) else { return nil }
             return TrainRosterDrag.row(atY: Double(point.y - top), axisHeight: Double(Self.axisHeight), rowHeight: rowHeight, rows: rows.count)
         }
-        return LongPressGesture(minimumDuration: TrainRosterDrag.holdSeconds)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.pageSpace)))
-            .updating($waitingDrag) { value, state, _ in
-                guard case .second(true, let drag) = value else { return }
-                var moving = state ?? LineDrag(train: waiting.train, name: waiting.name)
-                if let drag {
-                    moving.location = drag.location
-                    let index = target(drag.location)
-                    let line = index.flatMap { rows[$0].line }
-                    if index != moving.row || line != moving.line {
-                        moving.row = index
-                        moving.line = line
-                        moving.move = line.flatMap { session.rosterLineMove(of: waiting.train, to: $0) }
-                    }
+        return TrainRosterHold(enabled: true, space: .named(Self.pageSpace)) { phase, _, location in
+            switch phase {
+            case .moved:
+                var moving = waitingDrag.flatMap { $0.train == waiting.train ? $0 : nil } ?? LineDrag(train: waiting.train, name: waiting.name)
+                moving.location = location
+                let index = target(location)
+                let line = index.flatMap { rows[$0].line }
+                if index != moving.row || line != moving.line {
+                    moving.row = index
+                    moving.line = line
+                    moving.move = line.flatMap { session.rosterLineMove(of: waiting.train, to: $0) }
                 }
-                state = moving
-            }
-            .onChanged { value in
-                guard case .second(true, let drag?) = value else { return }
-                let line = target(drag.location).flatMap { rows[$0].line }
-                if waitingTarget?.start != drag.startLocation || waitingTarget?.line != line {
-                    waitingTarget = (drag.startLocation, line)
-                }
-            }
-            .onEnded { value in
-                guard case .second(true, let drag?) = value, let held = waitingTarget, held.start == drag.startLocation,
-                      let line = held.line, session.rosterLineMove(of: waiting.train, to: line)?.drops == true else { return }
+                waitingDrag = moving
+            case .ended:
+                let held = waitingDrag
+                waitingDrag = nil
+                guard let held, held.train == waiting.train, let line = held.line,
+                      session.rosterLineMove(of: waiting.train, to: line)?.drops == true else { return }
                 rosterEdit { session.moveTrain(waiting.train, toLine: line) }
+            case .cancelled:
+                waitingDrag = nil
             }
+        }
     }
 
     /// The waiting train under the finger, over the whole page.
@@ -767,7 +760,7 @@ struct TrainRosterView: View {
     }
 
     /// A planned box held, then dragged sideways.
-    private func boxDrag(_ roster: TrainRoster, rowHeight: CGFloat) -> some Gesture {
+    private func boxHold(_ roster: TrainRoster, rowHeight: CGFloat) -> TrainRosterHold<LocalCoordinateSpace> {
         let rows = roster.rows
         let perHour = Double(hourWidth)
         // The row and train of the planned box at `point`, if any.
@@ -777,33 +770,33 @@ struct TrainRosterView: View {
             let second = roster.dayStart + Int64(Double(point.x) / perHour * Double(GameTime.secondsPerHour))
             return TrainRosterDrag.plannedCell(of: rows[index], at: second).map { _ in (index, rows[index].train) }
         }
-        return LongPressGesture(minimumDuration: TrainRosterDrag.holdSeconds)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .updating($shiftDrag) { value, state, _ in
-                guard case .second(true, let drag?) = value else { return }
-                if state == nil {
-                    guard let found = box(drag.startLocation) else { return }
-                    state = ShiftDrag(row: found.row, train: found.train)
+        return TrainRosterHold(enabled: arranging, space: .local) { phase, start, location in
+            let seconds = TrainRosterDrag.shift(forWidth: Double(location.x - start.x), hourWidth: perHour)
+            switch phase {
+            case .moved:
+                var moving: ShiftDrag
+                if let held = shiftDrag {
+                    moving = held
+                } else {
+                    // Held where no planned box is: nothing moves.
+                    guard let found = box(start) else { return }
+                    moving = ShiftDrag(row: found.row, train: found.train)
                 }
-                guard var moving = state else { return }
-                let seconds = TrainRosterDrag.shift(forWidth: Double(drag.translation.width), hourWidth: perHour)
                 if seconds != moving.seconds || moving.shift == nil {
                     moving.seconds = seconds
                     moving.shift = TrainRosterDrag.shift(of: moving.train, by: seconds, in: session.world, roster: roster)
                 }
-                state = moving
-            }
-            .onChanged { value in
-                guard case .second(true, let drag?) = value, heldBox?.start != drag.startLocation else { return }
-                heldBox = (drag.startLocation, box(drag.startLocation)?.train)
-            }
-            .onEnded { value in
-                guard case .second(true, let drag?) = value, let held = heldBox, held.start == drag.startLocation,
-                      let train = held.train else { return }
-                let seconds = TrainRosterDrag.shift(forWidth: Double(drag.translation.width), hourWidth: perHour)
-                guard TrainRosterDrag.shift(of: train, by: seconds, in: session.world, roster: roster)?.drops == true else { return }
+                shiftDrag = moving
+            case .ended:
+                let held = shiftDrag
+                shiftDrag = nil
+                guard let train = held?.train,
+                      TrainRosterDrag.shift(of: train, by: seconds, in: session.world, roster: roster)?.drops == true else { return }
                 rosterEdit { session.shiftTrainTimetable(train, by: seconds) }
+            case .cancelled:
+                shiftDrag = nil
             }
+        }
     }
 
     /// The same moves for VoiceOver and Switch Control: to each other
@@ -1105,5 +1098,61 @@ enum TrainRosterHatch {
         }
         layer.stroke(stripes, with: .color(colors.stripe), lineWidth: 1.5)
         context.stroke(shape, with: .color(colors.border), lineWidth: 1)
+    }
+}
+
+/// A finger held still, then moved: decision 512's drags on the Arrange
+/// page. UIKit's long press, not SwiftUI's `LongPressGesture` sequenced
+/// before a `DragGesture`: built with the iOS 26 SDK, those took every
+/// touch from the scroll views around them, as `.gesture` and as
+/// `.simultaneousGesture` alike, and neither the rows nor the hours
+/// scrolled (the owner's report on 157; on the Simulator the first row
+/// had not moved after a swipe, `TrainRosterArrangeUITests`). UIKit's
+/// fails as soon as the finger moves before the hold, and the scroll
+/// view's own pan takes the touch.
+///
+/// `action` hears where the finger is in `space`, and where it was when
+/// the hold began: `moved` from the hold on, then `ended` or `cancelled`.
+struct TrainRosterHold<Space: CoordinateSpaceProtocol>: UIGestureRecognizerRepresentable {
+    enum Phase { case moved, ended, cancelled }
+
+    var enabled: Bool
+    var space: Space
+    var action: (_ phase: Phase, _ start: CGPoint, _ location: CGPoint) -> Void
+
+    final class Coordinator {
+        var start: CGPoint = .zero
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = TrainRosterDrag.holdSeconds
+        recognizer.isEnabled = enabled
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        if recognizer.isEnabled != enabled { recognizer.isEnabled = enabled }
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let location = context.converter.location(in: space)
+        switch recognizer.state {
+        case .began:
+            context.coordinator.start = location
+            action(.moved, location, location)
+        case .changed:
+            action(.moved, context.coordinator.start, location)
+        case .ended:
+            action(.ended, context.coordinator.start, location)
+        case .cancelled, .failed:
+            action(.cancelled, context.coordinator.start, location)
+        default:
+            break
+        }
     }
 }

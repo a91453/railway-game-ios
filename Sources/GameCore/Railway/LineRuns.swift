@@ -277,6 +277,22 @@ extension ServiceLine {
             .sorted { ($0.lowerBound, $0.upperBound) < ($1.lowerBound, $1.upperBound) }
     }
 
+    /// Decision 1101: the stops of each of ``runStretches(outbound:)``
+    /// that some run going that way calls at, in the line's order: a stop
+    /// every such run passes (decision 605) is left out, so the passengers'
+    /// routes never set anyone down or wait for a train there that way
+    /// (``runsServe(from:to:)`` would not take them). A stretch's ends are
+    /// always in it, as a run calls at its first and last stop; without
+    /// passes, every stop of the stretch.
+    func runStretchCalls(outbound: Bool) -> [[Int]] {
+        let way = runs.filter { $0.isOutbound == outbound }
+        let called = way.contains { !$0.passes.isEmpty } ? Set(way.flatMap(\.calls)) : nil
+        return runStretches(outbound: outbound).map { stretch in
+            guard let called else { return Array(stretch) }
+            return stretch.filter { called.contains($0) }
+        }
+    }
+
     /// The minutes between the line's runs each way, as the route planners
     /// and the line's queries see them (decision 133): the day its runs
     /// span, from the first departure to the last, shared between the runs
