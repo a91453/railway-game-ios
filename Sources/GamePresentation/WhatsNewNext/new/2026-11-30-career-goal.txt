@@ -1,2 +1,0 @@
-en: Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.
-zh: 新遊戲選項可自選長期經營志向，達成時會播一次通關慶祝與製作名單，之後可繼續玩。

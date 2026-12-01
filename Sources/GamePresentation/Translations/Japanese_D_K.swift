@@ -36,6 +36,7 @@ Deadlock	デッドロック
 Deadlocked with {0}	{0}と互いに動けません
 Debt ratio	負債比率
 Decrease	減少
+Deep Navy	ディープネイビー
 Delete	削除
 Delete "{0}"	「{0}」を削除
 Delete ({0})	削除（{0}）
@@ -85,6 +86,7 @@ Digitraffic licence	Digitraffic ライセンス
 Direct	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
+Dismiss flight card	便情報カードを閉じる
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -182,6 +184,7 @@ Eighth	8分音符
 Electric train recordings	電車の録音
 Elevated	高架
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
+Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
 Elsewhere	その他
 Emergency brake	非常ブレーキ
@@ -286,6 +289,7 @@ First, build two stations	まず駅を2つ建設
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Fixed	修正
+Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Flat	平坦
 Flat ground: track on this map is always level. Change it in New Game Options.	平坦な地形：この地図の線路は常に水平です。「ニューゲームの設定」で変更できます。
 Flat ground: track stays level whatever the heights here.	平坦な地形：ここの標高に関係なく線路は水平です。
@@ -302,6 +306,7 @@ Flights come and go by themselves. A station of yours by a terminal brings its p
 Flow control	入場規制
 Fly to this viewpoint.	この視点へ移動します。
 Fly {0}	{0}にする
+Flying	飛行中
 Flying home to Rovaniemi	ロヴァニエミへ帰る
 Flying over the map	地図の上空を飛行
 Fold the comparison	比較を閉じる
@@ -540,6 +545,7 @@ How the trips starting in each area rise or fall from the hour before.	各地域
 How to Get There	行き方
 How trains leave: 	発車方式：
 Hsinchu City usage permits	新竹市使用執照
+Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
 I'll Do It Myself	自分でやる
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
@@ -589,6 +595,7 @@ It doesn't reach the town yet. Tap the end among its houses.	まだ町に届い�
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
 It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
 It leaves once it stops at {0}	{0}に停車してから発車します
+Ita Thao and Xuanguang piers at Sun Moon Lake now have piers and tour boats.	日月潭の伊達邵埠頭と玄光寺埠頭に桟橋と遊覧船を追加しました。
 Its aircraft and passengers are not paid back.	機材と旅客の分は返金されません。
 Its first day is counted at midnight.	初日は深夜0時に精算されます。
 Its lines, stations and timetables are yours, with a new company's money. Your saves stay as they are.	路線・駅・時刻表を引き継ぎ、資金は新会社として始まります。セーブデータはそのまま残ります。
@@ -607,7 +614,10 @@ JR West’s Sanyo Shinkansen from Hakata to Kokura, with its two stations’ nam
 Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
+Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
+Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto and Kagoshima prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本・鹿児島の5県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
+Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.	3D建物情報・写真フィルター・データ出典など残り全ての画面を網羅し、日本語UI翻訳が100%完了しました。
 Japanese yen	日本円
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。

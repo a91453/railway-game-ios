@@ -177,10 +177,12 @@ extension TranslationTable {
 3D Quality	3Dの画質
 3D Visualisation Map	3D Visualisation Map
 3D circling	3D周回
+3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.	3D追尾カメラが進行方向へ自然に先読みし、斜交トンネル坑口の擁壁が隣接線路を避け、トンネル出入時の車内灯が1両ずつ点灯・消灯します。
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
 3D isn't available on this device.	この端末では3Dを利用できません。
+3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
 3D map: {0}	3D地図：{0}
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
@@ -576,6 +578,7 @@ extension TranslationTable {
 {0}.{1} km left	残り {0}.{1} km
 {0}/yr	{0}/年
 {0}/{1}	{0}/{1}
+{0}/{1} colours	{0}/{1} 色
 {0}: 	{0}：
 {0}: +{1}% demand on every line, starts in {2} day{3}, lasts {4} day{5}	{0}：全路線で需要+{1}%、{2}日後から{4}日間
 {0}: +{1}% demand on every line, {2} more day{3}	{0}：全路線で需要+{1}%、残り{2}日

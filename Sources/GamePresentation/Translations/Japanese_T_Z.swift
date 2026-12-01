@@ -64,6 +64,7 @@ Take this line's trains off first to change it back to passengers.	旅客路線�
 Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
+Takeoff	離陸
 Takes a photo of the aircraft to save or share.	飛行機の写真を撮って保存・共有できます。
 Takes a photo of the airport to save or share.	空港の写真を撮って保存・共有できます。
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
@@ -111,6 +112,7 @@ Tap one of your buildings to sell it.	売却する建物をタップしてくだ
 Tap one station on the map, then the other. The stations between are added for you.	地図で駅を1つタップし、続けてもう1つをタップします。間の駅は自動で追加されます。
 Tap or drag to clear zones.	タップかドラッグで用途地域を解除します。
 Tap or drag: growing stations build {0} on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.	タップかドラッグ：成長中の駅が空いた指定マスに{0}を建てます。価値の高いマスから順に建てます。自分の建物の近くのマスほど価値が上がります。
+Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、4機種×7種のオリジナル塗装を集めましょう。
 Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.	バスが停まる順に道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap roads for its stops, out from {0}. Tap a stop again to take it away.	{0}から外へ、道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap the end of a track: the sidings run on from it.	線路の端をタップしてください：そこから留置線を延ばします。
@@ -153,6 +155,7 @@ Target: none	目標：なし
 Target: {0}	目標：{0}
 Tax due at the end of month {0}: {1}	{0}月末に納税：{1}
 Taxes payable	未払税金
+Taxiing	タキシング中
 Taxiing to its stand	スポットへ地上走行中
 Taxiing to the runway	滑走路へ地上走行中
 Teachers' Day	教師節
@@ -222,8 +225,11 @@ That train runs for a line. Take it off the line first.	その列車は路線用
 That turns too sharply: from the track it continues, new track may turn at most 90° toward the other end.	曲がりが急すぎます：つながる線路から、新しい線路はもう一方の端へ最大90°まで曲がれます。
 That way of sending trains out does not work on this line.	その発車方式はこの路線では使えません。
 That would stand on another building.	ほかの建物と重なります。
+The 2D and 3D maps now show the nearest station, street or place name under the camera focus.	2D・3Dマップで視点を動かすと、中央付近の最寄り駅・通り・地名が画面隅に表示されます。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
+The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.	龍虎塔はズームアウトしても九曲橋が見えるようになりました。
@@ -231,11 +237,14 @@ The English line and station names are compiled by {0}.	英語の路線名と駅
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
+The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
 The Kumamoto City Tram's Lines A and B are on sale together on the Japan map: white and wine-red low-floor trams run to their real timetable from their own depots.	日本地図で熊本市電のA系統・B系統をまとめて買えます。白とワインレッドの超低床電車が、実際の時刻表どおりに自前の車庫から出庫します。
 The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, English and Japanese and their trams’ real timetable.	熊本市電のA系統とB系統。電停名は中国語・英語・日本語で、電車は実際の時刻表どおりに走ります。
 The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’ names in Chinese, English and Japanese, running Mizuho, Sakura and Tsubame patterns at estimated times.	博多〜鹿児島中央間の九州新幹線全線で、12駅の駅名は中国語・英語・日本語です。みずほ・さくら・つばめの停車パターンを含み、推定の時刻で走ります。
+The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names in Chinese, English and Japanese. Its trains call at every station, at estimated times.	博多〜熊本間の九州新幹線で、7駅の駅名は中国語・英語・日本語です。列車は各駅に停車し、推定の時刻で走ります。
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
+The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.	日本マップの九州新幹線が鹿児島中央まで全線開通し、出水・川内・鹿児島中央駅、川内留置線と「みずほ」「さくら」「つばめ」を追加しました。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
@@ -246,6 +255,7 @@ The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a
 The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.	紅線、橘線、環状ライトレール。各路線の色で描きます。
 The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 885 and 787 series trains, and at Takeo-Onsen it meets the N700S Kamome across the platform.	日本地図でリレーかもめ（博多〜武雄温泉、885系・787系）を買えます。武雄温泉では同じホームの向かいでN700S かもめに乗り換えます。
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
+The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾実景マップで台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
@@ -558,8 +568,10 @@ Track	線路延長
 Track #{0}	区間 #{0}
 Track already ends at that point. Tap the end of that track instead.	その地点はすでに線路の端です。その線路の端をタップしてください。
 Track and structures	線路と構造物
+Track building now shows a side-by-side comparison card for surface, elevated, and tunnel costs and annual upkeep, with one-tap switching.	線路敷設プレビューに地上・高架・トンネルの建設費と年間維持費を並べてワンタップ切替できる比較カードを追加しました。
 Track can't be built there: it must stay on the map, at most 64 m above the ground and 1,024 m below it, start and end at different points, and run smoothly.	ここには線路を敷けません：地図内で、地上64 m以下・地下1,024 m以内、始点と終点が別の点で、なめらかな線形にしてください。
 Track can't go here	ここには敷けない
+Track cards now preview passenger impact, detour lines, and cross-line transfer disruption before or during a track closure.	線路閉鎖の選択時に影響路線・迂回候補・他路線への乗換影響と予測利用者数を即座に表示します。
 Track closed. Trains go another way or wait.	線路を閉鎖しました。列車は迂回するか待機します。
 Track crosses water only on a bridge at least 4 m above it, or in a tunnel at least 10 m below.	線路が水上を渡れるのは、水面から4 m以上の橋か、10 m以上深いトンネルだけです。
 Track draft clears {0} buildings	線路案で建物{0}棟を解体予定
@@ -695,6 +707,8 @@ Update the app to sync	同期にはアプリの更新が必要
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
 Upgrade to a {0}	{0}にアップグレード
+Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
+Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
 Use My Location	現在地を使う
 Use the depot {0}	車両基地{0}を使う
 Used the emergency brake	非常ブレーキを使用
@@ -718,6 +732,7 @@ Waited too long and left, at its stops	待ちきれず立ち去った乗客（�
 Waiting	空き
 Waiting at {0} to meet {1}	{0}で{1}と行き違い待ち
 Waiting for departure	発車待ち
+Waiting for next takeoff or landing…	次の離着陸またはタキシング便を待機中…
 Waiting for service dispatch	出庫待ち
 Waiting for the real-world data.	実在の地図データを待っています。
 Waiting for the station	駅の成長待ち
@@ -792,6 +807,7 @@ Window	窓側
 Winter Event {0}	冬のイベント {0}
 Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。バッジ獲得：{1}。
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
+Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
 With a passing loop	待避線1か所付き
 With a train	列車1本付き

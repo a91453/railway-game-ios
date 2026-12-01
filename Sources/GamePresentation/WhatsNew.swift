@@ -39,6 +39,174 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 157: Yilan Line, Kyushu Shinkansen to Kagoshima-Chuo, new 3D landmarks/stations, Spotter TV, split-flap board, mood music, 100% Japanese.
+        Entry(
+            id: "2026-12-01-157",
+            items: [
+                Line(
+                    english: "The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.",
+                    chinese: "日本地圖的九州新幹線全線通車至鹿兒島中央，新增出水、川內、鹿兒島中央站、川內留置線與瑞穗、櫻花、燕子三車種班次。"
+                ),
+                Line(
+                    english: "The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.",
+                    chinese: "台鐵宜蘭線（八堵—蘇澳，27 站）開放台灣實景收購，含真實時刻表、8 節區間車、三座調車場與瑞芳專屬站房。"
+                ),
+                Line(
+                    english: "Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.",
+                    chinese: "收購九州新幹線與山陽新幹線後，瑞穗號與櫻花號直通班次會一車從熊本直通小倉，並在博多停靠 2 分鐘。"
+                ),
+                Line(
+                    english: "The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.",
+                    chinese: "日本地圖往南延伸至鹿兒島縣本土，新增鹿兒島機場與櫻島、仙巖園、指宿砂浴、霧島神宮等 20 個景點。"
+                ),
+                Line(
+                    english: "Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.",
+                    chinese: "鹿兒島新增六處地標：仙巖園、鶴丸城御樓門、照國神社、櫻島渡輪航廈、鹿兒島水族館與市役所。"
+                ),
+                Line(
+                    english: "Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.",
+                    chinese: "新竹、舊臺中、冬山與池上四座臺鐵車站在 3D 地圖上換成專屬實景站體。"
+                ),
+                Line(
+                    english: "Added two Kowloon landmarks on the Hong Kong map: Hong Kong West Kowloon Station and the Hong Kong Coliseum in Hung Hom.",
+                    chinese: "香港地圖新增兩座九龍地標：高鐵香港西九龍站與紅磡香港體育館（紅館）。"
+                ),
+                Line(
+                    english: "Added two Hong Kong heritage landmarks: The Peninsula Hong Kong in Tsim Sha Tsui and the Court of Final Appeal Building in Central.",
+                    chinese: "香港地圖新增兩座經典歷史地標：尖沙咀香港半島酒店與中環終審法院大樓。"
+                ),
+                Line(
+                    english: "Added three Taiwanese landmark cable-stayed bridges—Gaoping River Bridge, New Taipei Bridge, and Dazhi Bridge—each with its own tower silhouette and stay cables.",
+                    chinese: "台灣地圖新增三座地標斜張橋：高屏溪斜張橋、新北大橋與大直橋，各自具備獨特的橋塔造型與紅白斜拉索。"
+                ),
+                Line(
+                    english: "Ita Thao and Xuanguang piers at Sun Moon Lake now have piers and tour boats.",
+                    chinese: "日月潭伊達邵碼頭與玄光寺碼頭加上碼頭與遊艇。"
+                ),
+                Line(
+                    english: "Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.",
+                    chinese: "羅瓦涅米站換上專屬冬季積雪站房，並於東側站場新增雙層汽車載運車裝卸坡台。"
+                ),
+                Line(
+                    english: "Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.",
+                    chinese: "日本的高架站現在有高架下站房，新幹線與擴建站則改為整座高架站廳。"
+                ),
+                Line(
+                    english: "Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.",
+                    chinese: "日本 3D 街道換上全新製作的橫式三燈紅綠燈與五款混凝土配電桿（含變壓器、礙子與附路燈款）。"
+                ),
+                Line(
+                    english: "Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.",
+                    chinese: "六棟公司副業建築、圓頂頭端站大廳、商業旗艦車站大樓與三款銳角三角樓換上全新 3D 外觀。"
+                ),
+                Line(
+                    english: "Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.",
+                    chinese: "高鐵、新幹線、JR 九州與京急共 11 款列車換上新版立體轉向架，細緻呈現輪組、魚腹側框與軸箱。"
+                ),
+                Line(
+                    english: "Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.",
+                    chinese: "升級台灣、香港、九州與羅瓦涅米 3D 地標建築材質配色，換上晴空玻璃、古蹟紅磚、銅綠、溫潤石材與陶瓦色票。"
+                ),
+                Line(
+                    english: "Added Airport Spotter TV auto-rotation, tap-to-inspect flight cards, 28 original liveries to spot, and overseas airports in Air Collection.",
+                    chinese: "新增機場賞機 TV 自動輪播、點選飛機航班卡與 28 款原創塗裝目擊收集，並補齊海外機場航空收藏。"
+                ),
+                Line(
+                    english: "Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.",
+                    chinese: "任一車站頁可一鍵開全螢幕發車看板，切換經典翻頁板與電子板，入夜自動高對比發光並逐秒倒數。"
+                ),
+                Line(
+                    english: "The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.",
+                    chinese: "3D 車庫全新推出六座微縮立體地景，能依愛車自動配景或自由換景拍照，並可展開三語名車故事卡。"
+                ),
+                Line(
+                    english: "Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.",
+                    chinese: "背景音樂新增都會、海岸、鄉村、山岳與雪國五首真實室內樂原創氛圍曲，會隨地景與時段平滑切換，也可在設定中手動鎖定。"
+                ),
+                Line(
+                    english: "Switch any line between modern and vintage style on the 3D map, with wooden or lattice masts, semaphores and timber fences.",
+                    chinese: "路線面板可切換現代／懷舊風格，3D 地圖沿線改繪木製或桁架電車桿、臂木式號誌與木柵欄。"
+                ),
+                Line(
+                    english: "On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.",
+                    chinese: "福岡地圖的箱崎線列車現在會從中洲川端直通空港線一路開到姪濱，不用在中洲川端換車。"
+                ),
+                Line(
+                    english: "Added Rail Discovery with curated scenic tours across all four maps, live route and station search, and one-tap bookmarking.",
+                    chinese: "新增鐵道巡禮導覽：四區精選名景一鍵巡禮、全路網即時搜尋營運與列車狀態，並可收藏至景點鏡位。"
+                ),
+                Line(
+                    english: "Added Exploration Missions inside the Station Stamp Passport with curated branch tours across all four regions and universal network milestones.",
+                    chinese: "車站紀念章護照新增「巡線探索任務」：收錄台灣、香港、九州與羅瓦涅米支線巡禮及全路網里程碑，即時顯示進度。"
+                ),
+                Line(
+                    english: "Save up to 10 camera spots per map (with auto-detected place names) and jump back from 2D, 3D, or Photo Mode.",
+                    chinese: "新增景點鏡位書籤：每圖最多存 10 個鏡位（自動帶入地名），支援 2D、3D 與拍照模式一鍵跳回。"
+                ),
+                Line(
+                    english: "3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.",
+                    chinese: "3D 地圖光影會隨太陽高度從白晝中性平滑切換至黃昏暖橘與深夜冷藍，並搭配路燈與列車車頭燈前方的柔和暖琥珀色地面光暈。"
+                ),
+                Line(
+                    english: "The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.",
+                    chinese: "3D 地圖旋轉鏡頭時，畫面邊緣會淡淡提示各方向的遠方地名路標（如「往基隆」「往高雄」），並可由指南針一鍵轉回正北。"
+                ),
+                Line(
+                    english: "The 2D and 3D maps now show the nearest station, street or place name under the camera focus.",
+                    chinese: "2D 與 3D 地圖移動鏡頭時，角落會顯示目前焦點所在的站名、路名或地名。"
+                ),
+                Line(
+                    english: "Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.",
+                    chinese: "車站面板新增 24 小時客流條，一眼看出尖峰與空窗時段並附白話經營提示。"
+                ),
+                Line(
+                    english: "Station pages now include an expandable Off-Station Bus Feeders card listing nearby company, coach and city bus stops; tap any stop to jump to it on the map.",
+                    chinese: "車站面板新增「站外接駁情報」卡，彙整周邊公司公車、國道客運與市區公車，點選站牌即可飛往地圖查看。"
+                ),
+                Line(
+                    english: "Track building now shows a side-by-side comparison card for surface, elevated, and tunnel costs and annual upkeep, with one-tap switching.",
+                    chinese: "鋪軌預覽新增「結構比較」卡，並排顯示地面、高架與隧道造價、年維護費與優點，點一下即可切換。"
+                ),
+                Line(
+                    english: "Track cards now preview passenger impact, detour lines, and cross-line transfer disruption before or during a track closure.",
+                    chinese: "選取軌道準備封閉時，即時分析受影響路線、替代繞道建議、跨線轉乘衝擊與預估旅次。"
+                ),
+                Line(
+                    english: "Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.",
+                    chinese: "新遊戲選項可自選長期經營志向，達成時會播一次通關慶祝與製作名單，之後可繼續玩。"
+                ),
+                Line(
+                    english: "Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.",
+                    chinese: "貨運開啟時，車站建材存量達 500 噸以上，周邊城市成長加快 25%。"
+                ),
+                Line(
+                    english: "Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.",
+                    chinese: "以台鐵 384 處官方平交道資料校準台灣 3D 地圖平交道位置、股數寬度與柵欄方向。"
+                ),
+                Line(
+                    english: "Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.",
+                    chinese: "日文介面翻譯已達 100% 全覆蓋，補齊 3D 建物資訊、拍照篩選與資料來源說明等剩餘文字。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Non-stop Taiwan High Speed Rail expresses now stay on the through main tracks instead of swerving into passing loops or stalling at 0 km/h.",
+                    chinese: "高鐵直達車過站現在會直行正線，不再彎進待避側線或偶爾降到 0 km/h 卡住。"
+                ),
+                Line(
+                    english: "Bus routes on Japan, Hong Kong and Rovaniemi maps now snap to real streets instead of requiring own-built roads.",
+                    chinese: "修正日本、香港與羅瓦涅米地圖公車與道路誤判無底圖問題，開公車直接吸附真實街道尋路，不再強制自畫道路。"
+                ),
+                Line(
+                    english: "3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.",
+                    chinese: "3D 跟車視角行駛時會自然前導留白、斜交隧道洞口翼牆自動退讓淨空，列車進出隧道改為逐節平滑亮滅燈。"
+                ),
+                Line(
+                    english: "Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.",
+                    chinese: "修正博多站站房在鄰近軌道重疊時消失的問題，並修正高鐵尾節車廂過彎偏移。"
+                ),
+            ]
+        ),
         // 156: everything after 154's card (155 went out without a card of its own).
         Entry(
             id: "2026-11-30-156",

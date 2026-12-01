@@ -1,2 +1,0 @@
-en: Switch any line between modern and vintage style on the 3D map, with wooden or lattice masts, semaphores and timber fences.
-zh: 路線面板可切換現代／懷舊風格，3D 地圖沿線改繪木製或桁架電車桿、臂木式號誌與木柵欄。

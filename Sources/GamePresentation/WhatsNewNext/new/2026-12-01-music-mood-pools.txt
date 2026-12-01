@@ -1,2 +1,0 @@
-en: Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.
-zh: 背景音樂新增都會、海岸、鄉村、山岳與雪國五首真實室內樂原創氛圍曲，會隨地景與時段平滑切換，也可在設定中手動鎖定。
