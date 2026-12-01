@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-terukuni-haiden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-terukuni-haiden" : {
+      "hash" : "ab2a568192ee18bd",
+      "triangles" : 3584
+    },
+    "kagoshima-terukuni-haiden-far" : {
+      "hash" : "9d45251eb9a7a384",
+      "triangles" : 1344
+    }
+  }
+}

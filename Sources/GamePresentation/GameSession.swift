@@ -1285,6 +1285,14 @@ public final class GameSession {
     @ObservationIgnored public var duckMusic: (@MainActor (Double) -> Void)?
     /// The factor last told to ``duckMusic``.
     @ObservationIgnored private var musicDuck = 1.0
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): tells the app the target ambient
+    /// music mood pool and monotonic timestamp when the camera focus or
+    /// in-game period changes; `nil` tells no one.
+    @ObservationIgnored public var musicMoodTarget: (@MainActor (MusicMoodPool, Double) -> Void)?
+    @ObservationIgnored private var lastMusicMoodTarget: MusicMoodPool?
+    @ObservationIgnored private var musicMoodFocusX: Double?
+    @ObservationIgnored private var musicMoodFocusY: Double?
+    @ObservationIgnored private var musicMoodPlace: CurrentPlaceName?
     /// Decision 343: the sound of the followed train running
     /// (``RunningSound``), told to the app when it changes; `nil` for
     /// silence. `nil` tells no one.
@@ -1744,12 +1752,56 @@ public final class GameSession {
     /// duck (``MusicDuck``), and 12 dB down while a quiet night is
     /// skipped (decision 372).
     func updateMusicDuck() {
+        if let musicMoodTarget {
+            let period = MusicMoodPeriod(minuteOfDay: world.clock.now.minuteOfDay)
+            if lastMusicMoodTarget?.period != period {
+                let target = MusicMoodPool.resolve(
+                    world: world,
+                    worldX: musicMoodFocusX,
+                    worldY: musicMoodFocusY,
+                    place: musicMoodPlace
+                )
+                if target != lastMusicMoodTarget {
+                    lastMusicMoodTarget = target
+                    musicMoodTarget(target, ProcessInfo.processInfo.systemUptime)
+                }
+            }
+        }
         guard let duckMusic else { return }
         let night = nightSkipRun == nil ? 1 : MusicDuck.nightSkipGain
         let gain = MusicDuck.gain(following: followedTrain, in: world) * night
         guard gain != musicDuck else { return }
         musicDuck = gain
         duckMusic(gain)
+    }
+
+    /// Decision 1088 (REF-MUSIC-MOOD-POOLS): updates the camera focus used to
+    /// derive the ambient music mood pool (called by the 2D and 3D map views).
+    public func updateMusicMoodFocus(
+        worldX: Double,
+        worldY: Double,
+        place: CurrentPlaceName?,
+        at timestamp: Double
+    ) {
+        musicMoodFocusX = worldX
+        musicMoodFocusY = worldY
+        musicMoodPlace = place
+        refreshMusicMood(at: timestamp)
+    }
+
+    /// Re-evaluates the target ``MusicMoodPool`` for the current world, clock
+    /// and last-known camera focus, notifying ``musicMoodTarget`` if it changed.
+    public func refreshMusicMood(at timestamp: Double) {
+        guard let musicMoodTarget else { return }
+        let target = MusicMoodPool.resolve(
+            world: world,
+            worldX: musicMoodFocusX,
+            worldY: musicMoodFocusY,
+            place: musicMoodPlace
+        )
+        guard target != lastMusicMoodTarget else { return }
+        lastMusicMoodTarget = target
+        musicMoodTarget(target, timestamp)
     }
 
     /// The train panel's follow button (the reference's `toggleTrainFollow`):

@@ -1,6 +1,6 @@
 import GameCore
 
-/// Decision 1076 (SMALLSF-STATION-PIDS) & Decision 1090 (REF-NIGHT-BOARD-HUD):
+/// Decision 1076 (SMALLSF-STATION-PIDS) & Decision 1094 (REF-NIGHT-BOARD-HUD):
 /// the station concourse's live departure board ("TV mode") with one-tap toggle
 /// between TRA classic Solari split-flap and modern luminous LED styles,
 /// automatic night high-contrast mode synced with Decision 1083's night
@@ -15,7 +15,7 @@ public struct StationPIDSBoard: Equatable, Sendable {
     /// palette, synced with Decision 1083's night period.
     public static let nightThreshold: Float = 0.5
 
-    /// Decision 1090: the two concourse board display styles selectable via the
+    /// Decision 1094: the two concourse board display styles selectable via the
     /// top-right toggle button and persisted in `UserDefaults` / `@AppStorage`.
     public enum DisplayStyle: String, CaseIterable, Hashable, Sendable {
         /// Classic TRA Solari split-flap mechanical board: deep charcoal-black
@@ -236,7 +236,7 @@ public struct StationPIDSBoard: Equatable, Sendable {
             return language.text("\(secondsAway / 60) min", "\(secondsAway / 60) 分")
         }
 
-        /// Decision 1090: per-second live countdown text (`01:30`, `00:45`,
+        /// Decision 1094: per-second live countdown text (`01:30`, `00:45`,
         /// `Arriving` / `即將進站` at 0 s, `Now` / `現在` when boarding, or
         /// minute count for departures 10+ minutes away).
         public func liveCountdownText(in language: DisplayLanguage) -> String {

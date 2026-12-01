@@ -2423,7 +2423,7 @@ struct ModeShiftRow: View {
     }
 }
 
-/// Decision 1076 (SMALLSF-STATION-PIDS) & Decision 1090 (REF-NIGHT-BOARD-HUD):
+/// Decision 1076 (SMALLSF-STATION-PIDS) & Decision 1094 (REF-NIGHT-BOARD-HUD):
 /// full-screen concourse live departure board ("TV mode") with one-tap toggle
 /// between TRA classic Solari split-flap and modern luminous LED styles,
 /// automatic night high-contrast LED mode synced with Decision 1083, and
@@ -2983,7 +2983,7 @@ private struct StationPIDSBoardView: View {
     }
 }
 
-/// Decision 1090: colour palette resolved from ``StationPIDSBoard.VisualTheme``.
+/// Decision 1094: colour palette resolved from ``StationPIDSBoard.VisualTheme``.
 private struct BoardPalette {
     let background: Color
     let divider: Color
@@ -3112,7 +3112,7 @@ private struct BoardPalette {
     }
 }
 
-/// Decision 1090: mechanical Solari split-flap plate with upper/lower shading,
+/// Decision 1094: mechanical Solari split-flap plate with upper/lower shading,
 /// horizontal center split seam, side hinge pins and Reduce-Motion-aware numeric
 /// flip transitions (``MotionRule/press``).
 private struct SplitFlapTile: View {
@@ -3164,7 +3164,7 @@ private struct SplitFlapTile: View {
     }
 }
 
-/// Decision 1090: gentle live pulse indicator for boarding/imminent departures.
+/// Decision 1094: gentle live pulse indicator for boarding/imminent departures.
 /// Stays static when Reduce Motion is enabled (Decision 253 / `.claude/skills/motion`).
 private struct PIDSPulseDot: View {
     let color: Color

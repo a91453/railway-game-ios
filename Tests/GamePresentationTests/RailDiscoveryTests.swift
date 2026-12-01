@@ -1,0 +1,180 @@
+import Foundation
+import GameCore
+@testable import GamePresentation
+import XCTest
+
+final class RailDiscoveryTests: XCTestCase {
+    func testAllFourRegionsHaveValidCuratedSpotsAndTrilingualText() {
+        let spots = RailDiscovery.allScenicSpots
+        XCTAssertFalse(spots.isEmpty)
+        XCTAssertEqual(Set(spots.map(\.id)).count, spots.count, "Every curated spot must have a unique ID.")
+
+        for region in RailDiscoveryRegion.allCases {
+            let regionSpots = RailDiscovery.curatedSpots(for: region)
+            XCTAssertGreaterThanOrEqual(regionSpots.count, 4, "\(region.rawValue) should have at least 4 curated spots.")
+            let bounds = region.coordinateBounds
+            for spot in regionSpots {
+                XCTAssertEqual(spot.region, region)
+                XCTAssertGreaterThanOrEqual(spot.latitude, bounds.minLatitude, "\(spot.id) lat too low")
+                XCTAssertLessThanOrEqual(spot.latitude, bounds.maxLatitude, "\(spot.id) lat too high")
+                XCTAssertGreaterThanOrEqual(spot.longitude, bounds.minLongitude, "\(spot.id) lon too low")
+                XCTAssertLessThanOrEqual(spot.longitude, bounds.maxLongitude, "\(spot.id) lon too high")
+                XCTAssertGreaterThanOrEqual(spot.distance, Double(Map3DCamera.nearest), "\(spot.id) distance too close")
+                XCTAssertLessThanOrEqual(spot.distance, Double(Map3DCamera.farthest), "\(spot.id) distance too far")
+                XCTAssertGreaterThanOrEqual(spot.pitchDegrees, 20)
+                XCTAssertLessThanOrEqual(spot.pitchDegrees, 80)
+
+                for lang in DisplayLanguage.allCases {
+                    let title = spot.title(in: lang).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let guide = spot.guideNote(in: lang).trimmingCharacters(in: .whitespacesAndNewlines)
+                    XCTAssertFalse(title.isEmpty, "\(spot.id) title empty in \(lang)")
+                    XCTAssertFalse(guide.isEmpty, "\(spot.id) guide empty in \(lang)")
+                    XCTAssertFalse(title.contains("舊版"))
+                    XCTAssertFalse(guide.contains("舊版"))
+                    XCTAssertFalse(title.lowercased().contains("earlier version"))
+                    XCTAssertFalse(guide.lowercased().contains("earlier version"))
+                }
+            }
+        }
+    }
+
+    func testTrilingualCategoryAndRegionLabelsAreNonEmpty() {
+        for lang in DisplayLanguage.allCases {
+            for region in RailDiscoveryRegion.allCases {
+                XCTAssertFalse(region.name(in: lang).isEmpty)
+            }
+            for category in RailScenicCategory.allCases {
+                XCTAssertFalse(category.title(in: lang).isEmpty)
+                XCTAssertFalse(category.symbolName.isEmpty)
+            }
+            for filter in RailDiscoveryOwnershipFilter.allCases {
+                XCTAssertFalse(filter.title(in: lang).isEmpty)
+            }
+        }
+    }
+
+    func testRegionDetectionCoversFourMapsAndBlankMaps() throws {
+        let taipeiAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+        let hakataAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.5897, longitudeDegrees: 130.4207))
+        let hkAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 22.2820, longitudeDegrees: 114.1585))
+        let rovaniemiAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 66.4979, longitudeDegrees: 25.7058))
+
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: taipeiAnchor), .taiwan)
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: hakataAnchor), .kyushu)
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: hkAnchor), .hongKong)
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: rovaniemiAnchor), .rovaniemi)
+
+        let bounds = try WorldBounds(width: 16_384 * 64, height: 16_384 * 64)
+        let economy = GameEconomy(balance: 1_000_000_000_000)
+        let blankWorld = GameWorld(bounds: bounds, economy: economy)
+        XCTAssertNil(RailDiscoveryRegion.detect(for: blankWorld))
+        XCTAssertTrue(RailDiscovery.curatedSpots(for: blankWorld).isEmpty)
+    }
+
+    func testSearchNormalizationAndCategoryFiltering() throws {
+        let bounds = try WorldBounds(width: 16_384 * 64, height: 16_384 * 64)
+        let economy = GameEconomy(balance: 1_000_000_000_000)
+        var world = GameWorld(bounds: bounds, economy: economy)
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+
+        // Traditional 臺 normalizes to 台 and matches 台北車站三鐵共構.
+        let taipeiMatches = RailDiscovery.curatedSpots(for: world, query: "臺北車站")
+        XCTAssertTrue(taipeiMatches.contains(where: { $0.id == "tw-taipei-hub" }))
+
+        // English search matches across languages.
+        let pingxiMatches = RailDiscovery.curatedSpots(for: world, query: "Shifen")
+        XCTAssertEqual(pingxiMatches.map(\.id), ["tw-pingxi-shifen"])
+
+        // Japanese search matches Japanese titles/notes.
+        let jaMatches = RailDiscovery.curatedSpots(for: world, query: "クラウドキャノピー")
+        XCTAssertEqual(jaMatches.map(\.id), ["tw-kaohsiung-canopy"])
+
+        // Category filter restricts strictly to that category.
+        let scenicOnly = RailDiscovery.curatedSpots(for: world, category: .scenic)
+        XCTAssertFalse(scenicOnly.isEmpty)
+        XCTAssertTrue(scenicOnly.allSatisfy { $0.category == .scenic })
+    }
+
+    func testTourSteppingWrapsForwardAndBackward() {
+        let spots = RailDiscovery.curatedSpots(for: .hongKong)
+        XCTAssertEqual(spots.count, 4)
+
+        var tour = RailDiscoveryTour(spots: spots)
+        XCTAssertEqual(tour.currentIndex, 0)
+        XCTAssertEqual(tour.progressText, "1 / 4")
+        XCTAssertEqual(tour.currentSpot?.id, spots[0].id)
+
+        // Wrap backwards from first to last.
+        let wrappedPrev = tour.previous()
+        XCTAssertEqual(wrappedPrev?.id, spots[3].id)
+        XCTAssertEqual(tour.progressText, "4 / 4")
+
+        // Wrap forwards from last to first.
+        let wrappedNext = tour.next()
+        XCTAssertEqual(wrappedNext?.id, spots[0].id)
+        XCTAssertEqual(tour.progressText, "1 / 4")
+
+        // Direct selection by ID.
+        let selected = tour.select(id: spots[2].id)
+        XCTAssertEqual(selected?.id, spots[2].id)
+        XCTAssertEqual(tour.progressText, "3 / 4")
+
+        // Empty tour is safe.
+        var empty = RailDiscoveryTour(spots: [])
+        XCTAssertTrue(empty.isEmpty)
+        XCTAssertNil(empty.currentSpot)
+        XCTAssertNil(empty.next())
+        XCTAssertNil(empty.previous())
+        XCTAssertEqual(empty.progressText, "0 / 0")
+    }
+
+    func testCuratedSpotBridgesToCameraSpotAndBookmarkDetection() throws {
+        let bounds = try WorldBounds(width: 16_384 * 64, height: 16_384 * 64)
+        let economy = GameEconomy(balance: 1_000_000_000_000)
+        var world = GameWorld(bounds: bounds, economy: economy)
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+        world.setGeoAnchor(anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+
+        let taipeiSpot = try XCTUnwrap(RailDiscovery.curatedSpots(for: .taiwan).first(where: { $0.id == "tw-taipei-hub" }))
+        XCTAssertTrue(taipeiSpot.isWithinMap(world: world))
+
+        let cameraSpot = taipeiSpot.cameraSpot(in: frame, language: .traditionalChinese)
+        XCTAssertEqual(cameraSpot.name, taipeiSpot.titleZH)
+        XCTAssertTrue(cameraSpot.savedIn3D)
+        XCTAssertEqual(cameraSpot.distance, taipeiSpot.distance, accuracy: 1e-6)
+
+        XCTAssertFalse(RailDiscovery.isBookmarked(taipeiSpot, in: [], frame: frame))
+        XCTAssertTrue(RailDiscovery.isBookmarked(taipeiSpot, in: [cameraSpot], frame: frame))
+    }
+
+    func testLiveNetworkDiscoveryIncludesPlayerRoutesStationsAndFilters() throws {
+        let bounds = try WorldBounds(width: 16_384 * 64, height: 16_384 * 64)
+        let economy = GameEconomy(balance: 1_000_000_000_000)
+        var world = GameWorld(bounds: bounds, economy: economy)
+        let s1 = try world.buildStation(named: "北門總站", at: PlanPoint(x: 64 * 100, y: 64 * 100))
+        let s2 = try world.buildStation(named: "南港展覽", at: PlanPoint(x: 64 * 300, y: 64 * 100))
+        let line = try world.createLine(named: "藍線快車", stops: [s1.id, s2.id])
+        let train = try world.purchaseTrain(named: "EMU900")
+        try world.assignTrain(train.id, to: line.id)
+
+        let allRoutes = RailDiscovery.routes(in: world, railways: nil, language: .traditionalChinese)
+        XCTAssertEqual(allRoutes.count, 1)
+        XCTAssertEqual(allRoutes[0].name, "藍線快車")
+        XCTAssertTrue(allRoutes[0].isAcquired)
+        XCTAssertTrue(allRoutes[0].isPlayerBuilt)
+        XCTAssertEqual(allRoutes[0].activeTrainCount, 1)
+        XCTAssertEqual(allRoutes[0].stationCount, 2)
+        XCTAssertTrue(allRoutes[0].statusSummary(in: .traditionalChinese).contains("1 列運行中"))
+
+        let unacquiredRoutes = RailDiscovery.routes(in: world, railways: nil, language: .traditionalChinese, ownership: .unacquired)
+        XCTAssertTrue(unacquiredRoutes.isEmpty)
+
+        let ownedStations = RailDiscovery.stations(in: world, railways: nil, language: .traditionalChinese, ownership: .owned)
+        XCTAssertEqual(ownedStations.count, 2)
+        XCTAssertTrue(ownedStations.allSatisfy { $0.isOwned && $0.activeTrainCount == 1 })
+
+        let searched = RailDiscovery.stations(in: world, railways: nil, language: .traditionalChinese, query: "南港")
+        XCTAssertEqual(searched.map(\.name), ["南港展覽"])
+    }
+}

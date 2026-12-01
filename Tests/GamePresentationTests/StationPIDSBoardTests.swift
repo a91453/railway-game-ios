@@ -234,7 +234,7 @@ final class StationPIDSBoardTests: XCTestCase {
         XCTAssertTrue(summary.contains("誤點 3 分"))
     }
 
-    // MARK: - Decision 1090 (REF-NIGHT-BOARD-HUD)
+    // MARK: - Decision 1094 (REF-NIGHT-BOARD-HUD)
 
     func testDisplayStyleToggleAndTrilingualLabels() {
         XCTAssertEqual(StationPIDSBoard.DisplayStyle.defaultStyle, .splitFlap)
