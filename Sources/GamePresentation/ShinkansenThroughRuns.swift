@@ -134,16 +134,15 @@ public enum ShinkansenThroughRuns {
             runs.append(sakuraNorth(departKumamoto: Int64(hour) * 3600 + 10 * 60))
             runs.append(sakuraSouth(departKokura: Int64(hour) * 3600 + 23 * 60))
         }
-        // Mizuho: every two hours 06:38..20:38 northbound (8), 08:04..22:04 southbound (8).
-        // Leaving Kumamoto at 06:10, 06:38, 07:10 clears all three overnight sets
-        // before the morning peak; southbound trains wait at Kokura's spare track
-        // and arrive Kumamoto at :01 (9 min turn to :10), keeping Kumamoto's
-        // platforms free for KS's :00/:15/:30/:45 peaks.
+        // Mizuho: every two hours 06:38..20:38 northbound (8), 07:56..21:56 southbound (8).
+        // Departing Kokura at :56 clears Kokura's dedicated through track before
+        // the northbound Sakura leaves Hakata at :56, avoiding Kokura platform
+        // conflicts, and arrives Kumamoto at :53 (17 min turn to :10).
         for i in 0..<mizuhoEachWay {
             let northHour = 6 + i * 2
-            let southHour = 8 + i * 2
+            let southHour = 7 + i * 2
             runs.append(mizuhoNorth(departKumamoto: Int64(northHour) * 3600 + 38 * 60))
-            runs.append(mizuhoSouth(departKokura: Int64(southHour) * 3600 + 4 * 60))
+            runs.append(mizuhoSouth(departKokura: Int64(southHour) * 3600 + 56 * 60))
         }
         return runs.sorted { ($0.times[0].departure, $0.from, $0.to) < ($1.times[0].departure, $1.from, $1.to) }
     }
@@ -171,35 +170,70 @@ public enum ShinkansenThroughRuns {
         guard let kumamoto = beforeJoin.first, let nextNorth = world.station(id: beforeJoin[1]),
               let kumamotoStation = world.station(id: kumamoto) else { return nil }
 
-        // Three overnight sets at Kumamoto's free platforms (KS stables its
-        // own sets in the Kumamoto depot, leaving all four platforms empty at
-        // midnight), plus one at Kokura's spare platform track.
+        // Three overnight sets at Kumamoto: when the Kyushu Shinkansen has a
+        // nearby depot with free sidings (decision 1082: Kumamoto General Depot
+        // at Tomiai), stable the three through sets there so Kumamoto's four
+        // through platforms stay completely clear for both lines' late-night
+        // and early-morning trains. Fall back to free Kumamoto platforms when
+        // no depot has room.
         let carLength = RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: world.realCarLengths)
         let taken = Set(world.trains.compactMap { train -> TrackEdgeID? in
             if case .onEdge(let traversal, _)? = train.position { return traversal.edge }
             return nil
         })
-        let kyushuTrack = Set(world.acquisition(of: kyushuRealLine)?.track ?? [])
-        let kumamotoPlatforms = world.network.platforms(of: kumamoto)
-            .filter { kyushuTrack.contains($0.edge) && !taken.contains($0.edge) && $0.end - $0.start >= carLength }
-            .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
         let spareKokura = kokuraPlatforms.dropFirst(kokuraUsedCount)
-        guard kumamotoPlatforms.count >= 3, let kokuraBerth = spareKokura.first else { return nil }
+        guard let kokuraBerth = spareKokura.first else { return nil }
+
+        let nearestDepot: (id: StationID, platforms: [TrackPlatform])? = kyushuLine.depots
+            .compactMap { depotID -> (id: StationID, dist: Double, platforms: [TrackPlatform])? in
+                guard let depotStation = world.station(id: depotID) else { return nil }
+                let free = world.network.platforms(of: depotID)
+                    .filter { !taken.contains($0.edge) && $0.end - $0.start >= carLength }
+                    .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+                guard free.count >= 3 else { return nil }
+                let dist = (WorldVector(depotStation.location) - WorldVector(kumamotoStation.location)).length
+                return (depotID, dist, free)
+            }
+            .min(by: { $0.dist < $1.dist })
+            .map { ($0.id, $0.platforms) }
 
         let name = lineName(in: language)
         var starts: [RealLineAcquisition.Start] = []
-        let northWay = WorldVector(nextNorth.location) - WorldVector(kumamotoStation.location)
-        for platform in kumamotoPlatforms.suffix(3) {
-            guard let geometry = world.trackGeometry(of: platform.edge) else { return nil }
-            let direction = geometry.location(at: (platform.start + platform.end) / 2).direction
-            let along = Double(direction.dx) * northWay.x + Double(direction.dy) * northWay.y
-            var start = RealLineAcquisition.Start(
-                name: RealWorldDemo.trainName(line: name, number: starts.count + 1, in: language),
-                at: RealLineAcquisition.PieceAt(piece: 0, distance: 0),
-                forward: along > 0
-            )
-            start.onPlatform = platform
-            starts.append(start)
+        let throughDepots: [StationID]?
+        if let depot = nearestDepot {
+            throughDepots = [depot.id]
+            // Three sets in Tomiai Depot (plus one at Kokura = 4 total,
+            // matching decision 1066): keeps all sets on their regular cycle
+            // without an idle spare triggering long empty pull-outs to Kokura.
+            for platform in depot.platforms.prefix(3) {
+                var start = RealLineAcquisition.Start(
+                    name: RealWorldDemo.trainName(line: name, number: starts.count + 1, in: language),
+                    at: RealLineAcquisition.PieceAt(piece: 0, distance: 0),
+                    forward: true
+                )
+                start.onPlatform = platform
+                starts.append(start)
+            }
+        } else {
+            throughDepots = nil
+            let kyushuTrack = Set(world.acquisition(of: kyushuRealLine)?.track ?? [])
+            let kumamotoPlatforms = world.network.platforms(of: kumamoto)
+                .filter { kyushuTrack.contains($0.edge) && !taken.contains($0.edge) && $0.end - $0.start >= carLength }
+                .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+            guard kumamotoPlatforms.count >= 3 else { return nil }
+            let northWay = WorldVector(nextNorth.location) - WorldVector(kumamotoStation.location)
+            for platform in kumamotoPlatforms.suffix(3) {
+                guard let geometry = world.trackGeometry(of: platform.edge) else { return nil }
+                let direction = geometry.location(at: (platform.start + platform.end) / 2).direction
+                let along = Double(direction.dx) * northWay.x + Double(direction.dy) * northWay.y
+                var start = RealLineAcquisition.Start(
+                    name: RealWorldDemo.trainName(line: name, number: starts.count + 1, in: language),
+                    at: RealLineAcquisition.PieceAt(piece: 0, distance: 0),
+                    forward: along > 0
+                )
+                start.onPlatform = platform
+                starts.append(start)
+            }
         }
         // One set at Kokura facing south toward Hakata (`forward: false`, since
         // Sanyo pieces run from Hakata to Kokura).
@@ -218,7 +252,8 @@ public enum ShinkansenThroughRuns {
             runs: makeRuns(),
             cars: 8,
             trainType: .highSpeed,
-            trains: starts
+            trains: starts,
+            depots: throughDepots
         )
     }
 
@@ -264,60 +299,147 @@ public enum ShinkansenThroughRuns {
             LineRoutePreference(from: 0, to: 3, platform: northHakata.0, alternates: northHakata.1),
         ]
 
-        // Leaving Hakata north to Kokura: use `leavingWalk` so trains keep left
-        // on the Sanyo Shinkansen's second track out of the join lead.
+        // Leaving Hakata north to Kokura: keep left on the Sanyo Shinkansen's
+        // second track out of the join lead, then branch at Kokura's throat
+        // directly into the through service's dedicated 4th platform (disjoint
+        // from Sanyo's tracks 11–13) so Sanyo arrivals never displace waiting
+        // through sets at Kokura.
+        func walkToPlatform(_ target: TrackPlatform, from base: [TrackTraversal]) -> [TrackTraversal]? {
+            guard !base.isEmpty else { return nil }
+            if base.last?.edge == target.edge { return base }
+            let maxTrim = min(6, base.count - 1)
+            for trim in 1...maxTrim {
+                let prefix = Array(base.dropLast(trim))
+                guard let lastStep = prefix.last else { continue }
+                var queue: [[TrackTraversal]] = [[lastStep]]
+                var visited: Set<TrackTraversal> = [lastStep]
+                while !queue.isEmpty {
+                    let cur = queue.removeFirst()
+                    let step = cur[cur.count - 1]
+                    guard let edge = world.network.edge(step.edge),
+                          let g1 = world.trackGeometry(of: step.edge) else { continue }
+                    let exitNode = step.direction == .forward ? edge.to : edge.from
+                    let d1 = g1.location(at: step.direction == .forward ? edge.length : 0).direction
+                    let v1x = step.direction == .forward ? Double(d1.dx) : -Double(d1.dx)
+                    let v1y = step.direction == .forward ? Double(d1.dy) : -Double(d1.dy)
+                    for nextEdge in world.network.edges where nextEdge.id != step.edge && (nextEdge.from == exitNode || nextEdge.to == exitNode) {
+                        let nextDir: TrackEdgeDirection = nextEdge.from == exitNode ? .forward : .backward
+                        guard let g2 = world.trackGeometry(of: nextEdge.id) else { continue }
+                        let d2 = g2.location(at: nextDir == .forward ? 0 : nextEdge.length).direction
+                        let v2x = nextDir == .forward ? Double(d2.dx) : -Double(d2.dx)
+                        let v2y = nextDir == .forward ? Double(d2.dy) : -Double(d2.dy)
+                        guard v1x * v2x + v1y * v2y > 0 else { continue }
+                        let nextStep = TrackTraversal(edge: nextEdge.id, direction: nextDir)
+                        if nextEdge.id == target.edge {
+                            return Array(prefix.dropLast()) + cur + [nextStep]
+                        }
+                        if cur.count < 8, visited.insert(nextStep).inserted {
+                            queue.append(cur + [nextStep])
+                        }
+                    }
+                }
+            }
+            return nil
+        }
+
         if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (3, 4), in: world) {
-            let others = kokuraPlatforms.filter { $0 != leaving.platform }
+            let kokuraThrough = kokuraPlatforms.count >= 4
+                ? (kokuraPlatforms.dropFirst(2).first(where: { $0 != leaving.platform }) ?? kokuraPlatforms[2])
+                : leaving.platform
+            if kokuraThrough != leaving.platform, let dedicatedWalk = walkToPlatform(kokuraThrough, from: leaving.tracks) {
+                let nonPrimary = kokuraPlatforms.filter { $0 != kokuraThrough && $0 != leaving.platform }
+                let alts = Array((nonPrimary.reversed() + [leaving.platform]).prefix(LineRoutePreference.maximumAlternates))
+                routes.append(LineRoutePreference(from: 3, to: 4, tracks: dedicatedWalk, platform: kokuraThrough, alternates: alts))
+            } else {
+                let others = kokuraPlatforms.filter { $0 != leaving.platform }
+                routes.append(LineRoutePreference(
+                    from: 3, to: 4, tracks: leaving.tracks, platform: leaving.platform,
+                    alternates: Array(others.reversed().prefix(LineRoutePreference.maximumAlternates))
+                ))
+            }
+        } else if let last = kokuraPlatforms.last {
             routes.append(LineRoutePreference(
-                from: 3, to: 4, tracks: leaving.tracks, platform: leaving.platform,
-                alternates: Array(others.prefix(LineRoutePreference.maximumAlternates))
-            ))
-        } else if let first = kokuraPlatforms.first {
-            routes.append(LineRoutePreference(
-                from: 3, to: 4, platform: first,
-                alternates: Array(kokuraPlatforms.dropFirst().prefix(LineRoutePreference.maximumAlternates))
+                from: 3, to: 4, platform: last,
+                alternates: Array(kokuraPlatforms.dropLast().reversed().prefix(LineRoutePreference.maximumAlternates))
             ))
         }
 
         // Helper: find the Kyushu Shinkansen's platform preference arriving at
         // `station` while travelling northbound (towards Hakata) or southbound
-        // (towards Kumamoto).
+        // (towards Kumamoto / Kagoshima-Chuo). Derive the stop-index direction
+        // from Hakata vs Kumamoto so it works whether `kyushuLine.stops` runs
+        // south-to-north or north-to-south (decision 1082).
+        let northIsIncreasing = (kyushuLine.stops.firstIndex(of: hakata) ?? 0)
+            > (kyushuLine.stops.firstIndex(of: throughStops[0]) ?? 0)
         func kyushuPreference(arrivingAt station: StationID, northbound: Bool) -> (TrackPlatform, [TrackPlatform])? {
             guard let targetIdx = kyushuLine.stops.firstIndex(of: station) else { return nil }
-            // In `kyushuLine.stops`, index 0 is Kumamoto and last is Hakata,
-            // so northbound has `from < to` and southbound has `from > to`.
             if let match = kyushuLine.routePreferences.first(where: {
-                $0.to == targetIdx && (($0.from < $0.to) == northbound)
+                $0.to == targetIdx && (($0.from < $0.to) == (northbound == northIsIncreasing))
             }) {
                 return (match.platform, match.alternates)
             }
             return nil
         }
 
-        let kyushuLegs: [(from: Int, to: Int, northbound: Bool)] = [
-            (0, 1, true),  // Kumamoto -> Kurume
-            (1, 2, true),  // Kurume -> Shin-Tosu
-            (3, 2, false), // Hakata -> Shin-Tosu
-            (2, 1, false), // Shin-Tosu -> Kurume
+        // Helper: collect all platforms on the direction-matched side of a
+        // 4-track Kyushu intermediate station (e.g. Kumamoto, Shin-Tosu),
+        // ordered loop-first then main so through trains stop/turn on the
+        // outer loop and keep the main through track free for KS expresses.
+        let kyushuTrack = Set(world.acquisition(of: joins.line)?.track ?? [])
+        func mid(_ p: TrackPlatform) -> WorldVector? {
+            guard let g = world.trackGeometry(of: p.edge) else { return nil }
+            return WorldVector(g.location(at: (p.start + p.end) / 2).position.plan)
+        }
+        func kyushuSidePlatforms(at station: StationID, northbound: Bool, loopFirst: Bool) -> (TrackPlatform, [TrackPlatform])? {
+            guard let base = kyushuPreference(arrivingAt: station, northbound: northbound) else { return nil }
+            let main = base.0
+            guard let opposite = kyushuPreference(arrivingAt: station, northbound: !northbound)?.0,
+                  let mainMid = mid(main), let oppMid = mid(opposite) else {
+                return base
+            }
+            let across = oppMid - mainMid
+            let all = world.network.platforms(of: station)
+                .filter { kyushuTrack.contains($0.edge) }
+            let sameSide = all.filter { p in
+                guard p != main else { return true }
+                guard let pm = mid(p) else { return false }
+                return (pm - mainMid).dot(across) <= 0
+            }
+            let loops = sameSide.filter { $0 != main }
+                .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+            guard !loops.isEmpty else { return base }
+            let ordered = loopFirst ? (loops + [main]) : ([main] + loops)
+            return (ordered[0], Array(ordered.dropFirst().prefix(LineRoutePreference.maximumAlternates)))
+        }
+
+        let kyushuLegs: [(from: Int, to: Int, northbound: Bool, loopFirst: Bool)] = [
+            (0, 1, true, false),  // Kumamoto -> Kurume (2 tracks)
+            (1, 2, true, true),   // Kurume -> Shin-Tosu (prefer northbound loop)
+            (3, 2, false, true),  // Hakata -> Shin-Tosu (prefer southbound loop)
+            (2, 1, false, false), // Shin-Tosu -> Kurume (2 tracks)
         ]
         for leg in kyushuLegs {
-            if let pref = kyushuPreference(arrivingAt: throughStops[leg.to], northbound: leg.northbound) {
+            if let pref = kyushuSidePlatforms(at: throughStops[leg.to], northbound: leg.northbound, loopFirst: leg.loopFirst) {
                 routes.append(LineRoutePreference(from: leg.from, to: leg.to, platform: pref.0, alternates: pref.1))
             }
         }
-        // Arriving at Kumamoto (`1->0` Sakura, `3->0` Mizuho): prefer the outer
-        // two platforms first so KS keeps its primary platforms free.
-        let kyushuTrack = Set(world.acquisition(of: joins.line)?.track ?? [])
-        let kumamotoPlatforms = world.network.platforms(of: throughStops[0])
-            .filter { kyushuTrack.contains($0.edge) }
-            .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
-        if let preferred = kumamotoPlatforms.last {
-            let alternates = Array(kumamotoPlatforms.dropLast().reversed().prefix(LineRoutePreference.maximumAlternates))
-            routes.append(LineRoutePreference(from: 1, to: 0, platform: preferred, alternates: alternates))
-            routes.append(LineRoutePreference(from: 3, to: 0, platform: preferred, alternates: alternates))
-        } else if let pref = kyushuPreference(arrivingAt: throughStops[0], northbound: false) {
+        // Arriving at Kumamoto (`1->0` Sakura, `3->0` Mizuho): when Kumamoto
+        // is an intermediate 2-island 4-track station (decision 1082), only
+        // its southbound platforms (tracks 11–12) are reachable from the north;
+        // prefer the outer southbound loop (track 12) first with track 11 as
+        // alternate so KS keeps its primary southbound through track free.
+        if let pref = kyushuSidePlatforms(at: throughStops[0], northbound: false, loopFirst: true) {
             routes.append(LineRoutePreference(from: 1, to: 0, platform: pref.0, alternates: pref.1))
             routes.append(LineRoutePreference(from: 3, to: 0, platform: pref.0, alternates: pref.1))
+        } else {
+            let kumamotoPlatforms = world.network.platforms(of: throughStops[0])
+                .filter { kyushuTrack.contains($0.edge) }
+                .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+            if let preferred = kumamotoPlatforms.last {
+                let alternates = Array(kumamotoPlatforms.dropLast().reversed().prefix(LineRoutePreference.maximumAlternates))
+                routes.append(LineRoutePreference(from: 1, to: 0, platform: preferred, alternates: alternates))
+                routes.append(LineRoutePreference(from: 3, to: 0, platform: preferred, alternates: alternates))
+            }
         }
         return routes
     }

@@ -60,7 +60,7 @@ final class PlatformNameBoardStylesTests: XCTestCase {
     func testFukuokasStationsGetTheirSigns() throws {
         // Decision 998: the Nishi-Kyushu Shinkansen, far from Fukuoka's
         // first land, left unbought.
-        let signs = try Self.signs(FukuokaRailwaysTests.fukuoka(), buying: ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS"])
+        let signs = try Self.signs(FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine), buying: ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS"])
         XCTAssertEqual(signs.count, 36)
         let hakata = try XCTUnwrap(signs["博多"])
         let k = try XCTUnwrap(hakata.board(realLine: "fksubway:K")), n = try XCTUnwrap(hakata.board(realLine: "fksubway:N"))

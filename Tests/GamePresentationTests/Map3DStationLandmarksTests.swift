@@ -51,7 +51,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// its own, and no footprint of the game's own building is under
     /// either. Before the line is bought both stand as scenery.
     func testTheyStandOverTheBoughtShinkansen() throws {
-        let session = try FukuokaRailwaysTests.fukuoka()
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         for landmark in [Map3DHakataStation.registration, Map3DKumamotoStation.registration, Map3DKumamotoStationTower.registration] {
             let (_, built) = try Self.built(round: landmark, world: session.world, heights: session.heights)
             XCTAssertTrue(built.contains(landmark.id), "\(landmark.id) before the line is bought")

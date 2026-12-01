@@ -197,12 +197,12 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // line, another system again, `testRelayKamome`. Decision 1029:
         // and JR West's Sanyo Shinkansen, `testSanyoShinkansen`, on sale
         // only under the realistic rules, as the High Speed Rail. Decision
-        // 1030: and Kumamoto to Shin-Minamata, sold with Hakata–Kumamoto
-        // (they share Kumamoto), which `testFukuokaShinkansen` plays with it.
+        // Decision 1082: unified 12-station Kyushu Shinkansen (`KS`), retiring
+        // `KS2` and the temporary Kumamoto yard.
         // Decision 1041: and the Kumamoto City Tram's Lines A and B, sold
         // together (they share Kengunmachi to Karashimacho), which
         // `testKumamotoTram` plays together.
-        XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:KS2", "kyushushinkansen:NK", "jrkyushu:RK",
+        XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
                                  "kumamotocity:A", "kumamotocity:B"])
         let realisticFukuoka = Set(try Self.fukuoka(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticFukuoka.subtracting(fukuoka), ["sanyoshinkansen:SY"], "the Sanyo Shinkansen under the realistic rules")
@@ -222,8 +222,8 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
         XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"], ["kyushushinkansen:KS", "kyushushinkansen:KS2"]],
-                       "testFukuokaLines, testKumamotoTram and testFukuokaShinkansen play them")
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"]],
+                       "testFukuokaLines and testKumamotoTram play them")
     }
 
     // MARK: - The whole days
@@ -321,18 +321,17 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         }
     }
 
-    /// SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen, sold on its
-    /// own on Japan's map (another system than the subway's), bought
-    /// from a new game's land in the north-west, under both rules.
-    /// Decision 1030: with Kumamoto to Shin-Minamata, sold with it, laid
-    /// after it as a game that already has Hakata–Kumamoto lays it.
+    /// SHINKANSEN-SALE (decision 975) & decision 1082
+    /// (KYUSHU-SHINKANSEN-KAGOSHIMA): the unified 12-station Kyushu Shinkansen
+    /// (`KS`, Hakata to Kagoshima-Chuo), sold on its own on Japan's map,
+    /// bought from a new game's land in the north-west, under both rules.
     func testFukuokaShinkansen() throws {
         try full()
         for (label, rules) in Self.rules {
-            let name = "fukuoka kyushushinkansen:KS+KS2 \(label)"
+            let name = "fukuoka kyushushinkansen:KS \(label)"
             try check(name, {
                 let session = try Self.fukuoka(rules: rules)
-                try Self.buyTogether(["kyushushinkansen:KS", "kyushushinkansen:KS2"], in: session)
+                try Self.buyTogether(["kyushushinkansen:KS"], in: session)
                 return session.world
             }())
         }
@@ -381,16 +380,16 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
     }
 
     /// Decision 1029: the Sanyo Shinkansen, from a new game's land in the
-    /// north-west; SANYO-HAKATA-SHARED (decision 1032), bought after the
-    /// Kyushu Shinkansen, whose track at Hakata it runs onto, the two
-    /// lines played together.
+    /// north-west; SANYO-HAKATA-SHARED (decision 1032) & decision 1082,
+    /// bought after the unified Kyushu Shinkansen, whose track at Hakata
+    /// it runs onto, the two lines played together.
     func testSanyoShinkansen() throws {
         try full()
         for (label, rules) in Self.rules where rules == .realistic {
-            let name = "fukuoka kyushushinkansen:KS+KS2+sanyoshinkansen:SY \(label)"
+            let name = "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY \(label)"
             try check(name, {
                 let session = try Self.fukuoka(rules: rules)
-                try Self.buyTogether(["kyushushinkansen:KS", "kyushushinkansen:KS2"], in: session)
+                try Self.buyTogether(["kyushushinkansen:KS"], in: session)
                 try Self.buyTogether(["sanyoshinkansen:SY"], in: session)
                 return session.world
             }())
