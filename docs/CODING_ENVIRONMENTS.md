@@ -126,11 +126,13 @@ C 只用在要看的那一段，看完就回雲端：
 2. **Linux Swift 工具鏈一律裝與 CI（`swift:6.4-noble`）一致的最新修訂版**（例如 `6.4.3`，不要裝 `6.4.0`）：`6.4.0` 的 `swift-backtrace` 在出錯時自己也會崩潰，會把真正的錯誤堆疊吃掉。
 3. **容器休眠復原後若 `swift build` 在 `[Starting]` 階段立刻報 `Signal 4`（exit code 132）**：根因是跨核心時鐘偏移導致 `swift-build` 的 `ElapsedTimer.elapsedTime()` 觸發 `UInt64` 減法 trap，**不要浪費時間清 `.build` 或換 build system**；改用 `taskset -c 0 swift build ...` 釘單核（或直接推分支交由 CI 編譯）即可避開。
 
-### 6.4 全新 2 核容器無 `.build` 快取：不論改哪一層都禁止冷編譯（2026-12-01，PR `#2991` 經驗）
+### 6.4 全新 2 核容器無 `.build` 快取：不論改哪一層都禁止冷編譯（2026-12-01，PR `#2991`、`#2993` 經驗）
 
-- **判斷基準看 `.build` 快取，不只看有沒有改 `GameCore`**：即使只改純 `GamePresentation` 或翻譯檔（`Sources/GamePresentation/Translations/`），只要容器內**沒有現成的 `.build` 快取**，執行 `swift build --build-tests` 或 `swift test --filter Translation` 仍會被迫從零冷編開了 `-O` 的 `GameCore` 與 `GameCoreTests`（決策 544），在 2 核雲端容器上直接撞 600 秒指令逾時、浪費數十分鐘與額度。
+- **判斷基準看 `.build` 快取，不只看有沒有改 `GameCore`**：即使只改純 `GamePresentation` 功能／單元測試（如 PR `#2993`）或翻譯檔（`Sources/GamePresentation/Translations/`），只要容器內**沒有現成的 `.build` 快取**，執行 `swift build --build-tests` 或 `swift test --filter ...` 仍會被迫從零冷編開了 `-O` 的 `GameCore` 與 `GameCoreTests`（決策 544），在 2 核雲端容器上直接撞 600 秒指令逾時、浪費數十分鐘與額度（PR `#2993` 在 2 核雲端耗費 34 分鐘仍未編完測試，推上 GitHub Actions 後 `Swift 6.4 (Linux) build` 僅 8 分鐘即綠燈）。
 - **無 `.build` 的 2 核雲端容器正確做法**：
-  1. 跑對應的 Python 靜態／資料檢查（例如翻譯單跑 `extract.py --coverage`、`batches.py`、`table.py` 分檔與佔位符檢查；文件／設定單跑 `doc_numbers.py --check`）。
+  1. 跑對應的 Python 靜態／資料檢查（例如翻譯單跑 `extract.py --coverage`、`batches.py`、`table.py` 分檔與佔位符檢查；功能單附更新摘要時跑 `python3 -I tools/whats-new/next.py` 驗雙語格式與中文 ≤ 60 字；文件／設定單跑 `doc_numbers.py --check`）。
   2. 若改到 `.swift` 檔且容器已有 Swift，只跑秒級的 `swiftc -parse <modified .swift>` 驗語法，**不為了冷編譯去裝 Swift 或跑 `swift build --build-tests`／`swift test`**。
-  3. 直接 commit、push 開 PR（附 3 行交接卡），把 Swift 編譯與單元測試交給已有 `main` `.build` 快取（決策 545）的 GitHub Actions CI 或本機 Mac；PR 內誠實標註 `UNVERIFIED`（交由 CI／Mac 驗證）。
-- **派單 prompt 同步原則**：派給全新 2 核雲端容器的單（尤其是純資料、翻譯、單檔 UI／設定調整），驗收步驟改寫「跑 Python 工具檢查／`swiftc -parse` 後直接開 PR 交 CI」，不要在 prompt 裡硬性要求本機跑 `swift test --filter ...`。
+  3. **Linux 跨層功能單免碰 XcodeGen**：新邏輯獨立開檔在 `Sources/GamePresentation/`（SwiftPM 自動收錄），新增 SwiftUI 視圖放進既有的 `RailwayGameApp/Views/*.swift`，避免在 `RailwayGameApp/` 下新建 `.swift` 檔而需重跑 XcodeGen 更新 `RailwayGame.xcodeproj`。
+  4. 直接 commit、push 開 PR（附 3 行交接卡），把 Swift 編譯與單元測試交給已有 `main` `.build` 快取（決策 545）的 GitHub Actions CI 或本機 Mac；PR 內誠實標註 `UNVERIFIED`（交由 CI／Mac 驗證）。
+- **看到 `exit -1` 先對 600 秒逾時，不要誤判 OOM 重跑**：在 2 核容器上 `swift build --build-tests` 跑滿 600 秒會收到 `exit -1`，且未完成連結的模組會被 SwiftPM／llbuild 回滾；不要加 `-j 2` 重跑同一條大指令，應直接中止交由 CI。若在允許冷編且無快取的環境下非編不可，改分目標依序執行 `--target GameCore` → `--target GamePresentation` → `--target GamePresentationTests`，才能分段把 `.build` 快取寫入磁碟。
+- **派單 prompt 同步原則**：派給全新 2 核雲端容器的單（不論純資料、翻譯、UI 調整或純 `GamePresentation` 功能單），驗收步驟改寫「跑 Python 工具檢查／`swiftc -parse` 後直接開 PR 交 CI」，不要在 prompt 裡硬性要求本機跑 `swift build --build-tests` 或 `swift test --filter ...`。
