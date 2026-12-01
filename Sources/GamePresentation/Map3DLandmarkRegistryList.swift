@@ -121,5 +121,7 @@ extension Map3DLandmarkRegistry {
         Map3DRovaniemiCarLoadingRamp.registration,
         Map3DPeninsulaHotel.registration,
         Map3DCourtOfFinalAppeal.registration,
+        Map3DHKWestKowloonStation.registration,
+        Map3DHKColiseum.registration,
     ]
 }
