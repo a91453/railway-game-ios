@@ -59,6 +59,11 @@ struct StationPanel: View {
     @State private var showsIslandList = false
     /// Decision 1076: the concourse live departure board ("TV mode").
     @State private var showsPIDSBoard = false
+    /// Decision 1091: off-station feeder-bus intelligence card, computed off
+    /// the main actor when the selected station or its bus routes change.
+    @AppStorage("stationBusTransferExpanded") private var busTransferExpanded = false
+    @State private var busTransferCard: StationBusTransferCard?
+    @State private var expandedBusCategories: Set<StationBusTransferCard.Category> = []
     /// The option whose rides are listed (``JourneyPlan/Option/id``).
     @State private var openJourneyOption: String?
     @State private var choosingDestination = false
@@ -144,10 +149,14 @@ struct StationPanel: View {
         .task(id: journeyInputs) {
             await workOutJourney()
         }
+        .task(id: busTransferKey) {
+            await workOutBusTransfers()
+        }
         .onChange(of: session.selectedStationID) { _, _ in
             journeyDestination = nil
             journey = nil
             openJourneyOption = nil
+            expandedBusCategories = []
         }
     }
 
@@ -329,7 +338,9 @@ struct StationPanel: View {
         case .rename: renameSection(station)
         case .operationMode: operationSection(station)
         case .depot: depotSection
-        case .transfer: transferSection(station)
+        case .transfer:
+            transferSection(station)
+            busTransferSection(station)
         case .platforms: platformsSection(station)
         case .sounds: soundsSection
         case .tripsByHour: tripsByHourSection(station)
@@ -1075,6 +1086,218 @@ struct StationPanel: View {
                 "Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.",
                 "在這站換線，同一座島式月台對面換最快；每條線停哪座月台在路線頁挑。同一轉乘群組的車站之間，乘客不論距離都會以時速 5 公里步行轉乘；沒有群組時只會走到 450 公尺內的車站。"
             ))
+        }
+    }
+
+    // MARK: - Off-Station Bus Feeders (decision 1091)
+
+    private struct BusTransferKey: Equatable {
+        let stationID: StationID?
+        let busRoutes: [BusRoute]
+        let coachStopCount: Int
+        let language: DisplayLanguage
+    }
+
+    private var busTransferKey: BusTransferKey {
+        BusTransferKey(
+            stationID: session.selectedStationID,
+            busRoutes: session.world.busRoutes,
+            coachStopCount: session.world.coachStops.count,
+            language: session.language
+        )
+    }
+
+    /// Decision 1091: builds the off-station feeder-bus card off the main
+    /// actor so scanning real city bus and coach files never hitches the UI.
+    private func workOutBusTransfers() async {
+        guard let stationID = session.selectedStationID else {
+            busTransferCard = nil
+            return
+        }
+        let world = session.world
+        let realBuses = session.realBuses
+        let language = session.language
+        let card = await Task.detached(priority: .userInitiated) {
+            let coaches = StationBusTransferCoachCache.shared.coachesIfNeeded(for: world)
+            return StationBusTransferCard.build(
+                world: world,
+                stationID: stationID,
+                realBuses: realBuses,
+                realCoaches: coaches,
+                in: language
+            )
+        }.value
+        guard !Task.isCancelled, session.selectedStationID == stationID else { return }
+        busTransferCard = card
+    }
+
+    @ViewBuilder
+    private func busTransferSection(_ station: Station) -> some View {
+        if let card = busTransferCard, card.stationID == station.id, !card.isEmpty {
+            let language = session.language
+            Section {
+                Button {
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                        busTransferExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(verbatim: card.overallTier.badgeText(in: language))
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .foregroundStyle(busTransferTierColor(card.overallTier))
+                                    .background(busTransferTierColor(card.overallTier).opacity(0.14), in: Capsule())
+                                Text(verbatim: card.summaryText(in: language))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: busTransferExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("station.busTransfer.toggle")
+
+                if busTransferExpanded {
+                    ForEach(card.groups) { group in
+                        busTransferGroupRows(group, language: language)
+                    }
+                }
+            } header: {
+                Text(verbatim: StationBusTransferCard.sectionTitle(in: language))
+            } footer: {
+                if busTransferExpanded {
+                    Text(verbatim: StationBusTransferCard.footerText(in: language))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func busTransferGroupRows(_ group: StationBusTransferCard.Group, language: DisplayLanguage) -> some View {
+        let isCategoryExpanded = expandedBusCategories.contains(group.category)
+        let limit = StationBusTransferCard.defaultCategoryPreviewLimit
+        let visibleStops = isCategoryExpanded ? group.stops : Array(group.stops.prefix(limit))
+        let remaining = max(0, group.stops.count - limit)
+
+        Label {
+            Text(verbatim: group.category.title(in: language))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(busTransferCategoryColor(group.category))
+        } icon: {
+            Image(systemName: group.category.systemImage)
+                .font(.caption)
+                .foregroundStyle(busTransferCategoryColor(group.category))
+        }
+        .accessibilityIdentifier("station.busTransfer.group.\(group.category.rawValue)")
+
+        ForEach(visibleStops) { stop in
+            busTransferStopRow(stop, language: language)
+        }
+
+        if remaining > 0 {
+            Button {
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                    if isCategoryExpanded {
+                        expandedBusCategories.remove(group.category)
+                    } else {
+                        expandedBusCategories.insert(group.category)
+                    }
+                }
+            } label: {
+                Text(verbatim: isCategoryExpanded
+                     ? StationBusTransferCard.showLessText(in: language)
+                     : StationBusTransferCard.showMoreText(remaining: remaining, in: language))
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.primary)
+            }
+            .accessibilityIdentifier("station.busTransfer.more.\(group.category.rawValue)")
+        }
+    }
+
+    private func busTransferStopRow(_ stop: StationBusTransferCard.Stop, language: DisplayLanguage) -> some View {
+        let accent = busTransferCategoryColor(stop.category)
+        return Button {
+            screen.panel = nil
+            session.lookAt(stop.point)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: stop.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    HStack(spacing: 3) {
+                        Image(systemName: "location.fill")
+                            .font(.caption2)
+                        Text(verbatim: stop.distanceText(in: language))
+                            .font(.caption.monospacedDigit())
+                    }
+                    .foregroundStyle(Theme.primary)
+                }
+
+                if !stop.visibleRoutes.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 5) {
+                            ForEach(stop.visibleRoutes) { badge in
+                                Text(verbatim: badge.label)
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            }
+                            if stop.hiddenRouteCount > 0 {
+                                Text(verbatim: "+\(stop.hiddenRouteCount)")
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Text(verbatim: stop.frequencyText(in: language))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 4)
+                    Text(verbatim: stop.activityTier.badgeText(in: language))
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(busTransferTierColor(stop.activityTier))
+                }
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.busTransfer.stop.\(stop.id)")
+    }
+
+    private func busTransferCategoryColor(_ category: StationBusTransferCard.Category) -> Color {
+        switch category {
+        case .playerBus: Theme.chartAqua
+        case .intercityCoach: Theme.chartOrange
+        case .cityBus: Theme.chartBlue
+        }
+    }
+
+    private func busTransferTierColor(_ tier: StationBusTransferCard.ActivityTier) -> Color {
+        switch tier {
+        case .high: Theme.success
+        case .steady: Theme.primary
+        case .local: Theme.textSecondary
         }
     }
 
@@ -2739,6 +2962,45 @@ private struct StationPIDSBoardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("station.pids.empty")
+    }
+}
+
+/// Decision 1091: lazily loads `real_coaches.json` once off the main actor
+/// for the station panel's off-station feeder-bus card.
+private final class StationBusTransferCoachCache: @unchecked Sendable {
+    static let shared = StationBusTransferCoachCache()
+
+    private let lock = NSLock()
+    private var loaded = false
+    private var cached: RealCoaches?
+
+    func coachesIfNeeded(for world: GameWorld) -> RealCoaches? {
+        guard world.geoAnchor != nil else { return nil }
+        lock.lock()
+        if loaded {
+            let result = cached
+            lock.unlock()
+            return result
+        }
+        lock.unlock()
+
+        let name = RealCoaches.file as NSString
+        let decoded: RealCoaches?
+        if let url = Bundle.main.url(forResource: name.deletingPathExtension, withExtension: name.pathExtension),
+           let data = try? Data(contentsOf: url) {
+            decoded = try? RealCoaches(data: data)
+        } else {
+            decoded = nil
+        }
+
+        lock.lock()
+        if !loaded {
+            cached = decoded
+            loaded = true
+        }
+        let result = cached
+        lock.unlock()
+        return result
     }
 }
 

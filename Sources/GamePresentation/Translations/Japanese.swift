@@ -815,6 +815,7 @@ Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
 Collection	図鑑
 Colour	色
+Company Feeder Buses	自社フィーダーバス
 Company Milestone	経営の記録
 Company equity	純資産
 Company equity {0}	純資産 {0}
@@ -1063,6 +1064,7 @@ Entering depot	入庫中
 Entries	入場
 Equity	純資産
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
+Est. every {0} min	約 {0} 分間隔
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -1083,6 +1085,8 @@ Every train runs on a line or a timetable of its own.	すべての列車が路�
 Every {0}	{0}間隔
 Every {0} min	{0}分間隔
 Every {0} min (add {1} {2} · {3})	{0}分間隔（列車{1}本追加 · {3}）
+Every {0} min · {1} buses	{0} 分間隔・{1} 台
+Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Exhibition	展示会
 Exhibits	展示
@@ -1316,6 +1320,7 @@ Hide the overview map	ミニマップを隠す
 Hides its sections.	この項目を隠します。
 Hides the controls, goes to places worth a picture and saves pictures to Photos.	操作を隠し、撮影向きの場所へ移動して写真に保存します。
 Hides the list.	一覧を隠します。
+High Frequency	高頻度接続
 High Quality	高画質
 High Speed Rail	高鉄
 High Speed Rail operating statistics	高鉄の営業統計
@@ -1619,6 +1624,7 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
+Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -1792,6 +1798,7 @@ Near a park + {0}	公園に近い + {0}
 Near your buildings + {0}	自社建物に近い + {0}
 Near your school or hospital + {0}	自社の学校・病院に近い + {0}
 Near {0}	{0}付近
+Nearby City Buses	周辺の路線バス
 Needs attention	要注意
 Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
@@ -2028,6 +2035,7 @@ Oceania and Africa	オセアニア・アフリカ
 Of which business tax	うち事業税
 Off	オフ
 Off your map ({0})	地図外（{0}）
+Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
 Office	オフィス
 Office block	オフィスビル
@@ -2639,6 +2647,7 @@ Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
+Show fewer stops	停留所を折りたたむ
 Show on map	地図で見る
 Show on the map	地図で見る
 Show the Routes	経路を見る
@@ -2646,6 +2655,7 @@ Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
+Show {0} more stops	残り {0} か所の停留所を表示
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
@@ -2811,6 +2821,7 @@ Statistical areas’ population	統計区の人口
 Status	状況
 Stays on track {0}	線路 {0} にとどまる
 Steady	普通
+Steady Feeder	安定接続
 Steam train	蒸気列車
 Steep slope (over 30%): the city does not build here	急斜面（30%超）：都市は開発しません
 Steep slope, over 30%	急斜面（30%超）
@@ -2861,6 +2872,7 @@ Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1
 Sun Moon Lake Ropeway	日月潭ロープウェイ
 Surface	地平
 Surroundings	周辺と土地
+Suspended (no buses)	運休中（配車なし）
 Suspended monorail beam	懸垂式モノレール軌道桁
 Switch to {0}	{0}に切り替え
 Switches no longer take time to throw.	分岐器の転換に時間がかからなくなりました。
@@ -2962,6 +2974,7 @@ Tap a stretch of track, then Make double track.	線路の区間をタップし�
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
+Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
 Tap for help	タップでヘルプ
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
@@ -4016,12 +4029,16 @@ yesterday {0}	昨日{0}人
 {0} at {1} today, {2}: crowds leave around {3}. Run more trains then.	今日{1}で{0}（{2}）：{3}ごろに人が帰ります。その時間に増発しましょう。
 {0} at {1} · due {2}	{0} · 年利 {1} · 期日 {2}
 {0} begins: +{1}% demand on every line for {2} day{3}.	{0}開始：{2}日間、全路線の需要が+{1}%。
+{0} bus routes	路線バス {0} 系統
 {0} cannot be added: 	{0}を追加できません：
 {0} cannot be rebuilt: 	{0}を改良できません：
 {0} carries passengers again.	{0}は旅客路線に戻りました。
 {0} cells of your road	自分の道路 {0} マス
 {0} closing	{0}決算
+{0} coach routes	高速バス {0} 路線
 {0} coaches call today, with {1} passengers getting on and off.	今日は高速バス{0}便が停車し、{1}人が乗り降りします。
+{0} coaches/day	1日 {0} 便
+{0} coaches/day · {1} rail transfers	1日 {0} 便・昨日 {1} 人乗換
 {0} d ago	{0}日前
 {0} day{1} left	残り{0}日
 {0} deadlocked	デッドロック {0} 本
@@ -4110,6 +4127,7 @@ yesterday {0}	昨日{0}人
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
 {0} min	{0}分
 {0} min ago	{0}分前
@@ -4234,6 +4252,7 @@ yesterday {0}	昨日{0}人
 {0} stays in the fleet, not assigned to {1}: 	{0}は{1}に割り当てられず、保有車両に残ります：
 {0} stops	{0}駅
 {0} stops at {1}.	{0}は{1}に停車します。
+{0} stops · {1} routes within {2} m	{2} m 以内に {0} 停留所・{1} 系統
 {0} stops, back to the start	{0}駅（始発に戻る）
 {0} t aboard · {1}%	積載 {0} t · {1}%
 {0} t of freight	貨物 {0} t
