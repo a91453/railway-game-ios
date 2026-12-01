@@ -29,10 +29,10 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
         var loopViolations: [String] = []
         var zeroSpeedViolations: [String] = []
 
-        // Check passenger expresses over 06:30..07:15 (every 5 seconds).
-        world.setSpeed(.x1)
+        // Check passenger expresses over 06:30..07:15 (every 5 seconds at 1 s/tick).
+        world.setSpeed(.x10)
         for _ in 0..<540 {
-            try world.advance(ticks: 50)
+            try world.advance(ticks: 5)
             let now = world.clock.now.seconds
             for train in world.trains where !train.isDeadheading {
                 guard case .travellingToStop(let stop, _)? = train.execution,
@@ -106,6 +106,13 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
         try world.advance(ticks: Int(advanceMins))
 
         let intermediatePassingNames: Set<String> = ["台北", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南"]
+        // Precompute static station/loop lookups once (network topology is unchanged during the sim)
+        // so the 52-minute sampling loop doesn't recompute graph traversals thousands of times.
+        let stationNameByID = Dictionary(uniqueKeysWithValues: world.stations.map { ($0.id, $0.name) })
+        let passingLoopEdges = Set(stationOfPlatformEdge.keys.filter { world.isPassingLoop(edge: $0) })
+        let callingPlatformsByStation = Dictionary(
+            uniqueKeysWithValues: Set(stationOfPlatformEdge.values).map { ($0, Set(world.callingPlatforms(of: $0))) }
+        )
         var loopViolations: [String] = []
         var seenLoopKey: Set<String> = []
         var express0203LateZeroStalls: [String] = []
@@ -116,14 +123,14 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
         var express0203TaichungLateness: Int64?
         var checked070153 = false
 
-        world.setSpeed(.x1)
-        // Advance 06:30..07:22 (5-second steps normally; 1-second steps across 07:00..07:03 to sample exact 07:01:53).
+        world.setSpeed(.x10)
+        // Advance 06:30..07:22 at 1 s/tick (5-second steps normally; 1-second steps across 07:00..07:03 to sample exact 07:01:53).
         let endSeconds: Int64 = world.clock.now.seconds + 52 * 60
         while world.clock.now.seconds < endSeconds {
             let nowBefore = world.clock.now.seconds
             let daySecBefore = nowBefore % 86_400
             let stepSeconds: Int64 = (daySecBefore >= 7 * 3_600 && daySecBefore < 7 * 3_600 + 3 * 60) ? 1 : 5
-            try world.advance(ticks: Int(stepSeconds * 10))
+            try world.advance(ticks: Int(stepSeconds))
             let now = world.clock.now.seconds
             let daySec = now % 86_400
 
@@ -131,8 +138,8 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
                 let stopsSet = Set(train.timetable.map(\.station))
                 let isExpress0203 = stopsSet.contains(banqiao) && stopsSet.contains(taichung)
                     && !stopsSet.contains(taoyuan) && !stopsSet.contains(hsinchu) && !stopsSet.contains(miaoli)
-                    && train.timetable.first.flatMap { world.station(id: $0.station)?.name } == "台北"
-                    && train.timetable.last.flatMap { world.station(id: $0.station)?.name } == "左營"
+                    && train.timetable.first.flatMap { stationNameByID[$0.station] } == "台北"
+                    && train.timetable.last.flatMap { stationNameByID[$0.station] } == "左營"
 
                 if isExpress0203, !express0203ReachedTaichung, world.isStopped(train, at: taichung) {
                     express0203ReachedTaichung = true
@@ -146,10 +153,10 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
                 // Inspect both current edge and planned remaining edges so no skipped station pass is missed.
                 for edge in [trav.edge] + train.movement.remainingEdges {
                     guard let st = stationOfPlatformEdge[edge],
-                          let stName = world.station(id: st)?.name,
+                          let stName = stationNameByID[st],
                           intermediatePassingNames.contains(stName),
                           !stopsSet.contains(st) else { continue }
-                    if world.isPassingLoop(edge: edge) || world.callingPlatforms(of: st).contains(edge) {
+                    if passingLoopEdges.contains(edge) || (callingPlatformsByStation[st]?.contains(edge) ?? false) {
                         let key = "\(train.name)|\(stName)|\(edge)"
                         if seenLoopKey.insert(key).inserted {
                             loopViolations.append("\(clockText(now)) \(train.name) used side loop \(edge) at non-stop \(stName)")
