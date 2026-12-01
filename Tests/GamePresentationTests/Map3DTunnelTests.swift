@@ -254,4 +254,90 @@ final class Map3DTunnelTests: XCTestCase {
         }
         XCTAssertGreaterThan(glowing, 0, "the tunnel is in them")
     }
+
+    // MARK: Decision 1100: a double line's portals staggered
+
+    /// A world 1,024 m square whose ground stands 20 m high, and a double
+    /// line 4.5 m apart along x: both fall from the ground at 64 m to 8 m
+    /// under it at 448 m and run on in a tunnel to 960 m, but the second
+    /// track's tunnel begins 40 m further in, at 488 m (its edges' tunnels
+    /// found apart, as the Yilan Line's are).
+    private func staggeredWorld() throws -> (world: GameWorld, inner: TrackEdgeID) {
+        var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                  economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+        let side = GroundBlock.side
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        func node(_ x: Int64, _ y: Int64, _ z: Int64) throws -> TrackNodeID {
+            try world.buildTrackNode(at: WorldCoordinate(x: x * 64, y: y, z: z * 64))
+        }
+        let outer = try [node(64, Self.stagger, 20), node(448, Self.stagger, 12), node(960, Self.stagger, 12)]
+        try world.buildTrackEdge(from: outer[0], to: outer[1], structure: .automatic)
+        try world.buildTrackEdge(from: outer[1], to: outer[2], structure: .tunnel)
+        let y = Self.stagger + 288
+        let inner = try [node(64, y, 20), node(448, y, 12), node(488, y, 12), node(960, y, 12)]
+        try world.buildTrackEdge(from: inner[0], to: inner[1], structure: .automatic)
+        let open = try world.buildTrackEdge(from: inner[1], to: inner[2], structure: .automatic)
+        try world.buildTrackEdge(from: inner[2], to: inner[3], structure: .tunnel)
+        return (world, open)
+    }
+
+    private static let stagger: Int64 = 32_768
+
+    /// The owner's report (0.6.0 (157), the Yilan Line from the cab): at a
+    /// tunnel's mouth a slope of earth stood across the line, as if the
+    /// hill had slid onto it. The track whose tunnel began further in ran
+    /// in the open beside the other's bore, and its cutting's slope rose
+    /// through that bore. Decision 1100: its tunnel is drawn out to the
+    /// other's portal, and the two open under one head wall.
+    func testAStaggeredDoubleLineOpensUnderOnePortal() throws {
+        let (world, inner) = try staggeredWorld()
+        let snapshot = world.railwaySnapshot()
+        let drawn = Map3DTrackSamples.drawnStretches(snapshot)
+        let index = try XCTUnwrap(snapshot.edges.firstIndex { $0.edge.id == inner })
+        XCTAssertEqual(drawn.edges[index].map(\.kind), [.tunnel], "the inner track's 40 m in the open are drawn in the tunnel")
+        XCTAssertEqual(snapshot.edges[index].edge.sectionSpans.map(\.kind), [.cutting], "the game's own sections are unchanged")
+        let innerEdge = snapshot.edges[index].edge
+        XCTAssertFalse(drawn.portals.contains(innerEdge.to), "its portal is no longer 40 m further in")
+        // But where the other track's is, give or take the metre a bend's
+        // outside needs.
+        let approach = try XCTUnwrap(snapshot.edges.firstIndex { $0.edge.to == innerEdge.from })
+        let drawnIn = drawn.edges[approach].last.map { $0.kind == .tunnel ? $0.end - $0.start : 0 } ?? 0
+        XCTAssertLessThanOrEqual(drawnIn, 64, "its portal is where the other track's is")
+        XCTAssertTrue(drawnIn > 0 || drawn.portals.contains(innerEdge.from))
+
+        let builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+        let portals = Map3DScene.Builder.portals(builder.portalEnds(snapshot))
+        XCTAssertEqual(portals.count, 1, "one portal for the two tracks")
+        XCTAssertEqual(try XCTUnwrap(portals.first).halfWidth, Map3DScene.Builder.boreHalfWidth + 2.25, accuracy: 0.05)
+
+        // From either cab, nothing of the ground or of earth over the
+        // rails, from the cutting to well into the tunnel.
+        let scene = Map3DScene(world: world)
+        let meshes = scene.chunks.map(\.mesh)
+        let colours = Map3DTrenchTests.groundColours.union([Map3DPalette.embankment])
+        var blocked: [(Float, Double, Float)] = []
+        for y in [Double(Self.stagger), Double(Self.stagger + 288)] {
+            let z = scene.point(worldX: 0, worldY: y, height: 0).z
+            for metre in stride(from: Float(380), through: 560, by: 2) {
+                let x = scene.point(worldX: Double(metre) * 64, worldY: 0, height: 0).x
+                let rail = (metre <= 448 ? 20 - 8 * (metre - 64) / 384 : 12) + Map3DScene.railLift
+                for across: Float in [-1.2, 0, 1.2] {
+                    for height in Map3DTrenchTests.heights(over: x, z + across, in: meshes, colours: colours)
+                    where height > rail + 0.6 && height < rail + 5 {
+                        blocked.append((metre, y, height - rail))
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(blocked.isEmpty, "\(blocked.count) points blocked over the rails, first \(blocked.prefix(3))")
+    }
+
+    /// Decision 1100: a single track's tunnel is drawn as the game has it.
+    func testALoneTunnelIsDrawnAsItIs() throws {
+        let (world, _) = try tunnelWorld()
+        let snapshot = world.railwaySnapshot()
+        let drawn = Map3DTrackSamples.drawnStretches(snapshot)
+        XCTAssertEqual(drawn.edges.map { $0.map(\.kind) }, snapshot.edges.map { $0.edge.sectionSpans.map(\.kind) })
+        XCTAssertEqual(drawn.portals, Set(snapshot.nodes.filter(\.isTunnelPortal).map(\.id)))
+    }
 }

@@ -390,10 +390,13 @@ extension Map3DScene.Builder {
     /// whole network: where an edge's sections change, and at a node
     /// that is a tunnel portal (``RailwaySnapshot/Node/isTunnelPortal``).
     func portalEnds(_ snapshot: RailwaySnapshot) -> [PortalEnd] {
-        let portals = Set(snapshot.nodes.filter(\.isTunnelPortal).map(\.id))
+        // Decision 1100: the tunnels as drawn, a track's drawn out to the
+        // portal of the track beside it.
+        let samples = shared.samples(of: snapshot)
+        let portals = samples.portals
         var ends: [PortalEnd] = []
-        for alignment in snapshot.edges {
-            let spans = alignment.edge.sectionSpans
+        for (number, alignment) in snapshot.edges.enumerated() {
+            let spans = samples.edges[number]
             for (index, span) in spans.enumerated() where span.kind == .tunnel && span.end > span.start {
                 let opensAtStart = index == 0 ? portals.contains(alignment.edge.from) : spans[index - 1].kind != .tunnel
                 let opensAtEnd = index == spans.count - 1 ? portals.contains(alignment.edge.to) : spans[index + 1].kind != .tunnel
