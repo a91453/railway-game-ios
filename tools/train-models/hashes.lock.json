@@ -70,7 +70,7 @@
       "triangles" : 288
     },
     "winter-xmas-tree-medium" : {
-      "hash" : "ee23a0b11636c1b5",
+      "hash" : "f656667c9a18857a",
       "triangles" : 496
     },
     "winter-xmas-tree-medium-far" : {
@@ -78,11 +78,11 @@
       "triangles" : 156
     },
     "winter-xmas-tree-large" : {
-      "hash" : "4e38a09df1ca003d",
+      "hash" : "d382595c0d8f193b",
       "triangles" : 1104
     },
     "winter-xmas-tree-large-far" : {
-      "hash" : "e4d006eeb0754651",
+      "hash" : "2a57dbc76d3b8222",
       "triangles" : 264
     },
     "winter-light-string-4m" : {
@@ -2070,7 +2070,7 @@
       "triangles" : 3944
     },
     "prop-busStop" : {
-      "hash" : "f6164ac602566f20",
+      "hash" : "8f8a77422e678144",
       "triangles" : 288
     },
     "prop-lamp" : {
@@ -2078,7 +2078,7 @@
       "triangles" : 152
     },
     "prop-pole" : {
-      "hash" : "5fd07cc9dd161f8a",
+      "hash" : "e61f4d08a66ec252",
       "triangles" : 276
     },
     "prop-signalAmber" : {
@@ -2098,7 +2098,7 @@
       "triangles" : 76
     },
     "prop-vending" : {
-      "hash" : "759374631344a91f",
+      "hash" : "b7460e927afec7f3",
       "triangles" : 38
     },
     "refresh-e200" : {
@@ -2130,7 +2130,7 @@
       "triangles" : 180
     },
     "scenery-busStopPole" : {
-      "hash" : "19447c99953ee1b1",
+      "hash" : "9cb4b6220ec7de04",
       "triangles" : 248
     },
     "scenery-coalBunker" : {
@@ -4678,23 +4678,23 @@
       "triangles" : 316
     },
     "jp-pole" : {
-      "hash" : "5af16dff19bb7d8c",
+      "hash" : "d481b91b40f4b37",
       "triangles" : 252
     },
     "jp-pole-transformer" : {
-      "hash" : "7b7e5a5a0b12e95f",
+      "hash" : "7def58cc75f5f8cc",
       "triangles" : 278
     },
     "jp-pole-transformers" : {
-      "hash" : "518e3b1f53db7a11",
+      "hash" : "96d608b97a886fec",
       "triangles" : 340
     },
     "jp-pole-plain" : {
-      "hash" : "32da7464a0149275",
+      "hash" : "6daf0001a1e059cb",
       "triangles" : 176
     },
     "jp-pole-lamp" : {
-      "hash" : "635984d662babc44",
+      "hash" : "4d81ac336b7ab68f",
       "triangles" : 216
     },
     "jp-walk-stop" : {

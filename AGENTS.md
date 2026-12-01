@@ -71,10 +71,11 @@ Its Claude-specific parts translate as follows:
   goes red on the bug, then the hypotheses.
 
 - The SessionStart hook (`.claude/hooks/session-start.sh`) runs only in Claude
-  Code. When a Linux environment actually needs Swift (skip this on a 2-core
-  no-cache cloud container for docs, data or translation PRs — see above),
-  install the latest Swift 6.4 patch matching CI (e.g. `6.4.3`, avoiding
-  `6.4.0`'s `swift-backtrace` crash; `docs/CODING_ENVIRONMENTS.md` §6.3):
+  Code. When a Linux environment actually needs Swift (skip installing Swift
+  just for cold compilation on **any** PR in a 2-core no-cache cloud container
+  — see above, including `GamePresentation` feature PRs), install the latest
+  Swift 6.4 patch matching CI (e.g. `6.4.3`, avoiding `6.4.0`'s
+  `swift-backtrace` crash; `docs/CODING_ENVIRONMENTS.md` §6.3):
 
   ```sh
   .github/scripts/install-swift-linux.sh 6.4.3 /opt/swift
@@ -83,7 +84,10 @@ Its Claude-specific parts translate as follows:
 
 - Xcode, `xcodebuild` and the iOS Simulator exist only on the macOS runners
   of GitHub Actions; on Linux, App code is checked by reading and by
-  `ios-build.yml`.
+  `ios-build.yml`. When adding cross-layer features from Linux without
+  XcodeGen, put new logic files in `Sources/GamePresentation/` (auto-discovered
+  by SwiftPM) and place new SwiftUI views inside existing
+  `RailwayGameApp/Views/*.swift` files so `RailwayGame.xcodeproj` stays in sync.
 
 ## Division of work
 
