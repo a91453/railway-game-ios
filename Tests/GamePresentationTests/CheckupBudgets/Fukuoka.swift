@@ -29,23 +29,25 @@ extension TimetableCheckupBudgets {
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Nanakuma Line is sold
         // by itself, so the Kuko and Hakozaki Lines without it, it alone,
         // and the three with it bought first.
-        // Decision 1067 (HAKOZAKI-THROUGH): the Hakozaki Line joins the
-        // Kuko Line's track at Nakasu-Kawabata and runs through to Meinohama
-        // (114 runs/day, 20 min headway staggered midway between Kuko Line's
-        // 3 min 20 s peak / 5 min off-peak trains; Meinohama expanded to 7
-        // tracks for both lines' overnight trains + 1 spare). Under
-        // realistic rules every run of all three lines is sent and on time
-        // (0 late, peak gap +4 min, unchanged from main); under simple rules
-        // (no block sections) every run is sent with 0 deadlocks, Hakozaki
-        // is 0 late, and Kuko has 26–41 peak late runs (+8 min peak gap) on
-        // the shared Meinohama–Nakasu-Kawabata stretch.
-        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 41, lateOutOfDepot: 0, peakGapMinutes: 8),
+        // Decision 1067 (HAKOZAKI-THROUGH) & 2026-12-02 follow-up
+        // (FUKUOKA-SUBWAY-CHECKUP): the Hakozaki Line joins the Kuko Line's
+        // track at Nakasu-Kawabata and runs through to Meinohama (114
+        // runs/day, 20 min headway; Meinohama expanded to 7 tracks for both
+        // lines' overnight trains + 1 spare). Staggering the through offsets
+        // to (120 s eastbound, 154 s westbound) clears both Meinohama's throat
+        // (>= 38 s) and Nakasu-Kawabata's flat diamond (>= 37 s, was 1 s).
+        // Under realistic rules every run of all three lines is sent and on
+        // time (0 late, peak gap +4 min, unchanged from main); under simple
+        // rules (no block sections) every run is sent with 0 deadlocks,
+        // Hakozaki is 0 late, and Kuko has 3–8 peak late runs (+6 min peak
+        // gap, down from 13–44 late / +7–+10 min).
+        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 6),
         "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 26, lateOutOfDepot: 0, peakGapMinutes: 8),
+        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 8, lateOutOfDepot: 0, peakGapMinutes: 6),
         "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 41, lateOutOfDepot: 0, peakGapMinutes: 8),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 6),
         "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
         // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
