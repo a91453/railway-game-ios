@@ -416,6 +416,15 @@ final class Map3DTrainFeed {
         return laid.aircraft.followable(nearest: point, second: second, traffic: laid.traffic, route: route)
     }
 
+    /// AIRPORT-TV-SPOTTER: all followable aircraft currently landing, taking off
+    /// or taxiing in `scene`, sorted deterministically for TV Spotter rotation.
+    func followableAircraft(in scene: Map3DScene) -> [Map3DAircraft.Followed] {
+        guard let second = cableSecond(at: Date().timeIntervalSinceReferenceDate),
+              let laid = laidAircraft(in: scene, second: second) else { return [] }
+        return laid.aircraft.followableAircraft(second: second, traffic: laid.traffic,
+                                                still: UIAccessibility.isReduceMotionEnabled)
+    }
+
     /// Decision 606 (IDLEREAL): where real train `id` is now, as the
     /// follow camera reads it, at the clock the real trains are drawn at;
     /// `nil` while they are hidden or it is not drawn.

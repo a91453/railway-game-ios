@@ -51,31 +51,54 @@ public enum AirCollection {
     /// gains later joins its types' lists by being named here.
     ///
     /// The 19-seat type flies from Kaohsiung and Taitung to the small
-    /// islands (Qimei, Wang'an, Lanyu, Green Island) and between Magong
-    /// and Qimei; the 70-seat type is the domestic and island fleet's;
-    /// single-aisle jets fly the regional international flights of every
-    /// international airport and the busiest island flights (Kinmen,
-    /// Magong); twin-aisle jets fly from Taoyuan, and daily from Songshan
-    /// and Kaohsiung.
+    /// islands (Qimei, Wang'an, Lanyu, Green Island), between Magong and
+    /// Qimei, and to short-runway island/regional fields (Amakusa, Iki);
+    /// the 70-seat type is the domestic and island fleet's (plus Kyushu
+    /// regional airports and Rovaniemi); single-aisle jets fly the regional
+    /// international flights of every international airport (Taiwan, Hong
+    /// Kong, Fukuoka, Kyushu, Kagoshima, Rovaniemi) and the busiest island
+    /// flights (Kinmen, Magong); twin-aisle jets fly from Taoyuan, daily
+    /// from Songshan and Kaohsiung, and from major overseas hubs (Hong Kong,
+    /// Fukuoka, Kagoshima).
     static let airportKeys: [Kind: Set<String>] = [
-        .commuter19: ["khh", "ttt", "mzg", "cmj", "wot", "kyd", "gni"],
-        .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk"],
-        .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh"],
-        .wideJet: ["tpe1", "tpe2", "tsa", "khh"],
+        .commuter19: ["khh", "ttt", "mzg", "cmj", "wot", "kyd", "gni", "axj", "iki"],
+        .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk",
+                      "fuk", "kmj", "axj", "ngs", "iki", "koj", "rvn"],
+        .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
+                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "rvn"],
+        .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj"],
     ]
+
+    /// Overseas airfields whose map packs hold runways and flights even
+    /// before ``AirportCatalog/overseasPlaces`` carries passenger figures.
+    private static let extraAirportKeysByChineseName: [String: String] = [
+        "羅瓦涅米機場": "rvn",
+    ]
+
+    /// All catalogue airports — Taiwan first, then overseas — in catalogue order.
+    static var allPlaces: [AirportCatalog.Place] {
+        AirportCatalog.places + AirportCatalog.overseasPlaces
+    }
 
     /// The catalogue's airports a type is seen at, in the catalogue's order.
     static func places(of kind: Kind) -> [AirportCatalog.Place] {
         let keys = airportKeys[kind] ?? []
-        return AirportCatalog.places.filter { keys.contains($0.key) }
+        return allPlaces.filter { keys.contains($0.key) }
+    }
+
+    /// The types seen at the airport of this key (`"hkg"`, `"fuk"`, `"koj"`,
+    /// `"rvn"`, etc.), smallest first.
+    public static func kinds(forAirportKey key: String) -> [Kind] {
+        kinds.filter { airportKeys[$0]?.contains(key) == true }
     }
 
     /// The types seen at the catalogue's airport of this Chinese name
     /// (an ``Airport`` carries the catalogue's names), smallest first;
     /// empty for an airport the catalogue does not have.
     public static func kinds(atAirportNamed name: String) -> [Kind] {
-        guard let place = AirportCatalog.places.first(where: { $0.chinese == name }) else { return [] }
-        return kinds.filter { airportKeys[$0]?.contains(place.key) == true }
+        let key = allPlaces.first(where: { $0.chinese == name })?.key ?? extraAirportKeysByChineseName[name]
+        guard let key else { return [] }
+        return kinds(forAirportKey: key)
     }
 
     /// A type's name: its seats or body, and its engines.
