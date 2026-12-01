@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-peninsula-hotel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-peninsula-hotel" : {
+      "hash" : "60e9c6198cd2a4fe",
+      "triangles" : 3570
+    },
+    "hk-peninsula-hotel-far" : {
+      "hash" : "7fcb9056ea4034b2",
+      "triangles" : 1470
+    }
+  }
+}
