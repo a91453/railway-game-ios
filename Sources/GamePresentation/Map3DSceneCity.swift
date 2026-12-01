@@ -104,7 +104,13 @@ extension Map3DScene.Builder {
             var side = Float(Double(lot.side) / Self.metre)
             // Decision 345: where its roads reach, a building in the
             // room they leave, if a big enough one fits.
+            // FUSE-FLATIRON: on an acute triangular corner, place a
+            // high-density flatiron tower rather than a rectangular block.
             if besideRoads.contains(key), !lot.isOpenGround, !cleared.contains(key) {
+                if state.roadside.streetFrontage, Self.frontedUses.contains(lot.use),
+                   addHighDensityFlatirons(column: lot.column, row: lot.row, density: lot.density, blocked: blocked) {
+                    continue
+                }
                 guard let room = roomBesideRoads(column: lot.column, row: lot.row, side: Int(side.rounded(.down)), in: pieces[key] ?? [])
                 else { continue }
                 (x, y, side) = (room.x, room.y, Float(room.side))

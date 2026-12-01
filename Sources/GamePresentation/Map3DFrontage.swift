@@ -140,6 +140,8 @@ extension Map3DScene.Builder {
         /// Decision 1031: `floors` a sold house's storeys, `nil` for its
         /// hash's.
         var houses: [(house: StreetHouse, flats: Bool, shops: Bool, seed: (Int32, Int32), salt: Int32, wall: UInt32, floors: Int?)] = []
+        /// FUSE-FLATIRON: triangular buildings placed on acute street corners in this cell.
+        var flatirons: [Map3DFlatironBuildings.Placement] = []
         var spans: [(from: Map3DPoint, to: Map3DPoint, front: Map3DPoint, depth: Float)] = []
         var runs: [(from: Map3DPoint, to: Map3DPoint, front: Map3DPoint)] = []
         /// Decision 707: the most floors a house here has (the tallest
@@ -155,6 +157,7 @@ extension Map3DScene.Builder {
         var pieces: [(a: Map3DPoint, b: Map3DPoint, half: Float, kind: Map3DBaseMap.RoadKind?, fronted: Bool)] = []
         var byCell: [Map3DScene.ChunkKey: [Int]] = [:]
         var houses: [Map3DScene.ChunkKey: [StreetHouse]] = [:]
+        var flatirons: [Map3DScene.ChunkKey: [Map3DFlatironBuildings.Placement]] = [:]
         var laid: [Map3DScene.ChunkKey: LaidFrontage] = [:]
     }
 
@@ -318,6 +321,11 @@ extension Map3DScene.Builder {
         guard let near = state.roadside.frontage.byCell[key] else { return laid }
         let cell = Double(Land.cellLength)
         laid.tallest = state.lowRise.lowRise?.cap(worldX: (Double(key.column) + 0.5) * cell, worldY: (Double(key.row) + 0.5) * cell)
+        // FUSE-FLATIRON: fill acute road corners with triangular flatiron
+        // buildings before laying rectangular row houses along the legs.
+        if fill >= CitySkyline.thinFill {
+            laid.flatirons = layFlatirons(key, density: density, tallest: laid.tallest, near: near, blocked: blocked)
+        }
         // Decision 1031: the registry's houses of the cell each taken once.
         var sold = Set<Int>()
         for index in near {
@@ -417,6 +425,9 @@ extension Map3DScene.Builder {
 
     /// Decision 385: draws the houses `laid` on cell (`column`, `row`).
     mutating func drawFrontage(_ laid: LaidFrontage, column: Int, row: Int, density: Int) {
+        if !laid.flatirons.isEmpty {
+            drawFlatirons(laid.flatirons, column: column, row: row)
+        }
         guard !laid.houses.isEmpty else { return }
         let cell = Double(Land.cellLength)
         let centre = point(x: (Double(column) + 0.5) * cell, y: (Double(row) + 0.5) * cell, height: 0)
@@ -465,6 +476,113 @@ extension Map3DScene.Builder {
         }
     }
 
+    /// FUSE-FLATIRON: lays triangular flatiron buildings on acute street
+    /// corners (25°–70°) whose plan centre falls in `key`.
+    mutating func layFlatirons(_ key: Map3DScene.ChunkKey, density: Int, tallest: Int?, near: [Int],
+                               blocked: Set<Map3DScene.ChunkKey>) -> [Map3DFlatironBuildings.Placement] {
+        let corners = Map3DFlatironBuildings.acuteCorners(in: state.roadside.frontage.pieces, indices: near)
+        guard !corners.isEmpty else { return [] }
+        let variant = Map3DFlatironBuildings.variant(density: density, tallest: tallest)
+        var placed: [Map3DFlatironBuildings.Placement] = []
+        for corner in corners {
+            let bisector = corner.apexDirection * -1
+            let cosHalf = max(Float(0.01), 1 - corner.sinHalf * corner.sinHalf).squareRoot()
+            let tipDistance = max(corner.clearance / corner.sinHalf,
+                                  (corner.clearance + (variant.width / 2) * cosHalf) / corner.sinHalf - variant.depth)
+            let centre = corner.vertex + bisector * (tipDistance + variant.depth / 2)
+            guard chunk(of: centre) == key else { continue }
+            let candidate = Map3DFlatironBuildings.Placement(centre: centre, apexDirection: corner.apexDirection, variant: variant)
+            guard fitsFlatiron(candidate, near: near, blocked: blocked) else { continue }
+            state.roadside.frontage.flatirons[key, default: []].append(candidate)
+            placed.append(candidate)
+        }
+        return placed
+    }
+
+    /// FUSE-FLATIRON: whether `flatiron` stands in the scene, clear of
+    /// `blocked`, roads, no-build land, real buildings and neighbouring
+    /// houses or flatirons.
+    func fitsFlatiron(_ flatiron: Map3DFlatironBuildings.Placement, near: [Int],
+                      blocked: Set<Map3DScene.ChunkKey>) -> Bool {
+        let corners = flatiron.triangleCorners
+        for spot in corners + [flatiron.centre] {
+            guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
+                  !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
+        }
+        if !state.realCover.footprintCover.outlines.isEmpty || !state.realCover.tileCover.outlines.isEmpty {
+            let low = chunk(of: Map3DPoint(corners.map(\.x).min() ?? 0, 0, corners.map(\.z).min() ?? 0))
+            let high = chunk(of: Map3DPoint(corners.map(\.x).max() ?? 0, 0, corners.map(\.z).max() ?? 0))
+            var cells = Set<Map3DScene.ChunkKey>()
+            for row in low.row...high.row {
+                for column in low.column...high.column { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
+            }
+            let box = flatiron.boundingBox
+            guard !state.realCover.footprintCover.reaches(box, cells: cells),
+                  !state.realCover.tileCover.reaches(box, cells: cells) else { return false }
+        }
+        guard !onPlacedGround(corners) else { return false }
+        for index in near {
+            let piece = state.roadside.frontage.pieces[index]
+            if flatiron.distance(from: piece.a, to: piece.b) < piece.half + 0.2 { return false }
+        }
+        let cell = chunk(of: flatiron.centre)
+        for row in cell.row - 1...cell.row + 1 {
+            for column in cell.column - 1...cell.column + 1 {
+                let neighbour = Map3DScene.ChunkKey(column: column, row: row)
+                if state.roadside.frontage.flatirons[neighbour]?.contains(where: { $0.overlaps(flatiron) }) == true { return false }
+                if state.roadside.frontage.houses[neighbour]?.contains(where: { flatiron.overlaps($0) }) == true { return false }
+            }
+        }
+        return true
+    }
+
+    /// FUSE-FLATIRON: draws placed flatiron buildings for cell (`column`, `row`)
+    /// in both the near and far passes.
+    mutating func drawFlatirons(_ placements: [Map3DFlatironBuildings.Placement], column: Int, row: Int) {
+        let cell = Double(Land.cellLength)
+        let centre = point(x: (Double(column) + 0.5) * cell, y: (Double(row) + 0.5) * cell, height: 0)
+        let far = isFar
+        var grounded: [Map3DPoint] = []
+        grounded.reserveCapacity(placements.count)
+        for placement in placements {
+            grounded.append(Map3DPoint(placement.centre.x, ground(at: placement.centre), placement.centre.z))
+        }
+        mesh(at: centre) { mesh in
+            for (placement, foot) in zip(placements, grounded) {
+                Map3DFlatironBuildings.append(placement.variant, far: far, to: &mesh,
+                                              at: foot, apexDirection: placement.apexDirection)
+            }
+        }
+        for (placement, foot) in zip(placements, grounded) {
+            addShadow(centre: foot, forward: placement.apexDirection, length: placement.variant.depth * 0.85,
+                      width: placement.variant.width * 0.75, spread: 3.0, darkness: 0.34)
+        }
+    }
+
+    /// FUSE-FLATIRON: on a high-density lot (`density >= 3`) beside real roads,
+    /// fills any acute street corner with a flatiron tower (cached across near
+    /// and far passes). Returns `true` if at least one flatiron was drawn.
+    mutating func addHighDensityFlatirons(column: Int, row: Int, density: Int,
+                                          blocked: Set<Map3DScene.ChunkKey>) -> Bool {
+        let key = Map3DScene.ChunkKey(column: column, row: row)
+        let laid: LaidFrontage
+        if let done = state.roadside.frontage.laid[key] {
+            laid = done
+        } else {
+            var created = LaidFrontage()
+            if let near = state.roadside.frontage.byCell[key] {
+                let cell = Double(Land.cellLength)
+                created.tallest = state.lowRise.lowRise?.cap(worldX: (Double(column) + 0.5) * cell, worldY: (Double(row) + 0.5) * cell)
+                created.flatirons = layFlatirons(key, density: density, tallest: created.tallest, near: near, blocked: blocked)
+            }
+            state.roadside.frontage.laid[key] = created
+            laid = created
+        }
+        guard !laid.flatirons.isEmpty else { return false }
+        drawFlatirons(laid.flatirons, column: column, row: row)
+        return true
+    }
+
     /// Decision 385: whether `house` stands in the scene, on no cell of
     /// `blocked`, clear of the roads (pieces `near`) and their pavements,
     /// off the no-build land and clear of the houses laid before; decision
@@ -500,7 +618,9 @@ extension Map3DScene.Builder {
         let cell = chunk(of: house.middle)
         for row in cell.row - 1...cell.row + 1 {
             for column in cell.column - 1...cell.column + 1 {
-                if state.roadside.frontage.houses[Map3DScene.ChunkKey(column: column, row: row)]?.contains(where: { $0.overlaps(house) }) == true { return false }
+                let neighbour = Map3DScene.ChunkKey(column: column, row: row)
+                if state.roadside.frontage.houses[neighbour]?.contains(where: { $0.overlaps(house) }) == true { return false }
+                if state.roadside.frontage.flatirons[neighbour]?.contains(where: { $0.overlaps(house) }) == true { return false }
             }
         }
         return true
