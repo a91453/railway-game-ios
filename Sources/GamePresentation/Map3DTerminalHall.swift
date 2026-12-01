@@ -40,11 +40,32 @@ enum Map3DTerminalHall {
         let platforms = world.network.platforms(of: id)
         guard !platforms.isEmpty else { return false }
         var known: [TrackTraversal: Bool] = [:]
-        let edges = Set(platforms.map(\.edge))
-        return edges.allSatisfy { edge in
-            leadsToDeadEnd(TrackTraversal(edge: edge, direction: .forward), of: id, in: world, known: &known)
-                || leadsToDeadEnd(TrackTraversal(edge: edge, direction: .backward), of: id, in: world, known: &known)
+        return platforms.allSatisfy { platform in
+            leadsToDeadEnd(from: platform, direction: .forward, of: id, in: world, known: &known)
+                || leadsToDeadEnd(from: platform, direction: .backward, of: id, in: world, known: &known)
         }
+    }
+
+    /// Whether every way on from `platform` in `direction` ends at a dead end
+    /// with no other non-depot station's platform ahead on the same edge or
+    /// beyond it.
+    private static func leadsToDeadEnd(from platform: TrackPlatform, direction: TrackDirection,
+                                       of id: StationID, in world: GameWorld,
+                                       known: inout [TrackTraversal: Bool]) -> Bool {
+        let othersAhead = world.network.platforms(on: platform.edge).contains { other in
+            guard other.station != id, world.station(id: other.station)?.isDepot != true else { return false }
+            return direction == .forward ? other.end > platform.end : other.start < platform.start
+        }
+        guard !othersAhead, let edge = world.network.edge(platform.edge) else { return false }
+        let node = direction == .forward ? edge.to : edge.from
+        guard let end = world.network.node(node)?.end(of: platform.edge) else { return false }
+        for exit in end.exits {
+            guard let next = world.network.edge(exit), next.from != next.to,
+                  leadsToDeadEnd(TrackTraversal(edge: exit, direction: next.from == node ? .forward : .backward),
+                                 of: id, in: world, known: &known)
+            else { return false }
+        }
+        return true
     }
 
     /// Whether every way on from `traversal`, without turning round, ends at a
