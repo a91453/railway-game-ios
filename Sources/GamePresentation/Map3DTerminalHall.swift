@@ -49,7 +49,7 @@ enum Map3DTerminalHall {
     /// Whether every way on from `platform` in `direction` ends at a dead end
     /// with no other non-depot station's platform ahead on the same edge or
     /// beyond it.
-    private static func leadsToDeadEnd(from platform: TrackPlatform, direction: TrackDirection,
+    private static func leadsToDeadEnd(from platform: TrackPlatform, direction: TrackEdgeDirection,
                                        of id: StationID, in world: GameWorld,
                                        known: inout [TrackTraversal: Bool]) -> Bool {
         let othersAhead = world.network.platforms(on: platform.edge).contains { other in
