@@ -205,14 +205,6 @@
       "hash" : "27f0043026dfb286",
       "triangles" : 5098
     },
-    "45dr1000-drc1025" : {
-      "hash" : "525af0d85db68a27",
-      "triangles" : 3604
-    },
-    "45dr1000-drc1025-far" : {
-      "hash" : "28d97a3c4f69327d",
-      "triangles" : 1584
-    },
     "haifeng-emu500-em" : {
       "hash" : "8c6cc4ce7e3e9b83",
       "triangles" : 8076
@@ -1090,68 +1082,60 @@
       "triangles" : 52
     },
     "light-set-dieselExpress-car" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "474dfa5c278f488d",
+      "triangles" : 40
     },
     "light-set-dieselExpress-head" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "c6bd13919a80bf4d",
+      "triangles" : 40
     },
     "light-set-dieselExpress-tail" : {
-      "hash" : "56fc84f1f1561d25",
-      "triangles" : 64
-    },
-    "light-set-dieselExpress-single" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "5bad8b965f7a134d",
+      "triangles" : 40
     },
     "light-set-dieselExpressFar-car" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
+      "hash" : "c097d6cc6867becd",
+      "triangles" : 12
     },
     "light-set-dieselExpressFar-head" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
-    },
-    "light-set-dieselExpressFar-single" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
+      "hash" : "c84853698c8a607d",
+      "triangles" : 16
     },
     "light-set-dieselExpressFar-tail" : {
-      "hash" : "7d7f9d6b694b1d5",
-      "triangles" : 24
+      "hash" : "107660d2519657d",
+      "triangles" : 16
     },
     "light-set-dieselRailcar-car" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "8b34d762c9b80d75",
+      "triangles" : 24
     },
     "light-set-dieselRailcar-head" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "8b34d762c9b80d75",
+      "triangles" : 24
     },
     "light-set-dieselRailcar-single" : {
-      "hash" : "3d859929f21d9f25",
-      "triangles" : 64
+      "hash" : "8b34d762c9b80d75",
+      "triangles" : 24
     },
     "light-set-dieselRailcar-tail" : {
-      "hash" : "56fc84f1f1561d25",
-      "triangles" : 64
+      "hash" : "ca82a608eb34d475",
+      "triangles" : 24
     },
     "light-set-dieselRailcarFar-car" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
+      "hash" : "44d4446b7440cb01",
+      "triangles" : 12
     },
     "light-set-dieselRailcarFar-head" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
+      "hash" : "44d4446b7440cb01",
+      "triangles" : 12
     },
     "light-set-dieselRailcarFar-single" : {
-      "hash" : "c7f618bd5f82c7d5",
-      "triangles" : 24
+      "hash" : "44d4446b7440cb01",
+      "triangles" : 12
     },
     "light-set-dieselRailcarFar-tail" : {
-      "hash" : "7d7f9d6b694b1d5",
-      "triangles" : 24
+      "hash" : "ca06238f2449d501",
+      "triangles" : 12
     },
     "light-set-E200CK-car" : {
       "hash" : "2d6cad0d4d66cb7",
@@ -2246,68 +2230,60 @@
       "triangles" : 11850
     },
     "set-dieselExpress-car" : {
-      "hash" : "52a47ca23e600754",
-      "triangles" : 3604
+      "hash" : "d171f2df95a1a296",
+      "triangles" : 2988
     },
     "set-dieselExpress-head" : {
-      "hash" : "c0e917f7e35c2a67",
-      "triangles" : 3604
+      "hash" : "5a2562bffebbdde7",
+      "triangles" : 3934
     },
     "set-dieselExpress-tail" : {
-      "hash" : "ec24ca910e27d6",
-      "triangles" : 3604
-    },
-    "set-dieselExpress-single" : {
-      "hash" : "4b88b491f19a9739",
-      "triangles" : 3604
+      "hash" : "95cee0535be176e8",
+      "triangles" : 3934
     },
     "set-dieselExpressFar-car" : {
-      "hash" : "61bb86ff0b28de2d",
-      "triangles" : 1584
+      "hash" : "52236642783588fe",
+      "triangles" : 956
     },
     "set-dieselExpressFar-head" : {
-      "hash" : "b411f6412ead145",
-      "triangles" : 1584
-    },
-    "set-dieselExpressFar-single" : {
-      "hash" : "4c26239edf88f621",
-      "triangles" : 1584
+      "hash" : "16977bb8557551be",
+      "triangles" : 1600
     },
     "set-dieselExpressFar-tail" : {
-      "hash" : "7cae652d4424a8ff",
-      "triangles" : 1584
+      "hash" : "8f5e6b0c8222a12f",
+      "triangles" : 1600
     },
     "set-dieselRailcar-car" : {
-      "hash" : "8fc1fa1d41d9ad49",
-      "triangles" : 3604
+      "hash" : "9e2154ed27dc82cc",
+      "triangles" : 4404
     },
     "set-dieselRailcar-head" : {
-      "hash" : "34af566dc4110ab6",
-      "triangles" : 3604
+      "hash" : "fd370747d941f798",
+      "triangles" : 4404
     },
     "set-dieselRailcar-single" : {
-      "hash" : "acc37490c38c757c",
-      "triangles" : 3604
+      "hash" : "fd370747d941f798",
+      "triangles" : 4404
     },
     "set-dieselRailcar-tail" : {
-      "hash" : "46cf73e85bb8bc5f",
-      "triangles" : 3604
+      "hash" : "f00166b6e5ee1327",
+      "triangles" : 4404
     },
     "set-dieselRailcarFar-car" : {
-      "hash" : "9cec9214090f699",
-      "triangles" : 1584
+      "hash" : "87641b2c1d08346e",
+      "triangles" : 1964
     },
     "set-dieselRailcarFar-head" : {
-      "hash" : "b9170d78e9fff796",
-      "triangles" : 1584
+      "hash" : "aa9fca95c039b752",
+      "triangles" : 1964
     },
     "set-dieselRailcarFar-single" : {
-      "hash" : "93debaa9f5f8dfaa",
-      "triangles" : 1584
+      "hash" : "aa9fca95c039b752",
+      "triangles" : 1964
     },
     "set-dieselRailcarFar-tail" : {
-      "hash" : "ce2d52d6c2018430",
-      "triangles" : 1584
+      "hash" : "ad53d17513fb480a",
+      "triangles" : 1964
     },
     "set-E200CK-car" : {
       "hash" : "c87348acc168ed27",
@@ -4840,6 +4816,30 @@
     "ped-delivery-walking" : {
       "hash" : "701d1f3d105968f6",
       "triangles" : 352
+    },
+    "tra-dr3100-cab" : {
+      "hash" : "b4dd13964222228a",
+      "triangles" : 3934
+    },
+    "tra-dr3150-mid" : {
+      "hash" : "84c839cc4ed7a572",
+      "triangles" : 2988
+    },
+    "tra-45dr1000" : {
+      "hash" : "33da0422dd63b3de",
+      "triangles" : 4404
+    },
+    "tra-dr3100-cab-far" : {
+      "hash" : "1e7afe5dc9dbe029",
+      "triangles" : 1600
+    },
+    "tra-dr3150-mid-far" : {
+      "hash" : "19d69fafe2d53160",
+      "triangles" : 956
+    },
+    "tra-45dr1000-far" : {
+      "hash" : "234c48d0244bb9ff",
+      "triangles" : 1964
     }
   }
 }
