@@ -1162,7 +1162,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   Map3DPlacementAuditAirfieldTests:54 Map3DPlacementAuditLandmarksTests:34
   Map3DRoadStackRampTests:30 Map3DPlacementAuditOverheadLineTests:22
   CatalogLineStockTests:19 Map3DOmuraDepotTests:17
-  ThsrTaichungPlatformsTests:388
+  ThsrTaichungPlatformsTests:388 YilanLineSaleTests:360
   Map3DSunMoonLandmarksTests:8 Map3DOldElevatedStationTests:5
   StationHourBarTests:2 CurrentPlaceNameTests:2 Map3DCompassEdgeLabelsTests:2"
 CLASS_WEIGHT_DEFAULT=1

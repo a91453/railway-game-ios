@@ -431,9 +431,9 @@ final class StationAlignmentReportTests: XCTestCase {
         }.sorted { $0.id < $1.id }
     }
 
-    /// The Taoyuan Airport MRT and the THSR reach past a 32 km world: on
-    /// the launcher's Taiwan map.
-    static let longLines = ["tymc:A", ThsrSaleTests.id]
+    /// The Taoyuan Airport MRT, Yilan Line and THSR reach past a 32 km
+    /// world: on the launcher's Taiwan map.
+    static let longLines = ["tymc:A", RealBranchLine.yilanLine, ThsrSaleTests.id]
 
     /// Chien, 2026-11-27: only the stations of the lines on sale and
     /// those not on one whose building the game draws (the exterior
@@ -471,7 +471,7 @@ final class StationAlignmentReportTests: XCTestCase {
     static func taiwanLineRows(started: Date = Date()) throws -> [Row] {
         var rows: [Row] = []
         let osm = try Self.osm("taiwan")
-        var networks = RealBranchLine.names.keys.sorted()
+        var networks = RealBranchLine.names.keys.sorted().filter { !longLines.contains("tra:\($0)") }
         networks += RealBranchLine.urbanLines.filter { !longLines.contains("\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)") }.map { "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" }
         var measured: Set<String> = []
         for network in networks {
