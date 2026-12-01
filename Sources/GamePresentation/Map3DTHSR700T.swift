@@ -85,11 +85,11 @@ public enum Map3DTHSR700T {
     /// and the line not carried across it.
     public static let hoodGap: Float = 0.02
 
-    /// What a car may have, triangles (1,972 the cab car, 1,360 the middle
-    /// car, 1,444 the car under the pantograph: a twelve-car train some
-    /// 17,700, few enough to be drawn at any distance a train's model is,
+    /// What a car may have, triangles (2,212 the cab car, 1,600 the middle
+    /// car, 1,684 the car under the pantograph: a twelve-car train some
+    /// 20,600, few enough to be drawn at any distance a train's model is,
     /// so no far set).
-    static let triangles = 1_200...2_000
+    static let triangles = 1_200...2_300
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: white, orange, black,

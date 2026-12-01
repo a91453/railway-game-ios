@@ -2,28 +2,28 @@
   "comment" : "FNV-1a of every vertex field of every model in Map3DModelPack.standard and Map3DModelPack.studies (tools/train-models/export.swift). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "set-redCommuter-head" : {
-      "hash" : "5f129dc30e41ecf9",
-      "triangles" : 1314
+      "hash" : "b350edc17a18c4d1",
+      "triangles" : 1298
     },
     "set-redCommuter-car" : {
-      "hash" : "ba38dfb63eb974fb",
-      "triangles" : 1100
+      "hash" : "62210232bf2ded1e",
+      "triangles" : 1084
     },
     "set-redCommuter-tail" : {
-      "hash" : "7d951ae6a6490d7a",
-      "triangles" : 1314
+      "hash" : "41df7be47aa49b76",
+      "triangles" : 1298
     },
     "set-redCommuterFar-head" : {
-      "hash" : "4a68745a0fb18444",
-      "triangles" : 634
+      "hash" : "87a3f29b574141bb",
+      "triangles" : 506
     },
     "set-redCommuterFar-car" : {
-      "hash" : "c244279b75edbaae",
-      "triangles" : 532
+      "hash" : "6bfe1886b3d17f3c",
+      "triangles" : 404
     },
     "set-redCommuterFar-tail" : {
-      "hash" : "4baa69f543609c88",
-      "triangles" : 634
+      "hash" : "12f7a1dd765b006",
+      "triangles" : 506
     },
     "light-set-redCommuter-head" : {
       "hash" : "728ec7ea391e8541",
@@ -2678,28 +2678,28 @@
       "triangles" : 2984
     },
     "set-highSpeed-car" : {
-      "hash" : "4a52139d88e56e8c",
-      "triangles" : 1360
+      "hash" : "d32d7c3430e7c106",
+      "triangles" : 1600
     },
     "set-highSpeed-carBack" : {
-      "hash" : "77391d8265d2c47c",
-      "triangles" : 1360
+      "hash" : "7db50f84e18a7cea",
+      "triangles" : 1600
     },
     "set-highSpeed-head" : {
-      "hash" : "81c725348f6d13a5",
-      "triangles" : 1972
+      "hash" : "87b0b3627965291",
+      "triangles" : 2212
     },
     "set-highSpeed-panto" : {
-      "hash" : "ed6f4cd4c7f9dcbb",
-      "triangles" : 1444
+      "hash" : "cd2c0388cce0df4d",
+      "triangles" : 1684
     },
     "set-highSpeed-pantoBack" : {
-      "hash" : "aaed9977dca10799",
-      "triangles" : 1444
+      "hash" : "f4b2530d1a856e23",
+      "triangles" : 1684
     },
     "set-highSpeed-tail" : {
-      "hash" : "e5dde70dff41af3a",
-      "triangles" : 1972
+      "hash" : "fcc177555db12b70",
+      "triangles" : 2212
     },
     "set-kaohsiung-car" : {
       "hash" : "3b2bd1b30358d963",

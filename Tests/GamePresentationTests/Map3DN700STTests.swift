@@ -8,7 +8,7 @@ final class Map3DN700STTests: XCTestCase {
     /// its own mesh in the N700ST's paint: no blue, orange and black lines.
     func testEachCarIsTheN700SsSizeInTheN700STsPaint() throws {
         let orange = Map3DTrainShapeRefresh.highSpeedBandColor
-        for (unit, triangles) in zip(Map3DN700S.Unit.allCases, [5_413, 3_384, 3_682]) {
+        for (unit, triangles) in zip(Map3DN700S.Unit.allCases, [5_653, 3_624, 3_922]) {
             let n700s = try XCTUnwrap(Map3DN700S.model(unit), unit.rawValue)
             let n700st = try XCTUnwrap(Map3DN700ST.model(unit), unit.rawValue)
             XCTAssertEqual(n700st.name, "n700st-" + unit.rawValue.dropFirst("n700s-".count))
@@ -98,7 +98,8 @@ final class Map3DN700STTests: XCTestCase {
             let model = try XCTUnwrap(Map3DN700ST.model(unit))
             let doors = Map3DN700ST.doors(unit)
             let runs = doors.flatMap { [$0.left, $0.right] }.sorted { $0.lowerBound < $1.lowerBound }
-            XCTAssertEqual(runs.last?.upperBound, model.triangleCount, unit.rawValue)
+            // The refreshed bogies (2 × 260 = 520 triangles) follow the door nodes.
+            XCTAssertEqual(runs.last?.upperBound, model.triangleCount - 520, unit.rawValue)
             for (run, next) in zip(runs, runs.dropFirst()) { XCTAssertEqual(run.upperBound, next.lowerBound, unit.rawValue) }
             for (door, was) in zip(doors, Map3DN700S.doors(unit)) {
                 XCTAssertEqual(door.x.lowerBound, was.x.lowerBound, accuracy: 0.003, unit.rawValue)
