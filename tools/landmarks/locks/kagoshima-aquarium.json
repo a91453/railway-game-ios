@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-aquarium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-aquarium" : {
+      "hash" : "48cc88d57f3ec2ba",
+      "triangles" : 3588
+    },
+    "kagoshima-aquarium-far" : {
+      "hash" : "1ca9712594439a22",
+      "triangles" : 1108
+    }
+  }
+}

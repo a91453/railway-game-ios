@@ -32,6 +32,8 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         "fukuoka-gas-holder-701217744", "kumamoto-castle-keep", "jp-shrines-yutoku-inari", "fgs-big-buddha",
         // Decision 1085: Zhinan Temple moved into Map3DLandmarkRegistry (its hillside falls > plinthMost, LANDMARK-PLINTH-B2).
         "tpe-temple-zhinan",
+        // Terukuni Shrine Haiden sits against Shiroyama hillside (falls > plinthMost, LANDMARK-PLINTH-B2).
+        "kagoshima-terukuni-haiden",
     ]
 
     /// A new game's builder `half` metres round a place of `map`.
