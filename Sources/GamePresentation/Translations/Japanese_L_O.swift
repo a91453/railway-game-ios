@@ -559,6 +559,7 @@ Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
 Now: 	現在：
 OK	OK
+Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.	香港マップにオーシャンパークが登場しました。タワー、水族館、ジェットコースター、回る観覧車、動くロープウェイがあります。
 Oceania and Africa	オセアニア・アフリカ
 Of which business tax	うち事業税
 Off	オフ

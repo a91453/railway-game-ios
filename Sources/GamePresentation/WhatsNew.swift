@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 159: side-business venues, Hong Kong fairy-tale park, TRA EMU700/800/900, Nagasaki Oura/Glover, Beimen/Fenqihu, terminus, real calendar, Yilan/Danhai/Taoyuan timing.
+        // 159: side-business venues, Hong Kong fairy-tale park and Ocean Park, TRA EMU700/800/900, Nagasaki Oura/Glover, Beimen/Fenqihu, terminus, real calendar, Yilan/Danhai/Taoyuan timing.
         Entry(
             id: "2026-12-03-159",
             items: [
@@ -50,6 +50,10 @@ public enum WhatsNew {
                 Line(
                     english: "A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.",
                     chinese: "香港地圖的大嶼山多了一座童話樂園：城堡、大街，還有會轉的旋轉木馬和咖啡杯。"
+                ),
+                Line(
+                    english: "Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.",
+                    chinese: "香港地圖上有海洋公園：高塔、水族館、雲霄飛車、會轉的摩天輪和會動的纜車。"
                 ),
                 Line(
                     english: "The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.",
