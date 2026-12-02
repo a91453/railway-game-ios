@@ -102,14 +102,21 @@ jobs:
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" --install emulator platform-tools "system-images;android-33;google_apis;x86_64" >/dev/null
           echo no | "$avdmanager" create avd -n probe -k "system-images;android-33;google_apis;x86_64" -d pixel_6 --force
+          ls -l /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
           "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu=$!
           adb="$ANDROID_HOME/platform-tools/adb"
-          "$adb" wait-for-device
-          for _ in $(seq 1 150); do
-            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+          # Fail within ten minutes, with the emulator's log, rather than
+          # hang until the job's timeout when the emulator never comes up.
+          booted=
+          for _ in $(seq 1 300); do
+            kill -0 "$emu" 2>/dev/null || { echo "The emulator exited."; break; }
+            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=1; break; }
             sleep 2
           done
+          [ -n "$booted" ] || { tail -n 200 "$RUNNER_TEMP/emulator.log"; exit 1; }
           "$adb" shell getprop ro.build.version.release
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: GameCore fixtures (saves, replays, golden scenarios)
@@ -121,5 +128,5 @@ jobs:
           tools/android-probe/run-on-device.sh ".build/out/Products/Debug-android-x86_64/GamePresentationTests-test-runner" android-libs \
             GamePresentationTests.Map3DPortableMathTests GamePresentationTests.Map3DEMU3000Tests GamePresentationTests.Map3DModelPackLockTests
       - name: Emulator log
-        if: failure()
+        if: failure() || cancelled()
         run: tail -n 200 "$RUNNER_TEMP/emulator.log" || true
