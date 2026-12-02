@@ -6,6 +6,8 @@
 // afternoon; patients and visitors through the day, fewer at the weekend.
 // They join the passenger plan as the tourists do (`TouristFlows`), so they
 // board, pay their fares and fill trains like every other passenger.
+// Since decision 1104 the company's venues (Venues.swift) bring riders the
+// same way, each at its own hours.
 
 /// The numbers of decision 533.
 public enum CivicRiderRules {
@@ -46,10 +48,12 @@ public enum CivicRiderRules {
     static let hospitalBack: [Int64] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 3, 0, 0, 2, 2, 1, 0, 0, 0, 0, 0, 0]
 }
 
-/// The riders a school or a hospital of the company's brings to the
-/// station that serves it today (``GameWorld/civicRiders(at:)``).
+/// The riders a school or a hospital of the company's, or since decision
+/// 1104 a venue, brings to the station that serves it today
+/// (``GameWorld/civicRiders(at:)``).
 public struct CivicRiders: Hashable, Sendable {
-    /// ``PlacedBuildingKind/school`` or ``PlacedBuildingKind/hospital``.
+    /// ``PlacedBuildingKind/school``, ``PlacedBuildingKind/hospital`` or a
+    /// venue (``PlacedBuildingKind/isVenue``).
     public let kind: PlacedBuildingKind
     /// The riders who come today, each riding there and back.
     public let riders: Int64
@@ -62,9 +66,23 @@ public struct CivicRiders: Hashable, Sendable {
 
 extension PlacedBuildingKind {
     /// Whether it brings riders of its own (decision 533): a school or a
-    /// hospital.
+    /// hospital, and since decision 1104 a venue.
     public var bringsRiders: Bool {
-        self == .school || self == .hospital
+        self == .school || self == .hospital || isVenue
+    }
+
+    /// How far its riders come, in world units, one rider for how many
+    /// residents of the stations there, and each hour's share of their
+    /// rides there and home (decisions 533 and 1104).
+    var riderProfile: (reach: Int64, residentsPerRider: Int64, outbound: [Int64], back: [Int64]) {
+        switch self {
+        case .school:
+            (CivicRiderRules.schoolReach, CivicRiderRules.residentsPerStudent, CivicRiderRules.schoolOutbound, CivicRiderRules.schoolBack)
+        case .hospital:
+            (CivicRiderRules.hospitalReach, CivicRiderRules.residentsPerStudent * 2, CivicRiderRules.hospitalOutbound, CivicRiderRules.hospitalBack)
+        default:
+            (VenueRules.reach(self), VenueRules.residentsPerRider(self), VenueRules.outbound(self), VenueRules.back(self))
+        }
     }
 }
 
@@ -93,7 +111,8 @@ extension GameWorld {
                 : weekday == 6 ? CivicRiderRules.hospitalSaturday : 1_000
             return CivicRiderRules.hospitalVisitors * share / 1_000
         default:
-            return 0
+            // Decision 1104: a venue's.
+            return venueRidersExpected(kind, at: point, onDay: day)
         }
     }
 
@@ -121,8 +140,8 @@ extension GameWorld {
         for building in buildings {
             let expected = civicRidersExpected(building.kind, at: building.centre, onDay: day)
             guard expected > 0, let station = servingStation(at: building.centre) else { continue }
-            let school = building.kind == .school
-            let reach = school ? CivicRiderRules.schoolReach : CivicRiderRules.hospitalReach
+            let profile = building.kind.riderProfile
+            let reach = profile.reach
             let sources: [(station: StationID, weight: Int64)] = candidates.compactMap { candidate in
                 guard candidate.station != station, let point = points[candidate.station] else { return nil }
                 let dx = point.x - building.centre.x, dy = point.y - building.centre.y
@@ -136,12 +155,10 @@ extension GameWorld {
                 let dx = other.centre.x - building.centre.x, dy = other.centre.y - building.centre.y
                 return other.kind == building.kind && dx * dx + dy * dy <= near
             }))
-            let perRider = CivicRiderRules.residentsPerStudent * (school ? 1 : 2)
-            let potential = sources.reduce(Int64(0)) { $0 + $1.weight } / perRider
+            let potential = sources.reduce(Int64(0)) { $0 + $1.weight } / profile.residentsPerRider
             let riders = min(expected, potential) / sharing
             guard riders > 0 else { continue }
-            let outbound = school ? CivicRiderRules.schoolOutbound : CivicRiderRules.hospitalOutbound
-            let back = school ? CivicRiderRules.schoolBack : CivicRiderRules.hospitalBack
+            let outbound = profile.outbound, back = profile.back
             for (source, share) in zip(sources, Self.apportion(riders, by: sources.map(\.weight))) where share > 0 {
                 flows.add(hours: Self.apportion(share, by: outbound), from: source.station, to: station)
                 if reaches(station, source.station) {
@@ -153,9 +170,10 @@ extension GameWorld {
         return arrivals
     }
 
-    /// The riders the company's schools and hospitals served by station
-    /// `id` bring today, a kind at a time (school first), as the passenger
-    /// model reaches them now; empty when none comes (decision 533).
+    /// The riders the company's schools and hospitals (and since decision
+    /// 1104 its venues) served by station `id` bring today, a kind at a
+    /// time (school first, then the kinds' order), as the passenger model
+    /// reaches them now; empty when none comes (decision 533).
     public func civicRiders(at id: StationID) -> [CivicRiders] {
         let served = placedBuildings.filter { $0.kind.bringsRiders && servingStation(at: $0.centre) == id }
         guard !served.isEmpty else { return [] }
@@ -163,7 +181,7 @@ extension GameWorld {
         let graph = passengerRoutingMode == .network ? PassengerRouteGraph(world: self) : nil
         var flows = TouristFlows()
         let arrivals = addCivicFlows(onDay: dayIndex(of: clock.now), to: &flows) { world.reaches(from: $0, to: $1, graph: graph) }
-        return [PlacedBuildingKind.school, .hospital].compactMap { kind in
+        return PlacedBuildingKind.allCases.filter(\.bringsRiders).compactMap { kind in
             let riders = served.filter { $0.kind == kind }.reduce(Int64(0)) { $0 + (arrivals[$1.id] ?? 0) }
             return riders > 0 ? CivicRiders(kind: kind, riders: riders) : nil
         }

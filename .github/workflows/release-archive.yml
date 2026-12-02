@@ -50,6 +50,15 @@ name: Release Archive (unsigned)
 # Release whatever SWIFT_COMPILATION_MODE or
 # SWIFT_WHOLE_MODULE_OPTIMIZATION the command line gives (runs
 # 43412867472 and 43415884921), so the command line is as it was.
+#
+# 2026-12-02: the compile has grown with GamePresentation. The archive
+# step took 37 minutes (run 46331270916, 2026-11-30) and 42 (46554074634),
+# and the next two (46609738053, 46837126982) were cancelled at the
+# 45-minute limit after 43. The limit is now 75, about the slowest run
+# seen plus 30 minutes for growth; testflight.yml's archive job already
+# has 90. The job stays on the hosted runner, as ios-build.yml's CIOPT-17
+# note says the archive does (pick-mac.yml: the Mac is only ever a
+# shortcut, and pull request code never runs beside the signing key).
 
 on:
   workflow_dispatch:
@@ -88,7 +97,7 @@ jobs:
   archive:
     name: Release archive (generic iOS device, unsigned)
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
 

@@ -42,7 +42,7 @@ final class BuildingSessionTests: XCTestCase {
     /// code, never its name: the office's Chinese name changed, its code
     /// ("office") did not, so every saved office still reads as an office.
     func testTheCodesTheSavesStoreDidNotMove() throws {
-        let codes = ["house", "shop", "office", "wharf", "marina", "departmentStore", "hotel", "amusementPark", "park", "temple", "school", "hospital", "nightMarket", "railwayMuseum"]
+        let codes = ["house", "shop", "office", "wharf", "marina", "departmentStore", "hotel", "amusementPark", "park", "temple", "school", "hospital", "nightMarket", "railwayMuseum", "morningMarket", "officeTower", "leisureFarm", "theatre", "sportsArena"]
         XCTAssertEqual(PlacedBuildingKind.allCases.map(\.rawValue), codes)
         for kind in PlacedBuildingKind.allCases {
             let data = try JSONEncoder().encode([kind])
@@ -93,7 +93,7 @@ final class BuildingSessionTests: XCTestCase {
     func testAWorldWithNoTourismDoesNotOfferTheSights() throws {
         let session = GameSession(world: try makeWorld(width: 20_480, height: 20_480), language: .traditionalChinese)
         XCTAssertNil(session.world.tourism)
-        XCTAssertEqual(session.buildingKindsOffered, [.house, .shop, .office, .wharf, .marina, .departmentStore, .hotel, .amusementPark, .park, .school, .hospital])
+        XCTAssertEqual(session.buildingKindsOffered, [.house, .shop, .office, .wharf, .marina, .departmentStore, .hotel, .amusementPark, .park, .school, .hospital, .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena])
         for challenge in Challenge.sandbox {
             let offered = GameSession(world: GameWorld.newGame(challenge: challenge, eventSeed: 7), language: .english).buildingKindsOffered
             XCTAssertFalse(offered.contains(where: \.isSight), challenge.id)
@@ -112,8 +112,8 @@ final class BuildingSessionTests: XCTestCase {
 
     func testTheBuildingToolReadsInChinese() throws {
         let session = GameSession(world: try makeWorld(width: 20_480, height: 20_480), language: .traditionalChinese)
-        XCTAssertEqual(PlacedBuildingKind.allCases.map { $0.title(in: .traditionalChinese) }, ["小住宅", "商店", "辦公大樓", "漁人碼頭", "遊艇港", "百貨公司", "飯店", "遊樂園", "公園", "廟", "學校", "醫院", "夜市", "鐵道博物館"])
-        XCTAssertEqual(PlacedBuildingKind.allCases.map { $0.title(in: .english) }, ["House", "Shop", "Office block", "Wharf", "Marina", "Department store", "Hotel", "Amusement park", "Park", "Temple", "School", "Hospital", "Night market", "Railway museum"])
+        XCTAssertEqual(PlacedBuildingKind.allCases.map { $0.title(in: .traditionalChinese) }, ["小住宅", "商店", "辦公大樓", "漁人碼頭", "遊艇港", "百貨公司", "飯店", "遊樂園", "公園", "廟", "學校", "醫院", "夜市", "鐵道博物館", "早市", "玻璃商辦", "休閒農場", "劇場", "體育館"])
+        XCTAssertEqual(PlacedBuildingKind.allCases.map { $0.title(in: .english) }, ["House", "Shop", "Office block", "Wharf", "Marina", "Department store", "Hotel", "Amusement park", "Park", "Temple", "School", "Hospital", "Night market", "Railway museum", "Morning market", "Office tower", "Leisure farm", "Theatre", "Sports arena"])
         session.buildingKind = .shop
         session.placeBuilding(at: PlanPoint(x: 5_000, y: 5_000))
         XCTAssertEqual(session.message, StatusMessage(kind: .success, text: "蓋好商店。"))

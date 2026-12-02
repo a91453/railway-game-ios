@@ -833,6 +833,76 @@ final class BalanceReportTests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// Decision 1104: each venue beside the last station of the first line
+    /// and of the line between two towns (built on day 10), against the
+    /// same line without one: the customers its riders make, its own trade
+    /// and when that pays back what it cost, the fares and the whole gain
+    /// to the balance, and the busiest hour of exits at the building's
+    /// station on the first Friday after.
+    func testAVenueBringingRidersAtItsOwnHours() throws {
+        let days = try requestedDays()
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let scenarios: [(String, GameWorld)] = [
+            ("First line", try firstLine()),
+            ("Two towns", try newGameLine(through: [towns[0], towns[1]])),
+        ]
+        var lines = [
+            "### A venue beside the last station (built on day 10)",
+            "",
+            "| Line | Building | Cost | Customers a day (mean, days 11–\(days)) | Trade a day | Trade pays back | Fares a day | Gain a day | Pays back | Friday busiest exits |",
+            "| --- | --- | --: | --: | --: | --: | --: | --: | --: | --- |",
+        ]
+        let kinds: [PlacedBuildingKind?] = [nil] + PlacedBuildingKind.allCases.filter(\.isVenue)
+        for (title, start) in scenarios {
+            var base = start
+            let station = try XCTUnwrap(base.stations.last)
+            var worlds = Array(repeating: base, count: kinds.count)
+            for index in worlds.indices { try worlds[index].advance(ticks: 1) }
+            base = worlds[0]
+            var cost = [Int64](repeating: 0, count: kinds.count), customers = cost, fares = cost, atBuild = cost
+            var ids = [PlacedBuildingID?](repeating: nil, count: kinds.count)
+            var friday = [String](repeating: "—", count: kinds.count)
+            for day in 1...days {
+                for index in worlds.indices { try worlds[index].advance(ticks: 1_440) }
+                if day == 10 {
+                    for index in worlds.indices {
+                        worlds[index].economy.earn(Money(3_000_000_000))
+                        guard let kind = kinds[index] else { continue }
+                        let offsets: [(Int64, Int64)] = [(3_000, -6_000), (3_000, 6_000), (-3_000, -6_000), (-3_000, 6_000), (6_000, -9_000), (6_000, 9_000)]
+                        var built: PlacedBuilding?
+                        for (dx, dy) in offsets where built == nil {
+                            built = try? worlds[index].placeBuilding(kind, at: PlanPoint(x: station.point.x + dx, y: station.point.y + dy))
+                        }
+                        let building = try XCTUnwrap(built, "\(title): no site for \(kind)")
+                        cost[index] = building.cost.amount
+                        ids[index] = building.id
+                    }
+                    for index in worlds.indices { atBuild[index] = worlds[index].economy.balance.amount }
+                }
+                guard day > 10 else { continue }
+                for index in worlds.indices {
+                    fares[index] += worlds[index].financeReport(.day).previous.fareRevenue.amount
+                    if let id = ids[index] { customers[index] += worlds[index].placedBuilding(id: id)?.visitors ?? 0 }
+                    // The day just begun is a Friday: its hours as planned.
+                    if friday[index] == "—", StationDemand.weekday(ofDay: Int64(day)) == 5, let flow = worlds[index].stationFlow(of: station.id) {
+                        let busiest = flow.exits.indices.max { flow.exits[$0] < flow.exits[$1] }!
+                        friday[index] = "\(busiest):00 \(flow.exits[busiest])"
+                    }
+                }
+            }
+            let counted = Int64(max(1, days - 10))
+            for index in worlds.indices {
+                let world = worlds[index]
+                let gain = ((world.economy.balance.amount - atBuild[index]) - (worlds[0].economy.balance.amount - atBuild[0])) / counted
+                let trade = ids[index].flatMap { world.placedBuilding(id: $0) }.map { $0.books.totalProfit.amount / counted } ?? 0
+                func payback(_ perDay: Int64) -> String { kinds[index] == nil ? "—" : perDay > 0 ? "\(cost[index] / perDay) days" : "never" }
+                lines.append("| \(title) | \(kinds[index].map { "\($0)" } ?? "none") | \(dollars(cost[index])) | \(customers[index] / counted) | "
+                    + "\(dollars(trade)) | \(payback(trade)) | \(dollars(fares[index] / counted)) | \(dollars(gain)) | \(payback(gain)) | \(friday[index]) |")
+            }
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
     /// Decision 183: the first line with the city's requests, against the
     /// same line without them, sights off in both. Every midnight the
     /// company takes on the best paying offers of riders and residents it

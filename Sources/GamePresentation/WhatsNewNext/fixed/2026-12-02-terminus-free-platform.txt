@@ -1,0 +1,2 @@
+en: A train arriving at a terminus no longer stops outside behind a train ending its run there: it takes a free platform.
+zh: 列車進終點站時，若月台上的前車在那裡收班，會改進空月台，不再停在站外等。

@@ -34,6 +34,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .hsinchu: (3536, 1496, 46.0, 20.5), .taichungOld: (3532, 1472, 58.0, 19.2),
             .dongshan: (3604, 1408, 80.0, 15.2), .chishang: (2012, 868, 52.0, 11.2),
             .tainan: (3528, 1492, 51.0, 14.2), .chiayi: (3584, 1488, 64.7, 14.0),
+            .beimen: (1772, 484, 16.5, 6.2),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -73,6 +74,7 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-a34d8a41").name, "池上")
         XCTAssertEqual(try station("station-tra_sched-b726cd9e").name, "臺南")
         XCTAssertEqual(try station("station-tra_sched-5494e246").name, "嘉義")
+        XCTAssertEqual(try station("station-afr_sched-6504d927").name, "北門")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))

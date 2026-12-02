@@ -171,13 +171,32 @@ public struct StationRidership: Hashable, Sendable {
 extension CivicRiders {
     /// "School · about 500 students today, in the morning and home after
     /// school"; "學校 · 今天約 500 名學生搭車，早上到校、放學回家".
+    /// Decision 1104: a venue's, with its hours.
     public func text(in language: DisplayLanguage) -> String {
         let count = riders.groupedText
-        return kind == .school
-            ? language.text("School · about \(count) \(riders == 1 ? "student" : "students") ride here today, in the morning and home after school",
-                            "學校 · 今天約 \(count) 名學生搭車來，早上到校、放學回家")
-            : language.text("Hospital · about \(count) \(riders == 1 ? "patient or visitor rides" : "patients and visitors ride") here today and home again",
-                            "醫院 · 今天約 \(count) 位看病、探病的旅客搭車來回")
+        switch kind {
+        case .school:
+            return language.text("School · about \(count) \(riders == 1 ? "student" : "students") ride here today, in the morning and home after school",
+                                 "學校 · 今天約 \(count) 名學生搭車來，早上到校、放學回家")
+        case .morningMarket:
+            return language.text("Morning market · about \(count) \(riders == 1 ? "shopper rides" : "shoppers ride") here today, at dawn and home before ten",
+                                 "早市 · 今天約 \(count) 人搭車來買菜，清晨到、十點前回家")
+        case .officeTower:
+            return language.text("Office tower · about \(count) office \(riders == 1 ? "worker rides" : "workers ride") here today, home late in the evening",
+                                 "玻璃商辦 · 今天約 \(count) 名上班族搭車來，傍晚晚一點下班")
+        case .leisureFarm:
+            return language.text("Leisure farm · about \(count) \(riders == 1 ? "visitor rides" : "visitors ride") here today, in the morning and home in the afternoon",
+                                 "休閒農場 · 今天約 \(count) 位遊客搭車來，上午到、下午回家")
+        case .theatre:
+            return language.text("Theatre · about \(count) \(riders == 1 ? "theatregoer rides" : "theatregoers ride") here today, to the evening show and home after ten",
+                                 "劇場 · 今天約 \(count) 位觀眾搭車來看晚場，十點後散場")
+        case .sportsArena:
+            return language.text("Sports arena · about \(count) \(riders == 1 ? "fan rides" : "fans ride") here today, all home at once when the game ends",
+                                 "體育館 · 今天約 \(count) 位球迷搭車來，散場時一起回家")
+        default:
+            return language.text("Hospital · about \(count) \(riders == 1 ? "patient or visitor rides" : "patients and visitors ride") here today and home again",
+                                 "醫院 · 今天約 \(count) 位看病、探病的旅客搭車來回")
+        }
     }
 }
 

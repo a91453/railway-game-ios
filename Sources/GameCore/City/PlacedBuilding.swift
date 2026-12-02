@@ -14,7 +14,10 @@
 // have one of its kind's looks; since its sequel three more, a school and
 // a hospital, which the city grows round, and a night market, a sight as a
 // temple is; since decision 684 a railway museum, a sight whose exhibits
-// are the types of train the company has owned.
+// are the types of train the company has owned; since decision 1104 five
+// venues, a morning market, an office tower, a leisure farm, a theatre and
+// a sports arena, subsidiaries whose customers ride to them at their own
+// hours (Venues.swift).
 
 /// Identifies a building the player placed. IDs are allocated by
 /// ``GameWorld`` from 1 and never handed out again.
@@ -33,7 +36,8 @@ public struct PlacedBuildingID: RawRepresentable, Hashable, Comparable, Codable,
 /// What the player can place: the three basic buildings, since decision
 /// 111 two that stand on the shore, since decision 173 three subsidiaries,
 /// since decision 361 a park and a temple, and since its sequel a school,
-/// a hospital and a night market, and since decision 684 a railway museum.
+/// a hospital and a night market, since decision 684 a railway museum,
+/// and since decision 1104 five venues.
 public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     /// A small house: 16 m a side.
     case house
@@ -87,14 +91,38 @@ public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     /// a subsidiary that takes its visitors' tickets; it holds no one. A
     /// world has one at most.
     case railwayMuseum
+    /// A morning market (decision 1104): 32 m a side, one storey of stalls
+    /// under three green roofs. A venue (Venues.swift): its shoppers ride
+    /// to it at dawn and home before ten; shut on Mondays. A subsidiary;
+    /// it holds no one.
+    case morningMarket
+    /// An office tower (decision 1104): 32 m a side, twelve storeys of
+    /// glass. A venue: its office workers ride in in the morning and home
+    /// late, from five to eight; weekdays only. A subsidiary that lets its
+    /// desks by the day; it holds no one in the city's count.
+    case officeTower
+    /// A leisure farm (decision 1104): 48 m a side, a barn, a silo and a
+    /// greenhouse on one storey. A venue whose visitors come in the day,
+    /// most at the weekend, fewer in the rain. A subsidiary; it holds no
+    /// one.
+    case leisureFarm
+    /// A theatre (decision 1104): 32 m a side, three storeys with its fly
+    /// tower. A venue whose audience rides to the evening show and home
+    /// after ten; dark on Mondays. A subsidiary; it holds no one.
+    case theatre
+    /// A sports arena (decision 1104): 48 m a side, three storeys under its
+    /// arched roof. A venue whose crowds come to the games on Friday, the
+    /// weekend and holidays, all leaving at once when the game ends. A
+    /// subsidiary; it holds no one.
+    case sportsArena
 
     /// The length of a side, in world units.
     public var side: Int64 {
         switch self {
         case .house: 1_024
         case .shop, .wharf, .park: 1_536
-        case .office, .marina, .hotel, .temple, .hospital, .nightMarket: 2_048
-        case .departmentStore, .school: 3_072
+        case .office, .marina, .hotel, .temple, .hospital, .nightMarket, .morningMarket, .officeTower, .theatre: 2_048
+        case .departmentStore, .school, .leisureFarm, .sportsArena: 3_072
         case .railwayMuseum: 4_096
         case .amusementPark: 7_168
         }
@@ -104,10 +132,11 @@ public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     public var use: LandUse {
         switch self {
         case .house: .residential
-        case .shop, .wharf, .departmentStore, .hotel, .nightMarket: .commercial
-        case .office: .office
+        case .shop, .wharf, .departmentStore, .hotel, .nightMarket, .morningMarket: .commercial
+        case .office, .officeTower: .office
         case .school, .hospital: .civic
-        case .marina, .amusementPark, .temple, .railwayMuseum: .leisure
+        case .marina, .amusementPark, .temple, .railwayMuseum, .theatre, .sportsArena: .leisure
+        case .leisureFarm: .agricultural
         case .park: .park
         }
     }
@@ -117,11 +146,12 @@ public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     public var floors: Int64 {
         switch self {
         case .house, .shop, .wharf, .marina, .temple, .railwayMuseum: 2
-        case .school: 3
+        case .school, .theatre, .sportsArena: 3
         case .office, .hospital: 6
         case .departmentStore: 8
+        case .officeTower: 12
         case .hotel: 14
-        case .amusementPark, .park, .nightMarket: 1
+        case .amusementPark, .park, .nightMarket, .morningMarket, .leisureFarm: 1
         }
     }
 
@@ -129,7 +159,8 @@ public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     /// water, part on land. The others stand on land only.
     public var standsOnShore: Bool {
         switch self {
-        case .house, .shop, .office, .departmentStore, .hotel, .amusementPark, .park, .temple, .school, .hospital, .nightMarket, .railwayMuseum: false
+        case .house, .shop, .office, .departmentStore, .hotel, .amusementPark, .park, .temple, .school, .hospital, .nightMarket, .railwayMuseum,
+             .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena: false
         case .wharf, .marina: true
         }
     }
@@ -150,10 +181,12 @@ public enum PlacedBuildingKind: String, CaseIterable, Codable, Sendable {
     /// at 32 m², each rounded down. A house 9 residents and 2 jobs, a shop
     /// and a wharf 6 and 27, an office block 16 and 168, a marina 5 and 56.
     /// A park and a temple (decision 361), a school, a hospital and a night
-    /// market (its sequel) and a railway museum (decision 684) hold no one.
+    /// market (its sequel), a railway museum (decision 684) and the venues
+    /// (decision 1104), whose people are the riders they bring, hold no one.
     public var capacity: BuildingCapacity {
         switch self {
-        case .park, .temple, .school, .hospital, .nightMarket, .railwayMuseum: return BuildingCapacity(residents: 0, jobs: 0)
+        case .park, .temple, .school, .hospital, .nightMarket, .railwayMuseum,
+             .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena: return BuildingCapacity(residents: 0, jobs: 0)
         default: break
         }
         let homes = Building.homeEighths(of: use)
@@ -213,7 +246,8 @@ public struct PlacedBuilding: Hashable, Sendable {
     /// 361), 0 for the first: only how it is drawn.
     public let look: Int
     /// A temple's or a night market's tourists of the day that last ended
-    /// (decision 361 and its sequel); 0 for the others.
+    /// (decision 361 and its sequel), and since decision 1104 a venue's
+    /// riders; 0 for the others.
     public internal(set) var visitors: Int64 = 0
     /// A railway museum's exhibits (decision 684): the types of train the
     /// company owned when it was built or at any midnight since, each
@@ -483,7 +517,7 @@ extension GameWorld {
                 return "Placed building \(building.id.rawValue) has trading books out of range."
             }
             guard (0..<building.kind.looks).contains(building.look),
-                  building.kind.isSight ? (0...Self.maximumAccrued).contains(building.visitors) : building.visitors == 0
+                  building.kind.isSight || building.kind.isVenue ? (0...Self.maximumAccrued).contains(building.visitors) : building.visitors == 0
             else {
                 return "Placed building \(building.id.rawValue) has a look or visitors out of range."
             }
@@ -515,7 +549,8 @@ extension PlacedBuilding: Codable {
     /// not 0: a building before has the first look. Since save version 74
     /// (its sequel) a night market's `"visitors"` too. Since save version
     /// 87 (decision 684) a railway museum's `"visitors"` and its
-    /// `"exhibits"`, the types' codes, written only when it has any.
+    /// `"exhibits"`, the types' codes, written only when it has any. Since
+    /// save version 118 (decision 1104) a venue's `"visitors"`.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(PlacedBuildingID.self, forKey: .id)
