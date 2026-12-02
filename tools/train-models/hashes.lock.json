@@ -2542,67 +2542,67 @@
       "triangles" : 2188
     },
     "set-emu3000-car" : {
-      "hash" : "ec111b56574943bd",
+      "hash" : "9920e3e7dcb887e9",
       "triangles" : 5592
     },
     "set-emu3000-em6" : {
-      "hash" : "36a946239c01dbe7",
+      "hash" : "30442db8f0d4d59b",
       "triangles" : 5456
     },
     "set-emu3000-ep7" : {
-      "hash" : "8b1222ab72da34f8",
+      "hash" : "55259402584ba4c0",
       "triangles" : 5832
     },
     "set-emu3000-ep10" : {
-      "hash" : "230eebf8ddb66b56",
+      "hash" : "598f242598be6c36",
       "triangles" : 5968
     },
     "set-emu3000-et" : {
-      "hash" : "196a699a9cf0d144",
+      "hash" : "bcd59b34afd44dd4",
       "triangles" : 5704
     },
     "set-emu3000-head" : {
-      "hash" : "9d3e44225048adba",
+      "hash" : "f0f70a8db5c22ec",
       "triangles" : 8962
     },
     "set-emu3000-panto" : {
-      "hash" : "78b0f111c9f6d1c4",
+      "hash" : "3cf8bb70c87160cc",
       "triangles" : 5832
     },
     "set-emu3000-tail" : {
-      "hash" : "25597b9a02bd2b2f",
+      "hash" : "4def79a259fb50e0",
       "triangles" : 8962
     },
     "set-emu3000Far-car" : {
-      "hash" : "13b6985607ac4bbc",
+      "hash" : "14ee03c0186d9893",
       "triangles" : 2560
     },
     "set-emu3000Far-em6" : {
-      "hash" : "d26c5dd2ecbd91b6",
+      "hash" : "c4634abe17cdb79d",
       "triangles" : 2472
     },
     "set-emu3000Far-ep7" : {
-      "hash" : "16bb19ac3023ed9a",
+      "hash" : "4237a4c79f3a4d75",
       "triangles" : 2688
     },
     "set-emu3000Far-ep10" : {
-      "hash" : "1b557b8abedeb8f8",
+      "hash" : "6e114676508cf793",
       "triangles" : 2776
     },
     "set-emu3000Far-et" : {
-      "hash" : "70d34668151dc71d",
+      "hash" : "8fb8626e7ff030e6",
       "triangles" : 2624
     },
     "set-emu3000Far-head" : {
-      "hash" : "3ae31b68e24f6795",
+      "hash" : "1d43dcb5524cc37",
       "triangles" : 3834
     },
     "set-emu3000Far-panto" : {
-      "hash" : "e7a85930ce421b4a",
+      "hash" : "41ee2ec202da1715",
       "triangles" : 2688
     },
     "set-emu3000Far-tail" : {
-      "hash" : "1cc593e9d78159db",
+      "hash" : "cfc1817f0e1c2689",
       "triangles" : 3834
     },
     "set-fiveSectionLRT-head" : {
