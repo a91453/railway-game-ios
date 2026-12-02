@@ -86,6 +86,8 @@ Left behind (times)	乗り残し（回）
 Left {0} min ago	{0}分前に発車
 Left: {0}	左：{0}
 Leisure	レジャー
+Leisure farm	観光農園
+Leisure farm · about {0} {1} here today, in the morning and home in the afternoon	観光農園 · 今日は約{0}人が午前に来て午後に帰宅
 Length	長さ
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
 Lesson {0} passed	レッスン{0}クリア
@@ -255,6 +257,8 @@ More riders at {0}	{0}の利用者を増やす
 More rules	その他のルール
 More than a train takes	1本では運びきれない
 Morning	朝
+Morning market	朝市
+Morning market · about {0} {1} here today, at dawn and home before ten	朝市 · 今日は約{0}人が夜明けに来て10時前に帰宅
 Morning peak	朝ラッシュ
 Most for {0}	多くは{0}待ち
 Most for {0} to {1}	多くは{0}の{1}方面待ち
@@ -563,6 +567,9 @@ Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
 Office	オフィス
 Office block	オフィスビル
+Office tower	オフィスタワー
+Office tower · about {0} office {1} here today, home late in the evening	オフィスタワー · 今日は会社員約{0}人が来て夜遅めに帰宅
+Office workers ride your trains to it in the morning and home late in the evening; its desk rents are its income. Weekdays only.	会社員が朝あなたの列車で通勤し、夜遅めに帰ります。オフィス席の賃料が収入です。平日のみ。
 Offices	オフィス
 Old town	古い町並み
 Oldest first	古い順
@@ -597,10 +604,13 @@ On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso sh
 On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
+On the Japan map, Oura Church and the former Glover House now stand on the Nagasaki hillside above the Oura Tenshudo tram stop.	日本マップの長崎・南山手、大浦天主堂電停の上の丘に、大浦天主堂と旧グラバー住宅が建ちました。
 On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
 On the Japan map, small island-platform stations and enlarged ground stations have their station building over the tracks, with stairs down to the platforms.	日本地図の島式ホームの小さな駅と拡張した地上駅は、線路の上に駅舎を構える橋上駅舎になり、階段でホームへ降ります。
+On the Japan map, some small stations are now modern ones with a glass front and a steel platform canopy; a station you add shops to is rebuilt this way.	日本マップの一部の小さな駅が、ガラス張りの正面と鉄骨のホーム上屋を持つ現代的な駅舎になりました。店舗を増築した小さな駅もこの姿に建て替わります。
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
+On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。

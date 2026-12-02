@@ -260,6 +260,7 @@ The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a
 The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.	紅線、橘線、環状ライトレール。各路線の色で描きます。
 The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 885 and 787 series trains, and at Takeo-Onsen it meets the N700S Kamome across the platform.	日本地図でリレーかもめ（博多〜武雄温泉、885系・787系）を買えます。武雄温泉では同じホームの向かいでN700S かもめに乗り換えます。
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
+The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.	台鉄のEMU700・EMU800区間車とEMU900の中間車が、3Dマップでより精細な新モデルになりました。
 The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾実景マップで台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
@@ -280,6 +281,7 @@ The bus route is closed.	バス路線を廃止しました。
 The bus route to {0} is changed, for {1}.	{0}へのバス路線を変更しました（{1}）。
 The cable car cannot go here.	ここにはロープウェイを造れません。
 The cable car is taken down.	ロープウェイを撤去しました。
+The calendar has real months now: February has 28 days, 29 in a leap year, and holidays fall on their real dates.	カレンダーが実際の月の日数になりました。2月は28日（うるう年は29日）で、祝日も本来の日付になります。
 The camera follows its landing.	カメラが着陸を追います。
 The card of the tutorial's last step no longer jumps back and forth.	チュートリアル最後のステップのカードが行ったり来たりしなくなりました。
 The cells within 800 m of a station, and the cells with people that no station reaches.	駅から800 m以内のマスと、どの駅も届かない人がいるマスです。
@@ -355,6 +357,7 @@ The next stop is too far.	次の停車駅が遠すぎます。
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
+The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.	自分で建てる小学校が瓦屋根の校舎と切妻屋根の体育館に一新され、日本マップの郊外の道路沿いにファミリーレストランが加わりました。
 The rain, the typhoon’s wind and the thunder, which the game makes to sound like these recordings in Taipei and Tamsui.	雨、台風の風、雷の音で、ゲームが台北と淡水での次の録音に似せて作っています。
 The real line bends too tightly here	実際の路線のカーブがきつすぎます
 The real line turns back here	実際の路線はここでスイッチバック
@@ -430,6 +433,8 @@ The whole of Hong Kong, about 63 by 45 km, all open from the start with no land 
 The whole of Taiwan	台湾全土
 The whole of the Japan map, the Fukuoka, Saga, Nagasaki and Kumamoto prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	日本の地図全体（福岡・佐賀・長崎・熊本の4県）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
 The yard is full: twelve types stand on its tracks. Later ones are kept in the hall.	展示線は満杯です：12種類が線路に並んでいます。以降は館内に収蔵します。
+Theatre	劇場
+Theatre · about {0} {1} here today, to the evening show and home after ten	劇場 · 今日は約{0}人が夜の公演に来て10時過ぎに帰宅
 Their book value	帳簿価額
 Their regulars along the lines	沿線の常連客
 Then add the signal station to the line's stops so its trains pass there.	次に信号場を路線の停車駅に加えると、列車がそこで行き違います。
