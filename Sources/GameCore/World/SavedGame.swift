@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 116
+    public static let currentVersion = 118
 
     public let world: GameWorld
 
@@ -318,6 +318,8 @@ extension SavedGame: Codable {
         // Version 115 to 116: a map's land can say how dear its place is
         // (`"landLocations"`, decision 1025). Earlier saves hold none, and
         // their land is worth what it was: nothing to turn.
+        // Version 117 to 118: a world before version 118 has no venue
+        // (decision 1104): nothing to turn.
         self.world = world
     }
 

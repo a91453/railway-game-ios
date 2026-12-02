@@ -1193,6 +1193,11 @@ extension PlacedBuildingKind {
         case .hospital: .hospital
         case .nightMarket: .nightMarket
         case .railwayMuseum: .railwayMuseum
+        case .morningMarket: .morningMarket
+        case .officeTower: .officeTower
+        case .leisureFarm: .leisureFarm
+        case .theatre: .theatre
+        case .sportsArena: .sportsArena
         }
     }
 
@@ -1214,6 +1219,11 @@ extension PlacedBuildingKind {
         case .hospital: "BuildingHospital"
         case .nightMarket: "BuildingNightMarket"
         case .railwayMuseum: "BuildingRailwayMuseum"
+        case .morningMarket: "BuildingMorningMarket"
+        case .officeTower: "BuildingOfficeTower"
+        case .leisureFarm: "BuildingLeisureFarm"
+        case .theatre: "BuildingTheatre"
+        case .sportsArena: "BuildingSportsArena"
         }
     }
 }

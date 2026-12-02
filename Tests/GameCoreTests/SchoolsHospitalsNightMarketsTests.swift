@@ -38,7 +38,7 @@ final class SchoolsHospitalsNightMarketsTests: XCTestCase {
         XCTAssertEqual([PlacedBuildingKind.school, .hospital, .nightMarket].map(\.floors), [3, 6, 1])
         XCTAssertEqual([PlacedBuildingKind.school, .hospital, .nightMarket].map(\.use), [.civic, .civic, .commercial])
         XCTAssertEqual(PlacedBuildingKind.allCases.filter(\.isSight), [.temple, .nightMarket, .railwayMuseum])
-        XCTAssertEqual(PlacedBuildingKind.allCases.filter(\.isSubsidiary), [.departmentStore, .hotel, .amusementPark, .temple, .nightMarket, .railwayMuseum])
+        XCTAssertEqual(PlacedBuildingKind.allCases.filter(\.isSubsidiary), [.departmentStore, .hotel, .amusementPark, .temple, .nightMarket, .railwayMuseum, .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena])
         var world = try world()
         XCTAssertThrowsError(try world.placeBuilding(.school, at: PlanPoint(x: 20_000, y: 10_000), look: 2)) {
             XCTAssertEqual($0 as? GameError, .invalidBuildingLook)
