@@ -161,8 +161,18 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
     /// triangles) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
+    /// Decision 1108: the square is 8.192 km (half a map tile) and holds
+    /// 100,000 triangles. A chunk is drawn in full only within the
+    /// camera's detail reach of its target or of the ground under its eye
+    /// (``Map3DCamera/wantsDetail(minimum:maximum:wasDetailed:)``: at most
+    /// 2.5 km of either, the two at most 1.8 km apart), so no screen holds
+    /// near models more than some 7.3 km apart, chunks included; the
+    /// 32 km square added up landmarks no screen shows together. 100,000
+    /// is a tenth of the lowest tier's frame (``Map3DSceneBudget``, 1.0
+    /// million): Hong Kong's fairy-tale park, 21 landmarks in 900 m, some
+    /// 83,000.
     func testTheBudgets() {
-        let square = 2 * 16_384.0
+        let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
         var bytes: [String: Int] = [:]
         for landmark in Map3DLandmarkRegistry.landmarks {
@@ -194,7 +204,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                     }.reduce(0) { $0 + $1.triangles })
                 }
             }
-            XCTAssertLessThanOrEqual(most, 60_000, "\(map): the near triangles of one 32 km square")
+            XCTAssertLessThanOrEqual(most, 100_000, "\(map): the near triangles of one 8 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 28_000_000, "\(map): every landmark's meshes, near and far")
         }
     }

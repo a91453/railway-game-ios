@@ -180,6 +180,7 @@ extension Map3DScene {
         var crossings = old.levelCrossings.filter { !keys.contains(grid.key(of: $0.point)) }
         var winter = old.winterLights.placements.filter { !keys.contains(grid.key(of: $0.point)) }
         var herd = old.reindeerHerd.placements.filter { !keys.contains(grid.key(of: $0.point)) }
+        var turning = old.turningRides.placements.filter { !keys.contains(grid.key(of: $0.foot)) }
         var yards = old.freightYards.filter { !keys.contains(grid.key(of: $0.centre)) }
         var left = keys.sorted()
         while !left.isEmpty {
@@ -201,6 +202,8 @@ extension Map3DScene {
             winter += part.winterLights.placements.filter { wanted.contains(grid.key(of: $0.point)) }
             // Decision 840: and the reindeer.
             herd += part.reindeerHerd.placements.filter { wanted.contains(grid.key(of: $0.point)) }
+            // Decision 1108: and the landmarks' parts that turn.
+            turning += part.turningRides.placements.filter { wanted.contains(grid.key(of: $0.foot)) }
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }
             crossings += part.levelCrossings.filter { wanted.contains(grid.key(of: $0.point)) }
@@ -209,6 +212,7 @@ extension Map3DScene {
         stationExteriors = exteriors
         winterLights = Map3DWinterLights(placements: winter)
         reindeerHerd = Map3DReindeerHerd(placements: herd)
+        turningRides = Map3DTurningRides(placements: turning)
         freightYards = yards
         levelCrossings = crossings
         screenDoors = builder.shared.screenDoors(of: world)

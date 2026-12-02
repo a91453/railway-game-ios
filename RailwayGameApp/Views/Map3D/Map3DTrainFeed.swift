@@ -282,6 +282,12 @@ final class Map3DTrainFeed {
         }
         // Decision 840: and the Santa Claus village's reindeer, all year.
         if let models { scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel) }
+        // Decision 1108: and the landmarks' rides turning, by the clock;
+        // still with Reduce Motion on.
+        if let models, !scene.turningRides.isEmpty {
+            scene.turningRides.add(to: &frame, pack: models, eye: eye, second: now, still: UIAccessibility.isReduceMotionEnabled,
+                                   reach: reach.farModel)
+        }
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.
         if let models, let tit = yellowTit(in: scene, eye: eye, target: target ?? eye, daytime: !lit, at: now) {
