@@ -1,5 +1,5 @@
 import Foundation
-import GameCore
+@testable import GameCore
 import GamePresentation
 import XCTest
 
@@ -274,34 +274,36 @@ extension FreightSessionTests {
 
     /// Decision 1090: when a station holds at least `Freight.ampleMaterialsThreshold`
     /// tons of building materials, its materials text announces the growth bonus
-    /// in English, Traditional Chinese and Japanese.
+    /// in English, Traditional Chinese and Japanese. Decision 1105: only tons
+    /// that came by train count, and a station with a yard says how many more.
     func testAmpleMaterialsTextShowsGrowthBonusInAllLanguages() throws {
         var world = try Self.world()
         world.enableBuildingMaterials()
         world.setSpeed(.normal)
-        // Below threshold (1 midnight = 60 t): no bonus line yet.
-        try world.advance(ticks: 1)
-        XCTAssertEqual(world.materialsStock(at: Self.alpha), 60)
+        // Nine midnights = 540 t by road (REVIEW-L42 P3-5): no bonus.
+        try world.advance(ticks: 1 + 8 * 1_440)
+        XCTAssertEqual(world.materialsStock(at: Self.alpha), 540)
+        XCTAssertEqual(world.materialsByTrain(at: Self.alpha), 0)
         XCTAssertFalse(world.hasAmpleMaterials(at: Self.alpha))
         XCTAssertEqual(
             world.materialsText(at: Self.alpha, in: .english),
-            "Building materials: 60 t (up to 5000 t); 60 t a day arrive by road."
+            "Building materials: 540 t (up to 5000 t); 60 t a day arrive by road."
         )
-        // Eight more midnights = 540 t (>= 500 t threshold): bonus line shown.
-        try world.advance(ticks: 8 * 1_440)
-        XCTAssertEqual(world.materialsStock(at: Self.alpha), 540)
+        // With a yard, how far it is.
+        try world.buildFreightFacility(at: Self.alpha)
+        func last(_ language: DisplayLanguage) throws -> String? {
+            try XCTUnwrap(world.materialsText(at: Self.alpha, in: language)).components(separatedBy: "\n").last
+        }
+        XCTAssertEqual(try last(.english), "Bring 500 t more by train and the town round this station grows 25% faster.")
+        XCTAssertEqual(try last(.traditionalChinese), "火車再運來 500 噸建材，這站周邊城市成長加快 25%。")
+        XCTAssertEqual(try last(.japanese), "列車であと500 t運ぶと、この駅周辺の町の成長が25%速くなります。")
+        _ = world.freight?.storeMaterials(Freight.ampleMaterialsThreshold - 1, at: Self.alpha, byTrain: true)
+        XCTAssertEqual(try last(.english), "Bring 1 t more by train and the town round this station grows 25% faster.")
+        _ = world.freight?.storeMaterials(1, at: Self.alpha, byTrain: true)
+        XCTAssertEqual(world.materialsByTrain(at: Self.alpha), 500)
         XCTAssertTrue(world.hasAmpleMaterials(at: Self.alpha))
-        XCTAssertEqual(
-            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .english)).components(separatedBy: "\n").last,
-            "Ample materials (500 t+): the town round this station grows 25% faster."
-        )
-        XCTAssertEqual(
-            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .traditionalChinese)).components(separatedBy: "\n").last,
-            "建材充足（達 500 噸）：這站周邊城市成長加快 25%。"
-        )
-        XCTAssertEqual(
-            try XCTUnwrap(world.materialsText(at: Self.alpha, in: .japanese)).components(separatedBy: "\n").last,
-            "建材が十分です（500 t以上）：この駅周辺の町の成長が25%速くなります。"
-        )
+        XCTAssertEqual(try last(.english), "Ample materials (500 t+ by train): the town round this station grows 25% faster.")
+        XCTAssertEqual(try last(.traditionalChinese), "建材充足（火車運來達 500 噸）：這站周邊城市成長加快 25%。")
+        XCTAssertEqual(try last(.japanese), "建材が十分です（列車で500 t以上）：この駅周辺の町の成長が25%速くなります。")
     }
 }

@@ -46,12 +46,21 @@ extension GameWorld {
                 "昨晚缺建材：城市只長了四分之一。升級一棟要 31 到 169 噸，新的一格 16 噸。"
             ) + "\n" + materialsNextStep(at: station, in: language)
         }
-        // Decision 1090: ample materials speed up growth round this station.
+        // Decision 1090: ample materials speed up growth round this station;
+        // decision 1105: only those that came by train count.
         let bonus = materialsGrowthBonusPercent(at: station)
         if bonus > 0 {
             return held + "\n" + language.text(
-                "Ample materials (\(Freight.ampleMaterialsThreshold) t+): the town round this station grows \(bonus)% faster.",
-                "建材充足（達 \(Freight.ampleMaterialsThreshold) 噸）：這站周邊城市成長加快 \(bonus)%。"
+                "Ample materials (\(Freight.ampleMaterialsThreshold) t+ by train): the town round this station grows \(bonus)% faster.",
+                "建材充足（火車運來達 \(Freight.ampleMaterialsThreshold) 噸）：這站周邊城市成長加快 \(bonus)%。"
+            )
+        }
+        // Decision 1105: how far a station with a yard is from it.
+        if freightFacility(at: station) != nil {
+            let more = Freight.ampleMaterialsThreshold - materialsByTrain(at: station)
+            return held + "\n" + language.text(
+                "Bring \(more) t more by train and the town round this station grows \(Freight.ampleGrowthBonusPercent)% faster.",
+                "火車再運來 \(more) 噸建材，這站周邊城市成長加快 \(Freight.ampleGrowthBonusPercent)%。"
             )
         }
         return held

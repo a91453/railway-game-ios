@@ -1,0 +1,2 @@
+en: A station's faster growth from ample building materials now counts only the materials trains bring there.
+zh: 建材充足讓車站周邊長得快，現在只算火車運來的建材。
