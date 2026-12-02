@@ -609,6 +609,7 @@ On the map, arrows on a line's colour show a track its trains take one way only.
 On the mark	停止位置ぴったり
 On the stopping point	停止位置ぴったり
 On the track	線路上
+On the train roster's Arrange page, the rows and the hours scroll again; hold a name or a box still to drag it.	列車運用表の「配置」ページで上下左右のスクロールが再び機能するようになりました。車両名や枠を長押しするとドラッグできます。
 On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻率

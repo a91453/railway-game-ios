@@ -39,6 +39,58 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 158: 4 civil aircraft models, DR3100/DR1000, Tainan/Chiayi stations, Wenwu Wusheng Hall, save-load & UI/sound fixes.
+        Entry(
+            id: "2026-12-02-158",
+            items: [
+                Line(
+                    english: "All four passenger aircraft types at airports now use newly detailed 3D studio models with seven liveries and glowing night windows.",
+                    chinese: "機場起降與停靠的四款客機全面換上更細緻的 3D 模型，保留七款機身塗裝與夜間亮燈客艙窗。"
+                ),
+                Line(
+                    english: "The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.",
+                    chinese: "DR3100 柴聯自強號與 DR1000 柴油客車在 3D 地圖上換成各自的專屬車款。"
+                ),
+                Line(
+                    english: "Tainan and Chiayi stations now have their own historic station buildings on the 3D map.",
+                    chinese: "臺南與嘉義兩座古蹟車站在 3D 地圖上換成專屬站房。"
+                ),
+                Line(
+                    english: "Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.",
+                    chinese: "日月潭文武廟中殿「武聖殿」換上專屬 3D 建築模型，前、中、後三殿依山勢完整呈現。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Where a double line enters a tunnel, no slope of earth stands across the track any more.",
+                    chinese: "雙線鐵路進出隧道時，軌道前不再有一片山坡擋住。"
+                ),
+                Line(
+                    english: "The station departure board shows minutes only: its clock and countdowns no longer tick every second.",
+                    chinese: "車站發車看板只顯示到分，時鐘與倒數不再每秒跳動。"
+                ),
+                Line(
+                    english: "A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.",
+                    chinese: "日本地圖延伸到鹿兒島之前開的局，又能買九州新幹線了（到新水俁）。"
+                ),
+                Line(
+                    english: "The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.",
+                    chinese: "手機橫拿時，賞機 TV 與跟車的 3D 地圖按鈕和卡片不再被切出畫面。"
+                ),
+                Line(
+                    english: "On the train roster's Arrange page, the rows and the hours scroll again; hold a name or a box still to drag it.",
+                    chinese: "列車運用表的「編排」頁又能上下左右捲動；按住車名或格子不動，才會拖起來。"
+                ),
+                Line(
+                    english: "Saves made while a passenger waited for a train that never stops there load again.",
+                    chinese: "有乘客在等一班不停靠的列車時寫的存檔，又讀得回來了。"
+                ),
+                Line(
+                    english: "Trying a station bell or saving a melody no longer freezes the game for a few seconds.",
+                    chinese: "試聽到站鈴、發車旋律或儲存自己寫的旋律時，遊戲不再卡住好幾秒。"
+                ),
+            ]
+        ),
         // 157: Yilan Line, Kyushu Shinkansen to Kagoshima-Chuo, new 3D landmarks/stations, Spotter TV, split-flap board, mood music, 100% Japanese.
         Entry(
             id: "2026-12-01-157",
