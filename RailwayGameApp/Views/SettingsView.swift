@@ -537,8 +537,8 @@ struct SettingsView: View {
             Text(verbatim: language.text("Secretary", "秘書室"))
         } footer: {
             Text(verbatim: language.text(
-                "The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. Every 30 days a monthly report compares the month with the one before; it is always kept in the news log.",
-                "颱風預警、目標達成、現金轉為負債、挑戰剩不到 7 天時，遊戲會自動暫停。每 30 天有一張月報，和上個月比較；月報一定會記在新聞紀錄裡。"
+                "The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.",
+                "颱風預警、目標達成、現金轉為負債、挑戰剩不到 7 天時，遊戲會自動暫停。每個月初有一張月報，和上個月比較；月報一定會記在新聞紀錄裡。"
             ) + language.text(" ", "") + NightSkip.settingFooter(in: language) + language.text(
                 " Applies to every game on this device.", "套用到這台裝置上的每一局。"
             ))

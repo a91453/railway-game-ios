@@ -42,12 +42,12 @@ final class HolidayTests: XCTestCase {
             XCTAssertFalse(holidays.isEmpty, country)
             var taken = Set<Int64>()
             for holiday in holidays {
-                XCTAssertTrue((1...12).contains(holiday.month) && (1...30).contains(holiday.day), "\(country) \(holiday)")
+                XCTAssertTrue((1...12).contains(holiday.month) && (1...GameCalendar.days(inMonth: holiday.month, ofYear: 0)).contains(holiday.day), "\(country) \(holiday)")
                 XCTAssertTrue((1...9).contains(holiday.days), "\(country) \(holiday)")
                 XCTAssertTrue((1...200).contains(holiday.boost), "\(country) \(holiday)")
                 // Within its year, and on days no other holiday of its
                 // country has.
-                XCTAssertLessThanOrEqual(holiday.dayOfYear + holiday.days, FinancePeriod.year.days, "\(country) \(holiday)")
+                XCTAssertLessThanOrEqual(holiday.dayOfYear + holiday.days, GameCalendar.commonYearDays, "\(country) \(holiday)")
                 for day in holiday.dayOfYear..<(holiday.dayOfYear + holiday.days) {
                     XCTAssertTrue(taken.insert(day).inserted, "\(country) \(holiday)")
                 }
@@ -64,7 +64,7 @@ final class HolidayTests: XCTestCase {
             .nationalDay, .retrocessionDay, .constitutionDay,
         ])
         XCTAssertEqual(HolidayCalendar.countries["TW"]!.map(\.days), [1, 9, 1, 4, 1, 1, 1, 1, 1, 1, 1])
-        XCTAssertEqual(HolidayCalendar.countries["TW"]!.map(\.dayOfYear), [0, 43, 57, 92, 120, 168, 264, 267, 279, 294, 354])
+        XCTAssertEqual(HolidayCalendar.countries["TW"]!.map(\.dayOfYear), [0, 44, 58, 92, 120, 169, 267, 270, 282, 297, 358])
     }
 
     func testTaiwansHolidaysFollowTheLawOnTheGamesOwnWeek() throws {
@@ -78,50 +78,52 @@ final class HolidayTests: XCTestCase {
         XCTAssertTrue(run(0)! == (.newYear, -2, 1))
         XCTAssertEqual(world.holiday(onDay: 0)?.boost, 50)
         XCTAssertNil(run(1))
-        // The Lunar New Year (17 February 2026, day 46): from the day before
-        // New Year's Eve (day 44, a Wednesday) to the third day (Sunday),
-        // and the Saturday's and Sunday's made up on Monday and Tuesday.
-        XCTAssertNil(run(43))
-        for day in Int64(44)...50 {
-            XCTAssertTrue(run(day)! == (.springFestival, 44, 51), "\(day)")
+        // The Lunar New Year (17 February 2026, day 47, a Saturday): from
+        // the day before New Year's Eve (day 45, a Thursday) to the third
+        // day (Monday), and the Saturday's and Sunday's made up on Tuesday
+        // and Wednesday.
+        XCTAssertNil(run(44))
+        for day in Int64(45)...51 {
+            XCTAssertTrue(run(day)! == (.springFestival, 45, 52), "\(day)")
             XCTAssertEqual(world.holiday(onDay: day)?.boost, 200)
         }
-        XCTAssertNil(run(51))
-        // 28 February is a Tuesday: one day.
-        XCTAssertTrue(run(57)! == (.peaceMemorial, 57, 58))
+        XCTAssertNil(run(52))
+        // 28 February is a Wednesday: one day.
+        XCTAssertTrue(run(58)! == (.peaceMemorial, 58, 59))
         // Children's Day (4 April) and Qingming (5 April in 2026): Wednesday
         // and Thursday.
         XCTAssertTrue(run(93)! == (.qingming, 93, 95))
-        // The Mid-Autumn Festival (25 September) is a Saturday: made up on
-        // the Friday before. Teachers' Day (28 September) is a Tuesday.
-        XCTAssertTrue(run(264)! == (.midAutumn, 263, 266))
-        XCTAssertTrue(run(267)! == (.teachersDay, 267, 268))
-        // National Day (10 October) is a Sunday: made up on the Monday.
-        XCTAssertEqual(StationDemand.weekday(ofDay: 279), 0)
-        XCTAssertTrue(run(279)! == (.nationalDay, 278, 281))
-        // A year later (2027) the week has moved three days and the lunar
-        // dates their own way: National Day is a Wednesday, the Lunar New
-        // Year (6 February) starts on day 393.
-        XCTAssertTrue(run(360 + 279)! == (.nationalDay, 639, 640))
-        XCTAssertTrue(run(395)! == (.springFestival, 393, 400))
-        // And a year before the game began (2025), National Day is a Thursday.
-        XCTAssertTrue(run(-81)! == (.nationalDay, -81, -80))
+        // The Mid-Autumn Festival (25 September) is a Tuesday. Teachers'
+        // Day (28 September) is a Friday: it joins the weekend after it.
+        XCTAssertTrue(run(267)! == (.midAutumn, 267, 268))
+        XCTAssertTrue(run(270)! == (.teachersDay, 270, 273))
+        // National Day (10 October) is a Wednesday.
+        XCTAssertEqual(StationDemand.weekday(ofDay: 282), 3)
+        XCTAssertTrue(run(282)! == (.nationalDay, 282, 283))
+        // A year later (2027) the week has moved a day and the lunar dates
+        // their own way: National Day is a Thursday, and the Lunar New Year
+        // (6 February, a Wednesday) runs from the Saturday before, day 397,
+        // to the Sunday after.
+        XCTAssertTrue(run(GameCalendar.day(year: 1, month: 10, day: 10))! == (.nationalDay, 647, 648))
+        XCTAssertTrue(run(401)! == (.springFestival, 397, 406))
+        // And a year before the game began (2025), National Day is a Tuesday.
+        XCTAssertTrue(run(-83)! == (.nationalDay, -83, -82))
         // The runs on any of some days, by start.
         XCTAssertEqual(world.holidays(from: 40, through: 120).map(\.holiday.kind), [.springFestival, .peaceMemorial, .qingming, .labourDay])
         XCTAssertEqual(world.holidays(from: 50, through: 50).map(\.holiday.kind), [.springFestival])
-        XCTAssertEqual(world.holidays(from: 359, through: 361).map(\.start), [360])
+        XCTAssertEqual(world.holidays(from: 364, through: 366).map(\.start), [365])
         XCTAssertTrue(world.holidays(from: 5, through: 4).isEmpty)
         // Light disruptions add half.
         var light = world
         light.setDisruptions(Disruptions(level: .light, country: "TW"))
-        XCTAssertEqual(light.holiday(onDay: 44)?.boost, 100)
+        XCTAssertEqual(light.holiday(onDay: 45)?.boost, 100)
         XCTAssertEqual(light.holiday(onDay: 0)?.boost, 25)
         // Another country keeps its own days, the same every year.
         var china = world
         china.setDisruptions(Disruptions(level: .standard, country: "CN"))
-        XCTAssertEqual(china.holiday(onDay: 270)?.holiday.kind, .nationalDay)
-        XCTAssertEqual(china.holiday(onDay: 360 + 270)?.start, 360 + 270)
-        XCTAssertNil(china.holiday(onDay: 279))
+        XCTAssertEqual(china.holiday(onDay: 273)?.holiday.kind, .nationalDay)
+        XCTAssertEqual(china.holiday(onDay: 365 + 273)?.start, 365 + 273)
+        XCTAssertNil(china.holiday(onDay: 282))
         // Without disruptions there are none.
         var off = world
         off.setDisruptions(nil)
@@ -133,7 +135,7 @@ final class HolidayTests: XCTestCase {
         // From 2024 to well past the table's end (2100), where the dates
         // come round every 19 years.
         for year in Int64(-2)...Int64(120) {
-            let runs = TaiwanHolidays.runs(from: year * 360, through: year * 360 + 359, level: .standard)
+            let runs = TaiwanHolidays.runs(from: GameCalendar.firstDay(ofYear: year), through: GameCalendar.firstDay(ofYear: year + 1) - 1, level: .standard)
             // By start, never overlapping, each with a day off.
             for (earlier, later) in zip(runs, runs.dropFirst()) {
                 XCTAssertLessThanOrEqual(earlier.end, later.start, "\(year)")
@@ -324,8 +326,8 @@ final class HolidayTests: XCTestCase {
     }
 
     func testAHolidayReleasesMorePassengersThanTheSameDayWithout() throws {
-        var with = try world(day: 44)
-        var without = try world(nil, day: 44)
+        var with = try world(day: 45)
+        var without = try world(nil, day: 45)
         try with.advance(ticks: 1_440)
         try without.advance(ticks: 1_440)
         let released = { (world: GameWorld) in self.ids.reduce(Int64(0)) { $0 + world.passengerLedger(of: $1).released } }

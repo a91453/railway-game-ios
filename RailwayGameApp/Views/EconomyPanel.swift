@@ -743,7 +743,7 @@ struct EconomyPanel: View {
         Section {
             let years = session.world.accounts.years
             if years.isEmpty {
-                Text(verbatim: session.language.text("A year closes every 360 days.", "每 360 天結算一次年度決算。"))
+                Text(verbatim: session.language.text("A year closes at the end of December.", "每年 12 月 31 日結算一次年度決算。"))
                     .foregroundStyle(Theme.textSecondary)
             }
             ForEach(years.reversed(), id: \.year) { year in

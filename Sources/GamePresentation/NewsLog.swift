@@ -87,7 +87,8 @@ public struct NewsItem: Hashable, Codable, Sendable, Identifiable {
 /// last reported, each station's planned daily trips and how many of the
 /// city's buildings are of density D3 and D4 at that time.
 public struct MonthlyBaseline: Hashable, Codable, Sendable {
-    /// The last month (day ÷ 30) a report was made for.
+    /// The last month (``GameCalendar/monthIndex(ofDay:)``; day ÷ 30
+    /// before decision 1107) a report was made for.
     public var reportedMonth: Int64
     /// Each station's daily trips (``StationDemand/dailyTrips``), by
     /// station ID.
@@ -105,7 +106,7 @@ public struct MonthlyBaseline: Hashable, Codable, Sendable {
     /// it is in.
     public init(world: GameWorld) {
         let today = world.clock.now.seconds / GameTime.secondsPerDay
-        reportedMonth = today / FinancePeriod.month.days - 1
+        reportedMonth = GameCalendar.monthIndex(ofDay: today) - 1
         stationTrips = Dictionary(
             world.stations.compactMap { station in world.stationDemand(of: station.id).map { (station.id.rawValue, $0.dailyTrips) } },
             uniquingKeysWith: { $1 }

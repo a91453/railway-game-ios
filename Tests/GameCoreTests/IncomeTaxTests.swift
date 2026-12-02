@@ -102,7 +102,7 @@ final class IncomeTaxTests: XCTestCase {
 
     func testTheYearsStatementHoldsItsTax() throws {
         var world = try world()
-        try world.advance(ticks: 359 * 1_440 + 1)
+        try world.advance(ticks: 364 * 1_440 + 1)
         earn(Money(90_000_000), in: &world)
         try world.advance(ticks: 1_440)
         let closed = try XCTUnwrap(world.accounts.years.first)

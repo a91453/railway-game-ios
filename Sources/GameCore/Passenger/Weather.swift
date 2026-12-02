@@ -219,8 +219,10 @@ extension Disruptions {
 
     /// The countries typhoons reach.
     static let typhoonCountries: Set<String> = ["TW", "CN", "HK", "JP", "KR", "VN"]
-    /// The typhoon season: from 1 July (day 180 of the game's year) to the
-    /// end of October (day 299).
+    /// The typhoon season: days 180 to 299 of the year, from 30 June to 27
+    /// October (from 1 July to the end of October while a year was twelve
+    /// 30-day months, before decision 1107; the days are kept, so a seed's
+    /// typhoons come on the same days of the year).
     static let typhoonSeason: ClosedRange<Int64> = 180...299
     /// A year has up to three typhoons, each one this likely, in
     /// thousandths: half as many at the light level.
@@ -245,21 +247,19 @@ extension Disruptions {
     /// the south is clear, and on the wettest days everywhere.
     func weather(onDay day: Int64, months: [(rain: Int64, storm: Int64)]) -> Weather {
         guard let seed, day >= Self.calmDays else { return .clear }
-        let year = FinancePeriod.year.days
-        let month = Int(((day % year) + year) % year / FinancePeriod.month.days)
-        let chances = months[month]
+        let chances = months[GameCalendar.date(ofDay: day).month - 1]
         let roll = SeedDraw(seed: seed).roll("weather.\(day)", in: 0...999)
         if roll < chances.storm { return .thunderstorm }
         return roll < chances.storm + chances.rain ? .rain : .clear
     }
 
-    /// The typhoons of game year `year` (day `360 × year` on) in a world of
+    /// The typhoons of game year `year` (``GameCalendar/firstDay(ofYear:)`` on) in a world of
     /// `bounds`, by start: none without a seed or outside
     /// ``typhoonCountries``, and none starting in the first ``calmDays``.
     public func typhoons(ofYear year: Int64, in bounds: WorldBounds) -> [Typhoon] {
         guard let seed, Self.typhoonCountries.contains(country) else { return [] }
         let draw = SeedDraw(seed: seed)
-        let first = year * FinancePeriod.year.days
+        let first = GameCalendar.firstDay(ofYear: year)
         var typhoons: [Typhoon] = []
         for slot in 0..<Self.typhoonSlots {
             let key = "typhoon.\(year).\(slot)"
@@ -279,13 +279,14 @@ extension Disruptions {
         return typhoons.sorted { $0.start < $1.start }
     }
 
-    /// The fuel spell of game day `day`, or `nil`: each 30-day month after
-    /// the first six weeks may have one, 7 to 14 days long, dearer three
-    /// times in five (1.12–1.32) and cheaper otherwise (0.88–0.96), half as
-    /// far from 1 at the light level.
+    /// The fuel spell of game day `day`, or `nil`: each 30 days after the
+    /// first six weeks may have one, 7 to 14 days long, dearer three times
+    /// in five (1.12–1.32) and cheaper otherwise (0.88–0.96), half as far
+    /// from 1 at the light level. The fuel market's 30 days are its own,
+    /// not the calendar's months (decision 1107).
     public func fuelSpell(onDay day: Int64) -> FuelSpell? {
         guard let seed else { return nil }
-        let monthDays = FinancePeriod.month.days
+        let monthDays: Int64 = 30
         let month = CompanyAccounts.floorDivide(day, monthDays)
         let draw = SeedDraw(seed: seed)
         let key = "fuel.\(month)"
@@ -376,7 +377,7 @@ extension GameWorld {
     public func typhoons(onDay day: Int64) -> [Typhoon] {
         guard let disruptions else { return [] }
         // The season is inside the year, notice and all.
-        let year = CompanyAccounts.floorDivide(day, FinancePeriod.year.days)
+        let year = GameCalendar.year(ofDay: day)
         return disruptions.typhoons(ofYear: year, in: bounds).filter { $0.announced <= day && day < $0.end }
     }
 

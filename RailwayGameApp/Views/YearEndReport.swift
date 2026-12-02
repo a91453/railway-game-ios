@@ -254,7 +254,7 @@ struct YearEndAppraisalSection: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("yearEnd.appraisal.row")
             }
-            ForEach(appraisal.taxesDue, id: \.dueDay) { due in
+            ForEach(appraisal.taxesDue, id: \.month) { due in
                 Label {
                     Text(verbatim: appraisal.taxDueText(due, in: language))
                         .monospacedDigit()

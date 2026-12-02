@@ -85,7 +85,7 @@ final class Map3DMoonTests: XCTestCase {
         var previous = at(0)
         var news: [Int64] = [], fulls: [Int64] = []
         var minute: Int64 = 10
-        let end = Int64(FinancePeriod.year.days + 40) * 1_440
+        let end = (GameCalendar.commonYearDays + 40) * 1_440
         while minute < end {
             let now = at(minute)
             // Ten minutes: at most some 0.1° of the moon's own motion and

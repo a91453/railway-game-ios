@@ -8,16 +8,16 @@ final class TrackStructureComparisonTests: XCTestCase {
         XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: 0), .zero)
         XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: -100), .zero)
 
-        // 1 km = 64,000 units: (36 * 24 + 660) * 360 = 548,640 NTD/yr.
+        // 1 km = 64,000 units: (36 * 24 + 660) * 365 = 556,260 NTD/yr (decision 1107).
         let oneKm = 1_000 * WorldCoordinate.unitsPerMetre
-        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: oneKm), Money(548_640 * 100))
+        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: oneKm), Money(556_260 * 100))
 
-        // 500 m = 32,000 units: 274,320 NTD/yr.
+        // 500 m = 32,000 units: 278,130 NTD/yr.
         let halfKm = 500 * WorldCoordinate.unitsPerMetre
-        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: halfKm), Money(274_320 * 100))
+        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: halfKm), Money(278_130 * 100))
 
-        // 16 m = 1,024 units: 548,640 * 1,024 / 64,000 = 8,778.24 -> rounds to 8,778 NTD.
-        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: 1_024), Money(8_778 * 100))
+        // 16 m = 1,024 units: 556,260 * 1,024 / 64,000 = 8,900.16 -> rounds to 8,900 NTD.
+        XCTAssertEqual(TrackStructureComparison.annualRouteOperatingCost(length: 1_024), Money(8_900 * 100))
     }
 
     func testPaybackYearsCalculationAndGuards() {

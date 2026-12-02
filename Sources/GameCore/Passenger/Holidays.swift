@@ -19,10 +19,11 @@
 // The reference draws a holiday at random among a country's; a railway's
 // calendar is known, so here each holiday comes on the same days every
 // year (Taiwan's are worked out for each year instead, decision 211:
-// `TaiwanHolidays.swift`; its row here gives their names and boosts). The game's year is 360 days of twelve 30-day months, with no real
-// date (decision 90), so each holiday is set on the month and day it has in
-// 2026 (a lunar or moving holiday where it fell that year): those dates
-// are this project's (gap: the reference has none).
+// `TaiwanHolidays.swift`; its row here gives their names and boosts). The
+// game's year is the calendar's since decision 1107 (360 days of twelve
+// 30-day months before it, decision 90), so each holiday is set on the
+// month and day it has in 2026 (a lunar or moving holiday where it fell
+// that year): those dates are this project's (gap: the reference has none).
 
 /// How strongly disruptions bite (decision 154): the first is gentler.
 public enum DisruptionLevel: String, CaseIterable, Codable, Sendable {
@@ -68,13 +69,13 @@ public enum HolidayKind: String, CaseIterable, Codable, Sendable {
 }
 
 /// One of a country's holidays: what it is, the month and day of the
-/// game's year it starts on, how many days it runs and how much it adds to
-/// demand.
+/// calendar it starts on every year, how many days it runs and how much it
+/// adds to demand.
 public struct Holiday: Hashable, Sendable {
     public let kind: HolidayKind
     /// 1 to 12.
     public let month: Int
-    /// 1 to 30: a game month has 30 days.
+    /// 1 to 31 (decision 1107; 1 to 30 while a month had 30 days).
     public let day: Int
     /// How many days it runs.
     public let days: Int64
@@ -90,9 +91,15 @@ public struct Holiday: Hashable, Sendable {
         self.boost = boost
     }
 
-    /// The day of the game's year it starts on, from 0.
+    /// The day of a common year (365 days, as game year 0, 2026) it starts
+    /// on, from 0; a leap year's is a day later from March on.
     public var dayOfYear: Int64 {
-        Int64((month - 1) * 30 + day - 1)
+        GameCalendar.day(year: 0, month: month, day: day)
+    }
+
+    /// The day it starts on in game year `year`.
+    public func start(inYear year: Int64) -> Int64 {
+        GameCalendar.day(year: year, month: month, day: day)
     }
 }
 
@@ -387,17 +394,18 @@ extension GameWorld {
         if disruptions.country == TaiwanHolidays.country {
             return TaiwanHolidays.runs(from: first, through: last, level: disruptions.level)
         }
-        let year = FinancePeriod.year.days
         var runs: [HolidayRun] = []
         for holiday in disruptions.holidays {
-            // The year of the run that started last on or before `first`,
-            // and every later one that starts by `last`.
-            var start = CompanyAccounts.floorDivide(first - holiday.dayOfYear, year) * year + holiday.dayOfYear
+            // The run of the year before `first`'s, which may reach into
+            // it, and every later one that starts by `last`.
+            var year = GameCalendar.year(ofDay: first) - 1
+            var start = holiday.start(inYear: year)
             while start <= last {
                 if start + holiday.days > first {
                     runs.append(HolidayRun(holiday: holiday, start: start, end: start + holiday.days, boost: disruptions.level.scaled(holiday.boost)))
                 }
-                start += year
+                year += 1
+                start = holiday.start(inYear: year)
             }
         }
         return runs.enumerated().sorted { $0.element.start != $1.element.start ? $0.element.start < $1.element.start : $0.offset < $1.offset }.map(\.element)

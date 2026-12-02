@@ -89,7 +89,9 @@ extension Challenge {
         (sandbox + history + Lesson.all.map(\.challenge)).first { $0.id == id } ?? WeeklyChallenge.named(id)?.challenge
     }
 
-    private static let year = FinancePeriod.year.days
+    /// The days from day 0 to the end of year `n` (decision 1107: the
+    /// calendar's years; 360 days each before it).
+    private static func years(_ n: Int64) -> Int64 { GameCalendar.firstDay(ofYear: n) }
 
     /// Link the map's three towns, and carry their people.
     static let threeTowns = Challenge(
@@ -103,7 +105,7 @@ extension Challenge {
             Scenario(
                 id: "sandbox.threeTowns",
                 goals: [.connect(points: Land.townCentres(seed: seed, in: bounds), radius: Land.catchmentRadius), .dailyRiders(350_000)],
-                goldDays: 180, silverDays: 270, deadlineDays: year, insolvencyDays: 60
+                goldDays: 180, silverDays: 270, deadlineDays: years(1), insolvencyDays: 60
             )
         }
     )
@@ -122,7 +124,7 @@ extension Challenge {
                 // Decision 145: silver between the day trains of eight
                 // cars bring 600,000 people (426–451) and four cars (475–494).
                 goals: [.population(600_000), .tallBuildings(500), .dailyRiders(350_000)],
-                goldDays: year, silverDays: 465, deadlineDays: 2 * year, insolvencyDays: 60
+                goldDays: years(1), silverDays: 465, deadlineDays: years(2), insolvencyDays: 60
             )
         }
     )
@@ -143,7 +145,7 @@ extension Challenge {
             Scenario(
                 id: "sandbox.tycoon",
                 goals: [.annualNetProfit(tycoonProfit), .equity(tycoonEquity)],
-                goldDays: 2 * year, silverDays: 5 * year / 2, deadlineDays: 3 * year, insolvencyDays: 60
+                goldDays: years(2), silverDays: (years(2) + years(3)) / 2, deadlineDays: years(3), insolvencyDays: 60
             )
         }
     )

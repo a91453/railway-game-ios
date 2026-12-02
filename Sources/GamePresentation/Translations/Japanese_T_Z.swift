@@ -315,7 +315,7 @@ The game author’s own model, in the game’s colours, used with the author’s
 The game author’s own models from the game’s earlier version, in the game’s colours, used with the author’s permission.	ゲーム作者が旧バージョンのために作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
-The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. Every 30 days a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。30日ごとに月次レポートで前月と比較し、ニュースに必ず記録されます。
+The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
 The game runs {0} times real time	ゲームは実時間の{0}倍で進みます
 The game speaks Japanese: choose 日本語 under Language in Settings and it takes effect the next time the app opens; stations and lines on the Japan map show their Japanese names.	日本語で遊べます：設定の「言語」で日本語を選ぶと次回の起動から切り替わり、日本地図の駅名・路線名も日本語になります。

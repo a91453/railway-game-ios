@@ -80,7 +80,7 @@ public enum GameSpeed: String, CaseIterable, Codable, Sendable {
     case normal
     case double
     /// Fast forward (decision 86): ten game minutes a tick, 6000 times real
-    /// time, so a 360-day year passes in about an hour and a half, as goals
+    /// time, so a year passes in about an hour and a half, as goals
     /// and year-end closings measured in years need.
     case fast
 

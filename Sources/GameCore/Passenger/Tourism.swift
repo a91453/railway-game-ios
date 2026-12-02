@@ -72,7 +72,7 @@ public struct Attraction: Hashable, Sendable {
     /// The souvenir shop's level, 0 to ``Tourism/maximumSouvenirLevel``.
     public internal(set) var souvenir: Int
     /// The tourists of the day that last ended, and of the year so far and
-    /// the year before (a year is 360 days).
+    /// the year before (a calendar year, decision 1107; 360 days before it).
     public internal(set) var yesterday: Int64
     public internal(set) var thisYear: Int64
     public internal(set) var lastYear: Int64
@@ -117,7 +117,8 @@ public enum AttractionStatus: String, Hashable, Sendable {
 /// The world's attractions (decision 174).
 public struct Tourism: Hashable, Sendable {
     public internal(set) var attractions: [Attraction]
-    /// The year the counters are for (day ÷ 360).
+    /// The year the counters are for (``GameCalendar/year(ofDay:)``;
+    /// day ÷ 360 before decision 1107).
     public internal(set) var year: Int64
     public internal(set) var nextID: Int
 
@@ -328,7 +329,7 @@ public struct Tourism: Hashable, Sendable {
     /// The day's factor of a sight of `kind` (decision 772): that of
     /// ``dayFactor(weekday:holiday:)``, none for a museum on a Monday
     /// that is not a holiday, and a temple's more on the first and
-    /// fifteenth of the month (`dayOfMonth`, 1 to 30) and in the Spring
+    /// fifteenth of the month (`dayOfMonth`, 1 to 31) and in the Spring
     /// Festival.
     public static func dayFactor(_ kind: AttractionKind, weekday: Int, holiday: HolidayKind?, dayOfMonth: Int) -> Int64 {
         let base = dayFactor(weekday: weekday, holiday: holiday != nil)
@@ -569,7 +570,7 @@ extension GameWorld {
             list.append(Attraction(id: AttractionID(rawValue: offset + 1), name: source.name, englishName: source.englishName,
                                    point: source.point, kind: source.kind, baseStars: max(100, min(500, source.baseStars))))
         }
-        tourism = Tourism(attractions: list, year: dayIndex(of: clock.now) / FinancePeriod.year.days, nextID: list.count + 1)
+        tourism = Tourism(attractions: list, year: GameCalendar.year(ofDay: dayIndex(of: clock.now)), nextID: list.count + 1)
         passengerPlan = PassengerPlanCache()
     }
 
@@ -1195,12 +1196,11 @@ extension GameWorld {
     private func dayFactors(of attraction: Attraction, onDay day: Int64) -> (day: Int64, season: Int64, weather: Int64)? {
         let blowing = typhoons(onDay: day).contains { $0.isActive(onDay: day) && $0.covers(attraction.point) }
         guard !blowing else { return nil }
-        let year = FinancePeriod.year.days
-        let dayOfYear = day - CompanyAccounts.floorDivide(day, year) * year
-        let month = Int(dayOfYear / 30) + 1
+        let date = GameCalendar.date(ofDay: day)
+        let month = date.month
         // Decision 772: by the sight's kind.
         let dayFactor = Tourism.dayFactor(attraction.kind, weekday: StationDemand.weekday(ofDay: day), holiday: holiday(onDay: day)?.holiday.kind,
-                                          dayOfMonth: Int(dayOfYear % 30) + 1)
+                                          dayOfMonth: date.day)
         // Decision 773: a harbour's by the kind of weather; decision 1004:
         // the weather where it is.
         let weather = Tourism.weatherFactor(attraction.kind, weather: self.weather(onDay: day, at: attraction.point))
@@ -1465,8 +1465,11 @@ extension GameWorld {
         countFeederRides(counted.flows.feederRides)
         // Decision 880: and the sights' visitors who came for the ride.
         countCablewaySightseers(onDay: day)
-        let year = day / FinancePeriod.year.days
-        if year != tourism.year {
+        // Decision 1107: a save of the 360-day years may count a later
+        // year than the calendar's; its counters run on until the calendar
+        // reaches it.
+        let year = GameCalendar.year(ofDay: day)
+        if year > tourism.year {
             for index in tourism.attractions.indices {
                 tourism.attractions[index].lastYear = year == tourism.year + 1 ? tourism.attractions[index].thisYear : 0
                 tourism.attractions[index].thisYear = 0

@@ -32,7 +32,7 @@ final class AnnualPropertyTaxesTests: XCTestCase {
     /// The world above a minute into its second year.
     static func closedFirstYear() throws -> GameWorld {
         var world = try world()
-        try world.advance(ticks: 360 * 1_440 + 1)
+        try world.advance(ticks: 365 * 1_440 + 1)
         return world
     }
 
@@ -76,13 +76,13 @@ final class AnnualPropertyTaxesTests: XCTestCase {
         XCTAssertTrue(String(decoding: data, as: UTF8.self).contains(#""houseTaxPayable""#))
         XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: data), world)
         // Paid at the end of the fifth month.
-        try world.advance(ticks: 149 * 1_440)
+        try world.advance(ticks: 150 * 1_440)
         XCTAssertEqual(world.accounts.houseTaxPayable, house)
         try world.advance(ticks: 1_440)
         XCTAssertEqual(world.accounts.houseTaxPayable, .zero)
         let paid = try XCTUnwrap(world.accounts.entries.last { $0.kind == .annualHouseTax })
         XCTAssertEqual(paid.breakdown, [LedgerLine(item: .houseTax, amount: .zero - house)])
-        XCTAssertEqual(paid.time, GameTime(seconds: (360 + 150) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
+        XCTAssertEqual(paid.time, GameTime(seconds: (365 + 151) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
         XCTAssertNil(world.accountsProblem())
     }
 
@@ -90,20 +90,20 @@ final class AnnualPropertyTaxesTests: XCTestCase {
         var world = try Self.closedFirstYear()
         world.accounts.landTaxPayable = Money(10_000)
         let balance = world.economy.balance
-        try world.advance(ticks: 329 * 1_440)
+        try world.advance(ticks: 333 * 1_440)
         XCTAssertEqual(world.accounts.landTaxPayable, Money(10_000))
         try world.advance(ticks: 1_440)
         XCTAssertEqual(world.accounts.landTaxPayable, .zero)
         let paid = try XCTUnwrap(world.accounts.entries.last { $0.kind == .annualLandTax })
         XCTAssertEqual(paid.breakdown, [LedgerLine(item: .propertyTax, amount: Money(-10_000))])
-        XCTAssertEqual(paid.time, GameTime(seconds: (360 + 330) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
+        XCTAssertEqual(paid.time, GameTime(seconds: (365 + 334) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
         XCTAssertLessThan(world.economy.balance, balance)
         XCTAssertNil(world.accountsProblem())
     }
 
     func testWithoutTheAnnualTaxesNothingIsOwed() throws {
         var world = try Self.world(annualTaxes: false)
-        try world.advance(ticks: 360 * 1_440 + 1)
+        try world.advance(ticks: 365 * 1_440 + 1)
         XCTAssertEqual(world.accounts.houseTaxPayable, .zero)
         XCTAssertEqual(world.accounts.landTaxPayable, .zero)
         XCTAssertEqual(world.estimatedPropertyTaxes().house, .zero)
@@ -119,9 +119,10 @@ final class AnnualPropertyTaxesTests: XCTestCase {
         XCTAssertNotNil(world.accountsProblem())
     }
 
-    /// The version 100 save: the world above a minute into its second year,
-    /// owing the first year's house tax; it loads as the same world and
-    /// pays it when due.
+    /// The version 100 save: the world above a minute into its second
+    /// 360-day year (day 360), owing the first year's house tax; the year is
+    /// not closed again, and the tax is paid at the end of the fifth month
+    /// of the calendar year (decision 1107).
     func testTheVersion100SaveOwesItsHouseTax() throws {
         let world = try Self.closedFirstYear()
         let url = SavedGameTests.fixtures.appendingPathComponent("v100-house-tax.json")
@@ -134,12 +135,16 @@ final class AnnualPropertyTaxesTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["saveVersion"] as? Int, 100)
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
-        XCTAssertGreaterThan(loaded.accounts.houseTaxPayable, .zero)
-        XCTAssertEqual(loaded, world, "the save is the world this build makes the same way")
-        var running = world
-        try loaded.advance(ticks: 150 * 1_440)
-        try running.advance(ticks: 150 * 1_440)
-        XCTAssertEqual(loaded, running)
+        let house = loaded.accounts.houseTaxPayable
+        XCTAssertGreaterThan(house, .zero)
+        XCTAssertEqual(loaded.dayIndex(of: loaded.clock.now), 360)
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0])
+        // Owed until 31 May of the next year, day 515.
+        try loaded.advance(ticks: 155 * 1_440)
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0], "not closed again")
+        XCTAssertEqual(loaded.accounts.houseTaxPayable, house)
+        try loaded.advance(ticks: 1_440)
         XCTAssertEqual(loaded.accounts.houseTaxPayable, .zero)
+        XCTAssertNil(loaded.accountsProblem())
     }
 }

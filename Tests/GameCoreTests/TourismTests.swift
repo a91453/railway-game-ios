@@ -457,15 +457,16 @@ final class TourismTests: XCTestCase {
         return world
     }
 
-    func testTheYearTurnsAtThreeHundredAndSixtyDays() throws {
+    func testTheYearTurnsOnTheFirstOfJanuary() throws {
         var world = try world()
         world.setSpeed(.normal)
         try world.advance(ticks: 1_442)
         XCTAssertEqual(world.attraction(id: AttractionID(rawValue: 1))?.thisYear, 240)
-        // Closing day 360 (the first of year 1) moves the count to last year.
-        world.closeTourismDay(359)
+        // Closing day 365 (1 January of year 1, decision 1107) moves the
+        // count to last year.
+        world.closeTourismDay(364)
         XCTAssertEqual(world.attraction(id: AttractionID(rawValue: 1))?.thisYear, 480)
-        world.closeTourismDay(360)
+        world.closeTourismDay(365)
         let attraction = try XCTUnwrap(world.attraction(id: AttractionID(rawValue: 1)))
         XCTAssertEqual(attraction.lastYear, 480)
         XCTAssertEqual(attraction.thisYear, attraction.yesterday)

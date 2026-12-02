@@ -95,7 +95,7 @@ public struct AchievementFacts: Hashable, Sendable {
         companyBuildings = world.placedBuildings.count
         // Decision 969: the tiles given as a city's map grew are not bought.
         tilesBought = world.mapExpansion?.bought ?? 0
-        typhoonSeasonOverDebtFree = today % FinancePeriod.year.days == AchievementFacts.typhoonSeasonEnd
+        typhoonSeasonOverDebtFree = GameCalendar.dayOfYear(today) == AchievementFacts.typhoonSeasonEnd
             && !world.lines.isEmpty && world.accounts.loan == .zero && world.economy.balance >= .zero
         let served = CompanyFigures.servedCells(in: world)
         towerByAStation = world.buildings.all.contains { building in
@@ -154,7 +154,7 @@ public struct AchievementFacts: Hashable, Sendable {
             return world.zonedUseBuilt(row: cell.row, column: cell.column) == use
         }
         let years = world.accounts.years
-        if let last = years.last, last.year == today / FinancePeriod.year.days - 1,
+        if let last = years.last, last.year == GameCalendar.year(ofDay: today) - 1,
            let appraisal = YearEndAppraisal(latestOf: world) {
             yearEndAllA = appraisal.isAllA
         }
@@ -168,7 +168,8 @@ public struct AchievementFacts: Hashable, Sendable {
         }
     }
 
-    /// The day of the 360-day year after the typhoon season (1 November).
+    /// The day of the year after the typhoon season (days 180 to 299,
+    /// ``Disruptions``): 28 October (29 in a leap year; decision 1107).
     static let typhoonSeasonEnd: Int64 = 300
 }
 

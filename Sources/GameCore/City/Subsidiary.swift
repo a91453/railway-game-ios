@@ -90,8 +90,7 @@ public enum SubsidiaryRules {
     /// What a sale brings at least, as a multiple of the profit of the last
     /// twelve months.
     public static let saleProfitMultiple: Int64 = 6
-    /// Months kept: a month is thirty days.
-    public static let monthDays: Int64 = 30
+    /// Months kept: calendar months (decision 1107; thirty days before it).
     public static let monthsKept = 12
 }
 
@@ -122,7 +121,8 @@ public struct SubsidiaryMonth: Hashable, Codable, Sendable {
 /// closed before it (at most twelve, the newest last) and the totals since
 /// it opened.
 public struct SubsidiaryBooks: Hashable, Codable, Sendable {
-    /// The month in progress: the game day ÷ 30.
+    /// The month in progress: ``GameCalendar/monthIndex(ofDay:)`` (the
+    /// game day ÷ 30 before decision 1107).
     public internal(set) var month: Int64 = 0
     public internal(set) var thisMonth = SubsidiaryMonth()
     public internal(set) var closed: [SubsidiaryMonth] = []
@@ -147,7 +147,9 @@ public struct SubsidiaryBooks: Hashable, Codable, Sendable {
 
     /// Books a day's trade on day `day`, closing the months it has passed.
     mutating func record(sales: Money, cost: Money, day: Int64) {
-        let month = max(0, day) / SubsidiaryRules.monthDays
+        // Decision 1107: a save of the 30-day months may count a later
+        // month than the calendar's; it runs on until the calendar reaches it.
+        let month = GameCalendar.monthIndex(ofDay: max(0, day))
         if !hasTraded {
             self.month = month
         } else if month > self.month {

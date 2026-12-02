@@ -126,15 +126,15 @@ final class FinancialStatementsTests: XCTestCase {
 
     func testAClosedYearHasItsTitleAndHeadline() throws {
         var world = try world()
-        try world.advance(ticks: 360 * 1_440 + 1)
+        try world.advance(ticks: 365 * 1_440 + 1)
         let year = try XCTUnwrap(world.lastClosedYear)
         XCTAssertEqual(year.titleText(in: .english), "Year 1 closing")
         XCTAssertEqual(year.titleText(in: .traditionalChinese), "第 1 年度決算")
-        // 360 days of NT$42 interest (decision 499: NT$14 times 3) and 230
-        // cents of depreciation (this test's own costs, not scaled): NT$15,120
-        // and NT$828, a loss of NT$15,948; equity NT$100,000 less that.
-        XCTAssertEqual(year.headlineText(in: .english), "Net loss \(Money(1_594_800).moneyText) · equity \(Money(8_405_200).moneyText)")
-        XCTAssertEqual(year.headlineText(in: .traditionalChinese), "本期淨損 \(Money(1_594_800).moneyText) · 權益 \(Money(8_405_200).moneyText)")
+        // 365 days of NT$42 interest (decision 499: NT$14 times 3) and 230
+        // cents of depreciation (this test's own costs, not scaled): NT$15,330
+        // and NT$839.50, a loss of NT$16,169.50; equity NT$100,000 less that.
+        XCTAssertEqual(year.headlineText(in: .english), "Net loss \(Money(1_616_950).moneyText) · equity \(Money(8_383_050).moneyText)")
+        XCTAssertEqual(year.headlineText(in: .traditionalChinese), "本期淨損 \(Money(1_616_950).moneyText) · 權益 \(Money(8_383_050).moneyText)")
     }
 
     func testWhatWasBuiltBeforeCostsWereKeptIsNoted() throws {
@@ -148,7 +148,7 @@ final class FinancialStatementsTests: XCTestCase {
     @MainActor
     func testTheSessionNoticesAYearThatClosesWhileItRuns() throws {
         var world = try world()
-        try world.advance(ticks: 359 * 1_440)
+        try world.advance(ticks: 364 * 1_440)
         world.setSpeed(.normal)
         let session = GameSession(world: world)
         // The secretary room (decision 175) would pause for a debt or a
@@ -227,7 +227,7 @@ final class FinancialStatementsTests: XCTestCase {
         )
         world.setEconomyMode(.management)
         world.setAnnualTaxes(true)
-        try world.advance(ticks: 359 * 1_440 + 1)
+        try world.advance(ticks: 364 * 1_440 + 1)
         let fares = Money(90_000_000)
         world.write(LedgerEntry(
             kind: .hourlyNet, time: world.clock.now, amount: fares,

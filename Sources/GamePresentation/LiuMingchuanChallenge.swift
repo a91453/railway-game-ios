@@ -133,19 +133,18 @@ public enum LiuMingchuanChallenge {
     /// enough for the line to Twatutia and its trains; the line on to
     /// Hsinchu is paid for by what that line earns.
     static let startingBalance = Money(2_400_000_000)
-    static let year = FinancePeriod.year.days
 
     /// The scenario: the milestones and the riders, steam trains only.
     static let scenario = Scenario(
         id: "history.liuMingchuan",
         goals: milestones.map { .connect(points: $0.places.map(\.point), radius: Land.catchmentRadius) } + [.dailyRiders(ridersTarget)],
-        goldDays: 75, silverDays: year, deadlineDays: 6 * year, insolvencyDays: 60, trainTypes: [.steam]
+        goldDays: 75, silverDays: GameCalendar.firstDay(ofYear: 1), deadlineDays: GameCalendar.firstDay(ofYear: 6), insolvencyDays: 60, trainTypes: [.steam]
     )
 
     /// What the station master says first (decision 153): what the
     /// challenge asks, its era's catch, and where to begin.
     static func welcomeText(in language: DisplayLanguage) -> String {
-        let years = scenario.deadlineDays / year
+        let years = GameCalendar.year(ofDay: scenario.deadlineDays)
         return language.text(
             "1887: the governor wants Taiwan's first railway. Lay it from Keelung's harbour through Shiqiuling to Twatutia, then over the Tamsui to Hsinchu, within \(years) years. Steam trains carry only 50 a car, so make them long. Tap Build, then Network, to begin!",
             "1887 年，巡撫要修台灣第一條鐵路：從基隆港穿過獅球嶺到大稻埕，再跨過淡水河鋪到新竹，\(years) 年內完成。蒸汽列車每節只坐 50 人，列車要夠長。點「建設」再選「路網」開始吧！"

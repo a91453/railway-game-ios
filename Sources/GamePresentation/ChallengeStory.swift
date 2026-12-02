@@ -358,12 +358,11 @@ extension StoryMoment {
         // announced `notice` days before, only after the challenge began,
         // at a station still standing, while demand events run
         // (``GameWorld/startDemandEventDay``).
-        let year = FinancePeriod.year.days
         func isFestivalStart(_ start: Int64, _ event: ScenarioEvent) -> Bool {
             // Decision 576: one that follows a named festival starts on its
             // lunar date.
             if let named = event.follows { return start > state.startDay && named.starts(onDay: start) }
-            return start > state.startDay && ((start - event.dayOfYear) % year + year) % year == 0
+            return start > state.startDay && GameCalendar.dayOfYear(start) == event.dayOfYear
         }
         let festivals = world.demandEvents == nil ? [] : state.scenario.events.filter { world.station(id: $0.station) != nil }
         if festivals.contains(where: { isFestivalStart(today + $0.notice, $0) }) { moments.append(.festivalAnnounced) }
@@ -371,7 +370,7 @@ extension StoryMoment {
         if festivals.contains(where: { isFestivalStart(today - $0.days, $0) }) { moments.append(.festivalOver) }
         // A year closes at the midnight that ends its last day (decision
         // 86): one that ran since the challenge began.
-        if today % year == 0, world.accounts.years.contains(where: { $0.year == today / year - 1 }) {
+        if GameCalendar.dayOfYear(today) == 0, world.accounts.years.contains(where: { $0.year == GameCalendar.year(ofDay: today) - 1 }) {
             moments.append(.yearClosed)
         }
         if state.outcome == nil, state.insolventDays == 1 { moments.append(.cashBelowZero) }

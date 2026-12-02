@@ -76,13 +76,16 @@ final class Map3DSunPathTests: XCTestCase {
 
     func testTheGameDayIsTheRealDayOfTheSameMonthAndDate() {
         XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 0), 1)
-        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 5 * 30 + 20), june21)
-        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 11 * 30 + 20), december21)
-        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 360 + 11 * 30 + 20), december21)
-        // The game's 30 February is the real 28th.
-        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 30 + 29), 59)
-        // The game's December has 30 days.
-        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 359), 364)
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: GameCalendar.day(year: 0, month: 6, day: 21)), june21)
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: GameCalendar.day(year: 0, month: 12, day: 21)), december21)
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: GameCalendar.day(year: 1, month: 12, day: 21)), december21)
+        // Decision 1107: the game's calendar is the real one, so day 171
+        // is 21 June itself.
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: 171), june21)
+        // A leap year's 29 February (2028, game year 2) is 2026's 28th, and
+        // its 31 December 2026's.
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: GameCalendar.day(year: 2, month: 2, day: 29)), 59)
+        XCTAssertEqual(Map3DSunPath.realDayOfYear(gameDay: GameCalendar.firstDay(ofYear: 3) - 1), 365)
     }
 
     func testTheMapsPlaceAndClockComeFromItsAnchor() {
