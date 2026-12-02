@@ -48,6 +48,11 @@ extension PlacedBuildingKind {
         case .hospital: language.text("Hospital", "醫院")
         case .nightMarket: language.text("Night market", "夜市")
         case .railwayMuseum: language.text("Railway museum", "鐵道博物館")
+        case .morningMarket: language.text("Morning market", "早市")
+        case .officeTower: language.text("Office tower", "玻璃商辦")
+        case .leisureFarm: language.text("Leisure farm", "休閒農場")
+        case .theatre: language.text("Theatre", "劇場")
+        case .sportsArena: language.text("Sports arena", "體育館")
         }
     }
 
@@ -72,6 +77,21 @@ extension PlacedBuildingKind {
         case .railwayMuseum:
             language.text("Shows every type of train your company has owned. The more types, the more visitors ride your trains to it and buy tickets. One per map.",
                           "展示你的公司擁有過的每一種列車。車種越多，搭你的車來參觀、買門票的人越多。一張地圖只能蓋一座。")
+        case .morningMarket:
+            language.text("Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.",
+                          "清晨有人搭你的車來買菜，十點前回家，攤位租金是它的收入。週一休市。")
+        case .officeTower:
+            language.text("Office workers ride your trains to it in the morning and home late in the evening; its desk rents are its income. Weekdays only.",
+                          "上班族早上搭你的車來，傍晚晚一點才下班回家，出租辦公桌位是它的收入。只有平日有人。")
+        case .leisureFarm:
+            language.text("Families ride your trains to it in the day, most at weekends and fewer in the rain; its tickets and lunches are its income.",
+                          "白天有親子遊客搭你的車來，週末最多、下雨變少，門票和餐點是它的收入。")
+        case .theatre:
+            language.text("Audiences ride your trains to the evening show and home after ten; its tickets are its income. Dark on Mondays.",
+                          "觀眾搭你的車來看晚場演出，十點後散場回家，票房是它的收入。週一不演出。")
+        case .sportsArena:
+            language.text("Crowds ride your trains to games on Fridays, weekends and holidays, and all leave at once when the game ends; tickets and food are its income.",
+                          "週五、週末和假日有比賽，球迷搭你的車來，散場時一起湧進車站，門票和餐飲是它的收入。")
         default: nil
         }
     }

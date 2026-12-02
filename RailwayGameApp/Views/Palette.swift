@@ -286,6 +286,14 @@ enum MapGlyph: String {
     case nightMarket = "MapGlyphNightMarket"
     /// Decision 696: the company's railway museum, a train under a roof.
     case railwayMuseum = "MapGlyphRailwayMuseum"
+    /// Decision 1104: the company's venues: a market's awning, a tower
+    /// with its crown, a barn by its silo, a theatre's masks, an arena's
+    /// arched roof.
+    case morningMarket = "MapGlyphMorningMarket"
+    case officeTower = "MapGlyphOfficeTower"
+    case leisureFarm = "MapGlyphLeisureFarm"
+    case theatre = "MapGlyphTheatre"
+    case sportsArena = "MapGlyphSportsArena"
     case crowd = "MapGlyphCrowd"
     /// Decision 205: one person, the waiting passengers' count beside it;
     /// the crowding set's one-person step (``crowd`` two, ``full`` three).
