@@ -711,6 +711,7 @@ Stops	停車駅
 Stops here:	停車：
 Stops here: 	停車：
 Stops you on the mark. At most half the bonus.	停止位置に止めます。ボーナスは最大半分です。
+Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.	電停・電停名・電停間の所要分・始発と終電・運転間隔：長崎電気軌道の路線案内を、ゲーム用に加工。線路と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは長崎電気軌道とは関係ありません。
 Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.	電停、電停名と時刻表：熊本市交通局のGTFSデータ、CC BY 2.1 JP、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは熊本市交通局とは関係ありません。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長

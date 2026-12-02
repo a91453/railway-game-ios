@@ -212,6 +212,31 @@ final class SharedStationLayoutTests: XCTestCase {
         }
     }
 
+    /// Decision 1102: the Nagasaki tram's Routes 1 and 3, bought in the
+    /// order they are sold: no platform over another, every shared stop at
+    /// one height, and one Nagasaki Station, where Route 3 leaves Route 1,
+    /// that both stop at. Only that order: they were never sold apart, so
+    /// no game holds Route 3 without Route 1; bought first, Route 3's whole
+    /// track leaves Route 1 nowhere to part from it but across it on the
+    /// flat (decision 1102 §2).
+    func testNagasakisTramStopsStackNoPlatforms() throws {
+        for order in [["nagasakitram:1", "nagasakitram:3"]] {
+            let session = try FukuokaRailwaysTests.fukuoka(start: 3, balance: RelayKamomeTests.everyLine)
+            let laidBy = try Self.buy(order, on: session)
+            let world = session.world
+            let laid = Self.platforms(of: world, laidBy: laidBy)
+            XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
+            XCTAssertEqual(Self.uneven(laid, in: world), [], "\(order)")
+            let stations = world.stations.filter { $0.name == "長崎站前" }
+            XCTAssertEqual(stations.count, 1, "\(order): one Nagasaki Station")
+            let station = try XCTUnwrap(stations.first?.id)
+            for id in order {
+                let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
+                XCTAssertTrue(line.stops.contains(station), "\(order): \(id) stops at Nagasaki Station")
+            }
+        }
+    }
+
     // MARK: - Every map
 
     /// The maps this file buys every shared station of. A new

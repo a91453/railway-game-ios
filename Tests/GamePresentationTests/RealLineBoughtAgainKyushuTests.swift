@@ -21,4 +21,12 @@ final class RealLineBoughtAgainKyushuTests: XCTestCase {
             try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
         }
     }
+
+    /// Decision 1102 (NAGASAKI-TRAM): the Nagasaki tram's Route 3 removed
+    /// and bought again from a game round Nagasaki, Route 1 staying.
+    func testNagasakisTramRoutesAreBoughtAgain() throws {
+        try RealLineBoughtAgainTests.boughtAgain(["nagasakitram:1", "nagasakitram:3"], removing: ["nagasakitram:3"]) {
+            try FukuokaRailwaysTests.fukuoka(start: 3, balance: RelayKamomeTests.everyLine)
+        }
+    }
 }

@@ -101,6 +101,9 @@ public struct DemoRealLines: Sendable {
         // Decision 1041: the Kumamoto City Tram's one, its low-floor
         // trams two sections joined, 18.4 m.
         case "kumamotocity": 1
+        // Decision 1102: the Nagasaki Electric Tramway's one, its trams
+        // single cars or low-floor sections joined, at most 18 m or so.
+        case "nagasakitram": 1
         case "tymc", "afr_sched": 4
         case "krtc", "sanying": 3
         default: 2
@@ -132,7 +135,7 @@ public struct DemoRealLines: Sendable {
         case "mrt": key == "mrt|BR" ? .apm : key == "mrt|Y" ? .b : .a
         case "krtc": key == "krtc|C" ? .c : .a
         case "tymc", "sanying", "tmrt": .b
-        case "ntdlrt", "ntalrt", "kumamotocity": .c
+        case "ntdlrt", "ntalrt", "kumamotocity", "nagasakitram": .c
         default: nil
         }
     }

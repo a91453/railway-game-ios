@@ -201,9 +201,12 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // `KS2` and the temporary Kumamoto yard.
         // Decision 1041: and the Kumamoto City Tram's Lines A and B, sold
         // together (they share Kengunmachi to Karashimacho), which
-        // `testKumamotoTram` plays together.
+        // `testKumamotoTram` plays together. Decision 1102: and the
+        // Nagasaki tram's Routes 1 and 3, sold together (they share
+        // Akasako to Nagasaki Station), which `testNagasakiTram` plays
+        // together.
         XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
-                                 "kumamotocity:A", "kumamotocity:B"])
+                                 "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3"])
         let realisticFukuoka = Set(try Self.fukuoka(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticFukuoka.subtracting(fukuoka), ["sanyoshinkansen:SY"], "the Sanyo Shinkansen under the realistic rules")
     }
@@ -222,8 +225,9 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
         XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"]],
-                       "testFukuokaLines and testKumamotoTram play them")
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"],
+                                                ["nagasakitram:1", "nagasakitram:3"]],
+                       "testFukuokaLines, testKumamotoTram and testNagasakiTram play them")
     }
 
     // MARK: - The whole days
@@ -374,6 +378,21 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
             try check(name, {
                 let session = try Self.fukuoka(rules: rules, start: 2)
                 try Self.buyTogether(["kumamotocity:A", "kumamotocity:B"], in: session)
+                return session.world
+            }())
+        }
+    }
+
+    /// Decision 1102: the Nagasaki Electric Tramway's Routes 1 and 3,
+    /// bought together from a new game begun round Nagasaki, under both
+    /// rules.
+    func testNagasakiTram() throws {
+        try full()
+        for (label, rules) in Self.rules {
+            let name = "fukuoka nagasakitram:1+3 \(label)"
+            try check(name, {
+                let session = try Self.fukuoka(rules: rules, start: 3)
+                try Self.buyTogether(["nagasakitram:1", "nagasakitram:3"], in: session)
                 return session.world
             }())
         }
