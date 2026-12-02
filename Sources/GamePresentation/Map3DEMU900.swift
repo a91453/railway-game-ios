@@ -34,7 +34,10 @@ public enum Map3DEMU900 {
     }
     public static func model(_ role: Role, reversed: Bool = false, far: Bool = false, light: Bool = false) -> Map3DModelPack.Model {
         let m: Map3DModelPack.Model
-        if role == .ed, !light, let studio = studioCab(far: far, named: id(role, reversed: reversed, far: far, light: light)) {
+        // Decision 1106: every car the studio's, near and far; the `light`
+        // units are the studio's far cars but for the ED, whose `light`
+        // is still #1339's (decision 904).
+        if role != .ed || !light, let studio = studioCar(role, far: far || light, named: id(role, reversed: reversed, far: far, light: light)) {
             m = studio
         } else {
             var b = E900Builder(role:role,far:far || light,light:light); b.build()
@@ -52,15 +55,28 @@ public enum Map3DEMU900 {
         Map3DTrainStyle.headlamp, Map3DPalette.lantern,
     ]
 
-    /// Decision 904: the local studio's driving car (ED), its cab at +x
-    /// (`a91453/railway-assets-private-2`
+    /// The studio's mesh `role` is drawn with (``encoded``): decision 904's
+    /// driving car (ED), its cab at +x (`a91453/railway-assets-private-2`
     /// `game-art-previews/docs/art/tra-emu900-face-2026-11/revision-2`, #217;
-    /// lessons in `docs/studio/lessons/tra-emu900-face.md`), near or `far`,
-    /// written in with
+    /// lessons in `docs/studio/lessons/tra-emu900-face.md`), and decision
+    /// 1106's middle cars (`tra-emu900-mid-2026-12/revision-1`, reviewed
+    /// twice; lessons in `docs/studio/lessons/tra-emu900-mid.md`): the EM900
+    /// for the three EMs, the EP900, its pantograph at +x, for the two EPs.
+    static func studioName(_ role: Role, far: Bool) -> String {
+        let car: String
+        switch role {
+        case .ed: car = "emu900-ed"
+        case .epCompressor, .epAccessible: car = "emu900-ep"
+        case .emToilet, .emSIV, .emCrew: car = "emu900-em"
+        }
+        return car + (far ? "-far" : "")
+    }
+
+    /// `role`'s studio car, near or `far`, written in with
     /// `tools/train-models/glb_to_swift.py` (``encoded``). `nil` if its
     /// mesh does not decode.
-    static func studioCab(far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[far ? "emu900-ed-far" : "emu900-ed"],
+    static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
+        guard let text = encoded[studioName(role, far: far)],
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 4) else { return nil }
         return decoded

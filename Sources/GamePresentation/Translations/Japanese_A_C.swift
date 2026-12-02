@@ -274,7 +274,7 @@ Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
 Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.	貨物有効時、駅の建材在庫が500トン以上あると周辺都市の成長速度が25%上がります。
-Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
+Ample materials ({0} t+ by train): the town round this station grows {1}% faster.	建材が十分です（列車で{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
 An X crossover joins two tracks at one level.	X形渡り線は同じ高さの2本の線路をつなぎます。
@@ -406,6 +406,7 @@ Brake {0}	ブレーキ{0}
 Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
+Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶

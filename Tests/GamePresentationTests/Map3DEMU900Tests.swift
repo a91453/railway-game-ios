@@ -23,7 +23,8 @@ final class Map3DEMU900Tests: XCTestCase {
             let m=Map3DEMU900.model(role,far:far,light:light),r=Map3DEMU900.model(role,reversed:true,far:far,light:light)
             XCTAssertLessThanOrEqual(m.triangleCount,Map3DModelPack.Model.maximumTriangles)
             XCTAssertGreaterThan(m.triangleCount,100)
-            if light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 2467:1592)}
+            // Decision 1106: a light car under half its near car (decision 420's rule).
+            if light {XCTAssertLessThan(m.triangleCount*2,Map3DEMU900.model(role).triangleCount)}
             if !far && !light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 11506:5400)}
             XCTAssertEqual(role.hasPantograph,role == .epCompressor || role == .epAccessible)
             // Decision 904: the studio cab's wheel flanges reach 25 mm under the rail's top.
@@ -60,22 +61,22 @@ final class Map3DEMU900Tests: XCTestCase {
         let expected: [String: String] = [
             "emu900-ed": "f01b77ab100f8917",
             "emu900-ed-light": "ada921d6864f5e7e",
-            "emu900-emToilet": "26ee9b5c87b38799",
-            "emu900-emToilet-light": "76570eba69c81b3f",
-            "emu900-emSIV": "543981796aacd98d",
-            "emu900-emSIV-light": "31d6034846913155",
-            "emu900-emCrew": "d51cc0c416861aed",
-            "emu900-emCrew-light": "54e711eb37a5fa29",
-            "emu900-epCompressor": "4199e544682f820e",
-            "emu900-epCompressor-light": "9f23716e134f4e55",
-            "emu900-epAccessible": "26f802f610e7016",
-            "emu900-epAccessible-light": "d66dc94568152263",
+            "emu900-emToilet": "a8779798b82c9098",
+            "emu900-emToilet-light": "cd77a64cf926e019",
+            "emu900-emSIV": "a8779798b82c9098",
+            "emu900-emSIV-light": "cd77a64cf926e019",
+            "emu900-emCrew": "a8779798b82c9098",
+            "emu900-emCrew-light": "cd77a64cf926e019",
+            "emu900-epCompressor": "32c279729f235325",
+            "emu900-epCompressor-light": "fc38cb737fde59e1",
+            "emu900-epAccessible": "32c279729f235325",
+            "emu900-epAccessible-light": "fc38cb737fde59e1",
             "emu900-ed-far": "1104e197da3d19f8",
-            "emu900-emToilet-far": "3c2e5696ed5b45d5",
-            "emu900-emSIV-far": "f628895cc820f12b",
-            "emu900-emCrew-far": "f64dfc178309597",
-            "emu900-epCompressor-far": "8818c7d05749b3ce",
-            "emu900-epAccessible-far": "fa17f342165fb78e",
+            "emu900-emToilet-far": "cd77a64cf926e019",
+            "emu900-emSIV-far": "cd77a64cf926e019",
+            "emu900-emCrew-far": "cd77a64cf926e019",
+            "emu900-epCompressor-far": "fc38cb737fde59e1",
+            "emu900-epAccessible-far": "fc38cb737fde59e1",
         ]
         for (far, light) in [(false,false),(true,false),(false,true)] {
             for role in Map3DEMU900.Role.allCases {

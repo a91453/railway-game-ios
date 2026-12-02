@@ -83,7 +83,9 @@ public enum Freight {
     /// How many times slower a station short of materials grows that night.
     public static let shortGrowthDivisor: Int64 = 4
     /// Minimum building materials stock (tons) at a station to enjoy the
-    /// ample-materials city growth bonus (decision 1090).
+    /// ample-materials city growth bonus (decision 1090), counting since
+    /// decision 1105 only what came by train
+    /// (``StationMaterials/byTrain``).
     public static let ampleMaterialsThreshold: Int64 = 500
     /// Percentage growth rate bonus when a station holds at least
     /// ``ampleMaterialsThreshold`` tons of building materials (decision 1090).
@@ -191,6 +193,10 @@ public struct StationMaterials: Hashable, Sendable {
     public let station: StationID
     /// 1 to ``Freight/materialsLimit`` tons.
     public internal(set) var tons: Int64 = 0
+    /// How many of ``tons`` came by train, 0 to ``tons`` (decision 1105):
+    /// the city builds with them first, and only they count towards
+    /// decision 1090's ample-materials bonus.
+    public internal(set) var byTrain: Int64 = 0
 
     public init(station: StationID) {
         self.station = station
@@ -259,10 +265,21 @@ public struct FreightState: Hashable, Sendable {
         materials.first { $0.station == station }?.tons ?? 0
     }
 
+    /// The tons of building materials at `station` that came by train
+    /// (decision 1105).
+    func materialsByTrain(at station: StationID) -> Int64 {
+        materials.first { $0.station == station }?.byTrain ?? 0
+    }
+
     /// Adds `tons` of building materials to `station`'s stock, up to
     /// ``Freight/materialsLimit``; the rest is lost. Returns what it kept.
+    ///
+    /// Decision 1105: tons that came `byTrain` make room for themselves by
+    /// pushing out what came by road, which is lost, so a train's load is
+    /// not thrown away at a station the road has filled (an outside
+    /// connection imports more a day than its town uses).
     @discardableResult
-    mutating func storeMaterials(_ tons: Int64, at station: StationID) -> Int64 {
+    mutating func storeMaterials(_ tons: Int64, at station: StationID, byTrain: Bool = false) -> Int64 {
         guard tons > 0 else { return 0 }
         let index: Int
         if let known = materials.firstIndex(where: { $0.station == station }) {
@@ -271,18 +288,30 @@ public struct FreightState: Hashable, Sendable {
             index = materials.firstIndex { $0.station > station } ?? materials.count
             materials.insert(StationMaterials(station: station), at: index)
         }
-        let kept = min(tons, Freight.materialsLimit - materials[index].tons)
-        materials[index].tons += kept
+        let kept: Int64
+        if byTrain {
+            kept = min(tons, Freight.materialsLimit - materials[index].byTrain)
+            let pushedOut = max(0, materials[index].tons + kept - Freight.materialsLimit)
+            materials[index].tons += kept - pushedOut
+            materials[index].byTrain += kept
+            count(pushedOut, in: \.materialsLost)
+        } else {
+            kept = min(tons, Freight.materialsLimit - materials[index].tons)
+            materials[index].tons += kept
+        }
         count(tons - kept, in: \.materialsLost)
         if materials[index].tons == 0 { materials.remove(at: index) }
         return kept
     }
 
     /// Takes `tons` of building materials from `station`'s stock, which
-    /// holds at least that many, as used by the city (decision 157).
+    /// holds at least that many, as used by the city (decision 157): what
+    /// came by train first (decision 1105), so the ample-materials bonus
+    /// lasts only while trains keep bringing more.
     mutating func useMaterials(_ tons: Int64, at station: StationID) {
         guard tons > 0, let index = materials.firstIndex(where: { $0.station == station }) else { return }
         materials[index].tons -= tons
+        materials[index].byTrain = max(0, materials[index].byTrain - tons)
         count(tons, in: \.materialsUsed)
         if materials[index].tons == 0 { materials.remove(at: index) }
     }
@@ -317,7 +346,32 @@ extension CargoGroup: Codable {
     }
 }
 
-extension StationMaterials: Codable {}
+extension StationMaterials: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case station, tons, byTrain
+    }
+
+    /// `"byTrain"` is written only when not 0; a save before version 117
+    /// has none (decision 1105).
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        station = try container.decode(StationID.self, forKey: .station)
+        tons = try container.decode(Int64.self, forKey: .tons)
+        byTrain = try container.decodeIfPresent(Int64.self, forKey: .byTrain) ?? 0
+        guard (0...max(0, tons)).contains(byTrain) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .byTrain, in: container, debugDescription: "A station's building materials that came by train are 0 to all it holds."
+            )
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(station, forKey: .station)
+        try container.encode(tons, forKey: .tons)
+        if byTrain != 0 { try container.encode(byTrain, forKey: .byTrain) }
+    }
+}
 extension StationFreight: Codable {
     private enum CodingKeys: String, CodingKey {
         case station, stock, accrual, product
@@ -486,11 +540,20 @@ extension GameWorld {
 
     /// Whether station `id` holds enough building materials to enjoy the
     /// ample-materials city growth bonus (decision 1090): building materials
-    /// must be enabled (which implies freight is enabled) and the station's
-    /// stock must be at least ``Freight/ampleMaterialsThreshold`` tons.
+    /// must be enabled (which implies freight is enabled) and the station
+    /// must hold at least ``Freight/ampleMaterialsThreshold`` tons that came
+    /// by train (decision 1105).
     public func hasAmpleMaterials(at id: StationID) -> Bool {
-        guard freight?.buildingMaterials == true else { return false }
-        return materialsStock(at: id) >= Freight.ampleMaterialsThreshold
+        guard let freight, freight.buildingMaterials else { return false }
+        // Decision 1105: only what came by train counts, so the road's
+        // daily supply and an outside connection's imports do not earn it.
+        return freight.materialsByTrain(at: id) >= Freight.ampleMaterialsThreshold
+    }
+
+    /// The tons of building materials at station `id` that came by train
+    /// (decision 1105): those decision 1090's bonus counts.
+    public func materialsByTrain(at id: StationID) -> Int64 {
+        freight?.materialsByTrain(at: id) ?? 0
     }
 
     /// The city growth bonus percentage from ample building materials at
@@ -703,7 +766,7 @@ extension GameWorld {
                     // Decision 156: building materials stay at the station.
                     if group.kind == .materials {
                         state.count(group.tons, in: \.materialsReceived)
-                        state.storeMaterials(group.tons, at: here)
+                        state.storeMaterials(group.tons, at: here, byTrain: true)
                         countRequestMaterials(group.tons, at: here)
                     }
                     if accounts.mode == .management, let squared = squaredDistance(from: group.origin, to: here) {

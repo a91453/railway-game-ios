@@ -60,8 +60,8 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
         XCTAssertTrue(layout.allSatisfy { $0.gap == 0 })
         let expected = eightHundred(8).map { Map3DEMU800.model($0.role, reversed: $0.reversed).length }
         for (car, length) in zip(layout, expected) { XCTAssertEqual(car.length, length, accuracy: 0.001) }
-        // The cab cars reach on to their couplers.
-        XCTAssertEqual(layout[0].length, 21.51, accuracy: 0.01)
+        // The cab cars reach on to their couplers (decision 1106: the studio's cab, 21.25 m).
+        XCTAssertEqual(layout[0].length, 21.25, accuracy: 0.01)
         XCTAssertEqual(layout[1].length, 20.3, accuracy: 0.01)
     }
 
@@ -112,8 +112,9 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
             XCTAssertFalse(tail.isEmpty, key)
             XCTAssertTrue(tail.allSatisfy { $0.x < -4 && $0.color == Map3DPalette.lantern }, "\(key) tail")
             for index in 1...6 { XCTAssertTrue(lit(laid[index]).isEmpty, "\(key) car \(index + 1)") }
-            // The same lenses at both ends of the head, one end lit.
-            XCTAssertEqual(head.count, tail.count, key)
+            // Decision 1106: the studio's cab has its headlamp and taillamp
+            // lenses as separate parts, more of the white than the red.
+            XCTAssertGreaterThan(head.count, tail.count, key)
         }
     }
 
@@ -259,7 +260,8 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
                 XCTAssertLessThan(far.triangleCount * 2, near.triangleCount * 1, "\(code) \(unit): \(far.triangleCount) of \(near.triangleCount)")
                 // The livery is there (a box's underside is a shade of its colour).
                 let colours = Set(far.vertices.map(\.color))
-                for livery in code == "emu800" ? [Map3DEMU800.navy, Map3DEMU800.yellow, Map3DEMU800.bodyColor] : [Map3DEMU500.accent, Map3DEMU500.silver] {
+                // Decision 1106: the studio's EMU800 is painted from its own materials.
+                for livery in code == "emu800" ? [Map3DPalette.emu800Navy, Map3DPalette.emu800Yellow, Map3DPalette.mtrFrontSilver] : [Map3DEMU500.accent, Map3DEMU500.silver] {
                     XCTAssertTrue(colours.contains(livery), "\(code) \(unit)")
                 }
             }
@@ -270,14 +272,14 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     /// `Map3DModelPackLockTests.hash`: `export.swift`'s FNV-1a.
     private func hash(_ model: Map3DModelPack.Model) -> String { Map3DModelPackLockTests.hash(model) }
 
-    /// The EMU800 as #1320 made it, near and its existing `far`: only the
-    /// `light` version is added to the file. (Hashes and triangle counts
-    /// of main's models.)
+    /// The EMU800 is the studio's (decision 1106, tra-emu800-2026-12
+    /// revision 2), near and far; the `light` car is the far one, and the
+    /// EMA and EMB are one body. (Hashes and triangle counts.)
     func testTheEMU800NearAndFarCarsAreAsTheyWere() {
-        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (11_506, "4963906d22906b97"), .ema: (5_200, "72af84ac4ade481e"),
-                                                       .ep: (5_372, "dbe7c2914b0c1326"), .emb: (5_212, "15c759e0812d1166")]
-        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (6_046, "ff7c370fbbfd852b"), .ema: (2_916, "eff481f4a1e1d6e"),
-                                                      .ep: (3_088, "7cfb04aea34d81dc"), .emb: (2_928, "ff6706ba6e09e056")]
+        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (3_584, "e1266ebe9f9f76d2"), .ema: (2_720, "2c285266377f1251"),
+                                                       .ep: (3_436, "f86786f416603802"), .emb: (2_720, "2c285266377f1251")]
+        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (1_750, "db2ab8f42c9ca9a9"), .ema: (1_332, "5b1a273af6538639"),
+                                                      .ep: (1_600, "4ea244779171a557"), .emb: (1_332, "5b1a273af6538639")]
         for role in Map3DEMU800.Role.allCases {
             let n = Map3DEMU800.model(role), f = Map3DEMU800.model(role, far: true)
             XCTAssertEqual(n.triangleCount, near[role]?.0, "\(role)")
@@ -285,6 +287,7 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
             XCTAssertEqual(f.triangleCount, far[role]?.0, "\(role) far")
             XCTAssertEqual(hash(f), far[role]?.1, "\(role) far")
             XCTAssertEqual(hash(Map3DEMU800.model(role, light: false)), near[role]?.1, "\(role)")
+            XCTAssertEqual(Map3DEMU800.model(role, light: true).vertices, f.vertices, "\(role) light")
         }
     }
 
@@ -318,7 +321,10 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
             .build().head.triangleCount
         XCTAssertEqual(oldHead, 2_467)
         XCTAssertEqual(oldNearCar, 1_592)
-        for key in ["emu800Far", "emu500Far"] {
+        // Decision 1106: the EMU800's far cars are the studio's, each under half
+        // its near car (`testTheFarCarsAreTheSameCarsLighter`, decision 420's
+        // rule; its EP is 1,600), and the whole far train under the bar below.
+        for key in ["emu500Far"] {
             for unit in ["head", "car", "panto", "centre", "tail", "carBack", "pantoBack", "centreBack"] {
                 let model = pack.models[try XCTUnwrap(pack.index(of: "set-\(key)-\(unit)"), "\(key) \(unit)")]
                 // The EMU500's EM car has a cab too, so it is compared with the old cab car.
