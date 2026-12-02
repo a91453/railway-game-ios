@@ -84,15 +84,18 @@ final class Map3DTurningPartsTests: XCTestCase {
     }
 
     /// Every registered part decodes near and far, its far model no
-    /// fuller than its near one; its name is its own; its carrier comes
-    /// before it; and the pack holds both its models.
+    /// fuller than its near one; parts that share a name share their
+    /// models; its carrier comes before it; and the pack holds each
+    /// name's two models once.
     func testEveryRegisteredPart() {
-        var names = Set<String>()
-        var parts = 0
+        var models: [String: [String: String]] = [:]
         for landmark in Map3DLandmarkRegistry.landmarks {
             for (index, part) in landmark.turning.enumerated() {
-                parts += 1
-                XCTAssertTrue(names.insert(part.name).inserted, "\(part.name): named twice")
+                if let shared = models[part.name] {
+                    XCTAssertEqual(shared[part.name], part.encoded[part.name], "\(part.name): two shapes under one name")
+                    XCTAssertEqual(shared[part.name + "-far"], part.encoded[part.name + "-far"], "\(part.name): two shapes under one name")
+                }
+                models[part.name] = part.encoded
                 XCTAssertNotEqual(part.secondsPerTurn, 0, part.name)
                 guard let near = part.model(far: false), let far = part.model(far: true) else {
                     XCTFail("\(part.name): its models do not decode")
@@ -102,7 +105,6 @@ final class Map3DTurningPartsTests: XCTestCase {
                 if let carrier = part.carrier { XCTAssertLessThan(carrier, index, "\(part.name): its carrier comes before it") }
             }
         }
-        XCTAssertEqual(Map3DTurningRides.drawn.count, 2 * parts)
-        XCTAssertEqual(Set(Map3DTurningRides.drawn.map(\.name)).count, 2 * parts)
+        XCTAssertEqual(Map3DTurningRides.drawn.map(\.name).sorted(), models.keys.flatMap { [$0, $0 + "-far"] }.sorted())
     }
 }

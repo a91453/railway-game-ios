@@ -27,7 +27,8 @@ public struct Map3DTurningPart: Sendable {
         case horizontal(facing: Float)
     }
 
-    /// Its near model's name in the pack (its far one's is `<name>-far`).
+    /// Its near model's name in the pack (its far one's is `<name>-far`);
+    /// parts of one shape and colour (a big wheel's cabins) share it.
     public let name: String
     /// The colour of each of its materials, as its landmark's palette.
     let palette: [UInt32]
@@ -153,9 +154,13 @@ public struct Map3DTurningRides: Equatable, Sendable {
         Map3DLandmarkRegistry.landmarks.filter { !$0.turning.isEmpty }.map { ($0.id, $0) }) { first, _ in first }
 
     /// Every registered part's models, near then far, in the registry's
-    /// order: the pack's group after the others and before the route bus.
+    /// order, once a name (a big wheel's cabins of one colour share
+    /// theirs): the pack's group after the others and before the route
+    /// bus.
     static var drawn: [Map3DModelPack.Model] {
-        Map3DLandmarkRegistry.landmarks.flatMap(\.turning).flatMap { part in [false, true].compactMap { part.model(far: $0) } }
+        var seen = Set<String>()
+        return Map3DLandmarkRegistry.landmarks.flatMap(\.turning).filter { seen.insert($0.name).inserted }
+            .flatMap { part in [false, true].compactMap { part.model(far: $0) } }
     }
 
     /// How near the camera a part is drawn near, and at all, metres: a
