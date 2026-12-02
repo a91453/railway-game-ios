@@ -657,11 +657,16 @@ PACK_FILES = (f"{SYSTEM}.json", f"{SYSTEM}_times.json")
 # Decision 1082: KS2 is retired as KS now runs the full Hakata–Kagoshima-Chuo line.
 # Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5
 # (`build_nagasaki_tram.py`), whose one note is Route 1's.
-LINE_ORDER = ("KS", "NK", "RK", "SY", "A", "B", "1", "3", "5")
+# Decision 1104: the Kagoshima City Tram's Routes 1 and 2
+# (`build_kagoshima_tram.py`), whose note in the files the systems share is
+# named with its system (`NOTE_BY_SYSTEM`): its line ids are Nagasaki's.
+LINE_ORDER = ("KS", "NK", "RK", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
 LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ",
               "SY": " Sanyo Shinkansen: ", "KS2": " Kyushu Shinkansen south of Kumamoto: ",
-              "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: "}
-MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram")
+              "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: ",
+              "kagoshimatram:1": " Kagoshima City Tram: "}
+MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram")
+NOTE_BY_SYSTEM = {"kagoshimatram"}
 
 
 def merge(staged, pack, retire_ids=()):
@@ -696,6 +701,8 @@ def merge(staged, pack, retire_ids=()):
     ours = read(staged, system_file)
     added_ids = [line["id"] for line in ours["lines"]]
     drop_ids = set(added_ids) | set(retire_ids)
+    # The note's name in the files every system shares (`NOTE_BY_SYSTEM`).
+    note_ids = [f"{system}:{line_id}" for line_id in added_ids] if system in NOTE_BY_SYSTEM else added_ids
     own = LINE_ID if system == SYSTEM else added_ids[0]
     if os.path.exists(os.path.join(pack, system_file)):
         theirs, their_times = read(pack, system_file), read(pack, times_file)
@@ -724,11 +731,11 @@ def merge(staged, pack, retire_ids=()):
             kept = [f for f in kept if f["properties"]["sys"] != system] + sorted(
                 (f for f in kept if f["properties"]["sys"] == system), key=lambda f: order(f["properties"]["id"]))
             added = [dict(f, properties=dict(f["properties"], sortKey=len(kept) + n)) for n, f in enumerate(added)]
-        theirs_g["source"] = notes(theirs_g["source"], ours_g["source"], added_ids)
+        theirs_g["source"] = notes(theirs_g["source"], ours_g["source"], note_ids)
         theirs_g["features"] = kept + added
         fk.write(pack, name, theirs_g)
     ours_n, theirs_n = read(staged, "station_names.json"), read(pack, "station_names.json")
-    theirs_n["source"] = notes(theirs_n["source"], ours_n["source"], added_ids)
+    theirs_n["source"] = notes(theirs_n["source"], ours_n["source"], note_ids)
     for key in ("systems", "routes"):
         cleaned = dict(theirs_n[key].get(system, {}))
         if key == "routes" and "KS2" in retire_ids:

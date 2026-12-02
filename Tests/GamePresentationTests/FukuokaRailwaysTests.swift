@@ -138,8 +138,9 @@ final class FukuokaRailwaysTests: XCTestCase {
         // 1029); `KyushuShinkansenSouthTests` Kumamoto to Shin-Minamata's
         // (decision 1030); `KumamotoTramTests` the Kumamoto City Tram's
         // (decision 1041); `NagasakiTramTests` the Nagasaki tram's
-        // (decision 1102).
-        XCTAssertEqual(try Self.fukuoka().buyableRealLines.map(\.id).sorted(), ["fksubway:H", "fksubway:K", "fksubway:N", "jrkyushu:RK", "kumamotocity:A", "kumamotocity:B", "kyushushinkansen:KS", "kyushushinkansen:NK", "nagasakitram:1", "nagasakitram:3", "sanyoshinkansen:SY"])
+        // (decision 1102); `KagoshimaTramTests` the Kagoshima tram's
+        // (decision 1104).
+        XCTAssertEqual(try Self.fukuoka().buyableRealLines.map(\.id).sorted(), ["fksubway:H", "fksubway:K", "fksubway:N", "jrkyushu:RK", "kagoshimatram:1", "kagoshimatram:2", "kumamotocity:A", "kumamotocity:B", "kyushushinkansen:KS", "kyushushinkansen:NK", "nagasakitram:1", "nagasakitram:3", "sanyoshinkansen:SY"])
         for line in Self.lines {
             let id = "fksubway:\(line.id)"
             let session = try Self.fukuoka()

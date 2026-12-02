@@ -626,6 +626,8 @@ Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接
 Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音
+Kagoshima City Tram	鹿児島市電
+Kagoshima City Transportation Bureau	鹿児島市交通局
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis

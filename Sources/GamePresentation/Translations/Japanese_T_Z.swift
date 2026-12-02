@@ -239,6 +239,7 @@ The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
 The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
+The Kagoshima City Tram’s Routes 1 and 2, with their stops’ names in Chinese, English and Japanese, to its timetable.	鹿児島市電の1系統と2系統。電停名は中国語・英語・日本語で、電車は時刻表どおりに走ります。
 The Kumamoto City Tram's Lines A and B are on sale together on the Japan map: white and wine-red low-floor trams run to their real timetable from their own depots.	日本地図で熊本市電のA系統・B系統をまとめて買えます。白とワインレッドの超低床電車が、実際の時刻表どおりに自前の車庫から出庫します。
 The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, English and Japanese and their trams’ real timetable.	熊本市電のA系統とB系統。電停名は中国語・英語・日本語で、電車は実際の時刻表どおりに走ります。
 The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’ names in Chinese, English and Japanese, running Mizuho, Sakura and Tsubame patterns at estimated times.	博多〜鹿児島中央間の九州新幹線全線で、12駅の駅名は中国語・英語・日本語です。みずほ・さくら・つばめの停車パターンを含み、推定の時刻で走ります。
