@@ -39,10 +39,14 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 158: 4 civil aircraft models, DR3100/DR1000, Tainan/Chiayi stations, Wenwu Wusheng Hall, save-load & UI/sound fixes.
+        // 158: Nagasaki Tram Routes 1 & 3, 4 civil aircraft models, DR3100/DR1000, Tainan/Chiayi stations, Wenwu Wusheng Hall, save-load & UI/sound fixes.
         Entry(
             id: "2026-12-02-158",
             items: [
+                Line(
+                    english: "The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.",
+                    chinese: "日本地圖可以一起買長崎路面電車 1、3 號系統，電車從自己的車庫出發。"
+                ),
                 Line(
                     english: "All four passenger aircraft types at airports now use newly detailed 3D studio models with seven liveries and glowing night windows.",
                     chinese: "機場起降與停靠的四款客機全面換上更細緻的 3D 模型，保留七款機身塗裝與夜間亮燈客艙窗。"
