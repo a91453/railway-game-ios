@@ -307,7 +307,7 @@ public struct Map3DModelPack: Sendable {
         // Decision 1037: the second batch of people seen close up, after
         // the bicycle parking and before the route bus.
         groups.append { Map3DPedestrian.secondDrawn }
-        // Decision 1108: the registered landmarks' parts that turn, near
+        // Decision 1110: the registered landmarks' parts that turn, near
         // and far, after the people and before the route bus.
         groups.append { Map3DTurningRides.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model

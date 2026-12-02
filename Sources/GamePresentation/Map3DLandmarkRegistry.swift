@@ -94,7 +94,7 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// or a ``baseHeight``, is a ``station``, or is one of
     /// ``LandmarkMesh/standingLow``.
     let plinth: UInt32?
-    /// Decision 1108: its parts that turn (a carousel's platform, a big
+    /// Decision 1110: its parts that turn (a carousel's platform, a big
     /// wheel's rotor), which its meshes leave out: models of the pack,
     /// drawn turning where it stands (``Map3DTurningRides``).
     let turning: [Map3DTurningPart]

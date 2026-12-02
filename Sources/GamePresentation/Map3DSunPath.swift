@@ -97,10 +97,9 @@ public enum Map3DSunPath {
         public var downAllDay: Bool { sunrise == nil && sunset == nil && highest <= Map3DSunPath.horizon }
     }
 
-    /// The real year's day (1 to 365) of game `day`: its month and day of
-    /// the month as the game shows them (``GameDate``), on the real
-    /// calendar's months; the game's 29 and 30 February and 31st days that
-    /// do not exist are the month's last real day.
+    /// The day of 2026 (1 to 365) of game `day`: its month and day of the
+    /// month (``GameDate``, the real calendar's since decision 1107); a leap
+    /// year's 29 February is 2026's last day of February.
     public static func realDayOfYear(gameDay day: Int64) -> Int {
         let date = GameDate(day: day)
         return monthStarts[date.month - 1] + min(date.dayOfMonth, monthLengths[date.month - 1])
@@ -347,25 +346,22 @@ extension Map3DSunPath {
 
     /// The Julian day (UTC) game day 0 begins at on the place's clock: 1
     /// January 2026 (``yearStart``). The moon's month runs on from there
-    /// day after day, so its phases follow on through the game's 360-day
-    /// years without a step (``moonPosition(date:place:)``).
+    /// day after day, so its phases follow on through the game's years
+    /// without a step (``moonPosition(date:place:)``).
     static let moonEpoch = yearStart
 
-    /// The days of a real (tropical) year: the sun's longitude a game year
-    /// is worked out on runs once round in 360 game days.
-    static let tropicalYear = 365.2422
 
     /// Decision 942: the moon over `place` at game time `date`.
     ///
-    /// The game's years are 360 days and its sun (``position(day:minute:at:)``)
-    /// stands every year where it stood in 2026, so the real calendar's
-    /// moon cannot be read off the game's date. Two clocks: the moon's age
+    /// The game's sun (``position(day:minute:at:)``) stands every year
+    /// where it stood in 2026 on the same date. Two clocks: the moon's age
     /// (how far east of the sun it stands, its latitude and distance) is
     /// worked out at 1 January 2026 plus the game days since day 0, so the
     /// month runs on without a step and a full moon follows a new one in
     /// 14.8 days; the sun's longitude and the sky's turn (the sidereal time)
-    /// are the game year's, the season stretched from 360 days to the real
-    /// year's, the hour angle the clock's as the sun's own. So the moon
+    /// are the game year's day put on 2026 (decision 1107: the calendar's
+    /// years; before it a 360-day year stretched to the real one), the hour
+    /// angle the clock's as the sun's own. So the moon
     /// stands across the drawn sun at full and beside it at new, and it
     /// moves on smoothly, past midnight and the year's end too.
     public static func moonPosition(date: GameTime, place: Map3DSunPlace) -> Moon {
@@ -378,11 +374,8 @@ extension Map3DSunPath {
         let tAge = (age + deltaT / 86_400 - 2_451_545) / 36_525
         let moonNow = moonEcliptic(tAge), nuAge = nutation(tAge)
         let elongation = degrees(moonNow.longitude + nuAge.longitude - sunEcliptic(tAge, nutation: nuAge.longitude).longitude)
-        // The season: the game year's day stretched to the real year's.
-        let year = Double(FinancePeriod.year.days)
-        var ofYear = days.truncatingRemainder(dividingBy: year)
-        if ofYear < 0 { ofYear += year }
-        let season = yearStart + ofYear * tropicalYear / year
+        // The season: the game year's day, put on 2026.
+        let season = yearStart + days - Double(GameCalendar.firstDay(ofYear: GameCalendar.year(ofDay: gameDay)))
         let tSeason = (season + deltaT / 86_400 - 2_451_545) / 36_525, nu = nutation(tSeason)
         let sun = sunEcliptic(tSeason, nutation: nu.longitude)
         // The sky's turn: the sun's right ascension plus its hour angle

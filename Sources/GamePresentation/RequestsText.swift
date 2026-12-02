@@ -47,7 +47,7 @@ extension GameWorld {
     public func cityRequestRows(in language: DisplayLanguage, placeNames: PlaceNames? = nil) -> [CityRequestRow] {
         guard let requests = cityRequests else { return [] }
         let today = clock.now.seconds / GameTime.secondsPerDay
-        let monthEnd = (today / CityRequests.monthDays + 1) * CityRequests.monthDays
+        let monthEnd = GameCalendar.firstDay(ofMonthIndex: GameCalendar.monthIndex(ofDay: today) + 1)
         return (requests.active + requests.offers).map { request in
             let active = request.acceptedDay != nil
             let current = active ? request.progress : measure(request)

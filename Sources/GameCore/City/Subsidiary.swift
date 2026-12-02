@@ -6,7 +6,9 @@
 // where the district has not grown yet, and sold once it has, it makes the
 // game's loop of building, waiting and selling high. A temple (decision
 // 361) trades too: its customers are the tourists it draws as a sight
-// (Tourism.swift), who leave offerings and buy incense and snacks.
+// (Tourism.swift), who leave offerings and buy incense and snacks. Since
+// decision 1104 five venues trade too, their customers the riders they
+// bring at their own hours (Venues.swift).
 //
 // The reference has no property (docs/research/CITY_BUILDING_STUDY.md §2):
 // the categories and every number below are this project's, tuned by
@@ -45,6 +47,7 @@ public enum SubsidiaryRules {
         case .temple: SubsidiaryRules.templeSpend
         case .nightMarket: SubsidiaryRules.nightMarketSpend
         case .railwayMuseum: SubsidiaryRules.museumSpend
+        case .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena: VenueRules.spend(kind)
         default: 0
         }
     }
@@ -55,6 +58,7 @@ public enum SubsidiaryRules {
         case .temple: templeVariableCostPercent
         case .nightMarket: nightMarketVariableCostPercent
         case .railwayMuseum: museumVariableCostPercent
+        case .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena: VenueRules.variableCostPercent(kind)
         default: 55
         }
     }
@@ -90,8 +94,7 @@ public enum SubsidiaryRules {
     /// What a sale brings at least, as a multiple of the profit of the last
     /// twelve months.
     public static let saleProfitMultiple: Int64 = 6
-    /// Months kept: a month is thirty days.
-    public static let monthDays: Int64 = 30
+    /// Months kept: calendar months (decision 1107; thirty days before it).
     public static let monthsKept = 12
 }
 
@@ -100,6 +103,7 @@ extension PlacedBuildingKind {
     public var isSubsidiary: Bool {
         switch self {
         case .departmentStore, .hotel, .amusementPark, .temple, .nightMarket, .railwayMuseum: true
+        case .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena: true
         default: false
         }
     }
@@ -122,7 +126,8 @@ public struct SubsidiaryMonth: Hashable, Codable, Sendable {
 /// closed before it (at most twelve, the newest last) and the totals since
 /// it opened.
 public struct SubsidiaryBooks: Hashable, Codable, Sendable {
-    /// The month in progress: the game day ÷ 30.
+    /// The month in progress: ``GameCalendar/monthIndex(ofDay:)`` (the
+    /// game day ÷ 30 before decision 1107).
     public internal(set) var month: Int64 = 0
     public internal(set) var thisMonth = SubsidiaryMonth()
     public internal(set) var closed: [SubsidiaryMonth] = []
@@ -147,7 +152,9 @@ public struct SubsidiaryBooks: Hashable, Codable, Sendable {
 
     /// Books a day's trade on day `day`, closing the months it has passed.
     mutating func record(sales: Money, cost: Money, day: Int64) {
-        let month = max(0, day) / SubsidiaryRules.monthDays
+        // Decision 1107: a save of the 30-day months may count a later
+        // month than the calendar's; it runs on until the calendar reaches it.
+        let month = GameCalendar.monthIndex(ofDay: max(0, day))
         if !hasTraded {
             self.month = month
         } else if month > self.month {
@@ -207,6 +214,8 @@ extension GameWorld {
         // Decision 361: a temple's customers are its own tourists, and
         // since its sequel a night market's.
         if building.kind.isSight { return sightVisitors(of: building, onDay: day) }
+        // Decision 1104: a venue's are the riders it brings.
+        if building.kind.isVenue { return venueCustomers(of: building, onDay: day) }
         let reach = SubsidiaryRules.reach
         func weight(of station: Station) -> Int64 {
             let dx = station.point.x - building.centre.x, dy = station.point.y - building.centre.y

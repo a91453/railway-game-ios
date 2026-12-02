@@ -161,7 +161,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
     /// triangles) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
-    /// Decision 1108: the square is 8.192 km (half a map tile) and holds
+    /// Decision 1110: the square is 8.192 km (half a map tile) and holds
     /// 100,000 triangles. A chunk is drawn in full only within the
     /// camera's detail reach of its target or of the ground under its eye
     /// (``Map3DCamera/wantsDetail(minimum:maximum:wasDetailed:)``: at most

@@ -1,7 +1,7 @@
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1108: the registered landmarks' parts that turn
+/// Decision 1110: the registered landmarks' parts that turn
 /// (``Map3DTurningPart``, ``Map3DTurningRides``).
 final class Map3DTurningPartsTests: XCTestCase {
     private func assertClose(_ a: Map3DPoint, _ b: Map3DPoint, _ message: String = "", line: UInt = #line) {

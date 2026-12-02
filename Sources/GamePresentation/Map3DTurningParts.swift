@@ -1,6 +1,6 @@
 import Foundation
 
-// Decision 1108: the parts of a registered landmark that turn: a
+// Decision 1110: the parts of a registered landmark that turn: a
 // carousel's platform, a ride's arms, the teacups on their turntable, a
 // big wheel's rotor. The landmark's own meshes (``Map3DLandmarkRegistration``)
 // hold everything that stands still and leave these out; each part is a
@@ -15,7 +15,7 @@ import Foundation
 // `Railway/` scenes animate trains and people, not rides); the layer is
 // this project's own.
 
-/// Decision 1108: one part of a registered landmark that turns about an
+/// Decision 1110: one part of a registered landmark that turns about an
 /// axle.
 public struct Map3DTurningPart: Sendable {
     /// Which way its axle runs.
@@ -92,7 +92,7 @@ public struct Map3DTurningPart: Sendable {
     }
 }
 
-/// Decision 1108: a turn about an axle, east, north and up, as three
+/// Decision 1110: a turn about an axle, east, north and up, as three
 /// columns.
 struct Map3DTurn: Equatable, Sendable {
     var columns: [(Float, Float, Float)]
@@ -126,7 +126,7 @@ struct Map3DTurn: Equatable, Sendable {
     }
 }
 
-/// Decision 1108: the turning parts of the landmarks a scene stands, drawn
+/// Decision 1110: the turning parts of the landmarks a scene stands, drawn
 /// each frame (``add(to:pack:eye:second:still:reach:)``).
 public struct Map3DTurningRides: Equatable, Sendable {
     /// One landmark with parts that turn, as it stands in the scene: its
@@ -223,7 +223,7 @@ public struct Map3DTurningRides: Equatable, Sendable {
 }
 
 extension Map3DScene.Builder {
-    /// Decision 1108: the landmarks stood with parts that turn, kept while
+    /// Decision 1110: the landmarks stood with parts that turn, kept while
     /// the scene is built (``LayerStates/turning``).
     struct TurningState {
         var placements: [Map3DTurningRides.Placement] = []

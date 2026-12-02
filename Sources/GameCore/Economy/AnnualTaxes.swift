@@ -11,7 +11,8 @@
 // half of what is above NT$120,000. The tax is owed
 // (``CompanyAccounts/incomeTaxPayable``, on the balance sheet as
 // ``BalanceSheet/taxPayable``) until the midnight that ends the next year's
-// fifth month (day 149 of the year, 30-day months), when it is paid in
+// fifth month (31 May, decision 1107; day 149 of 30-day months before it),
+// when it is paid in
 // cash, whatever the balance (it may go below zero, as every cost may).
 // Whole New Taiwan dollars, rounded down.
 //
@@ -21,8 +22,8 @@
 // the land tax (土地稅法 §16, the basic rate, 1 %) on the land the company
 // bought (the buildings' land and the map's tiles), instead of each day's
 // land tax (decision 94). The house tax is paid with the income tax, the
-// land tax at the midnight that ends the next year's eleventh month (day
-// 329). Track and trains are not taxed, as in Taiwan. With the annual taxes
+// land tax at the midnight that ends the next year's eleventh month (30
+// November; day 329 before decision 1107). Track and trains are not taxed, as in Taiwan. With the annual taxes
 // the stations also pay an upkeep each day by the length of their
 // platforms.
 
@@ -35,20 +36,32 @@ extension CompanyAccounts {
     /// Above ``annualIncomeTaxThreshold`` the tax is never more than this
     /// share of what is above it, in per cent: half.
     public static let annualIncomeTaxCapPercent: Int64 = 50
-    /// The day of the year (from 0) whose midnight pays the tax the year
-    /// before was charged: the last of the fifth month, as Taiwan's annual
-    /// return is filed and paid in May.
-    public static let incomeTaxDueDay: Int64 = 149
+    /// The month whose last midnight pays the tax the year before was
+    /// charged: the fifth, as Taiwan's annual return is filed and paid in
+    /// May.
+    public static let incomeTaxDueMonth = 5
     /// Decision 736: the house tax, in per cent of the houses' book value
     /// (房屋稅條例 §5: 3 % to 5 % for business use; the lowest).
     public static let houseTaxPercent: Int64 = 3
     /// The land tax, in per cent of what the land cost (土地稅法 §16: the
     /// basic rate, 10 ‰).
     public static let landTaxPercent: Int64 = 1
-    /// The day of the year (from 0) whose midnight pays the land tax the
-    /// year before was charged: the last of the eleventh month, as Taiwan's
-    /// land tax is collected in November.
-    public static let landTaxDueDay: Int64 = 329
+    /// The month whose last midnight pays the land tax the year before was
+    /// charged: the eleventh, as Taiwan's land tax is collected in
+    /// November.
+    public static let landTaxDueMonth = 11
+
+    /// The day whose midnight pays the income tax (and the house tax) in
+    /// game year `year`: the last of ``incomeTaxDueMonth`` (decision 1107).
+    public static func incomeTaxDueDay(inYear year: Int64) -> Int64 {
+        GameCalendar.lastDay(ofMonth: incomeTaxDueMonth, year: year)
+    }
+
+    /// The day whose midnight pays the land tax in game year `year`: the
+    /// last of ``landTaxDueMonth`` (decision 1107).
+    public static func landTaxDueDay(inYear year: Int64) -> Int64 {
+        GameCalendar.lastDay(ofMonth: landTaxDueMonth, year: year)
+    }
     /// A station's upkeep a day for each metre of its platforms, with the
     /// annual taxes: NT$3 (NT$300 for 100 m).
     public static let platformUpkeepPerMetre: Money = 300
@@ -143,12 +156,11 @@ extension GameWorld {
 
     /// Pays the taxes owed that fall due as day `day`, which just ended,
     /// closes: the income tax (decision 734) and the house tax (decision
-    /// 736) on the year's ``CompanyAccounts/incomeTaxDueDay``, the land tax
-    /// on its ``CompanyAccounts/landTaxDueDay``.
+    /// 736) on the year's ``CompanyAccounts/incomeTaxDueDay(inYear:)``, the land tax
+    /// on its ``CompanyAccounts/landTaxDueDay(inYear:)``.
     mutating func payTaxesDue(day: Int64, time: GameTime) {
-        let year = FinancePeriod.year.days
-        let dayOfYear = day - CompanyAccounts.floorDivide(day, year) * year
-        if dayOfYear == CompanyAccounts.incomeTaxDueDay {
+        let year = GameCalendar.year(ofDay: day)
+        if day == CompanyAccounts.incomeTaxDueDay(inYear: year) {
             let income = accounts.incomeTaxPayable
             if income > .zero {
                 accounts.incomeTaxPayable = .zero
@@ -166,7 +178,7 @@ extension GameWorld {
                 ), day: day)
             }
         }
-        if dayOfYear == CompanyAccounts.landTaxDueDay {
+        if day == CompanyAccounts.landTaxDueDay(inYear: year) {
             let land = accounts.landTaxPayable
             if land > .zero {
                 accounts.landTaxPayable = .zero

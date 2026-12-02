@@ -173,7 +173,12 @@ extension Map3DScene.Builder {
         // NORDIC-FAR-HEIGHT: afar, its box as high as that model's roof,
         // not as its floors say, so the roof stays where it was as the
         // view draws back; a gabled one's eaves that far under its ridge.
-        var height = tall
+        // Decision 1108: on a Japanese map, a shop of one floor the
+        // studio's roadside restaurant fits is drawn as it near, and afar
+        // as a box halfway up its roof.
+        let restaurant = look.buildings == .japan
+            && Map3DJapanRoadsideRestaurant.fits(kind: kind, storeys: storeys, single: single, area: area, length: box.length, width: box.width)
+        var height = restaurant && isFar ? Map3DJapanRoadsideRestaurant.farHeight : tall
         if isFar, let fitted, let top = Map3DNordicHouses.roofTop[fitted] {
             let gabled = !fitted.isBlock && !Self.isRectangle(outline, box)
             height = max(2, gabled ? top - box.width / 2 * Map3DNordic.pitch : top)
@@ -352,6 +357,35 @@ extension Map3DScene.Builder {
             roof = Map3DNordic.flatRoof
         }
         let far = isFar
+        // Decision 1108: near, the restaurant, its front to the street one
+        // of its long sides looks onto (the other side's if only that one
+        // does, either by where it stands if both or neither).
+        if !far, restaurant, let model = Map3DJapanRoadsideRestaurant.model {
+            let body = Map3DJapanRoadsideRestaurant.body
+            let scale = (along: box.length / body.length, across: box.width / body.width)
+            let base = Map3DPoint(box.centre.x, ground, box.centre.z)
+            // `appendNordic`'s back (+y) with `backLeft` true; its front the other way.
+            let along = Map3DPoint(box.along.x, 0, box.along.z).normalized ?? Map3DPoint(1, 0, 0)
+            let front = Map3DPoint.up.cross(along) * -1
+            var backLeft = r(1044) < 0.5
+            if let streets = state.facades.facadeStreets {
+                let ahead = Self.facesStreet(streets, middle: base + front * (box.width / 2), normal: front)
+                let behind = Self.facesStreet(streets, middle: base - front * (box.width / 2), normal: front * -1)
+                if ahead != behind { backLeft = ahead }
+            }
+            mesh(at: centre) {
+                $0.appendNordic(model, at: base, forward: box.along, scale: scale, colours: Map3DJapanRoadsideRestaurant.meshPalette,
+                                backLeft: backLeft)
+                // BUILDING-FOOT-SKIRT: on a slope, a base under its floor.
+                if drop > 0 {
+                    $0.addBox(base: base - Map3DPoint(0, drop, 0), forward: box.along, length: box.length, width: box.width, height: drop,
+                              top: Self.footColour, side: Self.footColour, frontPaint: Self.concrete, flankPaint: Self.concrete, capped: false,
+                              shaded: false)
+                }
+            }
+            addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: 2.5, darkness: 0.32)
+            return
+        }
         // NORDIC-HOUSES: near, a Finnish house or block of flats one of the
         // studio's models fits (``Map3DNordicHouses``) drawn as it, in its
         // own colours, its back to one side or the other by where it

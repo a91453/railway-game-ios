@@ -44,7 +44,7 @@ final class SavedGameTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["saveVersion", "world"])
         XCTAssertEqual(object["saveVersion"] as? Int, SavedGame.currentVersion)
-        XCTAssertEqual(SavedGame.currentVersion, 117)
+        XCTAssertEqual(SavedGame.currentVersion, 118)
         XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: data).world, world)
         // The world inside is exactly the world's own form.
         let world2 = try JSONSerialization.data(withJSONObject: object["world"] as Any)
@@ -836,6 +836,11 @@ final class SavedGameTests: XCTestCase {
         XCTAssertEqual(world.accounts.capitalDays.map(\.depreciation).reduce(.zero, +), made.accounts.capitalDays.map(\.depreciation).reduce(.zero, +))
         XCTAssertEqual(world.accounts.capitalDays.map(\.day), made.accounts.capitalDays.map(\.day))
         made.accounts.capitalDays = world.accounts.capitalDays
+        // Decision 1107: the build that wrote it closed its first year at
+        // day 360, of the 360-day years; today's closes it on 31 December,
+        // day 364, after this world's day, so it has not closed one yet.
+        XCTAssertTrue(made.accounts.years.isEmpty)
+        made.accounts.years = world.accounts.years
         XCTAssertEqual(world, made)
         XCTAssertEqual(world.accounts.assets.map(\.kind), [.track, .track, .station, .train, .cars])
         XCTAssertEqual(world.accounts.assets.map(\.cost), [54_000, 162_000, 2_160_000, 1_080_000, 108_000])

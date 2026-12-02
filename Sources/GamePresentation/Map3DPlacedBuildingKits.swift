@@ -11,6 +11,8 @@ import GameCore
 // Decision 361's sequel: its schools and hospitals from the civic kit
 // (with the park kit's pitch and play things), its night markets from the
 // commercial kit's stalls and the civic kit's market, the same way.
+// Decision 1104: its venues the studio's models (#2958), each alone on its
+// plot with its far version.
 
 extension Map3DScene.Builder {
     /// Each park look's model (``PlacedBuildingKind/looks``): a community
@@ -77,7 +79,8 @@ extension Map3DScene.Builder {
             }
             target = .base
             return true
-        case .house, .hotel, .departmentStore, .amusementPark, .wharf, .marina, .school, .hospital, .nightMarket, .shop, .office:
+        case .house, .hotel, .departmentStore, .amusementPark, .wharf, .marina, .school, .hospital, .nightMarket, .shop, .office,
+             .morningMarket, .officeTower, .leisureFarm, .theatre, .sportsArena:
             // Decision 896: a house one of the residential kit's ways by its number.
             // Decision 902: a shop or an office block the studio's model, the
             // yellow box if it does not decode.
@@ -337,7 +340,7 @@ extension Map3DScene.Builder {
         // Decision 361's sequel. A school (46 m): the primary school and its
         // gym facing the street, a pitch and play things behind; or a
         // kindergarten with a playground, a court behind.
-        // Decision 963: the primary school the studio's (r6: its classroom
+        // Decision 963: the primary school the studio's (r6, r7: its classroom
         // bar along the front, its gym at the back left, the pitch in the
         // yard behind the bar, the play things between the pitch and the
         // gym, the pupils' shed in the front left corner before the gym).
@@ -405,6 +408,24 @@ extension Map3DScene.Builder {
         ]
         var layouts: [PlacedBuildingKind: [PlacedKitLayout]] = [.hotel: hotels, .departmentStore: stores, .amusementPark: [park], .wharf: [wharf],
                                                                  .marina: [marina], .school: schools, .hospital: hospitals, .nightMarket: markets]
+        // Decision 1104: the venues the studio's models, each with its far
+        // version, on the plot's ground: a farm's field, the others' paving.
+        typealias Day = Map3DEstateDayWork
+        typealias Night = Map3DEstateNightLeisure
+        let venues: [(PlacedBuildingKind, String, String, UInt32)] = [
+            (.morningMarket, Day.morningMarketName, Day.morningMarketFarName, forecourt),
+            (.officeTower, Day.glassOfficeName, Day.glassOfficeFarName, forecourt),
+            (.leisureFarm, Day.leisureFarmName, Day.leisureFarmFarName, Map3DPalette.farm),
+            (.theatre, Night.nightTheaterName, Night.nightTheaterFarName, forecourt),
+            (.sportsArena, Night.sportsArenaName, Night.sportsArenaFarName, Map3DPalette.plaza),
+        ]
+        for (kind, name, far, pad) in venues {
+            let day = kind == .morningMarket || kind == .officeTower || kind == .leisureFarm
+            let model = day ? Day.model(name) : Night.model(name), farModel = day ? Day.model(far) : Night.model(far)
+            if let layout = PlacedKitLayout(studio: [(model, farModel)], pad: pad) {
+                layouts[kind] = [layout]
+            }
+        }
         // Decision 902: the studio's shop and office block, their fronts
         // (−y) turned to the layout's, on the plot as they are.
         for (kind, name) in [(PlacedBuildingKind.shop, Map3DPlayerShopOffice.shopName), (.office, Map3DPlayerShopOffice.officeName)] {

@@ -340,6 +340,11 @@ extension GameWorld {
                     closeAirportDay(dayIndex(of: start) - 1, at: start)
                     closeCoachDay(dayIndex(of: start) - 1)
                 }
+                // Decision 1104: the venues' riders of the day that ended,
+                // their customers tonight, in any world that has one.
+                if start.seconds % GameTime.secondsPerDay == 0 {
+                    closeVenueDay(dayIndex(of: start) - 1)
+                }
                 // Weekly demand and events: each day releases its own day's
                 // trips.
                 if midnight || demandDay != nil && passengerPlan.day != demandDay {

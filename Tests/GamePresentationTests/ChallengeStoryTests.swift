@@ -18,7 +18,7 @@ final class ChallengeStoryTests: XCTestCase {
         try world.assignTrain(try world.purchaseTrain(named: "T").id, to: line, pattern: nil)
         try world.startScenario(Scenario(
             id: Challenge.pingxi.id, goals: [.dailyRiders(PingxiChallenge.ridersTarget), .annualNetProfit(PingxiChallenge.profitTarget)],
-            goldDays: 360, silverDays: 720, deadlineDays: 1_080, insolvencyDays: 60,
+            goldDays: 365, silverDays: 730, deadlineDays: 1_096, insolvencyDays: 60,
             events: [shifen, pingxi].map {
                 ScenarioEvent(station: $0, dayOfYear: festivalDay, days: PingxiChallenge.festivalDays, boost: PingxiChallenge.festivalBoost, notice: PingxiChallenge.festivalNotice)
             }
@@ -57,7 +57,7 @@ final class ChallengeStoryTests: XCTestCase {
     func testTheFestivalEveryYear() throws {
         let world = try pingxi()
         for year: Int64 in [0, 1, 2] {
-            let start = PingxiChallenge.festivalDay + year * 360
+            let start = GameCalendar.firstDay(ofYear: year) + PingxiChallenge.festivalDay
             XCTAssertEqual(ids(world, today: start - 7), ["pingxi.4"])
             XCTAssertEqual(ids(world, today: start), ["pingxi.5"])
             XCTAssertEqual(ids(world, today: start + 1), [])
@@ -73,14 +73,14 @@ final class ChallengeStoryTests: XCTestCase {
 
     func testAYearClosedAndTheFirstDayInProfit() throws {
         var world = try pingxi()
-        XCTAssertEqual(ids(world, today: 360), [], "no year closed yet")
+        XCTAssertEqual(ids(world, today: 365), [], "no year closed yet")
         let income = FinanceSummary(
             index: 0, fareRevenue: Money(1_000), operatingCost: Money(200), maintenanceCost: .zero, energyCost: .zero, staffCost: .zero, interestCost: .zero
         )
         let zero = AssetClassBalance.zero
         world.accounts.years = [AnnualStatement(year: 0, income: income, closing: BalanceSheet(cash: .zero, track: zero, stations: zero, rollingStock: zero, loan: .zero))]
-        XCTAssertEqual(ids(world, today: 360), ["pingxi.10"])
-        XCTAssertEqual(ids(world, today: 720), [], "the second year has not closed")
+        XCTAssertEqual(ids(world, today: 365), ["pingxi.10"])
+        XCTAssertEqual(ids(world, today: 730), [], "the second year has not closed")
 
         var losing = DayAccount(day: 4)
         losing.operatingCost = Money(500)
@@ -103,19 +103,19 @@ final class ChallengeStoryTests: XCTestCase {
         XCTAssertEqual(ids(world, today: 20), [], "only the first midnight in the red")
         world.scenario?.insolventDays = 0
 
-        world.scenario?.achieved[0] = 62
-        XCTAssertEqual(ids(world, today: 63), ["pingxi.8"])
-        XCTAssertEqual(ids(world, today: 64), [])
+        world.scenario?.achieved[0] = 65
+        XCTAssertEqual(ids(world, today: 66), ["pingxi.8"])
+        XCTAssertEqual(ids(world, today: 67), [])
 
         XCTAssertNil(PingxiChallenge.story.ending(in: world))
         // The year closed at the same midnight: the ending is said alone.
-        world.scenario?.outcome = .completed(day: 359, rating: .gold)
+        world.scenario?.outcome = .completed(day: 364, rating: .gold)
         let income = FinanceSummary(
             index: 0, fareRevenue: Money(1_000), operatingCost: .zero, maintenanceCost: .zero, energyCost: .zero, staffCost: .zero, interestCost: .zero
         )
         let zero = AssetClassBalance.zero
         world.accounts.years = [AnnualStatement(year: 0, income: income, closing: BalanceSheet(cash: .zero, track: zero, stations: zero, rollingStock: zero, loan: .zero))]
-        XCTAssertEqual(ids(world, today: 360), ["pingxi.gold"])
+        XCTAssertEqual(ids(world, today: 365), ["pingxi.gold"])
         XCTAssertEqual(PingxiChallenge.story.ending(in: world)?.id, "pingxi.gold")
         for (rating, id) in [(ScenarioRating.silver, "pingxi.silver"), (.bronze, "pingxi.bronze")] {
             world.scenario?.outcome = .completed(day: 800, rating: rating)

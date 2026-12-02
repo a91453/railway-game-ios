@@ -147,7 +147,7 @@ public struct Map3DScene: Sendable {
     /// Decision 840: the Santa Claus village's reindeer, drawn all year
     /// (``Map3DReindeerHerd/add(to:pack:eye:reach:)``).
     public let reindeerHerd: Map3DReindeerHerd
-    /// Decision 1108: the parts that turn of the landmarks it stands
+    /// Decision 1110: the parts that turn of the landmarks it stands
     /// (``Map3DTurningRides/add(to:pack:eye:second:still:reach:)``).
     public let turningRides: Map3DTurningRides
     /// Decision 837: where its freight yards stand (``Map3DFreightYard``).

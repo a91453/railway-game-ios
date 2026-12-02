@@ -58,14 +58,12 @@ public struct YearEndAppraisal: Hashable, Sendable {
         }
     }
 
-    /// A tax owed for the year, and the day of the year (from 0) it is paid
-    /// at the end of.
+    /// A tax owed for the year, and the month (from 1) it is paid at the
+    /// end of.
     public struct TaxDue: Hashable, Sendable {
-        public let dueDay: Int64
-        public let amount: Money
-
         /// The month it is paid in, from 1.
-        public var month: Int64 { dueDay / 30 + 1 }
+        public let month: Int64
+        public let amount: Money
     }
 
     /// The year's index, as ``AnnualStatement/year``.
@@ -115,9 +113,9 @@ public struct YearEndAppraisal: Hashable, Sendable {
         if world.annualTaxes, world.accounts.years.last?.year == statement.year {
             let accounts = world.accounts
             let first = accounts.incomeTaxPayable + accounts.houseTaxPayable
-            if first > .zero { dues.append(TaxDue(dueDay: CompanyAccounts.incomeTaxDueDay, amount: first)) }
+            if first > .zero { dues.append(TaxDue(month: Int64(CompanyAccounts.incomeTaxDueMonth), amount: first)) }
             if accounts.landTaxPayable > .zero {
-                dues.append(TaxDue(dueDay: CompanyAccounts.landTaxDueDay, amount: accounts.landTaxPayable))
+                dues.append(TaxDue(month: Int64(CompanyAccounts.landTaxDueMonth), amount: accounts.landTaxPayable))
             }
         }
         taxesDue = dues
@@ -187,11 +185,11 @@ public struct YearEndAppraisal: Hashable, Sendable {
     /// Riders of the year against the same days of the year before, only
     /// the days both still keep.
     static func ridershipRow(year: Int64, days: [(day: Int64, trips: Int64)]) -> Row {
-        let length = FinancePeriod.year.days
         let byDay = Dictionary(days.map { ($0.day, $0.trips) }, uniquingKeysWith: +)
         var now: Int64 = 0, before: Int64 = 0, matched = 0
-        for (day, trips) in byDay where day / length == year {
-            guard let earlier = byDay[day - length] else { continue }
+        for (day, trips) in byDay where GameCalendar.year(ofDay: day) == year {
+            // The same date the year before (decision 1107).
+            guard let earlier = byDay[GameCalendar.day(day, plusYears: -1)] else { continue }
             now += trips
             before += earlier
             matched += 1
@@ -222,11 +220,10 @@ public struct YearEndAppraisal: Hashable, Sendable {
 
     /// The year's last days with timed trips, every line together.
     static func punctualityRow(year: Int64, world: GameWorld) -> Row {
-        let length = FinancePeriod.year.days
         var trips: Int64 = 0, late: Int64 = 0
         var days = Set<Int64>()
         for line in world.lines {
-            for record in world.lineDays(line.id) where record.day / length == year && record.tally.trips > 0 {
+            for record in world.lineDays(line.id) where GameCalendar.year(ofDay: record.day) == year && record.tally.trips > 0 {
                 trips += record.tally.trips
                 late += record.tally.lateTrips
                 days.insert(record.day)

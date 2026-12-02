@@ -9,8 +9,8 @@
 // (decision 211): the Hong Kong Observatory's Gregorian-lunar tables,
 // written by `tools/holiday-calendar/build_taiwan_lunar_dates.py`, a year
 // outside 2025 to 2100 taking the year a multiple of 19 years away inside
-// it. The game's months have 30 days (``TaiwanHolidays/Week``), so a date
-// is put on the same month and day of them.
+// it. Since decision 1107 the game's months are the calendar's, so a date
+// falls on its real day (``TaiwanHolidays/Week``).
 //
 // Where the reference has nothing (gap, decision 576): the boosts, the
 // notice and the length are this project's. The Dajia pilgrimage's real
@@ -97,7 +97,7 @@ extension FestivalKind {
 
     /// Whether the festival starts on game day `day`.
     public func starts(onDay day: Int64) -> Bool {
-        start(inGameYear: CompanyAccounts.floorDivide(day, FinancePeriod.year.days)) == day
+        start(inGameYear: GameCalendar.year(ofDay: day)) == day
     }
 
     /// For each real year from 2025, the Gregorian month and day (MMDD) of

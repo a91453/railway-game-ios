@@ -202,7 +202,7 @@ extension Map3DScene {
             winter += part.winterLights.placements.filter { wanted.contains(grid.key(of: $0.point)) }
             // Decision 840: and the reindeer.
             herd += part.reindeerHerd.placements.filter { wanted.contains(grid.key(of: $0.point)) }
-            // Decision 1108: and the landmarks' parts that turn.
+            // Decision 1110: and the landmarks' parts that turn.
             turning += part.turningRides.placements.filter { wanted.contains(grid.key(of: $0.foot)) }
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }

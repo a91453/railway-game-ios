@@ -35,14 +35,15 @@ public struct LoanPreview: Equatable, Sendable {
         Money(dailyInterest.amount * days)
     }
 
-    /// The step's interest over a month of the calendar.
+    /// The step's interest over a month: 30 days.
     public var monthInterest: Money {
-        interest(overDays: FinancePeriod.month.days)
+        interest(overDays: 30)
     }
 
-    /// The step's interest over a year of the calendar.
+    /// The step's interest over a year: 365 days of the calendar
+    /// (decision 1107; 360 before it).
     public var yearInterest: Money {
-        interest(overDays: FinancePeriod.year.days)
+        interest(overDays: GameCalendar.commonYearDays)
     }
 
     /// What the company would keep a day with the step, from its last
