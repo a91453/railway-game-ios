@@ -38,7 +38,9 @@ enum Map3DJapanStation {
     /// halt keeps its shelter. Decision 1042 asks first: a station of two
     /// platforms or more, or an expanded one, takes the earlier version's
     /// ground station (``Map3DOldGroundStation/building(profile:tier:expansion:)``),
-    /// so the wooden one is left the stations of one platform.
+    /// so the wooden one is left the stations of one platform. Its later
+    /// note (2026-12-02) gives some of those the modern station
+    /// (``Map3DJapanModernStation/replaces(profile:expansion:commerce:seed:)``).
     static func replaces(profile: Map3DStationKit.Profile, expansion: StationExpansion?) -> Bool {
         profile == .regional && expansion == nil
     }
