@@ -149,14 +149,18 @@ final class TimetableCheckupTaiwanTests: XCTestCase {
 
     /// Decision 1093: the TRA Yilan Line's first morning out of its three
     /// yards (Qidu/Badu, Yilan, Su'aoxin) under realistic rules, 05:00 to
-    /// 09:30 played to 10:00. Post-#2956 (passing-loop through-track routing)
-    /// baseline: 1 not sent (run 18), 5 late, 3 late out of a depot, peak gap
-    /// +0 min (follow up run 18 in 158).
+    /// 09:30 played to 10:00. Every run is sent since decision 1071,
+    /// continued: after #2956 run 18 (4114, Yilan 06:45) was not, its
+    /// pull-out held in Yilan's yard for the 402 Tze-Chiang due at 07:13
+    /// on the berth it was sent to. Of the three runs late out of a depot,
+    /// run 8 (Toucheng 05:34) is 11 to 12 minutes late whichever train
+    /// takes it: before #2956 the train arriving there took it and it was
+    /// not counted out of a depot.
     func testTheYilanLineMorning() throws {
         try TimetableCheckupWorlds.check(
             "yilan realistic", TimetableCheckupWorlds.taiwan(RealBranchLine.yilanLine, rules: .realistic), day: 0,
             windows: TimetableCheckupTests.morning, until: TimetableCheckupTests.untilTen,
-            budget: .init(notSent: 1, late: 5, lateOutOfDepot: 3, peakGapMinutes: 0)
+            budget: .init(notSent: 0, late: 5, lateOutOfDepot: 3, peakGapMinutes: 0)
         )
     }
 }

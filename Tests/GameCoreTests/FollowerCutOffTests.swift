@@ -166,4 +166,40 @@ final class FollowerCutOffTests: XCTestCase {
         westbound.execution = .travellingToStop(1, cycle: 0)
         XCTAssertEqual(scene.world.followerCutOff(by: westbound, memo: &memo), scene.follower, "O comes at F")
     }
+
+    /// Decision 1071, continued: C as a pull-out, out of depot S1 to stand
+    /// at S2 for a run of its line. F, which C would cut off there, is due
+    /// at S2 at 20:00. With the run leaving S2 at 09:00, more than ten
+    /// minutes before, C is not held: it is gone by the time F comes (the
+    /// Yilan Line's run 18 out of Yilan's yard, held for the 402 due an
+    /// hour after it would have left, was never sent). With the run at
+    /// 15:00 it is held as before.
+    func testAPullOutGoneBeforeTheFollowerComesIsNotHeld() throws {
+        var scene = try makeScene()
+        scene.world.setSpeed(.x1)
+        try scene.world.advance(ticks: 10 * 66)
+        let follower = try XCTUnwrap(scene.world.train(id: scene.follower))
+        XCTAssertEqual(follower.execution, .travellingToStop(1, cycle: 0), "F is on its way to S2")
+        try scene.world.setStationDepot(scene.s1, to: true)
+        let line = try scene.world.createLine(named: "Runs", stops: [scene.s2, scene.s3]).id
+        try scene.world.setLineDepots(line, to: [scene.s1])
+        let index = try XCTUnwrap(scene.world.lines.firstIndex { $0.id == line })
+        let cutting = try XCTUnwrap(scene.world.train(id: scene.cutting))
+        var memo = GameWorld.DirectionMemo()
+        let leaving = try XCTUnwrap(scene.world.departureRequest(of: cutting, memo: &memo))
+
+        // C runs its service already, so it joins the line's trains after.
+        func runs(at start: Int64) throws {
+            scene.world.lines[index].trains = []
+            try scene.world.setLineRuns(line, to: [LineRun(from: 0, to: 1, times: [
+                LineRunTime(arrival: start, departure: start), LineRunTime(arrival: start + 600, departure: start + 600),
+            ])])
+            scene.world.lines[index].trains = [scene.cutting]
+        }
+        try runs(at: 540)
+        XCTAssertNil(scene.world.followerCutOff(by: leaving, memo: &memo), "C's run leaves S2 at 09:00")
+        try runs(at: 900)
+        var fresh = GameWorld.DirectionMemo()
+        XCTAssertEqual(scene.world.followerCutOff(by: leaving, memo: &fresh), scene.follower, "C's run leaves S2 at 15:00")
+    }
 }

@@ -706,6 +706,15 @@ extension GameWorld {
     /// for, so a pull-out waits on its own direction's platform instead of
     /// blocking through trains the other way. `nil` at a line's ends, on a
     /// ring, or when no such free berth exists.
+    ///
+    /// Decision 1071, continued: only the berths it would stand at facing
+    /// that run's way (the run's next stop ahead of it, nearer than the stop
+    /// behind). One arriving the other way would reach the others only by
+    /// running against the traffic on that direction's track, to turn round
+    /// there: on Kumamoto's trams A15, sent out late for a run from
+    /// Shin-Suizenji-ekimae, did, got ahead of A1 and stood six minutes at
+    /// Karashima-cho with A1 behind it, both held. Without such a berth it
+    /// takes the nearest free one (decision 290).
     func intermediatePullOutBerths(of train: Train, leaving stop: Int, to call: StationID) -> Set<Berth>? {
         guard isTrafficControlEnabled, blockSections, train.isDeadheading, station(id: train.timetable[stop].station)?.isDepot == true,
               station(id: call)?.isDepot == false,
@@ -731,9 +740,40 @@ extension GameWorld {
             for alt in pref.alternates { edges.insert(alt.edge) }
         }
         guard !edges.isEmpty else { return nil }
-        let free = freeEndBerths(call, for: train).filter { edges.contains($0.traversal.edge) }
+        let ahead = line.stops[outbound ? stopIndex + 1 : stopIndex - 1], behind = line.stops[outbound ? stopIndex - 1 : stopIndex + 1]
+        let free = freeEndBerths(call, for: train).filter { berth in
+            guard edges.contains(berth.traversal.edge) else { return false }
+            let at = TrainPosition.onEdge(berth.traversal, offset: berth.offset)
+            guard let there = path(from: at, toStation: ahead, length: train.length) else { return false }
+            guard let back = path(from: at, toStation: behind, length: train.length) else { return true }
+            return there.distance < back.distance
+        }
         return free.isEmpty ? nil : Set(free)
     }
+
+    /// Decision 1071, continued: whether `candidate`, out of a depot to
+    /// stand at its last call for a run of its line, leaves there on that
+    /// run ten minutes or more before `other`, on its way to that stop, is
+    /// due there (late as it is). Such a pull-out stands at its berth only
+    /// until its run, so it does not cut off `other` for good (see
+    /// ``followerCutOff(by:memo:)``). The run is the first of the stop's
+    /// pending runs the trains already waiting there do not take.
+    func pullOutLeavesBefore(_ candidate: Train, arrivalOf other: Train) -> Bool {
+        guard let first = candidate.timetable.first, station(id: first.station)?.isDepot == true,
+              let last = candidate.timetable.last, station(id: last.station)?.isDepot == false,
+              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(candidate.id) }),
+              case .travellingToStop(let stop, _)? = other.execution, other.timetable[stop].station == last.station
+        else { return false }
+        let starts = pendingRunStarts(of: line, from: last.station).sorted()
+        let waiting = runTrainsWaiting(of: line, at: last.station).count
+        guard starts.indices.contains(waiting) else { return false }
+        let due = other.timetable[stop].arrival.seconds + max(0, lateness(of: other.id) ?? 0)
+        return starts[waiting] + Self.pullOutClearsFollower <= due
+    }
+
+    /// Decision 1071, continued: how long before a follower is due a
+    /// pull-out's run must leave for the pull-out not to hold it.
+    static let pullOutClearsFollower: Int64 = 10 * GameTime.secondsPerMinute
 
     // MARK: - Lines without a depot
 
