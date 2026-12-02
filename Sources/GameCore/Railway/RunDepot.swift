@@ -757,7 +757,9 @@ extension GameWorld {
     /// due there (late as it is). Such a pull-out stands at its berth only
     /// until its run, so it does not cut off `other` for good (see
     /// ``followerCutOff(by:memo:)``). The run is the first of the stop's
-    /// pending runs the trains already waiting there do not take.
+    /// pending runs the trains already waiting there do not take, and only
+    /// a pull-out timetabled to be there by that run's start counts: one
+    /// due after it does not leave on it.
     func pullOutLeavesBefore(_ candidate: Train, arrivalOf other: Train) -> Bool {
         guard let first = candidate.timetable.first, station(id: first.station)?.isDepot == true,
               let last = candidate.timetable.last, station(id: last.station)?.isDepot == false,
@@ -766,7 +768,7 @@ extension GameWorld {
         else { return false }
         let starts = pendingRunStarts(of: line, from: last.station).sorted()
         let waiting = runTrainsWaiting(of: line, at: last.station).count
-        guard starts.indices.contains(waiting) else { return false }
+        guard starts.indices.contains(waiting), last.arrival.seconds <= starts[waiting] else { return false }
         let due = other.timetable[stop].arrival.seconds + max(0, lateness(of: other.id) ?? 0)
         return starts[waiting] + Self.pullOutClearsFollower <= due
     }
