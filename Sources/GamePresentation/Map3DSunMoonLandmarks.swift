@@ -114,17 +114,11 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     ///   `[-58, -44, -30]` at z 18 beside a pier at x -42, z 35; 3 m
     ///   farther out here, where the Blender pier's head, longer than the
     ///   scene's first boxes, would stand in the middle boat).
-    /// - The temple: on the middle hall of 文武廟 (OpenStreetMap's way
-    ///   799608745), its front down the hill to the lake as the real
-    ///   halls', on a stone base as wide as its own platform and steps
-    ///   (the earlier scene's was one block 39 m by 29 m), with two
-    ///   terraces and the stairs down its front on the slope. It takes
-    ///   the middle hall's place (its footprint is not drawn again,
-    ///   ``Map3DScene/Builder/replacedPlots``); the real temple's front
-    ///   and rear halls, 27 m and 29 m from its middle, are registered
-    ///   landmarks since decision 928 (``Map3DWenwuFrontHall``,
-    ///   ``Map3DWenwuRearHall``), so the three halls stand in a row up
-    ///   the hill as the real ones do.
+    /// - Wenwu Temple's middle hall (OpenStreetMap's way 799608745) was
+    ///   formerly placed here as the legacy `wenwu-temple`; all three halls
+    ///   (``Map3DWenwuFrontHall``, ``Map3DWenwuMainHall``, ``Map3DWenwuRearHall``)
+    ///   are now registered studio landmarks so they stand in a row up the hill
+    ///   without overlapping the legacy model.
     /// - The pavilion: at 梅荷園 on the shore west of the pier
     ///   (OpenStreetMap's node 3605024438), as the earlier scene's stood
     ///   66 m west of its pier, turned 0.5 rad from it, on a base as wide as
@@ -139,8 +133,6 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     static let all: [Map3DSunMoonLandmark] =
         pierWithBoats(name: "shuishe-pier", boatPrefix: "boat", latitude: 23.864247, longitude: 120.911915, rotation: pierRotation)
         + [
-            Map3DSunMoonLandmark(name: "wenwu-temple", model: .temple, latitude: 23.869939, longitude: 120.927681, rotation: -57.2,
-                                 base: (17.4, 13.3), terraces: 2, stairs: 8, sink: 1),
             Map3DSunMoonLandmark(name: "shore-pavilion", model: .pavilion, latitude: 23.863852, longitude: 120.911119,
                                  rotation: pierRotation + 0.5 * 180 / .pi, base: (2.5, 2.5)),
         ]
