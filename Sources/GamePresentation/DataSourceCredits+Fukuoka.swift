@@ -105,6 +105,27 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1102: the Nagasaki Electric Tramway's Routes 1 and
+                // 3 (`MapPacks/fukuoka/nagasakitram.json`), stops, their
+                // names and the minutes between them from the operator's
+                // route pages; the timetable laid out from its first and
+                // last trams and headways.
+                DataSourceCredit(
+                    id: "nagasakiTram",
+                    title: language.text("Nagasaki Electric Tramway", "長崎電氣軌道"),
+                    detail: language.text(
+                        "The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.",
+                        "長崎電氣軌道 1、3 號系統，電車站有中文、英文與日文站名，照估計的時刻行駛。"
+                    ),
+                    notice: language.text(
+                        "Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.",
+                        "電車站、站名、站間分鐘、首末班與班距：長崎電氣軌道公布的路線資訊，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與長崎電氣軌道沒有任何關係。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("Nagasaki Electric Tramway", "長崎電氣軌道"), url: "https://www.naga-den.com/pages/9/"),
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
                 DataSourceCredit(
                     id: "fukuokaMap",

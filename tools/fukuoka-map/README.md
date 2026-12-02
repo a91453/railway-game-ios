@@ -299,3 +299,29 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **熊本站前折返的班次延到田崎橋**（`RUN_ON`）：平日 18 班、日祝 2 班，原因見決策 1041 §3。
 - **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，A 22 組在交通局前（大江車庫）、B 9 組在上熊本（上熊本車庫）。
 - **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。
+
+## 長崎電氣軌道 1、3 號系統（決策 1102；5 號系統在包裡、先不賣）
+
+長崎路面電車的資料放在 `tools/fukuoka-map/nagasaki-tram/`，已併進地圖包：日本地圖的系統 `nagasakitram`（線 `1`、`3`、`5`），標準軌、
+路面電車，1、3 在收購清單一起賣（1 先鋪，3 從長崎站前鋪到螢茶屋）；5（`5 after 3`，從市役所到石橋）在包裡、畫在地圖上，
+但還不賣：它中途走 1 的軌道、在平面穿過 1，遊戲還鋪不出來（決策 1102 §2）。營運者沒有公開 GTFS，資料讀營運者的路線頁與 PDF 表。指令都在 repo 根目錄跑：
+
+```sh
+# 從 OSM 重做暫存資料夾（kyushu.pbf 整份，不裁）；站序、站間分鐘、首末班與班距寫在工具裡（營運者 2026-02 的表）。
+python3 -I tools/fukuoka-map/build_nagasaki_tram.py /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/nagasaki-tram
+# 只重排一天的班次（改了首末班或班距時；不讀 OSM）。
+python3 -I tools/fukuoka-map/build_nagasaki_tram.py times tools/fukuoka-map/nagasaki-tram
+# 併進地圖包，再排進 metro_runs.json。
+python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/nagasaki-tram RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/MapPacks/fukuoka
+```
+
+網址與 kyushu.pbf 的 sha256 記在 `nagasaki_tram_sources.json`。
+
+- **站序、站間距離與分鐘**：營運者的路線頁、電停間距離表與所要分表（2026-02-18 改版；4 號系統停駛、2 號系統是表外的末班，都不鋪）。
+- **站的位置**：OSM `railway=tram_stop` 的 `ref`（營運者的電停編號），兩向電停取中點；線的點每 5 m 補一點，電停吸到最近的線上（偏差 ≤ 8 m）。
+  市役所 38 號（5 系統）與 45 號（3 系統）合成一個站名，各線站在自己的點上。
+- **軌道**：OSM 的 `railway=tram`（`BOX` 裡的長崎市內）。
+- **一天的班次是估計的**（`nagasakitram_times.json` 的 `estimated: true`）：照營運者公布的首末班與早、日中、晚的班距排，每天一樣。
+- **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，1 的 14 組在浦上車庫（浦上車庫）、3 的 6 組在螢茶屋（螢茶屋車庫）；5 沒有自己的車庫，晚上停市役所與石橋。
+- **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。
