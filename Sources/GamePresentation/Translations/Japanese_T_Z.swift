@@ -19,6 +19,7 @@ Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
 Taichung's 3D map now draws its buildings from the city's own building map: every street lined as it really is, and nearly three times as many buildings.	台中市の3D地図は市の建物図を使うようになりました。どの通りも実際どおりに建物が並び、建物の数は約3倍になりました。
+Tainan and Chiayi stations now have their own historic station buildings on the 3D map.	台南駅と嘉義駅の2つの歴史的駅舎が、3Dマップ上で専用モデルになりました。
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
 Taipei	台北
@@ -229,9 +230,11 @@ The 2D and 3D maps now show the nearest station, street or place name under the 
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
+The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
 The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.	龍虎塔はズームアウトしても九曲橋が見えるようになりました。
 The English line and station names are compiled by {0}.	英語の路線名と駅名は{0}がまとめたものです。
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
@@ -248,6 +251,7 @@ The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Mi
 The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.	日本マップの九州新幹線が鹿児島中央まで全線開通し、出水・川内・鹿児島中央駅、川内留置線と「みずほ」「さくら」「つばめ」を追加しました。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
+The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
@@ -383,6 +387,7 @@ The sidings cannot curve out from here: try the other side or fewer sidings.	こ
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
 The souvenir shop is at its top level.	土産物店は最高レベルです。
 The start and end are the same spot. Drag from here to another point.	始点と終点が同じ場所です。ここから別の地点へドラッグしてください。
+The station departure board shows minutes only: its clock and countdowns no longer tick every second.	駅の発車標は分単位のみの表示になり、時計やカウントダウンが毎秒刻まれなくなりました。
 The station has not been full often enough lately, so expanding would not carry more people.	最近この駅が満員になることが少ないため、拡張しても運べる人は増えません。
 The station is already at its largest.	この駅はすでに最大規模です。
 The station is at its largest.	駅は最大規模です。
@@ -652,6 +657,7 @@ Trips starting in each area, hour by hour.	各地域から出発する旅客数�
 Try Again	再試行
 Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
+Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
 Tunnel	トンネル
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
@@ -780,6 +786,7 @@ When no train runs at night, the game runs at top speed until just before the fi
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
 Where Taiwan lives and works	台湾の居住と就業
+Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
 Where people are	人の多い場所
 Where people live and where they work on Fukuoka’s map, for how many ride from each station and where they go.	福岡の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。

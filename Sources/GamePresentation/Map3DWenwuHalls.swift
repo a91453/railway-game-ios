@@ -1,13 +1,16 @@
-// Decision 928: the front and rear halls of Sun Moon Lake's Wenwu Temple
-// (文武廟), either side of the middle hall the map already builds
-// (``Map3DSunMoonLandmarks``, `wenwu-temple`). Modelled by the local
-// studio (`a91453/railway-assets-private-2`
-// `game-art-previews/docs/art/tw-landmark-wenwu-halls-2026-11/revision-3`,
-// #312; lessons in `docs/studio/lessons/tw-wenwu-halls.md`), already
-// turned as the temple stands, and written here by
-// `tools/landmarks/glb_to_swift.py --raise 2` (``encoded``): each hall's
-// stone base reaches 2 m below its floor down the hillside, so each is
-// sunk that far and its floor stands on the ground at its middle.
+// Decision 928 (continued): the three halls of Sun Moon Lake's Wenwu Temple
+// (文武廟) standing in a row up the hillside: front hall (`tw-wenwu-front-hall`),
+// middle hall / Wusheng Hall (`tw-wenwu-main-hall`, replacing the legacy
+// `Map3DSunMoonLandmark` `wenwu-temple`), and rear hall (`tw-wenwu-rear-hall`).
+// Modelled by the local studio (`a91453/railway-assets-private-2`: front/rear
+// `tw-landmark-wenwu-halls-2026-11/revision-3` #312, lessons
+// `docs/studio/lessons/tw-wenwu-halls.md`; middle hall
+// `tw-landmark-wenwu-main-hall-2026-12/revision-2` #884, lessons
+// `docs/studio/lessons/tw-landmark-wenwu-main-hall.md`), already turned as the
+// temple stands (-57.2°), and written here by
+// `tools/landmarks/glb_to_swift.py --raise 2` (``encoded``): each hall's stone
+// base reaches 2 m below its floor down the hillside, so each is sunk that far
+// and its floor stands on the ground at its middle.
 
 /// The front hall (the gate hall toward the lake), from photographs.
 enum Map3DWenwuFrontHall {
@@ -19,6 +22,21 @@ enum Map3DWenwuFrontHall {
         palette: Map3DWenwuRearHall.palette,
         encoded: encoded,
         size: (37.72, 48.40, 20.20))
+}
+
+/// The middle hall (Wusheng Hall, 武聖殿), from photographs (`revision-2`, #884).
+enum Map3DWenwuMainHall {
+    /// stone, timber, templeRoof, templeWall, gold, terrazzo, bracketBand, dragonRamp.
+    static let palette: [UInt32] = Map3DWenwuRearHall.palette + [Map3DPalette.slateRoofTile]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "tw-wenwu-main-hall", map: "taiwan",
+        // OpenStreetMap's outline's middle (way 799608745).
+        latitude: 23.869939, longitude: 120.927681,
+        sink: 2,
+        palette: palette,
+        encoded: encoded,
+        size: (32.32, 35.28, 23.00))
 }
 
 /// The rear hall (Dacheng Hall, up the hill). The studio had no photograph

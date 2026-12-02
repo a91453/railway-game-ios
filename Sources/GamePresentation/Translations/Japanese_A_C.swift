@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_A_C = #"""
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
+A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A blank map, a real place, or a challenge with goals	白紙の地図、実在の場所、または目標つきチャレンジ
 A boat every	運航間隔
@@ -248,6 +249,7 @@ All	すべて
 All day	終日
 All five badges: the winter keepsake card is yours.	バッジ5個コンプリート：冬の記念カードを獲得しました。
 All four of its lines: the Circular Line, the Danhai Light Rail (Green Mountain and Blue Coast Lines), the Ankeng Light Rail and the Sanying Line, each in its own colour. On the map the Circular Line is grouped with Taipei Metro’s lines.	全4路線：環状線、淡海ライトレール（緑山線・藍海線）、安坑ライトレール、三鶯線。各路線の色で描きます。地図では環状線を台北MRTの路線とまとめています。
+All four passenger aircraft types at airports now use newly detailed 3D studio models with seven liveries and glowing night windows.	空港で離着陸・駐機する4種類の旅客機を精細な3Dモデルに刷新し、7種の塗装と夜間の客室窓の点灯を備えました。
 All its flights are domestic.	すべて国内線です。
 All its flights are international or cross-strait.	すべて国際線・両岸路線です。
 All lines	全路線

@@ -95,6 +95,13 @@ extension StationKitBuilder {
             oldGroundStation(building, back: 7, far: far)
             return
         }
+        // Decision 922's later note (2026-12-02): some of those the
+        // studio's JR Kyushu modern station.
+        if japanese, Map3DJapanModernStation.replaces(profile: station.profile, expansion: expansion,
+                                                      commerce: commerce, seed: station.seed) {
+            japanModernStation(back: 7, far: far)
+            return
+        }
         if japanese, Map3DJapanStation.replaces(profile: station.profile, expansion: expansion) {
             japanStation(back: 7, far: far)
             return
