@@ -377,6 +377,26 @@ enum Map3DChiayiStation {
     ]
 }
 
+/// Beimen's 1912 station of the Alishan Forest Railway in Chiayi (北門驛, a
+/// city monument), from the local studio (`a91453/railway-assets-private-2`
+/// `game-art-previews/docs/art/tw-stations-alishan-beimen-fenqihu-2026-12/revision-3`,
+/// #916; lessons in `docs/studio/lessons/tw-stations-alishan-beimen-fenqihu.md`;
+/// research in `docs/research/TW-6-CLASSIC-STATIONS-2026-12-01.md` §5),
+/// replacing the kit's `timber` recipe and the procedural block of the
+/// second batch's Beimen study: the single-storey house of green-painted
+/// cypress weatherboards on its low concrete plinth, 16.5 × 9.8 × 6.2 m,
+/// under a hipped roof of dark Japanese tiles, the small gabled porch at
+/// its front, pale-framed sash windows, and on the platform side a lean-to
+/// canopy on five slender posts (no lettering).
+enum Map3DBeimenStation {
+    /// The mesh's palette, in the order given to `glb_to_swift.py`:
+    /// wallGreen, framePale, timberTrim, roofTile, concreteBase, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.patinaGreen, Map3DPalette.cityOfficeWalls[4], Map3DPalette.timberSiding, Map3DPalette.slateRoofTile,
+        Map3DPalette.concrete, Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -406,6 +426,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case chishang = "station-tra_sched-a34d8a41"
     case tainan = "station-tra_sched-b726cd9e"
     case chiayi = "station-tra_sched-5494e246"
+    case beimen = "station-afr_sched-6504d927"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -419,10 +440,11 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     }
 
     /// Whether the model's platform side is a straight wall short of the
-    /// clear line (Tainan's and Chiayi's at y 4.5, no eaves): it is drawn
-    /// with that wall on the line, as the others' backs are.
+    /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
+    /// short of it (Beimen's at y 4.8, its posts at 4.6): it is drawn with
+    /// that wall or canopy on the line, as the others' backs are.
     var backsOnThePlatforms: Bool {
-        self == .tainan || self == .chiayi
+        self == .tainan || self == .chiayi || self == .beimen
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -450,6 +472,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .chishang: "station-chishang"
         case .tainan: "station-tainan"
         case .chiayi: "station-chiayi"
+        case .beimen: "station-beimen"
         }
     }
 
@@ -472,6 +495,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .chishang: Map3DChishangStation.meshPalette
         case .tainan: Map3DTainanStation.meshPalette
         case .chiayi: Map3DChiayiStation.meshPalette
+        case .beimen: Map3DBeimenStation.meshPalette
         }
     }
 
@@ -496,6 +520,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .chishang: Map3DChishangStation.encoded[name]
         case .tainan: Map3DTainanStation.encoded[name]
         case .chiayi: Map3DChiayiStation.encoded[name]
+        case .beimen: Map3DBeimenStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)

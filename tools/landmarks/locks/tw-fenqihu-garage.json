@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-fenqihu-garage: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-fenqihu-garage" : {
+      "hash" : "0cd8d171066b8f3f",
+      "triangles" : 2788
+    },
+    "tw-fenqihu-garage-far" : {
+      "hash" : "791389260f3625b5",
+      "triangles" : 528
+    }
+  }
+}
