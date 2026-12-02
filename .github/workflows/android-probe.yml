@@ -101,7 +101,12 @@ jobs:
           avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" --install emulator platform-tools "system-images;android-33;google_apis;x86_64" >/dev/null
+          # One place for the AVD that avdmanager and the emulator both read
+          # (the emulator did not find what avdmanager wrote by default).
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$avdmanager" create avd -n probe -k "system-images;android-33;google_apis;x86_64" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           ls -l /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -accel-check || true
           "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim -no-snapshot \
