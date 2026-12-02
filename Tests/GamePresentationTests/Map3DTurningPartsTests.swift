@@ -70,9 +70,22 @@ final class Map3DTurningPartsTests: XCTestCase {
         XCTAssertEqual(still.turn, .none)
     }
 
+    /// A gondola on a big wheel, turning back as fast as its rotor turns,
+    /// goes round with the rotor and hangs as it did.
+    func testAGondolaHangsUpright() {
+        let wheel = landmark([part("rotor", pivot: (0, 0, 40), axis: .horizontal(facing: 0), seconds: 600),
+                              part("gondola", pivot: (0, 0, 75), axis: .horizontal(facing: 0), seconds: -600, carrier: 0)])
+        let foot = Map3DPoint(0, 0, 0)
+        let top = Map3DTurningRides.pose(of: 1, in: wheel, foot: foot, second: 150, still: false)
+        // A quarter turn about the axle pointing east takes up to south.
+        assertClose(top.point, Map3DPoint(0, 40, 35))
+        let up = top.turn.applied(to: (0, 0, 1))
+        assertClose(Map3DPoint(up.0, up.1, up.2), Map3DPoint(0, 0, 1))
+    }
+
     /// Every registered part decodes near and far, its far model no
     /// fuller than its near one; its name is its own; its carrier comes
-    /// before it and turns upright; and the pack holds both its models.
+    /// before it; and the pack holds both its models.
     func testEveryRegisteredPart() {
         var names = Set<String>()
         var parts = 0
@@ -86,10 +99,7 @@ final class Map3DTurningPartsTests: XCTestCase {
                     continue
                 }
                 XCTAssertLessThanOrEqual(far.vertices.count, near.vertices.count, part.name)
-                if let carrier = part.carrier {
-                    XCTAssertLessThan(carrier, index, "\(part.name): its carrier comes before it")
-                    XCTAssertEqual(landmark.turning[carrier].axis, .vertical, "\(part.name): carried round an upright axle")
-                }
+                if let carrier = part.carrier { XCTAssertLessThan(carrier, index, "\(part.name): its carrier comes before it") }
             }
         }
         XCTAssertEqual(Map3DTurningRides.drawn.count, 2 * parts)

@@ -46,7 +46,8 @@ public struct Map3DTurningPart: Sendable {
     /// way (clockwise, seen from above or from where the axle points).
     public let secondsPerTurn: Float
     /// The index among its landmark's parts of the part that carries it
-    /// round, which comes before it (a teacup on its turntable); `nil` for
+    /// round, which comes before it (a teacup on its turntable, a big
+    /// wheel's gondola on its rotor); `nil` for
     /// one on the landmark itself.
     public let carrier: Int?
 
