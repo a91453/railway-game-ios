@@ -70,6 +70,13 @@ final class LayoutOverviewDumpTests: XCTestCase {
         wooden.japanese = true
         wooden.genericHouse(station(.regional, tier: 3), expansion: nil)
         try write(wooden.mesh, pad: nil, side: 0, to: directory.appendingPathComponent("station-jp-wooden.bin"))
+        // Its later note (2026-12-02): the modern one, here a station with
+        // shops.
+        var modern = StationKitBuilder()
+        modern.japanese = true
+        modern.commerce = .convenienceStore
+        modern.genericHouse(station(.regional, tier: 3), expansion: nil)
+        try write(modern.mesh, pad: nil, side: 0, to: directory.appendingPathComponent("station-jp-modern.bin"))
         // Decision 936: Fukuoka's footbridge over two tracks between two
         // side platforms, near and far.
         for far in [false, true] {
