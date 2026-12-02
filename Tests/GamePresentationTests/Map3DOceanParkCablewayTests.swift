@@ -82,6 +82,11 @@ final class Map3DOceanParkCablewayTests: XCTestCase {
         let ids = [Map3DOceanParkTower.registration, Map3DOceanParkAquarium.registration, Map3DOceanParkCoaster.registration,
                    Map3DOceanParkWheel.registration, lower, upper].map(\.id)
         XCTAssertTrue(Set(ids).isSubset(of: built), "\(Set(ids).subtracting(built))")
+        // The wheel's ring and its 20 cabins turn where its stand is
+        // (decision 1110).
+        let wheel = Map3DOceanParkWheel.registration
+        XCTAssertEqual(wheel.turning.count, 1 + Map3DOceanParkWheelRotor.cabins.count)
+        XCTAssertTrue(builder.state.turning.placements.contains { $0.landmark == wheel.id })
         let laid = builder.addOceanParkCableway(frame: frame)
         XCTAssertFalse(laid.isEmpty)
         XCTAssertEqual(laid.towers.count, Cableway.towerMetres.count)

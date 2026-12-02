@@ -193,6 +193,46 @@
       "hash" : "386537dbf58be15a",
       "triangles" : 276
     },
+    "hk-ocean-park-wheel-ring" : {
+      "hash" : "9c1d4814121bdc80",
+      "triangles" : 1972
+    },
+    "hk-ocean-park-wheel-ring-far" : {
+      "hash" : "b545ab640d390066",
+      "triangles" : 556
+    },
+    "hk-ocean-park-wheel-cabin-yellow" : {
+      "hash" : "f74cc532d4d8ff91",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-yellow-far" : {
+      "hash" : "648e04225ccda570",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-blue" : {
+      "hash" : "323b9bb8204a2f60",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-blue-far" : {
+      "hash" : "d914e09b23b8de27",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-teal" : {
+      "hash" : "7ab1c88677effe46",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-teal-far" : {
+      "hash" : "40f80a6eb46f6c28",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-white" : {
+      "hash" : "6ccd5b906521d168",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-white-far" : {
+      "hash" : "66baf7794541096",
+      "triangles" : 12
+    },
     "hk-signal-amber" : {
       "hash" : "53b50320a69bc411",
       "triangles" : 80

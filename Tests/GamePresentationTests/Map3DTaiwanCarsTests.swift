@@ -67,6 +67,7 @@ final class Map3DTaiwanCarsTests: XCTestCase {
             + Map3DYellowTit.drawn.count + Map3DJapanSignal.Unit.allCases.count
             + Map3DJapanStreet.Unit.allCases.count + Map3DBicycle.Unit.allCases.count + Map3DPedestrian.drawn.count + Map3DCrossingGate.drawn.count
             + Map3DBikeParking.Unit.allCases.count + Map3DPedestrian.secondDrawn.count + Map3DOceanParkCableway.drawn.count
+            + Map3DTurningRides.drawn.count
         XCTAssertEqual(standard.models[sleigh + 3 + between].name, Map3DLowFloorBus.routeModel().name)
     }
 

@@ -106,7 +106,27 @@ enum Map3DOceanParkWheel {
         palette: palette, encoded: encoded.merging(["hk-ocean-park-wheel-far": farStand]) { $1 },
         // The A-frame and its base (`--only-node stand`), turned 19°, to
         // the axle's bearing.
-        size: (18.38, 14.66, 18.48))
+        size: (18.38, 14.66, 18.48),
+        turning: turning)
+
+    /// How long the ring takes to go round once, seconds.
+    static let secondsPerTurn: Float = 300
+
+    /// Decision 1110: the ring turning about the axle over the stand's
+    /// middle (the studio's `wheel` node's origin, 17 m over the stand's
+    /// foot), and its 20 cabins, each carried round by it (part 0) and
+    /// turning back as much about its own middle, so it hangs upright.
+    static let turning: [Map3DTurningPart] = {
+        let axis = Map3DTurningPart.Axis.horizontal(facing: facing)
+        let rotor = Map3DOceanParkWheelRotor.self
+        let ring = Map3DTurningPart(name: "hk-ocean-park-wheel-ring", palette: rotor.palette, encoded: rotor.encoded,
+                                    pivot: (0, 0, axleHeight), axis: axis, secondsPerTurn: secondsPerTurn)
+        return [ring] + rotor.cabins.map { cabin in
+            Map3DTurningPart(name: "hk-ocean-park-wheel-cabin-" + cabin.colour, palette: rotor.palette, encoded: rotor.encoded,
+                             pivot: (cabin.east, cabin.north, axleHeight + cabin.up), axis: axis, secondsPerTurn: -secondsPerTurn,
+                             carrier: 0)
+        }
+    }()
 }
 
 /// The cable car's two stations (纜車站), one model at both ends, each
