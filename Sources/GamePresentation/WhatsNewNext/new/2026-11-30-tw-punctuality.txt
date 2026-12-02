@@ -1,2 +1,0 @@
-en: Improved Danhai LRT and Taoyuan Airport MRT punctuality by preventing returning deadhead trains from locking depot throats far ahead and routing pull-outs onto their departure direction's platform.
-zh: 修正回庫空車提前鎖死機廠咽喉與中間站出庫月台方向，提升淡海輕軌與桃園機場捷運準點率。

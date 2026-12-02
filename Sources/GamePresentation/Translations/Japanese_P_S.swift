@@ -470,6 +470,7 @@ Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Shenao Line	深澳線
 Shop	商店
+Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
 Shops	駅ナカ店舗
 Shops in the station earn from the people who pass through it: the busier the station, the more they make.	駅の店舗は駅を通る人から稼ぎます：駅がにぎわうほど売上が増えます。
@@ -593,6 +594,8 @@ Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
 Split-Flap	パタパタ
+Sports arena	アリーナ
+Sports arena · about {0} {1} here today, all home at once when the game ends	アリーナ · 今日は約{0}人のファンが来て試合終了で一斉に帰宅
 Spot name	視点の名前
 Spot {0}	視点 {0}
 Spots	視点
