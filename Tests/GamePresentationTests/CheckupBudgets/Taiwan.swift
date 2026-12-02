@@ -28,8 +28,20 @@ extension TimetableCheckupBudgets {
     /// (the worst 26.7 min), 7 late out of a depot (of 55, worst 10.7 min)
     /// and a peak gap of +13.7 min (33.7 against 20.0 at Nangang at 07:58).
     /// Simple rules have no line of it: it is not sold without block sections.
+    /// The Yilan Line under a new game's rules (decision 1093, later): 39
+    /// not sent, 43 late (the worst 30.7 min), 14 late out of a depot and
+    /// a peak gap of +29 min (49.0 against 20.2 at 八堵 at 19:48), the
+    /// same before and after #3012 (`d33013f`, `eec25f4`) and already
+    /// short of its timetable when it went on sale (#2990: 10 not sent by
+    /// noon of the first day). Without block sections a train holds its
+    /// whole route to its next call, and an express from 八堵 to 蘇澳新
+    /// passes 22 stops: the trains brought out of 七堵 for 八堵's runs wait
+    /// at the platform for a route the trains ahead hold, then go back,
+    /// and the run is not sent. As `tymc:A simple`; YILAN-SIMPLE in the
+    /// priorities follows it up.
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
         "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 7, peakGapMinutes: 14),
+        "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 18, lateOutOfDepot: 10, peakGapMinutes: 3),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
