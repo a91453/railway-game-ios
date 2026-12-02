@@ -275,9 +275,6 @@ public struct Map3DModelPack: Sendable {
         // grazing and pulling a sled, near and far, after Taiwan's cars and
         // before the route bus.
         groups.append { Map3DReindeerHerd.drawn }
-        // Decision 1109: Ocean Park's cable car's cabins and towers, after
-        // the reindeer and before the route bus.
-        groups.append { Map3DOceanParkCableway.drawn }
         // Decision 846: the pedestrian signals with no countdown's box
         // (Hong Kong's and Finland's), after the reindeer and before the
         // route bus.
@@ -310,6 +307,9 @@ public struct Map3DModelPack: Sendable {
         // Decision 1037: the second batch of people seen close up, after
         // the bicycle parking and before the route bus.
         groups.append { Map3DPedestrian.secondDrawn }
+        // Decision 1109: Ocean Park's cable car's cabins and towers, after
+        // them and before the route bus.
+        groups.append { Map3DOceanParkCableway.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model
         // before them moves.
         groups.append { [Map3DLowFloorBus.routeModel()] }

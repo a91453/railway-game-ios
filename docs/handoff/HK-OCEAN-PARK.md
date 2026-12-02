@@ -15,3 +15,5 @@
 3. **纜車進站不減速**：車廂在站內以同樣速度繞轉輪。
 4. **局部重建**：`Map3DScene(rebuilding:)` 沿用舊的纜車；玩家在纜車站上蓋了軌道、站被拿掉時，纜車還在。
 5. **實機畫面**：Linux 只驗了擺放、塔高、索線離地、模型包；Simulator 與實機的樣子要看 TestFlight。
+6. **靠山坡的兩座**：水族館與高峰纜車站底下的地面落差超過預設底座的 6 m，上坡那側有一部分在地裡
+   （和真的一樣靠山蓋；`Map3DPlacementAuditLandmarksTests.stillSunk` 已列入）。
