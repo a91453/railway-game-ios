@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-cable-station-lower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-cable-station-lower" : {
+      "hash" : "4ecb5089319bce5a",
+      "triangles" : 808
+    },
+    "hk-ocean-park-cable-station-lower-far" : {
+      "hash" : "793ed2a8f1866ef3",
+      "triangles" : 348
+    }
+  }
+}

@@ -282,6 +282,12 @@ final class Map3DTrainFeed {
         }
         // Decision 840: and the Santa Claus village's reindeer, all year.
         if let models { scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel) }
+        // Decision 1109: and Ocean Park's cable car, its cabins on the wall
+        // clock, still with Reduce Motion.
+        if let models {
+            scene.oceanParkCableway.add(to: &frame, pack: models, eye: eye, second: UIAccessibility.isReduceMotionEnabled ? 0 : now,
+                                        reach: reach.farModel)
+        }
         // Decision 1110: and the landmarks' rides turning, by the clock;
         // still with Reduce Motion on.
         if let models, !scene.turningRides.isEmpty {
