@@ -31,7 +31,7 @@ final class BerthChangeTests: XCTestCase {
     /// `spare` (decision 810): I is a train of a line calling at S and T
     /// that runs none of its trains now, the line's spare.
     ///
-    /// `ending` (decision 1104): I is instead a service standing at T for
+    /// `ending` (decision 1111): I is instead a service standing at T for
     /// the last call of its timetable, its doors open until minute 20;
     /// then its service ends, and it stays there.
     private func makeScene(blocks: Bool, spare: Bool = false, ending: Bool = false) throws -> Scene {
@@ -146,7 +146,7 @@ final class BerthChangeTests: XCTestCase {
         XCTAssertNotEqual(late.world.stationsStoppedAt(by: late.follower), [late.t], "without a spare it is still on its way then")
     }
 
-    /// Decision 1104: where the train on its berth stands for the last call
+    /// Decision 1111: where the train on its berth stands for the last call
     /// of its service, F, stopped short of it, changes berth at the
     /// dispatcher's next look rather than waiting for that service to end:
     /// once it had, the two were a deadlock until the look after, as two

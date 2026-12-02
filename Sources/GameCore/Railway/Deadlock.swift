@@ -536,7 +536,7 @@ extension GameWorld {
     /// ran up to the platform the night train's set stood on, stopped
     /// outside and waited for the dispatcher's next look.
     ///
-    /// Decision 1104: and, with block sections, a train stopped short of
+    /// Decision 1111: and, with block sections, a train stopped short of
     /// a train standing on its berth for the last call of its service
     /// (see ``waitsForServiceEnding(_:holders:)``), before that service
     /// ends and leaves it there.
@@ -557,7 +557,7 @@ extension GameWorld {
             if stopped {
                 // Decision 308: or, without block sections, it waits short of a
                 // line's train ending its service on its berth.
-                // Decision 1104: or, with them, of one standing for the last
+                // Decision 1111: or, with them, of one standing for the last
                 // call of its service there.
                 let holders = trackHolders(memo: &dispatch.directions)
                 guard blocked || approachesStandingTrain(train, along: envelopeCover(of: train), holders: holders)
@@ -603,7 +603,7 @@ extension GameWorld {
         return nil
     }
 
-    /// Decision 1104: whether `train`, with block sections, waits short of
+    /// Decision 1111: whether `train`, with block sections, waits short of
     /// a train standing for the last call of its service on its route (see
     /// ``Train/call(after:cycle:)``). Such a train stays there once its
     /// doors close, until its line sends it out again (a spare, see

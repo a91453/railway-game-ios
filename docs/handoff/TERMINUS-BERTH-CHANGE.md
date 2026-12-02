@@ -1,6 +1,6 @@
 # TERMINUS-BERTH-CHANGE（2026-12-02）
 
-- 派工：遊戲規劃，DISPATCH-159 §5「修好博多終點站假死結」。雲端 thread，分支 `claude/project-thread-cv2206`。決策 [1104](../decisions/1104.md)。
+- 派工：遊戲規劃，DISPATCH-159 §5「修好博多終點站假死結」。雲端 thread，分支 `claude/project-thread-cv2206`。決策 [1111](../decisions/1111.md)。
 - 存檔版本 116、golden schema、golden、replay、存檔 fixture：都不動。高鐵擬實體檢的出庫誤點預算 7 → 9。
 
 ## 做了什麼

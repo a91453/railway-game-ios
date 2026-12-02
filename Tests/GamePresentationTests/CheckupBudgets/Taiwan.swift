@@ -27,7 +27,7 @@ extension TimetableCheckupBudgets {
     /// and two islands moved the realistic day to none not sent, 37 late
     /// (the worst 26.7 min), 7 late out of a depot (of 55, worst 10.7 min)
     /// and a peak gap of +13.7 min (33.7 against 20.0 at Nangang at 07:58).
-    /// Decision 1104 (TERMINUS-BERTH-CHANGE, 2026-12-02): a train stopped
+    /// Decision 1111 (TERMINUS-BERTH-CHANGE, 2026-12-02): a train stopped
     /// outside a terminus behind one ending its service on its platform
     /// takes a free platform before that service ends; on `main`
     /// `673c4d3` the day was none not sent, 28 late (the worst 22.7 min),
