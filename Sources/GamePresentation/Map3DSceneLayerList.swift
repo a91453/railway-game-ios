@@ -40,5 +40,6 @@ extension Map3DScene.Builder {
         var crossings = Map3DCrossings()
         var levels = Map3DFixedLevels()
         var water = WaterState()
+        var turning = TurningState()
     }
 }

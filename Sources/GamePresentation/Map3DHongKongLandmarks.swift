@@ -190,6 +190,10 @@ extension Map3DScene.Builder {
                     for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
                 }
                 for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0) }
+                // Decision 1110: its parts that turn, at its foot.
+                if let registration = landmark.registration, !registration.turning.isEmpty {
+                    state.turning.placements.append(.init(landmark: registration.id, foot: Map3DPoint(centre.x, footing.ground, centre.z)))
+                }
             }
             let saved = target
             for (level, full) in [(Target.near, true), (.far, false)] {
