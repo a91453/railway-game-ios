@@ -30,7 +30,11 @@ final class BerthChangeTests: XCTestCase {
 
     /// `spare` (decision 810): I is a train of a line calling at S and T
     /// that runs none of its trains now, the line's spare.
-    private func makeScene(blocks: Bool, spare: Bool = false) throws -> Scene {
+    ///
+    /// `ending` (decision 1111): I is instead a service standing at T for
+    /// the last call of its timetable, its doors open until minute 20;
+    /// then its service ends, and it stays there.
+    private func makeScene(blocks: Bool, spare: Bool = false, ending: Bool = false) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 106_496, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(speed: .normal)
@@ -94,6 +98,18 @@ final class BerthChangeTests: XCTestCase {
             try world.setLineTrainsInService(line, to: .none)
             XCTAssertTrue(world.isSpare(try XCTUnwrap(world.train(id: idle))), "I is its line's spare")
         }
+        if ending {
+            try world.setTrainContinuation(idle, along: [], stoppingAt: 36_864)
+            try world.setTrainMovementRate(idle, to: 4_096)
+            try world.setTrainTimetable(idle, to: [
+                ScheduledStop(station: t, arrival: world.clock.now, departure: GameTime(minutes: 45)),
+            ])
+            try world.startTrainService(idle)
+            guard case .waitingAtStop(0, _)? = world.train(id: idle)?.execution else {
+                XCTFail("I stands at T for its last call: \(String(describing: world.train(id: idle)?.execution))")
+                return Scene(world: world, follower: follower, idle: idle, t: t)
+            }
+        }
         return Scene(world: world, follower: follower, idle: idle, t: t)
     }
 
@@ -128,6 +144,33 @@ final class BerthChangeTests: XCTestCase {
         XCTAssertEqual(early.world.train(id: early.idle)?.position, .onEdge(forward(3), offset: 36_864), "I has not moved")
         // No later than where it stopped first.
         XCTAssertNotEqual(late.world.stationsStoppedAt(by: late.follower), [late.t], "without a spare it is still on its way then")
+    }
+
+    /// Decision 1111: where the train on its berth stands for the last call
+    /// of its service, F, stopped short of it, changes berth at the
+    /// dispatcher's next look rather than waiting for that service to end:
+    /// once it had, the two were a deadlock until the look after, as two
+    /// Kyushu Shinkansen trains at Hakata were for a minute. With block
+    /// sections only; without them decision 308 already keeps F back.
+    func testAFollowerBehindATrainEndingItsServiceChangesBerthBeforeItEnds() throws {
+        var scene = try makeScene(blocks: true, ending: true)
+        var changed: GameTime?
+        var arrived = false
+        for _ in 0..<90 {
+            try scene.world.advance(ticks: 1)
+            XCTAssertEqual(scene.world.deadlockedTrains(), [], "at \(scene.world.clock.now)")
+            XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+            if changed == nil, scene.world.train(id: scene.follower)?.movement.edges.last == .edge(4) { changed = scene.world.clock.now }
+            if scene.world.stationsStoppedAt(by: scene.follower) == [scene.t] {
+                arrived = true
+                break
+            }
+        }
+        XCTAssertTrue(arrived, "F calls at T")
+        XCTAssertLessThan(try XCTUnwrap(changed, "F's way changed to P2"), GameTime(minutes: 45), "while I still stands for its call")
+        guard case .onEdge(let traversal, _)? = scene.world.train(id: scene.follower)?.position else { return XCTFail("F is placed") }
+        XCTAssertEqual(traversal.edge, .edge(4), "at P2")
+        XCTAssertEqual(scene.world.train(id: scene.idle)?.position, .onEdge(forward(3), offset: 36_864), "I has not moved")
     }
 
     /// Before decision 278 F stopped short of I and stayed there: I has no

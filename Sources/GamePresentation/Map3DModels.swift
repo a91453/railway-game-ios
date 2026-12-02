@@ -307,6 +307,9 @@ public struct Map3DModelPack: Sendable {
         // Decision 1037: the second batch of people seen close up, after
         // the bicycle parking and before the route bus.
         groups.append { Map3DPedestrian.secondDrawn }
+        // Decision 1110: the registered landmarks' parts that turn, near
+        // and far, after the people and before the route bus.
+        groups.append { Map3DTurningRides.drawn }
         // Decision 1109: Ocean Park's cable car's cabins and towers, after
         // them and before the route bus.
         groups.append { Map3DOceanParkCableway.drawn }

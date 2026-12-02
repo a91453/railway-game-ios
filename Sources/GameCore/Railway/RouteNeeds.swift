@@ -133,7 +133,12 @@ extension GameWorld {
             guard !standing.contains(where: route.contains), !occupied(other).contains(where: path.contains) else { continue }
             if stops == nil { stops = stopping(candidate) }
             guard stops!.isOn(route) else { continue }
-            guard let next else { return other.id }
+            guard let next else {
+                // Decision 1071, continued: a pull-out off on its run
+                // well before the follower comes stands there only till then.
+                if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
+                return other.id
+            }
             if arrived == nil {
                 var train = candidate
                 train.reservation = []

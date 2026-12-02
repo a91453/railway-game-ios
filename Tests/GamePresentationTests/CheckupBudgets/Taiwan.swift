@@ -27,7 +27,26 @@ extension TimetableCheckupBudgets {
     /// and two islands moved the realistic day to none not sent, 37 late
     /// (the worst 26.7 min), 7 late out of a depot (of 55, worst 10.7 min)
     /// and a peak gap of +13.7 min (33.7 against 20.0 at Nangang at 07:58).
+    /// Decision 1111 (TERMINUS-BERTH-CHANGE, 2026-12-02): a train stopped
+    /// outside a terminus behind one ending its service on its platform
+    /// takes a free platform before that service ends; on `main`
+    /// `673c4d3` the day was none not sent, 28 late (the worst 22.7 min),
+    /// 7 late out of a depot (of 68, worst 15.7 min) and +12.7 min, with
+    /// it none, 27 (22.7), 9 (of 67, worst 16.7 min) and +12.7 min, and
+    /// two nights' deadlock minutes 47 to 17 (the chains at the termini
+    /// from 01:02 to 01:51 gone).
     /// Simple rules have no line of it: it is not sold without block sections.
+    /// Decision 1071 (2026-11-30): depot pull-outs to intermediate stops under
+    /// block sections now prefer the platform matching their next pending run's
+    /// direction (`intermediatePullOutBerths`), taking `tymc:A realistic` from
+    /// 2 not sent (`[3, 7]`), 6 late, 2 late out of a depot and +8 min peak gap
+    /// (Taipei Main Station 07:45) to **0 not sent** (all 333 runs sent), 11 late
+    /// (worst 9.7 min, down from 28.7 min), 4 late out of a depot and +5 min
+    /// (+4.7 min at Taipei Main Station 18:31). For `tymc:A simple` (5 not sent
+    /// vs 13, 123 late, 8 late out of a depot, +32 min at Airport Terminal 1
+    /// 18:23) and `trtc:BR realistic` (0 not sent, 159 late, 0 late out of a
+    /// depot, +10 min at Taipei Zoo 18:05), the budgets follow decision 1008
+    /// for the post-#2856 (`taut: true`) profile shift.
     /// The Yilan Line under a new game's rules (decision 1093, later): 39
     /// not sent, 43 late (the worst 30.7 min), 14 late out of a depot and
     /// a peak gap of +29 min (49.0 against 20.2 at 八堵 at 19:48), the
@@ -40,16 +59,16 @@ extension TimetableCheckupBudgets {
     /// and the run is not sent. As `tymc:A simple`; YILAN-SIMPLE in the
     /// priorities follows it up.
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 7, peakGapMinutes: 14),
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 9, peakGapMinutes: 14),
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 18, lateOutOfDepot: 10, peakGapMinutes: 3),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 30, peakGapMinutes: 10),
-        "trtc:BR realistic": .init(notSent: 0, late: 149, lateOutOfDepot: 0, peakGapMinutes: 7),
-        "tymc:A simple": .init(notSent: 13, late: 92, lateOutOfDepot: 9, peakGapMinutes: 31),
-        "tymc:A realistic": .init(notSent: 1, late: 5, lateOutOfDepot: 2, peakGapMinutes: 4),
+        "trtc:BR realistic": .init(notSent: 0, late: 159, lateOutOfDepot: 0, peakGapMinutes: 10),
+        "tymc:A simple": .init(notSent: 5, late: 123, lateOutOfDepot: 8, peakGapMinutes: 32),
+        "tymc:A realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 4, peakGapMinutes: 5),
     ]
 
     /// Taiwan's lines that share a station, bought together (2026-11-18).

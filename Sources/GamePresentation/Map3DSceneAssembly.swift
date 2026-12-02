@@ -225,6 +225,8 @@ extension Map3DScene {
         // Decision 840: the Santa Claus village's reindeer, clear of its tree.
         builder.addReindeerHerd(frame: worldFrame)
         reindeerHerd = Map3DReindeerHerd(placements: builder.state.reindeer.reindeerHerd)
+        // Decision 1110: the parts that turn of the landmarks stood.
+        turningRides = Map3DTurningRides(placements: builder.state.turning.placements)
         freightYards = builder.state.freight.freightYardPlaces
         screenDoors = builder.shared.screenDoors(of: world)
         // Decision 326: the overhead line, its masts clear of the platforms;

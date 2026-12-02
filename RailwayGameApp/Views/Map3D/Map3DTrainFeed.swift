@@ -288,6 +288,12 @@ final class Map3DTrainFeed {
             scene.oceanParkCableway.add(to: &frame, pack: models, eye: eye, second: UIAccessibility.isReduceMotionEnabled ? 0 : now,
                                         reach: reach.farModel)
         }
+        // Decision 1110: and the landmarks' rides turning, by the clock;
+        // still with Reduce Motion on.
+        if let models, !scene.turningRides.isEmpty {
+            scene.turningRides.add(to: &frame, pack: models, eye: eye, second: now, still: UIAccessibility.isReduceMotionEnabled,
+                                   reach: reach.farModel)
+        }
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.
         if let models, let tit = yellowTit(in: scene, eye: eye, target: target ?? eye, daytime: !lit, at: now) {
