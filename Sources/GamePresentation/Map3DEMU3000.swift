@@ -254,13 +254,13 @@ private extension StationKitBuilder {
         func outline(_ inset: Float) -> [Map3DPoint] {
             let w=width/2-inset,h=height/2-inset,r=max(0.001,min(radius-inset,min(w,h)*0.95))
             return [(Float(-1),Float(-1)),(1,-1),(1,1),(-1,1)].flatMap { sx,sy in
-                let start=atan2f(sy,sx)-Float.pi/4
+                let start=Map3DPortableMath.atan2(sy,sx)-Float.pi/4
                 let corners=sides<=12 ? 2:3
                 return (0..<corners).map { k in
                     let a=start+Float(k)*Float.pi/(2*Float(corners-1))
                     let xx=x+sx*(w-r)+cosf(a)*r,yy=y+sy*(h-r)+sinf(a)*r
                     let d=Self.emuDimensions(xx,cab),s=max(-1,min(1,(yy-(d.0+d.1)/2)/((d.0-d.1)/2)))
-                    let angle=asinf((s<0 ? -1:1)*powf(abs(s),1/0.60))
+                    let angle=Map3DPortableMath.asin((s<0 ? -1:1)*powf(abs(s),1/0.60))
                     return Self.emuPoint(xx,side>0 ? angle:Float.pi-angle,cab,sides)
                 }
             }
@@ -286,7 +286,7 @@ private extension StationKitBuilder {
         func outline(_ inset:Float,_ depth:Float)->[Map3DPoint] {
             let w=width/2-inset,h=height/2-inset,r=max(0.001,min(radius-inset,min(w,h)*0.95))
             return [(Float(-1),Float(-1)),(1,-1),(1,1),(-1,1)].flatMap { sx,sy in
-                let start=atan2f(sy,sx)-Float.pi/4,corners=sides<=12 ? 2:3
+                let start=Map3DPortableMath.atan2(sy,sx)-Float.pi/4,corners=sides<=12 ? 2:3
                 return (0..<corners).map {k in
                     let a=start+Float(k)*Float.pi/(2*Float(corners-1))
                     return Map3DPoint(x+sx*(w-r)+cosf(a)*r,y+sy*(h-r)+sinf(a)*r,side*depth)
@@ -372,7 +372,7 @@ private extension StationKitBuilder {
             let xx=(x*100000).rounded()/100000,yy=(y*100000).rounded()/100000,key="\(xx),\(yy)"
             if vertices[key]==nil {
                 let d=Self.emuDimensions(xx,true),s=(yy-(d.0+d.1)/2)/((d.0-d.1)/2)
-                let a=asinf(powf(max(0,min(1,s)),1/0.60)),angle=side>0 ? a:Float.pi-a
+                let a=Map3DPortableMath.asin(powf(max(0,min(1,s)),1/0.60)),angle=side>0 ? a:Float.pi-a
                 vertices[key]=(Self.emuSurface(xx,angle,true,sides,0.012),Self.emuSurface(xx,angle,true,sides,-0.028))
             }
             return key

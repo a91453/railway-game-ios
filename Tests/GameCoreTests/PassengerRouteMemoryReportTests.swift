@@ -1,6 +1,8 @@
 import Foundation
 #if canImport(Glibc)
 import Glibc
+#elseif os(Android)
+import Android
 #endif
 @testable import GameCore
 import XCTest
@@ -102,12 +104,17 @@ final class PassengerRouteMemoryReportTests: XCTestCase {
     }
 
     /// The process's peak resident memory (`getrusage`'s `ru_maxrss`:
-    /// kilobytes on Linux, bytes on Apple's systems).
+    /// kilobytes on Linux and Android, bytes on Apple's systems).
     static func peakMegabytes() -> Int {
         var usage = rusage()
         #if canImport(Darwin)
         getrusage(RUSAGE_SELF, &usage)
         return Int(usage.ru_maxrss) / 1_048_576
+        #elseif os(Android)
+        // Bionic takes a plain Int32 `who`, like Darwin; the kernel still
+        // reports kilobytes, like glibc (decision 1103).
+        getrusage(RUSAGE_SELF, &usage)
+        return Int(usage.ru_maxrss) / 1_024
         #else
         getrusage(__rusage_who_t(RUSAGE_SELF.rawValue), &usage)
         return Int(usage.ru_maxrss) / 1_024
