@@ -46,7 +46,7 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         XCTAssertEqual(Landmark.Model.pier.mesh(full: true).vertices.map(\.z).min()!, -1.8, accuracy: 0.01)
         XCTAssertEqual(Landmark.Model.boat.mesh(full: true).vertices.map(\.z).min()!, -0.55, accuracy: 0.01)
         XCTAssertEqual(Landmark.all.map(\.model), [
-            .pier, .boat, .boat, .boat, .temple, .pavilion,
+            .pier, .boat, .boat, .boat, .pavilion,
             .pier, .boat, .boat, .boat,
             .pier, .boat, .boat, .boat,
         ])
@@ -87,20 +87,21 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
     }
 
     /// All landmarks stand in a scene that holds the lake, near and far;
-    /// the temple and the pavilion on their stone bases, in the place of
-    /// the real building under them alone.
+    /// the pavilion on its stone base, in the place of the real building
+    /// under it alone (Wenwu Temple's middle hall is now registered in
+    /// ``Map3DLandmarkRegistry`` as ``Map3DWenwuMainHall``).
     func testOnTheLake() throws {
         var (builder, frame) = try scene()
         let built = builder.addSunMoonLandmarks(frame: frame)
         let triangles = { (meshes: [Map3DScene.ChunkKey: Map3DMesh]) in meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
         let models = Landmark.all.map(\.model)
         let pierCount = models.filter { $0 == .pier }.count
-        // Each box is 10 triangles (none underneath): the temple's and
-        // the pavilion's bases (20) and each pier ramp's ten steps (100)
-        // at every distance, each ramp's 14 posts (140) close by. In full
-        // only in the closest detail; the far models stand in from farther
-        // (the pavilion, which has none, in full) and from afar.
-        let staticBoxes = 20 + pierCount * 100
+        // Each box is 10 triangles (none underneath): the pavilion's base
+        // (10) and each pier ramp's ten steps (100) at every distance, each
+        // ramp's 14 posts (140) close by. In full only in the closest detail;
+        // the far models stand in from farther (the pavilion, which has none,
+        // in full) and from afar.
+        let staticBoxes = 10 + pierCount * 100
         let closePosts = pierCount * 140
         let full = models.reduce(0) { $0 + $1.mesh(full: true).indices.count / 3 }
         let far = models.reduce(0) { $0 + $1.mesh(full: false).indices.count / 3 }
@@ -109,23 +110,16 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         XCTAssertEqual(triangles(builder.farMeshes), far + staticBoxes)
         XCTAssertTrue(builder.nearMeshes.isEmpty)
         XCTAssertLessThanOrEqual(triangles(builder.standInMeshes), 20_000)
-        // The temple's roof over flat ground: 14.5 m.
+        // The pavilion's roof over flat ground: 4.9 m.
         let top = builder.closeMeshes.values.flatMap(\.vertices).map(\.y).max() ?? 0
-        XCTAssertEqual(top, 14.51, accuracy: 0.02)
-        // The real building at the temple's middle (its middle hall) is
-        // not drawn again; the front and rear halls, 27 m and 29 m down
-        // and up the hill, and the piers' shores are.
+        XCTAssertEqual(top, 4.90, accuracy: 0.02)
         XCTAssertEqual(built, Landmark.all.map(\.name))
         XCTAssertTrue(built.contains("ita-thao-pier"))
         XCTAssertTrue(built.contains("xuanguang-pier"))
-        let temple = origin(Landmark.all[4], builder, frame), front = Landmark.all[4].front
         func replaced(_ p: Map3DPoint) -> Bool {
             builder.state.landmarks.replacedPlots.contains { $0.minX <= p.x && p.x <= $0.maxX && $0.minZ <= p.z && p.z <= $0.maxZ }
         }
-        XCTAssertTrue(replaced(temple))
-        XCTAssertFalse(replaced(temple + front * 27))
-        XCTAssertFalse(replaced(temple - front * 29))
-        XCTAssertTrue(replaced(origin(Landmark.all[5], builder, frame)))
+        XCTAssertTrue(replaced(origin(Landmark.all[4], builder, frame)))
         XCTAssertFalse(replaced(origin(Landmark.all[0], builder, frame)))
         // No cell is kept clear of the houses along the roads.
         XCTAssertTrue(builder.state.landmarks.landmarkPlots.isEmpty)
@@ -138,8 +132,7 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
 
     /// The boats lie in a row off each pier's head, on the lake side, 14 m
     /// apart and clear of the pier; the pavilion is west of Shuishe pier,
-    /// the temple north-east of it and facing back down to the lake, and
-    /// Ita Thao and Xuanguang piers point north-west into the lake.
+    /// and Ita Thao and Xuanguang piers point north-west into the lake.
     func testWhereTheyStand() throws {
         let (builder, frame) = try scene()
         let all = Landmark.all
@@ -162,40 +155,33 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         XCTAssertGreaterThan(shuisheHead.x, 0.6)
         XCTAssertGreaterThan(shuisheHead.z, 0.6, "Shuishe head south-east")
 
-        let itaThaoHead = checkPierRow(all[6], boats: all[7...9])
+        let itaThaoHead = checkPierRow(all[5], boats: all[6...8])
         XCTAssertLessThan(itaThaoHead.x, -0.3, "Ita Thao head west component")
         XCTAssertLessThan(itaThaoHead.z, -0.7, "Ita Thao head north component")
 
-        let xuanguangHead = checkPierRow(all[10], boats: all[11...13])
+        let xuanguangHead = checkPierRow(all[9], boats: all[10...12])
         XCTAssertLessThan(xuanguangHead.x, -0.6, "Xuanguang head west component")
         XCTAssertLessThan(xuanguangHead.z, -0.5, "Xuanguang head north component")
 
         let pier = origin(all[0], builder, frame)
-        let pavilion = origin(all[5], builder, frame), temple = origin(all[4], builder, frame)
+        let pavilion = origin(all[4], builder, frame)
         XCTAssertEqual((pavilion - pier).length, 92, accuracy: 10)
         XCTAssertLessThan(pavilion.x, pier.x)
-        XCTAssertGreaterThan(temple.x, pier.x + 1_000)
-        XCTAssertLessThan(temple.z, pier.z - 400, "north")
-        // The temple's front (sin r, −cos r east and north) faces south-west.
-        let t = all[4].rotation * .pi / 180
-        XCTAssertLessThan(sin(t), -0.5)
-        XCTAssertGreaterThan(cos(t), 0.3)
     }
 
     /// On the app's base map every pier's head and boats are over the
     /// lake, each pier's ramp shore end lands on the shore as drawn, and
-    /// the temple and the pavilion stand on land.
+    /// the pavilion stands on land.
     func testThePierIsOnTheWater() throws {
         let (builder, frame) = try scene(reach: 2_500, water: true)
         let all = Landmark.all
-        XCTAssertFalse(builder.isOverWater(origin(all[4], builder, frame)), "the temple")
-        XCTAssertFalse(builder.isOverWater(origin(all[5], builder, frame)), "the pavilion")
+        XCTAssertFalse(builder.isOverWater(origin(all[4], builder, frame)), "the pavilion")
 
         // All three piers (Shuishe, Ita Thao, Xuanguang) slide along their
         // axis until their ramp's shore end is on land, with the pier deck
         // and all three boats cleanly over open water.
         let (plain, _) = try scene()
-        for (pierIndex, boatRange) in [(0, 1...3), (6, 7...9), (10, 11...13)] {
+        for (pierIndex, boatRange) in [(0, 1...3), (5, 6...8), (9, 10...12)] {
             let pierLandmark = all[pierIndex]
             let pier = origin(pierLandmark, builder, frame), front = pierLandmark.front
             let slide = builder.shoreSlide(anchor: pier, front: front, end: Landmark.rampEnd)
@@ -246,7 +232,7 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         ] {
             XCTAssertTrue(built.contains(name), name)
         }
-        for (pierIndex, boatRange) in [(6, 7...9), (10, 11...13)] {
+        for (pierIndex, boatRange) in [(5, 6...8), (9, 10...12)] {
             let pierLandmark = Landmark.all[pierIndex]
             let anchor = self.origin(pierLandmark, builder, frame)
             let slide = builder.shoreSlide(anchor: anchor, front: pierLandmark.front, end: Landmark.rampEnd)
@@ -266,12 +252,12 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         }
     }
 
-    /// A track across the temple keeps it off the map; a tunnel under it
+    /// A track across the pavilion keeps it off the map; a tunnel under it
     /// does not.
     func testClearOfTrack() throws {
         let (plain, frame) = try scene()
-        let temple = origin(Landmark.all[4], plain, frame)
-        let line = stride(from: Float(-60), through: 60, by: 2).map { temple + Map3DPoint($0, 0, 0) }
+        let pavilion = origin(Landmark.all[4], plain, frame)
+        let line = stride(from: Float(-12), through: 12, by: 2).map { pavilion + Map3DPoint($0, 0, 0) }
         var blocked = plain
         blocked.state.track.trackLines = [(line, .surface)]
         blocked.addSunMoonLandmarks(frame: frame)
@@ -279,6 +265,6 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
         tunnel.state.track.trackLines = [(line, .tunnel)]
         tunnel.addSunMoonLandmarks(frame: frame)
         let triangles = { (builder: Map3DScene.Builder) in builder.closeMeshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
-        XCTAssertEqual(triangles(tunnel) - triangles(blocked), Landmark.Model.temple.mesh(full: true).indices.count / 3 + 10)
+        XCTAssertEqual(triangles(tunnel) - triangles(blocked), Landmark.Model.pavilion.mesh(full: true).indices.count / 3 + 10)
     }
 }

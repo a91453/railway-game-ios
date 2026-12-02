@@ -224,7 +224,7 @@ public struct CityTitle: Hashable, Sendable {
             visitors = visitorsPerDay(
                 thisYear: tourism.attractions.reduce(0) { $0 + $1.thisYear },
                 lastYear: tourism.attractions.reduce(0) { $0 + $1.lastYear },
-                daysThisYear: today - tourism.year * FinancePeriod.year.days
+                daysThisYear: today - GameCalendar.firstDay(ofYear: tourism.year)
             )
         }
         return visitors + world.placedBuildings.reduce(0) { $0 + ($1.kind.isSight ? $1.visitors : 0) }
@@ -234,7 +234,7 @@ public struct CityTitle: Hashable, Sendable {
     /// counted so far, with `lastYear`'s whole year in too while fewer than
     /// ``freshYearDays`` are; 0 with none counted.
     static func visitorsPerDay(thisYear: Int64, lastYear: Int64, daysThisYear: Int64) -> Int64 {
-        let year = FinancePeriod.year.days
+        let year = GameCalendar.commonYearDays
         let days = max(0, min(daysThisYear, year))
         if days >= freshYearDays || lastYear <= 0 { return days > 0 ? thisYear / days : 0 }
         return (thisYear + lastYear) / (days + year)

@@ -53,8 +53,8 @@ final class StationCommerceCardTests: XCTestCase {
 
     /// Years to pay back, in tenths, rounded up; none when it would not.
     func testPayback() {
-        XCTAssertEqual(StationCommerceCard.paybackTenths(price: Money(36_000), perDay: Money(100)), 10, "360 days: a year")
-        XCTAssertEqual(StationCommerceCard.paybackTenths(price: Money(36_100), perDay: Money(100)), 11, "361 days: rounded up")
+        XCTAssertEqual(StationCommerceCard.paybackTenths(price: Money(36_500), perDay: Money(100)), 10, "365 days: a year (decision 1107)")
+        XCTAssertEqual(StationCommerceCard.paybackTenths(price: Money(36_600), perDay: Money(100)), 11, "366 days: rounded up")
         XCTAssertNil(StationCommerceCard.paybackTenths(price: Money(36_000), perDay: .zero))
         XCTAssertNil(StationCommerceCard.paybackTenths(price: Money(36_000), perDay: Money(-5)))
     }

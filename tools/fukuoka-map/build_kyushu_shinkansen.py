@@ -655,11 +655,13 @@ def main(n02_path, extract, out):
 PACK_FILES = (f"{SYSTEM}.json", f"{SYSTEM}_times.json")
 
 # Decision 1082: KS2 is retired as KS now runs the full Hakata–Kagoshima-Chuo line.
-LINE_ORDER = ("KS", "NK", "RK", "SY", "A", "B")
+# Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5
+# (`build_nagasaki_tram.py`), whose one note is Route 1's.
+LINE_ORDER = ("KS", "NK", "RK", "SY", "A", "B", "1", "3", "5")
 LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ",
               "SY": " Sanyo Shinkansen: ", "KS2": " Kyushu Shinkansen south of Kumamoto: ",
-              "A": " Kumamoto City Tram: "}
-MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity")
+              "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: "}
+MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram")
 
 
 def merge(staged, pack, retire_ids=()):

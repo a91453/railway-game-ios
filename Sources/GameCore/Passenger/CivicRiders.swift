@@ -85,8 +85,7 @@ extension GameWorld {
         let dayOff = holiday(onDay: day) != nil
         switch kind {
         case .school:
-            let year = FinancePeriod.year.days
-            let month = Int((day - CompanyAccounts.floorDivide(day, year) * year) / 30) + 1
+            let month = GameCalendar.date(ofDay: day).month
             guard !dayOff, !StationDemand.isWeekend(day: day), !CivicRiderRules.summerMonths.contains(month) else { return 0 }
             return CivicRiderRules.schoolStudents
         case .hospital:

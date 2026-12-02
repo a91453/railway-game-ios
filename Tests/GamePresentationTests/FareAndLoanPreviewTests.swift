@@ -81,16 +81,17 @@ final class FareAndLoanPreviewTests: XCTestCase {
         XCTAssertEqual(preview.dailyInterest, GameWorld.dailyLoanInterest(on: CompanyAccounts.loanStep))
         XCTAssertEqual(preview.dailyInterest, Money(4_200))
         XCTAssertEqual(preview.monthInterest, Money(4_200 * 30))
-        XCTAssertEqual(preview.yearInterest, Money(4_200 * 360))
+        // Decision 1107: a year's 365 days of it.
+        XCTAssertEqual(preview.yearInterest, Money(4_200 * 365))
         XCTAssertNil(preview.recentDailyResult, "no full day yet")
         XCTAssertNil(preview.resultText(in: .english))
         XCTAssertEqual(preview.paymentText(in: .english), "Borrowing \(Money(30_000_000).moneyText) adds \(Money(4_200).moneyText) of interest each day, paid at midnight.")
         XCTAssertEqual(preview.paymentText(in: .traditionalChinese), "借入 \(Money(30_000_000).moneyText)：每天多付利息 \(Money(4_200).moneyText)，午夜支付。")
         XCTAssertEqual(
             preview.totalText(in: .english),
-            "Kept a month, \(Money(126_000).moneyText) of interest in all; kept a year, \(Money(1_512_000).moneyText), and \(Money(31_512_000).moneyText) with the loan repaid. Repay it whenever you like."
+            "Kept a month, \(Money(126_000).moneyText) of interest in all; kept a year, \(Money(1_533_000).moneyText), and \(Money(31_533_000).moneyText) with the loan repaid. Repay it whenever you like."
         )
-        XCTAssertEqual(preview.totalText(in: .traditionalChinese), "借一個月共付利息 \(Money(126_000).moneyText)；借一年共付 \(Money(1_512_000).moneyText)，連本金共 \(Money(31_512_000).moneyText)。本金隨時可以還。")
+        XCTAssertEqual(preview.totalText(in: .traditionalChinese), "借一個月共付利息 \(Money(126_000).moneyText)；借一年共付 \(Money(1_533_000).moneyText)，連本金共 \(Money(31_533_000).moneyText)。本金隨時可以還。")
 
         // The step is what it adds to the interest on what is owed.
         session.borrowLoanStep()

@@ -11,19 +11,21 @@ public struct TermLoan: Hashable, Sendable, Codable {
     public let interest: Money
     /// The yearly rate it was signed at, in hundredths of a percent.
     public let rate: Int64
-    /// The term: 1 to ``CompanyAccounts/longestTermLoan`` years of 360 days.
+    /// The term: 1 to ``CompanyAccounts/longestTermLoan`` calendar years
+    /// (decision 1107; years of 360 days before it).
     public let years: Int64
     /// The day it was signed, as ``DayAccount/day``.
     public let borrowedDay: Int64
 
     /// The term in days.
     public var termDays: Int64 {
-        years * FinancePeriod.year.days
+        dueDay - borrowedDay
     }
 
-    /// The day it falls due: paid at the midnight that begins it.
+    /// The day it falls due: paid at the midnight that begins it, the
+    /// date it was signed `years` later (``GameCalendar/day(_:plusYears:)``).
     public var dueDay: Int64 {
-        borrowedDay + termDays
+        GameCalendar.day(borrowedDay, plusYears: years)
     }
 
     /// The principal and the whole term's interest.
@@ -159,7 +161,7 @@ extension GameWorld {
         return TermLoanQuote(
             principal: principal, years: years, rate: rate,
             interest: CompanyAccounts.termLoanInterest(principal: principal, rate: rate, years: years),
-            dueDay: dayIndex(of: clock.now) + years * FinancePeriod.year.days
+            dueDay: GameCalendar.day(dayIndex(of: clock.now), plusYears: years)
         )
     }
 

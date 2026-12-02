@@ -220,11 +220,13 @@ final class TimetableCheckupFullTests: XCTestCase {
     /// Nor are Kumamoto's trams (DEBUG-155): bought in a game round one
     /// of them alone, line B had nowhere to stand at night and line A
     /// was held to a budget of nothing; the two are played together
-    /// there (`fukuoka kumamotocity:A+B`).
+    /// there (`fukuoka kumamotocity:A+B`); and Nagasaki's (decision
+    /// 1102), sold together, played together (`fukuoka nagasakitram:1+3`).
     func testTaiwanMetroLines() throws {
         try full()
         let ids = try BundledRealData.railways().metroRuns.keys.filter {
             !$0.hasPrefix("hkmtr:") && !$0.hasPrefix("vr:") && !$0.hasPrefix("fksubway:") && !$0.hasPrefix("kumamotocity:")
+                && !$0.hasPrefix("nagasakitram:")
                 && !$0.contains(" after ")
         }.sorted()
         for id in ids {

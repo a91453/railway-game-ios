@@ -12,4 +12,6 @@ python3 -I tools/layout-overview/render.py raw.jpg 3 <before>/school-0.bin@200 <
 
 再在左邊加一欄標字、縮成 2/3。決策 963 第一次與 2026-11-25 補記的圖在 git 歷史裡這個檔案的前幾版。
 
-模型、七向圖、和舊版與參考新版建築的並排圖在素材庫 `a91453/railway-assets-private-2` 的 `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-6/`。
+2026-12-02 起遊戲用的是 `revision-7`（決策 963 r7 補記：校舍斜瓦長走廊、體育館折板山形頂，醫院沿用 r6）；`overview.jpg` 仍是 r5 對 r6，沒有重畫。r7 和 r6、舊版的並排圖是素材庫的 `compare-r6.jpg`、`compare-old.jpg`，排在地塊上的俯視是 `top-check.jpg`。
+
+模型、七向圖、和舊版與參考新版建築的並排圖在素材庫 `a91453/railway-assets-private-2` 的 `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-7/`（r6 的圖仍在 `revision-6/`）。

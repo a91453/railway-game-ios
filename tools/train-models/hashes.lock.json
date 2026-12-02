@@ -166,36 +166,36 @@
       "triangles" : 5036
     },
     "tra-emu700-emc-cab" : {
-      "hash" : "9a6e7ce8a4e7a01",
-      "triangles" : 13740
+      "hash" : "a06914e7a76dee65",
+      "triangles" : 4506
     },
     "tra-emu700-emc-cab-far" : {
-      "hash" : "6877b01b99faf1c7",
-      "triangles" : 6728
+      "hash" : "ad7ae79e9cc3315d",
+      "triangles" : 1996
     },
     "tra-emu700-ep" : {
-      "hash" : "29774c360c3fd6b2",
-      "triangles" : 6104
+      "hash" : "cfe89abebd9b7530",
+      "triangles" : 4192
     },
     "tra-emu700-ep-far" : {
-      "hash" : "23a655ceae5e462a",
-      "triangles" : 3040
+      "hash" : "9030c34d793fcced",
+      "triangles" : 1900
     },
     "tra-emu700-et" : {
-      "hash" : "68654beb46bb6cde",
-      "triangles" : 5988
+      "hash" : "bf6e2952b8867c9a",
+      "triangles" : 3652
     },
     "tra-emu700-et-far" : {
-      "hash" : "63e6355cc8e12115",
-      "triangles" : 2964
+      "hash" : "bea2f0d2bbed2103",
+      "triangles" : 1592
     },
     "tra-emu700-em" : {
-      "hash" : "bf8c22e5f8a9a901",
-      "triangles" : 6000
+      "hash" : "bf6e2952b8867c9a",
+      "triangles" : 3652
     },
     "tra-emu700-em-far" : {
-      "hash" : "1bd0373fc6b71b",
-      "triangles" : 2960
+      "hash" : "bea2f0d2bbed2103",
+      "triangles" : 1592
     },
     "tra-r200-r216-locomotive" : {
       "hash" : "e2c38748a7e6cbcd",
@@ -502,68 +502,68 @@
       "triangles" : 14880
     },
     "emu800-ed" : {
-      "hash" : "b6e6bc6ec1c45f7a",
-      "triangles" : 11506
+      "hash" : "78f7bf1a7bcea056",
+      "triangles" : 3584
     },
     "emu800-ed-far" : {
-      "hash" : "9641512b5d816ef8",
-      "triangles" : 6046
+      "hash" : "58e3f965532c40d9",
+      "triangles" : 1750
     },
     "emu800-ed-reverse" : {
-      "hash" : "1811ad085afe3ab7",
-      "triangles" : 11506
+      "hash" : "503ed475ab862005",
+      "triangles" : 3584
     },
     "emu800-ed-reverse-far" : {
-      "hash" : "68536fc04dcafe35",
-      "triangles" : 6046
+      "hash" : "a65fd9f6b7bc0848",
+      "triangles" : 1750
     },
     "emu800-ema" : {
-      "hash" : "be721b9d0bde9924",
-      "triangles" : 5200
+      "hash" : "3d08e03ef52158c7",
+      "triangles" : 2720
     },
     "emu800-ema-far" : {
-      "hash" : "9d587e375c6aa002",
-      "triangles" : 2916
+      "hash" : "706c64a19b93b20e",
+      "triangles" : 1332
     },
     "emu800-ema-reverse" : {
-      "hash" : "75ef96a24eb754d0",
-      "triangles" : 5200
+      "hash" : "2591859363c23cfa",
+      "triangles" : 2720
     },
     "emu800-ema-reverse-far" : {
-      "hash" : "8346c2bee7bf5e46",
-      "triangles" : 2916
+      "hash" : "2ab410d28754c452",
+      "triangles" : 1332
     },
     "emu800-emb" : {
-      "hash" : "a218c36114d2bd50",
-      "triangles" : 5212
+      "hash" : "3d08e03ef52158c7",
+      "triangles" : 2720
     },
     "emu800-emb-far" : {
-      "hash" : "9cb7e6d8d1cd3bca",
-      "triangles" : 2928
+      "hash" : "706c64a19b93b20e",
+      "triangles" : 1332
     },
     "emu800-emb-reverse" : {
-      "hash" : "fd16a2a7b8097577",
-      "triangles" : 5212
+      "hash" : "2591859363c23cfa",
+      "triangles" : 2720
     },
     "emu800-emb-reverse-far" : {
-      "hash" : "3baaa3faef80baf3",
-      "triangles" : 2928
+      "hash" : "2ab410d28754c452",
+      "triangles" : 1332
     },
     "emu800-ep" : {
-      "hash" : "e00f372d8537cf86",
-      "triangles" : 5372
+      "hash" : "d10fc87274c9fb4b",
+      "triangles" : 3436
     },
     "emu800-ep-far" : {
-      "hash" : "d225f461009bfa22",
-      "triangles" : 3088
+      "hash" : "b0ee2d002e938b72",
+      "triangles" : 1600
     },
     "emu800-ep-reverse" : {
-      "hash" : "cadaabe8afcce394",
-      "triangles" : 5372
+      "hash" : "b142e3ede589f32",
+      "triangles" : 3436
     },
     "emu800-ep-reverse-far" : {
-      "hash" : "378b2beb6fe85823",
-      "triangles" : 3088
+      "hash" : "d24237b501e940df",
+      "triangles" : 1600
     },
     "emu900-ed" : {
       "hash" : "f380f17c95de709e",
@@ -590,124 +590,124 @@
       "triangles" : 2188
     },
     "emu900-emCrew" : {
-      "hash" : "869cd54a07d8a7d9",
-      "triangles" : 4992
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "emu900-emCrew-far" : {
-      "hash" : "758f8f5eb88dea3c",
-      "triangles" : 2780
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "emu900-emCrew-light" : {
-      "hash" : "2112ffe0ac0d45dd",
-      "triangles" : 868
+      "hash" : "9069b34eb1a2e117",
+      "triangles" : 1396
     },
     "emu900-emCrew-reverse" : {
-      "hash" : "238013d0dbb32137",
-      "triangles" : 4992
+      "hash" : "6e3228144bba2a70",
+      "triangles" : 3640
     },
     "emu900-emCrew-reverse-far" : {
-      "hash" : "fbde03bf9db6e018",
-      "triangles" : 2780
+      "hash" : "de937e9947a7a48b",
+      "triangles" : 1396
     },
     "emu900-emCrew-reverse-light" : {
-      "hash" : "d817f0f57624a98f",
-      "triangles" : 868
+      "hash" : "6fa165bf2371d46b",
+      "triangles" : 1396
     },
     "emu900-emSIV" : {
-      "hash" : "1a387842ab573792",
-      "triangles" : 5040
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "emu900-emSIV-far" : {
-      "hash" : "8594fa9c8a451dd2",
-      "triangles" : 2792
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "emu900-emSIV-light" : {
-      "hash" : "f1bd5ed7c45d9e80",
-      "triangles" : 880
+      "hash" : "9069b34eb1a2e117",
+      "triangles" : 1396
     },
     "emu900-emSIV-reverse" : {
-      "hash" : "1036f254c03e6fd",
-      "triangles" : 5040
+      "hash" : "6e3228144bba2a70",
+      "triangles" : 3640
     },
     "emu900-emSIV-reverse-far" : {
-      "hash" : "e6840ea55d578a68",
-      "triangles" : 2792
+      "hash" : "de937e9947a7a48b",
+      "triangles" : 1396
     },
     "emu900-emSIV-reverse-light" : {
-      "hash" : "629f5d63d886179c",
-      "triangles" : 880
+      "hash" : "6fa165bf2371d46b",
+      "triangles" : 1396
     },
     "emu900-emToilet" : {
-      "hash" : "bba3661d8ed3cfe1",
-      "triangles" : 5080
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "emu900-emToilet-far" : {
-      "hash" : "74c727e216bd08fd",
-      "triangles" : 2836
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "emu900-emToilet-light" : {
-      "hash" : "dd547e7c9b20da6e",
-      "triangles" : 908
+      "hash" : "9069b34eb1a2e117",
+      "triangles" : 1396
     },
     "emu900-emToilet-reverse" : {
-      "hash" : "c335fba5bd0340dd",
-      "triangles" : 5080
+      "hash" : "6e3228144bba2a70",
+      "triangles" : 3640
     },
     "emu900-emToilet-reverse-far" : {
-      "hash" : "1478e098d5ce010b",
-      "triangles" : 2836
+      "hash" : "de937e9947a7a48b",
+      "triangles" : 1396
     },
     "emu900-emToilet-reverse-light" : {
-      "hash" : "e1af75f22074992e",
-      "triangles" : 908
+      "hash" : "6fa165bf2371d46b",
+      "triangles" : 1396
     },
     "emu900-epAccessible" : {
-      "hash" : "b298f94d581ddb95",
-      "triangles" : 5176
+      "hash" : "176ec65bbebfd531",
+      "triangles" : 4208
     },
     "emu900-epAccessible-far" : {
-      "hash" : "f278e916012af87e",
-      "triangles" : 2964
+      "hash" : "b94635d2410ec4d",
+      "triangles" : 1672
     },
     "emu900-epAccessible-light" : {
-      "hash" : "80b9f76f96e4d172",
-      "triangles" : 1052
+      "hash" : "16cd5a5910edd879",
+      "triangles" : 1672
     },
     "emu900-epAccessible-reverse" : {
-      "hash" : "9cb230186310a4f6",
-      "triangles" : 5176
+      "hash" : "2a4eb5fac86b48f2",
+      "triangles" : 4208
     },
     "emu900-epAccessible-reverse-far" : {
-      "hash" : "5c9aa8c2cf0b031c",
-      "triangles" : 2964
+      "hash" : "e5fd31362f57693c",
+      "triangles" : 1672
     },
     "emu900-epAccessible-reverse-light" : {
-      "hash" : "644a6aafb6571f9a",
-      "triangles" : 1052
+      "hash" : "8c4d056c4a2bfcee",
+      "triangles" : 1672
     },
     "emu900-epCompressor" : {
-      "hash" : "16b179ca73c697ef",
-      "triangles" : 5264
+      "hash" : "176ec65bbebfd531",
+      "triangles" : 4208
     },
     "emu900-epCompressor-far" : {
-      "hash" : "97d943aa407b3fa1",
-      "triangles" : 3020
+      "hash" : "b94635d2410ec4d",
+      "triangles" : 1672
     },
     "emu900-epCompressor-light" : {
-      "hash" : "8b1e20daf688f80d",
-      "triangles" : 1092
+      "hash" : "16cd5a5910edd879",
+      "triangles" : 1672
     },
     "emu900-epCompressor-reverse" : {
-      "hash" : "78a7eca13839b06b",
-      "triangles" : 5264
+      "hash" : "2a4eb5fac86b48f2",
+      "triangles" : 4208
     },
     "emu900-epCompressor-reverse-far" : {
-      "hash" : "3c0fe3e9cfb36565",
-      "triangles" : 3020
+      "hash" : "e5fd31362f57693c",
+      "triangles" : 1672
     },
     "emu900-epCompressor-reverse-light" : {
-      "hash" : "e03f53d33a89dc7f",
-      "triangles" : 1092
+      "hash" : "8c4d056c4a2bfcee",
+      "triangles" : 1672
     },
     "express-cab" : {
       "hash" : "1fe0469abbbc2721",
@@ -1234,144 +1234,144 @@
       "triangles" : 88
     },
     "light-set-emu800-car" : {
-      "hash" : "80ed1f871c1ec34d",
-      "triangles" : 768
+      "hash" : "f8312dd33818c21d",
+      "triangles" : 64
     },
     "light-set-emu800-carBack" : {
-      "hash" : "645f53275e1def4d",
-      "triangles" : 768
+      "hash" : "57d61417cf89db1d",
+      "triangles" : 64
     },
     "light-set-emu800-centre" : {
-      "hash" : "80ed1f871c1ec34d",
-      "triangles" : 768
+      "hash" : "f8312dd33818c21d",
+      "triangles" : 64
     },
     "light-set-emu800-centreBack" : {
-      "hash" : "645f53275e1def4d",
-      "triangles" : 768
+      "hash" : "57d61417cf89db1d",
+      "triangles" : 64
     },
     "light-set-emu800-head" : {
-      "hash" : "93229f233134436a",
-      "triangles" : 736
+      "hash" : "9763d4c904a70169",
+      "triangles" : 60
     },
     "light-set-emu800-panto" : {
-      "hash" : "bc52206a3d1d180a",
-      "triangles" : 736
+      "hash" : "f8312dd33818c21d",
+      "triangles" : 64
     },
     "light-set-emu800-pantoBack" : {
-      "hash" : "aabfe7fd6d45eb0a",
-      "triangles" : 736
+      "hash" : "57d61417cf89db1d",
+      "triangles" : 64
     },
     "light-set-emu800-tail" : {
-      "hash" : "93136ddbf0ffd6a",
-      "triangles" : 736
+      "hash" : "c261abb8f40fd469",
+      "triangles" : 60
     },
     "light-set-emu800Far-car" : {
-      "hash" : "c9d52eafd0850cb5",
-      "triangles" : 96
+      "hash" : "2ba62b5bdaaff2a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-carBack" : {
-      "hash" : "aaf909c30fcb8b5",
-      "triangles" : 96
+      "hash" : "afedd1f4637a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-centre" : {
-      "hash" : "c9d52eafd0850cb5",
-      "triangles" : 96
+      "hash" : "2ba62b5bdaaff2a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-centreBack" : {
-      "hash" : "aaf909c30fcb8b5",
-      "triangles" : 96
+      "hash" : "afedd1f4637a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-head" : {
-      "hash" : "d2900bc12363a1dd",
-      "triangles" : 92
+      "hash" : "9252e592a3076f91",
+      "triangles" : 44
     },
     "light-set-emu800Far-panto" : {
-      "hash" : "a53236391a86af09",
-      "triangles" : 92
+      "hash" : "2ba62b5bdaaff2a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-pantoBack" : {
-      "hash" : "8c02e44bc8c90009",
-      "triangles" : 92
+      "hash" : "afedd1f4637a5",
+      "triangles" : 48
     },
     "light-set-emu800Far-tail" : {
-      "hash" : "139452acf8c56ddd",
-      "triangles" : 92
+      "hash" : "ad8213f6eab06091",
+      "triangles" : 44
     },
     "light-set-emu900-car" : {
-      "hash" : "abe84b1193cdb0dd",
-      "triangles" : 552
+      "hash" : "c05688836471c601",
+      "triangles" : 168
     },
     "light-set-emu900-carBack" : {
-      "hash" : "903e2bda5ba5c5dd",
-      "triangles" : 552
+      "hash" : "acbd9318cae69d01",
+      "triangles" : 168
     },
     "light-set-emu900-centre" : {
-      "hash" : "7e5d0c0faeb56341",
-      "triangles" : 576
+      "hash" : "c05688836471c601",
+      "triangles" : 168
     },
     "light-set-emu900-centreBack" : {
-      "hash" : "3bee43fda7500c41",
-      "triangles" : 576
+      "hash" : "acbd9318cae69d01",
+      "triangles" : 168
     },
     "light-set-emu900-fourth" : {
-      "hash" : "7e5d0c0faeb56341",
-      "triangles" : 576
+      "hash" : "c05688836471c601",
+      "triangles" : 168
     },
     "light-set-emu900-fourthBack" : {
-      "hash" : "b739e2f13b2a2d2d",
-      "triangles" : 552
+      "hash" : "acbd9318cae69d01",
+      "triangles" : 168
     },
     "light-set-emu900-head" : {
       "hash" : "4716bed6e7ad3d55",
       "triangles" : 192
     },
     "light-set-emu900-panto" : {
-      "hash" : "7e5d0c0faeb56341",
-      "triangles" : 576
+      "hash" : "c05688836471c601",
+      "triangles" : 168
     },
     "light-set-emu900-pantoBack" : {
-      "hash" : "3bee43fda7500c41",
-      "triangles" : 576
+      "hash" : "acbd9318cae69d01",
+      "triangles" : 168
     },
     "light-set-emu900-tail" : {
       "hash" : "5daf42b965a22255",
       "triangles" : 192
     },
     "light-set-emu900Far-car" : {
-      "hash" : "64c90937963d825d",
-      "triangles" : 92
+      "hash" : "f64c191b365edbe5",
+      "triangles" : 72
     },
     "light-set-emu900Far-carBack" : {
-      "hash" : "63f1a004572035d",
-      "triangles" : 92
+      "hash" : "f1dbb2f40d29d0e5",
+      "triangles" : 72
     },
     "light-set-emu900Far-centre" : {
-      "hash" : "4c18e16d70d9c8cd",
-      "triangles" : 96
+      "hash" : "f64c191b365edbe5",
+      "triangles" : 72
     },
     "light-set-emu900Far-centreBack" : {
-      "hash" : "1fcb7faca11263cd",
-      "triangles" : 96
+      "hash" : "f1dbb2f40d29d0e5",
+      "triangles" : 72
     },
     "light-set-emu900Far-fourth" : {
-      "hash" : "4c18e16d70d9c8cd",
-      "triangles" : 96
+      "hash" : "f64c191b365edbe5",
+      "triangles" : 72
     },
     "light-set-emu900Far-fourthBack" : {
-      "hash" : "9dfd9f50545df1a5",
-      "triangles" : 92
+      "hash" : "f1dbb2f40d29d0e5",
+      "triangles" : 72
     },
     "light-set-emu900Far-head" : {
       "hash" : "ed41723cdbb76525",
       "triangles" : 96
     },
     "light-set-emu900Far-panto" : {
-      "hash" : "4c18e16d70d9c8cd",
-      "triangles" : 96
+      "hash" : "f64c191b365edbe5",
+      "triangles" : 72
     },
     "light-set-emu900Far-pantoBack" : {
-      "hash" : "1fcb7faca11263cd",
-      "triangles" : 96
+      "hash" : "f1dbb2f40d29d0e5",
+      "triangles" : 72
     },
     "light-set-emu900Far-tail" : {
       "hash" : "f19aca9d0a8f2225",
@@ -2398,211 +2398,211 @@
       "triangles" : 1740
     },
     "set-emu800-car" : {
-      "hash" : "be721b9d0bde9924",
-      "triangles" : 5200
+      "hash" : "3d08e03ef52158c7",
+      "triangles" : 2720
     },
     "set-emu800-carBack" : {
-      "hash" : "75ef96a24eb754d0",
-      "triangles" : 5200
+      "hash" : "2591859363c23cfa",
+      "triangles" : 2720
     },
     "set-emu800-centre" : {
-      "hash" : "a218c36114d2bd50",
-      "triangles" : 5212
+      "hash" : "3d08e03ef52158c7",
+      "triangles" : 2720
     },
     "set-emu800-centreBack" : {
-      "hash" : "fd16a2a7b8097577",
-      "triangles" : 5212
+      "hash" : "2591859363c23cfa",
+      "triangles" : 2720
     },
     "set-emu800-head" : {
-      "hash" : "35ad10deb38da7d7",
-      "triangles" : 11506
+      "hash" : "1a57a978d951f84e",
+      "triangles" : 3584
     },
     "set-emu800-panto" : {
-      "hash" : "e00f372d8537cf86",
-      "triangles" : 5372
+      "hash" : "d10fc87274c9fb4b",
+      "triangles" : 3436
     },
     "set-emu800-pantoBack" : {
-      "hash" : "cadaabe8afcce394",
-      "triangles" : 5372
+      "hash" : "b142e3ede589f32",
+      "triangles" : 3436
     },
     "set-emu800-tail" : {
-      "hash" : "6bd32f0bd55e9464",
-      "triangles" : 11506
+      "hash" : "899166aa73ad321d",
+      "triangles" : 3584
     },
     "set-emu800Far-car" : {
-      "hash" : "593536d955331bd7",
-      "triangles" : 1100
+      "hash" : "706c64a19b93b20e",
+      "triangles" : 1332
     },
     "set-emu800Far-carBack" : {
-      "hash" : "89949d567340363b",
-      "triangles" : 1100
+      "hash" : "2ab410d28754c452",
+      "triangles" : 1332
     },
     "set-emu800Far-centre" : {
-      "hash" : "c498204b9f927603",
-      "triangles" : 1112
+      "hash" : "706c64a19b93b20e",
+      "triangles" : 1332
     },
     "set-emu800Far-centreBack" : {
-      "hash" : "18225c8a99b8eb02",
-      "triangles" : 1112
+      "hash" : "2ab410d28754c452",
+      "triangles" : 1332
     },
     "set-emu800Far-head" : {
-      "hash" : "c66c6ceb9a66e4fc",
-      "triangles" : 2418
+      "hash" : "abd39e2f7bff90e1",
+      "triangles" : 1750
     },
     "set-emu800Far-panto" : {
-      "hash" : "67f5a50371bdbba1",
-      "triangles" : 1160
+      "hash" : "b0ee2d002e938b72",
+      "triangles" : 1600
     },
     "set-emu800Far-pantoBack" : {
-      "hash" : "dc48215bd5cdce59",
-      "triangles" : 1160
+      "hash" : "d24237b501e940df",
+      "triangles" : 1600
     },
     "set-emu800Far-tail" : {
-      "hash" : "a93343a927cd822b",
-      "triangles" : 2418
+      "hash" : "288a074b76c05bff",
+      "triangles" : 1750
     },
     "set-emu900-car" : {
-      "hash" : "bba3661d8ed3cfe1",
-      "triangles" : 5080
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "set-emu900-carBack" : {
-      "hash" : "c335fba5bd0340dd",
-      "triangles" : 5080
+      "hash" : "6e3228144bba2a70",
+      "triangles" : 3640
     },
     "set-emu900-centre" : {
-      "hash" : "1a387842ab573792",
-      "triangles" : 5040
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "set-emu900-centreBack" : {
-      "hash" : "1036f254c03e6fd",
-      "triangles" : 5040
+      "hash" : "6e3228144bba2a70",
+      "triangles" : 3640
     },
     "set-emu900-fourth" : {
-      "hash" : "869cd54a07d8a7d9",
-      "triangles" : 4992
+      "hash" : "4a884f9bd077834f",
+      "triangles" : 3640
     },
     "set-emu900-fourthBack" : {
-      "hash" : "9cb230186310a4f6",
-      "triangles" : 5176
+      "hash" : "2a4eb5fac86b48f2",
+      "triangles" : 4208
     },
     "set-emu900-head" : {
       "hash" : "37080a18cd01403e",
       "triangles" : 7045
     },
     "set-emu900-panto" : {
-      "hash" : "16b179ca73c697ef",
-      "triangles" : 5264
+      "hash" : "176ec65bbebfd531",
+      "triangles" : 4208
     },
     "set-emu900-pantoBack" : {
-      "hash" : "78a7eca13839b06b",
-      "triangles" : 5264
+      "hash" : "2a4eb5fac86b48f2",
+      "triangles" : 4208
     },
     "set-emu900-tail" : {
       "hash" : "85fce779e24c26a9",
       "triangles" : 7045
     },
     "set-emu900Far-car" : {
-      "hash" : "9c0128c1b06a7631",
-      "triangles" : 908
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "set-emu900Far-carBack" : {
-      "hash" : "ba237e27e56127cf",
-      "triangles" : 908
+      "hash" : "de937e9947a7a48b",
+      "triangles" : 1396
     },
     "set-emu900Far-centre" : {
-      "hash" : "1866c376f50241f",
-      "triangles" : 880
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "set-emu900Far-centreBack" : {
-      "hash" : "24893816dbe67614",
-      "triangles" : 880
+      "hash" : "de937e9947a7a48b",
+      "triangles" : 1396
     },
     "set-emu900Far-fourth" : {
-      "hash" : "8b73e75952fa92f8",
-      "triangles" : 868
+      "hash" : "7b9a19b7fb9f5fc2",
+      "triangles" : 1396
     },
     "set-emu900Far-fourthBack" : {
-      "hash" : "67a1276c442454ae",
-      "triangles" : 1052
+      "hash" : "e5fd31362f57693c",
+      "triangles" : 1672
     },
     "set-emu900Far-head" : {
       "hash" : "7f1a742e87592da5",
       "triangles" : 2188
     },
     "set-emu900Far-panto" : {
-      "hash" : "c7e4002a5a825f4b",
-      "triangles" : 1092
+      "hash" : "b94635d2410ec4d",
+      "triangles" : 1672
     },
     "set-emu900Far-pantoBack" : {
-      "hash" : "deaee0696331ab42",
-      "triangles" : 1092
+      "hash" : "e5fd31362f57693c",
+      "triangles" : 1672
     },
     "set-emu900Far-tail" : {
       "hash" : "61876d83e231834",
       "triangles" : 2188
     },
     "set-emu3000-car" : {
-      "hash" : "ec111b56574943bd",
+      "hash" : "9920e3e7dcb887e9",
       "triangles" : 5592
     },
     "set-emu3000-em6" : {
-      "hash" : "36a946239c01dbe7",
+      "hash" : "30442db8f0d4d59b",
       "triangles" : 5456
     },
     "set-emu3000-ep7" : {
-      "hash" : "8b1222ab72da34f8",
+      "hash" : "55259402584ba4c0",
       "triangles" : 5832
     },
     "set-emu3000-ep10" : {
-      "hash" : "230eebf8ddb66b56",
+      "hash" : "598f242598be6c36",
       "triangles" : 5968
     },
     "set-emu3000-et" : {
-      "hash" : "196a699a9cf0d144",
+      "hash" : "bcd59b34afd44dd4",
       "triangles" : 5704
     },
     "set-emu3000-head" : {
-      "hash" : "9d3e44225048adba",
+      "hash" : "f0f70a8db5c22ec",
       "triangles" : 8962
     },
     "set-emu3000-panto" : {
-      "hash" : "78b0f111c9f6d1c4",
+      "hash" : "3cf8bb70c87160cc",
       "triangles" : 5832
     },
     "set-emu3000-tail" : {
-      "hash" : "25597b9a02bd2b2f",
+      "hash" : "4def79a259fb50e0",
       "triangles" : 8962
     },
     "set-emu3000Far-car" : {
-      "hash" : "13b6985607ac4bbc",
+      "hash" : "14ee03c0186d9893",
       "triangles" : 2560
     },
     "set-emu3000Far-em6" : {
-      "hash" : "d26c5dd2ecbd91b6",
+      "hash" : "c4634abe17cdb79d",
       "triangles" : 2472
     },
     "set-emu3000Far-ep7" : {
-      "hash" : "16bb19ac3023ed9a",
+      "hash" : "4237a4c79f3a4d75",
       "triangles" : 2688
     },
     "set-emu3000Far-ep10" : {
-      "hash" : "1b557b8abedeb8f8",
+      "hash" : "6e114676508cf793",
       "triangles" : 2776
     },
     "set-emu3000Far-et" : {
-      "hash" : "70d34668151dc71d",
+      "hash" : "8fb8626e7ff030e6",
       "triangles" : 2624
     },
     "set-emu3000Far-head" : {
-      "hash" : "3ae31b68e24f6795",
+      "hash" : "1d43dcb5524cc37",
       "triangles" : 3834
     },
     "set-emu3000Far-panto" : {
-      "hash" : "e7a85930ce421b4a",
+      "hash" : "41ee2ec202da1715",
       "triangles" : 2688
     },
     "set-emu3000Far-tail" : {
-      "hash" : "1cc593e9d78159db",
+      "hash" : "cfc1817f0e1c2689",
       "triangles" : 3834
     },
     "set-fiveSectionLRT-head" : {
@@ -3914,132 +3914,132 @@
       "triangles" : 5716
     },
     "set-emu700-car": {
-      "hash": "6545c04e201068fb",
-      "triangles": 6000
+      "hash": "9b3dfc980eaa56ab",
+      "triangles": 3652
     },
     "set-emu700-carBack": {
-      "hash": "58b1fbb71ca10cee",
-      "triangles": 6000
+      "hash": "fbf4cf358ce29441",
+      "triangles": 3652
     },
     "set-emu700-centre": {
-      "hash": "3e08330146bdb980",
-      "triangles": 5988
+      "hash": "9b3dfc980eaa56ab",
+      "triangles": 3652
     },
     "set-emu700-centreBack": {
-      "hash": "f4aea96048e01693",
-      "triangles": 5988
+      "hash": "fbf4cf358ce29441",
+      "triangles": 3652
     },
     "set-emu700-head": {
-      "hash": "75e546d19ed74229",
-      "triangles": 13740
+      "hash": "2d88a49b26ebfff0",
+      "triangles": 4506
     },
     "set-emu700-panto": {
-      "hash": "fd692e9215c686ca",
-      "triangles": 6104
+      "hash": "68635b9fce66d034",
+      "triangles": 4192
     },
     "set-emu700-pantoBack": {
-      "hash": "1554c773badbae98",
-      "triangles": 6104
+      "hash": "ed7537c5d90b27b0",
+      "triangles": 4192
     },
     "set-emu700-tail": {
-      "hash": "4b92eed9376567e",
-      "triangles": 13740
+      "hash": "2460ce92d63487ce",
+      "triangles": 4506
     },
     "set-emu700Far-car": {
-      "hash": "6f007e664a9e7480",
-      "triangles": 2960
+      "hash": "f4b14ada66b93dfa",
+      "triangles": 1592
     },
     "set-emu700Far-carBack": {
-      "hash": "4211a6bed8f0afe",
-      "triangles": 2960
+      "hash": "cc69ad3f1f7fde90",
+      "triangles": 1592
     },
     "set-emu700Far-centre": {
-      "hash": "10bc863c9a9af1e",
-      "triangles": 2964
+      "hash": "f4b14ada66b93dfa",
+      "triangles": 1592
     },
     "set-emu700Far-centreBack": {
-      "hash": "ab31854acee46deb",
-      "triangles": 2964
+      "hash": "cc69ad3f1f7fde90",
+      "triangles": 1592
     },
     "set-emu700Far-head": {
-      "hash": "7dc86862639e6c8e",
-      "triangles": 6728
+      "hash": "e4cc287eba302e4d",
+      "triangles": 1996
     },
     "set-emu700Far-panto": {
-      "hash": "188d4c4cbd9be7df",
-      "triangles": 3040
+      "hash": "d97d60d216fb1444",
+      "triangles": 1900
     },
     "set-emu700Far-pantoBack": {
-      "hash": "4db2df716bc3f7e2",
-      "triangles": 3040
+      "hash": "509a59c967cdb444",
+      "triangles": 1900
     },
     "set-emu700Far-tail": {
-      "hash": "99123118b7067f0f",
-      "triangles": 6728
+      "hash": "9e1a0744169248f9",
+      "triangles": 1996
     },
     "light-set-emu700-car": {
-      "hash": "d55dc5f89bae1dc5",
-      "triangles": 1024
+      "hash": "d7d1314389319d01",
+      "triangles": 144
     },
     "light-set-emu700-carBack": {
-      "hash": "5b943a794d182c5",
-      "triangles": 1024
+      "hash": "590ac7391dbcb01",
+      "triangles": 144
     },
     "light-set-emu700-centre": {
-      "hash": "86a55145aaa95da5",
-      "triangles": 1020
+      "hash": "d7d1314389319d01",
+      "triangles": 144
     },
     "light-set-emu700-centreBack": {
-      "hash": "9a11cd3c382813a5",
-      "triangles": 1020
+      "hash": "590ac7391dbcb01",
+      "triangles": 144
     },
     "light-set-emu700-head": {
-      "hash": "3f9e85da30c3e0fd",
-      "triangles": 912
+      "hash": "942b0d0fe1d4a7a5",
+      "triangles": 124
     },
     "light-set-emu700-panto": {
-      "hash": "4786eba9ea237b59",
-      "triangles": 1008
+      "hash": "706453c376850bb1",
+      "triangles": 144
     },
     "light-set-emu700-pantoBack": {
-      "hash": "4d2c1b3a70647659",
-      "triangles": 1008
+      "hash": "d7dcb71924d738b1",
+      "triangles": 144
     },
     "light-set-emu700-tail": {
-      "hash": "5aeb9a6030ccbcfd",
-      "triangles": 912
+      "hash": "521717a7ad689ba5",
+      "triangles": 124
     },
     "light-set-emu700Far-car": {
-      "hash": "8fe98508c93d43e5",
-      "triangles": 136
+      "hash": "bfdc43cfecebf28d",
+      "triangles": 48
     },
     "light-set-emu700Far-carBack": {
-      "hash": "dd0cdc3e38a47ae5",
-      "triangles": 136
+      "hash": "7d5f5eef7768158d",
+      "triangles": 48
     },
     "light-set-emu700Far-centre": {
-      "hash": "96453535da4cfed3",
-      "triangles": 144
+      "hash": "bfdc43cfecebf28d",
+      "triangles": 48
     },
     "light-set-emu700Far-centreBack": {
-      "hash": "123bdfd96f88dbd3",
-      "triangles": 144
+      "hash": "7d5f5eef7768158d",
+      "triangles": 48
     },
     "light-set-emu700Far-head": {
-      "hash": "735521113b6e4cfd",
-      "triangles": 120
+      "hash": "ffdca3fa044a2fe9",
+      "triangles": 44
     },
     "light-set-emu700Far-panto": {
-      "hash": "e9292cfa3ca5a1e1",
-      "triangles": 156
+      "hash": "8ecde7be53008ed5",
+      "triangles": 48
     },
     "light-set-emu700Far-pantoBack": {
-      "hash": "1c4dfd00105277e1",
-      "triangles": 156
+      "hash": "b2b4054b33cff9d5",
+      "triangles": 48
     },
     "light-set-emu700Far-tail": {
-      "hash": "f0d8246f4af0fffd",
-      "triangles": 120
+      "hash": "68bd80b04e7b18e9",
+      "triangles": 44
     },
     "set-taoyuanAirport1000-head": {
       "hash": "9e97810f7393bb43",

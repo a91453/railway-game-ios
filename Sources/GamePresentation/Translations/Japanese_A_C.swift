@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_A_C = #"""
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
+A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A blank map, a real place, or a challenge with goals	白紙の地図、実在の場所、または目標つきチャレンジ
 A boat every	運航間隔
@@ -141,7 +142,7 @@ A typhoon is blowing over {0} of our stations: about {1}% fewer passengers there
 A typhoon is blowing; it misses our stations.	台風が来ていますが、当社の駅には影響しません。
 A viaduct or bridge stands at most 64 m above the ground.	高架と橋は地面から最大64 mです。
 A wharf or a marina goes on the shore, part over the water.	埠頭やマリーナは岸に、一部を水上にかけて建てます。
-A year closes every 360 days.	360日ごとに年度を締めます。
+A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
@@ -248,6 +249,7 @@ All	すべて
 All day	終日
 All five badges: the winter keepsake card is yours.	バッジ5個コンプリート：冬の記念カードを獲得しました。
 All four of its lines: the Circular Line, the Danhai Light Rail (Green Mountain and Blue Coast Lines), the Ankeng Light Rail and the Sanying Line, each in its own colour. On the map the Circular Line is grouped with Taipei Metro’s lines.	全4路線：環状線、淡海ライトレール（緑山線・藍海線）、安坑ライトレール、三鶯線。各路線の色で描きます。地図では環状線を台北MRTの路線とまとめています。
+All four passenger aircraft types at airports now use newly detailed 3D studio models with seven liveries and glowing night windows.	空港で離着陸・駐機する4種類の旅客機を精細な3Dモデルに刷新し、7種の塗装と夜間の客室窓の点灯を備えました。
 All its flights are domestic.	すべて国内線です。
 All its flights are international or cross-strait.	すべて国際線・両岸路線です。
 All lines	全路線
@@ -272,7 +274,7 @@ Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
 Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.	貨物有効時、駅の建材在庫が500トン以上あると周辺都市の成長速度が25%上がります。
-Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
+Ample materials ({0} t+ by train): the town round this station grows {1}% faster.	建材が十分です（列車で{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
 An X crossover joins two tracks at one level.	X形渡り線は同じ高さの2本の線路をつなぎます。
@@ -404,6 +406,7 @@ Brake {0}	ブレーキ{0}
 Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
+Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶

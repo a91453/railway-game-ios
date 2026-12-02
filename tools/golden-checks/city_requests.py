@@ -20,8 +20,9 @@ Written from the rules in the decision, not from the Swift code:
   more, at least $1,000,000;
 - the city trusts the company with 1 star at first and 1 + trust // 2
   requests in hand; one met at a midnight is owed, earns a star and is paid
-  as the next month begins (the midnight that starts day 30), when the next
-  month's offers are drawn.
+  as the next month begins (the midnight that starts 1 February, day 31:
+  since decision 1107 a month is the calendar's, January's 31 days), when
+  the next month's offers are drawn.
 
 The world: Home (1, 1,500 trips), Work (2, 800) and Far (3, 300) on line
 Main with a train; one cell of 1,200 residents, within 800 m of every
@@ -37,6 +38,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "GoldenScenarios" / "city-requests.json"
 SEED = 7
 KINDS = ["newStation", "stationRiders", "networkRiders", "materials", "population", "tourism"]
+# The first day of each month of game year 0 (2026, a common year).
+MONTH_STARTS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
 DAYS = {"newStation": 90, "stationRiders": 60, "networkRiders": 90, "materials": 45, "population": 120, "tourism": 90}
 CAP = 1_000_000_000
 
@@ -145,10 +148,10 @@ class World:
             else:
                 kept.append(request)
         self.active = kept
-        if (day + 1) % 30 == 0:
+        if day + 1 in MONTH_STARTS:
             self.paid += self.owed
             self.owed = 0
-            self.draw((day + 1) // 30, day + 1)
+            self.draw(MONTH_STARTS.index(day + 1), day + 1)
 
     def summary(self):
         return {"found": True, "cityRequests": {
@@ -174,7 +177,7 @@ def run():
     world.midnight(0)
     observed.append(world.summary())
     outcomes.append(world.accept(second["id"], 1))
-    for day in range(1, 30):
+    for day in range(1, 31):
         world.midnight(day)
     observed.append(world.summary())
     return observed, outcomes, meet

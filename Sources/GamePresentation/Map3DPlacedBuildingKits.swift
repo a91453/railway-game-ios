@@ -337,7 +337,7 @@ extension Map3DScene.Builder {
         // Decision 361's sequel. A school (46 m): the primary school and its
         // gym facing the street, a pitch and play things behind; or a
         // kindergarten with a playground, a court behind.
-        // Decision 963: the primary school the studio's (r6: its classroom
+        // Decision 963: the primary school the studio's (r6, r7: its classroom
         // bar along the front, its gym at the back left, the pitch in the
         // yard behind the bar, the play things between the pitch and the
         // gym, the pupils' shed in the front left corner before the gym).

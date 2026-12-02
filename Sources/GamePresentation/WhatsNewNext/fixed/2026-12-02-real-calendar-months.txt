@@ -1,0 +1,2 @@
+en: The calendar has real months now: February has 28 days, 29 in a leap year, and holidays fall on their real dates.
+zh: 日曆改成真實的大小月：二月 28 天，閏年 29 天，假日也落在真正的日期。

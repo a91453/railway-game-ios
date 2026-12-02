@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark nagasaki-glover-house: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "nagasaki-glover-house" : {
+      "hash" : "721fe9f38f3f5d2e",
+      "triangles" : 3144
+    },
+    "nagasaki-glover-house-far" : {
+      "hash" : "8c8bc70d25c7f7cd",
+      "triangles" : 1380
+    }
+  }
+}

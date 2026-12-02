@@ -390,6 +390,7 @@ Saved the game as "{0}".	「{0}」として保存しました。
 Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
 Saves	セーブデータ
+Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saving…	保存中…
@@ -711,6 +712,7 @@ Stops	停車駅
 Stops here:	停車：
 Stops here: 	停車：
 Stops you on the mark. At most half the bonus.	停止位置に止めます。ボーナスは最大半分です。
+Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.	電停・電停名・電停間の所要分・始発と終電・運転間隔：長崎電気軌道の路線案内を、ゲーム用に加工。線路と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは長崎電気軌道とは関係ありません。
 Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.	電停、電停名と時刻表：熊本市交通局のGTFSデータ、CC BY 2.1 JP、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは熊本市交通局とは関係ありません。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
@@ -724,6 +726,7 @@ Subsidiary sales	子会社売上
 Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
 Sun Moon Lake Ropeway	日月潭ロープウェイ
+Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.	日月潭・文武廟の中殿「武聖殿」が専用の3D建築モデルになり、山の斜面に並ぶ前殿・中殿・後殿の三殿が揃いました。
 Sunset Amber	サンセットアンバー
 Surface	地平
 Surroundings	周辺と土地

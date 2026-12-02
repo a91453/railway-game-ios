@@ -1,2 +1,0 @@
-en: The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.
-zh: DR3100 柴聯自強號與 DR1000 柴油客車在 3D 地圖上換成各自的專屬車款。

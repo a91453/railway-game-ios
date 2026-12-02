@@ -43,6 +43,7 @@ extension Map3DLandmarkRegistry {
         Map3DWeiwuying.registration,
         Map3DChihkanTower.registration,
         Map3DWenwuFrontHall.registration,
+        Map3DWenwuMainHall.registration,
         Map3DWenwuRearHall.registration,
         Map3DHKMPlus.registration,
         Map3DHKPalaceMuseum.registration,
@@ -123,5 +124,7 @@ extension Map3DLandmarkRegistry {
         Map3DCourtOfFinalAppeal.registration,
         Map3DHKWestKowloonStation.registration,
         Map3DHKColiseum.registration,
+        Map3DNagasakiOuraChurch.registration,
+        Map3DNagasakiGloverHouse.registration,
     ]
 }

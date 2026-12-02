@@ -58,7 +58,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 IGNORED = re.compile(
     r"[^/]*\.md|docs/.*|Tests/.*|GoldenScenarios/.*|SaveFixtures/.*|ReplayFixtures/.*|Web/.*|tools/.*|\.claude/.*"
-    r"|\.github/workflows/(ci|wasm-probe|ios-full-lane|release-archive|website-screenshots|claude"
+    r"|\.github/workflows/(ci|wasm-probe|android-probe|ios-full-lane|release-archive|website-screenshots|claude"
     r"|full-lane-watch|conflict-watch|lessons-link|ios-compilation-cache)\.yml"
     r"|\.github/workflows/testflight[^/]*\.yml|\.github/scripts/swift-shards[^/]*\.sh"
     r"|\.github/scripts/testflight-.*|\.github/scripts/install-swift-linux\.sh|\.github/testflight-whats-new\.md"

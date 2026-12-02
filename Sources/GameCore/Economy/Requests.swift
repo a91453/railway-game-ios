@@ -11,7 +11,8 @@
 // message, reward, rep)`, `snapshot`/`restore` clamping what a save holds).
 // The railway conditions have no source and are this project's own.
 //
-// On the first of every month (30 days) up to three offers of different
+// On the first of every calendar month (decision 1107; every 30 days before
+// it) up to three offers of different
 // kinds are drawn from the world's seed and the month (decision 162's
 // keyed hash: nothing is stored day by day for the draw); one not taken
 // lapses when the next month's are drawn. The city trusts the company with
@@ -126,8 +127,6 @@ public struct CityRequests: Hashable, Sendable {
     public static let maximumTrust = 5
     public static let maximumOffers = 3
     public static let keptResults = 20
-    /// A month: offers are drawn on its first day and lapse at the next.
-    public static let monthDays: Int64 = 30
 
     /// How far a station counts as serving a place: 800 m.
     public static let reach = Land.catchmentRadius
@@ -197,7 +196,7 @@ extension GameWorld {
         requests.bestDayTrips = accounts.days.map(\.fareTrips).max() ?? 0
         cityRequests = requests
         let today = dayIndex(of: clock.now)
-        drawCityRequests(month: CompanyAccounts.floorDivide(today, CityRequests.monthDays), day: today)
+        drawCityRequests(month: GameCalendar.monthIndex(ofDay: today), day: today)
     }
 
     /// Takes on offer `id`: its days run from today.
@@ -335,7 +334,7 @@ extension GameWorld {
         requests.active = kept
         requests.bestDayTrips = max(requests.bestDayTrips, trips)
         let next = day + 1
-        let opensMonth = CompanyAccounts.floorDivide(next, CityRequests.monthDays) * CityRequests.monthDays == next
+        let opensMonth = GameCalendar.date(ofDay: next).day == 1
         if opensMonth, requests.owed > .zero {
             let owed = requests.owed
             requests.paid = requests.paid + owed
@@ -346,7 +345,7 @@ extension GameWorld {
             cityRequests = requests
         }
         if opensMonth {
-            drawCityRequests(month: next / CityRequests.monthDays, day: next)
+            drawCityRequests(month: GameCalendar.monthIndex(ofDay: next), day: next)
         }
     }
 

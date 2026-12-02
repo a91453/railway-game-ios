@@ -128,9 +128,9 @@ final class CityTitleTests: XCTestCase {
         XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 0, lastYear: 0, daysThisYear: 0), 0)
         XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 6_000, lastYear: 0, daysThisYear: 3), 2_000)
         XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 30_000, lastYear: 999_999, daysThisYear: 30), 1_000, "a month in: this year alone")
-        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 1_000, lastYear: 360_000, daysThisYear: 1), 1_000, "a year's first day: last year's too")
-        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 0, lastYear: 3_600, daysThisYear: 0), 10)
-        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 720_000, lastYear: 0, daysThisYear: 500), 2_000, "never more than a year's days")
+        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 1_000, lastYear: 365_000, daysThisYear: 1), 1_000, "a year's first day: last year's too")
+        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 0, lastYear: 3_650, daysThisYear: 0), 10)
+        XCTAssertEqual(CityTitle.visitorsPerDay(thisYear: 730_000, lastYear: 0, daysThisYear: 500), 2_000, "never more than a year's days")
     }
 
     func testANewGamesSightsHaveNoVisitorsYet() {
