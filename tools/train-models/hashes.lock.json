@@ -4450,36 +4450,36 @@
       "triangles": 1504
     },
     "aircraft-commuter19-single" : {
-      "hash" : "2be34d266542440a",
-      "triangles" : 1836
+      "hash" : "97dc701d9c2fdb60",
+      "triangles" : 1792
     },
     "aircraft-regional70-single" : {
-      "hash" : "8228e89da3204a33",
-      "triangles" : 2496
+      "hash" : "1afd096ec45817bf",
+      "triangles" : 2420
     },
     "aircraft-narrowJet-single" : {
-      "hash" : "61a7650b2313b812",
-      "triangles" : 3568
+      "hash" : "12e2c361da9964cc",
+      "triangles" : 2960
     },
     "aircraft-wideJet-single" : {
-      "hash" : "b572f98af894feeb",
-      "triangles" : 4456
+      "hash" : "17daeec5a41e9d8",
+      "triangles" : 3400
     },
     "aircraft-commuter19-single-far" : {
-      "hash" : "bf63985aa51830a1",
-      "triangles" : 1076
+      "hash" : "5eb9eb3350330dd0",
+      "triangles" : 872
     },
     "aircraft-regional70-single-far" : {
-      "hash" : "6ca18df17252582c",
-      "triangles" : 1108
+      "hash" : "846fe6e3a2e3c538",
+      "triangles" : 936
     },
     "aircraft-narrowJet-single-far" : {
-      "hash" : "a0b71e984c452f65",
-      "triangles" : 1176
+      "hash" : "4038b2eb4092b93b",
+      "triangles" : 1072
     },
     "aircraft-wideJet-single-far" : {
-      "hash" : "99899e3ea16a9570",
-      "triangles" : 1264
+      "hash" : "4e8b73c254bc7261",
+      "triangles" : 1184
     },
     "airfield-tug-single" : {
       "hash" : "ee4085b74fb77edf",
