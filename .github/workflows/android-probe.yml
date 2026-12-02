@@ -54,6 +54,10 @@ jobs:
           test -n "$bundle" || { echo "Swift SDK bundle not found"; swift sdk list; exit 1; }
           ANDROID_NDK_HOME="$RUNNER_TEMP/$NDK" "$bundle/swift-android/scripts/setup-android-sdk.sh"
           echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+          # Swift Build looks for an NDK of its own when it builds for Android
+          # (on a Mac it finds ~/Library/Android/sdk/ndk); name the one above.
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/$NDK" >> "$GITHUB_ENV"
       - name: Build the package and its tests
         run: swift build --swift-sdk "$TRIPLE" --build-tests
       - name: Pack the test runners and their libraries
