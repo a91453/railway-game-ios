@@ -275,6 +275,9 @@ public struct Map3DModelPack: Sendable {
         // grazing and pulling a sled, near and far, after Taiwan's cars and
         // before the route bus.
         groups.append { Map3DReindeerHerd.drawn }
+        // Decision 1109: Ocean Park's cable car's cabins and towers, after
+        // the reindeer and before the route bus.
+        groups.append { Map3DOceanParkCableway.drawn }
         // Decision 846: the pedestrian signals with no countdown's box
         // (Hong Kong's and Finland's), after the reindeer and before the
         // route bus.

@@ -147,6 +147,9 @@ public struct Map3DScene: Sendable {
     /// Decision 840: the Santa Claus village's reindeer, drawn all year
     /// (``Map3DReindeerHerd/add(to:pack:eye:reach:)``).
     public let reindeerHerd: Map3DReindeerHerd
+    /// Decision 1109: Ocean Park's cable car, its towers, rope and
+    /// cabins (``Map3DOceanParkCableway/add(to:pack:eye:second:reach:)``).
+    public let oceanParkCableway: Map3DOceanParkCableway
     /// Decision 837: where its freight yards stand (``Map3DFreightYard``).
     public let freightYards: [Map3DFreightYard.Place]
     /// Decision 847: which of its platforms have screen doors, for the

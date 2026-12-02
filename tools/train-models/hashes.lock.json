@@ -117,6 +117,82 @@
       "hash" : "454dabbf25f894c1",
       "triangles" : 518
     },
+    "hk-ocean-park-gondola-red" : {
+      "hash" : "e186d2071075f0be",
+      "triangles" : 280
+    },
+    "hk-ocean-park-gondola-yellow" : {
+      "hash" : "1b24efb7866f2f4c",
+      "triangles" : 280
+    },
+    "hk-ocean-park-gondola-blue" : {
+      "hash" : "d56fb5dab7bd28a5",
+      "triangles" : 280
+    },
+    "hk-ocean-park-cable-tower-12" : {
+      "hash" : "5dd9999afd87f908",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-12-far" : {
+      "hash" : "c285dd3f5de6b9ae",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-16" : {
+      "hash" : "7c27610c1e5081d0",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-16-far" : {
+      "hash" : "6ad6d2a46c1fb825",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-20" : {
+      "hash" : "83b520e689972f60",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-20-far" : {
+      "hash" : "b89456bdb62a3b0",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-25" : {
+      "hash" : "f2d8bd4c6fe4d842",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-25-far" : {
+      "hash" : "f92800de87b93d4a",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-30" : {
+      "hash" : "850117974f92215d",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-30-far" : {
+      "hash" : "43f857442d41ed8c",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-35" : {
+      "hash" : "6aef37d7aa73a9b6",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-35-far" : {
+      "hash" : "da4e212b56682f11",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-42" : {
+      "hash" : "36d1036462c51a10",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-42-far" : {
+      "hash" : "94120e273f10a9e1",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-50" : {
+      "hash" : "9c438fa2a69144d7",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-50-far" : {
+      "hash" : "386537dbf58be15a",
+      "triangles" : 276
+    },
     "hk-signal-amber" : {
       "hash" : "53b50320a69bc411",
       "triangles" : 80

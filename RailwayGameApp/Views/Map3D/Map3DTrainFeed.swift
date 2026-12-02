@@ -282,6 +282,12 @@ final class Map3DTrainFeed {
         }
         // Decision 840: and the Santa Claus village's reindeer, all year.
         if let models { scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel) }
+        // Decision 1109: and Ocean Park's cable car, its cabins on the wall
+        // clock, still with Reduce Motion.
+        if let models {
+            scene.oceanParkCableway.add(to: &frame, pack: models, eye: eye, second: UIAccessibility.isReduceMotionEnabled ? 0 : now,
+                                        reach: reach.farModel)
+        }
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.
         if let models, let tit = yellowTit(in: scene, eye: eye, target: target ?? eye, daytime: !lit, at: now) {

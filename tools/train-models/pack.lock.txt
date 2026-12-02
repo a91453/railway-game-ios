@@ -118,6 +118,25 @@ green-tram-tail
 highSpeed-cab lamps light-highSpeed-cab e0eaa74420910bd0
 highSpeed-car lamps light-highSpeed-car cbf29ce484222325
 highSpeed-panto lamps light-highSpeed-panto a72a8b4fa90b1eb5
+hk-ocean-park-cable-tower-12
+hk-ocean-park-cable-tower-12-far
+hk-ocean-park-cable-tower-16
+hk-ocean-park-cable-tower-16-far
+hk-ocean-park-cable-tower-20
+hk-ocean-park-cable-tower-20-far
+hk-ocean-park-cable-tower-25
+hk-ocean-park-cable-tower-25-far
+hk-ocean-park-cable-tower-30
+hk-ocean-park-cable-tower-30-far
+hk-ocean-park-cable-tower-35
+hk-ocean-park-cable-tower-35-far
+hk-ocean-park-cable-tower-42
+hk-ocean-park-cable-tower-42-far
+hk-ocean-park-cable-tower-50
+hk-ocean-park-cable-tower-50-far
+hk-ocean-park-gondola-blue
+hk-ocean-park-gondola-red
+hk-ocean-park-gondola-yellow
 hk-signal-amber
 hk-signal-green
 hk-signal-red

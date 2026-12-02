@@ -1,0 +1,159 @@
+// Decision 1109: Ocean Park (香港海洋公園) on the Hong Kong map, its five
+// landmarks seen from afar: the Ocean Park Tower, the Grand Aquarium, the
+// headland coaster (Hair Raiser), the Ferris wheel and the cable car's two
+// stations. Modelled by the local studio from photographs
+// (`a91453/railway-assets-private-2`
+// `game-art-previews/docs/art/hk-ocean-park-landmarks-2026-11/revision-1`;
+// lessons in `docs/studio/lessons/hk-ocean-park-landmarks.md`), placed where
+// OpenStreetMap maps them and written here by `tools/landmarks/glb_to_swift.py`
+// (``encoded``). The cable car's towers, rope and moving cabins are drawn by
+// ``Map3DOceanParkCableway``; the wheel's ring turns (``Map3DOceanParkWheelRotor``).
+
+/// The studio's materials as ``Map3DPalette`` slots (the round's README
+/// table): wallWhite tileWhite, roofRed lantern, roofTeal templeTeal, blue
+/// canopy, trimBlue trimBlue, yellow platformEdge, silver mtrRoofSilver,
+/// steel, dark, cream wallCream, timber, slate roofSlate, stone, and pink
+/// ``Map3DPalette/oceanParkCrownPink``.
+extension Map3DPalette {
+    /// Decision 1109: the Ocean Park Tower's pink lantern crown
+    /// (`ref/tower-front-2009.jpg`), the TEMU2000's red (``Map3DTEMU2000/red``).
+    static let oceanParkCrownPink = Map3DColor.rgb(0xE64053)
+}
+
+/// The Ocean Park Tower (海洋摩天塔, 1981): a 72 m column with a revolving
+/// cabin (drawn at the top) under a pink crown.
+enum Map3DOceanParkTower {
+    /// roofRed, roofTeal, wallWhite, dark, steel, blue, pink.
+    static let palette: [UInt32] = [
+        Map3DPalette.lantern, Map3DPalette.templeTeal, Map3DPalette.tileWhite, Map3DPalette.dark,
+        Map3DPalette.steel, Map3DPalette.canopy, Map3DPalette.oceanParkCrownPink,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-tower", map: "hongkong",
+        // OSM way 92241278 (the tower's round base station).
+        latitude: 22.2336703, longitude: 114.1703929,
+        palette: palette, encoded: encoded,
+        // The 15.6 m round base, 72 m to the antenna's tip.
+        size: (15.60, 15.60, 72.00))
+}
+
+/// The Grand Aquarium (海洋奇觀, 2011): the blue egg wrapped in seven yellow
+/// fins, with its low hall.
+enum Map3DOceanParkAquarium {
+    /// stone, blue, yellow, timber, slate, dark.
+    static let palette: [UInt32] = [
+        Map3DPalette.stone, Map3DPalette.canopy, Map3DPalette.platformEdge,
+        Map3DPalette.timber, Map3DPalette.roofSlate, Map3DPalette.dark,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-aquarium", map: "hongkong",
+        // OSM way 96936293's middle, an 87 m by 64 m outline turned 126°
+        // (`--turn 126`).
+        latitude: 22.2458626, longitude: 114.1746654,
+        palette: palette, encoded: encoded,
+        // 70 m by 50 m turned 126°, 30 m to the egg's top.
+        size: (81.60, 86.02, 30.00))
+}
+
+/// The headland coaster (Hair Raiser, 動感快車): yellow track on red
+/// columns with one vertical loop.
+enum Map3DOceanParkCoaster {
+    /// yellow, stone, wallWhite, slate, roofRed.
+    static let palette: [UInt32] = [
+        Map3DPalette.platformEdge, Map3DPalette.stone, Map3DPalette.tileWhite,
+        Map3DPalette.roofSlate, Map3DPalette.lantern,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-coaster", map: "hongkong",
+        // The middle of OSM ways 250708265, 250708266, 250708268 and
+        // 250708275 (the track), whose long axis runs 88.6° south of east
+        // (`--turn 91`); `--centre` shift is (-0.22 m, -0.02 m).
+        latitude: 22.2354409, longitude: 114.1723748,
+        // Built on level ground, laid on the headland's slope (a plane
+        // fitted to the map's ground under it: 16 m down to the east
+        // across it, 27 m up to the north along it) by `--slope=-0.253,0.168 --feet-deeper 4`:
+        // its model's 0 is its lowest foot, this far under the ground at
+        // its middle (decision 913's sink).
+        sink: 21.94,
+        palette: palette, encoded: encoded,
+        // 160.23 m by 65.12 m turned 91°, 34 m to the top of the track
+        // on level ground; 60.73 m from its lowest foot on the slope.
+        size: (64.74, 160.15, 60.73))
+}
+
+/// The Ferris wheel (摩天巨輪) on the headland: its yellow A-frame stands
+/// here, and its ring and cabins turn (``Map3DOceanParkWheelRotor``).
+enum Map3DOceanParkWheel {
+    /// stone, steel, yellow.
+    static let palette: [UInt32] = [Map3DPalette.stone, Map3DPalette.steel, Map3DPalette.platformEdge]
+    /// The ring's axle above the stand's foot (metres), its model's origin.
+    static let axleHeight: Float = 17
+    /// The way the axle points, degrees anticlockwise from east: across
+    /// the wheel, whose plane lies along OSM way 92241291's outline,
+    /// turned 19° (`--turn 19`).
+    static let facing: Float = 109
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-wheel", map: "hongkong",
+        // OSM way 92241291 (a 20 m by 7.4 m outline turned 19°).
+        latitude: 22.2318906, longitude: 114.1721272,
+        // The far model: the near one's base and bearings, its legs as
+        // bars (`tools/landmarks/ocean_park_wheel_far.py`), the studio's
+        // far stand keeping 108 of the near one's 132 triangles.
+        palette: palette, encoded: encoded.merging(["hk-ocean-park-wheel-far": farStand]) { $1 },
+        // The A-frame and its base (`--only-node stand`), turned 19°, to
+        // the axle's bearing.
+        size: (18.38, 14.66, 18.48))
+}
+
+/// The cable car's two stations (纜車站), one model at both ends, each
+/// turned to face the other: the rope comes in at 8 m round a 10 m wheel
+/// at its middle (``Map3DOceanParkCableway``).
+enum Map3DOceanParkCableStationLower {
+    /// stone, wallWhite, dark, cream, trimBlue, steel, slate.
+    static let palette: [UInt32] = [
+        Map3DPalette.stone, Map3DPalette.tileWhite, Map3DPalette.dark, Map3DPalette.wallCream,
+        Map3DPalette.trimBlue, Map3DPalette.steel, Map3DPalette.roofSlate,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-cable-station-lower", map: "hongkong",
+        // The Waterfront (海濱樂園) station: the middle between OSM's two
+        // cable lines' lower ends; the line runs 106.1° clockwise from
+        // east up the hill (`--turn -16`).
+        latitude: 22.2464683, longitude: 114.1764632,
+        palette: palette, encoded: encoded,
+        // 40 m by 20 m turned 16° clockwise, 12 m to the plant rooms.
+        size: (43.96, 30.26, 12.00))
+}
+
+/// The Summit (高峰樂園) station: ``Map3DOceanParkCableStationLower``'s
+/// model turned round (`--turn 164`).
+enum Map3DOceanParkCableStationUpper {
+    static let registration = Map3DLandmarkRegistration(
+        id: "hk-ocean-park-cable-station-upper", map: "hongkong",
+        // The middle between OSM's two cable lines' upper ends.
+        latitude: 22.2336701, longitude: 114.1724903,
+        palette: Map3DOceanParkCableStationLower.palette, encoded: encoded,
+        size: (43.96, 30.26, 12.00))
+}
+
+/// The cable car's cabin and tower (the studio's `hk-ocean-park-gondola`
+/// and `hk-ocean-park-cable-tower`), written by
+/// `tools/train-models/glb_to_swift.py` (``encoded``): drawn each frame by
+/// ``Map3DOceanParkCableway``.
+enum Map3DOceanParkCableCar {}
+
+/// The Ferris wheel's ring and its cabins (the studio's `wheel` node, about
+/// its axle, split by `tools/landmarks/ocean_park_wheel_parts.py`:
+/// ``encoded``, ``cabins``), turned 19° as the stand is.
+enum Map3DOceanParkWheelRotor {
+    /// steel, yellow, silver, dark, blue, roofTeal, wallWhite.
+    static let palette: [UInt32] = [
+        Map3DPalette.steel, Map3DPalette.platformEdge, Map3DPalette.mtrRoofSilver, Map3DPalette.dark,
+        Map3DPalette.canopy, Map3DPalette.templeTeal, Map3DPalette.tileWhite,
+    ]
+}

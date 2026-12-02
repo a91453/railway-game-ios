@@ -126,5 +126,11 @@ extension Map3DLandmarkRegistry {
         Map3DHKColiseum.registration,
         Map3DNagasakiOuraChurch.registration,
         Map3DNagasakiGloverHouse.registration,
+        Map3DOceanParkTower.registration,
+        Map3DOceanParkAquarium.registration,
+        Map3DOceanParkCoaster.registration,
+        Map3DOceanParkWheel.registration,
+        Map3DOceanParkCableStationLower.registration,
+        Map3DOceanParkCableStationUpper.registration,
     ]
 }

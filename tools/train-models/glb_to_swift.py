@@ -66,19 +66,25 @@ def accessor(gltf, blob, index):
     return out
 
 
-def triangles(path, materials, scale=1.0):
+def triangles(path, materials, scale=1.0, only=None):
     gltf, blob = read_glb(path)
     # A node may only be moved (a translation, as Blender writes an
     # object's origin), not turned or scaled; each mesh is read where its
-    # node puts it.
+    # node puts it. With `only`, only the meshes of the nodes of that name
+    # are read, about the node's own origin (decision 1109: the Ocean Park
+    # Ferris wheel's wheel, turned about its axle each frame).
     offsets = {}
     for node in gltf.get("nodes", []):
         if any(k in node for k in ("matrix", "rotation", "scale")):
             raise SystemExit(f"{path}: node {node.get('name')} is transformed; apply the transform before export")
-        if "mesh" in node:
-            offsets[node["mesh"]] = node.get("translation", (0.0, 0.0, 0.0))
+        if "mesh" in node and (only is None or node.get("name") == only):
+            offsets[node["mesh"]] = (0.0, 0.0, 0.0) if only is not None else node.get("translation", (0.0, 0.0, 0.0))
+    if only is not None and not offsets:
+        raise SystemExit(f"{path}: no node named {only}")
     out = []
     for number, mesh in enumerate(gltf["meshes"]):
+        if only is not None and number not in offsets:
+            continue
         shift = offsets.get(number, (0.0, 0.0, 0.0))
         for primitive in mesh["primitives"]:
             if primitive.get("mode", 4) != 4:
