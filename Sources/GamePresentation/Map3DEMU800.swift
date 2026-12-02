@@ -17,7 +17,8 @@ public enum Map3DEMU800 {
     public static let rubber = Map3DColor.rgb(0x2B2E34)
     public static let sequence: [Role] = [.ed,.ema,.ep,.emb,.emb,.ep,.ema,.ed]
     public static let placements: [Placement] = {
-        let pitches: [Float] = sequence.map { $0 == .ed ? 21.6 : 20.3 }
+        // Decision 1106: the studio's ED800, 21.25 m from its coupler to its nose.
+        let pitches: [Float] = sequence.map { $0 == .ed ? 21.25 : 20.3 }
         var end = pitches.reduce(0,+)/2
         return sequence.indices.map { i in
             let p = Placement(role:sequence[i],x:end-pitches[i]/2,reversed:i>=4)
@@ -31,13 +32,55 @@ public enum Map3DEMU800 {
         "emu800-"+role.rawValue+(reversed ? "-reverse":"")+(far ? "-far":"")+(light ? "-light":"")
     }
     public static func model(_ role: Role, reversed: Bool = false, far: Bool = false, light: Bool = false) -> Map3DModelPack.Model {
-        var b = StationKitBuilder(); b.e8Car(role,far:far,light:light)
-        let m = Map3DModelPack.Model.flat(named:id(role,reversed:reversed,far:far,light:light),from:b.mesh)
+        let m: Map3DModelPack.Model
+        // Decision 1106: the studio's cars, near and far; `light` is the
+        // studio's far car. #1320's recipe only if a mesh does not decode.
+        if let studio = studioCar(role, far: far || light, named: id(role, reversed: reversed, far: far, light: light)) {
+            m = studio
+        } else {
+            var b = StationKitBuilder(); b.e8Car(role,far:far,light:light)
+            m = Map3DModelPack.Model.flat(named:id(role,reversed:reversed,far:far,light:light),from:b.mesh)
+        }
         guard reversed else { return m }
         return .init(name:m.name,vertices:m.vertices.map {
             Map3DVertex(Map3DPoint(-$0.x,-$0.y,$0.z),normal:Map3DPoint(-$0.nx,-$0.ny,$0.nz),color:$0.color,layer:$0.layer)
         },minimum:Map3DPoint(-m.maximum.x,-m.maximum.y,m.minimum.z),maximum:Map3DPoint(-m.minimum.x,-m.minimum.y,m.maximum.z))
     }
+    /// Decision 1106: the colours of the studio cars' palette indices, in
+    /// the order their material names were given to `glb_to_swift.py`
+    /// (the brief's §3): body, navy, yellow, mask, glass, roof, hardware,
+    /// dark, headlamp, taillamp. The stainless body and roof are the Hong
+    /// Kong trains' silvers, the navy face and the yellow smile the real
+    /// train's (``Map3DPalette/emu800Navy``, ``Map3DPalette/emu800Yellow``).
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.mtrFrontSilver, Map3DPalette.emu800Navy, Map3DPalette.emu800Yellow, Map3DPalette.dark,
+        Map3DTrainStyle.glass, Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.mtrCharcoal,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+    ]
+
+    /// The palette index of the glass: its faces, and only they, are the
+    /// windows the game lights at night.
+    static let glassIndex = 4
+
+    /// Decision 1106: the studio's mesh `role` is drawn with
+    /// (`a91453/railway-assets-private-2`
+    /// `game-art-previews/docs/art/tra-emu800-2026-12/revision-2`, reviewed
+    /// twice; lessons in `docs/studio/lessons/tra-emu800.md`): the ED800,
+    /// its cab at +x, the EP800, its pantograph at +x, and the EM800 for
+    /// both the EMA and the EMB.
+    static func studioName(_ role: Role, far: Bool) -> String {
+        "tra-emu800-" + (role == .ed ? "ed" : role == .ep ? "ep" : "em") + (far ? "-far" : "")
+    }
+
+    /// `role`'s studio car, near or `far`, written in with
+    /// `tools/train-models/glb_to_swift.py` (``encoded``). `nil` if its
+    /// mesh does not decode.
+    static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
+        guard let text = encoded[studioName(role, far: far)],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+    }
+
     public static func formation(far: Bool = false) -> Map3DModelPack.Model {
         var b = StationKitBuilder()
         for p in placements { b.add(model(p.role,reversed:p.reversed,far:far),at:Map3DPoint(p.x,0,0)) }
@@ -258,4 +301,12 @@ private extension StationKitBuilder {
             if !far {beam(Map3DPoint(-8.10,4.06,0.40),Map3DPoint(-6.40,3.72,0.40),0.03,dark)}
         }
     }
+}
+
+extension Map3DPalette {
+    /// Decision 1106: the EMU800's navy face and lower band and its yellow
+    /// smile and window bands, the real train's (the studio's brief, from
+    /// the photographs of ED840 and EMB813).
+    public static let emu800Navy = Map3DColor.rgb(0x3857B8)
+    public static let emu800Yellow = Map3DColor.rgb(0xF9DD61)
 }

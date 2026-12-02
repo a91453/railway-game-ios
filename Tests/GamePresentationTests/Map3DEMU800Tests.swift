@@ -7,7 +7,7 @@ final class Map3DEMU800Tests: XCTestCase {
         let p=Map3DEMU800.placements
         XCTAssertEqual(p.filter {$0.role == .ep}.map {$0.reversed},[false,true])
         for i in 1..<p.count {
-            let pitch:Float=(p[i-1].role == .ed ? 21.6:20.3)/2+(p[i].role == .ed ? 21.6:20.3)/2
+            let pitch:Float=(p[i-1].role == .ed ? 21.25:20.3)/2+(p[i].role == .ed ? 21.25:20.3)/2
             XCTAssertEqual(p[i-1].x-p[i].x,pitch,accuracy:0.0001)
         }
         for far in [false,true] {

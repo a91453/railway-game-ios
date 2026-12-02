@@ -9,11 +9,57 @@ public enum Map3DEMU700 {
     /// EMC EP ET EM | EM ET EP EMC).
     public static let formationCars = 8
     public static func model(_ role: Role, far: Bool = false, shellOnly: Bool = false) -> Map3DModelPack.Model {
+        let name = "tra-emu700-" + role.rawValue + (role == .emc ? "-cab" : "") + (far ? "-far" : "") + (shellOnly ? "-shell" : "")
+        // Decision 1106: the studio's cars, near and far; #1730's recipe
+        // for its shell alone (`tools/tra-emu700`) or if a mesh does not decode.
+        if !shellOnly, let studio = studioCar(role, far: far, named: name) { return studio }
         var r = EMU700Recipe(role: role, far: far)
         r.shell()
         if !shellOnly { r.details() }
-        return .flat(named: "tra-emu700-" + role.rawValue + (role == .emc ? "-cab" : "") + (far ? "-far" : "") + (shellOnly ? "-shell" : ""), from: r.kit.mesh)
+        return .flat(named: name, from: r.kit.mesh)
     }
+
+    /// Decision 1106: the colours of the studio cars' palette indices, in
+    /// the order their material names were given to `glb_to_swift.py`
+    /// (the brief's §4): body, blue, orange, mask, glass, roof, hardware,
+    /// dark, headlamp, taillamp. The stainless body and roof are the Hong
+    /// Kong trains' silvers, the blue and orange bands the real train's
+    /// (``Map3DPalette/emu700Blue``, ``Map3DPalette/emu700Orange``).
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.mtrFrontSilver, Map3DPalette.emu700Blue, Map3DPalette.emu700Orange, Map3DPalette.dark,
+        Map3DTrainStyle.glass, Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.mtrCharcoal,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+    ]
+
+    /// The palette index of the glass: its faces, and only they, are the
+    /// windows the game lights at night.
+    static let glassIndex = 4
+
+    /// Decision 1106: the studio's mesh `role` is drawn with
+    /// (`a91453/railway-assets-private-2`
+    /// `game-art-previews/docs/art/tra-emu700-2026-12/revision-1`, reviewed
+    /// three times; lessons in `docs/studio/lessons/tra-emu700.md`): the
+    /// EMC700, its cab at +x, the EP700, its pantograph toward +x, and the
+    /// EM700 for both the ET and the EM.
+    static func studioName(_ role: Role, far: Bool) -> String {
+        "tra-emu700-" + (role == .emc ? "emc" : role == .ep ? "ep" : "em") + (far ? "-far" : "")
+    }
+
+    /// `role`'s studio car, near or `far`, written in with
+    /// `tools/train-models/glb_to_swift.py` (``encoded``). `nil` if its
+    /// mesh does not decode.
+    static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
+        guard let text = encoded[studioName(role, far: far)],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+    }
+}
+
+extension Map3DPalette {
+    /// Decision 1106: the EMU700's blue and orange bands, the real train's
+    /// (the studio's brief, from the photographs of EP719 and EMC720).
+    public static let emu700Blue = Map3DColor.rgb(0x1F4E9C)
+    public static let emu700Orange = Map3DColor.rgb(0xEE7A1F)
 }
 
 private struct EMU700Recipe {
