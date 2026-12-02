@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-snow-village: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-snow-village" : {
+      "hash" : "748acc9f05bb9e20",
+      "triangles" : 3148
+    },
+    "hk-park-snow-village-far" : {
+      "hash" : "ea76d1af6a9013b8",
+      "triangles" : 1060
+    }
+  }
+}

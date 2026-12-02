@@ -118,6 +118,20 @@ green-tram-tail
 highSpeed-cab lamps light-highSpeed-cab e0eaa74420910bd0
 highSpeed-car lamps light-highSpeed-car cbf29ce484222325
 highSpeed-panto lamps light-highSpeed-panto a72a8b4fa90b1eb5
+hk-park-arm-spinner-arms
+hk-park-arm-spinner-arms-far
+hk-park-carousel-turntable
+hk-park-carousel-turntable-far
+hk-park-rocket-spinner-arms
+hk-park-rocket-spinner-arms-far
+hk-park-teacups-sub1
+hk-park-teacups-sub1-far
+hk-park-teacups-sub2
+hk-park-teacups-sub2-far
+hk-park-teacups-sub3
+hk-park-teacups-sub3-far
+hk-park-teacups-turntable
+hk-park-teacups-turntable-far
 hk-signal-amber
 hk-signal-green
 hk-signal-red

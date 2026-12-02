@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-paths-trees-east: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-paths-trees-east" : {
+      "hash" : "baa3c1519f1ca89b",
+      "triangles" : 7512
+    },
+    "hk-park-paths-trees-east-far" : {
+      "hash" : "6bfbf2a166fb75c6",
+      "triangles" : 2658
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-drop-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-drop-tower" : {
+      "hash" : "1df19d03fc1b039b",
+      "triangles" : 1134
+    },
+    "hk-park-drop-tower-far" : {
+      "hash" : "eeb71141c9a0790c",
+      "triangles" : 510
+    }
+  }
+}
