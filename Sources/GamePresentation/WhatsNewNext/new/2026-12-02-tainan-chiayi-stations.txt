@@ -1,0 +1,2 @@
+en: Tainan and Chiayi stations now have their own historic station buildings on the 3D map.
+zh: 臺南與嘉義兩座古蹟車站在 3D 地圖上換成專屬站房。

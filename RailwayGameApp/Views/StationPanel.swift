@@ -2755,7 +2755,7 @@ private struct StationPIDSBoardView: View {
     ) -> some View {
         if visualTheme == .splitFlap {
             SplitFlapTile(
-                text: board.currentTimeWithSecondsText,
+                text: board.currentTimeText,
                 font: .headline.monospacedDigit().weight(.bold),
                 textColor: palette.clockText,
                 horizontalPadding: 10,
@@ -2765,11 +2765,11 @@ private struct StationPIDSBoardView: View {
             )
             .accessibilityIdentifier("station.pids.clock")
         } else {
-            Text(verbatim: board.currentTimeWithSecondsText)
+            Text(verbatim: board.currentTimeText)
                 .font(.headline.monospacedDigit().weight(.bold))
                 .foregroundStyle(palette.clockText)
                 .contentTransition(reduceMotion ? .identity : .numericText())
-                .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: board.currentTimeWithSecondsText)
+                .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: board.currentTimeText)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(palette.clockFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))

@@ -80,7 +80,8 @@ public struct Map3DTrackCover: Sendable {
     /// `snapshot`'s track, laid out as `builder` lays it.
     init(_ snapshot: RailwaySnapshot, builder: inout Map3DScene.Builder) {
         var pieces: [Piece] = []
-        let portals = Set(snapshot.nodes.filter(\.isTunnelPortal).map(\.id))
+        // Decision 1100: where the drawn tunnels meet the open.
+        let portals = builder.shared.samples(of: snapshot).portals
         var trenchLines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)])] = []
         // Height plan, phase 3: the platforms beside each edge, so its
         // trench is cut wide enough to hold them.

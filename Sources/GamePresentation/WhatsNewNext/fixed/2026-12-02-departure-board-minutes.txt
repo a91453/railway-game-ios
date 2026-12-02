@@ -1,0 +1,2 @@
+en: The station departure board shows minutes only: its clock and countdowns no longer tick every second.
+zh: 車站發車看板只顯示到分，時鐘與倒數不再每秒跳動。

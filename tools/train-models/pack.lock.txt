@@ -266,11 +266,9 @@ light-set-danhaiLRTFar-head
 light-set-danhaiLRTFar-tail
 light-set-dieselExpress-car
 light-set-dieselExpress-head
-light-set-dieselExpress-single
 light-set-dieselExpress-tail
 light-set-dieselExpressFar-car
 light-set-dieselExpressFar-head
-light-set-dieselExpressFar-single
 light-set-dieselExpressFar-tail
 light-set-dieselRailcar-car
 light-set-dieselRailcar-head
@@ -682,22 +680,20 @@ set-danhaiLRT-head lamps light-set-danhaiLRT-head ed79c6c211c76421
 set-danhaiLRT-tail lamps light-set-danhaiLRT-tail cfbcab3a930defd6
 set-danhaiLRTFar-head lamps light-set-danhaiLRTFar-head 4ad83989123157e9
 set-danhaiLRTFar-tail lamps light-set-danhaiLRTFar-tail 69673237a00b877
-set-dieselExpress-car lamps light-set-dieselExpress-car f88f3cb3239d1f9d
-set-dieselExpress-head lamps light-set-dieselExpress-head f88f3cb3239d1f9d
-set-dieselExpress-single lamps light-set-dieselExpress-single f88f3cb3239d1f9d
-set-dieselExpress-tail lamps light-set-dieselExpress-tail f85073c7b522c43d
-set-dieselExpressFar-car lamps light-set-dieselExpressFar-car c355a09143719afd
-set-dieselExpressFar-head lamps light-set-dieselExpressFar-head c355a09143719afd
-set-dieselExpressFar-single lamps light-set-dieselExpressFar-single c355a09143719afd
-set-dieselExpressFar-tail lamps light-set-dieselExpressFar-tail ee7691bfd770576d
-set-dieselRailcar-car lamps light-set-dieselRailcar-car f88f3cb3239d1f9d
-set-dieselRailcar-head lamps light-set-dieselRailcar-head f88f3cb3239d1f9d
-set-dieselRailcar-single lamps light-set-dieselRailcar-single f88f3cb3239d1f9d
-set-dieselRailcar-tail lamps light-set-dieselRailcar-tail f85073c7b522c43d
-set-dieselRailcarFar-car lamps light-set-dieselRailcarFar-car c355a09143719afd
-set-dieselRailcarFar-head lamps light-set-dieselRailcarFar-head c355a09143719afd
-set-dieselRailcarFar-single lamps light-set-dieselRailcarFar-single c355a09143719afd
-set-dieselRailcarFar-tail lamps light-set-dieselRailcarFar-tail ee7691bfd770576d
+set-dieselExpress-car lamps light-set-dieselExpress-car cbf29ce484222325
+set-dieselExpress-head lamps light-set-dieselExpress-head 21aa13e10f17cf45
+set-dieselExpress-tail lamps light-set-dieselExpress-tail 60b4c09b37060d5
+set-dieselExpressFar-car lamps light-set-dieselExpressFar-car cbf29ce484222325
+set-dieselExpressFar-head lamps light-set-dieselExpressFar-head c28d60d284371fb1
+set-dieselExpressFar-tail lamps light-set-dieselExpressFar-tail 3176bf7e2f47c751
+set-dieselRailcar-car lamps light-set-dieselRailcar-car cf8e80f81010229d
+set-dieselRailcar-head lamps light-set-dieselRailcar-head 8e56dee29598589d
+set-dieselRailcar-single lamps light-set-dieselRailcar-single 8e56dee29598589d
+set-dieselRailcar-tail lamps light-set-dieselRailcar-tail d4ff063f2a163d1d
+set-dieselRailcarFar-car lamps light-set-dieselRailcarFar-car d87ba3ef4d315fdd
+set-dieselRailcarFar-head lamps light-set-dieselRailcarFar-head 51b16ede41e60f55
+set-dieselRailcarFar-single lamps light-set-dieselRailcarFar-single 51b16ede41e60f55
+set-dieselRailcarFar-tail lamps light-set-dieselRailcarFar-tail 9639f982e552ffd
 set-emu3000-car lamps light-set-emu3000-car 4ceead8ca134235
 set-emu3000-em6 lamps light-set-emu3000-em6 4ceead8ca134235
 set-emu3000-ep10 lamps light-set-emu3000-ep10 bfe4ce9ae585fc55

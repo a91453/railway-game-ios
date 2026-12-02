@@ -122,7 +122,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 561: #1700's Airport MRT cars, 13,752 a cab
                     // (the DMB 10,572) and 9,764 to 9,944 the others near,
                     // 4,564 to 6,820 far.
-                    : Self.taoyuanAirport.contains(set.key) ? 4_500...13_800 : 100...4_100)
+                    : Self.taoyuanAirport.contains(set.key) ? 4_500...13_800
+                    // Decision 1099: the studio's 45DR1000, 4,404 near
+                    // and 1,964 far.
+                    : ["dieselRailcar", "dieselRailcarFar"].contains(set.key) ? 1_900...4_500 : 100...4_100)
                 XCTAssertTrue(triangles.contains(model.triangleCount), "\(name): \(model.triangleCount) triangles")
                 // #900's 700T is 24 m, its Wenhu car 12.6 m, #988's urban
                 // EMU 15 m; drawn at the train's car length.

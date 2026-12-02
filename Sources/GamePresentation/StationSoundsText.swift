@@ -79,12 +79,13 @@ public struct StationSoundsChoice: Hashable, Sendable {
         ) + " " + quietPhoneNote(in: language)
     }
 
-    /// Decision 883 (later): why a sound the player asked for may not be heard (it plays with the
-    /// silent switch on, but not with the volume down).
+    /// Decision 883 (later): why a sound the player asked for may not be
+    /// heard. The third note: a preview follows the silent switch again,
+    /// as every sound of the game does.
     public static func quietPhoneNote(in language: DisplayLanguage) -> String {
         language.text(
-            "If you hear nothing, turn the phone's volume up.",
-            "聽不到時，請調高手機音量。"
+            "If you hear nothing, turn off silent mode and turn the volume up.",
+            "聽不到時，請關掉手機的靜音模式並調高音量。"
         )
     }
 }

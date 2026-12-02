@@ -3754,8 +3754,16 @@ extension GameWorld: Codable {
             let geometries = network.edges.compactMap { network.geometry(of: $0.id) }
             network.exemptFromSpacing(network.tooClosePairs(geometries: geometries))
         }
-
-        if let problem = invariantViolation() {
+        var problem = invariantViolation()
+        // Decision 1101: passengers waiting for a trip no line takes that
+        // way leave, counted as abandoned, rather than the save being
+        // refused for them. Only once every check before the passengers'
+        // has passed, so the world they are checked in is sound.
+        if let found = problem, found.hasSuffix(Self.waitingForNoTrip) {
+            sendAwayPassengersWaitingForNoTrip()
+            problem = invariantViolation()
+        }
+        if let problem {
             throw DecodingError.dataCorrupted(
                 DecodingError.Context(codingPath: decoder.codingPath, debugDescription: problem)
             )

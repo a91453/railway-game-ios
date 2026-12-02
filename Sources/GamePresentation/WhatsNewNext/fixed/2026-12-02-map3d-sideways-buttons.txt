@@ -1,0 +1,2 @@
+en: The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.
+zh: 手機橫拿時，賞機 TV 與跟車的 3D 地圖按鈕和卡片不再被切出畫面。

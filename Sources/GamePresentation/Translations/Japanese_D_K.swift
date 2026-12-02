@@ -549,7 +549,7 @@ Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life 
 I'll Do It Myself	自分でやる
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
-If you hear nothing, turn the phone's volume up.	聞こえないときは、端末の音量を上げてください。
+If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
 Import from Files	「ファイル」から読み込む
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。

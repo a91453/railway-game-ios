@@ -89,6 +89,12 @@ def main(folder):
     # 15 min off-peak) staggered midway between Kuko Line trains so the
     # shared Meinohama–Nakasu-Kawabata stretch flows without bunching.
     append_hakozaki_through(folder, out, tool)
+    # KS-OLD-SAVE-SOUTH (decision 1082's later note): the Kyushu
+    # Shinkansen's runs as they were before decision 1082, for a game on
+    # the map laid before decision 1070 (its south edge between
+    # Shin-Minamata and Izumi), which holds the whole line only as far as
+    # Shin-Minamata.
+    append_runs_before_1082(out)
     with open(out, encoding="utf-8") as f:
         text = f.read()
     head, rest = text.split(',"lines":[', 1)
@@ -118,6 +124,25 @@ def refresh_pack_manifest(folder):
         f.write("\n")
 
 
+def append_runs_before_1082(out):
+    """KS-OLD-SAVE-SOUTH: append `kyushu-shinkansen/runs_before_1082.json`'s
+    lines (Hakata to Kumamoto, `to: 熊本`, and Kumamoto to Shin-Minamata,
+    `KS2`), as they are, to `metro_runs.json`."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "kyushu-shinkansen", "runs_before_1082.json"), encoding="utf-8") as f:
+        legacy = f.read()
+    snippet = legacy.split(',"lines":[\n', 1)[1]
+    assert snippet.endswith("\n]}\n")
+    snippet = snippet[:-4]
+    with open(out, encoding="utf-8") as f:
+        text = f.read()
+    assert text.endswith("\n]}\n")
+    text = text[:-4] + ",\n" + snippet + "\n]}\n"
+    json.loads(text)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def append_hakozaki_through(folder, out, tool):
     """Decision 1067: append `fksubway:H` with `through: fksubway:K`
     (Meinohama–Nakasu-Kawabata–Kaizuka) to `metro_runs.json`."""
@@ -142,11 +167,13 @@ def append_hakozaki_through(folder, out, tool):
             trip += [index, t]
         return trip
 
-    # Real-world Hakozaki through service to Meinohama: staggered midway
-    # between Kuko Line trains (200 s peak, 300 s off-peak) with a headway
-    # that divides cleanly into both peak and off-peak cadences (1200 s =
-    # 6x Kuko peak, 4x Kuko off-peak) so through trains never collide with
-    # Kuko Line trains at Meinohama's throat or Nakasu-Kawabata's diamond.
+    # Real-world Hakozaki through service to Meinohama: staggered between
+    # Kuko Line trains (200 s peak, 300 s off-peak) with a 1200 s headway
+    # (6x Kuko peak, 4x Kuko off-peak). Offsets 120 s (eastbound from
+    # Meinohama) and 154 s (westbound from Kaizuka) clear both Meinohama's
+    # 7-track throat (>= 38 s from every Kuko arrival/departure) and the
+    # Nakasu-Kawabata flat diamond (>= 37 s from eastbound Kuko departures;
+    # the earlier 16 s westbound offset crossed within 1 s of a Kuko departure).
     peak_hw, offpeak_hw = 1200, 1200
 
     def leaves(offset):
@@ -158,8 +185,8 @@ def append_hakozaki_through(folder, out, tool):
         return times
 
     trips = (
-        [trip_at(list(range(count)), t) for t in leaves(100)]
-        + [trip_at(list(range(count - 1, -1, -1)), t) for t in leaves(16)]
+        [trip_at(list(range(count)), t) for t in leaves(120)]
+        + [trip_at(list(range(count - 1, -1, -1)), t) for t in leaves(154)]
     )
     timetable = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
     branch = tool.branch_tool()

@@ -488,6 +488,89 @@ public struct RailDiscoveryTour: Equatable, Hashable, Sendable {
     }
 }
 
+/// The network tab's routes and stations (``RailDiscovery/routes(in:railways:language:ownership:query:)``
+/// and ``RailDiscovery/stations(in:railways:language:ownership:query:)``),
+/// built once and then filtered as the player switches between All,
+/// Operating and Unacquired or types a search.
+///
+/// Building projects every point of every real line on the map and
+/// matches every station (about 7 ms for the starting Taipei map on
+/// Linux, more on a bigger map); the sheet used to do it four times for
+/// each list each time it was drawn, so every tap of a tab or filter,
+/// and every tick of the game clock behind the sheet, dropped frames. A screen keeps one and rebuilds it only when
+/// ``Key`` changes.
+public struct RailDiscoveryNetwork: Sendable {
+    public let routes: [RailDiscoveryRoute]
+    public let stations: [RailDiscoveryStation]
+    private let routeTerms: [[String]]
+    private let stationTerms: [[String]]
+
+    public init(world: GameWorld, railways: RealRailways?, language: DisplayLanguage) {
+        routes = RailDiscovery.allRoutes(in: world, railways: railways, language: language)
+        stations = RailDiscovery.allStations(in: world, railways: railways, language: language)
+        routeTerms = routes.map { $0.searchTerms.map(RailDiscovery.normalize) }
+        stationTerms = stations.map { $0.searchTerms.map(RailDiscovery.normalize) }
+    }
+
+    /// The routes that pass `ownership` and match `query`.
+    public func routes(ownership: RailDiscoveryOwnershipFilter = .all, query: String = "") -> [RailDiscoveryRoute] {
+        let normalizedQuery = RailDiscovery.normalize(query)
+        return zip(routes, routeTerms).compactMap { route, terms in
+            Self.passes(route.isAcquired, ownership, terms, normalizedQuery) ? route : nil
+        }
+    }
+
+    /// The stations that pass `ownership` and match `query`.
+    public func stations(ownership: RailDiscoveryOwnershipFilter = .all, query: String = "") -> [RailDiscoveryStation] {
+        let normalizedQuery = RailDiscovery.normalize(query)
+        return zip(stations, stationTerms).compactMap { station, terms in
+            Self.passes(station.isOwned, ownership, terms, normalizedQuery) ? station : nil
+        }
+    }
+
+    private static func passes(
+        _ owned: Bool,
+        _ ownership: RailDiscoveryOwnershipFilter,
+        _ terms: [String],
+        _ normalizedQuery: String
+    ) -> Bool {
+        let matchesOwnership: Bool = switch ownership {
+        case .all: true
+        case .owned: owned
+        case .unacquired: !owned
+        }
+        guard matchesOwnership else { return false }
+        guard !normalizedQuery.isEmpty else { return true }
+        return terms.contains { $0.contains(normalizedQuery) }
+    }
+
+    /// What the lists are built from, cheap to work out on every frame:
+    /// the map's lines, stations, purchases and trains on the track, and
+    /// the language. A sheet rebuilds its network only when this changes,
+    /// not on every tick of the game clock.
+    public struct Key: Hashable, Sendable {
+        let language: DisplayLanguage
+        let hasRailways: Bool
+        let lines: [LineID]
+        let stops: Int
+        let stations: Int
+        let acquisitions: Int
+        let trains: Int
+        let placedTrains: Int
+
+        public init(world: GameWorld, railways: RealRailways?, language: DisplayLanguage) {
+            self.language = language
+            hasRailways = railways != nil
+            lines = world.lines.map(\.id)
+            stops = world.lines.reduce(0) { $0 + $1.stops.count }
+            stations = world.stations.count
+            acquisitions = world.acquisitions.count
+            trains = world.trains.count
+            placedTrains = world.trains.reduce(0) { $0 + ($1.position == nil ? 0 : 1) }
+        }
+    }
+}
+
 /// Curated railway scenic viewpoints, live network search, and bookmark
 /// bridging for the native Rail Discovery experience (decision 1089).
 public enum RailDiscovery {
@@ -526,7 +609,19 @@ public enum RailDiscovery {
         category: RailScenicCategory? = nil,
         query: String = ""
     ) -> [RailScenicSpot] {
-        guard let region = RailDiscoveryRegion.detect(for: world) else { return [] }
+        curatedSpots(for: world, region: RailDiscoveryRegion.detect(for: world), category: category, query: query)
+    }
+
+    /// ``curatedSpots(for:category:query:)`` with the map's region already
+    /// known (``RailDiscoveryRegion/detect(for:)`` walks every country
+    /// border, too slow to repeat each time a sheet is drawn).
+    public static func curatedSpots(
+        for world: GameWorld,
+        region: RailDiscoveryRegion?,
+        category: RailScenicCategory? = nil,
+        query: String = ""
+    ) -> [RailScenicSpot] {
+        guard let region else { return [] }
         let normalized = normalize(query)
         let matching = curatedSpots(for: region).filter { spot in
             (category == nil || spot.category == category) && spot.matches(normalizedQuery: normalized)
@@ -570,12 +665,27 @@ public enum RailDiscovery {
 
     /// Builds the live searchable route list combining player/acquired lines
     /// from `world` with unacquired real-world lines on the current map.
+    ///
+    /// Every call projects every point of every real line, so a screen
+    /// that filters the list more than once builds a
+    /// ``RailDiscoveryNetwork`` once and filters that.
     public static func routes(
         in world: GameWorld,
         railways: RealRailways?,
         language: DisplayLanguage,
         ownership: RailDiscoveryOwnershipFilter = .all,
         query: String = ""
+    ) -> [RailDiscoveryRoute] {
+        RailDiscoveryNetwork(world: world, railways: railways, language: language)
+            .routes(ownership: ownership, query: query)
+    }
+
+    /// Every route of ``routes(in:railways:language:ownership:query:)``,
+    /// unfiltered.
+    static func allRoutes(
+        in world: GameWorld,
+        railways: RealRailways?,
+        language: DisplayLanguage
     ) -> [RailDiscoveryRoute] {
         let frame = RealWorldFrame(world: world)
         let mapRegion = WorldRegion(bounds: world.bounds)
@@ -670,27 +780,29 @@ public enum RailDiscovery {
             }
         }
 
-        let normalizedQuery = normalize(query)
-        return results.filter { route in
-            let matchesOwnership: Bool = switch ownership {
-            case .all: true
-            case .owned: route.isAcquired
-            case .unacquired: !route.isAcquired
-            }
-            guard matchesOwnership else { return false }
-            guard !normalizedQuery.isEmpty else { return true }
-            return route.searchTerms.contains { normalize($0).contains(normalizedQuery) }
-        }
+        return results
     }
 
     /// Builds the live searchable station list combining player stations from
-    /// `world` with real-world stations on the current map.
+    /// `world` with real-world stations on the current map (built once by
+    /// ``RailDiscoveryNetwork`` where a screen filters it more than once).
     public static func stations(
         in world: GameWorld,
         railways: RealRailways?,
         language: DisplayLanguage,
         ownership: RailDiscoveryOwnershipFilter = .all,
         query: String = ""
+    ) -> [RailDiscoveryStation] {
+        RailDiscoveryNetwork(world: world, railways: railways, language: language)
+            .stations(ownership: ownership, query: query)
+    }
+
+    /// Every station of ``stations(in:railways:language:ownership:query:)``,
+    /// unfiltered.
+    static func allStations(
+        in world: GameWorld,
+        railways: RealRailways?,
+        language: DisplayLanguage
     ) -> [RailDiscoveryStation] {
         let frame = RealWorldFrame(world: world)
         let mapRegion = WorldRegion(bounds: world.bounds)
@@ -806,17 +918,7 @@ public enum RailDiscovery {
             }
         }
 
-        let normalizedQuery = normalize(query)
-        return results.filter { station in
-            let matchesOwnership: Bool = switch ownership {
-            case .all: true
-            case .owned: station.isOwned
-            case .unacquired: !station.isOwned
-            }
-            guard matchesOwnership else { return false }
-            guard !normalizedQuery.isEmpty else { return true }
-            return station.searchTerms.contains { normalize($0).contains(normalizedQuery) }
-        }
+        return results
     }
 
     // MARK: - Helpers
