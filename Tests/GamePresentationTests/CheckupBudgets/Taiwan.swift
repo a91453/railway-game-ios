@@ -27,6 +27,14 @@ extension TimetableCheckupBudgets {
     /// and two islands moved the realistic day to none not sent, 37 late
     /// (the worst 26.7 min), 7 late out of a depot (of 55, worst 10.7 min)
     /// and a peak gap of +13.7 min (33.7 against 20.0 at Nangang at 07:58).
+    /// Decision 1104 (TERMINUS-BERTH-CHANGE, 2026-12-02): a train stopped
+    /// outside a terminus behind one ending its service on its platform
+    /// takes a free platform before that service ends; on `main`
+    /// `673c4d3` the day was none not sent, 28 late (the worst 22.7 min),
+    /// 7 late out of a depot (of 68, worst 15.7 min) and +12.7 min, with
+    /// it none, 27 (22.7), 9 (of 67, worst 16.7 min) and +12.7 min, and
+    /// two nights' deadlock minutes 47 to 17 (the chains at the termini
+    /// from 01:02 to 01:51 gone).
     /// Simple rules have no line of it: it is not sold without block sections.
     /// The Yilan Line under a new game's rules (decision 1093, later): 39
     /// not sent, 43 late (the worst 30.7 min), 14 late out of a depot and
@@ -40,7 +48,7 @@ extension TimetableCheckupBudgets {
     /// and the run is not sent. As `tymc:A simple`; YILAN-SIMPLE in the
     /// priorities follows it up.
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 7, peakGapMinutes: 14),
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 9, peakGapMinutes: 14),
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 18, lateOutOfDepot: 10, peakGapMinutes: 3),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
