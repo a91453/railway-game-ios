@@ -10,7 +10,7 @@ stands every cabin upright with its middle 11.15 m from the axle; the steel
 bar it hangs from stays on the ring, 0.62 m from that middle, inside the
 cabin wherever the ring has turned it), turns them 19°
 anticlockwise as the stand is (`glb_to_swift.py --turn 19`), and writes
-them with where each of the 20 cabins hangs, for decision 1108's turning
+them with where each of the 20 cabins hangs, for decision 1110's turning
 parts: the ring turning about the axle, each cabin carried round by it and
 turning back as much, so it hangs upright.
 
