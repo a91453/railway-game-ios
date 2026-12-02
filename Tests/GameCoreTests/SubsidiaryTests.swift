@@ -231,22 +231,24 @@ final class SubsidiaryTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(world.placedBuilding(id: store.id)).books.hasTraded)
     }
 
-    func testMonthsCloseEveryThirtyDaysAndTwelveAreKept() {
+    func testMonthsCloseWithTheCalendarsAndTwelveAreKept() {
+        // Decision 1107: a month is the calendar's, January's 31 days first.
+        func first(_ month: Int64) -> Int64 { GameCalendar.firstDay(ofMonthIndex: month) }
         var books = SubsidiaryBooks()
         books.record(sales: 100, cost: 40, day: 3)
-        books.record(sales: 100, cost: 40, day: 29)
+        books.record(sales: 100, cost: 40, day: 30)
         XCTAssertEqual(books.thisMonth, SubsidiaryMonth(sales: 200, cost: 80))
         XCTAssertEqual(books.lastMonth, SubsidiaryMonth())
-        books.record(sales: 50, cost: 10, day: 30)
+        books.record(sales: 50, cost: 10, day: 31)
         XCTAssertEqual(books.lastMonth, SubsidiaryMonth(sales: 200, cost: 80))
         XCTAssertEqual(books.thisMonth, SubsidiaryMonth(sales: 50, cost: 10))
         XCTAssertEqual(books.totalProfit, Money(120 + 40))
         XCTAssertEqual(books.trailingProfit, Money(160))
         // A silent stretch closes empty months between.
-        books.record(sales: 10, cost: 0, day: 30 * 4)
+        books.record(sales: 10, cost: 0, day: first(4))
         XCTAssertEqual(books.closed.map(\.sales), [200, 50, 0, 0])
         // Twelve months are kept, the oldest first dropped.
-        for month in 5...20 { books.record(sales: Money(Int64(month)), cost: 0, day: Int64(month) * 30) }
+        for month in 5...20 { books.record(sales: Money(Int64(month)), cost: 0, day: first(Int64(month))) }
         XCTAssertEqual(books.closed.count, 12)
         XCTAssertEqual(books.closed.last?.sales, 19)
         // The last twelve months: eleven closed and this one.

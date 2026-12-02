@@ -89,7 +89,8 @@ public enum MonthlyHeadline: Hashable, Sendable {
 
 /// The report of one closed month.
 public struct MonthlyReport: Hashable, Sendable {
-    /// The month (game day ÷ 30, from 0).
+    /// The month (``GameCalendar/monthIndex(ofDay:)``, from 0; game day ÷
+    /// 30 before decision 1107).
     public let month: Int64
     public let riders: MonthlyFigure
     public let fares: MonthlyFigure
@@ -126,15 +127,14 @@ public struct MonthlyReport: Hashable, Sendable {
     }
 
     /// The date of the month's first day.
-    public var firstDate: GameDate { GameDate(day: month * FinancePeriod.month.days) }
+    public var firstDate: GameDate { GameDate(day: GameCalendar.firstDay(ofMonthIndex: month)) }
 
     /// The report for month `month` of `world`, against `baseline` (the
     /// stations' trips and towers at the last report), or `nil` for a
     /// company that is not managed (free play keeps no accounts).
     public static func make(month: Int64, in world: GameWorld, baseline: MonthlyBaseline?) -> MonthlyReport? {
         guard world.accounts.mode == .management else { return nil }
-        let length = FinancePeriod.month.days
-        let lastDay = (month + 1) * length - 1
+        let lastDay = GameCalendar.firstDay(ofMonthIndex: month + 1) - 1
         let (current, previous) = world.accounts.report(.month, day: lastDay)
 
         // Riders and fares by month, from the days kept.
@@ -142,7 +142,7 @@ public struct MonthlyReport: Hashable, Sendable {
         var faresByMonth: [Int64: Int64] = [:]
         var firstDay = Int64.max
         for day in world.accounts.days {
-            let index = day.day >= 0 ? day.day / length : -((-day.day + length - 1) / length)
+            let index = GameCalendar.monthIndex(ofDay: day.day)
             tripsByMonth[index, default: 0] += day.fareTrips
             faresByMonth[index, default: 0] += day.fareRevenue.amount
             firstDay = min(firstDay, day.day)

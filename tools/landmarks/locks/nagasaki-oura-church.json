@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark nagasaki-oura-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "nagasaki-oura-church" : {
+      "hash" : "e4d9d1fde744bda1",
+      "triangles" : 2252
+    },
+    "nagasaki-oura-church-far" : {
+      "hash" : "c6d8fc8619ec0326",
+      "triangles" : 1048
+    }
+  }
+}

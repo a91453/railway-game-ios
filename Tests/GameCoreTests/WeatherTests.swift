@@ -9,6 +9,11 @@ final class WeatherTests: XCTestCase {
     private let ids = (1...4).map { StationID(rawValue: $0) }
 
     /// Four stations on a line with demand, Taiwan's disruptions at
+    /// The days of month `month` (0 for January) of game year `year`.
+    private static func days(ofMonth month: Int64, ofYear year: Int64) -> Range<Int64> {
+        GameCalendar.firstDay(ofMonthIndex: 12 * year + month)..<GameCalendar.firstDay(ofMonthIndex: 12 * year + month + 1)
+    }
+
     /// `level` with `seed`, starting at game day `day`.
     private func world(seed: UInt32? = 7, level: DisruptionLevel = .standard, country: String = "TW", day: Int64 = 0) throws -> GameWorld {
         var world = GameWorld(
@@ -62,7 +67,7 @@ final class WeatherTests: XCTestCase {
         // The same seed and day give the same weather, whatever the level,
         // in Taiwan and a country without months of its own (decision
         // 1003); another seed other weather.
-        let year = (Int64(360)..<720)
+        let year = GameCalendar.firstDay(ofYear: 1)..<GameCalendar.firstDay(ofYear: 2)
         XCTAssertEqual(year.map(a.weather(onDay:)), year.map(b.weather(onDay:)))
         XCTAssertNotEqual(year.map(a.weather(onDay:)), year.map(other.weather(onDay:)))
         // Rain about as often as each month's chances: the plum rains of
@@ -70,7 +75,7 @@ final class WeatherTests: XCTestCase {
         // winter.
         func share(_ weather: Weather, month: Int64) -> Int64 {
             // Ten years of that month, in thousandths.
-            let days = (0..<10).flatMap { y in (0..<30).map { 360 * (y + 1) + month * 30 + Int64($0) } }
+            let days = (0..<10).flatMap { y in Self.days(ofMonth: month, ofYear: y + 1) }
             return Int64(days.count { a.weather(onDay: $0) == weather }) * 1_000 / Int64(days.count)
         }
         XCTAssertTrue((350...550).contains(share(.rain, month: 4)), "May: \(share(.rain, month: 4))")
@@ -93,7 +98,7 @@ final class WeatherTests: XCTestCase {
         /// thousandths.
         func share(_ country: String, _ weather: Weather, month: Int64) -> Int64 {
             let disruptions = Disruptions(level: .standard, country: country, seed: 7)!
-            let days = (0..<40).flatMap { y in (0..<30).map { 360 * (y + 1) + month * 30 + Int64($0) } }
+            let days = (0..<40).flatMap { y in Self.days(ofMonth: month, ofYear: y + 1) }
             return Int64(days.count { disruptions.weather(onDay: $0) == weather }) * 1_000 / Int64(days.count)
         }
         // Rovaniemi: no thunder from October to April, some in July; Hong
@@ -108,7 +113,7 @@ final class WeatherTests: XCTestCase {
         XCTAssertTrue((300...480).contains(share("JP", .rain, month: 5) + share("JP", .thunderstorm, month: 5)), "JP June")
         // The same seed gives each country its own days.
         let taiwan = Disruptions(level: .standard, country: "TW", seed: 7)!, finland = Disruptions(level: .standard, country: "FI", seed: 7)!
-        let year = Int64(360)..<720
+        let year = GameCalendar.firstDay(ofYear: 1)..<GameCalendar.firstDay(ofYear: 2)
         XCTAssertNotEqual(year.map(taiwan.weather(onDay:)), year.map(finland.weather(onDay:)))
     }
 
@@ -197,14 +202,14 @@ final class WeatherTests: XCTestCase {
         let keelung = point(taipei, north: 10_000, east: 25_000), kaohsiung = point(taipei, north: -267_000, east: -124_000)
         var northOnly: Int64?
         var wet = (keelung: 0, kaohsiung: 0)
-        for day in Int64(360)..<(360 + 40 * 360) where day % 360 < 30 {
+        for day in (1...40).flatMap({ Self.days(ofMonth: 0, ofYear: $0) }) {
             let north = taipei.weather(onDay: day, at: keelung), south = taipei.weather(onDay: day, at: kaohsiung)
             if south != .clear { XCTAssertNotEqual(north, .clear, "day \(day)") }
             if north != .clear { wet.keelung += 1 }
             if south != .clear { wet.kaohsiung += 1 }
             if north == .rain, south == .clear, taipei.holiday(onDay: day) == nil, northOnly == nil { northOnly = day }
         }
-        // January: Keelung's 545 per mille, Kaohsiung's 65, over 1,200 days.
+        // January: Keelung's 545 per mille, Kaohsiung's 65, over 1,240 days.
         XCTAssertTrue((600...710).contains(wet.keelung), "\(wet.keelung)")
         XCTAssertTrue((40...120).contains(wet.kaohsiung), "\(wet.kaohsiung)")
         let day = try XCTUnwrap(northOnly)
@@ -261,7 +266,7 @@ final class WeatherTests: XCTestCase {
                 XCTAssertLessThanOrEqual(typhoons.count, 3)
                 XCTAssertEqual(typhoons.map(\.start), typhoons.map(\.start).sorted())
                 for typhoon in typhoons {
-                    XCTAssertTrue(Disruptions.typhoonSeason.contains(typhoon.start - Int64(year) * 360))
+                    XCTAssertTrue(Disruptions.typhoonSeason.contains(typhoon.start - GameCalendar.firstDay(ofYear: Int64(year))))
                     XCTAssertTrue((1...3).contains(typhoon.start - typhoon.announced))
                     XCTAssertTrue((1...2).contains(typhoon.end - typhoon.start))
                     XCTAssertTrue((0...bounds.width).contains(typhoon.centre.x) && (0...bounds.height).contains(typhoon.centre.y))

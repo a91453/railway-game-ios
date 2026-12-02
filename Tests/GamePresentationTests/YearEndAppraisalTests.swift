@@ -17,10 +17,9 @@ final class YearEndAppraisalTests: XCTestCase {
 
     /// Both years' every day with `before` and `now` riders.
     private func riders(year: Int64, before: Int64, now: Int64) -> [DayAccount] {
-        let length = FinancePeriod.year.days
-        return ((year - 1) * length..<(year + 1) * length).map { day in
+        return (GameCalendar.firstDay(ofYear: year - 1)..<GameCalendar.firstDay(ofYear: year + 1)).map { day in
             var account = DayAccount(day: day)
-            account.fareTrips = day / length == year ? now : before
+            account.fareTrips = GameCalendar.year(ofDay: day) == year ? now : before
             return account
         }
     }
@@ -79,13 +78,14 @@ final class YearEndAppraisalTests: XCTestCase {
     }
 
     func testRidershipNeedsEnoughDaysOfBothYears() {
-        let length = FinancePeriod.year.days
+        // Game years 0 and 1 (2026 and 2027): 365 days each.
+        let length = GameCalendar.commonYearDays
         let full = (0..<2 * length).map { (day: $0, trips: $0 < length ? Int64(100) : Int64(90)) }
         XCTAssertEqual(YearEndAppraisal.ridershipRow(year: 1, days: full).grade, .c)
         // The accounts dropping the year before's first days still grade
         // on the days both keep.
-        XCTAssertEqual(YearEndAppraisal.ridershipRow(year: 1, days: Array(full.dropFirst(50))).grade, .c)
-        XCTAssertNil(YearEndAppraisal.ridershipRow(year: 1, days: Array(full.dropFirst(61))).grade)
+        XCTAssertEqual(YearEndAppraisal.ridershipRow(year: 1, days: Array(full.dropFirst(55))).grade, .c)
+        XCTAssertNil(YearEndAppraisal.ridershipRow(year: 1, days: Array(full.dropFirst(66))).grade)
     }
 
     func testAnnualTaxesShowWhatTheNewestYearOwes() {

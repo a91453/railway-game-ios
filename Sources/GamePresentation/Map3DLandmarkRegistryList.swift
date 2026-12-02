@@ -125,5 +125,7 @@ extension Map3DLandmarkRegistry {
         Map3DHKWestKowloonStation.registration,
         Map3DHKColiseum.registration,
         Map3DFenqihuGarage.registration,
+        Map3DNagasakiOuraChurch.registration,
+        Map3DNagasakiGloverHouse.registration,
     ]
 }

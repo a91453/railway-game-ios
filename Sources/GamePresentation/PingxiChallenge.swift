@@ -33,7 +33,8 @@ extension Challenge {
             Scenario(
                 id: "history.pingxi",
                 goals: [.dailyRiders(PingxiChallenge.ridersTarget), .annualNetProfit(PingxiChallenge.profitTarget)],
-                goldDays: FinancePeriod.year.days, silverDays: 2 * FinancePeriod.year.days, deadlineDays: 3 * FinancePeriod.year.days,
+                goldDays: GameCalendar.firstDay(ofYear: 1), silverDays: GameCalendar.firstDay(ofYear: 2),
+                deadlineDays: GameCalendar.firstDay(ofYear: 3),
                 insolvencyDays: 60
             )
         }
@@ -57,12 +58,13 @@ public enum PingxiChallenge {
     /// A closed year's net profit to reach: NT$6,000,000.
     static let profitTarget = Money(600_000_000)
 
-    /// The Sky Lantern Festival: from day 62 of each 360-day year for 3 days,
-    /// the demand at Shifen and Pingxi two and a half times their own,
+    /// The Sky Lantern Festival: from day 61 of the year for 3 days, the
+    /// demand at Shifen and Pingxi two and a half times their own,
     /// announced a week before. The day is the Lantern Festival's in 2026,
-    /// 3 March (decision 208); since decision 576 it follows the Lantern
-    /// Festival's lunar date year by year (`dayOfYear` is the first year's).
-    static let festivalDay: Int64 = 62
+    /// 3 March (decision 208; day 62 of the 30-day months before decision
+    /// 1107); since decision 576 it follows the Lantern Festival's lunar
+    /// date year by year (`dayOfYear` is the first year's).
+    static let festivalDay: Int64 = 61
     static let festivalDays: Int64 = 3
     static let festivalBoost: Int64 = 1_500
     static let festivalNotice: Int64 = 7
@@ -128,7 +130,7 @@ public enum PingxiChallenge {
     }
 
     /// The festival's line on the challenge card: "Sky Lantern Festival:
-    /// day 63 of each year, 3 days, crowds at Shifen and Pingxi".
+    /// day 62 of each year, 3 days, crowds at Shifen and Pingxi".
     public static func festivalText(in language: DisplayLanguage) -> String {
         language.text(
             "Sky Lantern Festival: day \(festivalDay + 1) of each year, \(festivalDays) days, crowds at Shifen and Pingxi",

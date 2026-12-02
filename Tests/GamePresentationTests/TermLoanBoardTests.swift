@@ -60,7 +60,7 @@ final class TermLoanBoardTests: XCTestCase {
 
     func testTheQuotesWords() throws {
         let quote = try world().termLoanQuote(principal: Money(300_000_000), years: 2)
-        let due = GameDate(day: 720)
+        let due = GameDate(day: 730)
         XCTAssertEqual(due.year, 3)
         XCTAssertEqual(quote.rows(in: .english).map(\.title), ["Rate a year", "Interest in all", "Due", "Paid when due"])
         XCTAssertEqual(
@@ -97,10 +97,10 @@ final class TermLoanBoardTests: XCTestCase {
         XCTAssertEqual(board.totalDue, world.termLoanCredit().outstanding)
         XCTAssertEqual(board.summaryText(in: .english), "3 term loans · \(Money(395_160_000).moneyText) to pay when due")
         XCTAssertEqual(board.summaryText(in: .traditionalChinese), "定期貸款 3 筆 · 到期共付 \(Money(395_160_000).moneyText)")
-        let soonest = GameDate(day: 360)
+        let soonest = GameDate(day: 365)
         XCTAssertEqual(board.nextDueText(in: .english), "Next due \(soonest.text(in: .english)): \(Money(31_500_000).moneyText)")
         XCTAssertEqual(board.nextDueText(in: .traditionalChinese), "最近到期：\(soonest.text(in: .traditionalChinese))，付 \(Money(31_500_000).moneyText)")
-        XCTAssertEqual(board.contracts[1].loan.termsText(in: .english), "2 years at 5.10% · due \(GameDate(day: 720).text(in: .english))")
+        XCTAssertEqual(board.contracts[1].loan.termsText(in: .english), "2 years at 5.10% · due \(GameDate(day: 730).text(in: .english))")
         XCTAssertEqual(board.contracts[0].loan.termsText(in: .traditionalChinese), "1 年 · 年利率 5.00% · \(soonest.text(in: .traditionalChinese))到期")
         XCTAssertEqual(board.creditText(in: .english), "Up to \(board.credit.maximumPrincipal.moneyText) more · 47 more loans")
         XCTAssertEqual(board.contracts[1].loan.dueTotalText(in: .english), "Pays \(Money(330_600_000).moneyText) when due")
@@ -130,18 +130,19 @@ final class TermLoanBoardTests: XCTestCase {
         )
         XCTAssertEqual(contract.repayText(in: .english), "Repay Today for \(Money(306_120_000).moneyText)…")
         XCTAssertEqual(contract.repayText(in: .traditionalChinese), "今天提前還 \(Money(306_120_000).moneyText)…")
-        // A week on, NT$2,975 and NT$60,605 are charged as NT$63,500.
+        // A week on (of 730 days), NT$2,934 and NT$60,613 are charged as
+        // NT$63,500.
         try world.advance(ticks: 7 * 1_440)
         contract = try XCTUnwrap(world.termLoanBoard().contracts.first)
         XCTAssertEqual(contract.repayment.elapsedDays, 7)
-        XCTAssertEqual(contract.roundedOff, Money(8_000))
+        XCTAssertEqual(contract.roundedOff, Money(4_700))
         XCTAssertEqual(
             contract.repaymentText(in: .english),
-            "Repaying today: \(Money(297_500).moneyText) of interest for 7 days and a \(Money(6_060_500).moneyText) early fee, less the odd \(Money(8_000).moneyText), \(Money(306_350_000).moneyText) in all with the loan."
+            "Repaying today: \(Money(293_400).moneyText) of interest for 7 days and a \(Money(6_061_300).moneyText) early fee, less the odd \(Money(4_700).moneyText), \(Money(306_350_000).moneyText) in all with the loan."
         )
         XCTAssertEqual(
             contract.repaymentText(in: .traditionalChinese),
-            "今天提前還：已過 7 天的利息 \(Money(297_500).moneyText)，違約金 \(Money(6_060_500).moneyText)，不滿百元的 \(Money(8_000).moneyText) 不計，連本金共付 \(Money(306_350_000).moneyText)。"
+            "今天提前還：已過 7 天的利息 \(Money(293_400).moneyText)，違約金 \(Money(6_061_300).moneyText)，不滿百元的 \(Money(4_700).moneyText) 不計，連本金共付 \(Money(306_350_000).moneyText)。"
         )
         XCTAssertEqual(contract.repayment.total, world.accounts.termLoans[0].principal + contract.repayment.accruedInterest + contract.repayment.penalty - contract.roundedOff)
     }
@@ -210,7 +211,7 @@ final class TermLoanBoardTests: XCTestCase {
     @MainActor
     func testTheSessionSignsAndRepaysThroughTheCommandLog() throws {
         let session = GameSession(world: try world())
-        let due = GameDate(day: 720)
+        let due = GameDate(day: 730)
         session.takeTermLoan(principal: Money(300_000_000), years: 2)
         XCTAssertEqual(session.world.accounts.termLoans.map(\.principal), [Money(300_000_000)])
         XCTAssertEqual(session.world.economy.balance, Money(2_300_000_000))

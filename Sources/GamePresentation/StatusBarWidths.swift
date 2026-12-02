@@ -20,11 +20,11 @@ public enum StatusBarWidths {
     /// (``showsSeconds(_:)``). `short`: the board's shorter date (decision
     /// 226).
     public static func dateTexts(of clock: GameClock, short: Bool, in language: DisplayLanguage) -> [String] {
-        let yearStart = (clock.now.date.year - 1) * FinancePeriod.year.days
+        let yearStart = GameCalendar.firstDay(ofYear: clock.now.date.year - 1)
         let seconds = showsSeconds(clock) ? ":00" : ""
         var widest: [String: String] = [:]
         var order: [String] = []
-        for day in yearStart..<(yearStart + FinancePeriod.year.days) {
+        for day in yearStart..<GameCalendar.firstDay(ofYear: clock.now.date.year) {
             // 23:59: the hour has two digits like any other.
             let time = GameTime(seconds: day * GameTime.secondsPerDay + 23 * 3_600 + 59 * 60)
             let text = (short ? time.shortCalendarText(in: language) : time.calendarText(in: language)) + seconds

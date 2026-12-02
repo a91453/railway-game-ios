@@ -76,6 +76,7 @@ on:
       - ".claude/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/wasm-probe.yml"
+      - ".github/workflows/android-probe.yml"
       - ".github/workflows/ios-full-lane.yml"
       - ".github/workflows/release-archive.yml"
       - ".github/workflows/testflight*.yml"
@@ -357,6 +358,7 @@ jobs:
             ':(exclude,glob)GoldenScenarios/**' ':(exclude,glob)SaveFixtures/**' ':(exclude,glob)ReplayFixtures/**' \
             ':(exclude,glob)Web/**' ':(exclude,glob)tools/**' ':(exclude,glob).claude/**' \
             ':(exclude,glob).github/workflows/ci.yml' ':(exclude,glob).github/workflows/wasm-probe.yml' \
+            ':(exclude,glob).github/workflows/android-probe.yml' \
             ':(exclude,glob).github/workflows/ios-full-lane.yml' ':(exclude,glob).github/workflows/release-archive.yml' \
             ':(exclude,glob).github/workflows/testflight*.yml' ':(exclude,glob).github/workflows/website-screenshots.yml' \
             ':(exclude,glob).github/workflows/claude.yml' ':(exclude,glob).github/workflows/full-lane-watch.yml' \

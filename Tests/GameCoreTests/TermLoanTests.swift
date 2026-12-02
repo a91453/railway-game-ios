@@ -34,7 +34,7 @@ final class TermLoanTests: XCTestCase {
     func testTheQuoteIsTheLoanSigned() throws {
         var world = try world()
         let quote = try world.termLoanQuote(principal: Money(300_000_000), years: 2)
-        XCTAssertEqual(quote, TermLoanQuote(principal: Money(300_000_000), years: 2, rate: 510, interest: Money(30_600_000), dueDay: 720))
+        XCTAssertEqual(quote, TermLoanQuote(principal: Money(300_000_000), years: 2, rate: 510, interest: Money(30_600_000), dueDay: 730))
         XCTAssertEqual(quote.total, Money(330_600_000))
         let untouched = try self.world()
         XCTAssertEqual(world, untouched, "A quote changes nothing")
@@ -127,17 +127,18 @@ final class TermLoanTests: XCTestCase {
         XCTAssertEqual(try world.termLoanRepaymentQuote(1), TermLoanRepaymentQuote(
             loan: loan, elapsedDays: 0, accruedInterest: .zero, penalty: Money(6_120_000), interest: Money(6_120_000)
         ))
-        // A year on: half gone by, a fifth of the other half.
-        try world.advance(ticks: Int(360 * day))
+        // A year on (365 of its 730 days): half gone by, a fifth of the
+        // other half.
+        try world.advance(ticks: Int(365 * day))
         let quote = try world.termLoanRepaymentQuote(1)
         XCTAssertEqual(quote, TermLoanRepaymentQuote(
-            loan: loan, elapsedDays: 360, accruedInterest: Money(15_300_000), penalty: Money(3_060_000), interest: Money(18_360_000)
+            loan: loan, elapsedDays: 365, accruedInterest: Money(15_300_000), penalty: Money(3_060_000), interest: Money(18_360_000)
         ))
         XCTAssertEqual(quote.total, Money(318_360_000))
         // Charged interest is rounded down to NT$100.
         XCTAssertEqual(
             GameWorld.repaymentQuote(of: loan, on: 1).interest, Money(6_150_000),
-            "NT$425 gone by and a fifth of NT$305,575, NT$61,115: NT$61,540 charged as NT$61,500"
+            "NT$419 gone by and a fifth of NT$305,581, NT$61,116: NT$61,535 charged as NT$61,500"
         )
         // Past its due day (a company that was not managed then), it costs
         // all of its interest and no more.
@@ -184,7 +185,7 @@ final class TermLoanTests: XCTestCase {
         try world.takeTermLoan(principal: Money(300_000_000), years: 1)
         // Midnight is settled at the start of the minute from it: the
         // midnight before the due day's changes nothing.
-        try world.advance(ticks: Int(359 * day) + 1)
+        try world.advance(ticks: Int(364 * day) + 1)
         XCTAssertEqual(world.accounts.termLoans.count, 1)
         XCTAssertEqual(world.economy.balance, Money(2_300_000_000))
         try world.advance(ticks: Int(day))
@@ -192,7 +193,7 @@ final class TermLoanTests: XCTestCase {
         // NT$3,000,000 back and NT$150,000 of interest.
         XCTAssertEqual(world.economy.balance, Money(2_000_000_000 - 15_000_000))
         let row = try XCTUnwrap(world.accounts.entries.last { $0.kind == .dailyInterest })
-        XCTAssertEqual(row.time, GameTime(seconds: 360 * GameTime.secondsPerDay - GameTime.secondsPerMinute))
+        XCTAssertEqual(row.time, GameTime(seconds: 365 * GameTime.secondsPerDay - GameTime.secondsPerMinute))
         XCTAssertEqual(row.breakdown, [LedgerLine(item: .loanInterest, amount: Money(-15_000_000))])
         let lastDay = world.financeReport(.day).previous
         XCTAssertEqual(lastDay.interestCost, Money(15_000_000))
@@ -204,7 +205,7 @@ final class TermLoanTests: XCTestCase {
         // A year split into many calls pays the same.
         var stepped = try self.world()
         try stepped.takeTermLoan(principal: Money(300_000_000), years: 1)
-        for _ in 0..<360 { try stepped.advance(ticks: Int(day)) }
+        for _ in 0..<365 { try stepped.advance(ticks: Int(day)) }
         try stepped.advance(ticks: 1)
         XCTAssertEqual(stepped, world)
     }
@@ -212,7 +213,7 @@ final class TermLoanTests: XCTestCase {
     func testAClosedYearKeepsWhatWasOwedAtItsEnd() throws {
         var world = try world()
         try world.takeTermLoan(principal: Money(300_000_000), years: 2)
-        try world.advance(ticks: Int(360 * day) + 1)
+        try world.advance(ticks: Int(365 * day) + 1)
         let closing = try XCTUnwrap(world.accounts.years.last?.closing)
         XCTAssertEqual(closing.termLoans, Money(300_000_000))
         XCTAssertEqual(closing.totalAssets, closing.loan + closing.termLoans + closing.equity)
@@ -280,13 +281,18 @@ final class TermLoanTests: XCTestCase {
         XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"saveVersion\" : 93"), "the fixture is a version 93 save")
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
         XCTAssertEqual(loaded.accounts.termLoans.map(\.id), [1, 2])
-        XCTAssertEqual(loaded.accounts.termLoans.map(\.dueDay), [720, 3_960])
+        // Decision 1107: each is due on the date its years on, 31 December
+        // 2027 and 27 December 2036 (720 and 3,960 in the 360-day years).
+        XCTAssertEqual(loaded.accounts.termLoans.map(\.dueDay), [730, 3_960 + 53])
+        XCTAssertEqual(loaded.accounts.termLoans.map(\.dueDay), world.accounts.termLoans.map(\.dueDay))
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0])
         XCTAssertEqual(loaded.accounts.years.last?.closing.termLoans, Money(300_000_000))
-        // It runs on as the game it was saved from, and pays the first.
-        try loaded.advance(ticks: Int(360 * day))
-        try world.advance(ticks: Int(360 * day))
+        // It runs on and pays the first; the year it closed on its day 360
+        // is not closed again on 31 December, and year 1 closes then.
+        try loaded.advance(ticks: Int(370 * day))
         XCTAssertEqual(loaded.accounts.termLoans.map(\.id), [2])
-        XCTAssertEqual(loaded, world)
-        XCTAssertEqual(try encoder.encode(SavedGame(world: loaded)), try encoder.encode(SavedGame(world: world)))
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0, 1])
+        XCTAssertEqual(loaded.accounts.years.last?.closing.termLoans, Money(90_000_000))
+        XCTAssertNil(loaded.accountsProblem())
     }
 }

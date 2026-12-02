@@ -67,7 +67,7 @@ final class CityRequestsSessionTests: XCTestCase {
         XCTAssertEqual(row.reward, Money(60_000_000))
         XCTAssertFalse(row.isActive)
         XCTAssertEqual(row.progressText, "1500 / 2100 trips a day")
-        XCTAssertEqual(row.daysLeft, 30, "open until the next month's offers")
+        XCTAssertEqual(row.daysLeft, 31, "open until the next month's offers, January's 31 days")
         XCTAssertEqual(row.location, PlanPoint(x: 20_000, y: 500_000))
         let chinese = try XCTUnwrap(world.cityRequestRows(in: .traditionalChinese).first { $0.id == row.id })
         XCTAssertEqual(chinese.title, "Home站運量提升")

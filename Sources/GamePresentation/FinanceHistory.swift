@@ -1,21 +1,21 @@
 import GameCore
 
 // The economy panel's trend charts (ARCHITECTURE decision 176): the
-// company's days (`accounts.days`, 720 kept) and closed years
+// company's days (`accounts.days`, 732 kept) and closed years
 // (`accounts.years`) folded into the buckets a chart draws: days, weeks,
 // months or years. The reference's finance dashboard does the same
 // (`flowDashboardFinanceTrendData`: a series of buckets, each with its
 // revenue, cost and profit; here the buckets are the window's last N days
-// instead of calendar months, because the game's month is 30 days and its
-// year 360). Everything is read from the accounts; nothing is kept.
+// instead of calendar months, so each bucket has as many days; a closed
+// year is the calendar's, decision 1107). Everything is read from the accounts; nothing is kept.
 
 /// How far back a trend chart looks.
 public enum FinanceTrendRange: String, CaseIterable, Hashable, Sendable {
     case thirtyDays, ninetyDays, oneYear, allYears
 
     /// Days of one bucket, and how many buckets: 30 days, 13 weeks (91
-    /// days), 12 months (360 days). `allYears` has a bucket per closed
-    /// year, so no fixed count.
+    /// days), 12 thirty days (360 days). `allYears` has a bucket per
+    /// closed calendar year, so no fixed count and no fixed days.
     var bucketDays: Int64 {
         switch self {
         case .thirtyDays: 1
@@ -90,14 +90,15 @@ public struct FinanceTrendPoint: Hashable, Identifiable, Sendable {
     /// before it), or the closed year. Unique within a history, since only
     /// the first bucket can start before day 0.
     public func axisKey(for range: FinanceTrendRange) -> String {
-        range == .allYears ? "\(startDay / 360 + 1)" : "\(max(startDay, 0) + 1)"
+        range == .allYears ? "\(GameCalendar.year(ofDay: startDay) + 1)" : "\(max(startDay, 0) + 1)"
     }
 
     /// "Day 12", "Days 8–14" or, for a closed year, "Year 2".
     public func label(for range: FinanceTrendRange, in language: DisplayLanguage) -> String {
         switch range {
         case .allYears:
-            return language.text("Year \(startDay / 360 + 1)", "第 \(startDay / 360 + 1) 年")
+            let year = GameCalendar.year(ofDay: startDay) + 1
+            return language.text("Year \(year)", "第 \(year) 年")
         case .thirtyDays:
             return language.text("Day \(startDay + 1)", "第 \(startDay + 1) 天")
         case .ninetyDays, .oneYear:
@@ -242,7 +243,8 @@ public struct FinanceHistory: Hashable, Sendable {
         let points = statements.map { statement -> FinanceTrendPoint in
             let income = statement.income
             return FinanceTrendPoint(
-                startDay: statement.year * 360, endDay: statement.year * 360 + 359, fareRevenue: income.fareRevenue,
+                startDay: GameCalendar.firstDay(ofYear: statement.year), endDay: GameCalendar.firstDay(ofYear: statement.year + 1) - 1,
+                fareRevenue: income.fareRevenue,
                 freightRevenue: income.freightRevenue, propertyRevenue: income.propertyRevenue,
                 cost: income.totalCost + income.propertyCost + income.interestCost + income.taxCost, trips: nil
             )

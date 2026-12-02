@@ -238,8 +238,7 @@ extension ReferenceWorld {
 
     func reportSummary(_ period: FinancePeriod) -> ReportSummary {
         let today = minutes >= 0 ? minutes / 1440 : -((-minutes + 1439) / 1440)
-        let span = period.days
-        func bucket(_ day: Int64) -> Int64 { day >= 0 ? day / span : -((-day + span - 1) / span) }
+        func bucket(_ day: Int64) -> Int64 { period.index(ofDay: day) }
         func sum(_ index: Int64) -> PeriodSummary {
             var t: [Int64] = [0, 0, 0, 0, 0]
             for (day, totals) in accounts.days where bucket(day) == index {
