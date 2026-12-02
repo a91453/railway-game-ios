@@ -117,6 +117,122 @@
       "hash" : "454dabbf25f894c1",
       "triangles" : 518
     },
+    "hk-ocean-park-gondola-red" : {
+      "hash" : "e186d2071075f0be",
+      "triangles" : 280
+    },
+    "hk-ocean-park-gondola-yellow" : {
+      "hash" : "1b24efb7866f2f4c",
+      "triangles" : 280
+    },
+    "hk-ocean-park-gondola-blue" : {
+      "hash" : "d56fb5dab7bd28a5",
+      "triangles" : 280
+    },
+    "hk-ocean-park-cable-tower-12" : {
+      "hash" : "5dd9999afd87f908",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-12-far" : {
+      "hash" : "c285dd3f5de6b9ae",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-16" : {
+      "hash" : "7c27610c1e5081d0",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-16-far" : {
+      "hash" : "6ad6d2a46c1fb825",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-20" : {
+      "hash" : "83b520e689972f60",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-20-far" : {
+      "hash" : "b89456bdb62a3b0",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-25" : {
+      "hash" : "f2d8bd4c6fe4d842",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-25-far" : {
+      "hash" : "f92800de87b93d4a",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-30" : {
+      "hash" : "850117974f92215d",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-30-far" : {
+      "hash" : "43f857442d41ed8c",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-35" : {
+      "hash" : "6aef37d7aa73a9b6",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-35-far" : {
+      "hash" : "da4e212b56682f11",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-42" : {
+      "hash" : "36d1036462c51a10",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-42-far" : {
+      "hash" : "94120e273f10a9e1",
+      "triangles" : 276
+    },
+    "hk-ocean-park-cable-tower-50" : {
+      "hash" : "9c438fa2a69144d7",
+      "triangles" : 588
+    },
+    "hk-ocean-park-cable-tower-50-far" : {
+      "hash" : "386537dbf58be15a",
+      "triangles" : 276
+    },
+    "hk-ocean-park-wheel-ring" : {
+      "hash" : "9c1d4814121bdc80",
+      "triangles" : 1972
+    },
+    "hk-ocean-park-wheel-ring-far" : {
+      "hash" : "b545ab640d390066",
+      "triangles" : 556
+    },
+    "hk-ocean-park-wheel-cabin-yellow" : {
+      "hash" : "f74cc532d4d8ff91",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-yellow-far" : {
+      "hash" : "648e04225ccda570",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-blue" : {
+      "hash" : "323b9bb8204a2f60",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-blue-far" : {
+      "hash" : "d914e09b23b8de27",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-teal" : {
+      "hash" : "7ab1c88677effe46",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-teal-far" : {
+      "hash" : "40f80a6eb46f6c28",
+      "triangles" : 12
+    },
+    "hk-ocean-park-wheel-cabin-white" : {
+      "hash" : "6ccd5b906521d168",
+      "triangles" : 28
+    },
+    "hk-ocean-park-wheel-cabin-white-far" : {
+      "hash" : "66baf7794541096",
+      "triangles" : 12
+    },
     "hk-signal-amber" : {
       "hash" : "53b50320a69bc411",
       "triangles" : 80

@@ -133,11 +133,13 @@ def rotate(q, v):
     return (vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx)
 
 
-def primitives(path, gltf, nodes):
+def primitives(path, gltf, nodes, only=None):
     """Each primitive with how to place its points: (primitive, translation,
     rotation, scale). Without `nodes`, no node may be transformed (apply it
     in Blender) and the meshes are read in their own order; with it, each
-    node's transform is applied, in the nodes' order."""
+    node's transform is applied, in the nodes' order, and with `only` the
+    nodes of that name alone are read (decision 1109: the Ocean Park
+    Ferris wheel's stand without its turning wheel)."""
     if not nodes:
         for node in gltf["nodes"]:
             if any(k in node for k in ("matrix", "translation", "rotation", "scale")):
@@ -146,18 +148,22 @@ def primitives(path, gltf, nodes):
             for prim in mesh["primitives"]:
                 yield prim, None
         return
+    found = False
     for node in gltf["nodes"]:
-        if "mesh" not in node:
+        if "mesh" not in node or (only is not None and node.get("name") != only):
             continue
+        found = True
         if "matrix" in node or "children" in node:
             raise SystemExit(f"{path}: node {node.get('name')} has a matrix or children")
         place = (node.get("translation", (0, 0, 0)), node.get("rotation", (0, 0, 0, 1)), node.get("scale", (1, 1, 1)))
         for prim in gltf["meshes"][node["mesh"]]["primitives"]:
             yield prim, place
+    if only is not None and not found:
+        raise SystemExit(f"{path}: no node named {only}")
 
 
 def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 1), unsigned_z=True, centre=False, turn=0.0,
-           lift=0.0, mid=None, south=None):
+           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None):
     """The GLB at `path` encoded; its vertex and triangle counts, and its
     bounds in metres. With `centre`, `mid` (centimetres east and north) is
     the shift to take off rather than this model's own footprint middle.
@@ -169,7 +175,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     keys, points, triangles, norths = {}, [], [], []
     # `turn`: degrees anticlockwise seen from above, about the GLB's origin.
     turn_cos, turn_sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    for prim, place in primitives(path, gltf, nodes):
+    for prim, place in primitives(path, gltf, nodes, only):
         if prim.get("mode", 4) != 4:
             raise SystemExit(f"{path}: only triangle lists are read")
         name = gltf["materials"][prim["material"]]["name"]
@@ -218,6 +224,29 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
             mid = tuple((max(p[k] for p in points) + min(p[k] for p in points)) // 2 for k in (0, 1))
         print(f"{path}: footprint middle {mid[0] / 100:.2f} m east, {mid[1] / 100:.2f} m north of the GLB's origin")
         points = [(x - mid[0], y - mid[1], z) for x, y, z in points]
+    if slope is not None:
+        # Decision 1109: a model built on level ground laid on a hillside
+        # that slopes `slope` (metres up a metre east and north) under
+        # it: every point raised by the slope (its upright parts stay
+        # upright), its feet (at 0) `deeper` metres further down, and the
+        # whole moved up so the lowest is at 0, by the first (near)
+        # model's `floor` for every model (a one-item list the first
+        # model fills); the registration's `sink:` is that shift.
+        # A later (far) model whose lowest foot is still above 0 has its
+        # feet put that much deeper again, out of sight in the ground.
+        east, north = slope
+        feet = [z <= 0 for _, _, z in points]
+        points = [(x, y, z + round(east * x + north * y) - (round(deeper * 100) if foot else 0))
+                  for (x, y, z), foot in zip(points, feet)]
+        floor = floor if floor is not None else [None]
+        if floor[0] is None:
+            floor[0] = min(p[2] for p in points)
+        print(f"{path}: laid on the slope; set the registration's sink: {-floor[0] / 100:.2f}")
+        points = [(x, y, z - floor[0]) for x, y, z in points]
+        above = min(p[2] for p in points)
+        if above > 0:
+            points = [(x, y, z - above if foot else z) for (x, y, z), foot in zip(points, feet)]
+            print(f"{path}: its feet {above / 100:.2f} m deeper to reach 0")
     if len(points) > 65535 or len(triangles) > 65535:
         raise SystemExit(f"{path}: too many vertices or triangles")
     out = bytearray(struct.pack("<H", len(points)))
@@ -395,6 +424,14 @@ def main():
     parser.add_argument("--nodes", action="store_true",
                         help="apply each node's translation, rotation and scale (one mesh placed twice, as the Dragon and "
                              "Tiger Pagodas' two towers), rather than refuse a transformed node")
+    parser.add_argument("--only-node", dest="only", metavar="NAME",
+                        help="with --nodes, read only the nodes of this name: a landmark whose moving part the game draws on "
+                             "its own (decision 1109: the Ocean Park Ferris wheel's stand, its wheel turned each frame)")
+    parser.add_argument("--slope", metavar="EAST,NORTH",
+                        help="lay a model built on level ground on a hillside rising EAST and NORTH metres a metre (after --turn "
+                             "and --centre): decision 1109's Ocean Park coaster; prints the registration's sink:")
+    parser.add_argument("--feet-deeper", dest="deeper", type=float, default=0.0, metavar="METRES",
+                        help="with --slope, its feet this much further down, into the ground the slope does not follow")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
     parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
                         help="give each later (far) model the first (near) model's parts of this many triangles or more that "
@@ -423,17 +460,22 @@ def main():
         return
     if not (a.enum and a.materials and a.source and a.glbs):
         raise SystemExit("a registered landmark needs --enum, --materials, --source and its GLBs")
+    if a.only and not a.nodes:
+        raise SystemExit("--only-node needs --nodes")
     materials = a.materials.split(",")
     models = []
     # Decision 927: every model is moved by the first (near) model's
     # footprint middle, so a far model smaller than the near one (the
     # Dragon and Tiger Pagodas' has no zigzag bridge) stays where it is.
     mid = None
+    slope = tuple(map(float, a.slope.split(","))) if a.slope else None
+    floor = [None]
     for path in a.glbs:
         if a.centre and mid is None:
-            _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south)
+            _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south, only=a.only)
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
-        data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south)
+        data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
+                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor)
         name = os.path.splitext(os.path.basename(path))[0]
         if a.outlying is not None and models:
             data, v, t, parts, more = with_outlying_parts(data, models[0][1], a.outlying)

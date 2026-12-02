@@ -310,6 +310,9 @@ public struct Map3DModelPack: Sendable {
         // Decision 1110: the registered landmarks' parts that turn, near
         // and far, after the people and before the route bus.
         groups.append { Map3DTurningRides.drawn }
+        // Decision 1109: Ocean Park's cable car's cabins and towers, after
+        // them and before the route bus.
+        groups.append { Map3DOceanParkCableway.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model
         // before them moves.
         groups.append { [Map3DLowFloorBus.routeModel()] }

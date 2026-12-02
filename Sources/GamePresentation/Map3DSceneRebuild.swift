@@ -214,6 +214,9 @@ extension Map3DScene {
         stationExteriors = exteriors
         winterLights = Map3DWinterLights(placements: winter)
         reindeerHerd = Map3DReindeerHerd(placements: herd)
+        // Decision 1109: Ocean Park's cable car, laid with the whole scene
+        // (its 1.5 km reach over many blocks), as it was.
+        oceanParkCableway = old.oceanParkCableway
         turningRides = Map3DTurningRides(placements: turning)
         freightYards = yards
         levelCrossings = crossings

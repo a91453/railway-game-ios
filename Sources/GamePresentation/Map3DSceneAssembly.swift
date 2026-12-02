@@ -170,6 +170,9 @@ extension Map3DScene {
         // Decision 1020: the station landmarks over the track that runs
         // through them.
         if let worldFrame { builder.addHongKongLandmarks(frame: worldFrame, snapshot: snapshot) }
+        // Decision 1109: and Ocean Park's cable car between its two
+        // stations, where both stand.
+        oceanParkCableway = builder.addOceanParkCableway(frame: worldFrame)
         // Decision 879: the earlier Sun Moon Lake's pier, boats, temple
         // and pavilion, where the real ones stand.
         if let worldFrame { builder.addSunMoonLandmarks(frame: worldFrame) }

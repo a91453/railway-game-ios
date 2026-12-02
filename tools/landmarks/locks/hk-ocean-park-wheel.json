@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-wheel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-wheel" : {
+      "hash" : "a4d6907e3b2ff41d",
+      "triangles" : 132
+    },
+    "hk-ocean-park-wheel-far" : {
+      "hash" : "7f9008af70ce07d6",
+      "triangles" : 60
+    }
+  }
+}
