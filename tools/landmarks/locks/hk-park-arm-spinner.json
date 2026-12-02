@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-arm-spinner: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-arm-spinner" : {
+      "hash" : "b54342c4f80e7c42",
+      "triangles" : 390
+    },
+    "hk-park-arm-spinner-far" : {
+      "hash" : "e17c205a50714ca4",
+      "triangles" : 194
+    }
+  }
+}

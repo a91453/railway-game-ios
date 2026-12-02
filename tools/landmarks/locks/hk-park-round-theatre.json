@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-round-theatre: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-round-theatre" : {
+      "hash" : "36d793fd0ff93ad4",
+      "triangles" : 898
+    },
+    "hk-park-round-theatre-far" : {
+      "hash" : "f51a5ff7fcef3f13",
+      "triangles" : 406
+    }
+  }
+}

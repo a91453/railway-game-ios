@@ -88,6 +88,8 @@ extension Map3DScene {
         builder.levelGround(under: snapshot)
         // Decision 1056: the airfields' ground at their runways' planes.
         if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.fixAirfields(fields, frame: worldFrame, under: snapshot) }
+        // Decision 1110 (continued): a park's ground level from fence to fence.
+        if baseMap != nil, let worldFrame { builder.fixLevelledSites(frame: worldFrame, under: snapshot) }
         builder.time("level the ground under the track")
         // Decision 234: on a real-world map, the base map's water, cover
         // and roads; the ground's own water then gives way to its finer
@@ -99,6 +101,8 @@ extension Map3DScene {
             // BRIDGE-LANDMARK-DECK: a landmark bridge's road on its own
             // deck, not the map's bridge too.
             real = real?.leavingOut(builder.landmarkDecks(frame: frame))
+            // Decision 1110 (continued): a park's back lanes are its models' paths.
+            real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
             // Decision 834: the motorways held to their grade, their
             // cuttings cut out of the ground laid next.
             builder.state.roadGrade = builder.gradeMotorways(of: real!)

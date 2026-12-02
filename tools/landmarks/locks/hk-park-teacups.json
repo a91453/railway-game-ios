@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-teacups: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-teacups" : {
+      "hash" : "e501a4692fe50dc8",
+      "triangles" : 284
+    },
+    "hk-park-teacups-far" : {
+      "hash" : "7bf4780a3bc4c792",
+      "triangles" : 142
+    }
+  }
+}

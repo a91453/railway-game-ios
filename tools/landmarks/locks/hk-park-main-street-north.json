@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-main-street-north: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-main-street-north" : {
+      "hash" : "a281df3c25dc405a",
+      "triangles" : 10148
+    },
+    "hk-park-main-street-north-far" : {
+      "hash" : "feca2a1d5695372f",
+      "triangles" : 3940
+    }
+  }
+}

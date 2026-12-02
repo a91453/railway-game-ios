@@ -45,8 +45,10 @@ final class Map3DLandmarkGroundPlateTests: XCTestCase {
                 XCTAssertLessThanOrEqual(Self.plateArea(landmark.model(full: full)), Self.limit, "\(landmark) full \(full)")
             }
         }
-        // Decision 895: the registered ones too.
-        for landmark in Map3DLandmarkRegistry.landmarks {
+        // Decision 895: the registered ones too, but a levelled site's own
+        // ground (decision 1110: a park's lawns and paths, on its level).
+        let grounds = Set(Map3DLevelledSites.sites.flatMap(\.grounds))
+        for landmark in Map3DLandmarkRegistry.landmarks where !grounds.contains(landmark.id) {
             for full in [true, false] {
                 XCTAssertLessThanOrEqual(Self.plateArea(landmark.model(full: full)), Self.limit, "\(landmark.id) full \(full)")
             }
