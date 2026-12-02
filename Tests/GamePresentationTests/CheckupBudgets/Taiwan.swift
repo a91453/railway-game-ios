@@ -36,6 +36,17 @@ extension TimetableCheckupBudgets {
     /// two nights' deadlock minutes 47 to 17 (the chains at the termini
     /// from 01:02 to 01:51 gone).
     /// Simple rules have no line of it: it is not sold without block sections.
+    /// Decision 1071 (2026-11-30): depot pull-outs to intermediate stops under
+    /// block sections now prefer the platform matching their next pending run's
+    /// direction (`intermediatePullOutBerths`), taking `tymc:A realistic` from
+    /// 2 not sent (`[3, 7]`), 6 late, 2 late out of a depot and +8 min peak gap
+    /// (Taipei Main Station 07:45) to **0 not sent** (all 333 runs sent), 11 late
+    /// (worst 9.7 min, down from 28.7 min), 4 late out of a depot and +5 min
+    /// (+4.7 min at Taipei Main Station 18:31). For `tymc:A simple` (5 not sent
+    /// vs 13, 123 late, 8 late out of a depot, +32 min at Airport Terminal 1
+    /// 18:23) and `trtc:BR realistic` (0 not sent, 159 late, 0 late out of a
+    /// depot, +10 min at Taipei Zoo 18:05), the budgets follow decision 1008
+    /// for the post-#2856 (`taut: true`) profile shift.
     /// The Yilan Line under a new game's rules (decision 1093, later): 39
     /// not sent, 43 late (the worst 30.7 min), 14 late out of a depot and
     /// a peak gap of +29 min (49.0 against 20.2 at 八堵 at 19:48), the
@@ -55,9 +66,9 @@ extension TimetableCheckupBudgets {
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 30, peakGapMinutes: 10),
-        "trtc:BR realistic": .init(notSent: 0, late: 149, lateOutOfDepot: 0, peakGapMinutes: 7),
-        "tymc:A simple": .init(notSent: 13, late: 92, lateOutOfDepot: 9, peakGapMinutes: 31),
-        "tymc:A realistic": .init(notSent: 1, late: 5, lateOutOfDepot: 2, peakGapMinutes: 4),
+        "trtc:BR realistic": .init(notSent: 0, late: 159, lateOutOfDepot: 0, peakGapMinutes: 10),
+        "tymc:A simple": .init(notSent: 5, late: 123, lateOutOfDepot: 8, peakGapMinutes: 32),
+        "tymc:A realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 4, peakGapMinutes: 5),
     ]
 
     /// Taiwan's lines that share a station, bought together (2026-11-18).
