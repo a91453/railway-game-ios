@@ -726,53 +726,53 @@ set-emu500Far-head lamps light-set-emu500Far-head 5bca967f4650c171 sign Map3DHea
 set-emu500Far-panto lamps light-set-emu500Far-panto cbf29ce484222325
 set-emu500Far-pantoBack lamps light-set-emu500Far-pantoBack cbf29ce484222325
 set-emu500Far-tail lamps light-set-emu500Far-tail f9d2d64a229e1381 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -10.069, y: 0.0, z: 3.22), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu700-car lamps light-set-emu700-car f956cf007dcc9565
-set-emu700-carBack lamps light-set-emu700-carBack f956cf007dcc9565
-set-emu700-centre lamps light-set-emu700-centre f956cf007dcc9565
-set-emu700-centreBack lamps light-set-emu700-centreBack f956cf007dcc9565
-set-emu700-head lamps light-set-emu700-head 27a5ddaaae2f5be5
-set-emu700-panto lamps light-set-emu700-panto ef652b918ae137e5
-set-emu700-pantoBack lamps light-set-emu700-pantoBack ef652b918ae137e5
-set-emu700-tail lamps light-set-emu700-tail a3a0b3f62b2ddf65
-set-emu700Far-car lamps light-set-emu700Far-car f956cf007dcc9565
-set-emu700Far-carBack lamps light-set-emu700Far-carBack f956cf007dcc9565
-set-emu700Far-centre lamps light-set-emu700Far-centre f956cf007dcc9565
-set-emu700Far-centreBack lamps light-set-emu700Far-centreBack f956cf007dcc9565
-set-emu700Far-head lamps light-set-emu700Far-head 3e6b045a5329e2d5
-set-emu700Far-panto lamps light-set-emu700Far-panto b862a3daece7b265
-set-emu700Far-pantoBack lamps light-set-emu700Far-pantoBack b862a3daece7b265
-set-emu700Far-tail lamps light-set-emu700Far-tail ae77791a7fdf8355
-set-emu800-car lamps light-set-emu800-car f956cf007dcc9565
-set-emu800-carBack lamps light-set-emu800-carBack f956cf007dcc9565
-set-emu800-centre lamps light-set-emu800-centre f956cf007dcc9565
-set-emu800-centreBack lamps light-set-emu800-centreBack f956cf007dcc9565
-set-emu800-head lamps light-set-emu800-head b4a31e63d2ffad51 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.499008, y: 0.0, z: 3.208), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu700-car lamps light-set-emu700-car 9676636645de18f5
+set-emu700-carBack lamps light-set-emu700-carBack 9676636645de18f5
+set-emu700-centre lamps light-set-emu700-centre 9676636645de18f5
+set-emu700-centreBack lamps light-set-emu700-centreBack 9676636645de18f5
+set-emu700-head lamps light-set-emu700-head 75593d7ce9ab901a
+set-emu700-panto lamps light-set-emu700-panto cea09353f2e521f5
+set-emu700-pantoBack lamps light-set-emu700-pantoBack cea09353f2e521f5
+set-emu700-tail lamps light-set-emu700-tail b99328ec21c1be22
+set-emu700Far-car lamps light-set-emu700Far-car 9676636645de18f5
+set-emu700Far-carBack lamps light-set-emu700Far-carBack 9676636645de18f5
+set-emu700Far-centre lamps light-set-emu700Far-centre 9676636645de18f5
+set-emu700Far-centreBack lamps light-set-emu700Far-centreBack 9676636645de18f5
+set-emu700Far-head lamps light-set-emu700Far-head 9378d8e9a1eec2dd
+set-emu700Far-panto lamps light-set-emu700Far-panto cbf29ce484222325
+set-emu700Far-pantoBack lamps light-set-emu700Far-pantoBack cbf29ce484222325
+set-emu700Far-tail lamps light-set-emu700Far-tail a4a2f01ea6c6cc9d
+set-emu800-car lamps light-set-emu800-car cbf29ce484222325
+set-emu800-carBack lamps light-set-emu800-carBack cbf29ce484222325
+set-emu800-centre lamps light-set-emu800-centre cbf29ce484222325
+set-emu800-centreBack lamps light-set-emu800-centreBack cbf29ce484222325
+set-emu800-head lamps light-set-emu800-head 4fdab81108138e49 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.476999, y: 0.0, z: 3.208), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
 set-emu800-panto lamps light-set-emu800-panto cbf29ce484222325
 set-emu800-pantoBack lamps light-set-emu800-pantoBack cbf29ce484222325
-set-emu800-tail lamps light-set-emu800-tail ab33203793a0fb61 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.499008, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu800Far-car lamps light-set-emu800Far-car 9fd1f51d5eac805
-set-emu800Far-carBack lamps light-set-emu800Far-carBack 9fd1f51d5eac805
-set-emu800Far-centre lamps light-set-emu800Far-centre 9fd1f51d5eac805
-set-emu800Far-centreBack lamps light-set-emu800Far-centreBack 9fd1f51d5eac805
-set-emu800Far-head lamps light-set-emu800Far-head d39427f5db191a61 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.427378, y: 0.0, z: 3.1990001), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu800-tail lamps light-set-emu800-tail 44520a6ff859ddd9 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.476999, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu800Far-car lamps light-set-emu800Far-car cbf29ce484222325
+set-emu800Far-carBack lamps light-set-emu800Far-carBack cbf29ce484222325
+set-emu800Far-centre lamps light-set-emu800Far-centre cbf29ce484222325
+set-emu800Far-centreBack lamps light-set-emu800Far-centreBack cbf29ce484222325
+set-emu800Far-head lamps light-set-emu800Far-head 8694f8d44aef6131 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.476999, y: 0.0, z: 3.208), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
 set-emu800Far-panto lamps light-set-emu800Far-panto cbf29ce484222325
 set-emu800Far-pantoBack lamps light-set-emu800Far-pantoBack cbf29ce484222325
-set-emu800Far-tail lamps light-set-emu800Far-tail 783bee1bbb1c80f1 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.427378, y: 0.0, z: 3.1990001), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-car lamps light-set-emu900-car 4e72cb78a1a74055
-set-emu900-carBack lamps light-set-emu900-carBack 4e72cb78a1a74055
-set-emu900-centre lamps light-set-emu900-centre 4e72cb78a1a74055
-set-emu900-centreBack lamps light-set-emu900-centreBack 4e72cb78a1a74055
-set-emu900-fourth lamps light-set-emu900-fourth 4e72cb78a1a74055
-set-emu900-fourthBack lamps light-set-emu900-fourthBack cbf29ce484222325
+set-emu800Far-tail lamps light-set-emu800Far-tail e4f9d7d0c9307241 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.476999, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900-car lamps light-set-emu900-car 5be871e181cbafd5
+set-emu900-carBack lamps light-set-emu900-carBack 5be871e181cbafd5
+set-emu900-centre lamps light-set-emu900-centre 5be871e181cbafd5
+set-emu900-centreBack lamps light-set-emu900-centreBack 5be871e181cbafd5
+set-emu900-fourth lamps light-set-emu900-fourth 5be871e181cbafd5
+set-emu900-fourthBack lamps light-set-emu900-fourthBack cea09353f2e521f5
 set-emu900-head lamps light-set-emu900-head dc23e878e997048 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.684999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-panto lamps light-set-emu900-panto cbf29ce484222325
-set-emu900-pantoBack lamps light-set-emu900-pantoBack cbf29ce484222325
+set-emu900-panto lamps light-set-emu900-panto cea09353f2e521f5
+set-emu900-pantoBack lamps light-set-emu900-pantoBack cea09353f2e521f5
 set-emu900-tail lamps light-set-emu900-tail a03fd5aa11f73010 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.684999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900Far-car lamps light-set-emu900Far-car 4e72cb78a1a74055
-set-emu900Far-carBack lamps light-set-emu900Far-carBack 4e72cb78a1a74055
-set-emu900Far-centre lamps light-set-emu900Far-centre 4e72cb78a1a74055
-set-emu900Far-centreBack lamps light-set-emu900Far-centreBack 4e72cb78a1a74055
-set-emu900Far-fourth lamps light-set-emu900Far-fourth 4e72cb78a1a74055
+set-emu900Far-car lamps light-set-emu900Far-car 5be871e181cbafd5
+set-emu900Far-carBack lamps light-set-emu900Far-carBack 5be871e181cbafd5
+set-emu900Far-centre lamps light-set-emu900Far-centre 5be871e181cbafd5
+set-emu900Far-centreBack lamps light-set-emu900Far-centreBack 5be871e181cbafd5
+set-emu900Far-fourth lamps light-set-emu900Far-fourth 5be871e181cbafd5
 set-emu900Far-fourthBack lamps light-set-emu900Far-fourthBack cbf29ce484222325
 set-emu900Far-head lamps light-set-emu900Far-head fd26d1562a281011 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.76323, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
 set-emu900Far-panto lamps light-set-emu900Far-panto cbf29ce484222325
