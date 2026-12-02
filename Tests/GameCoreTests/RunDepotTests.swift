@@ -391,7 +391,8 @@ final class RunDepotTests: XCTestCase {
     /// run is offered are on the westbound platform named by the line's route
     /// preferences, not the eastbound one, and (decision 1071, continued)
     /// only the one it would stand at facing west, its run's way: from the
-    /// one facing east it could not reach Alpha without turning round.
+    /// one facing east it could not reach Alpha without turning round. Once
+    /// another line with runs calls at Beta, none.
     func testPullOutToAnIntermediateStopIsOfferedItsRunsPlatformFacingItsWay() throws {
         var world = try GameWorld(
             bounds: WorldBounds(width: 131_072, height: 16_384), economy: fixtureEconomy(balance: 1_000_000_000, costs: testCosts),
@@ -451,6 +452,12 @@ final class RunDepotTests: XCTestCase {
         XCTAssertEqual(Set(offered.map(\.traversal)), [TrackTraversal(edge: betaWest.edge, direction: .backward)])
         XCTAssertEqual(world.berths(of: bStation, length: pullOut.length).filter { $0.traversal.edge == betaWest.edge }.count, 2,
                        "the westbound platform has a berth facing each way")
+
+        // Decision 1071, continued: not at a stop another line with runs
+        // calls at; there it takes the nearest free berth (decision 290).
+        let other = try world.createLine(named: "Other", stops: [bStation, cStation]).id
+        try world.setLineRuns(other, to: [run(0, 1, at: 400, taking: 5)])
+        XCTAssertNil(world.intermediatePullOutBerths(of: pullOut, leaving: 0, to: bStation), "Beta is Other's stop too")
     }
 
     /// Decision 1071, continued: T1 runs east out of the depot for the

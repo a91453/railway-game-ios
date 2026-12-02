@@ -714,12 +714,19 @@ extension GameWorld {
     /// there: on Kumamoto's trams A15, sent out late for a run from
     /// Shin-Suizenji-ekimae, did, got ahead of A1 and stood six minutes at
     /// Karashima-cho with A1 behind it, both held. Without such a berth it
-    /// takes the nearest free one (decision 290).
+    /// takes the nearest free one (decision 290). Nor at a stop another
+    /// line with runs calls at: its trains stand at those platforms too, and
+    /// a pull-out kept to its run's side left them none. The Sanyo
+    /// Shinkansen's trains through to Kumamoto, standing there between
+    /// runs, with the Kyushu Shinkansen's pull-outs out of Kumamoto's yard
+    /// on that side, left the trains southbound held outside Kumamoto
+    /// for twenty minutes of the day.
     func intermediatePullOutBerths(of train: Train, leaving stop: Int, to call: StationID) -> Set<Berth>? {
         guard isTrafficControlEnabled, blockSections, train.isDeadheading, station(id: train.timetable[stop].station)?.isDepot == true,
               station(id: call)?.isDepot == false,
               let line = lines.first(where: { $0.hasRuns && !$0.isRing && $0.trains.contains(train.id) }),
-              let stopIndex = line.stops.firstIndex(of: call), stopIndex > 0, stopIndex < line.stops.count - 1
+              let stopIndex = line.stops.firstIndex(of: call), stopIndex > 0, stopIndex < line.stops.count - 1,
+              !lines.contains(where: { $0.id != line.id && $0.hasRuns && $0.stops.contains(call) })
         else { return nil }
         let now = clock.now.seconds
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
