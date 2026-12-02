@@ -65,7 +65,7 @@ final class VenuesTests: XCTestCase {
         XCTAssertEqual([0, 1, 5, 6].map { expected(.morningMarket, $0) }, [0, 240, 312, 312], "shut on Monday, 1.3 times at the weekend")
         XCTAssertEqual([0, 4, 5, 6].map { expected(.officeTower, $0) }, [360, 360, 54, 0], "a few on Saturday, none on Sunday")
         XCTAssertEqual([0, 3, 4, 5].map { expected(.theatre, $0) }, [0, 240, 312, 312], "dark on Monday, fuller Friday and Saturday")
-        XCTAssertEqual([0, 3, 4, 5, 6].map { expected(.sportsArena, $0) }, [96, 96, 1_200, 1_200, 1_200], "game days Friday to Sunday")
+        XCTAssertEqual([0, 3, 4, 5, 6].map { expected(.sportsArena, $0) }, [38, 38, 480, 480, 480], "game days Friday to Sunday")
         let weekday = Tourism.dayFactor(weekday: 1, holiday: false), sunday = Tourism.dayFactor(weekday: 0, holiday: false)
         XCTAssertGreaterThan(sunday, weekday)
         XCTAssertEqual(VenueRules.dayFactor(.leisureFarm, weekday: 0, holiday: false, weather: .clear), sunday)
@@ -98,14 +98,14 @@ final class VenuesTests: XCTestCase {
     func testAnArenasCrowdLeavesAtOnce() throws {
         var world = try world()
         try world.placeBuilding(.sportsArena, at: site)
-        // A Monday: 96 at its gym, fewer than the 500 Home could send.
-        XCTAssertEqual(world.civicRiders(at: foot), [CivicRiders(kind: .sportsArena, riders: 96)])
-        // A Friday, a game: one fan for 20 residents, 500 of the 1,200.
+        // A Monday: 38 at its gym, fewer than the 500 Home could send.
+        XCTAssertEqual(world.civicRiders(at: foot), [CivicRiders(kind: .sportsArena, riders: 38)])
+        // A Friday, a game: 480, fewer than the 500 Home could send (one fan for 20 residents).
         var flows = TouristFlows()
         let arrivals = world.addCivicFlows(onDay: 4, to: &flows) { _, _ in true }
-        XCTAssertEqual(arrivals.values.first, 500)
-        // 500 shared 1 : 7 : 2 over 20, 21 and 22 o'clock: 350 in the hour the game ends.
-        XCTAssertEqual(Array(flows.hourly(from: foot, to: home)[20...22]), [50, 350, 100])
+        XCTAssertEqual(arrivals.values.first, 480)
+        // 480 shared 1 : 7 : 2 over 20, 21 and 22 o'clock: 336 in the hour the game ends.
+        XCTAssertEqual(Array(flows.hourly(from: foot, to: home)[20...22]), [48, 336, 96])
     }
 
     func testAShutVenueBringsNoOne() throws {
@@ -135,11 +135,11 @@ final class VenuesTests: XCTestCase {
         let counted = try XCTUnwrap(world.placedBuilding(id: tower.id))
         XCTAssertEqual(counted.visitors, 250, "Monday's workers")
         XCTAssertEqual(world.subsidiaryCustomers(of: counted, onDay: 0), 250)
-        // NT$90 each, 40 % of it the running costs, and the day's staff.
+        // NT$25 each, 40 % of it the running costs, and the day's staff.
         let staff = (counted.cost.amount * SubsidiaryRules.staffBasisPoints + 9_999) / 10_000
-        XCTAssertEqual(counted.books.totalSales, Money(250 * 9_000))
-        XCTAssertEqual(counted.books.totalCost, Money(250 * 9_000 * 40 / 100 + staff))
-        XCTAssertEqual(world.subsidiaryDay(of: counted, onDay: 0).sales, Money(250 * 9_000))
+        XCTAssertEqual(counted.books.totalSales, Money(250 * 2_500))
+        XCTAssertEqual(counted.books.totalCost, Money(250 * 2_500 * 40 / 100 + staff))
+        XCTAssertEqual(world.subsidiaryDay(of: counted, onDay: 0).sales, Money(250 * 2_500))
     }
 
     func testAVenueSoldTakesItsCustomersWithIt() throws {
@@ -199,13 +199,13 @@ final class VenuesTests: XCTestCase {
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
         XCTAssertEqual(loaded.placedBuildings.map(\.kind), venues)
         // Monday: the market and the theatre shut, the office tower's 250,
-        // the arena's 96 at its gym, the farm's weekday visitors.
+        // the arena's 38 at its gym, the farm's weekday visitors.
         let counts = loaded.placedBuildings.map(\.visitors)
         XCTAssertEqual(counts[0], 0)
         XCTAssertEqual(counts[1], 250)
         XCTAssertGreaterThan(counts[2], 0)
         XCTAssertEqual(counts[3], 0)
-        XCTAssertEqual(counts[4], 96)
+        XCTAssertEqual(counts[4], 38)
         // It runs on as the game it was saved from.
         try loaded.advance(ticks: 1_440)
         try world.advance(ticks: 1_440)

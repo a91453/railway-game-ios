@@ -29,7 +29,7 @@ public enum VenueRules {
         case .officeTower: 360
         case .leisureFarm: 240
         case .theatre: 240
-        case .sportsArena: 1_200
+        case .sportsArena: 480
         default: 0
         }
     }
@@ -115,31 +115,35 @@ public enum VenueRules {
         }
     }
 
-    /// What the company takes of each customer, in cents: a market's stall
-    /// rent and its car park, NT$40 a shopper; an office tower's desk for
-    /// the day, NT$90 a worker; a farm's ticket, its hands-on lessons and
-    /// lunch, NT$200; a theatre's ticket, NT$400; an arena's ticket and
-    /// food, NT$300.
+    /// What the company takes of each customer, in cents: its share, not
+    /// the whole bill (the stallholders, tenants, companies and teams keep
+    /// the rest): a market's stall rent and car park, NT$15 a shopper; an
+    /// office tower's rent, NT$25 a worker a day; a farm's ticket and
+    /// lunch, NT$100; a theatre's share of the box office, NT$100; an
+    /// arena's share of the ticket and the food, NT$60. Tuned so that, with
+    /// the fares its riders pay, one beside the first line pays back in
+    /// 720–1,440 days as a school, a temple or a night market does
+    /// (decision 1104's balance).
     public static func spend(_ kind: PlacedBuildingKind) -> Int64 {
         switch kind {
-        case .morningMarket: 4_000
-        case .officeTower: 9_000
-        case .leisureFarm: 20_000
-        case .theatre: 40_000
-        case .sportsArena: 30_000
+        case .morningMarket: 1_500
+        case .officeTower: 2_500
+        case .leisureFarm: 10_000
+        case .theatre: 10_000
+        case .sportsArena: 6_000
         default: 0
         }
     }
 
     /// Its goods and running costs, in hundredths of what it takes: a
     /// market's cleaning and power, an office tower's, a farm's crops and
-    /// cooks, a theatre's companies and an arena's teams and match days.
+    /// cooks, a theatre's stage and staff and an arena's match days.
     public static func variableCostPercent(_ kind: PlacedBuildingKind) -> Int64 {
         switch kind {
         case .morningMarket: 30
         case .officeTower: 40
-        case .leisureFarm: 55
-        case .theatre: 80
+        case .leisureFarm: 80
+        case .theatre: 90
         case .sportsArena: 80
         default: 0
         }

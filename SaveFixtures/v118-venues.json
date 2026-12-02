@@ -82,8 +82,8 @@
           "fareRevenue" : 0,
           "maintenanceCost" : 0,
           "operatingCost" : 259200,
-          "propertyCost" : 4774843,
-          "propertyRevenue" : 7630000,
+          "propertyCost" : 1628243,
+          "propertyRevenue" : 2103000,
           "staffCost" : 372000
         }
       ],
@@ -483,7 +483,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 379
+            "maxWaiting" : 376
           },
           "kind" : "hourlyNet",
           "time" : 57600
@@ -508,7 +508,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 399
+            "maxWaiting" : 384
           },
           "kind" : "hourlyNet",
           "time" : 61200
@@ -533,7 +533,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 437
+            "maxWaiting" : 399
           },
           "kind" : "hourlyNet",
           "time" : 64800
@@ -558,7 +558,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 466
+            "maxWaiting" : 410
           },
           "kind" : "hourlyNet",
           "time" : 68400
@@ -583,7 +583,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 471
+            "maxWaiting" : 413
           },
           "kind" : "hourlyNet",
           "time" : 72000
@@ -608,7 +608,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 471
+            "maxWaiting" : 413
           },
           "kind" : "hourlyNet",
           "time" : 75600
@@ -633,7 +633,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 471
+            "maxWaiting" : 413
           },
           "kind" : "hourlyNet",
           "time" : 79200
@@ -658,7 +658,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 471
+            "maxWaiting" : 413
           },
           "kind" : "hourlyNet",
           "time" : 82800
@@ -683,7 +683,7 @@
             "crowdedStations" : 0,
             "fullTrains" : 0,
             "maxLoad" : 0,
-            "maxWaiting" : 471
+            "maxWaiting" : 413
           },
           "kind" : "hourlyNet",
           "time" : 86400
@@ -704,14 +704,14 @@
           "time" : 86340
         },
         {
-          "amount" : 2918902,
+          "amount" : 538502,
           "breakdown" : [
             {
-              "amount" : 7630000,
+              "amount" : 2103000,
               "item" : "subsidiarySales"
             },
             {
-              "amount" : -4711098,
+              "amount" : -1564498,
               "item" : "subsidiaryCost"
             }
           ],
@@ -759,7 +759,7 @@
       "speed" : "normal"
     },
     "economy" : {
-      "balance" : 999671976957,
+      "balance" : 999669596557,
       "costs" : {
         "station" : 1000,
         "track" : 100,
@@ -800,7 +800,7 @@
           "kind" : "residential"
         },
         "overflowed" : 0,
-        "released" : 471,
+        "released" : 413,
         "remainders" : [
 
         ],
@@ -2582,28 +2582,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 55620
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 56280
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 56760
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 57240
+            "since" : 56520
           },
           {
             "count" : 1,
@@ -2617,63 +2596,21 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 57960
+            "since" : 58380
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 58200
+            "since" : 58980
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 58500
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 58740
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 58920
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 59160
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 59340
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 59520
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 59700
+            "since" : 59460
           },
           {
             "count" : 1,
@@ -2687,20 +2624,6 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 60000
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 60180
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 60300
           },
           {
@@ -2708,28 +2631,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 60480
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 60600
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 60720
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 60900
+            "since" : 60660
           },
           {
             "count" : 1,
@@ -2743,20 +2645,6 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 61140
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 61260
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 61380
           },
           {
@@ -2764,28 +2652,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 61500
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 61620
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 61740
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 61860
+            "since" : 61680
           },
           {
             "count" : 1,
@@ -2799,49 +2666,14 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 62040
+            "since" : 62220
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 62160
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62280
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62400
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62460
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62580
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62700
+            "since" : 62520
           },
           {
             "count" : 1,
@@ -2855,28 +2687,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 62880
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 62940
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63060
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63180
+            "since" : 63000
           },
           {
             "count" : 1,
@@ -2890,28 +2701,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 63360
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63420
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 63480
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63600
           },
           {
             "count" : 1,
@@ -2925,28 +2715,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 63780
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63840
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 63960
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64020
+            "since" : 63900
           },
           {
             "count" : 1,
@@ -2960,28 +2729,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 64200
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64260
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 64320
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64440
           },
           {
             "count" : 1,
@@ -2995,49 +2743,14 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 64560
+            "since" : 64680
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 64620
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64740
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64800
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64860
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 64980
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65040
+            "since" : 64920
           },
           {
             "count" : 1,
@@ -3051,28 +2764,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 65220
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 65280
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65340
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65460
           },
           {
             "count" : 1,
@@ -3086,28 +2778,7 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 65640
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65700
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65820
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 65940
+            "since" : 65760
           },
           {
             "count" : 1,
@@ -3121,13 +2792,6 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66120
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
             "since" : 66240
           },
           {
@@ -3135,112 +2799,42 @@
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66360
+            "since" : 66540
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66480
+            "since" : 66900
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66600
+            "since" : 67260
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66720
+            "since" : 67740
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 66840
+            "since" : 68400
           },
           {
             "count" : 1,
             "destination" : 2,
             "direction" : "outbound",
             "line" : 1,
-            "since" : 67020
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 67140
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 67320
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 67500
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 67680
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 67920
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 68220
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 68580
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 69060
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 69600
-          },
-          {
-            "count" : 1,
-            "destination" : 2,
-            "direction" : "outbound",
-            "line" : 1,
-            "since" : 70320
+            "since" : 69480
           },
           {
             "count" : 1,
@@ -3258,7 +2852,7 @@
           "kind" : "civic"
         },
         "overflowed" : 0,
-        "released" : 471,
+        "released" : 413,
         "remainders" : [
 
         ],
@@ -5057,14 +4651,14 @@
             "since" : 68580
           },
           {
-            "count" : 2,
+            "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
             "since" : 68640
           },
           {
-            "count" : 1,
+            "count" : 2,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
@@ -5099,14 +4693,14 @@
             "since" : 68940
           },
           {
-            "count" : 2,
+            "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
             "since" : 69000
           },
           {
-            "count" : 1,
+            "count" : 2,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
@@ -5229,13 +4823,6 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 70080
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 70140
           },
           {
@@ -5299,14 +4886,14 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 70740
+            "since" : 70800
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 70800
+            "since" : 70860
           },
           {
             "count" : 1,
@@ -5320,13 +4907,6 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 70980
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 71040
           },
           {
@@ -5334,7 +4914,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 71160
+            "since" : 71100
           },
           {
             "count" : 1,
@@ -5362,7 +4942,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 71460
+            "since" : 71520
           },
           {
             "count" : 1,
@@ -5376,14 +4956,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 71640
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 71760
+            "since" : 71700
           },
           {
             "count" : 1,
@@ -5418,14 +4991,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 72240
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 72360
+            "since" : 72300
           },
           {
             "count" : 1,
@@ -5446,28 +5012,14 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 72600
+            "since" : 72660
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 72720
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 72780
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 72900
+            "since" : 72840
           },
           {
             "count" : 1,
@@ -5481,14 +5033,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 73020
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 73140
+            "since" : 73080
           },
           {
             "count" : 1,
@@ -5502,14 +5047,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 73260
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 73380
+            "since" : 73320
           },
           {
             "count" : 1,
@@ -5517,13 +5055,6 @@
             "direction" : "inbound",
             "line" : 1,
             "since" : 73440
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 73500
           },
           {
             "count" : 1,
@@ -5544,28 +5075,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 73740
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 73800
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 73860
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 73920
           },
           {
             "count" : 1,
@@ -5586,21 +5096,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 74160
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 74220
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 74280
           },
           {
             "count" : 1,
@@ -5614,28 +5110,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 74400
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 74460
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 74520
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 74580
           },
           {
             "count" : 1,
@@ -5649,21 +5124,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 74700
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 74760
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 74820
           },
           {
             "count" : 1,
@@ -5677,21 +5138,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 74940
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 75000
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75060
           },
           {
             "count" : 1,
@@ -5705,28 +5152,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 75180
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 75240
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75300
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75360
           },
           {
             "count" : 1,
@@ -5740,21 +5166,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 75480
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 75540
-          },
-          {
-            "count" : 2,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75600
           },
           {
             "count" : 1,
@@ -5768,28 +5180,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 75720
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 75780
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75840
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 75900
           },
           {
             "count" : 1,
@@ -5803,28 +5194,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 76020
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 76080
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76140
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76200
           },
           {
             "count" : 1,
@@ -5838,28 +5208,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 76320
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 76380
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76440
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76500
           },
           {
             "count" : 1,
@@ -5873,28 +5222,7 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 76620
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 76740
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76800
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 76860
           },
           {
             "count" : 1,
@@ -5908,13 +5236,6 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 76980
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
             "since" : 77100
           },
           {
@@ -5922,49 +5243,14 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 77160
+            "since" : 77280
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 77220
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 77340
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 77400
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 77460
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 77580
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 77640
+            "since" : 77520
           },
           {
             "count" : 1,
@@ -5978,63 +5264,21 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 77820
+            "since" : 78000
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 77940
+            "since" : 78240
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 78060
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78180
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78300
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78360
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78540
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78660
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 78780
+            "since" : 78600
           },
           {
             "count" : 1,
@@ -6048,70 +5292,21 @@
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 79080
+            "since" : 79440
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 79320
+            "since" : 80100
           },
           {
             "count" : 1,
             "destination" : 1,
             "direction" : "inbound",
             "line" : 1,
-            "since" : 79500
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 79680
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 79920
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 80160
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 80460
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 80760
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 81120
-          },
-          {
-            "count" : 1,
-            "destination" : 1,
-            "direction" : "inbound",
-            "line" : 1,
-            "since" : 81660
+            "since" : 80880
           },
           {
             "count" : 1,
@@ -6153,11 +5348,11 @@
           ],
           "month" : 0,
           "thisMonth" : {
-            "cost" : 960212,
-            "sales" : 2250000
+            "cost" : 310212,
+            "sales" : 625000
           },
-          "totalCost" : 960212,
-          "totalSales" : 2250000
+          "totalCost" : 310212,
+          "totalSales" : 625000
         },
         "buildingCost" : 147456000,
         "centre" : {
@@ -6176,11 +5371,11 @@
           ],
           "month" : 0,
           "thisMonth" : {
-            "cost" : 1388824,
-            "sales" : 2500000
+            "cost" : 1013824,
+            "sales" : 1250000
           },
-          "totalCost" : 1388824,
-          "totalSales" : 2500000
+          "totalCost" : 1013824,
+          "totalSales" : 1250000
         },
         "buildingCost" : 27648000,
         "centre" : {
@@ -6221,11 +5416,11 @@
           ],
           "month" : 0,
           "thisMonth" : {
-            "cost" : 2339943,
-            "sales" : 2880000
+            "cost" : 218343,
+            "sales" : 228000
           },
-          "totalCost" : 2339943,
-          "totalSales" : 2880000
+          "totalCost" : 218343,
+          "totalSales" : 228000
         },
         "buildingCost" : 82944000,
         "centre" : {
@@ -6235,7 +5430,7 @@
         "id" : 5,
         "kind" : "sportsArena",
         "landCost" : 6912000,
-        "visitors" : 96
+        "visitors" : 38
       }
     ],
     "stations" : [
