@@ -744,34 +744,17 @@ private extension StationKitBuilder {
         eaveLights(x+11,5.8,z,37,detail:detail)
     }
     mutating func beimenTimber(_ detail: Detail) {
-        let x:Float=29,z:Float = -1,green=rgb(0x526B5B),dark=rgb(0x363D39),frame=rgb(0xF0F0E5)
-        box(x,0,z,18,22,4.5,green)
-        studyLongGable(x,4.5,z,depth:20,span:24,rise:3.8,roof:dark,gableWall:green)
-        windows(x+9.1,1.25,z,18,count:6,glass:rgb(0xA9C3BD),frame:frame,tall:2.35,detail:detail)
-        // Rows of slender white-framed openings continue around all four walls.
-        for i in 0..<6 {
-            let zz=z-9+(Float(i)+0.5)*18/6
-            box(x-9.15,1.14,zz,0.16,2.25,2.65,frame)
-            lit(x-9.27,1.25,zz,0.05,2.0,2.35,rgb(0xA9C3BD))
+        // The 1912 station, the studio's model (``Map3DBeimenStation``,
+        // 16.5 × 9.8 m), on the middle of the smallest rectangle round OSM
+        // way 353120128 (21.94 × 10.75 m, the eaves and the canopy taken
+        // in): its long side along the rectangle's, 67.73° east of north,
+        // its porch (−y) to the station square in the south-south-east
+        // (北門驛廣場, OSM way 791966504), its canopy (+y) to the line,
+        // which runs 9.3 m from its middle on the north-north-west, as the
+        // real one stands. Its panes lit after dark.
+        if let station = Map3DStudioStation.beimen.model(far: detail == .far) {
+            addExteriorModel(station, at: Map3DPoint(28.842, 0, -0.829), bearing: 67.73, lit: [Map3DPalette.paneSky])
         }
-        for side: Float in [-1,1] {
-            for xx in [x-5,x,x+5] {
-                box(xx,1.15,z+side*11.12,1.8,0.15,2.65,frame)
-                lit(xx,1.28,z+side*11.22,1.55,0.05,2.35,rgb(0xA9C3BD))
-            }
-        }
-        for side: Float in [-1,1] { box(x+side*9.15,1.04,z,0.18,21.5,0.18,frame) }
-        for side: Float in [-1,1] { box(x,1.04,z+side*11.12,17.8,0.18,0.18,frame) }
-        if detail == .near {
-            for i in 0..<20 {
-                let zz=z-10+(Float(i)+0.5)
-                for side: Float in [-1,1] { box(x+side*9.7,4.22,zz,0.16,0.10,0.20,rgb(0x505A52)) }
-            }
-        }
-        box(x,8.27,z,0.22,21,0.22,rgb(0x222B27))
-        stationSign(x+9.3,3.70,z,width:12)
-        timberSiding(x,0,z,18,22,rgb(0x405446),detail:detail)
-        eaveLights(x+9.4,4.20,z,19,detail:detail)
     }
     mutating func fenqihuTimber(_ detail: Detail) {
         // The OSM way includes the platform-side roof projection. A 4 m wall

@@ -34,6 +34,10 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         "tpe-temple-zhinan",
         // Terukuni Shrine Haiden sits against Shiroyama hillside (falls > plinthMost, LANDMARK-PLINTH-B2).
         "kagoshima-terukuni-haiden",
+        // Fenqihu's garage stands on a terrace cut into the hillside: the
+        // map's ground under it falls 8.3 m, so its 6 m base leaves its
+        // uphill side 2.2 m in the ground (LANDMARK-PLINTH-B2).
+        "tw-fenqihu-garage",
         // Decision 1109: Ocean Park's Grand Aquarium and the cable car's
         // Summit station stand against the headland's hillside (falls >
         // plinthMost, LANDMARK-PLINTH-B2), as the real ones are built into it.
