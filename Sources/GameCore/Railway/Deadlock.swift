@@ -535,6 +535,11 @@ extension GameWorld {
     /// is at the home signal. In Rovaniemi the morning train to Kemijärvi
     /// ran up to the platform the night train's set stood on, stopped
     /// outside and waited for the dispatcher's next look.
+    ///
+    /// Decision 1111: and, with block sections, a train stopped short of
+    /// a train standing on its berth for the last call of its service
+    /// (see ``waitsForServiceEnding(_:holders:)``), before that service
+    /// ends and leaves it there.
     func berthChange(memo dispatch: inout DispatchMemo) -> Train? {
         guard isTrafficControlEnabled else { return nil }
         let idle = Set(trains.lazy.filter { $0.execution == nil && $0.position != nil }.map(\.id))
@@ -552,7 +557,11 @@ extension GameWorld {
             if stopped {
                 // Decision 308: or, without block sections, it waits short of a
                 // line's train ending its service on its berth.
-                guard blocked || approachesStandingTrain(train, along: envelopeCover(of: train), holders: trackHolders(memo: &dispatch.directions))
+                // Decision 1111: or, with them, of one standing for the last
+                // call of its service there.
+                let holders = trackHolders(memo: &dispatch.directions)
+                guard blocked || approachesStandingTrain(train, along: envelopeCover(of: train), holders: holders)
+                        || waitsForServiceEnding(train, holders: holders)
                 else { continue }
             } else {
                 // Decision 810: still on its way, once it takes the rest of
@@ -592,6 +601,28 @@ extension GameWorld {
             if let best { return best.train }
         }
         return nil
+    }
+
+    /// Decision 1111: whether `train`, with block sections, waits short of
+    /// a train standing for the last call of its service on its route (see
+    /// ``Train/call(after:cycle:)``). Such a train stays there once its
+    /// doors close, until its line sends it out again (a spare, see
+    /// ``isSpare(_:)``) or for good without one, so the train behind it
+    /// would wait for it as long: at Hakata a Kyushu Shinkansen train
+    /// stopped short of the platform the train before it had ended its
+    /// run on, and the minute that train's service ended, the two were
+    /// a deadlock until the dispatcher's next look. As a signaller sets
+    /// the road for another platform of a terminus while the first train
+    /// still stands at its own, it changes berth (see
+    /// ``berthChange(memo:)``). Without block sections decision 308 (see
+    /// ``approachesStandingTrain(_:along:holders:)``) already does.
+    func waitsForServiceEnding(_ train: Train, holders: TrackHolders) -> Bool {
+        guard blockSections else { return false }
+        let holding = holders.holding(envelopeCover(of: train), except: train.id, fouling: false, in: network)
+        return zip(trains, holding).contains { other, holds in
+            guard holds, case .waitingAtStop(let stop, let cycle)? = other.execution else { return false }
+            return other.call(after: stop, cycle: cycle) == nil
+        }
     }
 
     /// Decision 810: `train`, a service on its way with `left` of its
