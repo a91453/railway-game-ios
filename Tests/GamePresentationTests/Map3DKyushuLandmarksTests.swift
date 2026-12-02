@@ -62,6 +62,27 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         }
     }
 
+    static let nagasakiLandmarks = [Map3DNagasakiOuraChurch.registration, Map3DNagasakiGloverHouse.registration]
+
+    /// Ōura Church and the former Glover House stand on the Nagasaki end
+    /// of Fukuoka's map, on the Minamiyamate hillside over their stone
+    /// bases; the church's belfry and cross, at its front, are at its north
+    /// end, as OpenStreetMap and its listing have them.
+    func testNagasakiLandmarksStandOnFukuokasMap() throws {
+        for landmark in Self.nagasakiLandmarks {
+            XCTAssertEqual(landmark.map, "fukuoka")
+            XCTAssertGreaterThan(landmark.sink, 0, "\(landmark.id) stands over its base down the hillside")
+            var (builder, frame, _, _) = try scene(round: landmark)
+            XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
+            let feet = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 20 }.map(\.y)
+            XCTAssertGreaterThan(feet.max() ?? 0, (feet.min() ?? 0) + 8, "\(landmark.id) stands up")
+        }
+        let church = Map3DNagasakiOuraChurch.registration.model(full: true)
+        let cross = try XCTUnwrap(church.vertices.max { $0.z < $1.z })
+        XCTAssertGreaterThan(cross.y, 10, "the belfry at the north end")
+        XCTAssertEqual(cross.x, 0, accuracy: 0.5, "the belfry on the church's axis")
+    }
+
     /// OpenStreetMap draws Dazaifu's hall, cloister and gate as one
     /// outline 78 m by 50 m whose middle is in the courtyard, which the
     /// hall's model does not cover: it is not drawn (it counts as built),
