@@ -605,10 +605,10 @@ extension GameWorld {
         guard annualTaxes else { return CompanyAccounts.taxTermsText(in: language) }
         let percent = CompanyAccounts.annualIncomeTaxPercent
         let free = CompanyAccounts.annualIncomeTaxThreshold.moneyText
-        let month = CompanyAccounts.incomeTaxDueDay / 30 + 1
+        let month = CompanyAccounts.incomeTaxDueMonth
         let house = CompanyAccounts.houseTaxPercent
         let land = CompanyAccounts.landTaxPercent
-        let landMonth = CompanyAccounts.landTaxDueDay / 30 + 1
+        let landMonth = CompanyAccounts.landTaxDueMonth
         let estimate = estimatedPropertyTaxes()
         var text = language.text(
             "Income tax: \(percent)% of the year's profit before tax, none up to \(free), worked out as the year closes and paid at the end of month \(month) of the next. This year so far: \(estimatedIncomeTax().moneyText)",

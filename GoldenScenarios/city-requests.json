@@ -1,6 +1,6 @@
 {
  "schemaVersion": 75,
- "description": "The city's requests (ARCHITECTURE decision 183, schema 72). Home (1, 1,500 trips a day), Work (2, 800) and Far (3, 300) on line Main with a train, all three in flow control (served, but no passenger released, so none queues over the 30 days), one cell of 1,200 residents within 800 m of all three. Off, there are none and acceptRequest is cityRequestsNotEnabled. A managed company turns them on with seed 7: month 0's kinds sorted by FNV-1a of '7|requests.0.order.<kind>' give population first, then station riders; no settlement of 3,000, no day carried, no freight, no sights. Population picks Far (roll of '7|requests.0.population' over stations 1-3): 1,200 -> ceil(1.2 x) 1,440 residents in 120 days, $100 a resident more is below the $1,000,000 floor. Station riders picks Work (Home and Work have 500 or more): 800 -> 1,120 trips in 60 days, $40 x 320 below the $200,000 floor. One star of trust holds one request: the second is cityRequestLimitReached (limit 1); request 9 is unknownCityRequest. The land grows to 1,440 residents and the next midnight meets the first: owed $1,000,000, two stars, so the second can be taken on on day 1. The midnight that begins day 30 pays it (a monthlySubsidy row at minute 43,199, booked to day 29) and draws month 1's offers: Home's riders and Far's residents again, 1,440 -> 1,728 (Work's riders are in hand, so not asked again). Every number is worked out in tools/golden-checks/city_requests.py from the rules, not from the Swift code.",
+ "description": "The city's requests (ARCHITECTURE decision 183, schema 72). Home (1, 1,500 trips a day), Work (2, 800) and Far (3, 300) on line Main with a train, all three in flow control (served, but no passenger released, so none queues over the 31 days), one cell of 1,200 residents within 800 m of all three. Off, there are none and acceptRequest is cityRequestsNotEnabled. A managed company turns them on with seed 7: month 0's kinds sorted by FNV-1a of '7|requests.0.order.<kind>' give population first, then station riders; no settlement of 3,000, no day carried, no freight, no sights. Population picks Far (roll of '7|requests.0.population' over stations 1-3): 1,200 -> ceil(1.2 x) 1,440 residents in 120 days, $100 a resident more is below the $1,000,000 floor. Station riders picks Work (Home and Work have 500 or more): 800 -> 1,120 trips in 60 days, $40 x 320 below the $200,000 floor. One star of trust holds one request: the second is cityRequestLimitReached (limit 1); request 9 is unknownCityRequest. The land grows to 1,440 residents and the next midnight meets the first: owed $1,000,000, two stars, so the second can be taken on on day 1. The midnight that begins day 31, 1 February (decision 1107: January has 31 days; before it the midnight of day 30), pays it (a monthlySubsidy row at minute 44,639, booked to day 30) and draws month 1's offers: Home's riders and Far's residents again, 1,440 -> 1,728 (Work's riders are in hand, so not asked again). Every number is worked out in tools/golden-checks/city_requests.py from the rules, not from the Swift code.",
  "initialState": {
   "worldWidth": 12288,
   "worldHeight": 3072,
@@ -360,7 +360,7 @@
   {
    "command": {
     "type": "advance",
-    "ticks": 41760
+    "ticks": 43200
    },
    "expect": {
     "result": "ok"
@@ -386,7 +386,7 @@
        "target": 2100,
        "reward": 60000000,
        "days": 60,
-       "offeredDay": 30,
+       "offeredDay": 31,
        "progress": 0
       },
       {
@@ -397,7 +397,7 @@
        "target": 1728,
        "reward": 300000000,
        "days": 120,
-       "offeredDay": 30,
+       "offeredDay": 31,
        "progress": 0
       }
      ],
@@ -668,628 +668,20 @@
      "fareRevenue": 0,
      "maintenanceCost": 0,
      "operatingCost": 388800,
+     "staffCost": 558000
+    },
+    {
+     "day": 30,
+     "energyCost": 0,
+     "fareRevenue": 0,
+     "maintenanceCost": 0,
+     "operatingCost": 388800,
      "propertyRevenue": 300000000,
      "staffCost": 558000
     }
    ],
    "fareRules": null,
    "ledger": [
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40500
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40560
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40620
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40680
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40740
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40800
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40860
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40920
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 40980
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41040
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41100
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41160
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41220
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41280
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41340
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41400
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41460
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41520
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41580
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41640
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41700
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41760
-    },
-    {
-     "amount": -558000,
-     "breakdown": [
-      {
-       "amount": -558000,
-       "item": "stationStaff"
-      },
-      {
-       "amount": 0,
-       "item": "trainStaff"
-      }
-     ],
-     "crowding": null,
-     "kind": "dailyStaff",
-     "time": 41759
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41820
-    },
-    {
-     "amount": -16200,
-     "breakdown": [
-      {
-       "amount": 0,
-       "item": "fareRevenue"
-      },
-      {
-       "amount": -16200,
-       "item": "operatingCost"
-      },
-      {
-       "amount": 0,
-       "item": "maintenanceCost"
-      }
-     ],
-     "crowding": {
-      "crowdedStations": 0,
-      "fullTrains": 0,
-      "maxLoad": 0,
-      "maxWaiting": 0
-     },
-     "kind": "hourlyNet",
-     "time": 41880
-    },
     {
      "amount": -16200,
      "breakdown": [
@@ -1857,6 +1249,622 @@
      "time": 43199
     },
     {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43260
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43320
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43380
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43440
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43500
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43560
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43620
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43680
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43740
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43800
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43860
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43920
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 43980
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44040
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44100
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44160
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44220
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44280
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44340
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44400
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44460
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44520
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44580
+    },
+    {
+     "amount": -16200,
+     "breakdown": [
+      {
+       "amount": 0,
+       "item": "fareRevenue"
+      },
+      {
+       "amount": -16200,
+       "item": "operatingCost"
+      },
+      {
+       "amount": 0,
+       "item": "maintenanceCost"
+      }
+     ],
+     "crowding": {
+      "crowdedStations": 0,
+      "fullTrains": 0,
+      "maxLoad": 0,
+      "maxWaiting": 0
+     },
+     "kind": "hourlyNet",
+     "time": 44640
+    },
+    {
+     "amount": -558000,
+     "breakdown": [
+      {
+       "amount": -558000,
+       "item": "stationStaff"
+      },
+      {
+       "amount": 0,
+       "item": "trainStaff"
+      }
+     ],
+     "crowding": null,
+     "kind": "dailyStaff",
+     "time": 44639
+    },
+    {
      "amount": 300000000,
      "breakdown": [
       {
@@ -1866,7 +1874,7 @@
      ],
      "crowding": null,
      "kind": "monthlySubsidy",
-     "time": 43199
+     "time": 44639
     },
     {
      "amount": -134526600,
@@ -1878,11 +1886,11 @@
      ],
      "crowding": null,
      "kind": "dailyTax",
-     "time": 43199
+     "time": 44639
     }
    ],
    "mode": "management",
-   "openedAt": 43200,
+   "openedAt": 44640,
    "pending": {
     "departures": 0,
     "fareRevenue": 0,
@@ -1892,7 +1900,7 @@
     "trainDistance": 0
    }
   },
-  "balance": 437045400,
+  "balance": 436098600,
   "cityRequests": {
    "active": [
     {
@@ -1915,7 +1923,7 @@
      "days": 60,
      "id": 3,
      "kind": "stationRiders",
-     "offeredDay": 30,
+     "offeredDay": 31,
      "progress": 0,
      "reward": 60000000,
      "station": 1,
@@ -1926,7 +1934,7 @@
      "days": 120,
      "id": 4,
      "kind": "population",
-     "offeredDay": 30,
+     "offeredDay": 31,
      "progress": 0,
      "reward": 300000000,
      "station": 3,
@@ -1945,7 +1953,7 @@
    ],
    "trust": 2
   },
-  "gameMinutes": 43201,
+  "gameMinutes": 44641,
   "land": {
    "cells": 1,
    "jobs": 0,

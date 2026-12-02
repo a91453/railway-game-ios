@@ -111,7 +111,7 @@ final class FinanceHistoryTests: XCTestCase {
         }
         let history = FinanceHistory.make(.allYears, accounts: accounts, today: 800)
         XCTAssertEqual(history.points.count, 2)
-        XCTAssertEqual(history.points[1].startDay, 360)
+        XCTAssertEqual(history.points[1].startDay, 365)
         XCTAssertEqual(history.points[1].netProfit, Money(1_750))
         XCTAssertFalse(history.hasTrips)
         XCTAssertEqual(history.fareChangePercent, 100)

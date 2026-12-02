@@ -295,25 +295,27 @@ final class EconomyAccountsTests: XCTestCase {
         }
         try world.createLine(named: "Main", stops: [alpha, beta, gamma])
         world.setEconomyMode(.management)
-        // To the last minute of day 719, the end of the second year.
-        try world.advance(ticks: 720 * 1_440 - 1)
-        XCTAssertEqual(world.accounts.days.count, 720)
+        // To the last minute of day 729, 31 December 2027, the end of the
+        // second year.
+        try world.advance(ticks: 730 * 1_440 - 1)
+        XCTAssertEqual(world.accounts.days.count, 730)
         let year = world.financeReport(.year)
         XCTAssertEqual(year.current.index, 1)
         // A day: 24 hours of 54 × 3 stations, and staff of 1860 × 3.
-        XCTAssertEqual(year.previous.operatingCost, Money(360 * 24 * 16_200))
-        XCTAssertEqual(year.previous.staffCost, Money(360 * 558_000))
-        XCTAssertEqual(year.current.staffCost, Money(359 * 558_000), "day 719 has not ended")
-        // Midnight's rows still belong to day 719; day 720's first hour is
-        // settled at 01:00, and then day 0 leaves.
+        XCTAssertEqual(year.previous.operatingCost, Money(365 * 24 * 16_200))
+        XCTAssertEqual(year.previous.staffCost, Money(365 * 558_000))
+        XCTAssertEqual(year.current.staffCost, Money(364 * 558_000), "day 729 has not ended")
+        // Midnight's rows still belong to day 729; day 730's first hour is
+        // settled at 01:00. Two whole years of days are kept (a leap year
+        // and the year after it), so day 0 stays.
         try world.advance(ticks: 2)
         XCTAssertEqual(world.accounts.days.first?.day, 0)
         try world.advance(ticks: 60)
-        XCTAssertEqual(world.accounts.days.count, 720)
-        XCTAssertEqual(world.accounts.days.first?.day, 1)
+        XCTAssertEqual(world.accounts.days.count, 731)
+        XCTAssertEqual(world.accounts.days.first?.day, 0)
         let next = world.financeReport(.year)
         XCTAssertEqual(next.current.index, 2)
-        XCTAssertEqual(next.previous.staffCost, Money(360 * 558_000), "the second year, whole")
+        XCTAssertEqual(next.previous.staffCost, Money(365 * 558_000), "the second year, whole")
     }
 
     // MARK: - Demand

@@ -769,10 +769,10 @@ extension GameTime {
     }
 }
 
-/// The game's calendar (secretary room, decision 175). GameCore has no
-/// calendar, only days; the display gives them the one the game's rules
-/// already use: a year of 360 days, twelve months of 30
-/// (``FinancePeriod``), the first day a Monday (``StationDemand/weekday(ofDay:)``).
+/// The game's calendar (secretary room, decision 175): GameCore's
+/// ``GameCalendar`` (decision 1107), the real months and leap years from 1
+/// January of year 1 (2026; before it a year of 360 days, twelve months of
+/// 30), the first day a Monday (``StationDemand/weekday(ofDay:)``).
 public struct GameDate: Hashable, Sendable {
     /// The game day, from 0.
     public let day: Int64
@@ -788,11 +788,11 @@ public struct GameDate: Hashable, Sendable {
     }
 
     /// The year, from 1.
-    public var year: Int64 { GameDate.floorDivide(day, FinancePeriod.year.days) + 1 }
+    public var year: Int64 { GameCalendar.year(ofDay: day) + 1 }
     /// The month, 1 to 12.
-    public var month: Int { Int(GameDate.floorDivide(day, FinancePeriod.month.days) % 12 + 12) % 12 + 1 }
-    /// The day of the month, 1 to 30.
-    public var dayOfMonth: Int { Int(((day % 30) + 30) % 30) + 1 }
+    public var month: Int { GameCalendar.date(ofDay: day).month }
+    /// The day of the month, 1 to 31.
+    public var dayOfMonth: Int { GameCalendar.date(ofDay: day).day }
     /// 0 for Sunday to 6 for Saturday.
     public var weekday: Int { StationDemand.weekday(ofDay: day) }
 

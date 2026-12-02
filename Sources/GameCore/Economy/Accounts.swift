@@ -292,20 +292,38 @@ public struct DayAccount: Hashable, Sendable {
 public enum FinancePeriod: String, CaseIterable, Codable, Sendable {
     case day, week, month, year
 
-    /// Days in the period: 1, 7, 30 and 360.
-    public var days: Int64 {
+    /// The index of the period day `day` is in: the day itself, the week
+    /// (day ÷ 7, rounded down), the calendar month (``GameCalendar/monthIndex(ofDay:)``)
+    /// or the calendar year (``GameCalendar/year(ofDay:)``, decision 1107;
+    /// before it every month was 30 days and every year 360).
+    public func index(ofDay day: Int64) -> Int64 {
         switch self {
-        case .day: 1
-        case .week: 7
-        case .month: 30
-        case .year: 360
+        case .day: day
+        case .week: CompanyAccounts.floorDivide(day, 7)
+        case .month: GameCalendar.monthIndex(ofDay: day)
+        case .year: GameCalendar.year(ofDay: day)
         }
+    }
+
+    /// The first day of the period ``index(ofDay:)`` counts as `index`.
+    public func firstDay(ofIndex index: Int64) -> Int64 {
+        switch self {
+        case .day: index
+        case .week: 7 * index
+        case .month: GameCalendar.firstDay(ofMonthIndex: index)
+        case .year: GameCalendar.firstDay(ofYear: index)
+        }
+    }
+
+    /// Days in the period counted as `index`: 1, 7, 28 to 31, 365 or 366.
+    public func days(inIndex index: Int64) -> Int64 {
+        firstDay(ofIndex: index + 1) - firstDay(ofIndex: index)
     }
 }
 
 /// A period's income statement (`summarizeFinanceForTransport`).
 public struct FinanceSummary: Hashable, Sendable {
-    /// The period's index: day ÷ its days, rounded down.
+    /// The period's index (``FinancePeriod/index(ofDay:)``).
     public let index: Int64
     public let fareRevenue: Money
     public let operatingCost: Money
@@ -450,12 +468,12 @@ public struct CompanyAccounts: Hashable, Sendable {
     public internal(set) var highSpeedFares: [HighSpeedFare] = []
     /// Decision 734: the income tax the closed years were charged with the
     /// annual taxes on and that is not paid yet, due at the end of the
-    /// next year's fifth month (``incomeTaxDueDay``). Zero without them.
+    /// next year's fifth month (``incomeTaxDueDay(inYear:)``). Zero without them.
     public internal(set) var incomeTaxPayable: Money = .zero
     /// Decision 736: the house tax and the land tax the closed years were
     /// charged with the annual taxes on and that are not paid yet, due at
-    /// the end of the next year's fifth (``incomeTaxDueDay``) and eleventh
-    /// month (``landTaxDueDay``). Zero without them.
+    /// the end of the next year's fifth (``incomeTaxDueDay(inYear:)``) and eleventh
+    /// month (``landTaxDueDay(inYear:)``). Zero without them.
     public internal(set) var houseTaxPayable: Money = .zero
     public internal(set) var landTaxPayable: Money = .zero
 
@@ -464,9 +482,13 @@ public struct CompanyAccounts: Hashable, Sendable {
     public static let loanStep: Money = 30_000_000
     /// The most the company may owe: NT$15,000,000.
     public static let maximumLoan: Money = 1_500_000_000
-    /// The yearly interest, in hundredths of a percent: 5 %, over the
-    /// finance report's 360-day year, charged daily.
+    /// The yearly interest, in hundredths of a percent: 5 %, over a
+    /// banker's year of ``interestYearDays`` days, charged daily.
     public static let interestBasisPoints: Int64 = 500
+    /// The days a year's interest is spread over: a banker's 360 (the
+    /// money market's actual/360), which the calendar year of decision
+    /// 1107 leaves as it was, so a day's interest is the same.
+    public static let interestYearDays: Int64 = 360
     /// Decision 131: the profit a day makes before tax that is not taxed,
     /// NT$300,000, and the share of the rest paid as tax, in per cent: half.
     public static let taxFreeProfit: Money = 30_000_000
@@ -478,8 +500,9 @@ public struct CompanyAccounts: Hashable, Sendable {
     /// Two years of days, so the year report's previous year stays whole:
     /// the reference keeps its whole ledger (`FLOW_DASHBOARD_FINANCE_BUCKETS`
     /// reports up to 50 years), and this is the least that keeps both of
-    /// the report's statements exact.
-    public static let keptDays = 720
+    /// the report's statements exact. Decision 1107: two leap years of
+    /// the calendar, 732 days (720 while a year was 360 days).
+    public static let keptDays = 732
 
     public init() {}
 
@@ -537,13 +560,14 @@ public struct CompanyAccounts: Hashable, Sendable {
     /// The statements of the period `period` containing day `day` and of
     /// the one before it.
     public func report(_ period: FinancePeriod, day: Int64) -> (current: FinanceSummary, previous: FinanceSummary) {
-        let current = Self.floorDivide(day, period.days)
+        let current = period.index(ofDay: day)
         func summary(_ index: Int64) -> FinanceSummary {
-            let inPeriod = days.filter { Self.floorDivide($0.day, period.days) == index }
+            let first = period.firstDay(ofIndex: index), end = period.firstDay(ofIndex: index + 1)
+            let inPeriod = days.filter { (first..<end).contains($0.day) }
             func total(_ value: (DayAccount) -> Money) -> Money {
                 inPeriod.reduce(.zero) { $0 + value($1) }
             }
-            let capital = capitalDays.filter { Self.floorDivide($0.day, period.days) == index }
+            let capital = capitalDays.filter { (first..<end).contains($0.day) }
             func capitalTotal(_ value: (CapitalDay) -> Money) -> Money {
                 capital.reduce(.zero) { $0 + value($1) }
             }

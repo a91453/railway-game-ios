@@ -17,9 +17,12 @@ final class FestivalTests: XCTestCase {
         // 2027: they have moved.
         XCTAssertEqual(FestivalKind.lanternFestival.start(inGameYear: 1), day(220, 1))
         XCTAssertEqual(FestivalKind.mazuProcession.start(inGameYear: 1), day(407, 1))
-        XCTAssertNotEqual(FestivalKind.lanternFestival.start(inGameYear: 1) - 360, FestivalKind.lanternFestival.start(inGameYear: 0))
+        XCTAssertNotEqual(FestivalKind.lanternFestival.start(inGameYear: 1) - 365, FestivalKind.lanternFestival.start(inGameYear: 0))
         // Past the table (2100) the years come round every 19 years.
-        XCTAssertEqual(FestivalKind.lanternFestival.start(inGameYear: 2_101 - 2_026) % 360, FestivalKind.lanternFestival.start(inGameYear: 2_082 - 2_026) % 360)
+        XCTAssertEqual(
+            GameCalendar.dayOfYear(FestivalKind.lanternFestival.start(inGameYear: 2_101 - 2_026)),
+            GameCalendar.dayOfYear(FestivalKind.lanternFestival.start(inGameYear: 2_082 - 2_026))
+        )
         XCTAssertTrue(FestivalKind.lanternFestival.starts(onDay: day(303, 0)))
         XCTAssertFalse(FestivalKind.lanternFestival.starts(onDay: day(303, 0) + 1))
     }
@@ -28,7 +31,7 @@ final class FestivalTests: XCTestCase {
         for kind in FestivalKind.allCases {
             for year in Int64(-30)...Int64(160) {
                 let start = kind.start(inGameYear: year)
-                XCTAssertEqual(CompanyAccounts.floorDivide(start, 360), year, "\(kind) \(year)")
+                XCTAssertEqual(GameCalendar.year(ofDay: start), year, "\(kind) \(year)")
                 XCTAssertTrue((1...30).contains(kind.days) && (1...2_000).contains(kind.boost) && (0...30).contains(kind.notice))
             }
         }
@@ -111,7 +114,11 @@ final class FestivalTests: XCTestCase {
         let schedule = try XCTUnwrap(game.world.demandEvents)
         XCTAssertEqual(schedule.sites.map(\.kind), [.mazuProcession, .lanternFestival, .newYearsEve, .midAutumn])
         let lanterns = schedule.events.filter { $0.festival == .lanternFestival }
-        XCTAssertEqual(lanterns.map(\.start), Array(repeating: FestivalKind.lanternFestival.start(inGameYear: 0), count: lanterns.count))
+        // Announced on the day its build gave 3 March, day 62 of the 30-day
+        // months; the save keeps it, though today's 3 March is day 61
+        // (decision 1107).
+        XCTAssertEqual(lanterns.map(\.start), Array(repeating: 62, count: lanterns.count))
+        XCTAssertEqual(FestivalKind.lanternFestival.start(inGameYear: 0), 61)
         XCTAssertFalse(lanterns.isEmpty)
         XCTAssertNil(game.world.demandEventProblem())
     }

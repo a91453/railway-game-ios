@@ -29,10 +29,11 @@ final class MonthlyReportTests: XCTestCase {
     }
 
     func testTheSessionClosesEachMonthWithAReportThatOpensAndPauses() throws {
-        let world = try NewsSessionTests.world(day: 28)
+        let world = try NewsSessionTests.world(day: 29)
         let session = GameSession(world: world, language: .english)
         XCTAssertEqual(session.monthlyReportMode, .openAndPause)
-        // Day 28 to day 31: month 0 closes at day 30.
+        // Day 29 to day 31: month 0, January's 31 days, closes as day 30
+        // ends (decision 1107).
         func step(_ ticks: Int) throws {
             let tick = try XCTUnwrap(session.beginLoopTick())
             XCTAssertTrue(session.finish(tick, with: .success(try GameSession.advanced(tick.world, by: ticks, listening: false))))

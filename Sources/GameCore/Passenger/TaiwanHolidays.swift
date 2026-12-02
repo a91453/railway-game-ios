@@ -21,7 +21,8 @@
 // one does, and a run of days off is every day off with the weekend days
 // joined to it. Game year 0 is 2026, the year decision 154 took its dates
 // from, and each later year the real year after; a date is put on the same
-// month and day of the game's 30-day months (the 31st on the 30th).
+// month and day of the game's calendar, the real one since decision 1107
+// (before it 30-day months, the 31st on the 30th).
 //
 // The lunar dates are the Hong Kong Observatory's Gregorian-lunar tables
 // (the lunar calendar reckoned at UTC+8, as Taiwan's is), from 2025 to 2100,
@@ -147,9 +148,10 @@ enum TaiwanHolidays {
         /// The day of the week of a day.
         let weekday: @Sendable (_ day: Int64) -> Int
 
-        /// The game's: 30-day months (the 31st on the 30th), day 0 a Monday.
+        /// The game's: the calendar's months (decision 1107), day 0 a
+        /// Monday.
         static let game = Week(
-            day: { mmdd, year in year * FinancePeriod.year.days + Int64((mmdd / 100 - 1) * 30 + min(mmdd % 100, 30) - 1) },
+            day: { mmdd, year in GameCalendar.day(year: year, month: mmdd / 100, day: mmdd % 100) },
             weekday: { StationDemand.weekday(ofDay: $0) }
         )
 
@@ -233,9 +235,8 @@ enum TaiwanHolidays {
         // ending in the margin is whole.
         let margin: Int64 = 31
         let low = first - margin, high = last + margin
-        let year = FinancePeriod.year.days
         var off: [Int64: HolidayKind] = [:]
-        for gameYear in CompanyAccounts.floorDivide(low, year)...CompanyAccounts.floorDivide(high, year) {
+        for gameYear in GameCalendar.year(ofDay: low)...GameCalendar.year(ofDay: high) {
             for (day, kind) in daysOff(inYear: gameYear) where off[day].map({ boost(of: $0) < boost(of: kind) }) ?? true {
                 off[day] = kind
             }
@@ -256,9 +257,9 @@ enum TaiwanHolidays {
                 day += 1
             }
             if let kind, day > first, start <= last {
-                let dayOfYear = start - CompanyAccounts.floorDivide(start, year) * year
+                let date = GameCalendar.date(ofDay: start)
                 let base = boost(of: kind)
-                let holiday = Holiday(kind, Int(dayOfYear / 30) + 1, Int(dayOfYear % 30) + 1, days: day - start, boost: base)
+                let holiday = Holiday(kind, date.month, date.day, days: day - start, boost: base)
                 runs.append(HolidayRun(holiday: holiday, start: start, end: day, boost: level.scaled(base)))
             }
         }
