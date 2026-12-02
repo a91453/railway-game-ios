@@ -1013,6 +1013,62 @@
       "hash" : "282e0ae07ead859e",
       "triangles" : 2212
     },
+    "hk-park-carousel-turntable" : {
+      "hash" : "d6f022f2bd9c1494",
+      "triangles" : 1588
+    },
+    "hk-park-carousel-turntable-far" : {
+      "hash" : "8efc56fc0f6d2685",
+      "triangles" : 648
+    },
+    "hk-park-teacups-turntable" : {
+      "hash" : "e95e591459e1bdc9",
+      "triangles" : 328
+    },
+    "hk-park-teacups-turntable-far" : {
+      "hash" : "6e0d20b4745f9672",
+      "triangles" : 216
+    },
+    "hk-park-teacups-sub1" : {
+      "hash" : "b405108d8e78ce90",
+      "triangles" : 852
+    },
+    "hk-park-teacups-sub1-far" : {
+      "hash" : "a66c6f921a80e684",
+      "triangles" : 308
+    },
+    "hk-park-teacups-sub2" : {
+      "hash" : "a4f184a16d95d15b",
+      "triangles" : 852
+    },
+    "hk-park-teacups-sub2-far" : {
+      "hash" : "4f1ec795c9426e06",
+      "triangles" : 308
+    },
+    "hk-park-teacups-sub3" : {
+      "hash" : "b405108d8e78ce90",
+      "triangles" : 852
+    },
+    "hk-park-teacups-sub3-far" : {
+      "hash" : "a66c6f921a80e684",
+      "triangles" : 308
+    },
+    "hk-park-arm-spinner-arms" : {
+      "hash" : "484bf8379c66d15d",
+      "triangles" : 1096
+    },
+    "hk-park-arm-spinner-arms-far" : {
+      "hash" : "8cda07c7852e2606",
+      "triangles" : 504
+    },
+    "hk-park-rocket-spinner-arms" : {
+      "hash" : "1544eff8bac2c2b2",
+      "triangles" : 1096
+    },
+    "hk-park-rocket-spinner-arms-far" : {
+      "hash" : "8e43bedb41f02951",
+      "triangles" : 384
+    },
     "life-lowFloorBus-route" : {
       "hash" : "f3f0241c0f721836",
       "triangles" : 2212

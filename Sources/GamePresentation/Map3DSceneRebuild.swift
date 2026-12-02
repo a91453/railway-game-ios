@@ -160,6 +160,8 @@ extension Map3DScene {
         if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
             builder.fixAirfields(fields, frame: frame, under: snapshot)
         }
+        // Decision 1110 (continued): and its parks' ground as the whole scene's.
+        if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.fixLevelledSites(frame: frame, under: snapshot) }
         let cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
         trackCover = cover

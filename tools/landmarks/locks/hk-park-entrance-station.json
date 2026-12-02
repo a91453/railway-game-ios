@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-entrance-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-entrance-station" : {
+      "hash" : "efe0a99a7310fa48",
+      "triangles" : 3452
+    },
+    "hk-park-entrance-station-far" : {
+      "hash" : "bf7b98cf2bfd7f0a",
+      "triangles" : 1244
+    }
+  }
+}
