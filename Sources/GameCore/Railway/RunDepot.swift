@@ -333,7 +333,16 @@ extension GameWorld {
                 // route goes in too.
                 if isTrafficControlEnabled, !due {
                     if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
-                    leaving += waiting.filter { inTheWay!.contains(trains[$0].id) && !leaving.contains($0) }
+                    // Decision 1125: but not, with block sections, the one
+                    // the next run from here takes (the first waiting) when
+                    // that run leaves before it could be back from a far
+                    // depot and no train wants its track before then.
+                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way).min() : nil
+                    leaving += waiting.enumerated().filter { place, index in
+                        inTheWay!.contains(trains[index].id) && !leaving.contains(index)
+                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0) } == true
+                                && !trackWanted(of: trains[index], before: next ?? 0, memo: &memo.directions))
+                    }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
                 // due, one whose own due run cannot leave now (it waits for
@@ -357,6 +366,53 @@ extension GameWorld {
             }
         }
         return candidates
+    }
+
+    /// Decision 1125: the least ``lead(of:)``, in minutes, of the empty run
+    /// into a depot for ``leavesBeforeBack(_:of:on:)`` to keep a train out
+    /// of it: nearer than that, stepping into the depot and out again is
+    /// quick, and a line's trains turning at a stop beside their depot
+    /// each wait there for a run a few minutes off (the Kagoshima tram's
+    /// at Takamibaba filled the stop and the line behind it).
+    static let farDepotLead: Int64 = 8
+
+    /// Decision 1125: whether `train`, waiting without a service at a stop
+    /// of `line`, would not be back there from the depot it reaches
+    /// soonest by `start`, the first departure of the run it waits for: the
+    /// depot is far (``farDepotLead``), and the empty run in and the run
+    /// out again, each with its lead (see ``lead(of:)``), take longer than
+    /// is left. Sent in for standing in a train's way (decision 297) it
+    /// would leave its own run late: the Sanyo Shinkansen's trains through
+    /// to Kumamoto, there 12 or 17 minutes between runs, went 10 km into
+    /// Kumamoto's depot and came out again for each, 7 to 19 minutes late.
+    func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
+        let lead = Self.lead(of: run)
+        return lead >= Self.farDepotLead && start - clock.now.seconds < 2 * lead * GameTime.secondsPerMinute
+    }
+
+    /// Decision 1125: whether another train wants the track `train` stands
+    /// on before `start`, `train`'s next run's first departure: a service
+    /// on its way whose route ends on that track, or one waiting at a
+    /// stop, due to leave before `start`, that waits for `train`. (On the
+    /// Taoyuan Airport MRT a train kept at Airport Terminal 1 nine
+    /// minutes for its run stood in the way of the trains due out of
+    /// Airport Terminal 2 before it.)
+    func trackWanted(of train: Train, before start: Int64, memo: inout DirectionMemo) -> Bool {
+        let edges = Set(bodyStretches(of: train).map(\.traversal.edge))
+        for other in trains where other.id != train.id {
+            switch other.execution {
+            case .travellingToStop?:
+                if let last = other.movement.edges.last, edges.contains(last) { return true }
+            case .waitingAtStop(let stop, let cycle)?:
+                guard other.timetable.indices.contains(stop), other.scheduledDeparture(of: stop, cycle: cycle).seconds < start,
+                      let waited = awaitedRoute(of: other.id, memo: &memo) else { continue }
+                if waited.holder == train.id { return true }
+            case nil:
+                continue
+            }
+        }
+        return false
     }
 
     /// Decision 228: with traffic control off, a train of `line` waiting

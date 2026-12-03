@@ -241,6 +241,22 @@ final class DepotReturnReportTests: XCTestCase {
         }())
     }
 
+    /// Decision 1125: the Kyushu Shinkansen, then the Sanyo Shinkansen with
+    /// its through trains to Kumamoto, as the checkup's
+    /// `testSanyoShinkansen` buys them (`sanyo`; only when named).
+    func testSanyoShinkansen() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["DEPOT_RETURN_REPORT"] != nil, environment["DEPOT_RETURN_ONLY"] == "sanyo" else {
+            throw XCTSkip("Set DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=sanyo to measure the Kyushu and Sanyo Shinkansen together (decision 1125).")
+        }
+        try report("sanyo", Self.resumed() ?? {
+            let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic)
+            try TimetableCheckupAllBoughtTests.buyTogether(["kyushushinkansen:KS"], in: session)
+            try TimetableCheckupAllBoughtTests.buyTogether(["sanyoshinkansen:SY"], in: session)
+            return session.world
+        }())
+    }
+
     static func hongKongBought(_ ids: [String], rules: NewGameRules? = nil) throws -> GameWorld {
         let simple = ProcessInfo.processInfo.environment["DEPOT_RETURN_SIMPLE"] != nil
         let ground = try HongKongMapTests.ground()

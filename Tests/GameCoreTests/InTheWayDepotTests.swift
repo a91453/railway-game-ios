@@ -35,10 +35,12 @@ final class InTheWayDepotTests: XCTestCase {
     /// to A at 10:01, one from B to C at 10:05 leaving X at 10:12, one
     /// from A to C at 11:30 and the depot D; T1 and T3, Main's, at B, T1
     /// ahead.
-    /// Under traffic control, with block sections.
-    private func makeScene() throws -> Scene {
+    /// Under traffic control, with block sections. With `next`, the run
+    /// from A to C leaves at that minute instead, the depot is `depotAt`
+    /// along, and the 10:05 run leaves X at `xLeaves`.
+    private func makeScene(next: Int64 = 690, depotAt: Int64 = 360_448, xLeaves: Int64 = 612) throws -> Scene {
         var world = try GameWorld(
-            bounds: WorldBounds(width: 362_496, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+            bounds: WorldBounds(width: depotAt + 2_048, height: 8_192 + (depotAt - 313_344) / 46 + 7_168), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 600), speed: .normal)
         )
         let start = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
@@ -46,7 +48,7 @@ final class InTheWayDepotTests: XCTestCase {
         let k = try world.buildTrackNode(at: WorldCoordinate(x: 313_344, y: 8_192))
         let c = try world.buildTrackNode(at: WorldCoordinate(x: 337_920, y: 8_192))
         // Within 1 in 16 of straight on from `e1`.
-        let d = try world.buildTrackNode(at: WorldCoordinate(x: 360_448, y: 9_216))
+        let d = try world.buildTrackNode(at: WorldCoordinate(x: depotAt, y: 8_192 + (depotAt - 313_344) / 46))
         try world.buildTrackEdge(from: start, to: j) // e0
         try world.buildTrackEdge(from: j, to: k)     // e1
         try world.buildTrackEdge(from: k, to: c)     // e2
@@ -57,7 +59,7 @@ final class InTheWayDepotTests: XCTestCase {
         try world.addTrackPlatform(x, on: .edge(1), from: 100_000, to: 108_192)
         let a = try world.buildStation(named: "A", at: PlanPoint(x: 301_056, y: 10_240)).id
         let cStation = try world.buildStation(named: "C", at: PlanPoint(x: 333_824, y: 10_240)).id
-        let depot = try world.buildStation(named: "D", at: PlanPoint(x: 354_304, y: 12_288)).id
+        let depot = try world.buildStation(named: "D", at: PlanPoint(x: depotAt - 6_144, y: 8_192 + (depotAt - 313_344) / 46 + 3_072)).id
         for (station, edge) in [(a, 1), (cStation, 2), (depot, 3)] {
             let length = try XCTUnwrap(world.trackEdge(.edge(edge + 1))?.length)
             try world.addTrackPlatform(station, on: .edge(edge + 1), from: length - 10_240, to: length - 2_048)
@@ -70,11 +72,11 @@ final class InTheWayDepotTests: XCTestCase {
                 LineRunTime(arrival: 610 * 60, departure: 610 * 60),
             ]),
             LineRun(from: 0, to: 3, times: [
-                LineRunTime(arrival: 605 * 60, departure: 605 * 60), LineRunTime(arrival: 607 * 60, departure: 612 * 60),
-                LineRunTime(arrival: 618 * 60, departure: 619 * 60), LineRunTime(arrival: 625 * 60, departure: 625 * 60),
+                LineRunTime(arrival: 605 * 60, departure: 605 * 60), LineRunTime(arrival: 607 * 60, departure: xLeaves * 60),
+                LineRunTime(arrival: (xLeaves + 6) * 60, departure: (xLeaves + 7) * 60), LineRunTime(arrival: (xLeaves + 13) * 60, departure: (xLeaves + 13) * 60),
             ]),
             LineRun(from: 2, to: 3, times: [
-                LineRunTime(arrival: 690 * 60, departure: 690 * 60), LineRunTime(arrival: 700 * 60, departure: 700 * 60),
+                LineRunTime(arrival: next * 60, departure: next * 60), LineRunTime(arrival: (next + 10) * 60, departure: (next + 10) * 60),
             ]),
         ])
         try world.setLineDepots(line, to: [depot])
@@ -103,6 +105,44 @@ final class InTheWayDepotTests: XCTestCase {
         for _ in 0..<40 { try scene.world.advance(ticks: 1) }
         XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.t1).contains(scene.depot), "T1 went into the depot")
         XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.t3).contains(scene.c), "T3 ran the 10:05 run to C")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1125: with the depot farther off and its next run from A
+    /// at 10:26, sooner than T1 could be into the depot and out again
+    /// (``GameWorld/leavesBeforeBack(_:of:on:)``), and T3 not due out of
+    /// X until 10:28, after it, T1 stays at A, in T3's way, and leaves on
+    /// that run on time. (Sent in, it was not back for the run.)
+    func testATrainWhoseRunLeavesBeforeItCouldBeBackStays() throws {
+        var scene = try makeScene(next: 626, depotAt: 880_640, xLeaves: 628)
+        for _ in 0..<12 { try scene.world.advance(ticks: 1) }
+        let t1 = try XCTUnwrap(scene.world.train(id: scene.t1))
+        XCTAssertNil(t1.execution, "T1 stands at A without a service")
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertTrue(scene.world.leavesBeforeBack(t1, of: scene.world.lines[0], on: 626 * 60), "T1 could not be back by 10:26")
+        XCTAssertFalse(scene.world.leavesBeforeBack(t1, of: scene.world.lines[0], on: 690 * 60), "T1 could be back by 11:30")
+        XCTAssertFalse(scene.world.trackWanted(of: t1, before: 626 * 60, memo: &memo), "no train is due onto T1's track before 10:26")
+        var left: GameTime?
+        for _ in 0..<28 {
+            try scene.world.advance(ticks: 1)
+            if left == nil, scene.world.lines[0].runDays[2] != nil { left = scene.world.clock.now }
+        }
+        XCTAssertLessThanOrEqual(try XCTUnwrap(left, "the 10:26 run left").minute, 627)
+        XCTAssertEqual(scene.world.lines[0].runDays.filter { $0 != nil }.count, 3, "every run left")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1125: but with T3 due out of X at 10:12, before T1's run
+    /// (``GameWorld/trackWanted(of:before:memo:)``), T1 goes into the
+    /// depot as before, far as it is.
+    func testATrainStandingWhereOneIsDueBeforeItsRunStillGoesIn() throws {
+        var scene = try makeScene(next: 626, depotAt: 880_640)
+        var wentIn = false
+        for _ in 0..<40 {
+            try scene.world.advance(ticks: 1)
+            if scene.world.stationsStoppedAt(by: scene.t1).contains(scene.depot) { wentIn = true }
+        }
+        XCTAssertTrue(wentIn, "T1 went into the depot")
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
