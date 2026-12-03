@@ -403,8 +403,8 @@ public struct Map3DModelPack: Sendable {
             for far in [false, true] { models.append(Map3DEMU700.model(role, far: far)) }
         }
         for far in [false, true] {
-            models += Map3DWenhuVAL256.Role.allCases.map { Map3DWenhuVAL256.model($0, far: far) }
-            models += Map3DWenhuAPM256.Role.allCases.map { Map3DWenhuAPM256.model($0, far: far) }
+            models += Map3DWenhuVAL256.Role.allCases.compactMap { Map3DWenhuVAL256.model($0, far: far) }
+            models += Map3DWenhuAPM256.Role.allCases.compactMap { Map3DWenhuAPM256.model($0, far: far) }
         }
         // Decision 575: the Maokong Gondola's cabins, tower, rope and halls.
         models += Map3DCableCar.studyModels

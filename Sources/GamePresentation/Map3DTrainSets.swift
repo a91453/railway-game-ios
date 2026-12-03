@@ -1144,32 +1144,36 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 558: a Wenhu line train (#1742's units, `tools/wenhu/assembly.json`):
-    /// pairs of an A car and a B car, A-B-A-B (four cars, the line's), each
-    /// unit as the recipe has it, none turned round: the A car's +x end
-    /// (AX) and the B car's −x end (BY) are a pair's outer ends, with the
-    /// automatic coupler and the lamps; AY and BX the pair's semi-permanent
-    /// inner ends. So the head is an A, the tail a B, and the cars between
-    /// B, A, B… from the front (``cycleFromFront``): two cars are one pair,
-    /// six three. Each car at its own length; the ends' lamp lenses lit
-    /// (``litLenses(_:front:)``). Before the pack has its models, the old
-    /// generic car (``fallback``).
-    static func wenhu(_ key: String, far: Bool, a: @escaping @Sendable () -> Map3DModelPack.Model,
-                      b: @escaping @Sendable () -> Map3DModelPack.Model) -> Map3DTrainSet {
+    /// Decision 558: a Wenhu line train: pairs of an A car and a B car,
+    /// A-B-A-B (four cars, the line's), none turned round: the A car's +x
+    /// end and the B car's −x end are a pair's outer ends, with the
+    /// automatic coupler and the lamps, the others the pair's
+    /// semi-permanent inner ends. So the head is an A, the tail a B, and the
+    /// cars between B, A, B… from the front (``cycleFromFront``): two cars
+    /// are one pair, six three. Each car at its own length. Decision 1123:
+    /// the local studio's cars (``Map3DWenhuTrains``), the white headlamps
+    /// lit only at the head's front and the red tail lamps only at the
+    /// tail's back (``Map3DTRADiesel/litEnds(_:front:back:)``); a car whose
+    /// mesh does not decode is the old generic car (``fallback``).
+    static func wenhu(_ key: String, far: Bool, a: @escaping @Sendable () -> Map3DModelPack.Model?,
+                      b: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? key + "Far" : key, cycle: [.middle, .centre], cycleFromFront: true, ownLengths: true,
                       far: far ? nil : key + "Far", fallback: "wenhu") {
-            let a = a(), b = b()
-            return Cars(head: litLenses(a, front: true), middle: b, tail: litLenses(b, front: false), single: nil, centre: a)
+            let plain = Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
+            let a = a() ?? plain, b = b() ?? plain
+            return Cars(head: Map3DTRADiesel.litEnds(a, front: true, back: false), middle: b,
+                        tail: Map3DTRADiesel.litEnds(b, front: false, back: true), single: nil, centre: a)
         }
     }
 
-    /// Decision 558: the Wenhu line's VAL256 (#1742's ``Map3DWenhuVAL256``).
+    /// Decision 558: the Wenhu line's VAL256; decision 1123: the studio's
+    /// (``Map3DWenhuVAL256``).
     static func wenhuVAL256(far: Bool = false) -> Map3DTrainSet {
         wenhu(wenhuVAL256Key, far: far, a: { Map3DWenhuVAL256.model(.a, far: far) }, b: { Map3DWenhuVAL256.model(.b, far: far) })
     }
 
-    /// Decision 558: the Wenhu line's 370, the INNOVIA APM256 (#1742's
-    /// ``Map3DWenhuAPM256``).
+    /// Decision 558: the Wenhu line's 370, the INNOVIA APM256; decision
+    /// 1123: the studio's (``Map3DWenhuAPM256``).
     static func wenhu370(far: Bool = false) -> Map3DTrainSet {
         wenhu(wenhu370Key, far: far, a: { Map3DWenhuAPM256.model(.a, far: far) }, b: { Map3DWenhuAPM256.model(.b, far: far) })
     }

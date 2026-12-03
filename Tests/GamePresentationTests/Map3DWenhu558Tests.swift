@@ -51,8 +51,8 @@ final class Map3DWenhu558Tests: XCTestCase {
             }
             // The unrecoloured head is #1742's A and the tail its B.
             let recipes = try XCTUnwrap(Map3DTrainSet.byKey[key]).build()
-            let a = key == Map3DTrainSet.wenhuVAL256Key ? Map3DWenhuVAL256.model(.a) : Map3DWenhuAPM256.model(.a)
-            let b = key == Map3DTrainSet.wenhuVAL256Key ? Map3DWenhuVAL256.model(.b) : Map3DWenhuAPM256.model(.b)
+            let a = try XCTUnwrap(key == Map3DTrainSet.wenhuVAL256Key ? Map3DWenhuVAL256.model(.a) : Map3DWenhuAPM256.model(.a))
+            let b = try XCTUnwrap(key == Map3DTrainSet.wenhuVAL256Key ? Map3DWenhuVAL256.model(.b) : Map3DWenhuAPM256.model(.b))
             XCTAssertEqual(recipes.middle?.vertices, b.vertices, "\(key): the middle car is the B unit as it is")
             XCTAssertEqual(recipes.centre?.vertices, a.vertices, "\(key): the centre car is the A unit as it is")
             XCTAssertEqual(recipes.head.vertices.map(\.x), a.vertices.map(\.x), "\(key): the head is the A unit, not turned")

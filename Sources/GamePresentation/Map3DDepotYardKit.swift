@@ -175,8 +175,9 @@ public enum Map3DDepotYardKit {
         [model(for: part(.shedTail, system: system, tracks: tracks), far: far, cladding: cladding)]
     }
 
-    // Wenhu's existing APM256 model puts load wheels at ±0.99 m and guide
-    // bearings at ±1.02 m. Use its dimensions, never the steel rail recipe.
+    // Wenhu's APM256 put its load wheels at ±0.99 m and guide bearings at
+    // ±1.02 m (the studio's 370 of decision 1123 at ±0.99 m too). Use its
+    // dimensions, never the steel rail recipe.
     private static func guideway(_ b: inout StationKitBuilder, system: System, x: Float, z: Float, length: Float) {
         if system == .wenhu {
             b.box(x, 0.2, z, length, 2.7, 0.16, Map3DPalette.concrete)
@@ -195,7 +196,10 @@ public enum Map3DDepotYardKit {
         case .wenhu:
             let centres: [Float] = [20.67, 6.89, -6.89, -20.67]
             for (index, x) in centres.enumerated() {
-                b.add(Map3DWenhuAPM256.model(index.isMultiple(of: 2) ? .a : .b, far: true), at: Map3DPoint(x, 0.45, z))
+                // Decision 1123: the studio's 370, far.
+                if let car = Map3DWenhuAPM256.model(index.isMultiple(of: 2) ? .a : .b, far: true) {
+                    b.add(car, at: Map3DPoint(x, 0.45, z))
+                }
             }
         case .metro:
             let centres: [Float] = [58.855, 35.25, 11.75, -11.75, -35.25, -58.855]

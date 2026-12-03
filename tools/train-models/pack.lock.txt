@@ -949,22 +949,22 @@ set-threeCarUrban-tail lamps light-set-threeCarUrban-tail e6d4a2bada855351
 set-wenhu-car lamps light-set-wenhu-car f1640982c4e85b15
 set-wenhu-head lamps light-set-wenhu-head a411928436850d34
 set-wenhu-tail lamps light-set-wenhu-tail de792720241c21bc
-set-wenhu370-car lamps light-set-wenhu370-car 4d905922f06f7089
-set-wenhu370-centre lamps light-set-wenhu370-centre b038bcd27287107d
-set-wenhu370-head lamps light-set-wenhu370-head b038bcd27287107d
-set-wenhu370-tail lamps light-set-wenhu370-tail 4d905922f06f7089
-set-wenhu370Far-car lamps light-set-wenhu370Far-car 802710c136f54a41
-set-wenhu370Far-centre lamps light-set-wenhu370Far-centre b1c7f3927c6a712d
-set-wenhu370Far-head lamps light-set-wenhu370Far-head b1c7f3927c6a712d
-set-wenhu370Far-tail lamps light-set-wenhu370Far-tail 802710c136f54a41
-set-wenhuVAL256-car lamps light-set-wenhuVAL256-car b5962d98d486cbd1
-set-wenhuVAL256-centre lamps light-set-wenhuVAL256-centre c452d503fd0c6a45
-set-wenhuVAL256-head lamps light-set-wenhuVAL256-head c452d503fd0c6a45
-set-wenhuVAL256-tail lamps light-set-wenhuVAL256-tail b5962d98d486cbd1
-set-wenhuVAL256Far-car lamps light-set-wenhuVAL256Far-car e61dcb2cfa5d2ff1
-set-wenhuVAL256Far-centre lamps light-set-wenhuVAL256Far-centre 2072be3d94c5f29
-set-wenhuVAL256Far-head lamps light-set-wenhuVAL256Far-head 2072be3d94c5f29
-set-wenhuVAL256Far-tail lamps light-set-wenhuVAL256Far-tail e61dcb2cfa5d2ff1
+set-wenhu370-car lamps light-set-wenhu370-car 9d2d436d276a942d
+set-wenhu370-centre lamps light-set-wenhu370-centre 3fd525f8bf40ad81
+set-wenhu370-head lamps light-set-wenhu370-head 81b2bd4b32225a1
+set-wenhu370-tail lamps light-set-wenhu370-tail 9d2d436d276a942d
+set-wenhu370Far-car lamps light-set-wenhu370Far-car 727079b3c4dd2d01
+set-wenhu370Far-centre lamps light-set-wenhu370Far-centre cadbfe96d6f69745
+set-wenhu370Far-head lamps light-set-wenhu370Far-head 59207d025adedc85
+set-wenhu370Far-tail lamps light-set-wenhu370Far-tail 727079b3c4dd2d01
+set-wenhuVAL256-car lamps light-set-wenhuVAL256-car 32d41cd75649cca9
+set-wenhuVAL256-centre lamps light-set-wenhuVAL256-centre 94c085c91e13c269
+set-wenhuVAL256-head lamps light-set-wenhuVAL256-head 7d08704107048aa9
+set-wenhuVAL256-tail lamps light-set-wenhuVAL256-tail 32d41cd75649cca9
+set-wenhuVAL256Far-car lamps light-set-wenhuVAL256Far-car 1e4867397cd156f9
+set-wenhuVAL256Far-centre lamps light-set-wenhuVAL256Far-centre f2beba162d1ac35d
+set-wenhuVAL256Far-head lamps light-set-wenhuVAL256Far-head f14d2a64e640916d
+set-wenhuVAL256Far-tail lamps light-set-wenhuVAL256Far-tail 1e4867397cd156f9
 temu1000-formation
 temu1000-leading
 temu1000-middle
