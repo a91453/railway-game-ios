@@ -233,9 +233,22 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Tsubame 301 starts/ends at Sendai out of Sendai Sidings.
     /// Decision 1093: and the Yilan Line, whose trains turn back at
     /// Su'aoxin, Ruifang, Yilan, Toucheng, Fulong and Luodong.
+    /// Decision 1120: and the Sanyo Shinkansen to Shin-Iwakuni, at Kokura,
+    /// where the through trains (decision 1066) turn back
+    /// (``othersTurnBackAt``).
     var turnsBackBetween: Bool {
-        isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || (id == "kyushushinkansen:KS" && endsAt == nil) || Self.streetTramStop(system: system) != nil
+        isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || (id == "kyushushinkansen:KS" && endsAt == nil)
+            || Self.streetTramStop(system: system) != nil || !othersTurnBackAt.isEmpty
     }
+
+    /// Decision 1120: the stations between its ends where trains of
+    /// another line on its track turn back, though none of its own runs
+    /// does: Kokura on the Sanyo Shinkansen to Shin-Iwakuni, where the
+    /// Mizuho and Sakura through trains (decision 1066) end. With no
+    /// crossover there a through train left Kokura for Hakata on the
+    /// track the line's own trains take the other way, and met them head
+    /// on at Asa.
+    var othersTurnBackAt: [String] { id == "sanyoshinkansen:SY" && endsAt == nil ? ["小倉"] : [] }
 
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
@@ -405,9 +418,24 @@ public struct RealBranchLine: Hashable, Sendable {
         // Real Kokura Shinkansen station has two island platforms and four tracks
         // (島式 2 面 4 線, 11–14 番線): tracks 11–13 serve Sanyo Shinkansen while
         // track 14 keeps Sanyo–Kyushu through trains clear of Sanyo arrivals.
+        // Decision 1120 (YAMAGUCHI-LINES): on the line to Shin-Iwakuni Kokura
+        // stands between, an island outside each main track, as Shin-Tosu;
+        // as the end of the line sold to it on the old map (``endsAt``), as
+        // before. Shin-Iwakuni (2 面 3 線 and two through tracks, Japanese
+        // Wikipedia's 駅構造, checked 2026-12-03) as the end: five tracks
+        // each beside a platform (``realTracks(of:)``), standing the five
+        // trains the timetable leaves there overnight, laid as every line's
+        // end (spread to the left as Hakata's, its outer loop came within
+        // 4 m of the next). Shin-Shimonoseki, Asa, Shin-Yamaguchi and
+        // Tokuyama, two side platforms outside two through tracks, laid
+        // with the platforms on the main tracks: the timetable overtakes
+        // at none of them.
         if system == "sanyoshinkansen", network == "SY" {
-            guard end, name == "小倉" else { return nil }
-            return [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            return switch (name, end) {
+            case ("小倉", true): [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            case ("小倉", false): [(island, 1, false), (-island, 1, true)]
+            default: nil
+            }
         }
         guard system == "kyushushinkansen" else { return nil }
         if network == "NK" {
@@ -556,7 +584,10 @@ public struct RealBranchLine: Hashable, Sendable {
         case "kyushushinkansen:KS to 熊本": ["博多": 6, "新鳥栖": 4, "筑後船小屋": 3, "熊本": 4]
         // Decision 998: Takeo-Onsen's two and Nagasaki's four.
         case "kyushushinkansen:NK": ["武雄溫泉": 2, "長崎": 4]
-        case "sanyoshinkansen:SY": ["小倉": 4]
+        // Decision 1120: Kokura's four and Shin-Iwakuni's five; Kokura's
+        // four as the end of the line sold on the old map.
+        case "sanyoshinkansen:SY": ["小倉": 4, "新岩國": 5]
+        case "sanyoshinkansen:SY to 小倉": ["小倉": 4]
         default: [:]
         }
     }
@@ -2893,7 +2924,7 @@ extension RealLineLaying {
         if line.turnsBackBetween, let second {
             let turning = Set(runs.runs.filter { !$0.positioning }.flatMap { run in
                 [run.calls[0].station, run.calls[run.calls.count - 1].station]
-            }).compactMap { runs.stops.firstIndex(of: $0) }.filter { $0 > 0 && $0 < runs.stops.count - 1 }.sorted()
+            } + line.othersTurnBackAt).compactMap { runs.stops.firstIndex(of: $0) }.filter { $0 > 0 && $0 < runs.stops.count - 1 }.sorted()
             let facingStops = Set(line.facingTurnbackStations.compactMap { runs.stops.firstIndex(of: $0) })
             for stop in turning {
                 let span = spans[stop]
@@ -3437,10 +3468,15 @@ extension RealLineLaying {
         // the Kyushu Shinkansen at Hakata, also plan Mizuho and Sakura through
         // trains running Kumamoto–Hakata–Kokura.
         let throughService: RealLineAcquisition.ThroughService? = {
-            guard line.id == "sanyoshinkansen:SY", let joined, joined.stop == 0, let other = line.after,
-                  let farName = runs.stops.last else { return nil }
-            let kokuraUsed = (onOwnTrack ?? runs.overnight)[farName] ?? 0
-            let kokuraTracks = platformsAt.filter { $0.stop == lastStop }.map { (piece: $0.piece, zone: $0.zone) }
+            // Decision 1120: Kokura found by name, the line's end on the old
+            // map and a station between on the line to Shin-Iwakuni.
+            guard line.network == "SY", line.system == "sanyoshinkansen", let joined, joined.stop == 0, let other = line.after,
+                  let kokura = runs.stops.firstIndex(of: "小倉") else { return nil }
+            // The through set stands past Kokura's first two tracks: the
+            // line's own overnight berths on the old map, its two main tracks
+            // on the line to Shin-Iwakuni, where none of its sets stands.
+            let kokuraUsed = max((onOwnTrack ?? runs.overnight)["小倉"] ?? 0, 2)
+            let kokuraTracks = platformsAt.filter { $0.stop == kokura }.map { (piece: $0.piece, zone: $0.zone) }
             return ShinkansenThroughRuns.plan(
                 kyushuRealLine: other, kokuraPlatforms: kokuraTracks, kokuraUsedCount: kokuraUsed, language: language, in: world
             )
@@ -3856,17 +3892,41 @@ extension RealLineLaying {
         // place of its own station's.
         var onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
         var ownPlatformsOf = platformsOf
-        if acquisition.through != nil, let kokuraAll = platformsOf[0], kokuraAll.count >= 4 {
+        // Decision 1120: Kokura the line's first stop (its terminal) on
+        // the old map, the second on the line to Shin-Iwakuni.
+        let kokura = acquisition.through.map { last - ($0.ownStops.first ?? 1) }
+        if let kokura, kokura > 0, let kokuraAll = platformsOf[kokura], kokuraAll.count >= 4 {
+            // Decision 1120: Kokura between, laid as Shin-Tosu: the first
+            // track's platform (the trains toward Hakata), the second's
+            // (from Hakata), then the loop beside each, in that order. Each
+            // of the line's trains stops on its own way's side only, the
+            // one from Hakata at the second track's main platform and then
+            // the loop beside it, so it never crosses to the other way's
+            // track; the through trains take that loop first
+            // (``ShinkansenThroughRuns/routePreferences(of:joins:kokuraPlatforms:kokuraBetween:in:)``),
+            // which a train of the line's waiting on it behind one standing
+            // there held until the through set was sent empty to its depot.
+            let west = [kokuraAll[0], kokuraAll[2]], east = [kokuraAll[1], kokuraAll[3]]
+            ownPlatformsOf[kokura] = kokuraAll
+            onTrack = onTrack.map { pref in
+                guard pref.to == kokura else { return pref }
+                let walk = pref.platform == east[0] ? pref.tracks : ShinkansenThroughRuns.walk(to: east[0], from: pref.tracks, in: world)
+                return LineRoutePreference(from: pref.from, to: pref.to, tracks: walk ?? [], platform: east[0], alternates: [east[1]])
+            }
+            if !onTrack.contains(where: { $0.from == kokura - 1 && $0.to == kokura }) {
+                onTrack.append(LineRoutePreference(from: kokura - 1, to: kokura, platform: west[0], alternates: [west[1]]))
+            }
+        } else if let kokura, let kokuraAll = platformsOf[kokura], kokuraAll.count >= 4 {
             // Reserve one spare Kokura platform (not Sanyo's two overnight
             // tracks 0..1 and not Sanyo's leavingWalk primary) for the through
             // service, and give Sanyo the remaining three tracks with alternates
             // so Sanyo arrivals never block on or displace through sets.
-            let leavingPlatform = onTrack.first(where: { $0.to == 0 })?.platform
+            let leavingPlatform = onTrack.first(where: { $0.to == kokura })?.platform
             let kokuraThrough = kokuraAll.dropFirst(2).first(where: { $0 != leavingPlatform }) ?? kokuraAll[2]
             let kokuraSanyo = kokuraAll.filter { $0 != kokuraThrough }
-            ownPlatformsOf[0] = kokuraSanyo
+            ownPlatformsOf[kokura] = kokuraSanyo
             onTrack = onTrack.map { pref in
-                guard pref.to == 0 else { return pref }
+                guard pref.to == kokura else { return pref }
                 let alts = kokuraSanyo.filter { $0 != pref.platform }
                 return LineRoutePreference(
                     from: pref.from, to: pref.to, tracks: pref.tracks, platform: pref.platform,
@@ -3940,9 +4000,9 @@ extension RealLineLaying {
             try world.setLineServiceWindow(throughLine.id, to: .allDay)
             try world.setLinePerformance(throughLine.id, to: .highSpeed)
             try world.setLineRuns(throughLine.id, to: through.runs)
-            let kokuraPlatforms = platformsOf[0] ?? []
+            let kokuraPlatforms = kokura.flatMap { platformsOf[$0] } ?? []
             let throughRoutes = try ShinkansenThroughRuns.routePreferences(
-                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, in: world
+                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, kokuraBetween: (kokura ?? 0) > 0, in: world
             )
             try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
             if let throughDepots = through.depots, !throughDepots.isEmpty {
