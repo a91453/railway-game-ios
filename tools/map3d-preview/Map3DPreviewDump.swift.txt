@@ -259,10 +259,9 @@ final class Map3DPreviewDump: XCTestCase {
         // (decision 238): its ground and track, then its city simplified.
         let detailFar = ProcessInfo.processInfo.environment["MAP3D_DETAIL"] == "far"
         // An instance's model moved into place (the app draws them as
-        // instances), with the city bus and the evening trucks (decision
-        // 437) from their files, as the app reads them.
-        let pack = Map3DGarbageTruck.pack(Map3DCityBus.pack(file: root.appendingPathComponent("Models/city-bus.m3dmodel")),
-                                          files: Map3DGarbageTruck.fileNames.mapValues { root.appendingPathComponent("Models/\($0).m3dmodel") })
+        // instances), from the pack the app builds in code (decision
+        // 1084: no `.m3dmodel` files are read).
+        let pack = Map3DModelPack.standard
         func expand(_ prop: Map3DInstance) {
             let model = pack.models[prop.model], t = prop.transform
             let first = UInt32(floats.count / 12)

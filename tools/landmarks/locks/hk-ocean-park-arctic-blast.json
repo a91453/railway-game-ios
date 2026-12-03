@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-arctic-blast: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-arctic-blast" : {
+      "hash" : "b3d2999ef9a5d7b1",
+      "triangles" : 3900
+    },
+    "hk-ocean-park-arctic-blast-far" : {
+      "hash" : "8c5f68d49fbf7f1d",
+      "triangles" : 888
+    }
+  }
+}

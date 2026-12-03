@@ -148,6 +148,9 @@ extension Map3DScene.Builder {
         /// for what is laid to it (Ocean Park's cable car's rope at its
         /// stations, ``addOceanParkCableway(frame:)``).
         var placedGround: [String: Float] = [:]
+        /// Decision 1113: Ocean Park's grounds, world points, whose own
+        /// buildings are drawn in its colours (``Map3DOceanParkRides/grounds``).
+        var oceanParkGrounds: [[(x: Double, y: Double)]] = []
     }
 
     /// Decision 791: Hong Kong's landmarks where they stand, and after
@@ -172,6 +175,9 @@ extension Map3DScene.Builder {
             (landmark.id, landmark.latitude, landmark.longitude, landmark.baseHeight, landmark.sink, landmark.deck, landmark.model(full:), landmark)
         }
         var built = Set<String>()
+        state.landmarks.oceanParkGrounds = Map3DOceanParkRides.grounds.map { ring in
+            ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+        }
         for landmark in landmarks {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             guard contains(x: place.x, y: place.y) else { continue }

@@ -139,8 +139,11 @@ extension Map3DScene.Builder {
     }
 
     /// One real building: `polygons` (scene points, each polygon its
-    /// outline then its holes) raised `height` metres from `ground`.
-    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind) {
+    /// outline then its holes) raised `height` metres from `ground`;
+    /// decision 1113: with `oceanPark`, one of Ocean Park's own, in its
+    /// colours.
+    mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind,
+                                  oceanPark: Bool = false) {
         guard let outline = polygons.first?.first, outline.count >= 3 else { return }
         // Seeded from where it stands on the map, not in the scene: the
         // scene's origin moves as track is laid, and the building must not.
@@ -312,6 +315,16 @@ extension Map3DScene.Builder {
                 roof = Self.pick(Map3DHongKong.roofs, r(1042))
                 roofPaint = Self.roofing
             }
+        }
+        // Decision 1113: Ocean Park's own halls, shops and shows in its
+        // white and pale blue under blue, teal or red sheet roofs, their
+        // walls painted, not windowed.
+        if oceanPark {
+            wall = Self.pick(Map3DOceanParkRides.walls, r(1043))
+            roof = area > Map3DOceanParkRides.hallArea ? Map3DOceanParkRides.hallRoof : Self.pick(Map3DOceanParkRides.roofs, r(1042))
+            roofPaint = Self.metal
+            (groundFloor, groundPaint, upperPaint, sidePaint) = (0, nil, nil, nil)
+            snowedRoof = false
         }
         if kind != .temple, kind != .terminal { wall = Self.varied(wall, r(1041)) }
         // A temple of a single hall under its hipped roof, the walls lower.

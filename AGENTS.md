@@ -54,7 +54,16 @@ not only Claude Code. Read it first and follow it. In particular:
 
 Its Claude-specific parts translate as follows:
 
-- Claude Code loads the skills in `.claude/skills/` by itself. Another agent
+- Skills (2026-12-03): each skill's one copy is `.agents/skills/<name>/SKILL.md`,
+  the open Agent Skills format (`name` and `description` frontmatter, then
+  Markdown). Codex and Antigravity load `.agents/skills/` by themselves;
+  Claude Code loads `.claude/skills/`, where each skill is a symlink to its
+  `.agents/skills/` folder, so a path written as `.claude/skills/X/...`
+  anywhere in this repository opens the same file. A new skill goes in
+  `.agents/skills/<name>/` and gets its symlink from
+  `python3 -I tools/skills/check_skills.py --fix`; never a copy in
+  `.claude/skills/` (`.agents/skills/README.md`). An agent that loads no
+  skills reads the ones below by hand. In particular, an agent
   reads `.claude/skills/art-style/SKILL.md` (and the private
   `docs/studio/art-style.md` it points to) before drawing or changing any
   icon, glyph, character or illustration for the app.

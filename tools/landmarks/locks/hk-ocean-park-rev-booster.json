@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-rev-booster: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-rev-booster" : {
+      "hash" : "4659c0a4f6771d37",
+      "triangles" : 122
+    },
+    "hk-ocean-park-rev-booster-far" : {
+      "hash" : "dbe0887be831372b",
+      "triangles" : 46
+    }
+  }
+}
