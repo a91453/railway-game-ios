@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decision 1104: where the Kagoshima City Tram's depot is, and what lies past Taniyama, from
+"""Decision 1119: where the Kagoshima City Tram's depot is, and what lies past Taniyama, from
 OpenStreetMap, for `RealLineDepotSite.kagoshimaKotsukyoku` and `RealLineDepotSite.taniyama`
 (Sources/GamePresentation/RealLineDepot.swift).
 

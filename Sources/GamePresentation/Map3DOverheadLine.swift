@@ -48,7 +48,7 @@ extension Map3DScene {
     /// decision 1028, JR Kyushu's conventional lines (20 kV); decision
     /// 1029, the Sanyo Shinkansen (25 kV); decision 1041, the Kumamoto
     /// City Tram (600 V); decision 1102, the Nagasaki Electric Tramway
-    /// (600 V); decision 1104, the Kagoshima City Tram (600 V).
+    /// (600 V); decision 1119, the Kagoshima City Tram (600 V).
     static let wiredSystems: Set<String> = ["tra_sched", "thsr_sched", "ntdlrt", "ntalrt",
                                             "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "fksubway", "hkmtr", "vr",
                                             "kumamotocity", "nagasakitram", "kagoshimatram"]

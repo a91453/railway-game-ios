@@ -326,7 +326,7 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，1 的 14 組在浦上車庫（浦上車庫）、3 的 6 組在螢茶屋（螢茶屋車庫）；5 沒有自己的車庫，晚上停市役所與石橋。
 - **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。
 
-## 鹿兒島市電 1、2 系統（決策 1104）
+## 鹿兒島市電 1、2 系統（決策 1119）
 
 鹿兒島市電的資料放在 `tools/fukuoka-map/kagoshima-tram/`，已併進地圖包：日本地圖的系統 `kagoshimatram`（線 `1`、`2`），標準軌、
 路面電車，1、2 在收購清單一起賣（1 先鋪，2 從高見馬場鋪到郡元，兩頭都是 1 的站）。營運者沒有公開 GTFS（gtfs-data.jp 只有它的公車），

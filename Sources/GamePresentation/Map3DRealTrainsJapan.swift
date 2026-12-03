@@ -55,7 +55,7 @@ extension Map3DRealTrains {
             // has (a Japanese low-floor street tram of the same size).
             return Formation(key: Map3DKumamotoTram.key, cars: 1)
         case "kagoshimatram":
-            // Decision 1104: the Kagoshima City Tram's trams, one model a
+            // Decision 1119: the Kagoshima City Tram's trams, one model a
             // train: until the studio models its 7000 and 1000 types,
             // Kumamoto's low-floor tram, as Nagasaki's.
             return Formation(key: Map3DKumamotoTram.key, cars: 1)

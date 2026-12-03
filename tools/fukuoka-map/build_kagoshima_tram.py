@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Kagoshima City Tram (鹿児島市電, 鹿児島市交通局), Routes 1 and 2, as
-the game's real-railway files (decision 1104, KAGOSHIMA-TRAM): street trams
+the game's real-railway files (decision 1119, KAGOSHIMA-TRAM): street trams
 on 1,435 mm track, a system of their own (`kagoshimatram`) on Japan's map,
 read and laid out as the Nagasaki Electric Tramway's are
 (`build_nagasaki_tram.py`, decision 1102), but to the operator's own
@@ -35,7 +35,7 @@ Where each part comes from:
   its last departure plus the minutes the other way take over that leg.
   The through and depot trams between Taniyama and Route 2 by the link
   from Korimoto (Minamigawa) to Nakagori (rosen 1860/1861, some 20 a
-  weekday) are not laid: the game has no track there (decision 1104 §2).
+  weekday) are not laid: the game has no track there (decision 1119 §2).
 - **Where each stop is, its Japanese name**: OpenStreetMap's
   `railway=tram_stop` nodes by their `ref` (the operator's stop numbers,
   `I01;N01` where both routes stop), the middle of each stop's nodes.
@@ -139,7 +139,7 @@ TIMING = {"1": {"I01", "I04", "I07", "I08", "I16", "I22", "I25"},
 # What starting and stopping add to a leg, as metres of running (a tram at
 # 40 km/h with the metro's acceleration and braking loses some 20 seconds).
 START = 200
-# Decision 1104: Route 2's track ends this far short of its drawn end,
+# Decision 1119: Route 2's track ends this far short of its drawn end,
 # its Kōrimoto stop there, on the Tōso Line some 155 m west of Route 1's
 # track: the drawn line turns north-east onto Route 1's track at the stop
 # (I16, Route 1's), and laid on its own it crossed Route 1's on the flat,
@@ -163,7 +163,7 @@ SHORTEST = 30
 ENDS_BETWEEN = {"2": {"N15"}}
 # A stop where the tables start trams out of the depot, and the stop on
 # from it where the game starts them (`read_timetable`): the game's depot
-# joins Route 2 between Nakasu-dōri and Shiritsu-byōin-mae (decision 1104
+# joins Route 2 between Nakasu-dōri and Shiritsu-byōin-mae (decision 1119
 # §3), so a tram out of it heading north reached Shiritsu-byōin-mae only
 # by turning back on the street, in the way of the trams running there;
 # the morning's 14 weekday trips the tables start there begin at
@@ -484,7 +484,7 @@ def main(extract, cache, out):
         for a, b, leg in zip(line["stations"], line["stations"][1:], legs[line["id"]]):
             print(f"  {a['ja']} → {b['ja']}: {(b['d'] - a['d']) * 1000:5.0f} m, {leg / 60:.1f} min")
     fk.write(here, "kagoshima_tram_sources.json", {
-        "task": "KAGOSHIMA-TRAM", "decision": 1104, "staged": os.path.relpath(out, os.path.join(here, "..", "..")),
+        "task": "KAGOSHIMA-TRAM", "decision": 1119, "staged": os.path.relpath(out, os.path.join(here, "..", "..")),
         "inputs": {
             "operator": {"routeMap": ROUTE_MAP,
                          "timetable": {line_id: f"{TIMETABLE}bus_list.php?rosenId={route}&syubetuId=1"

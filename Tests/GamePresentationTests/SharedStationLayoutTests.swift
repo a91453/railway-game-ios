@@ -237,7 +237,7 @@ final class SharedStationLayoutTests: XCTestCase {
         }
     }
 
-    /// Decision 1104: the Kagoshima tram's Routes 1 and 2, bought in the
+    /// Decision 1119: the Kagoshima tram's Routes 1 and 2, bought in the
     /// order they are sold: no platform over another, every shared stop at
     /// one height, and one Takamibaba, where Route 2 leaves Route 1, and
     /// one Kōrimoto, where it meets it again, that both stop at. Only that

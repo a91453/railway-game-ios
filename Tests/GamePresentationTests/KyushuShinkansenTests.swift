@@ -38,7 +38,7 @@ final class KyushuShinkansenTests: XCTestCase {
     /// unified 12-station Kyushu Shinkansen (`KS`) and the Nishi-Kyushu
     /// Shinkansen (`NK`), with `KS2` and the temporary Kumamoto yard retired.
     func testThePackHasTheLine() throws {
-        XCTAssertEqual(OverseasMap.fukuoka.systems, ["fksubway", "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram"], "the Relay Kamome's own system since decision 1028, the Sanyo Shinkansen's since 1029, the Kumamoto City Tram's since 1041, the Nagasaki and Kagoshima trams' since 1102 and 1104")
+        XCTAssertEqual(OverseasMap.fukuoka.systems, ["fksubway", "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram"], "the Relay Kamome's own system since decision 1028, the Sanyo Shinkansen's since 1029, the Kumamoto City Tram's since 1041, the Nagasaki and Kagoshima trams' since 1102 and 1119")
         XCTAssertEqual(OverseasMap.map(ofSystem: "kyushushinkansen"), .fukuoka)
         XCTAssertEqual(OverseasMap.map(ofSystem: "fksubway"), .fukuoka)
         XCTAssertNil(OverseasMap.map(ofSystem: "thsr_sched"), "Taiwan's are on no overseas map")

@@ -217,13 +217,13 @@ final class DepotReturnReportTests: XCTestCase {
         }())
     }
 
-    /// Decision 1104: the Kagoshima City Tram's Routes 1 and 2, bought
+    /// Decision 1119: the Kagoshima City Tram's Routes 1 and 2, bought
     /// together in a game round Kagoshima, with their depots past Taniyama
     /// and beside Shinden.
     func testKagoshimaTram() throws {
         let environment = ProcessInfo.processInfo.environment
         guard environment["DEPOT_RETURN_REPORT"] != nil, environment["DEPOT_RETURN_ONLY"] == "kagoshima" else {
-            throw XCTSkip("Set DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=kagoshima to measure the Kagoshima City Tram's depots (decision 1104).")
+            throw XCTSkip("Set DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=kagoshima to measure the Kagoshima City Tram's depots (decision 1119).")
         }
         try report("kagoshima", Self.resumed() ?? {
             let session = try TimetableCheckupAllBoughtTests.fukuoka(

@@ -204,7 +204,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // `testKumamotoTram` plays together. Decision 1102: and the
         // Nagasaki tram's Routes 1 and 3, sold together (they share
         // Akasako to Nagasaki Station), which `testNagasakiTram` plays
-        // together. Decision 1104: and the Kagoshima tram's Routes 1 and
+        // together. Decision 1119: and the Kagoshima tram's Routes 1 and
         // 2, sold together (they share Kagoshima-ekimae to Takamibaba and
         // Kōrimoto), which `testKagoshimaTram` plays together.
         XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
@@ -228,8 +228,8 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
         XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kumamotocity:A", "kumamotocity:B"],
-                                                ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"]],
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kagoshimatram:1", "kagoshimatram:2"],
+                                                ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"]],
                        "testFukuokaLines, testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
     }
 
@@ -401,7 +401,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         }
     }
 
-    /// Decision 1104: the Kagoshima City Tram's Routes 1 and 2, bought
+    /// Decision 1119: the Kagoshima City Tram's Routes 1 and 2, bought
     /// together from a new game begun round Kagoshima, under both rules.
     func testKagoshimaTram() throws {
         try full()

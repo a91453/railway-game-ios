@@ -104,7 +104,7 @@ public struct DemoRealLines: Sendable {
         // Decision 1102: the Nagasaki Electric Tramway's one, its trams
         // single cars or low-floor sections joined, at most 18 m or so.
         case "nagasakitram": 1
-        // Decision 1104: the Kagoshima City Tram's one, its trams single
+        // Decision 1119: the Kagoshima City Tram's one, its trams single
         // cars or low-floor sections joined, at most 30 m (the 7000 type).
         case "kagoshimatram": 1
         case "tymc", "afr_sched": 4

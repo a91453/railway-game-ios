@@ -126,7 +126,7 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
-                // Decision 1104: the Kagoshima City Tram's Routes 1 and 2
+                // Decision 1119: the Kagoshima City Tram's Routes 1 and 2
                 // (`MapPacks/fukuoka/kagoshimatram.json`), stops and their
                 // names from the operator's route map, the timetable from
                 // its timetable at each stop.

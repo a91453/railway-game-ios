@@ -134,7 +134,7 @@ public struct RealBranchLine: Hashable, Sendable {
         Self.streetTramStop(system: system) ?? Self.platformLength(cars: cars, of: trainType, real: real)
     }
 
-    /// Decisions 1041, 1102 and 1104: the systems that run street trams,
+    /// Decisions 1041, 1102 and 1119: the systems that run street trams,
     /// the Kumamoto City Tram, the Nagasaki Electric Tramway and the
     /// Kagoshima City Tram, whose trams
     /// stop at ``streetTramStop(system:)`` and run as
@@ -654,7 +654,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// line was refused. Taiwan's lines as they were.
     var standsOnItsOwnPoints: Bool { OverseasMap.map(ofSystem: system) != nil }
 
-    /// Decision 1104: whether its track runs on past its ends only as far
+    /// Decision 1119: whether its track runs on past its ends only as far
     /// as its end's loops need (a street tram's 60 m and 60 m more), not
     /// the 260 m of the lines of before (``RealLineAcquisition/runOn``):
     /// the Kagoshima City Tram's, whose Route 2 ends on the Tōso Line
@@ -2257,7 +2257,7 @@ extension RealLineLaying {
         // (a high-speed line's reach 400 m), every other layout's, whose
         // loops reach no further than 200 m, as it was; decision 1032, of
         // an end whose platforms are longer than the line's own.
-        // Decision 1104: a line that runs on only as far as its own
+        // Decision 1119: a line that runs on only as far as its own
         // loops need (``RealBranchLine/runsOnOnlyPastItsLoops``).
         func runOnLength(at stop: Int) -> Double {
             let layout = longer[stop] ? layouts[stop] : line.stationLayout
@@ -2871,7 +2871,7 @@ extension RealLineLaying {
                 let j = path.nearest(points[0]).along
                 let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength)
                 let reach = marks[0]...marks[marks.count - 1]
-                // Decision 1104: or where the line passes the yard.
+                // Decision 1119: or where the line passes the yard.
                 let sidedAt = site.sidedAtTheYard ? path.nearest(points[1]).along : j
                 let side = (points[1] - path.point(at: sidedAt)).dot(path.tangent(at: sidedAt).normal)
                 if side < 0 || site.mayLeaveTheFirstTrack, reach.lowerBound > second.a + ramp + gap, reach.upperBound < second.b - ramp - gap,

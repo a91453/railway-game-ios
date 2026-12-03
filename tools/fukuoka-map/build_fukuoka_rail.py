@@ -542,7 +542,7 @@ SOURCES = {
     "nagasakitram.json": {"routes and stops": NAGADEN, "stops' places, shape": OSM,
                           "segs.run (the operator's minutes between stops), dwellSec": OURS},
     "nagasakitram_times.json": {"sets (laid out from the operator's first and last trams and daytime headways)": OURS},
-    # KAGOSHIMA-TRAM (decision 1104): `build_kagoshima_tram.py`, merged by
+    # KAGOSHIMA-TRAM (decision 1119): `build_kagoshima_tram.py`, merged by
     # `build_kyushu_shinkansen.py merge`.
     "kagoshimatram.json": {"routes and stops": KAGOSHIMA_CITY, "stops' places, shape": OSM,
                            "segs.run (the operator's minutes spread by length), dwellSec": OURS},

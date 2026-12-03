@@ -30,7 +30,7 @@ TRAM = "kumamotocity"
 # Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5, run to
 # a day laid out from the operator's first and last trams and headways.
 NAGASAKI = "nagasakitram"
-# Decision 1104: the Kagoshima City Tram's Routes 1 and 2, run to the
+# Decision 1119: the Kagoshima City Tram's Routes 1 and 2, run to the
 # operator's timetable.
 KAGOSHIMA = "kagoshimatram"
 
@@ -62,7 +62,7 @@ def main(folder):
         # Route 3, so once 3 is, it is laid from Shiyakusho.
         if system == NAGASAKI:
             tool.LINES += [(NAGASAKI, "3", "長崎站前", "1"), (NAGASAKI, "5", "市役所", "3")]
-        # Decision 1104: Route 2 shares Kagoshima-ekimae to Takamibaba
+        # Decision 1119: Route 2 shares Kagoshima-ekimae to Takamibaba
         # with Route 1, so once 1 is the company's it is laid from
         # Takamibaba to Korimoto, where it ends on Route 1 again.
         if system == KAGOSHIMA:
@@ -82,7 +82,7 @@ def main(folder):
     # Hotarujaya depot past its end (`RealLineDepotSite.hotarujaya`), and
     # Route 5, laid after Route 3 from Shiyakusho and so without either,
     # at its two ends.
-    # Decision 1104: Kagoshima's Route 2 stands overnight in the real depot
+    # Decision 1119: Kagoshima's Route 2 stands overnight in the real depot
     # (電車整備工場) beside Shinden (`RealLineDepotSite.kagoshimaKotsukyoku`);
     # Route 1, whose real trams come out of it by the Korimoto–Nakagori
     # link the game does not lay, in a yard past Taniyama, its end

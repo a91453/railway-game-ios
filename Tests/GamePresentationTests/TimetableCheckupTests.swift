@@ -222,7 +222,7 @@ final class TimetableCheckupFullTests: XCTestCase {
     /// was held to a budget of nothing; the two are played together
     /// there (`fukuoka kumamotocity:A+B`); and Nagasaki's (decision
     /// 1102), sold together, played together (`fukuoka nagasakitram:1+3`);
-    /// and Kagoshima's (decision 1104, `fukuoka kagoshimatram:1+2`).
+    /// and Kagoshima's (decision 1119, `fukuoka kagoshimatram:1+2`).
     func testTaiwanMetroLines() throws {
         try full()
         let ids = try BundledRealData.railways().metroRuns.keys.filter {

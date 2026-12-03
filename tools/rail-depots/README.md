@@ -97,7 +97,7 @@ python3 -I tools/rail-depots/nagasaki_tram_depot_site.py kyushu.pbf
 - 螢茶屋車庫：真的兩股在電停過去約 150 m 往東南東進車庫，OSM 沒有庫內的軌道。遊戲照上熊本的做法，接點在電停過去 100 m（方位 114°），場從 200 m 起。
 - 長崎電氣軌道沒有公開車庫可停幾列。股數是各線晚上回庫的組數，一股停一列（1 的 14；3 照賣的順序是 6 組，3 單獨整條時是 10 組，給 10 股）。俯視圖沒畫。
 
-鹿兒島市電的交通局車庫與谷山車庫（`RealLineDepotSite.kagoshimaKotsukyoku`、`taniyama`，決策 1104）：`kagoshima_tram_depot_site.py` 讀同一份九州整包檔（2026-12-02 的 sha256 `029f3e91…c9c421`，`tools/fukuoka-map/kagoshima_tram_sources.json`）：
+鹿兒島市電的交通局車庫與谷山車庫（`RealLineDepotSite.kagoshimaKotsukyoku`、`taniyama`，決策 1119）：`kagoshima_tram_depot_site.py` 讀同一份九州整包檔（2026-12-02 的 sha256 `029f3e91…c9c421`，`tools/fukuoka-map/kagoshima_tram_sources.json`）：
 
 ```sh
 python3 -I tools/rail-depots/kagoshima_tram_depot_site.py kyushu.pbf

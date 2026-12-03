@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1104 (KAGOSHIMA-TRAM): the Kagoshima City Tram's Routes 1 and
+/// Decision 1119 (KAGOSHIMA-TRAM): the Kagoshima City Tram's Routes 1 and
 /// 2 on Fukuoka's map, street trams bought as a light rail, to the
 /// operator's timetable at each stop: sold together, Route 1 first and
 /// Route 2 from Takamibaba, where it leaves Route 1, to Kōrimoto, where it
@@ -65,7 +65,7 @@ final class KagoshimaTramTests: XCTestCase {
     /// 18 (13 of them its trams'); every track on standard gauge, at
     /// 40 km/h; and a whole day with no deadlock and every trip sent but
     /// one tram out of the depot. On the realistic rules Route 1's trams
-    /// queue for Kagoshima-ekimae in the evening (decision 1104 §4, the
+    /// queue for Kagoshima-ekimae in the evening (decision 1119 §4, the
     /// checkup's budget in `CheckupBudgets`).
     func testANewGameBuysThemTogether() throws {
         let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .simple, start: Self.kagoshima)
@@ -120,7 +120,7 @@ final class KagoshimaTramTests: XCTestCase {
         // hold as they come in. One of the morning's Route 2 trams out of
         // the depot (06:42 from Nakasu-dōri) finds none left in it: the
         // trams that came out before stand at Takamibaba, where the real
-        // ones run on to Kagoshima-ekimae (decision 1104 §4).
+        // ones run on to Kagoshima-ekimae (decision 1119 §4).
         let railways = try FukuokaRailwaysTests.railways()
         for (id, key, tripsMissed, emptyMissed) in [(Self.one, Self.one, 0, 9), (Self.two, "\(Self.two) after \(Self.one)", 1, 0)] {
             let line = try XCTUnwrap(played.line(id: try XCTUnwrap(played.acquisition(of: id)?.line)))

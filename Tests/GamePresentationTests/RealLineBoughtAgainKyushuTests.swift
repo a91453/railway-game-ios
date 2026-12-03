@@ -30,7 +30,7 @@ final class RealLineBoughtAgainKyushuTests: XCTestCase {
         }
     }
 
-    /// Decision 1104 (KAGOSHIMA-TRAM): the Kagoshima tram's Route 2
+    /// Decision 1119 (KAGOSHIMA-TRAM): the Kagoshima tram's Route 2
     /// removed and bought again from a game round Kagoshima, Route 1
     /// staying.
     func testKagoshimasTramRoutesAreBoughtAgain() throws {
