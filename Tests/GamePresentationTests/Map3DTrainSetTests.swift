@@ -193,6 +193,9 @@ final class Map3DTrainSetTests: XCTestCase {
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "E500CKFar", "STARFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
                     : ["greenTram", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 3.2...4.6
+                    // Decision 1122: the studio's Danhai and Ankeng cars, their
+                    // pantographs raised to 4.65 m (the back half, with none, 3.60 m).
+                    : Self.newTaipeiLRT.contains(set.key) ? 3.5...4.7
                     // Decision 957: and its wooden coaches 3.40 m to their ventilators.
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
