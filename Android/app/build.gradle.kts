@@ -7,7 +7,7 @@ plugins {
 // than kept twice: Taiwan's base map tiles, hills and glyphs (the iOS app's
 // Resources/BaseMap) and the save the game opens.
 val repository = rootDir.parentFile
-val gameAssets = layout.buildDirectory.dir("generated/gameAssets")
+val gameAssets = layout.buildDirectory.dir("generated/gameAssets").get().asFile
 val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
     from(repository.resolve("RailwayGameApp/Resources/BaseMap")) {
         include("taiwan.pmtiles", "taiwan_terrain.pmtiles", "fonts/**")
