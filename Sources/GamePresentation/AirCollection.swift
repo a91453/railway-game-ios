@@ -56,7 +56,8 @@ public enum AirCollection {
     /// the 70-seat type is the domestic and island fleet's (plus Kyushu
     /// regional airports and Rovaniemi); single-aisle jets fly the regional
     /// international flights of every international airport (Taiwan, Hong
-    /// Kong, Fukuoka, Kyushu, Kagoshima, Rovaniemi) and the busiest island
+    /// Kong, Fukuoka, Kyushu, Kagoshima, Rovaniemi; decision 1115: Yamaguchi
+    /// Ube's and Iwakuni's flights to Tokyo) and the busiest island
     /// flights (Kinmen, Magong); twin-aisle jets fly from Taoyuan, daily
     /// from Songshan and Kaohsiung, and from major overseas hubs (Hong Kong,
     /// Fukuoka, Kagoshima).
@@ -65,7 +66,7 @@ public enum AirCollection {
         .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk",
                       "fuk", "kmj", "axj", "ngs", "iki", "koj", "rvn"],
         .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
-                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "rvn"],
+                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "rvn"],
         .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj"],
     ]
 

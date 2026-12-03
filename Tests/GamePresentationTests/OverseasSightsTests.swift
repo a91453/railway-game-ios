@@ -19,7 +19,7 @@ final class OverseasSightsTests: XCTestCase {
     /// Each country's table: Taiwan's first, then Hong Kong's, Finland's
     /// and Japan's; every id and name once across them all.
     func testEachCountryHasATableOfItsOwn() {
-        XCTAssertEqual(AttractionCatalog.byCountry.map(\.count), [217, 21, 10, 108])
+        XCTAssertEqual(AttractionCatalog.byCountry.map(\.count), [217, 21, 10, 128])
         XCTAssertEqual(AttractionCatalog.allSpots.map(\.id), AttractionCatalog.byCountry.flatMap { $0 }.map(\.id))
         XCTAssertEqual(Set(AttractionCatalog.allSpots.map(\.id)).count, AttractionCatalog.allSpots.count)
         XCTAssertEqual(Set(AttractionCatalog.allSpots.map(\.name)).count, AttractionCatalog.allSpots.count)
@@ -50,6 +50,8 @@ final class OverseasSightsTests: XCTestCase {
                 XCTAssertTrue(inside.contains("Hirado Castle"), "decision 997: the map reaches Hirado")
                 XCTAssertTrue(inside.contains("Sakurajima"), "decision 1070: the map reaches Kagoshima")
                 XCTAssertTrue(inside.contains("Cape Sata"), "decision 1070: the map reaches Cape Sata")
+                XCTAssertTrue(inside.contains("Hagi Castle Ruins"), "decision 1115: the map reaches Hagi")
+                XCTAssertTrue(inside.contains("Kintai Bridge"), "decision 1115: the map reaches Iwakuni")
             } else {
                 XCTAssertEqual(names, spots.map(\.englishName), "\(city)")
             }
@@ -80,12 +82,13 @@ final class OverseasSightsTests: XCTestCase {
 
     /// Decision 994: every Japanese sight lies in Fukuoka, Saga or
     /// Kumamoto prefecture, decision 997: or Nagasaki, decision 1070: or
-    /// Kagoshima (their box: 30.9–34.3 N, 129.3–131.4 E), and a
+    /// Kagoshima, decision 1115: or Yamaguchi (their box: 30.9–34.7 N,
+    /// 129.3–132.25 E), and a
     /// Fukuoka game saved before them gets those inside its map after its
     /// own, keeping its own numbers.
     func testJapansSightsCoverTheThreePrefecturesAndReachOlderSaves() throws {
         for spot in AttractionCatalog.japanSpots {
-            XCTAssertTrue((30.9...34.3).contains(spot.latitude) && (129.3...131.4).contains(spot.longitude), spot.name)
+            XCTAssertTrue((30.9...34.7).contains(spot.latitude) && (129.3...132.25).contains(spot.longitude), spot.name)
         }
         var world = AttractionCatalog.withSights(GameWorld.newOverseasGame(try ground(.fukuoka)))
         let all = try XCTUnwrap(world.tourism?.attractions)

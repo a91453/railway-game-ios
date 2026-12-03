@@ -67,7 +67,7 @@ final class AirCollectionTests: XCTestCase {
                                                "fuk", "kmj", "axj", "ngs", "iki", "koj", "rvn"]))
         XCTAssertEqual(Array(keys(.regional70).prefix(3)), ["tsa", "rmq", "khh"])
         XCTAssertEqual(keys(.narrowJet), had(["tpe1", "tpe2", "tsa", "rmq", "khh", "mzg", "hun", "tnn", "knh",
-                                              "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "rvn"]))
+                                              "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "rvn"]))
         XCTAssertFalse(keys(.narrowJet).contains("cmj"))
         XCTAssertEqual(keys(.wideJet), ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj"])
         // Every airport of the catalogue (Taiwan and overseas) has an aircraft,

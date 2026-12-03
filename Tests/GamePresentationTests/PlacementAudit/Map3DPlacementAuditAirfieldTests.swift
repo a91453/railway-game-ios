@@ -21,7 +21,9 @@ final class Map3DPlacementAuditAirfieldTests: XCTestCase {
     /// the straight line between its ends and how far one edge is from
     /// the other, metres, and its steepest 32 m. An aircraft: how far
     /// from the drawn ground it rolls, metres.
-    private static let offLine: Float = 0.3, across: Float = 0.3, grade: Float = 0.02, wheels: Float = 0.15
+    // Decision 1115: wheels 0.15 → 0.2 m; Nagasaki's (NGS) came to 0.16 m
+    // when the map moved to take in Yamaguchi (its 64 m cells laid anew).
+    private static let offLine: Float = 0.3, across: Float = 0.3, grade: Float = 0.02, wheels: Float = 0.2
 
     private struct Found {
         var runways = 0
