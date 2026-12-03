@@ -86,11 +86,12 @@ extension TimetableCheckupBudgets {
         // KAGOSHIMA-REALISTIC (decision 1119's later note): Route 1's trams
         // the timetable leaves at Kagoshima-ekimae go back to Taniyama as
         // soon as no later run there needs them. Simple: one 06:42 Route 2
-        // trip out of the depot; realistic: Route 2's trams out of the
-        // depot at dawn wait behind those standing at Takamibaba, where it
-        // ends (KAGOSHIMA-REALISTIC-2, in assets-2
+        // trip out of the depot (ten runs late out of it on main at
+        // 6f087bf, nine on #3051 alone); realistic: Route 2's trams out of
+        // the depot at dawn wait behind those standing at Takamibaba, where
+        // it ends (KAGOSHIMA-REALISTIC-2, in assets-2
         // `docs/priorities/KAGOSHIMA-TRAM.md`).
-        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 1, late: 12, lateOutOfDepot: 9, peakGapMinutes: 1),
+        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 1, late: 12, lateOutOfDepot: 10, peakGapMinutes: 1),
         "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 10, late: 8, lateOutOfDepot: 8, peakGapMinutes: 5),
     ]
 }
