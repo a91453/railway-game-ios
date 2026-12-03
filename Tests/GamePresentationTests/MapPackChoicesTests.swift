@@ -79,9 +79,13 @@ final class MapPackChoicesTests: XCTestCase {
         let named = Set(OverseasMap.packPlaces.map(\.folder))
         XCTAssertTrue(folders.allSatisfy(named.contains), "\(folders.filter { !named.contains($0) }) has no name")
         let places = OverseasMap.fukuoka.mapPackPlaces(in: zh)
-        XCTAssertTrue(places?.hasPrefix("含福岡、佐賀、長崎、熊本、鹿兒島") == true, places ?? "nil")
+        XCTAssertTrue(places?.hasPrefix("含九州（福岡、佐賀、長崎、熊本、鹿兒島）") == true, places ?? "nil")
         XCTAssertTrue(places?.hasSuffix("，一起下載、一起刪除。") == true, places ?? "nil")
-        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Fukuoka, Saga, Nagasaki, Kumamoto") == true)
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Kyushu (Fukuoka, Saga, Nagasaki, Kumamoto") == true)
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.hasPrefix("九州（福岡、佐賀、長崎、熊本、鹿児島）") == true)
+        // Yamaguchi, once its part is in, is the Chūgoku region's: 中國地方,
+        // which does not read as China.
+        XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-yamaguchi" }?.region.chinese, "中國地方")
         XCTAssertNil(OverseasMap.hongKong.mapPackPlaces(in: zh))
         XCTAssertNil(OverseasMap.rovaniemi.mapPackPlaces(in: zh))
     }

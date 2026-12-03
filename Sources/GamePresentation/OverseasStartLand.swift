@@ -47,41 +47,62 @@ extension OverseasMap {
     /// JAPAN-MAP-NAME (the owner, 2026-12-03: the settings called Japan's
     /// map pack 福岡地圖, as if it held Fukuoka alone): the places the
     /// map's pack holds, its own folder's and its parts'
-    /// (``partFolders``), for the line under its settings' row ("Fukuoka,
-    /// Saga, Nagasaki, Kumamoto and Kagoshima"); `nil` for a map in one
-    /// piece. The parts download and are removed together, so the map
-    /// keeps one row.
+    /// (``partFolders``), each region with its prefectures, for the line
+    /// under its settings' row ("含九州（福岡、佐賀、長崎、熊本、鹿兒島），
+    /// 一起下載、一起刪除。"); `nil` for a map in one piece. The parts
+    /// download and are removed together, so the map keeps one row. The
+    /// owner asked for the region before the prefecture (九州 + 福岡,
+    /// 中國 + 山口); 中國地方, not 中國, so it does not read as China.
     public func mapPackPlaces(in language: DisplayLanguage) -> String? {
         guard !partFolders.isEmpty else { return nil }
-        let folders = Set([packFolder] + partFolders)
-        let names = Self.packPlaces.filter { folders.contains($0.folder) }.map { place -> String in
+        func pick(_ names: PackPlaceNames) -> String {
             switch language {
-            case .english: place.english
-            case .traditionalChinese: place.chinese
-            case .japanese: place.japanese
+            case .english: names.english
+            case .traditionalChinese: names.chinese
+            case .japanese: names.japanese
             }
         }
-        guard names.count > 1 else { return nil }
-        let list = switch language {
-        case .english: names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
-        case .traditionalChinese, .japanese: names.joined(separator: "、")
+        func list(_ names: [String]) -> String {
+            switch language {
+            case .english: names.count < 2 ? names.joined() : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+            case .traditionalChinese, .japanese: names.joined(separator: "、")
+            }
         }
+        let folders = Set([packFolder] + partFolders)
+        let held = Self.packPlaces.filter { folders.contains($0.folder) }
+        guard held.count > 1 else { return nil }
+        var regions: [PackPlaceNames] = []
+        for place in held where !regions.contains(where: { $0.english == place.region.english }) {
+            regions.append(place.region)
+        }
+        let groups = regions.map { region -> String in
+            let prefectures = list(held.filter { $0.region.english == region.english }.map { pick($0.prefecture) })
+            return language == .english ? "\(pick(region)) (\(prefectures))" : "\(pick(region))（\(prefectures)）"
+        }
+        let all = list(groups)
         return language.text(
-            "\(list): downloaded and removed together.",
-            "含\(list)，一起下載、一起刪除。"
+            "\(all): downloaded and removed together.",
+            "含\(all)，一起下載、一起刪除。"
         )
     }
 
-    /// JAPAN-MAP-NAME: the place each map pack folder holds, in the order
-    /// ``mapPackPlaces(in:)`` lists them. Yamaguchi's is here before its
-    /// part is (decision 1115 adds it), so it shows once the part does.
-    static let packPlaces: [(folder: String, english: String, chinese: String, japanese: String)] = [
-        ("fukuoka", "Fukuoka", "福岡", "福岡"),
-        ("fukuoka-saga", "Saga", "佐賀", "佐賀"),
-        ("fukuoka-nagasaki", "Nagasaki", "長崎", "長崎"),
-        ("fukuoka-kumamoto", "Kumamoto", "熊本", "熊本"),
-        ("fukuoka-kagoshima", "Kagoshima", "鹿兒島", "鹿児島"),
-        ("fukuoka-yamaguchi", "Yamaguchi", "山口", "山口"),
+    /// JAPAN-MAP-NAME: a name in the game's three languages.
+    typealias PackPlaceNames = (english: String, chinese: String, japanese: String)
+
+    private static let kyushu: PackPlaceNames = ("Kyushu", "九州", "九州")
+    private static let chugoku: PackPlaceNames = ("Chūgoku", "中國地方", "中国地方")
+
+    /// JAPAN-MAP-NAME: the region and prefecture each map pack folder
+    /// holds, in the order ``mapPackPlaces(in:)`` lists them. Yamaguchi's
+    /// is here before its part is (decision 1115 adds it), so it shows
+    /// once the part does.
+    static let packPlaces: [(folder: String, region: PackPlaceNames, prefecture: PackPlaceNames)] = [
+        ("fukuoka", kyushu, ("Fukuoka", "福岡", "福岡")),
+        ("fukuoka-saga", kyushu, ("Saga", "佐賀", "佐賀")),
+        ("fukuoka-nagasaki", kyushu, ("Nagasaki", "長崎", "長崎")),
+        ("fukuoka-kumamoto", kyushu, ("Kumamoto", "熊本", "熊本")),
+        ("fukuoka-kagoshima", kyushu, ("Kagoshima", "鹿兒島", "鹿児島")),
+        ("fukuoka-yamaguchi", chugoku, ("Yamaguchi", "山口", "山口")),
     ]
 
     /// What the row of its whole map says (``buysLand``); `nil` for a map
