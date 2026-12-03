@@ -91,7 +91,9 @@ def main(folder):
     # trains). Mizuho and Sakura express runs pass skipped stations.
     tool.DEPOT_ENDS = dict(tool.DEPOT_ENDS, **{f"{SYSTEM}:N": ("橋本",),
                                                 f"{SHINKANSEN}:KS": ("熊本", "川內", "鹿兒島中央")})
-    tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS"}
+    # Decision 1120: the Sanyo Shinkansen's Hikari, Sakura and Nozomi pass
+    # the stations they do not stop at.
+    tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS", "sanyoshinkansen:SY"}
     tool.COUNT_GAME_DWELL = True
     tool.RECOVERY = {"橋本": 180, "熊本": 300, "鹿兒島中央": 300}
     # Decision 975 / 995 / 1082: Hakata 2 own tracks (+4 Sanyo = 6 total via

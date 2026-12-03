@@ -4,7 +4,9 @@ import Foundation
 import XCTest
 
 /// Decision 1029 (SANYO-SHINKANSEN-KOKURA): the Sanyo Shinkansen, JR
-/// West's, from Hakata to Kokura, its own system (`sanyoshinkansen`) on
+/// West's, from Hakata to Kokura, and since decision 1120 on through
+/// Yamaguchi to Shin-Iwakuni (`SanyoShinkansenOldMapTests` for the old
+/// map, still sold to Kokura), its own system (`sanyoshinkansen`) on
 /// Japan's map so it is sold by itself: its data in the map pack and the
 /// line bought alone and played through its day. Its day's lateness is the
 /// checkup's (`TimetableCheckupAllBoughtTests.testSanyoShinkansen`).
@@ -14,11 +16,13 @@ import XCTest
 @MainActor
 final class SanyoShinkansenTests: XCTestCase {
     static let id = "sanyoshinkansen:SY"
-    private static let stops = ["博多", "小倉"]
+    static let stops = ["博多", "小倉", "新下關", "厚狹", "新山口", "德山", "新岩國"]
 
-    /// Its two stations with their English names, 69 trains each way
-    /// between them, on standard-gauge track; another system than the
-    /// Kyushu Shinkansen's, so sold by itself.
+    /// Its seven stations with their English names, 130 trains a day
+    /// (decision 1120: four an hour each way, the first two north from
+    /// Kokura and the last two south ending there), on standard-gauge
+    /// track; another system than the Kyushu Shinkansen's, so sold by
+    /// itself.
     func testThePackHasTheLine() throws {
         XCTAssertEqual(FukuokaRailwaysTests.open.issues, [])
         let railways = try FukuokaRailwaysTests.railways()
@@ -33,9 +37,15 @@ final class SanyoShinkansenTests: XCTestCase {
         let runs = try XCTUnwrap(railways.metroRuns[Self.id])
         XCTAssertEqual(runs.stops, Self.stops)
         let real = runs.runs.filter { !$0.positioning }
-        XCTAssertEqual(real.count, 138)
-        XCTAssertEqual(real.filter { $0.calls.first?.station == "博多" }.count, 69)
-        XCTAssertTrue(real.allSatisfy { $0.calls.count == 2 })
+        XCTAssertEqual(real.count, 130)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "博多" }.count, 63)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "小倉" }.count, 2)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "新岩國" }.count, 65)
+        XCTAssertEqual(real.filter { $0.calls.last?.station == "小倉" }.count, 2)
+        XCTAssertEqual(real.filter { !$0.passes.isEmpty }.count, 96, "the expresses pass the stations they do not stop at")
+        XCTAssertEqual(runs.overnight, ["博多": 3, "小倉": 2, "新岩國": 5])
+        XCTAssertEqual(runs.tracks["小倉"], 4)
+        XCTAssertEqual(runs.tracks["新岩國"], 5)
 
         XCTAssertEqual(TrackGauge.ofRealLine(Self.id), .shinkansen)
         let bundles = try FukuokaRailwaysTests.fukuoka().realLineListings.map { $0.bundle.lines.map(\.id) }
@@ -76,7 +86,7 @@ final class SanyoShinkansenTests: XCTestCase {
         let kyushuLine = try XCTUnwrap(world.line(id: try XCTUnwrap(kyushu.line)))
         XCTAssertTrue(line.isHighSpeed)
         XCTAssertEqual(line.stops.compactMap { world.station(id: $0)?.name }.sorted(), Self.stops.sorted())
-        XCTAssertEqual(line.runs.count, 138)
+        XCTAssertEqual(line.runs.count, 130)
         for id in line.trains {
             XCTAssertEqual(try XCTUnwrap(world.train(id: id)).cars, 16)
         }
@@ -107,7 +117,7 @@ final class SanyoShinkansenTests: XCTestCase {
             guard case .onEdge(let traversal, _)? = world.train(id: id)?.position else { return false }
             return taken.contains(traversal.edge)
         }
-        XCTAssertEqual(standing.count, 2, "two overnight at Hakata")
+        XCTAssertEqual(standing.count, 3, "three overnight at Hakata")
         XCTAssertNotNil(session.lineRemovalRefusal(kyushuLine.id), "the Kyushu Shinkansen not removed under it")
 
         var played = world

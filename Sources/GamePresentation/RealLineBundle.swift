@@ -238,8 +238,12 @@ extension RealBranchLine {
         // far as an entry of `metro_runs.json` for it ends that the map
         // holds (`kyushushinkansen:KS to 熊本`): a game on Japan's map laid
         // before decision 1070 keeps the Kyushu Shinkansen it could buy.
+        // Decision 1120: so too the Sanyo Shinkansen, which runs on from
+        // the Kyushu Shinkansen's Hakata with its own whole timetable (no
+        // `after` entry): `sanyoshinkansen:SY to 小倉` before Yamaguchi.
         var endsAt: String?
-        if after == nil, !holds(runs.stops, system: rail.system, in: world, railways: railways) {
+        let ownWholeRuns = after.map { railways.metroRuns["\(id) after \($0)"] == nil } ?? true
+        if ownWholeRuns, !holds(runs.stops, system: rail.system, in: world, railways: railways) {
             let prefix = "\(id) to "
             for key in railways.metroRuns.keys.filter({ $0.hasPrefix(prefix) }).sorted() {
                 guard let short = railways.metroRuns[key], holds(short.stops, system: rail.system, in: world, railways: railways) else { continue }
