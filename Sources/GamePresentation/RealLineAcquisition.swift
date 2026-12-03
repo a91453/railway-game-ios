@@ -1088,10 +1088,16 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         public let trainType: TrainType
         public let trains: [Start]
         public let depots: [StationID]?
+        /// Decision 1126 (SHINKANSEN-THROUGH-KAGOSHIMA): the indices of the
+        /// joined line's runs the through service takes over, taken off
+        /// that line when it is built; `nil` for none (decision 1066's
+        /// Kumamoto–Kokura service, and in the logs of before).
+        public let takesRuns: [Int]?
 
         public init(
             realLine: String, lineName: String, color: LineColor?, beforeJoin: [StationID], ownStops: [Int],
-            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start], depots: [StationID]? = nil
+            runs: [LineRun], cars: Int, trainType: TrainType, trains: [Start], depots: [StationID]? = nil,
+            takesRuns: [Int]? = nil
         ) {
             self.realLine = realLine
             self.lineName = lineName
@@ -1103,6 +1109,7 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
             self.trainType = trainType
             self.trains = trains
             self.depots = depots
+            self.takesRuns = takesRuns
         }
     }
 
@@ -3908,13 +3915,34 @@ extension RealLineLaying {
             // there held until the through set was sent empty to its depot.
             let west = [kokuraAll[0], kokuraAll[2]], east = [kokuraAll[1], kokuraAll[3]]
             ownPlatformsOf[kokura] = kokuraAll
+            // Decision 1126: by the way to the platform, not a walk: the
+            // walk the joined line names starts on a track at Hakata the
+            // line's trains do not stand on, so it was never taken, and
+            // every train from Hakata went to the loop instead, the
+            // through trains' own. The line keeps to the two main
+            // platforms: the loops are the through trains', two of which
+            // stand there overnight; a train of the line's own on a loop
+            // at dawn sent them to the depot at Kumamoto (decision 297).
             onTrack = onTrack.map { pref in
                 guard pref.to == kokura else { return pref }
-                let walk = pref.platform == east[0] ? pref.tracks : ShinkansenThroughRuns.walk(to: east[0], from: pref.tracks, in: world)
-                return LineRoutePreference(from: pref.from, to: pref.to, tracks: walk ?? [], platform: east[0], alternates: [east[1]])
+                return LineRoutePreference(from: pref.from, to: pref.to, platform: east[0], alternates: [])
             }
-            if !onTrack.contains(where: { $0.from == kokura - 1 && $0.to == kokura }) {
-                onTrack.append(LineRoutePreference(from: kokura - 1, to: kokura, platform: west[0], alternates: [west[1]]))
+            // Toward Hakata, a list (decision 740) with the other main
+            // platform after its own, which the track from Shin-Shimonoseki
+            // does not reach: with the first track's platform taken, the
+            // train waits for it, where with no list it went to whichever
+            // platform of the station was free (decision 57), the loop
+            // behind the through set standing there.
+            // So too for each run that passes Shin-Shimonoseki (a leg of
+            // its own, decision 1066's express legs): with no preference
+            // for that leg it went to the loop.
+            var fromWest: Set<Int> = [kokura - 1]
+            for run in world.line(id: line.id)?.runs ?? [] where run.from < kokura && run.to >= kokura && !run.passes.contains(kokura) {
+                if let call = (run.from..<kokura).last(where: { !run.passes.contains($0) }) { fromWest.insert(call) }
+            }
+            onTrack.removeAll { fromWest.contains($0.from) && $0.to == kokura }
+            for from in fromWest.sorted() {
+                onTrack.append(LineRoutePreference(from: from, to: kokura, platform: west[0], alternates: [east[0]]))
             }
         } else if let kokura, let kokuraAll = platformsOf[kokura], kokuraAll.count >= 4 {
             // Reserve one spare Kokura platform (not Sanyo's two overnight
@@ -4002,8 +4030,14 @@ extension RealLineLaying {
             try world.setLineRuns(throughLine.id, to: through.runs)
             let kokuraPlatforms = kokura.flatMap { platformsOf[$0] } ?? []
             let throughRoutes = try ShinkansenThroughRuns.routePreferences(
-                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, kokuraBetween: (kokura ?? 0) > 0, in: world
+                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, kokuraBetween: (kokura ?? 0) > 0,
+                runs: through.runs, in: world
             )
+            // Decision 1126: the Kyushu Shinkansen's Mizuho and Sakura the
+            // through trains now run, taken off its own timetable.
+            if let taken = through.takesRuns, !taken.isEmpty, let kyushuLine = world.acquisition(of: joins.line)?.line {
+                try world.removeLineRuns(kyushuLine, at: taken)
+            }
             try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
             if let throughDepots = through.depots, !throughDepots.isEmpty {
                 try world.setLineDepots(throughLine.id, to: throughDepots)

@@ -3047,6 +3047,31 @@ public struct GameWorld: Equatable, Sendable {
         abandonUnservedPassengers()
     }
 
+    /// Decision 1126: takes the runs at `indices` off line `id`, which has
+    /// runs, while its trains may be running: a train already sent out on
+    /// one keeps its timetable and finishes it, as it would any run, and the
+    /// runs left keep whether they have sent a train out (so none of them
+    /// is sent again today). The line's stops, routes and trains stay as
+    /// they are. Free. Used when another line takes those runs over (the
+    /// Mizuho and Sakura through trains taking the Kyushu Shinkansen's).
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownLine(_:)``;
+    ///   ``GameError/invalidLineRuns`` when the line has no runs, an index
+    ///   is not one of its runs', or no run would be left.
+    public mutating func removeLineRuns(_ id: LineID, at indices: [Int]) throws(GameError) {
+        let index = try lineIndex(of: id)
+        let removed = Set(indices)
+        let runs = lines[index].runs
+        guard !runs.isEmpty, removed.allSatisfy({ runs.indices.contains($0) }), removed.count < runs.count else {
+            throw .invalidLineRuns
+        }
+        let days = lines[index].runDays
+        let kept = runs.indices.filter { !removed.contains($0) }
+        lines[index].runs = kept.map { runs[$0] }
+        lines[index].runDays = kept.map { days.indices.contains($0) ? days[$0] : nil }
+        abandonUnservedPassengers()
+    }
+
     /// Marks every run of line `index` as having sent its train out on
     /// `day` (`nil`: never), so it runs from the day after (decision 315).
     mutating func setRunsDone(ofLine index: Int, through day: Int64?) {
