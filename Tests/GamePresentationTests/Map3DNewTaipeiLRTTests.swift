@@ -6,7 +6,7 @@ final class Map3DNewTaipeiLRTTests: XCTestCase {
     /// Each whole train decodes at its real size, its far version under
     /// half its triangles in the same box, and no triangle crosses the cut.
     func testTheStudioTrainsAreTheirRealSize() throws {
-        for (model, triangles) in [(Map3DDanhaiLRT.model, (5_336, 2_500)), (Map3DAnkengLRT.model, (4_968, 2_452))] {
+        for (model, triangles) in [(Map3DDanhaiLRT.model, (5_336, 2_500)), (Map3DAnkengLRT.model, (5_688, 2_588))] {
             let near = try XCTUnwrap(model(false)), far = try XCTUnwrap(model(true))
             XCTAssertEqual(near.triangleCount, triangles.0, near.name)
             XCTAssertEqual(far.triangleCount, triangles.1, far.name)
@@ -27,9 +27,11 @@ final class Map3DNewTaipeiLRTTests: XCTestCase {
     /// Decision 1122's third round: the windscreen reaches down to the
     /// photographs' waist line (the owner found revision-2's too small): the
     /// glass of the last metre of the nose from under 1.2 m (revision-2's
-    /// stopped at 1.235 m) to over 2.4 m, near and far.
+    /// stopped at 1.235 m) to over 2.4 m, near and far. Danhai only for now:
+    /// Ankeng's third round went back to its second until the studio's far
+    /// version is under half of each near half (decision 1122's note).
     func testTheWindscreenIsAsTallAsThePhotographs() throws {
-        for model in [Map3DDanhaiLRT.model, Map3DAnkengLRT.model] {
+        for model in [Map3DDanhaiLRT.model] {
             for far in [false, true] {
                 let train = try XCTUnwrap(model(far))
                 let nose = train.vertices.filter {

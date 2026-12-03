@@ -90,7 +90,7 @@ final class Map3DModelTests: XCTestCase {
             2 + 2 + 4 + 16 + 12,
             // DR3100, DR3150 and 45DR1000, near and far (decision 1099).
             Map3DTRADiesel.Unit.allCases.count * 2,
-            Map3DTaoyuanAirport.Role.allCases.count * 2,
+            Map3DTaoyuanAirport.Unit.allCases.count * 2, // Decision 1124: the studio's five models.
             Map3DEMU700.Role.allCases.count * 2,
             8,
             Map3DCableCar.studyModels.count,
