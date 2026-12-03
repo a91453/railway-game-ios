@@ -1353,7 +1353,6 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         var world = DemoWorld.make(in: language)
         world.setEconomyMode(.management)
         world.setUnlimitedFunds(false)
-        let length = FinancePeriod.year.days
         // FinanceSummary has no public initializer: an empty one, its
         // figures written in below.
         let empty = world.accounts.report(.year, day: 0).current
@@ -1375,13 +1374,14 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
                   var clock = object["clock"] as? [String: Any],
                   var yearObjects = try JSONSerialization.jsonObject(with: try encoder.encode(years)) as? [[String: Any]]
             else { preconditionFailure("The year-end screenshot scene no longer builds: the save's shape changed.") }
-            let today = 2 * length
-            let dayObjects = try (0..<CompanyAccounts.keptDays).map { index -> Any in
-                let day = today - Int64(CompanyAccounts.keptDays) + 1 + Int64(index)
+            let today = GameCalendar.firstDay(ofYear: 2)
+            let span = min(Int64(CompanyAccounts.keptDays), today)
+            let dayObjects = try (0..<span).map { index -> Any in
+                let day = today - span + 1 + index
                 guard var entry = try JSONSerialization.jsonObject(with: try encoder.encode(DayAccount(day: day))) as? [String: Any] else {
                     preconditionFailure("The year-end screenshot scene no longer builds: a day's shape changed.")
                 }
-                entry["fareTrips"] = day / length == 1 ? 6_000 + day % 7 * 100 : 5_000 + day % 7 * 100
+                entry["fareTrips"] = GameCalendar.year(ofDay: day) == 1 ? 6_000 + day % 7 * 100 : 5_000 + day % 7 * 100
                 return entry
             }
             for index in yearObjects.indices {

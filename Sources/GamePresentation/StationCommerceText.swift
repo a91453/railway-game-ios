@@ -73,11 +73,13 @@ public struct StationCommerceCard: Hashable, Sendable {
     }
 
     /// Years to make `price` back at `perDay`, in tenths, rounded up; a
-    /// game year is 360 days. `nil` when it would not pay back.
+    /// year is 365 days (decision 1107; 360 before it). `nil` when it would
+    /// not pay back.
     static func paybackTenths(price: Money, perDay: Money) -> Int64? {
         guard perDay > .zero else { return nil }
         let days = (price.amount + perDay.amount - 1) / perDay.amount
-        return (days * 10 + 359) / 360
+        let year = GameCalendar.commonYearDays
+        return (days * 10 + year - 1) / year
     }
 
     /// The line under the current level: what it made yesterday.

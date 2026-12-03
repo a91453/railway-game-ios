@@ -143,6 +143,14 @@ extension Map3DScene.Builder {
         /// it does, asked once of the whole network
         /// (``stationLandmarkPlace(_:snapshot:frame:)``).
         var stationPlaces: [String: StationLandmarkPlace] = [:]
+        /// Decision 1109: how high each registered landmark that is no
+        /// station stands (its ``LandmarkFooting/ground``), by its id,
+        /// for what is laid to it (Ocean Park's cable car's rope at its
+        /// stations, ``addOceanParkCableway(frame:)``).
+        var placedGround: [String: Float] = [:]
+        /// Decision 1113: Ocean Park's grounds, world points, whose own
+        /// buildings are drawn in its colours (``Map3DOceanParkRides/grounds``).
+        var oceanParkGrounds: [[(x: Double, y: Double)]] = []
     }
 
     /// Decision 791: Hong Kong's landmarks where they stand, and after
@@ -167,6 +175,9 @@ extension Map3DScene.Builder {
             (landmark.id, landmark.latitude, landmark.longitude, landmark.baseHeight, landmark.sink, landmark.deck, landmark.model(full:), landmark)
         }
         var built = Set<String>()
+        state.landmarks.oceanParkGrounds = Map3DOceanParkRides.grounds.map { ring in
+            ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+        }
         for landmark in landmarks {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             guard contains(x: place.x, y: place.y) else { continue }
@@ -190,6 +201,11 @@ extension Map3DScene.Builder {
                     for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
                 }
                 for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0) }
+                if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
+                // Decision 1110: its parts that turn, at its foot.
+                if let registration = landmark.registration, !registration.turning.isEmpty {
+                    state.turning.placements.append(.init(landmark: registration.id, foot: Map3DPoint(centre.x, footing.ground, centre.z)))
+                }
             }
             let saved = target
             for (level, full) in [(Target.near, true), (.far, false)] {

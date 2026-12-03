@@ -40,6 +40,7 @@ A depot cannot be a line's stop: trains only wait there out of service.	車両�
 A depot has no shops and cannot be expanded.	車両基地には店舗を置けず、拡張もできません。
 A depot keeps a line's trains out of service: they leave it before the first train and go back after the last. No line stops there, and no line runs over its sidings.	車両基地は路線の列車を営業外で留置する場所です：始発前に出庫し、最終列車のあとに戻ります。路線は停車できず、その留置線も走れません。
 A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.	留置線が高架上にある車両基地は、建屋が留置線と同じ高さに土台付きで建つようになり、高架下の地面には建たなくなりました。
+A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.	香港マップのランタオ島におとぎの国のテーマパークが登場しました。お城、メインストリート、回るアトラクションがあります。
 A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か所です。
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
 A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
@@ -111,6 +112,7 @@ A station for {0}	{0}に駅を
 A station has a platform on that track. Remove the platform first: in Network, choose Remove, tap that track and tap “Remove platform”.	その線路に駅のホームがあります。先にホームを撤去してください：「路線網」で「撤去」を選び、その線路をタップして「ホームを撤去」をタップします。
 A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
+A station's faster growth from ample building materials now counts only the materials trains bring there.	建材が十分なときに駅周辺が早く発展する効果は、列車で運ばれた建材だけを数えるようになりました。
 A street tram's rails lie level with the road they run in, no longer on a raised strip down its middle.	路面電車の線路が道路と同じ高さになり、道路の中央に盛り上がった土手のように見えなくなりました。
 A target headway must be between 2 minutes and 24 hours.	目標の運転間隔は2分〜24時間です。
 A terminal with four boarding bridges, a control tower and a hangar	搭乗橋4基のターミナル、管制塔、格納庫
@@ -119,6 +121,7 @@ A timetable's times cannot be negative or go back: each stop leaves no earlier t
 A timetable's trains each run between two of the line's stops at times that never go back. A ring, a line with patterns or one calling at a station twice has no timetable.	時刻表の各列車は路線の2駅間を、逆戻りしない時刻で走ります。環状線、停車パターンのある路線、同じ駅に2回停まる路線には時刻表がありません。
 A town of about {0} people has no station	約{0}人の町に駅がありません
 A train	1編成
+A train arriving at a terminus no longer stops outside behind a train ending its run there: it takes a free platform.	終着駅に到着する列車は、ホームで運用を終える前の列車の後ろで駅の外に止まらず、空いているホームに入るようになりました。
 A train can only be placed on the track, with track behind it for all its cars.	列車は線路上にのみ置けます。後方に全車両分の線路が必要です。
 A train every	運転間隔
 A train every {0} min	{0}分間隔に
@@ -142,7 +145,7 @@ A typhoon is blowing over {0} of our stations: about {1}% fewer passengers there
 A typhoon is blowing; it misses our stations.	台風が来ていますが、当社の駅には影響しません。
 A viaduct or bridge stands at most 64 m above the ground.	高架と橋は地面から最大64 mです。
 A wharf or a marina goes on the shore, part over the water.	埠頭やマリーナは岸に、一部を水上にかけて建てます。
-A year closes every 360 days.	360日ごとに年度を締めます。
+A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
@@ -274,7 +277,7 @@ Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
 Ample building materials (500 t+) at a station now speed up nearby city growth by 25%.	貨物有効時、駅の建材在庫が500トン以上あると周辺都市の成長速度が25%上がります。
-Ample materials ({0} t+): the town round this station grows {1}% faster.	建材が十分です（{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
+Ample materials ({0} t+ by train): the town round this station grows {1}% faster.	建材が十分です（列車で{0} t以上）：この駅周辺の町の成長が{1}%速くなります。
 Amusement park	遊園地
 An X crossover can only go where the track is level.	X形渡り線は平坦な線路にしか置けません。
 An X crossover joins two tracks at one level.	X形渡り線は同じ高さの2本の線路をつなぎます。
@@ -323,6 +326,7 @@ At {0}, leaves {1}	{0}に停車中、{1}発
 Attach the Save and Commands	セーブデータと操作履歴を添付
 Attached: {0}, with the save this game started from, the {1} things done since (commands, game time, Undo and Redo) and the version {2} ({3}). A real-world map's save holds the latitude and longitude of where it starts; nothing about your account or device.	添付：{0}。このゲーム開始時のセーブ、その後の操作{1}件（コマンド、ゲーム時間、取り消す・やり直す）、バージョン{2}（{3}）を含みます。実在の地図のセーブには開始地点の緯度・経度が含まれますが、アカウントや端末の情報は含まれません。
 Attribution	出典
+Audiences ride your trains to the evening show and home after ten; its tickets are its income. Dark on Mondays.	観客があなたの列車で夜の公演に訪れ、10時過ぎに帰ります。チケットが収入です。月曜休演。
 Auto	自動
 Auto gauge	自動軌間
 Automated shuttle	自動運転シャトル
@@ -354,6 +358,7 @@ Base {0}	基本 {0}
 Battery Saver	省電力
 Before that	それ以前
 Behind	後方
+Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
@@ -406,6 +411,7 @@ Brake {0}	ブレーキ{0}
 Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
+Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶
@@ -420,6 +426,7 @@ Build Station Road · {0} m · {1}	駅前道路を敷く · {0} m · {1}
 Build a cable car with the building tools' Cable car mode: tap its stations, or lay a real one (Maokong, Sun Moon Lake, Wulai, Ngong Ping) where the map has it. Near Sun Moon Lake, Wulai or Ngong Ping its cabins are that line's own.	「建物ツール」の「ロープウェイ」モードで建設：駅をタップするか、地図にある実在のロープウェイ（猫空、日月潭、烏来、昂坪）を敷きます。日月潭、烏来、昂坪の近くでは、その路線独自のゴンドラになります。
 Build a company with net worth of at least {0}.	会社の純資産を {0} 以上にします。
 Build a depot and rest the trains there at night.	車両基地を建設し、夜は列車をそこで休ませます。
+Build a morning market, an office tower, a leisure farm, a theatre or a sports arena: each brings riders at its own hours and earns from them.	朝市、オフィスタワー、観光農園、劇場、アリーナを建てられるようになりました。それぞれの時間帯に乗客を呼び、その乗客で収入を得ます。
 Build a railway museum and exhibit {0} different train types.	鉄道博物館を建て、{0} 種類の車両を展示します。
 Build a {0}	{0}を建てる
 Build here	ここに建設
@@ -697,6 +704,7 @@ Crossover too short	渡り線が短すぎる
 Crossroads	交差点
 Crowd surge	大規模イベント
 Crowded · {0}	混雑 · {0}人
+Crowds ride your trains to games on Fridays, weekends and holidays, and all leave at once when the game ends; tickets and food are its income.	金曜・週末・祝日の試合にファンがあなたの列車で訪れ、試合終了とともに一斉に帰ります。チケットと飲食が収入です。
 Crystal cabin	クリスタルキャビン
 Curated Viewpoints	厳選ビューポイント
 Current cargo {0} t · Rated load {1} t	現在の積載 {0} t · 定格積載 {1} t

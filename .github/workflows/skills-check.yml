@@ -1,0 +1,39 @@
+# The skills every agent reads (.agents/skills/README.md): one copy in
+# .agents/skills/, a symlink for Claude Code in .claude/skills/. Checks the
+# links, the names and the description lengths whenever either folder or
+# the check itself changes. No secrets, no macOS.
+name: Skills check
+
+on:
+  pull_request:
+    paths:
+      - ".agents/**"
+      - ".claude/skills/**"
+      - "tools/skills/**"
+      - ".github/workflows/skills-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".agents/**"
+      - ".claude/skills/**"
+      - "tools/skills/**"
+      - ".github/workflows/skills-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skills-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check skills
+        run: python3 -I tools/skills/check_skills.py

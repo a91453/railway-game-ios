@@ -127,27 +127,32 @@ final class GameTimeDisplayTests: XCTestCase {
         )
     }
 
-    // MARK: - The calendar (decision 175)
+    // MARK: - The calendar (decisions 175, 1107)
 
-    func testTheCalendarCountsA360DayYearOfTwelveMonthsStartingOnAMonday() {
+    func testTheCalendarCountsTheRealMonthsAndDay0IsAMonday() {
         XCTAssertEqual(GameTime.zero.calendarText(in: .english), "Year 1 · Jan 1 (Mon) 00:00")
         XCTAssertEqual(GameTime.zero.calendarText(in: .traditionalChinese), "第 1 年 1 月 1 日（一）00:00")
-        // Year 2, 5 May: day 360 + 4 × 30 + 11 = 491, a Tuesday.
+        // Year 2, 7 May: day 365 + (31 + 28 + 31 + 30) + 6 = 491, a Tuesday
+        // (the game's week: day 0 is a Monday).
         let day = GameTime(seconds: 491 * GameTime.secondsPerDay + 8 * 3_600 + 40 * 60)
-        XCTAssertEqual(day.calendarText(in: .traditionalChinese), "第 2 年 5 月 12 日（二）08:40")
-        XCTAssertEqual(day.calendarText(in: .english), "Year 2 · May 12 (Tue) 08:40")
-        XCTAssertEqual(day.date.shortText(in: .traditionalChinese), "5/12（二）")
-        // The sixth day is a Saturday; the last day of a year is its 30th of December.
+        XCTAssertEqual(day.calendarText(in: .traditionalChinese), "第 2 年 5 月 7 日（二）08:40")
+        XCTAssertEqual(day.calendarText(in: .english), "Year 2 · May 7 (Tue) 08:40")
+        XCTAssertEqual(day.date.shortText(in: .traditionalChinese), "5/7（二）")
+        // The sixth day is a Saturday; February has 28 days, 29 in a leap
+        // year (the third, 2028); the last day of a year is 31 December.
         XCTAssertEqual(GameDate(day: 5).weekdayName(in: .traditionalChinese), "六")
-        XCTAssertEqual(GameDate(day: 359).text(in: .english), "Year 1 · Dec 30 (Wed)")
-        XCTAssertEqual(GameDate(day: 360).month, 1)
+        XCTAssertEqual(GameDate(day: 58).text(in: .english), "Year 1 · Feb 28 (Wed)")
+        XCTAssertEqual(GameDate(day: 59).text(in: .english), "Year 1 · Mar 1 (Thu)")
+        XCTAssertEqual(GameDate(day: 789).text(in: .english), "Year 3 · Feb 29 (Sat)")
+        XCTAssertEqual(GameDate(day: 364).text(in: .english), "Year 1 · Dec 31 (Mon)")
+        XCTAssertEqual(GameDate(day: 365).month, 1)
     }
 
     func testTheBoardsShorterClockKeepsTheYearAndTheWeekday() {
         // Decision 226: one row on a phone held sideways.
         let day = GameTime(seconds: 491 * GameTime.secondsPerDay + 8 * 3_600 + 40 * 60)
-        XCTAssertEqual(day.shortCalendarText(in: .traditionalChinese), "2 年 5/12（二）08:40")
-        XCTAssertEqual(day.shortCalendarText(in: .english), "Y2 May 12 (Tue) 08:40")
+        XCTAssertEqual(day.shortCalendarText(in: .traditionalChinese), "2 年 5/7（二）08:40")
+        XCTAssertEqual(day.shortCalendarText(in: .english), "Y2 May 7 (Tue) 08:40")
         XCTAssertLessThan(day.shortCalendarText(in: .traditionalChinese).count, day.calendarText(in: .traditionalChinese).count)
     }
 

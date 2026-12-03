@@ -144,8 +144,8 @@ final class Map3DEMU700IntegrationTests: XCTestCase {
             let far = pack.models[try XCTUnwrap(pack.index(of: "set-emu700Far-\(unit)"), unit)]
             XCTAssertLessThan(far.triangleCount * 2, near.triangleCount, unit)
         }
-        XCTAssertEqual(try cars("emu700", 8).reduce(0) { $0 + $1.triangleCount }, 63_664)
-        XCTAssertEqual(try cars("emu700Far", 8).reduce(0) { $0 + $1.triangleCount }, 31_384)
+        XCTAssertEqual(try cars("emu700", 8).reduce(0) { $0 + $1.triangleCount }, 32_004)
+        XCTAssertEqual(try cars("emu700Far", 8).reduce(0) { $0 + $1.triangleCount }, 14_160)
         XCTAssertLessThanOrEqual(try cars("emu700Far", 12).reduce(0) { $0 + $1.triangleCount }, 120_000)
         XCTAssertLessThanOrEqual(try cars("emu700", 12).reduce(0) { $0 + $1.triangleCount }, 240_000)
     }
@@ -154,8 +154,8 @@ final class Map3DEMU700IntegrationTests: XCTestCase {
     /// `Map3DModelPackLockTests.hash`: `export.swift`'s FNV-1a.
     private func hash(_ model: Map3DModelPack.Model) -> String { Map3DModelPackLockTests.hash(model) }
 
-    /// The EMU700's units are #1730's as they were on main (the recipe is
-    /// not touched; `hashes.lock.json` pins the studies' pack hashes too).
+    /// The EMU700's units are the studio's (decision 1106; #1730's recipe
+    /// is still `shellOnly`; `hashes.lock.json` pins the studies' pack hashes too).
     func testTheUnitsAreAsTheyWere() {
         for role in Map3DEMU700.Role.allCases {
             for far in [false, true] {
@@ -166,10 +166,11 @@ final class Map3DEMU700IntegrationTests: XCTestCase {
     }
 
     private static let unitPins: [String: String] = [
-        "emc": "13740 3438b3170939e460", "emc-far": "6728 d5d48cfdbb796820",
-        "ep": "6104 68de81d19f121a61", "ep-far": "3040 3903c00f746f0d94",
-        "et": "5988 5eef50de72d9248a", "et-far": "2964 ab96c22df321b3a7",
-        "em": "6000 38e78fc6efcd97e2", "em-far": "2960 b3e53ab87df8b715",
+        // Decision 1106: the studio's tra-emu700-2026-12 revision 1; the ET and the EM are one body.
+        "emc": "4506 aebff879290a7a26", "emc-far": "1996 5858098e818bb6b7",
+        "ep": "4192 d1699b3e1acbe3ef", "ep-far": "1900 7736a8def616ff8e",
+        "et": "3652 5c986c116edc42c4", "et-far": "1592 bf8f6cae490d8ba5",
+        "em": "3652 5c986c116edc42c4", "em-far": "1592 bf8f6cae490d8ba5",
     ]
 
     // MARK: Which trains are EMU700s

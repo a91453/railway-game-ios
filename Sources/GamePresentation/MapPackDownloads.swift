@@ -436,7 +436,8 @@ extension OverseasMap {
     /// a save on its map says when opened, while its map pack is not on
     /// the device: still downloading, or not reached.
     public func notDownloadedText(_ status: MapPackStatus, in language: DisplayLanguage) -> String {
-        let name = name(in: language)
+        // JAPAN-MAP-NAME: the map's name as the map picker says it (Japan's).
+        let name = pickerName(in: language)
         switch status {
         case .downloading, .downloaded, .earlier: return language.text(
             "The map of \(name) is downloading. You can play here once it has.",
@@ -454,9 +455,12 @@ extension OverseasMap {
     }
 
     /// Decision 776, later: the name of the settings' row of the city's
-    /// map pack ("Hong Kong Map").
+    /// map pack ("Hong Kong Map"); JAPAN-MAP-NAME: the map's name as the
+    /// map picker says it ("Japan Map", not Fukuoka's: its pack holds
+    /// every prefecture of the map, ``mapPackPlaces(in:)``).
     public func mapPackTitle(in language: DisplayLanguage) -> String {
-        language.text("\(name(in: .english)) Map", "\(name(in: .traditionalChinese))地圖")
+        let name = pickerName(in: language)
+        return language.text("\(name) Map", "\(name)地圖")
     }
 
     /// Decision 776: the ID of the city's asset pack on App Store Connect
@@ -591,7 +595,7 @@ public enum MapPackChoices {
 
     /// The question before `city`'s pack is removed.
     public static func confirmation(_ city: OverseasMap, in language: DisplayLanguage) -> String {
-        let name = city.name(in: language)
+        let name = city.pickerName(in: language)
         return language.text(
             "Remove the map of \(name) from this device? Your saves on it are kept and open again once you download it.",
             "要從這台裝置刪除\(name)的地圖嗎？這張地圖上的存檔會留著，重新下載後就能再開。"

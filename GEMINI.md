@@ -15,4 +15,8 @@ with Python scripts and `swiftc -parse`, push the PR with a 3-line handoff
 card, and leave compilation/tests to GitHub Actions CI or the local Mac
 ([`docs/CODING_ENVIRONMENTS.md`](docs/CODING_ENVIRONMENTS.md) §6.1–§6.4).
 
+Skills: Antigravity loads `.agents/skills/` (one folder per skill, each with
+a `SKILL.md`) by itself; they are the same skills Claude Code and Codex use
+(`.agents/skills/README.md`). Add or change a skill there, never in a copy.
+
 Branches start with `gemini/`; commits end with `Agent: Antigravity`.

@@ -14,7 +14,8 @@ final class TaxReminderTests: XCTestCase {
         var world = try makeWorld(width: 8_192, height: 4_096, balance: Money(1_000_000), speed: .normal)
         world.setEconomyMode(.management)
         world.setAnnualTaxes(true)
-        try world.advance(ticks: 359 * 1_440 + 1)
+        // Decision 1107: 31 December, day 364.
+        try world.advance(ticks: 364 * 1_440 + 1)
         let fares = Money(90_000_000)
         world.write(LedgerEntry(
             kind: .hourlyNet, time: world.clock.now, amount: fares,
@@ -32,8 +33,8 @@ final class TaxReminderTests: XCTestCase {
     func testTheStationMasterSaysAMonthAhead() throws {
         var world = try owingWorld()
         XCTAssertNil(StationMasterAdvice.taxDue(in: world), "five months ahead")
-        // The fourth month's last day: 31 days to go, not yet.
-        try world.advance(ticks: 119 * 1_440)
+        // 1 May: 31 days to go, not yet.
+        try world.advance(ticks: 120 * 1_440)
         XCTAssertNil(StationMasterAdvice.taxDue(in: world))
         try world.advance(ticks: 1_440)
         let due = StationMasterAdvice.taxDue(year: 2, month: 5, days: 30, amount: Money(18_000_000), enough: true)
@@ -56,7 +57,7 @@ final class TaxReminderTests: XCTestCase {
 
     func testCashThatDoesNotCoverItIsAWorry() throws {
         var world = try owingWorld()
-        try world.advance(ticks: 120 * 1_440)
+        try world.advance(ticks: 121 * 1_440)
         try world.economy.spend(world.economy.balance - Money(100))
         let due = try XCTUnwrap(StationMasterAdvice.taxDue(in: world))
         XCTAssertEqual(due, .taxDue(year: 2, month: 5, days: 30, amount: Money(18_000_000), enough: false))
@@ -69,7 +70,7 @@ final class TaxReminderTests: XCTestCase {
     func testTheLandTaxIsSaidBeforeTheEleventhMonthsEnd() throws {
         var world = try owingWorld()
         world.accounts.landTaxPayable = Money(500_000)
-        try world.advance(ticks: 300 * 1_440)
+        try world.advance(ticks: 304 * 1_440)
         XCTAssertEqual(
             StationMasterAdvice.taxDue(in: world), .taxDue(year: 2, month: 11, days: 30, amount: Money(500_000), enough: true)
         )
@@ -77,7 +78,7 @@ final class TaxReminderTests: XCTestCase {
 
     func testWithoutTheAnnualTaxesNothingIsSaid() throws {
         var world = try owingWorld()
-        try world.advance(ticks: 120 * 1_440)
+        try world.advance(ticks: 121 * 1_440)
         world.setAnnualTaxes(false)
         XCTAssertNil(StationMasterAdvice.taxDue(in: world))
     }

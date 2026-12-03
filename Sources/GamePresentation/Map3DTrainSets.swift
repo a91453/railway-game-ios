@@ -853,15 +853,17 @@ public struct Map3DTrainSet: Sendable {
     /// ED EMA EP EMB | EMB EP EMA ED. Each car its own length, the pantographs
     /// on the EPs, the cabs' two lamp lenses lit (white at the front, red at
     /// the back). `far`: ``Map3DEMU800/model(_:reversed:far:light:)``'s `light`
-    /// units.
+    /// units. Decision 1106: the studio's cars, near and far.
     static func emu800(far: Bool = false) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? "emu800Far" : "emu800", cycle: [.middle, .pantograph, .centre], ownLengths: true,
                       far: far ? nil : "emu800Far") {
             func part(_ role: Map3DEMU800.Role, reversed: Bool = false) -> Map3DModelPack.Model {
                 Map3DEMU800.model(role, reversed: reversed, light: far)
             }
-            return Cars(head: lit(part(.ed), front: true), middle: part(.ema), tail: lit(part(.ed, reversed: true), front: false), single: nil,
-                        pantograph: part(.ep), centre: part(.emb), middleBack: part(.ema, reversed: true),
+            // Decision 1106: the studio's cab with its own lamps, the
+            // headlamps lit at the front, the tail lamps at the back.
+            return Cars(head: litEnd(part(.ed), leading: true), middle: part(.ema), tail: litEnd(part(.ed, reversed: true), leading: false),
+                        single: nil, pantograph: part(.ep), centre: part(.emb), middleBack: part(.ema, reversed: true),
                         pantographBack: part(.ep, reversed: true), centreBack: part(.emb, reversed: true))
         }
     }
@@ -933,15 +935,16 @@ public struct Map3DTrainSet: Sendable {
     /// is toward its own four-car unit's cab); eight cars are the static
     /// formation EMC EP ET EM | EM ET EP EMC, the two EMs (no cab) coupled
     /// back to back in the middle. Each car its own length, the pantographs
-    /// on the EPs, the cabs' lamp lenses lit at the two ends only
-    /// (``litLenses(_:front:)``: the EMU700 paints them the headlamp white,
-    /// not decision 408's tunnel lamp). `far`: ``Map3DEMU700/model(_:far:shellOnly:)``'s
-    /// far units.
+    /// on the EPs, the cabs' lamps lit at the two ends only. `far`:
+    /// ``Map3DEMU700/model(_:far:shellOnly:)``'s far units. Decision 1106:
+    /// the studio's cars, near and far.
     static func emu700(far: Bool = false) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? "emu700Far" : "emu700", cycle: [.pantograph, .centre, .middle], ownLengths: true,
                       far: far ? nil : "emu700Far") {
             func part(_ role: Map3DEMU700.Role) -> Map3DModelPack.Model { Map3DEMU700.model(role, far: far) }
-            return Cars(head: litLenses(part(.emc), front: true), middle: part(.em), tail: litLenses(part(.emc).turned, front: false),
+            // Decision 1106: the studio's cab with its own lamps, the
+            // headlamps lit at the front, the tail lamps at the back.
+            return Cars(head: litEnd(part(.emc), leading: true), middle: part(.em), tail: litEnd(part(.emc).turned, leading: false),
                         single: nil, pantograph: part(.ep), centre: part(.et), middleBack: part(.em).turned,
                         pantographBack: part(.ep).turned, centreBack: part(.et).turned)
         }

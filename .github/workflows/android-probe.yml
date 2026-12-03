@@ -1,0 +1,139 @@
+name: Android probe
+# Decision 1103 (Android Spike 1, ANDROID_PORT_STUDY_2026-11.md §8): the
+# package and its tests cross-compiled with swift.org's Swift SDK for Android
+# (6.4.3, NDK r30, API 33, the game's minimum Android), and the save, replay
+# and golden fixtures, the 3D model hash lock and EMU3000 run on an Android 13
+# emulator. Only when the code those fixtures pin changes, and by hand. Not
+# part of the gate: Swift CI (gate) does not wait for it.
+on:
+  pull_request:
+    paths:
+      - 'Package.swift'
+      - 'Sources/GameCore/**'
+      - 'Sources/GamePresentation/Map3DPortableMath.swift'
+      - 'Sources/GamePresentation/Map3DEMU3000.swift'
+      - 'Sources/GamePresentation/AndroidMath.swift'
+      - 'GoldenScenarios/**'
+      - 'SaveFixtures/**'
+      - 'ReplayFixtures/**'
+      - 'tools/train-models/hashes.lock.json'
+      - 'tools/android-probe/**'
+      - '.github/workflows/android-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-probe-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  SWIFT_VERSION: 6.4.3
+  # swift.org releases.json, "Android SDK" of 6.4.3.
+  SWIFT_ANDROID_SDK_SHA256: a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9
+  NDK: android-ndk-r30
+  # Google's repository2-3.xml, ndk;30.0.16248370, android-ndk-r30-linux.zip.
+  NDK_SHA1: 5107f898313790e449e87eee2183d9a20602dee9
+  TRIPLE: x86_64-unknown-linux-android33
+jobs:
+  build:
+    name: Build for Android (x86_64, API 33)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: swift:6.4.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Swift SDK for Android and NDK r30
+        run: |
+          apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
+          swift sdk install "https://download.swift.org/swift-${SWIFT_VERSION}-release/android-sdk/swift-${SWIFT_VERSION}-RELEASE/swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle.tar.gz" --checksum "$SWIFT_ANDROID_SDK_SHA256"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" "https://dl.google.com/android/repository/${NDK}-linux.zip"
+          echo "$NDK_SHA1  $RUNNER_TEMP/ndk.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          # SwiftPM keeps SDKs under the user's home from the password file
+          # (/root in the container), not under $HOME (/github/home).
+          bundle="$(find "$HOME" /root -maxdepth 4 -type d -name "swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle" 2>/dev/null | head -1)"
+          test -n "$bundle" || { echo "Swift SDK bundle not found"; swift sdk list; exit 1; }
+          ANDROID_NDK_HOME="$RUNNER_TEMP/$NDK" "$bundle/swift-android/scripts/setup-android-sdk.sh"
+          # Swift Build looks for an NDK of its own when it builds for Android
+          # (on a Mac it finds ~/Library/Android/sdk/ndk); name the one above.
+          {
+            echo "BUNDLE=$bundle"
+            echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/$NDK"
+            echo "ANDROID_NDK_HOME=$RUNNER_TEMP/$NDK"
+          } >> "$GITHUB_ENV"
+      - name: Build the package and its tests
+        run: swift build --swift-sdk "$TRIPLE" --build-tests
+      - name: Pack the test runners and their libraries
+        run: |
+          products=".build/out/Products/Debug-android-x86_64"
+          mkdir -p android-libs
+          cp "$BUNDLE"/swift-android/swift-resources/usr/lib/swift-x86_64/android/*.so android-libs/
+          cp "$RUNNER_TEMP/$NDK"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so android-libs/
+          tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-probe-build
+          path: android-probe.tar
+          retention-days: 3
+
+  run:
+    name: Fixtures on the Android 13 emulator
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-probe-build
+      - name: Unpack at the build's paths
+        run: |
+          # The container built in /__w/<repo>/<repo>; #filePath in the
+          # test runners points there, so the chroot on the emulator mirrors
+          # that path (tools/android-probe/mkroot.sh).
+          tar -xf android-probe.tar
+          echo "HOST_ROOT=/__w/${GITHUB_REPOSITORY#*/}/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start an Android 13 emulator
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install emulator platform-tools "system-images;android-33;google_apis;x86_64" >/dev/null
+          # One place for the AVD that avdmanager and the emulator both read
+          # (the emulator did not find what avdmanager wrote by default).
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$avdmanager" create avd -n probe -k "system-images;android-33;google_apis;x86_64" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          ls -l /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emu=$!
+          adb="$ANDROID_HOME/platform-tools/adb"
+          # Fail within ten minutes, with the emulator's log, rather than
+          # hang until the job's timeout when the emulator never comes up.
+          booted=
+          for _ in $(seq 1 300); do
+            kill -0 "$emu" 2>/dev/null || { echo "The emulator exited."; break; }
+            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=1; break; }
+            sleep 2
+          done
+          [ -n "$booted" ] || { tail -n 200 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          "$adb" shell getprop ro.build.version.release
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: GameCore fixtures (saves, replays, golden scenarios)
+        run: |
+          tools/android-probe/run-on-device.sh ".build/out/Products/Debug-android-x86_64/GameCoreTests-test-runner" android-libs \
+            GameCoreTests.SavedGameTests GameCoreTests.ReplayFixtureTests GameCoreTests.GoldenScenarioTests
+      - name: 3D model hash lock, EMU3000 and portable math
+        run: |
+          tools/android-probe/run-on-device.sh ".build/out/Products/Debug-android-x86_64/GamePresentationTests-test-runner" android-libs \
+            GamePresentationTests.Map3DPortableMathTests GamePresentationTests.Map3DEMU3000Tests GamePresentationTests.Map3DModelPackLockTests
+      - name: Emulator log
+        if: failure() || cancelled()
+        run: tail -n 200 "$RUNNER_TEMP/emulator.log" || true

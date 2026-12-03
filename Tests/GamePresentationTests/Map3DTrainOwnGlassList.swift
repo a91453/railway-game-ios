@@ -51,6 +51,9 @@ enum Map3DTrainOwnGlassList {
         "set-kyushu787-", // Decision 1028 (continued): and its 787 series.
         "set-dieselExpress", // Decision 1099: the DR3100 and DR3150, near and far.
         "set-dieselRailcar", // Decision 1099: the 45DR1000, near and far.
+        "set-emu900", // Decision 1106: the EMU900's middle cars, near and far.
+        "set-emu800", // Decision 1106: the studio's EMU800, near and far.
+        "set-emu700", // Decision 1106: the studio's EMU700, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -80,6 +83,8 @@ enum Map3DTrainOwnGlassList {
         { far in far ? [] : Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0) } }, // Decision 1028 (continued): near only.
         { far in [Map3DKumamotoTram.model(far: far)] }, // Decision 1041 (continued): the Kumamoto tram.
         { far in Map3DTRADiesel.Unit.allCases.map { Map3DTRADiesel.model($0, far: far) } }, // Decision 1099: the DR3100 and 45DR1000.
+        { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
+        { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

@@ -39,6 +39,66 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 159: side-business venues, Hong Kong fairy-tale park and Ocean Park, TRA EMU700/800/900, Nagasaki Oura/Glover, Beimen/Fenqihu, terminus, real calendar, Yilan/Danhai/Taoyuan timing.
+        Entry(
+            id: "2026-12-03-159",
+            items: [
+                Line(
+                    english: "Build a morning market, an office tower, a leisure farm, a theatre or a sports arena: each brings riders at its own hours and earns from them.",
+                    chinese: "可以蓋早市、玻璃商辦、休閒農場、劇場和體育館，各在自己的時段帶乘客來，也靠他們賺錢。"
+                ),
+                Line(
+                    english: "A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.",
+                    chinese: "香港地圖的大嶼山多了一座童話樂園：城堡、大街，還有會轉的旋轉木馬和咖啡杯。"
+                ),
+                Line(
+                    english: "Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.",
+                    chinese: "香港地圖上有海洋公園：高塔、水族館、雲霄飛車、會轉的摩天輪和會動的纜車。"
+                ),
+                Line(
+                    english: "The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.",
+                    chinese: "台鐵 EMU700、EMU800 區間車與 EMU900 中間車在 3D 地圖上換成更細緻的新車款。"
+                ),
+                Line(
+                    english: "On the Japan map, Oura Church and the former Glover House now stand on the Nagasaki hillside above the Oura Tenshudo tram stop.",
+                    chinese: "日本地圖的長崎南山手，大浦天主堂電車站上方多了大浦天主堂與舊哥拉巴住宅。"
+                ),
+                Line(
+                    english: "On the Japan map, some small stations are now modern ones with a glass front and a steel platform canopy; a station you add shops to is rebuilt this way.",
+                    chinese: "日本地圖的部分小站改成玻璃正面、鋼骨月台雨棚的現代站房；加蓋商店的小站也會改建成這樣。"
+                ),
+                Line(
+                    english: "Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.",
+                    chinese: "阿里山林鐵北門站換成古蹟木造站房，奮起湖多了老木造車庫。"
+                ),
+                Line(
+                    english: "The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.",
+                    chinese: "自己蓋的國小換成斜瓦頂校舍與山形頂體育館；日本地圖郊外路邊多了家庭餐廳。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "A train arriving at a terminus no longer stops outside behind a train ending its run there: it takes a free platform.",
+                    chinese: "列車進終點站時，若月台上的前車在那裡收班，會改進空月台，不再停在站外等。"
+                ),
+                Line(
+                    english: "The calendar has real months now: February has 28 days, 29 in a leap year, and holidays fall on their real dates.",
+                    chinese: "日曆改成真實的大小月：二月 28 天，閏年 29 天，假日也落在真正的日期。"
+                ),
+                Line(
+                    english: "A station's faster growth from ample building materials now counts only the materials trains bring there.",
+                    chinese: "建材充足讓車站周邊長得快，現在只算火車運來的建材。"
+                ),
+                Line(
+                    english: "On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.",
+                    chinese: "寫實規則下，宜蘭線宜蘭 06:45 的早班車會照常發車，不再留在車庫沒開。"
+                ),
+                Line(
+                    english: "Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.",
+                    chinese: "淡海輕軌與桃園機場捷運更準點：回車庫的空車不再擋住其他列車。"
+                ),
+            ]
+        ),
         // 158: Nagasaki Tram Routes 1 & 3, 4 civil aircraft models, DR3100/DR1000, Tainan/Chiayi stations, Wenwu Wusheng Hall, save-load & UI/sound fixes.
         Entry(
             id: "2026-12-02-158",

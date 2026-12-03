@@ -213,6 +213,13 @@ extension GameWorld {
                 }
             }
         }
+        // Decision 1071: out of a depot to an intermediate stop under traffic
+        // control, prefer a free berth on the platform matching the direction
+        // of the next pending run there, falling back to any free berth.
+        if let preferred = intermediatePullOutBerths(of: train, leaving: stop, to: call),
+           let path = path(from: start, toStation: call, length: train.length, eligible: preferred, keepingLeft: true, memo: &memo) {
+            return (path, nil)
+        }
         // Decision 290: out of a depot under traffic control, a free
         // berth of the stop.
         if let free = pullOutBerths(of: train, leaving: stop, to: call),

@@ -10,6 +10,7 @@ DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
 DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
+Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
 Dark	ダーク
 Darker means a bigger change	濃いほど変化が大きい
@@ -247,6 +248,7 @@ Extra {0}	臨時{0}
 Failed: {0} {1}	失敗：{0} {1}
 Faint	薄く
 Fair	普通
+Families ride your trains to it in the day, most at weekends and fewer in the rain; its tickets and lunches are its income.	家族連れが日中あなたの列車で訪れます。週末に最も多く、雨の日は少なめです。入場券と昼食が収入です。
 Family	系列
 Fang	阿芳
 Far	遠景

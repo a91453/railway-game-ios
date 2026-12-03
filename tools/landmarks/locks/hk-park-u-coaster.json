@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-u-coaster: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-u-coaster" : {
+      "hash" : "7a703b0d8b559009",
+      "triangles" : 908
+    },
+    "hk-park-u-coaster-far" : {
+      "hash" : "b33e3f1e6ea3ff9e",
+      "triangles" : 356
+    }
+  }
+}

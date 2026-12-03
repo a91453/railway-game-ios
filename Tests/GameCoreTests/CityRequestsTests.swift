@@ -167,20 +167,21 @@ final class CityRequestsTests: XCTestCase {
         XCTAssertEqual(requests.trust, 2)
         XCTAssertEqual(requests.owed, Money(60_000_000))
         XCTAssertFalse(world.accounts.entries.contains { $0.kind == .monthlySubsidy }, "not paid before the month is out")
-        try world.advance(ticks: 29 * 1_440)
+        // January has 31 days (decision 1107): paid as day 30 ends.
+        try world.advance(ticks: 30 * 1_440)
         requests = try XCTUnwrap(world.cityRequests)
         XCTAssertEqual(requests.owed, .zero)
         XCTAssertEqual(requests.paid, Money(60_000_000))
         let row = try XCTUnwrap(world.accounts.entries.last { $0.kind == .monthlySubsidy })
         XCTAssertEqual(row.amount, Money(60_000_000))
         XCTAssertEqual(row.breakdown, [LedgerLine(item: .subsidy, amount: Money(60_000_000))])
-        XCTAssertEqual(row.time, GameTime(seconds: 30 * 86_400 - 60), "the last minute of day 29")
+        XCTAssertEqual(row.time, GameTime(seconds: 31 * 86_400 - 60), "the last minute of day 30")
         // Taxable: in the day's profit, booked as non-railway revenue.
-        let day = try XCTUnwrap(world.accounts.days.first { $0.day == 29 })
+        let day = try XCTUnwrap(world.accounts.days.first { $0.day == 30 })
         XCTAssertGreaterThanOrEqual(day.propertyRevenue, Money(60_000_000))
         XCTAssertGreaterThan(day.taxCost, .zero, "half of what the day made beyond NT$300,000")
-        // The second month's offers, drawn on day 30.
-        XCTAssertTrue(requests.offers.allSatisfy { $0.offeredDay == 30 })
+        // The second month's offers, drawn on day 31, 1 February.
+        XCTAssertTrue(requests.offers.allSatisfy { $0.offeredDay == 31 })
         XCTAssertFalse(requests.offers.isEmpty)
     }
 

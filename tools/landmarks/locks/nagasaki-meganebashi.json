@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark nagasaki-meganebashi: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "nagasaki-meganebashi" : {
+      "hash" : "9b80c6f65d6511e6",
+      "triangles" : 2288
+    },
+    "nagasaki-meganebashi-far" : {
+      "hash" : "4001cab261605c08",
+      "triangles" : 992
+    }
+  }
+}

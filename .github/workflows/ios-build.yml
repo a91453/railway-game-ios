@@ -56,7 +56,8 @@ run-name: "${{ inputs.only_testing && format('UI tests by hand: {0}', inputs.onl
 
 on:
   # Changes the app cannot see do not run it: the docs, the package's tests
-  # and fixtures, the web probe, the tools, the session tooling (.claude/)
+  # and fixtures, the web probe, the tools, the session tooling (.claude/,
+  # and the skills every agent reads, .agents/)
   # and the other workflows' own files. The app builds only RailwayGameApp/
   # and the package's Sources/. The full lane runs everything whatever
   # changed. Markdown is ignored at the top level only: the app bundles
@@ -74,8 +75,10 @@ on:
       - "Web/**"
       - "tools/**"
       - ".claude/**"
+      - ".agents/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/wasm-probe.yml"
+      - ".github/workflows/android-probe.yml"
       - ".github/workflows/ios-full-lane.yml"
       - ".github/workflows/release-archive.yml"
       - ".github/workflows/testflight*.yml"
@@ -355,8 +358,9 @@ jobs:
           id="$(git diff --binary --no-renames HEAD^1 HEAD -- . \
             ':(exclude,glob)*.md' ':(exclude,glob)docs/**' ':(exclude,glob)Tests/**' \
             ':(exclude,glob)GoldenScenarios/**' ':(exclude,glob)SaveFixtures/**' ':(exclude,glob)ReplayFixtures/**' \
-            ':(exclude,glob)Web/**' ':(exclude,glob)tools/**' ':(exclude,glob).claude/**' \
+            ':(exclude,glob)Web/**' ':(exclude,glob)tools/**' ':(exclude,glob).claude/**' ':(exclude,glob).agents/**' \
             ':(exclude,glob).github/workflows/ci.yml' ':(exclude,glob).github/workflows/wasm-probe.yml' \
+            ':(exclude,glob).github/workflows/android-probe.yml' \
             ':(exclude,glob).github/workflows/ios-full-lane.yml' ':(exclude,glob).github/workflows/release-archive.yml' \
             ':(exclude,glob).github/workflows/testflight*.yml' ':(exclude,glob).github/workflows/website-screenshots.yml' \
             ':(exclude,glob).github/workflows/claude.yml' ':(exclude,glob).github/workflows/full-lane-watch.yml' \

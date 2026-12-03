@@ -85,6 +85,11 @@ final class BuildingMaterialsTests: XCTestCase {
         XCTAssertEqual(state.materialsSupplied, 2 * 9 * 660)
         XCTAssertEqual(state.materialsLost, 2 * 940)
         XCTAssertTrue(state.isConserved)
+        // Decision 1105 (REVIEW-L42 P3-5): full of imports, yet none came
+        // by train, so neither station earns decision 1090's bonus.
+        XCTAssertEqual(port.materialsByTrain(at: alpha), 0)
+        XCTAssertFalse(port.hasAmpleMaterials(at: alpha))
+        XCTAssertFalse(port.hasAmpleMaterials(at: gamma))
     }
 
     /// Alpha's yard sends building materials: the train carries them as
@@ -107,6 +112,9 @@ final class BuildingMaterialsTests: XCTestCase {
         XCTAssertEqual(state.materialsReceived, state.delivered, "everything let off was materials")
         XCTAssertEqual(world.materialsStock(at: gamma), 60 + state.materialsReceived)
         XCTAssertEqual(world.materialsStock(at: alpha), 60)
+        // Decision 1105: Gamma knows which of its tons came by train.
+        XCTAssertEqual(world.materialsByTrain(at: gamma), state.materialsReceived)
+        XCTAssertEqual(world.materialsByTrain(at: alpha), 0)
         XCTAssertGreaterThan(world.financeReport(.day).current.freightRevenue, .zero)
     }
 
@@ -174,6 +182,10 @@ final class BuildingMaterialsTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["saveVersion"] as? Int, 39)
         let world = try JSONDecoder().decode(SavedGame.self, from: data).world
+        // Decision 1105 (version 117): a save before it does not say which
+        // tons came by train, so all read as come by road.
+        XCTAssertGreaterThan(made.materialsByTrain(at: gamma), 0)
+        for index in made.freight!.materials.indices { made.freight!.materials[index].byTrain = 0 }
         try XCTAssertSameButRounding(world, made, cents: 3_000)
         let state = try XCTUnwrap(world.freight)
         XCTAssertTrue(state.buildingMaterials)
@@ -243,7 +255,10 @@ final class BuildingMaterialsTests: XCTestCase {
     /// S0 at the middle of cell (5, 5) with 200 residents (80 daily trips),
     /// already seen by town growth and served 100% reaching 2 stations
     /// (`fullRate = 12` thousandths).
-    private func growthBonusWorld(enableFreight: Bool = true, enableMaterials: Bool = true, materialsTons: Int64 = 0) throws -> (GameWorld, StationID) {
+    /// The `materialsTons` it holds came by train unless `byTrain` is false
+    /// (decision 1105).
+    private func growthBonusWorld(enableFreight: Bool = true, enableMaterials: Bool = true, materialsTons: Int64 = 0,
+                                  byTrain: Bool = true) throws -> (GameWorld, StationID) {
         var world = try GameWorld(
             bounds: WorldBounds(width: 65_536, height: 65_536),
             economy: fixtureEconomy(balance: 1_000_000_000, costs: testCosts),
@@ -262,7 +277,7 @@ final class BuildingMaterialsTests: XCTestCase {
         // First midnight registers the station with town growth (80 daily trips).
         world.growLand(reached: [:])
         if materialsTons > 0 {
-            _ = world.freight?.storeMaterials(materialsTons, at: station.id)
+            _ = world.freight?.storeMaterials(materialsTons, at: station.id, byTrain: byTrain)
         }
         // Mark all 80 trips served before the next midnight.
         let passengerIndex = try XCTUnwrap(world.passengers.firstIndex { $0.station == station.id })
@@ -329,5 +344,118 @@ final class BuildingMaterialsTests: XCTestCase {
         short.growLand(reached: [sShort: 2])
         XCTAssertTrue(short.isShortOfMaterials(sShort))
         XCTAssertEqual(short.land.cell(row: 5, column: 5)?.residents, 202)
+    }
+
+    // MARK: - What came by train (decision 1105)
+
+    /// REVIEW-L42 P3-5: a station full of what came by road (an outside
+    /// connection's imports, or a quiet station's 60 t a day) grows at the
+    /// normal rate; the same tons by train earn the bonus.
+    func testOnlyMaterialsThatCameByTrainEarnTheBonus() throws {
+        var (road, sRoad) = try growthBonusWorld(materialsTons: Freight.materialsLimit, byTrain: false)
+        XCTAssertEqual(road.materialsStock(at: sRoad), 5_000)
+        XCTAssertFalse(road.hasAmpleMaterials(at: sRoad))
+        XCTAssertEqual(road.materialsGrowthBonusPercent(at: sRoad), 0)
+        road.growLand(reached: [sRoad: 2])
+        XCTAssertEqual(road.land.cell(row: 5, column: 5)?.residents, 207, "the normal 12‰")
+
+        var (train, sTrain) = try growthBonusWorld(materialsTons: Freight.ampleMaterialsThreshold)
+        XCTAssertEqual(train.materialsByTrain(at: sTrain), 500)
+        XCTAssertTrue(train.hasAmpleMaterials(at: sTrain))
+        train.growLand(reached: [sTrain: 2])
+        XCTAssertEqual(train.land.cell(row: 5, column: 5)?.residents, 209, "the ample 15‰")
+    }
+
+    /// A train's load pushes out what came by road rather than being lost
+    /// at a full station, and the city builds with what came by train first.
+    func testATrainsLoadPushesOutRoadMaterialsAndIsUsedFirst() {
+        var state = FreightState()
+        let station = StationID(rawValue: 1)
+        XCTAssertEqual(state.storeMaterials(4_900, at: station), 4_900)
+        // 300 t by train: 200 t of road materials make room.
+        XCTAssertEqual(state.storeMaterials(300, at: station, byTrain: true), 300)
+        XCTAssertEqual(state.materialsTons(at: station), 5_000)
+        XCTAssertEqual(state.materialsByTrain(at: station), 300)
+        XCTAssertEqual(state.materialsLost, 200)
+        // The road's next 60 t find no room.
+        XCTAssertEqual(state.storeMaterials(60, at: station), 0)
+        XCTAssertEqual(state.materialsLost, 260)
+        // The city uses 100 t: by train first.
+        state.useMaterials(100, at: station)
+        XCTAssertEqual(state.materialsTons(at: station), 4_900)
+        XCTAssertEqual(state.materialsByTrain(at: station), 200)
+        // 5,000 t by train: 4,800 t kept (the limit less the 200 t by train
+        // already there), which push out all 4,700 t of road; 200 t lost.
+        XCTAssertEqual(state.storeMaterials(5_000, at: station, byTrain: true), 4_800)
+        XCTAssertEqual(state.materialsTons(at: station), 5_000)
+        XCTAssertEqual(state.materialsByTrain(at: station), 5_000)
+        XCTAssertEqual(state.materialsLost, 260 + 4_700 + 200)
+        // Using more than came by train leaves none by train.
+        state.useMaterials(4_999, at: station)
+        XCTAssertEqual(state.materialsTons(at: station), 1)
+        XCTAssertEqual(state.materialsByTrain(at: station), 1)
+        state.useMaterials(1, at: station)
+        XCTAssertEqual(state.materials, [])
+    }
+
+    /// `"byTrain"` is saved when not 0 and read back; a save without it
+    /// (before version 117) has none, and more than the station holds is
+    /// refused.
+    func testWhatCameByTrainIsSaved() throws {
+        var world = try world(trains: 0)
+        try world.advance(ticks: 1)
+        let station = gamma
+        _ = world.freight?.storeMaterials(700, at: station, byTrain: true)
+        _ = world.freight?.storeMaterials(40, at: station)
+        world.freight?.count(700, in: \.materialsReceived)
+        world.freight?.count(40, in: \.materialsSupplied)
+        let data = try JSONEncoder().encode(SavedGame(world: world))
+        XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: data).world, world)
+        func edited(_ edit: (inout [String: Any]) -> Void) throws -> Data {
+            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            var inner = try XCTUnwrap(json["world"] as? [String: Any])
+            var freight = try XCTUnwrap(inner["freight"] as? [String: Any])
+            var all = try XCTUnwrap(freight["materials"] as? [[String: Any]])
+            XCTAssertEqual(all.count, 2)
+            XCTAssertNil(all[0]["byTrain"], "Alpha's 60 t came by road")
+            XCTAssertEqual(all[1]["tons"] as? Int, 800)
+            XCTAssertEqual(all[1]["byTrain"] as? Int, 700)
+            edit(&all[1])
+            freight["materials"] = all
+            inner["freight"] = freight
+            json["world"] = inner
+            return try JSONSerialization.data(withJSONObject: json)
+        }
+        let old = try JSONDecoder().decode(SavedGame.self, from: edited { $0.removeValue(forKey: "byTrain") }).world
+        XCTAssertEqual(old.materialsStock(at: station), 800)
+        XCTAssertEqual(old.materialsByTrain(at: station), 0)
+        XCTAssertFalse(old.hasAmpleMaterials(at: station))
+        XCTAssertThrowsError(try JSONDecoder().decode(SavedGame.self, from: edited { $0["byTrain"] = 801 }))
+        XCTAssertNoThrow(try JSONDecoder().decode(SavedGame.self, from: edited { $0["byTrain"] = 800 }))
+        XCTAssertThrowsError(try JSONDecoder().decode(SavedGame.self, from: edited { $0["byTrain"] = -1 }))
+    }
+
+    /// The version 117 fixture (decision 1105): `world()` run six hours, its
+    /// train having let materials off at Gamma. Written once, by the build
+    /// that introduced the version (`MATERIALS_BY_TRAIN_SAVE_NEW`); every
+    /// later build reads it to the same world.
+    func testTheVersion117FixtureKeepsWhatCameByTrain() throws {
+        var made = try world()
+        try made.advance(ticks: 6 * 60)
+        XCTAssertGreaterThan(made.materialsByTrain(at: gamma), 0)
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("SaveFixtures/v117-materials-by-train.json")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if ProcessInfo.processInfo.environment["MATERIALS_BY_TRAIN_SAVE_NEW"] != nil, SavedGame.currentVersion == 117 {
+            try encoder.encode(SavedGame(world: made)).write(to: url)
+        }
+        let data = try Data(contentsOf: url)
+        let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["saveVersion"] as? Int, 117)
+        let loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
+        XCTAssertEqual(loaded, made, "the save is the world this build makes the same way")
+        XCTAssertEqual(loaded.materialsByTrain(at: gamma), try XCTUnwrap(loaded.freight).materialsReceived)
+        XCTAssertTrue(try XCTUnwrap(loaded.freight).isConserved)
     }
 }

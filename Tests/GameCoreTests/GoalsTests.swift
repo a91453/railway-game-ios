@@ -165,15 +165,16 @@ final class GoalsTests: XCTestCase {
         }
         world.accounts.years = [year(0)]
         XCTAssertTrue(world.isMet(.annualNetProfit(Money(1_000))), "with no scenario, every closed year")
-        // Begun on day 360, the first of year 1: year 0 closed the night before.
-        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 360)
+        // Begun on day 365, 1 January of year 1: year 0 closed the night
+        // before.
+        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 365)
         XCTAssertFalse(world.isMet(.annualNetProfit(Money(1_000))))
         // Year 1 closes while it is played, whatever day it began on.
         world.accounts.years = [year(0), year(1)]
         XCTAssertTrue(world.isMet(.annualNetProfit(Money(1_000))))
-        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 719)
+        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 729)
         XCTAssertTrue(world.isMet(.annualNetProfit(Money(1_000))))
-        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 720)
+        world.scenario = ScenarioState(scenario: scenario([.annualNetProfit(Money(1_000))]), startDay: 730)
         XCTAssertFalse(world.isMet(.annualNetProfit(Money(1_000))))
     }
 
@@ -352,14 +353,14 @@ final class GoalsTests: XCTestCase {
         try world.advance(ticks: 3 * 1_440)
         XCTAssertEqual(festivals(), [], "over")
         XCTAssertNil(world.demandEventProblem())
-        // The next year's is announced on day 363.
-        try world.advance(ticks: 355 * 1_440)
-        XCTAssertEqual(festivals().map(\.start), [365])
+        // The next year's (1 January is day 365) is announced on day 368.
+        try world.advance(ticks: 360 * 1_440)
+        XCTAssertEqual(festivals().map(\.start), [370])
         XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world)), world)
 
         try world.removeStation(s[1])
         XCTAssertEqual(festivals(), [])
-        try world.advance(ticks: 360 * 1_440)
+        try world.advance(ticks: 365 * 1_440)
         XCTAssertEqual(festivals(), [], "its station is gone")
     }
 }

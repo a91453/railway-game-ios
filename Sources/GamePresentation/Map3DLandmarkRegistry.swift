@@ -94,12 +94,18 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// or a ``baseHeight``, is a ``station``, or is one of
     /// ``LandmarkMesh/standingLow``.
     let plinth: UInt32?
+    /// Decision 1110: its parts that turn (a carousel's platform, a big
+    /// wheel's rotor), which its meshes leave out: models of the pack,
+    /// drawn turning where it stands (``Map3DTurningRides``).
+    let turning: [Map3DTurningPart]
 
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], encoded: [String: String], station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [],
-         body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float)) {
+         body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
+         turning: [Map3DTurningPart] = []) {
+        self.turning = turning
         self.replaces = replaces
         self.plinth = plinth
         self.id = id

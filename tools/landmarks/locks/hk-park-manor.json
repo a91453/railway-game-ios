@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-manor: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-manor" : {
+      "hash" : "b579e2b052d0bb18",
+      "triangles" : 3340
+    },
+    "hk-park-manor-far" : {
+      "hash" : "d289227bca59f198",
+      "triangles" : 648
+    }
+  }
+}

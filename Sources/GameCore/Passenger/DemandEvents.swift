@@ -285,8 +285,7 @@ extension GameWorld {
                 // Decision 576: one that follows a named festival starts
                 // when that festival's year-by-year date says.
                 let isStart = festival.follows?.starts(onDay: start)
-                    ?? (CompanyAccounts.floorDivide(start - festival.dayOfYear, FinancePeriod.year.days) * FinancePeriod.year.days
-                        == start - festival.dayOfYear)
+                    ?? (GameCalendar.dayOfYear(start) == festival.dayOfYear)
                 guard start > state.startDay, isStart,
                       schedule.events.count < DemandEventSchedule.maximumEvents else { continue }
                 schedule.events.append(DemandEvent(

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-future-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-future-hall" : {
+      "hash" : "92be87e5e8126694",
+      "triangles" : 620
+    },
+    "hk-park-future-hall-far" : {
+      "hash" : "40ae8d6022d3ef58",
+      "triangles" : 268
+    }
+  }
+}

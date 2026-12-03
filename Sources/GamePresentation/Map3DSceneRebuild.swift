@@ -160,6 +160,8 @@ extension Map3DScene {
         if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
             builder.fixAirfields(fields, frame: frame, under: snapshot)
         }
+        // Decision 1110 (continued): and its parks' ground as the whole scene's.
+        if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.fixLevelledSites(frame: frame, under: snapshot) }
         let cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
         trackCover = cover
@@ -180,6 +182,7 @@ extension Map3DScene {
         var crossings = old.levelCrossings.filter { !keys.contains(grid.key(of: $0.point)) }
         var winter = old.winterLights.placements.filter { !keys.contains(grid.key(of: $0.point)) }
         var herd = old.reindeerHerd.placements.filter { !keys.contains(grid.key(of: $0.point)) }
+        var turning = old.turningRides.placements.filter { !keys.contains(grid.key(of: $0.foot)) }
         var yards = old.freightYards.filter { !keys.contains(grid.key(of: $0.centre)) }
         var left = keys.sorted()
         while !left.isEmpty {
@@ -201,6 +204,8 @@ extension Map3DScene {
             winter += part.winterLights.placements.filter { wanted.contains(grid.key(of: $0.point)) }
             // Decision 840: and the reindeer.
             herd += part.reindeerHerd.placements.filter { wanted.contains(grid.key(of: $0.point)) }
+            // Decision 1110: and the landmarks' parts that turn.
+            turning += part.turningRides.placements.filter { wanted.contains(grid.key(of: $0.foot)) }
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }
             crossings += part.levelCrossings.filter { wanted.contains(grid.key(of: $0.point)) }
@@ -209,6 +214,10 @@ extension Map3DScene {
         stationExteriors = exteriors
         winterLights = Map3DWinterLights(placements: winter)
         reindeerHerd = Map3DReindeerHerd(placements: herd)
+        // Decision 1109: Ocean Park's cable car, laid with the whole scene
+        // (its 1.5 km reach over many blocks), as it was.
+        oceanParkCableway = old.oceanParkCableway
+        turningRides = Map3DTurningRides(placements: turning)
         freightYards = yards
         levelCrossings = crossings
         screenDoors = builder.shared.screenDoors(of: world)

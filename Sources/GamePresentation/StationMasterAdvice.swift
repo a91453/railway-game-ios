@@ -363,22 +363,20 @@ public enum StationMasterAdvice: Hashable, Sendable {
     /// eleventh. Nothing owed, nothing said.
     public static func taxDue(in world: GameWorld) -> StationMasterAdvice? {
         guard world.annualTaxes, world.accounts.mode == .management else { return nil }
-        let length = FinancePeriod.year.days
         let today = world.clock.now.seconds / GameTime.secondsPerDay
-        let year = today / length
-        let dayOfYear = today % length
+        let year = GameCalendar.year(ofDay: today)
         let accounts = world.accounts
-        let dues: [(day: Int64, amount: Money)] = [
-            (CompanyAccounts.incomeTaxDueDay, accounts.incomeTaxPayable + accounts.houseTaxPayable),
-            (CompanyAccounts.landTaxDueDay, accounts.landTaxPayable),
+        let dues: [(day: Int64, month: Int64, amount: Money)] = [
+            (CompanyAccounts.incomeTaxDueDay(inYear: year), Int64(CompanyAccounts.incomeTaxDueMonth), accounts.incomeTaxPayable + accounts.houseTaxPayable),
+            (CompanyAccounts.landTaxDueDay(inYear: year), Int64(CompanyAccounts.landTaxDueMonth), accounts.landTaxPayable),
         ]
         for due in dues where due.amount > .zero {
             // Paid as the due day's midnight ends it: on the due day itself
             // that is tonight, 1 day.
-            let days = due.day - dayOfYear + 1
+            let days = due.day - today + 1
             guard (1...taxReminderDays).contains(days) else { continue }
             return .taxDue(
-                year: year + 1, month: due.day / 30 + 1, days: days, amount: due.amount,
+                year: year + 1, month: due.month, days: days, amount: due.amount,
                 enough: world.economy.balance >= due.amount
             )
         }
@@ -537,8 +535,8 @@ public enum StationMasterAdvice: Hashable, Sendable {
         guard let requests = world.cityRequests, world.accounts.mode == .management, requests.active.count < requests.capacity,
               let best = requests.offers.max(by: { ($0.reward, $1.id) < ($1.reward, $0.id) }) else { return nil }
         let today = world.clock.now.seconds / GameTime.secondsPerDay
-        guard today % CityRequests.monthDays < 3 else { return nil }
-        return .newCityRequests(month: today / CityRequests.monthDays, count: requests.offers.count, reward: best.reward,
+        guard GameCalendar.date(ofDay: today).day <= 3 else { return nil }
+        return .newCityRequests(month: GameCalendar.monthIndex(ofDay: today), count: requests.offers.count, reward: best.reward,
                                 target: world.location(of: best))
     }
 

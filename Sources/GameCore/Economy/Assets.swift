@@ -11,7 +11,8 @@
 // cost of an asset, no depreciation and no closing of a year; those are
 // native here: every track edge, station, train and car bought keeps what
 // was paid for it, written down straight-line over its life, and every
-// 360-day year closes into a statement with the balance sheet at its end.
+// calendar year (decision 1107; 360 days before it) closes into a statement
+// with the balance sheet at its end.
 // Every amount is whole cents (decision 36).
 
 /// What a fixed asset is, for the balance sheet.
@@ -28,17 +29,22 @@ public enum AssetClass: String, CaseIterable, Codable, Sendable {
     case land
 
     /// The days an asset of the class is written down over, to nothing:
-    /// track and stations 20 of the finance report's 360-day years, trains
-    /// and cars 10 (native, Phase 7a), buildings 30 (decision 94). Land is
-    /// not written down at all: 0 (decision 160).
+    /// track and stations 20 book years of ``bookYearDays``, trains and
+    /// cars 10 (native, Phase 7a), buildings 30 (decision 94). Land is not
+    /// written down at all: 0 (decision 160).
     public var lifeDays: Int64 {
         switch self {
-        case .track, .stations: 20 * FinancePeriod.year.days
-        case .rollingStock: 10 * FinancePeriod.year.days
-        case .buildings: 30 * FinancePeriod.year.days
+        case .track, .stations: 20 * Self.bookYearDays
+        case .rollingStock: 10 * Self.bookYearDays
+        case .buildings: 30 * Self.bookYearDays
         case .land: 0
         }
     }
+
+    /// The days of a book year an asset's life is counted in: the 360 the
+    /// game's year had before the calendar of decision 1107, which leaves
+    /// a day's depreciation as it was.
+    public static let bookYearDays: Int64 = 360
 }
 
 /// One thing the company bought, at the price it paid (Phase 7a).
@@ -220,7 +226,8 @@ public struct BalanceSheet: Hashable, Sendable {
 /// balance sheet at its end. The finance report keeps only two years of
 /// days, so a year's closing is kept as it was.
 public struct AnnualStatement: Hashable, Codable, Sendable {
-    /// The year's index: day ÷ 360, rounded down.
+    /// The year's index: its calendar year (``GameCalendar/year(ofDay:)``,
+    /// decision 1107; day ÷ 360 before it).
     public let year: Int64
     public let income: FinanceSummary
     public let closing: BalanceSheet
@@ -499,8 +506,11 @@ extension GameWorld {
     /// charged its income tax first, owed until the end of the next year's
     /// fifth month, so the year's closing balance sheet owes it.
     mutating func closeYear(endingWith day: Int64) {
-        let year = FinancePeriod.year.days
-        guard CompanyAccounts.floorDivide(day + 1, year) * year == day + 1 else { return }
+        let year = GameCalendar.year(ofDay: day)
+        // Decision 1107: a save of the 360-day years may have closed this
+        // calendar year already (on its day 360); it is not closed again,
+        // and its last days are in no year's statement.
+        guard GameCalendar.year(ofDay: day + 1) > year, accounts.years.last.map({ $0.year < year }) ?? true else { return }
         let income = accounts.report(.year, day: day).current
         var assessed: Money?
         if annualTaxes {
@@ -514,7 +524,7 @@ extension GameWorld {
             accounts.landTaxPayable = min(accounts.landTaxPayable + Self.annualLandTax(on: landTaxBase()), limit)
         }
         let statement = AnnualStatement(
-            year: CompanyAccounts.floorDivide(day, year), income: income, closing: balanceSheet(), incomeTaxAssessed: assessed
+            year: year, income: income, closing: balanceSheet(), incomeTaxAssessed: assessed
         )
         accounts.years.append(statement)
         if accounts.years.count > CompanyAccounts.keptYears {
@@ -597,10 +607,14 @@ extension GameWorld {
               days.allSatisfy({ $0.amounts.allSatisfy { (0...Self.maximumAccrued).contains($0.amount) } })
         else { return "Capital days must be listed once each, by ascending day, none after today, and within bounds." }
         let years = accounts.years
-        let currentYear = CompanyAccounts.floorDivide(dayIndex(of: clock.now), FinancePeriod.year.days)
+        // Decision 1107: a save of the 360-day years, whose years began
+        // earlier than the calendar's, may have closed the calendar year
+        // it is in, or later ones: what those years allowed still loads.
+        let today = dayIndex(of: clock.now)
+        let latest = max(GameCalendar.year(ofDay: today), CompanyAccounts.floorDivide(today, 360) - 1)
         guard years.count <= CompanyAccounts.keptYears,
               zip(years, years.dropFirst()).allSatisfy({ $0.year < $1.year }),
-              years.last.map({ $0.year < currentYear }) ?? true,
+              years.last.map({ $0.year <= latest }) ?? true,
               years.allSatisfy(Self.isWithinBounds)
         else { return "Closed years must be listed once each, by ascending year, each before this one, and within bounds." }
         return nil

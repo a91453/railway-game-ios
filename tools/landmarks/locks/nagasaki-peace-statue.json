@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark nagasaki-peace-statue: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "nagasaki-peace-statue" : {
+      "hash" : "8ef4bb24c02c55d7",
+      "triangles" : 1410
+    },
+    "nagasaki-peace-statue-far" : {
+      "hash" : "9ae6118c6ddc8e55",
+      "triangles" : 506
+    }
+  }
+}

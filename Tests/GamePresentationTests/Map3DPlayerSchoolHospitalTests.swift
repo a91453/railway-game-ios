@@ -10,11 +10,11 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
     typealias Studio = Map3DPlayerSchoolHospital
 
     /// All three decode at the studio's size and triangles (its
-    /// revision-6 README's check), each its middle at its origin.
+    /// revision-7 README's check), each its middle at its origin.
     func testTheModelsDecode() throws {
         let sizes: [(String, Int, Float, Float, Float)] = [
-            (Studio.schoolName, 1_276, 32.40, 14.40, 11.40),
-            (Studio.gymName, 416, 16.40, 23.70, 10.40),
+            (Studio.schoolName, 1_344, 32.40, 14.80, 11.40),
+            (Studio.gymName, 492, 16.40, 24.00, 10.50),
             (Studio.hospitalName, 1_304, 26.40, 21.60, 14.00),
         ]
         for (name, triangles, across, deep, high) in sizes {
@@ -29,8 +29,9 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
         }
     }
 
-    /// Every colour is the palette's (the brief's §8), ten materials ten
-    /// colours, and the hospital has its blue sign.
+    /// Every colour is the palette's (the brief's §8), eleven materials
+    /// eleven colours, the hospital has its blue sign and the school its
+    /// tiled roof (r7).
     func testTheirColoursAreThePalettes() throws {
         let palette = Set(Studio.meshPalette)
         XCTAssertEqual(palette.count, Studio.meshPalette.count)
@@ -42,6 +43,8 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
         XCTAssertTrue(hospital.vertices.contains { $0.color == Map3DPalette.canopy }, "the sign's blue")
         let gym = try XCTUnwrap(Studio.model(Studio.gymName))
         XCTAssertTrue(gym.vertices.contains { $0.color == Map3DPalette.gymGreen }, "the gym's green roof")
+        let school = try XCTUnwrap(Studio.model(Studio.schoolName))
+        XCTAssertTrue(school.vertices.contains { $0.color == Map3DPalette.terracottaTile }, "the school's tiled roof")
     }
 
     /// The first school and the first hospital are the studio's; the
@@ -79,8 +82,8 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
         }
     }
 
-    /// Each faces the street (+x): the school's classroom bar, its brown
-    /// crown, at the front, its gym at the back; the hospital's ward block
+    /// Each faces the street (+x): the school's classroom bar, its tiled
+    /// roof, at the front, its gym at the back; the hospital's ward block
     /// set back on its podium, more of the brown terrace behind it.
     func testTheyFaceTheStreet() throws {
         func meanX(_ kind: PlacedBuildingKind, _ colour: UInt32) throws -> Float {
@@ -89,7 +92,7 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
             XCTAssertFalse(xs.isEmpty)
             return xs.reduce(0, +) / Float(max(xs.count, 1))
         }
-        XCTAssertGreaterThan(try meanX(.school, Map3DPalette.cityRoofs[5].color), 8, "the long wing at the front")
+        XCTAssertGreaterThan(try meanX(.school, Map3DPalette.terracottaTile), 8, "the classroom bar at the front")
         XCTAssertLessThan(try meanX(.school, Map3DPalette.gymGreen), -4, "the gym at the back")
         XCTAssertLessThan(try meanX(.hospital, Map3DPalette.cityRoofs[5].color), Studio.hospitalAt.x, "the terrace at the back")
     }

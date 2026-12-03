@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-park-tree-island: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-park-tree-island" : {
+      "hash" : "9711f645aaf3ceb0",
+      "triangles" : 3190
+    },
+    "hk-park-tree-island-far" : {
+      "hash" : "93e108a8a7d1976a",
+      "triangles" : 1258
+    }
+  }
+}

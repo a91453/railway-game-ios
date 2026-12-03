@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark nagasaki-inasa-observatory: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "nagasaki-inasa-observatory" : {
+      "hash" : "56cd55580355faa1",
+      "triangles" : 3140
+    },
+    "nagasaki-inasa-observatory-far" : {
+      "hash" : "855a63afa4d98dcb",
+      "triangles" : 1292
+    }
+  }
+}

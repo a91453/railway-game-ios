@@ -10,7 +10,7 @@ import GameCore
 //   crossovers, track system and building clearing are all included;
 // - annual operating cost: ``Operations.swift``'s fixed route-kilometre
 //   maintenance (`36` NTD/km/hr × 24 = `864` NTD/km/day) and route energy
-//   (`660` NTD/km/day) over a 360-day year (`548,640` NTD/km/year), using
+//   (`660` NTD/km/day) over a 365-day year (`556,260` NTD/km/year), using
 //   pure integer arithmetic;
 // - payback years: when a pricier structure saves annual operating cost over
 //   the baseline, the ceiling of `extraConstruction ÷ annualSavings`; when
@@ -22,8 +22,9 @@ public struct TrackStructureComparison: Hashable, Sendable {
     /// The three structures compared side by side, in display order.
     public static let structures: [TrackStructure] = [.surface, .elevated, .tunnel]
 
-    /// Days in the game's financial year (`FinancePeriod.year.days`).
-    public static let daysPerYear: Int64 = 360
+    /// Days in a year of the game's calendar (``GameCalendar/commonYearDays``,
+    /// decision 1107; 360 before it).
+    public static let daysPerYear: Int64 = GameCalendar.commonYearDays
 
     /// Hourly route maintenance per route-kilometre, in whole NTD
     /// (`Operations.swift`: `12 × 3`).
@@ -34,7 +35,7 @@ public struct TrackStructureComparison: Hashable, Sendable {
     public static let dailyEnergyPerKmDollars: Int64 = 660
 
     /// Fixed annual route maintenance and energy per route-kilometre, in
-    /// whole NTD (`(36 × 24 + 660) × 360 = 548,640`).
+    /// whole NTD (`(36 × 24 + 660) × 365 = 556,260`).
     public static let annualRouteCostPerKmDollars: Int64 =
         (hourlyMaintenancePerKmDollars * 24 + dailyEnergyPerKmDollars) * daysPerYear
 

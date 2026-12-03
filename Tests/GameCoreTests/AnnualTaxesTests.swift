@@ -36,7 +36,7 @@ final class AnnualTaxesTests: XCTestCase {
     /// just closed that year: a minute into the second.
     private func closedFirstYear() throws -> GameWorld {
         var world = try world()
-        try world.advance(ticks: 359 * 1_440 + 1)
+        try world.advance(ticks: 364 * 1_440 + 1)
         earn(Money(90_000_000), in: &world)
         try world.advance(ticks: 1_440)
         return world
@@ -100,8 +100,8 @@ final class AnnualTaxesTests: XCTestCase {
     func testTheTaxIsPaidAtTheEndOfTheFifthMonth() throws {
         var world = try closedFirstYear()
         let balance = world.economy.balance
-        // A minute into the year's last day of the fifth month: still owed.
-        try world.advance(ticks: 149 * 1_440)
+        // A minute into 31 May, the fifth month's last day: still owed.
+        try world.advance(ticks: 150 * 1_440)
         XCTAssertEqual(world.accounts.incomeTaxPayable, Money(18_000_000))
         XCTAssertEqual(world.economy.balance, balance)
         // Its midnight pays it.
@@ -111,7 +111,7 @@ final class AnnualTaxesTests: XCTestCase {
         let paid = try XCTUnwrap(world.accounts.entries.last { $0.kind == .annualIncomeTax })
         XCTAssertEqual(paid.amount, Money(-18_000_000))
         XCTAssertEqual(paid.breakdown, [LedgerLine(item: .incomeTax, amount: Money(-18_000_000))])
-        XCTAssertEqual(paid.time, GameTime(seconds: (360 + 150) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
+        XCTAssertEqual(paid.time, GameTime(seconds: (365 + 151) * GameTime.secondsPerDay - GameTime.secondsPerMinute))
         // In cash, the second year's; its profit before tax is not lowered.
         let year = world.financeReport(.year).current
         XCTAssertEqual(year.taxCost, Money(18_000_000))
@@ -121,7 +121,7 @@ final class AnnualTaxesTests: XCTestCase {
 
     func testAPoorYearOwesNothing() throws {
         var world = try world()
-        try world.advance(ticks: 359 * 1_440 + 1)
+        try world.advance(ticks: 364 * 1_440 + 1)
         earn(Money(12_000_000), in: &world)
         try world.advance(ticks: 1_440)
         let closed = try XCTUnwrap(world.accounts.years.first)
@@ -134,7 +134,7 @@ final class AnnualTaxesTests: XCTestCase {
 
     func testWithoutThemEachDayPaysAsBefore() throws {
         var world = try world(annualTaxes: false)
-        try world.advance(ticks: 359 * 1_440 + 1)
+        try world.advance(ticks: 364 * 1_440 + 1)
         earn(Money(90_000_000), in: &world)
         try world.advance(ticks: 1_440)
         let closed = try XCTUnwrap(world.accounts.years.first)
@@ -165,7 +165,9 @@ final class AnnualTaxesTests: XCTestCase {
     }
 
     /// The version 99 save: the world above, its first year closed and its
-    /// tax owed; it loads as the same world and pays the tax when due.
+    /// tax owed; it loads and pays the tax when due. Its build closed the
+    /// year on day 360 of the 360-day years; since decision 1107 that is 27
+    /// December, and the year is not closed again on the 31st.
     func testTheVersion99SaveOwesItsTax() throws {
         let world = try closedFirstYear()
         let url = SavedGameTests.fixtures.appendingPathComponent("v99-annual-taxes.json")
@@ -180,11 +182,15 @@ final class AnnualTaxesTests: XCTestCase {
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
         XCTAssertTrue(loaded.annualTaxes)
         XCTAssertEqual(loaded.accounts.incomeTaxPayable, Money(18_000_000))
-        XCTAssertEqual(loaded, world, "the save is the world this build makes the same way")
-        var running = world
-        try loaded.advance(ticks: 150 * 1_440)
-        try running.advance(ticks: 150 * 1_440)
-        XCTAssertEqual(loaded, running)
+        XCTAssertEqual(loaded.dayIndex(of: loaded.clock.now), 360)
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0])
+        XCTAssertEqual(loaded.accounts.incomeTaxPayable, world.accounts.incomeTaxPayable)
+        // Owed until 31 May of the next year, day 515, as a year closed now.
+        try loaded.advance(ticks: 155 * 1_440)
+        XCTAssertEqual(loaded.accounts.years.map(\.year), [0], "not closed again")
+        XCTAssertEqual(loaded.accounts.incomeTaxPayable, Money(18_000_000))
+        try loaded.advance(ticks: 1_440)
         XCTAssertEqual(loaded.accounts.incomeTaxPayable, .zero)
+        XCTAssertNil(loaded.accountsProblem())
     }
 }

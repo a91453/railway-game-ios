@@ -32,7 +32,7 @@ struct NewsWatch {
         let today = world.clock.now.seconds / GameTime.secondsPerDay
         day = today
         hour = nil
-        month = today / FinancePeriod.month.days
+        month = GameCalendar.monthIndex(ofDay: today)
         inDebt = world.accounts.mode == .management && world.economy.showsInTheRed
         achieved = Set(world.scenario?.achieved.enumerated().compactMap { $1 == nil ? nil : $0 } ?? [])
         scenarioID = world.scenario?.scenario.id
@@ -81,7 +81,7 @@ extension GameSession {
         // A baseline of a month not yet reported (a file from another game),
         // the one the game is in too, would stop the reports until the
         // clock caught up.
-        let month = world.clock.now.seconds / GameTime.secondsPerDay / FinancePeriod.month.days
+        let month = GameCalendar.monthIndex(ofDay: world.clock.now.seconds / GameTime.secondsPerDay)
         if let reported = news.baseline?.reportedMonth, reported >= month { news.baseline = nil }
         isRestoringNews = false
         if news.baseline == nil { news.baseline = MonthlyBaseline(world: world) }
@@ -332,8 +332,8 @@ extension GameSession {
             newsWatch.cityRank = max(rank, newsWatch.cityRank ?? rank)
         }
 
-        if today / FinancePeriod.month.days > newsWatch.month {
-            newsWatch.month = today / FinancePeriod.month.days
+        if GameCalendar.monthIndex(ofDay: today) > newsWatch.month {
+            newsWatch.month = GameCalendar.monthIndex(ofDay: today)
             closeMonth(newsWatch.month - 1, today: today)
         }
     }

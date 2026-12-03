@@ -446,7 +446,7 @@ extension GameWorld {
             ), day: day)
         }
         // Decision 67: the day's interest on what is owed at midnight, 5 % a
-        // 360-day year, rounded to whole dollars.
+        // banker's 360-day year, rounded to whole dollars.
         let interest = Self.dailyLoanInterest(on: accounts.loan)
         if interest > .zero {
             write(LedgerEntry(
@@ -573,7 +573,7 @@ extension GameWorld {
     /// A day's interest on `loan`: `loan × 5 % ÷ 360`, rounded half up to
     /// whole dollars (decision 67).
     public static func dailyLoanInterest(on loan: Money) -> Money {
-        roundedDollars(loan.amount * CompanyAccounts.interestBasisPoints, over: 100 * 10_000 * FinancePeriod.year.days)
+        roundedDollars(loan.amount * CompanyAccounts.interestBasisPoints, over: 100 * 10_000 * CompanyAccounts.interestYearDays)
     }
 
     /// The tax on a day's profit before tax (decision 131): ``CompanyAccounts/taxPercent``

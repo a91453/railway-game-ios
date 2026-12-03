@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-galleon: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-galleon" : {
+      "hash" : "aadcbe6f78ac3f7c",
+      "triangles" : 200
+    },
+    "hk-ocean-park-galleon-far" : {
+      "hash" : "2fb80d6184dc2b4e",
+      "triangles" : 68
+    }
+  }
+}

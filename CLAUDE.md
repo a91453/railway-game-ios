@@ -524,6 +524,15 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   not edit `docs/HANDOFF.md`, whose first lines every parallel pull request
   changed and so conflicted on; only the game-planning session edits
   `docs/HANDOFF.md`. Read both before starting.
+- Before dispatching any model work (a studio batch, a model brief, a
+  dispatch sheet, a thread to build or bring in a model), follow the
+  private `a91453/railway-assets-private-2`
+  `docs/planning/DISPATCH-CHECKLIST.md` (owner, 2026-12-02: 「所以你以後要
+  怎麼防止又再次亂開單」): check each model against the studio's newest
+  round, both assets repositories' `main` and this repository's `main` by
+  the actual model (`tools/model_status.py --find` there), dispatch only
+  models never made or rebuilds with a reason, and write the evidence per
+  item; its `AGENTS.md` rule 11 makes a new brief without it red.
 - Compactions are counted in the work registry, not in the conversation
   (owner, 2026-10-24: a summary does not say how many came before). Each
   time a session sees that its conversation was summarized, its first act
@@ -599,6 +608,17 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   is computed, internal units or IDs, or program and library names. Those go
   in the decision (docs/decisions/, or docs/ARCHITECTURE.md for 1–328); data
   and licence credits stay (docs/UI_THEME.md, 玩家看的文字).
+- Skills are shared by every agent (owner, 2026-12-03: 「如果skill都專門for
+  Claude那我換家很不方便」): each skill's one copy is
+  `.agents/skills/<name>/`, which Codex and Antigravity load, and
+  `.claude/skills/<name>` is a symlink to it for Claude Code, so the
+  `.claude/skills/...` paths below still open the same files. A new skill
+  goes in `.agents/skills/<name>/SKILL.md` with `name` (the folder's name)
+  and `description` frontmatter, then
+  `python3 -I tools/skills/check_skills.py --fix` makes its symlink; never
+  write a real folder in `.claude/skills/` (`.agents/skills/README.md`).
+  Keep a skill free of Claude-only tools and fields where it can be: a
+  step that needs one says what to do without it.
 - Before drawing or changing any icon, glyph, character or illustration for
   the app, read `.claude/skills/art-style/SKILL.md` (the SVG format) and
   the private `a91453/railway-assets-private-2` `docs/studio/art-style.md`

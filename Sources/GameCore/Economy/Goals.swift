@@ -52,7 +52,8 @@ public enum ScenarioOutcome: Hashable, Sendable {
 
 /// A festival a scenario holds every year (decision 90): station
 /// `station`'s demand raised by `boost` thousandths for `days` days from
-/// day `dayOfYear` of each 360-day year (day 0 the game's first), announced
+/// day `dayOfYear` of each calendar year (from 0, 1 January; decision 1107,
+/// of each 360-day year before it; day 0 the game's first), announced
 /// `notice` days before (a demand event of kind
 /// ``DemandEventKind/festival``).
 public struct ScenarioEvent: Hashable, Codable, Sendable {
@@ -76,7 +77,7 @@ public struct ScenarioEvent: Hashable, Codable, Sendable {
     }
 
     var isValid: Bool {
-        (0..<FinancePeriod.year.days).contains(dayOfYear) && (1...30).contains(days) && (1...2_000).contains(boost) && (0...30).contains(notice)
+        (0..<GameCalendar.commonYearDays).contains(dayOfYear) && (1...30).contains(days) && (1...2_000).contains(boost) && (0...30).contains(notice)
     }
 }
 
@@ -121,8 +122,9 @@ public struct Scenario: Hashable, Sendable {
     /// The most goals a scenario has, and points a connection goal names.
     public static let maximumGoals = 16
     public static let maximumPoints = 16
-    /// The longest a scenario may run: 50 of the report's 360-day years.
-    public static let maximumDays: Int64 = 50 * FinancePeriod.year.days
+    /// The longest a scenario may run: 50 calendar years from day 0
+    /// (decision 1107; 50 years of 360 days, 18,000, before it).
+    public static let maximumDays: Int64 = GameCalendar.firstDay(ofYear: 50)
 
     /// Whether the scenario could be played in `bounds`.
     func isValid(in bounds: WorldBounds) -> Bool {
@@ -227,7 +229,7 @@ extension GameWorld {
     /// it; all of them without one.
     public func goalYears() -> [AnnualStatement] {
         let start = scenario?.startDay ?? 0
-        return accounts.years.filter { ($0.year + 1) * FinancePeriod.year.days > start }
+        return accounts.years.filter { GameCalendar.firstDay(ofYear: $0.year + 1) > start }
     }
 
     /// The scenario's day now, 1 on the day it started, or `nil` without one.

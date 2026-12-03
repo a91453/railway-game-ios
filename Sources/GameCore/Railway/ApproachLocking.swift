@@ -132,6 +132,15 @@ extension GameWorld {
               line.runs.allSatisfy({ $0.isWhole(of: line) })
                   || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges
         else { return nil }
+        return throatLimit(of: envelopes)
+    }
+
+    /// The first junction or crossing along `envelopes` within
+    /// ``throatReach`` of the stop, when it lies farther than
+    /// ``homeReach`` ahead; `nil` otherwise.
+    private func throatLimit(of envelopes: AuthorityEnvelopes) -> Int64? {
+        let length = envelopes.length
+        guard length > Self.homeReach + RailwayNetwork.junctionZone else { return nil }
         let window = length - Self.throatReach
         guard let first = envelopes.ends.firstIndex(where: { $0 > window }) else { return nil }
         var start = first == 0 ? 0 : envelopes.ends[first - 1]
@@ -215,8 +224,18 @@ extension GameWorld {
     /// it will stand at, so the trains leaving the station may cross the
     /// throat ahead of it but not take its berth.
     func claimCover(of train: Train, _ authority: (left: Int64, envelopes: AuthorityEnvelopes), whole: () -> TrackCover) -> TrackCover? {
-        guard let limit = approachLimit(of: train, holding: authority.left, authority.envelopes) else { return whole() }
-        return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
+        if let limit = approachLimit(of: train, holding: authority.left, authority.envelopes) {
+            return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
+        }
+        // Decision 1071: without block sections, a deadhead train following
+        // another into a depot does not lock the terminus and depot throat
+        // kilometres ahead while it is still far off.
+        if !blockSections, train.isDeadheading, case .travellingToStop(let stop, _)? = train.execution,
+           station(id: train.timetable[stop].station)?.isDepot == true,
+           let limit = throatLimit(of: authority.envelopes) {
+            return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
+        }
+        return whole()
     }
 }
 
