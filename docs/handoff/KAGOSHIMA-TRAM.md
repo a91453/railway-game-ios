@@ -40,6 +40,6 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 （`/tmp/fk/kgs` 是營運者時刻表頁的快取，沒有就先跑 `build_kagoshima_tram.py fetch /tmp/fk/kgs`。）
 
-車：鹿兒島電車的模型在 #3048（決策 1116，`Map3DKagoshimaTram`），兩張都合了以後把 `Map3DRealTrains` 的 `kagoshimatram` 從熊本替身換成它（小單）。
+車：做完（決策 1119「後來」）：鹿兒島市電照車號跑 1000／7000／7500 形（`Map3DKagoshimaTram.unit(number:)`）。
 
 其他後續（草皮軌道、郡元照真的接、連絡線、車庫照真的）的分數在 assets-2 `docs/priorities/KAGOSHIMA-TRAM.md`。

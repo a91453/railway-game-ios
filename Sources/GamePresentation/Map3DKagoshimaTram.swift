@@ -5,8 +5,9 @@ import Foundation
 /// photographs (`a91453/railway-assets-private-2`,
 /// `game-art-previews/docs/art/kagoshima-tram-fleet-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/kagoshima-tram-fleet.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). The
-/// game has no Kagoshima line yet, so they stand in the garage only.
+/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// Decision 1119's Kagoshima lines run them (``lineKey``,
+/// ``unit(number:)``; KAGOSHIMA-TRAM-MODEL), and the garage shows them.
 ///
 /// The real trams: the 1000 14.00 m in three sections, the 7500 14.40 m
 /// in two, the 7000 18.00 m in five, about 2.45 m wide, the roof 3.75 m
@@ -46,6 +47,23 @@ public enum Map3DKagoshimaTram {
             case .type7500: ("Kagoshima City Tram 7500 type", "鹿兒島市電 7500 形")
             case .type7000: ("Kagoshima City Tram 7000 type", "鹿兒島市電 7000 形")
             }
+        }
+    }
+
+    /// KAGOSHIMA-TRAM-MODEL (decision 1119's later note): the key a
+    /// Kagoshima line's trains are drawn by (``Map3DRealTrains``), each
+    /// train then one of the three types by its number
+    /// (``Map3DTrainSet/variant(of:number:locked:)``).
+    public static let lineKey = Unit.type1000.key
+
+    /// The type a Kagoshima train numbered `number` is drawn as: two in
+    /// four the 1000 (the low-floor type the operator has most of), one
+    /// the 7000, one the 7500: the game's own split.
+    public static func unit(number: Int) -> Unit {
+        switch ((number % 4) + 4) % 4 {
+        case 1: .type7000
+        case 3: .type7500
+        default: .type1000
         }
     }
 
