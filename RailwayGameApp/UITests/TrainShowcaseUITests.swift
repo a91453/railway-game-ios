@@ -25,21 +25,94 @@ final class TrainShowcaseUITests: XCTestCase {
         let hide = app.buttons["trainShowcase.hide"]
         XCTAssertTrue(hide.appears(within: 60), "The showcase did not open")
         XCTAssertTrue(app.descendants(matching: .any)["trainShowcase.controls"].firstMatch.appears(within: 10), "Missing the controls")
+        // The picture itself, not its spinner, takes the taps below.
+        let picture = app.descendants(matching: .any)["trainShowcase.view"].firstMatch
+        XCTAssertTrue(picture.appears(within: 180), "The trains' models were not made")
         XCTAssertTrue(hide.becomesHittable(within: 5))
         hide.tap()
         XCTAssertTrue(hide.disappears(within: 10), "Hide Buttons left the buttons")
         XCTAssertTrue(app.descendants(matching: .any)["trainShowcase.controls"].firstMatch.disappears(within: 10), "The controls stayed")
         XCTAssertFalse(app.buttons["trainShowcase.close"].exists)
-        let reveal = app.descendants(matching: .any)["trainShowcase.reveal"].firstMatch
+        let reveal = app.buttons["trainShowcase.reveal"]
         XCTAssertTrue(reveal.appears(within: 10), "Nothing to tap to bring the buttons back")
 
+        // The owner, 2026-12-03: hidden, a finger still turns the camera,
+        // so nothing covers the picture, and a drag is not a tap.
+        XCTAssertTrue(picture.becomesHittable(within: 5), "Something covers the picture while the buttons are hidden")
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        XCTAssertFalse(hide.appears(within: 2), "A drag brought the buttons back")
+
         // A tap on the picture brings them back.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(hide.appears(within: 10), "A tap did not bring the buttons back")
+
+        // And so does the small button left in the hide button's place.
+        XCTAssertTrue(hide.becomesHittable(within: 5))
+        hide.tap()
+        XCTAssertTrue(reveal.appears(within: 10))
+        XCTAssertTrue(reveal.becomesHittable(within: 5))
+        reveal.tap()
+        XCTAssertTrue(hide.appears(within: 10), "Show Buttons did not bring the buttons back")
         let close = app.buttons["trainShowcase.close"]
         XCTAssertTrue(close.becomesHittable(within: 5))
         close.tap()
         XCTAssertTrue(close.disappears(within: 10), "Close did not close the showcase")
+    }
+
+    /// The owner, 2026-12-03 (an iPhone held sideways): the story card,
+    /// opened, pushed the top bar and the bottom buttons off the screen, so
+    /// it could not be closed. Sideways it takes the controls' place, and
+    /// both its own button and the top bar's close it again.
+    func testTheStoryCardClosesAgainHeldSideways() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer {
+            app.terminate()
+            XCUIDevice.shared.orientation = .portrait
+        }
+
+        let settings = app.buttons["start.settings"]
+        XCTAssertTrue(settings.appears(within: 30), "Missing start.settings")
+        settings.tap()
+        let showcase = app.buttons["settings.trainGarage"]
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(showcase, clearOf: .slider), "Missing the garage row")
+        showcase.tap()
+
+        let badge = app.buttons["trainShowcase.storyBadge"]
+        XCTAssertTrue(badge.appears(within: 60), "The garage did not open")
+        XCTAssertTrue(badge.becomesHittable(within: 5))
+        let card = app.descendants(matching: .any)["trainShowcase.storyCard"].firstMatch
+        let close = app.buttons["trainShowcase.close"]
+        let storyClose = app.buttons["trainShowcase.storyClose"]
+
+        // Opened by the top bar's badge, closed by the card's own button.
+        badge.tap()
+        XCTAssertTrue(card.appears(within: 10), "The story card did not open")
+        XCTAssertTrue(storyClose.becomesHittable(within: 5), "The card's close is off the screen")
+        XCTAssertTrue(close.isHittable, "The top bar was pushed off the screen")
+        XCTAssertTrue(badge.isHittable, "The badge was pushed off the screen")
+        storyClose.tap()
+        XCTAssertTrue(card.disappears(within: 10), "The card's button did not close it")
+
+        // Opened again, closed by the badge.
+        XCTAssertTrue(badge.becomesHittable(within: 5))
+        badge.tap()
+        XCTAssertTrue(card.appears(within: 10))
+        XCTAssertTrue(badge.becomesHittable(within: 5))
+        badge.tap()
+        XCTAssertTrue(card.disappears(within: 10), "The badge did not close the card")
+
+        // Closed, the controls are wholly on the screen again.
+        let pick = app.buttons["trainShowcase.pick"]
+        XCTAssertTrue(pick.becomesHittable(within: 10), "The bottom buttons are cut off")
+        XCTAssertLessThanOrEqual(pick.frame.maxY, app.frame.maxY, "The bottom buttons are cut off")
+        XCTAssertTrue(close.isHittable)
+        close.tap()
+        XCTAssertTrue(close.disappears(within: 10), "Close did not close the garage")
     }
 
     /// Decision 632: the collection's pages are Trains, Ferries and Cable

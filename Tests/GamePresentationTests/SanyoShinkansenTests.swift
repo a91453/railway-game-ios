@@ -111,15 +111,20 @@ final class SanyoShinkansenTests: XCTestCase {
         XCTAssertNotNil(session.lineRemovalRefusal(kyushuLine.id), "the Kyushu Shinkansen not removed under it")
 
         var played = world
-        var stuck = 0
+        var stuck = 0, inARow = 0, longest = 0
         for _ in 0..<(24 * 60) {
             try played.advance(ticks: 1)
-            if !played.deadlockedTrains().isEmpty { stuck += 1 }
+            if !played.deadlockedTrains().isEmpty { stuck += 1; inARow += 1; longest = max(longest, inARow) } else { inARow = 0 }
         }
         // At most the one minute at night when the last train in finds
         // the track it is to stop at taken by a train standing there
         // overnight, and is moved to another of its four (decision 278).
-        XCTAssertLessThanOrEqual(stuck, 1, "minutes of the day with a deadlock")
+        // Decision 1115: on the map moved to take in Yamaguchi, the track
+        // laid a little differently, four minutes of the day (13:41,
+        // 13:44–13:45 and 18:57), each of one or two trains, each cleared
+        // within two minutes.
+        XCTAssertLessThanOrEqual(stuck, 4, "minutes of the day with a deadlock")
+        XCTAssertLessThanOrEqual(longest, 2, "minutes in a row with a deadlock")
         for id in [line.id, kyushuLine.id] {
             let after = try XCTUnwrap(played.line(id: id))
             XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, after.runs.count, "every run of the day sent")

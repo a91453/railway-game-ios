@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train nagasakiTram: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "d4ed4cf00a108ed0",
+  "models" : {
+    "light-set-nagasakiTram3000-head" : {
+      "hash" : "17428370dfb81089",
+      "triangles" : 24
+    },
+    "light-set-nagasakiTram3000-single" : {
+      "hash" : "17428370dfb81089",
+      "triangles" : 24
+    },
+    "light-set-nagasakiTram3000Far-head" : {
+      "hash" : "74b430085122da31",
+      "triangles" : 16
+    },
+    "light-set-nagasakiTram3000Far-single" : {
+      "hash" : "74b430085122da31",
+      "triangles" : 16
+    },
+    "light-set-nagasakiTram5000-head" : {
+      "hash" : "511d15d65c737b25",
+      "triangles" : 24
+    },
+    "light-set-nagasakiTram5000-single" : {
+      "hash" : "511d15d65c737b25",
+      "triangles" : 24
+    },
+    "light-set-nagasakiTram5000Far-head" : {
+      "hash" : "2f3348a93da0c9b9",
+      "triangles" : 16
+    },
+    "light-set-nagasakiTram5000Far-single" : {
+      "hash" : "2f3348a93da0c9b9",
+      "triangles" : 16
+    },
+    "light-set-nagasakiTram6000-head" : {
+      "hash" : "a58484809fcb5fad",
+      "triangles" : 32
+    },
+    "light-set-nagasakiTram6000-single" : {
+      "hash" : "a58484809fcb5fad",
+      "triangles" : 32
+    },
+    "light-set-nagasakiTram6000Far-head" : {
+      "hash" : "cc3d5c791ca38b71",
+      "triangles" : 12
+    },
+    "light-set-nagasakiTram6000Far-single" : {
+      "hash" : "cc3d5c791ca38b71",
+      "triangles" : 12
+    },
+    "set-nagasakiTram3000-head" : {
+      "hash" : "e2139f663d678ab2",
+      "triangles" : 3936
+    },
+    "set-nagasakiTram3000-single" : {
+      "hash" : "840048b11dde6231",
+      "triangles" : 3936
+    },
+    "set-nagasakiTram3000Far-head" : {
+      "hash" : "b494edf8b58534ae",
+      "triangles" : 1916
+    },
+    "set-nagasakiTram3000Far-single" : {
+      "hash" : "b494edf8b58534ae",
+      "triangles" : 1916
+    },
+    "set-nagasakiTram5000-head" : {
+      "hash" : "fb4323666ca03a23",
+      "triangles" : 4164
+    },
+    "set-nagasakiTram5000-single" : {
+      "hash" : "271ae962db51e84e",
+      "triangles" : 4164
+    },
+    "set-nagasakiTram5000Far-head" : {
+      "hash" : "e723539ad05ac000",
+      "triangles" : 2008
+    },
+    "set-nagasakiTram5000Far-single" : {
+      "hash" : "e723539ad05ac000",
+      "triangles" : 2008
+    },
+    "set-nagasakiTram6000-head" : {
+      "hash" : "537b2a28d942dda",
+      "triangles" : 3120
+    },
+    "set-nagasakiTram6000-single" : {
+      "hash" : "b3b2b1e4c9ba7cb6",
+      "triangles" : 3120
+    },
+    "set-nagasakiTram6000Far-head" : {
+      "hash" : "90855044d696ca7d",
+      "triangles" : 1552
+    },
+    "set-nagasakiTram6000Far-single" : {
+      "hash" : "ba93bd2121b9ce2e",
+      "triangles" : 1552
+    }
+  }
+}

@@ -1,0 +1,2 @@
+en: The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two airports and 20 more sights, from the Kanmon Strait to Hagi and the Kintai Bridge.
+zh: 日本地圖延伸到山口縣，可從下關開局，新增山口宇部、岩國兩座機場與關門海峽、萩、錦帶橋等 20 個景點。

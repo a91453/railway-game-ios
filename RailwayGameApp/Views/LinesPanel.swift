@@ -2998,9 +2998,12 @@ struct LinesPanel: View {
                 .font(.footnote)
             }
             .accessibilityIdentifier("line.staff.catalog")
-            // Decision 915: over the whole screen.
+            // Decision 915: over the whole screen. A line with no trains
+            // yet is started from it (report of 2026-12-03: a type chosen
+            // there was taken for bought, and the line left with none).
             .fullScreenCover(isPresented: $showsCatalog) {
-                RollingStockCatalogView(session: session, line: line.id, type: $staffType, cars: $staffCars)
+                RollingStockCatalogView(session: session, line: line.id, type: $staffType, cars: $staffCars,
+                                        startsAtHeadway: line.assignedTrains.isEmpty ? staffHeadway : nil)
                     .coversTheMap(session)
             }
             capacityWarning(line)

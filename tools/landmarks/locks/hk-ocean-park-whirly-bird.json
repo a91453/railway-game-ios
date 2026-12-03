@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-whirly-bird: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-whirly-bird" : {
+      "hash" : "8df9bd08c7ebe18f",
+      "triangles" : 494
+    },
+    "hk-ocean-park-whirly-bird-far" : {
+      "hash" : "616be52b88dfd700",
+      "triangles" : 38
+    }
+  }
+}

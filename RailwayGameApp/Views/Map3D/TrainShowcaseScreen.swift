@@ -69,6 +69,9 @@ struct TrainShowcaseScreen: View {
     @State private var photo = Map3DPhotoState()
     @State private var cameraLink = Map3DCameraLink()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Decision 1087's later note: an iPhone held sideways is too short
+    /// for the story card and the controls at once.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @AppStorage(Map3DQuality.key) private var quality: Map3DQuality = .forThisDevice
 
     private var activeDiorama: GarageDiorama.Theme {
@@ -91,39 +94,67 @@ struct TrainShowcaseScreen: View {
         ZStack {
             if ready {
                 TrainShowcaseStage(content: content, cameraView: cameraView, viewRequests: viewRequests, light: light, turntable: turntable,
-                                   quality: quality.drawn, cameraLink: cameraLink)
+                                   quality: quality.drawn, cameraLink: cameraLink,
+                                   onTap: controlsHidden ? { reveal() } : nil)
                     .ignoresSafeArea()
                     .accessibilityIdentifier("trainShowcase.view")
             } else {
                 Theme.background.ignoresSafeArea()
+                    .onTapGesture { if controlsHidden { reveal() } }
                 ProgressView()
                     .controlSize(.large)
             }
             if controlsHidden {
-                // As the idle mode's curtain (decision 414): a tap anywhere
-                // brings the buttons back, and VoiceOver can press it. A
-                // tap recognizer on the Metal view never heard the full
-                // lane's tap (run 40502803331).
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .onTapGesture { controlsHidden = false }
-                    .accessibilityElement()
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(Text(verbatim: language.text("Show Buttons", "顯示按鈕")))
-                    .accessibilityAction { controlsHidden = false }
-                    .accessibilityIdentifier("trainShowcase.reveal")
+                // Decision 434's 2026-12-03 note: no curtain over the
+                // picture, which kept a finger from turning the camera
+                // while the buttons were hidden. A tap on the picture (the
+                // stage's own tap) or this small button in the hide
+                // button's place brings them back; VoiceOver presses it.
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button(action: reveal) {
+                            Image(systemName: "eye")
+                                .font(.headline)
+                                .frame(width: 44, height: 44)
+                                .glassBackground(in: Circle(), interactive: true)
+                        }
+                        .opacity(0.55)
+                        .accessibilityLabel(Text(verbatim: language.text("Show Buttons", "顯示按鈕")))
+                        .accessibilityIdentifier("trainShowcase.reveal")
+                    }
+                    Spacer()
+                }
+                .padding(CGFloat(HUDMargins.edge))
             } else {
+                // Decision 1087's later note: sideways on an iPhone the
+                // open story card takes the controls' place, so the top
+                // bar (and its button that closes the card) stays on screen.
+                let storyOpen = exhibit == nil && storyExpanded && activeStoryKey != nil
+                let storyReplacesControls = storyOpen && verticalSizeClass == .compact
                 VStack(spacing: 8) {
                     topBar(language)
                         .transition(.card(from: .top, reduceMotion: reduceMotion))
-                    if exhibit == nil, storyExpanded, let key = activeStoryKey {
-                        storyCard(for: key, language: language)
-                            .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    if storyOpen, let key = activeStoryKey {
+                        // Taller than the room left, it scrolls rather
+                        // than pushing the bars off the screen.
+                        ViewThatFits(in: .vertical) {
+                            storyCard(for: key, language: language)
+                            ScrollView(.vertical) {
+                                storyCard(for: key, language: language)
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .frame(maxWidth: 560)
+                        }
+                        // Before the spacer, so it scrolls only when it must.
+                        .layoutPriority(1)
+                        .transition(.card(from: .top, reduceMotion: reduceMotion))
                     }
-                    Spacer()
-                    controls(language)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    Spacer(minLength: 0)
+                    if !storyReplacesControls {
+                        controls(language)
+                            .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    }
                 }
                 .padding(CGFloat(HUDMargins.edge))
             }
@@ -147,6 +178,16 @@ struct TrainShowcaseScreen: View {
         }
     }
 
+    private func reveal() {
+        controlsHidden = false
+    }
+
+    private func toggleStory() {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+            storyExpanded.toggle()
+        }
+    }
+
     private func topBar(_ language: DisplayLanguage) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Button(action: close) {
@@ -158,11 +199,7 @@ struct TrainShowcaseScreen: View {
             .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
             .accessibilityIdentifier("trainShowcase.close")
             if exhibit == nil, let key = activeStoryKey, let entry = Map3DShowcase.entry(key) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-                        storyExpanded.toggle()
-                    }
-                } label: {
+                Button(action: toggleStory) {
                     HStack(spacing: 6) {
                         Image(systemName: activeDiorama.symbol)
                             .font(.subheadline.weight(.semibold))
@@ -190,11 +227,7 @@ struct TrainShowcaseScreen: View {
             }
             Spacer(minLength: 4)
             if exhibit == nil {
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
-                        storyExpanded.toggle()
-                    }
-                } label: {
+                Button(action: toggleStory) {
                     Image(systemName: storyExpanded ? "book.fill" : "book.closed")
                         .font(.headline)
                         .frame(width: 44, height: 44)
@@ -232,38 +265,43 @@ struct TrainShowcaseScreen: View {
     private func storyCard(for key: String, language: DisplayLanguage) -> some View {
         let story = GarageTrainStories.story(for: key)
         let entry = Map3DShowcase.entry(key)
+        let focus = $focusedStoryKey
+        let chips = selection.keys.compactMap { candidate in
+            Map3DShowcase.entry(candidate).map { TrainStoryChip.Item(id: candidate, name: $0.name(in: language)) }
+        }
+        let highlights = story.highlights.map { $0.text(in: language) }
         return VStack(alignment: .leading, spacing: 8) {
             if selection.keys.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ForEach(selection.keys, id: \.self) { candidate in
-                            if let item = Map3DShowcase.entry(candidate) {
-                                let selected = candidate == key
-                                Button {
-                                    focusedStoryKey = candidate
-                                } label: {
-                                    Text(verbatim: item.name(in: language))
-                                        .font(.caption.weight(selected ? .semibold : .regular))
-                                        .lineLimit(1)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            Capsule().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.07))
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
+                        // Sendable rows of their own (CRASH101): this card
+                        // stands in a ViewThatFits, which SwiftUI may
+                        // measure off the main thread.
+                        ForEach(chips) { @Sendable chip in
+                            TrainStoryChip(chip: chip, selected: chip.id == key, focus: focus)
                         }
                     }
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Text(verbatim: entry?.name(in: language) ?? key)
                     .font(.headline)
                 Spacer(minLength: 4)
                 Text(verbatim: story.era.text(in: language))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                // The card's own close, where the eye reading it ends up.
+                Button(action: toggleStory) {
+                    Image(systemName: "chevron.up")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Color.primary.opacity(0.07)))
+                        .contentShape(Rectangle().inset(by: -6))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: language.text("Close Story", "收起介紹")))
+                .accessibilityIdentifier("trainShowcase.storyClose")
             }
             Text(verbatim: story.tagline.text(in: language))
                 .font(.subheadline.weight(.medium))
@@ -289,17 +327,8 @@ struct TrainShowcaseScreen: View {
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
             }
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(story.highlights.enumerated()), id: \.offset) { _, highlight in
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "sparkle")
-                            .font(.caption2)
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.top, 2)
-                        Text(verbatim: highlight.text(in: language))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                ForEach(Array(highlights.enumerated()), id: \.offset) { @Sendable line in
+                    TrainStoryHighlight(text: line.element)
                 }
             }
         }
@@ -446,6 +475,9 @@ struct TrainShowcaseStage: UIViewRepresentable {
     let turntable: Bool
     let quality: Map3DQuality
     let cameraLink: Map3DCameraLink
+    /// Decision 434's 2026-12-03 note: a tap on the picture, while the
+    /// buttons are hidden; nil while they show.
+    var onTap: (() -> Void)? = nil
 
     /// Where the ground goes among the Metal view's chunks.
     private static let groundKey = Map3DStreaming.Key(column: 0, row: 0)
@@ -470,7 +502,9 @@ struct TrainShowcaseStage: UIViewRepresentable {
         let move = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.move(_:)))
         move.minimumNumberOfTouches = 2
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
-        for recognizer in [orbit, move, pinch] as [UIGestureRecognizer] {
+        // A tap, which a drag or a pinch is not.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        for recognizer in [orbit, move, pinch, tap] as [UIGestureRecognizer] {
             recognizer.delegate = context.coordinator
             view.addGestureRecognizer(recognizer)
         }
@@ -480,6 +514,7 @@ struct TrainShowcaseStage: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Context) {
         guard let view = uiView as? Map3DMetalView else { return }
         let coordinator = context.coordinator
+        coordinator.onTap = onTap
         view.lighting = light.lighting
         view.quality = quality
         view.reduceMotion = context.environment.accessibilityReduceMotion
@@ -516,6 +551,7 @@ struct TrainShowcaseStage: UIViewRepresentable {
         weak var view: Map3DMetalView?
         var shownContent: Map3DShowcaseContent?
         var shownRequests = 0
+        var onTap: (() -> Void)?
         /// The turntable, a frame at a time.
         private var turning: CADisplayLink?
         private var lastTurn: CFTimeInterval?
@@ -554,6 +590,11 @@ struct TrainShowcaseStage: UIViewRepresentable {
             recognizer.setTranslation(.zero, in: view)
         }
 
+        @objc func tap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended else { return }
+            onTap?()
+        }
+
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
             guard let view else { return }
             view.camera = Map3DShowcase.zoomed(view.camera, by: Float(recognizer.scale))
@@ -562,6 +603,53 @@ struct TrainShowcaseStage: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             true
+        }
+    }
+}
+
+/// A train's name on the story card's row of chips, when several stand
+/// together (decision 1087); a view of its own so its row is sendable.
+private struct TrainStoryChip: View {
+    struct Item: Identifiable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    let chip: Item
+    let selected: Bool
+    let focus: Binding<String?>
+
+    var body: some View {
+        Button {
+            focus.wrappedValue = chip.id
+        } label: {
+            Text(verbatim: chip.name)
+                .font(.caption.weight(selected ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.07))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// One line of what a train is known for, on its story card.
+private struct TrainStoryHighlight: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "sparkle")
+                .font(.caption2)
+                .foregroundStyle(Color.accentColor)
+                .padding(.top, 2)
+            Text(verbatim: text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

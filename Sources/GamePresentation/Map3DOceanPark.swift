@@ -18,6 +18,43 @@ extension Map3DPalette {
     /// Decision 1109: the Ocean Park Tower's pink lantern crown
     /// (`ref/tower-front-2009.jpg`), the TEMU2000's red (``Map3DTEMU2000/red``).
     static let oceanParkCrownPink = Map3DColor.rgb(0xE64053)
+    /// Decision 1113: the pale blue of the park's own walls (the shows'
+    /// and restaurants' round the Ocean Theatre, Wikimedia Commons
+    /// "HK Ocean Park Tower view Ocean Theatre … Sep-2012.JPG").
+    static let oceanParkWallBlue = Map3DColor.rgb(0x9CC9EA)
+}
+
+/// Decision 1113: how Ocean Park's own buildings (the footprints inside
+/// ``Map3DOceanParkRides/grounds``) are drawn.
+extension Map3DOceanParkRides {
+    /// White, pale blue (twice as often) and cream walls.
+    static let walls: [UInt32] = [
+        Map3DPalette.tileWhite, Map3DPalette.oceanParkWallBlue, Map3DPalette.oceanParkWallBlue, Map3DPalette.wallCream,
+    ]
+    /// Blue (twice as often), sea blue, teal and red sheet roofs.
+    static let roofs: [UInt32] = [
+        Map3DPalette.canopy, Map3DPalette.canopy, Map3DPalette.tankBlue, Map3DPalette.templeTeal, Map3DPalette.lantern,
+    ]
+    /// A great hall (Water World's, the Polar hall) wider than this, in
+    /// square metres, keeps a pale silver roof: a whole hillside of red
+    /// or blue sheet reads as a slab from above.
+    static let hallArea: Float = 2500
+    static let hallRoof = Map3DPalette.mtrRoofSilver
+    /// The park's own are this low (Water World's hall on its hillside
+    /// counts 10); a taller one keeps the city's look.
+    static let highestStoreys = 12
+
+    /// Whether world point (`x`, `y`) is inside `ring`.
+    static func contains(_ ring: [(x: Double, y: Double)], x: Double, y: Double) -> Bool {
+        var inside = false
+        var j = ring.count - 1
+        for i in ring.indices {
+            let a = ring[i], b = ring[j]
+            if (a.y > y) != (b.y > y), x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
+            j = i
+        }
+        return inside
+    }
 }
 
 /// The Ocean Park Tower (海洋摩天塔, 1981): a 72 m column with a revolving

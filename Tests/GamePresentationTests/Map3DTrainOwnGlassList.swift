@@ -32,6 +32,11 @@ enum Map3DTrainOwnGlassList {
         "set-SKYRAIL", // Decision 930.
         "set-hkPeakTram", // Decision 930.
         "set-kumamotoTram", // Decision 1041 (continued).
+        "set-nagasakiTram", // Decision 1116.
+        "set-kagoshimaTram", // Decision 1116.
+        "set-kyushuTamatebako", // Decision 1116.
+        "set-kyushuYufuinNoMori", // Decision 1116.
+        "set-kyushuAsoboy", // Decision 1116.
         "set-SUMMER-head", // Decision 930.
         "set-SUMMERFar-head", // Decision 930.
         "set-STEAM-car", // Decision 957: the steam train's wooden coaches.
@@ -83,6 +88,11 @@ enum Map3DTrainOwnGlassList {
         { far in far ? [] : Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0) } }, // Decision 1028 (continued): near only.
         { far in [Map3DKumamotoTram.model(far: far)] }, // Decision 1041 (continued): the Kumamoto tram.
         { far in Map3DTRADiesel.Unit.allCases.map { Map3DTRADiesel.model($0, far: far) } }, // Decision 1099: the DR3100 and 45DR1000.
+        { far in Map3DNagasakiTram.Unit.allCases.map { Map3DNagasakiTram.model($0, far: far) } }, // Decision 1116: the Nagasaki trams.
+        { far in Map3DKagoshimaTram.Unit.allCases.map { Map3DKagoshimaTram.model($0, far: far) } }, // Decision 1116: the Kagoshima trams.
+        { far in Map3DKyushuTamatebako.Unit.allCases.map { Map3DKyushuTamatebako.model($0, far: far) } }, // Decision 1116.
+        { far in Map3DKyushuYufuinNoMori.Unit.allCases.map { Map3DKyushuYufuinNoMori.model($0, far: far) } }, // Decision 1116.
+        { far in Map3DKyushuAsoboy.Unit.allCases.map { Map3DKyushuAsoboy.model($0, far: far) } }, // Decision 1116.
         { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
     ]
@@ -97,7 +107,9 @@ enum Map3DTrainOwnGlassList {
     /// the 885's and the 787's (decision 1028, continued) are their masks,
     /// lamp housings, bogies and floors; the Kumamoto tram's (decision
     /// 1041, continued) its cab windows' frames, wiper and wheels; the
-    /// 45DR1000's far car's (decision 1099) its frames, grilles and bogies.
+    /// 45DR1000's far car's (decision 1099) its frames, grilles and bogies;
+    /// the Kagoshima trams' far cars' and the Yufuin no Mori's (decision
+    /// 1116) their frames, masks, gangways and bogies.
     static let darkNeverGlass: [String] = [
         "mtr-tuen-ma",
         "keikyu-new1000",
@@ -109,5 +121,9 @@ enum Map3DTrainOwnGlassList {
         "kyushu-787",
         "kumamoto-tram",
         "tra-45dr1000-far",
+        "kagoshima-tram-1000-far",
+        "kagoshima-tram-7500-far",
+        "kagoshima-tram-7000-far",
+        "kyushu-yufuin-",
     ]
 }
