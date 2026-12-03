@@ -83,6 +83,46 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertEqual(cross.x, 0, accuracy: 0.5, "the belfry on the church's axis")
     }
 
+    static let nagasakiWave10 = [
+        Map3DNagasakiMeganebashi.registration, Map3DNagasakiDejimaOmotemon.registration,
+        Map3DNagasakiPeaceStatue.registration, Map3DNagasakiPeaceFountain.registration,
+        Map3DNagasakiInasaObservatory.registration,
+    ]
+
+    /// Megane Bridge, Dejima's Front Gate and its bridge, the Peace
+    /// Statue, the Fountain of Peace and the Mount Inasa observatory stand
+    /// on the Nagasaki end of Fukuoka's map: the two bridges with their
+    /// decks level with the banks (BRIDGE-LANDMARK-DECK), the others over
+    /// their bases down the slope.
+    func testNagasakiWave10LandmarksStandOnFukuokasMap() throws {
+        for landmark in Self.nagasakiWave10 {
+            XCTAssertEqual(landmark.map, "fukuoka")
+            XCTAssertTrue(landmark.deck != nil || landmark.sink > 0, landmark.id)
+            var (builder, frame, _, _) = try scene(round: landmark)
+            XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
+            let feet = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 20 }.map(\.y)
+            XCTAssertGreaterThan(feet.max() ?? 0, (feet.min() ?? 0) + 4, "\(landmark.id) stands up")
+        }
+    }
+
+    /// Megane Bridge lies along OpenStreetMap's way 496841322 (309.8° east
+    /// of north) and Dejima's Front Gate Bridge along way 614890565
+    /// (22.0°): the line between each deck's two ends.
+    func testNagasakiBridgesLieAlongTheirWays() throws {
+        for (landmark, bearing) in [(Map3DNagasakiMeganebashi.registration, Float(309.8)),
+                                    (Map3DNagasakiDejimaOmotemon.registration, Float(22.0))] {
+            let deck = try XCTUnwrap(landmark.deck)
+            let ends = try XCTUnwrap(Map3DScene.Builder.deckEnds(of: landmark.model(full: true), deck: deck))
+            var found = atan2(ends[1].x - ends[0].x, ends[1].y - ends[0].y) * 180 / .pi
+            found = (found + 360).truncatingRemainder(dividingBy: 180)
+            let wanted = bearing.truncatingRemainder(dividingBy: 180)
+            let off = min(abs(found - wanted), 180 - abs(found - wanted))
+            // The ends are a deck's corners, not its middle line: a
+            // corner-to-corner line is within some 30° of a short deck's.
+            XCTAssertLessThan(off, 30, "\(landmark.id): its deck at \(found)°")
+        }
+    }
+
     /// OpenStreetMap draws Dazaifu's hall, cloister and gate as one
     /// outline 78 m by 50 m whose middle is in the courtyard, which the
     /// hall's model does not cover: it is not drawn (it counts as built),
