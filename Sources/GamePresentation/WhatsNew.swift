@@ -39,6 +39,70 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 160: Kagoshima tram, Kyushu trams and sightseeing trains, Nagasaki landmarks, Yamaguchi, Sanyo Shinkansen to Shin-Iwakuni, Ocean Park rides, Taipei light rail/MRT models, Japan map on demand; launch crash, catalog purchase, garage card, Yilan evening, landmark night windows, Puyuma roof.
+        Entry(
+            id: "2026-12-03-160",
+            items: [
+                Line(
+                    english: "The Kagoshima tram's Routes 1 and 2 are on sale together on the Japan map, running to their real timetable from their own depots.",
+                    chinese: "日本地圖可以一起買鹿兒島市電 1、2 系統，電車照真實時刻表從自己的車庫出發。"
+                ),
+                Line(
+                    english: "Nagasaki's and Kagoshima's trams are now their own types, and the garage has three Kyushu sightseeing trains, ASO BOY! among them.",
+                    chinese: "長崎、鹿兒島的電車換成各自的車款，車庫多了由布院之森、指宿之玉手箱、ASO BOY! 三列觀光列車。"
+                ),
+                Line(
+                    english: "On the Japan map, Nagasaki now has Megane Bridge, Dejima's Front Gate and its bridge, the Peace Statue, the Fountain of Peace and the Mount Inasa observatory.",
+                    chinese: "日本地圖的長崎多了眼鏡橋、出島表門橋、平和祈念像、平和之泉和稻佐山展望台。"
+                ),
+                Line(
+                    english: "The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two airports and 20 more sights, from the Kanmon Strait to Hagi and the Kintai Bridge.",
+                    chinese: "日本地圖延伸到山口縣，可從下關開局，新增山口宇部、岩國兩座機場與關門海峽、萩、錦帶橋等 20 個景點。"
+                ),
+                Line(
+                    english: "With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.",
+                    chinese: "寫實規則的日本地圖，山陽新幹線延伸經山口縣到新岩國。"
+                ),
+                Line(
+                    english: "Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaster, pirate ship and spinning rides, and its buildings wear the park's colours.",
+                    chinese: "香港地圖的海洋公園多了海洋劇場、水上樂園滑梯、雲霄飛車、海盜船和旋轉遊樂設施，園內建築換上園區配色。"
+                ),
+                Line(
+                    english: "The Danhai and Ankeng light rail, Wenhu line and Taoyuan Airport MRT trains are redrawn from photographs.",
+                    chinese: "淡海、安坑輕軌、文湖線與桃園機場捷運的列車照實車重畫。"
+                ),
+                Line(
+                    english: "The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.",
+                    chinese: "日本地圖（約 210 MB）不再隨 App 下載：開航或第一次選它時才下載，已下載的照用。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "The game no longer closes by itself shortly after opening while a map downloads.",
+                    chinese: "修好地圖下載時，開遊戲十幾秒後會自己關掉的問題。"
+                ),
+                Line(
+                    english: "When a line has no trains yet, buying from the train catalog puts them in service at once, and the station hint no longer covers the build-a-line card.",
+                    chinese: "路線還沒有車時，在車種型錄按下就直接買車開始營運；車站提示不再擋住建路線的按鈕。"
+                ),
+                Line(
+                    english: "In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.",
+                    chinese: "車庫橫拿時名車故事卡收得回來，按鈕不會跑出畫面；隱藏按鈕後也能滑動轉鏡頭。"
+                ),
+                Line(
+                    english: "On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.",
+                    chinese: "寫實規則下，宜蘭線傍晚不再有列車在羅東互等停住，之後的班次照常發車。"
+                ),
+                Line(
+                    english: "Landmarks at night show tidy rows of lit windows instead of a patchwork of lit blocks.",
+                    chinese: "地標建築晚上的窗燈改成整齊一排排的窗，不再亮成一塊塊的格子。"
+                ),
+                Line(
+                    english: "The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.",
+                    chinese: "普悠瑪車頂改成跟真車一樣，每節兩個大冷氣罩。"
+                ),
+            ]
+        ),
         // 159: side-business venues, Hong Kong fairy-tale park and Ocean Park, TRA EMU700/800/900, Nagasaki Oura/Glover, Beimen/Fenqihu, terminus, real calendar, Yilan/Danhai/Taoyuan timing.
         Entry(
             id: "2026-12-03-159",
