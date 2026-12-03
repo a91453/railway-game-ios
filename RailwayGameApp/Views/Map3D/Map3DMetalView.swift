@@ -364,6 +364,9 @@ final class Map3DMetalView: MTKView {
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     /// Decision 230: the same, each vertex through its car's instance.
+    /// `instancedOpaquePipeline` skips the transparent-glass discard so Apple
+    /// GPU Early-Z stays active for props and fully opaque model packs.
+    private let instancedOpaquePipeline: MTLRenderPipelineState
     private let instancedPipeline: MTLRenderPipelineState
     /// Decision 342: the city in front of the trains, seen through
     /// (``Map3DSeeThrough``).
@@ -441,11 +444,14 @@ final class Map3DMetalView: MTKView {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary(),
               let vertexFunction = library.makeFunction(name: "map3dVertex"),
+              let opaqueFragmentFunction = library.makeFunction(name: "map3dOpaqueFragment"),
               let fragmentFunction = library.makeFunction(name: "map3dFragment"),
+              let farFragmentFunction = library.makeFunction(name: "map3dFarFragment"),
               let instancedFunction = library.makeFunction(name: "map3dInstancedVertex"),
               let shadowVertex = library.makeFunction(name: "map3dShadowVertex"),
               let shadowFragment = library.makeFunction(name: "map3dShadowFragment"),
               let seeThroughFragment = library.makeFunction(name: "map3dSeeThroughFragment"),
+              let farSeeThroughFragment = library.makeFunction(name: "map3dFarSeeThroughFragment"),
               let boxVertex = library.makeFunction(name: "map3dBoxVertex"),
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
               let skyFragment = library.makeFunction(name: "map3dSkyFragment")
@@ -466,7 +472,7 @@ final class Map3DMetalView: MTKView {
         vertexDescriptor.layouts[0].stride = MemoryLayout<Map3DVertex>.stride
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = vertexFunction
-        descriptor.fragmentFunction = fragmentFunction
+        descriptor.fragmentFunction = opaqueFragmentFunction
         descriptor.vertexDescriptor = vertexDescriptor
         descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
         descriptor.depthAttachmentPixelFormat = .depth32Float
@@ -478,6 +484,8 @@ final class Map3DMetalView: MTKView {
         depthDescriptor.isDepthWriteEnabled = true
         guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         descriptor.vertexFunction = instancedFunction
+        guard let instancedOpaquePipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        descriptor.fragmentFunction = fragmentFunction
         guard let instancedPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
               let depthState = device.makeDepthStencilState(descriptor: depthDescriptor),
               let surfaces = makeSurfaces(device: device, queue: queue)
@@ -491,10 +499,11 @@ final class Map3DMetalView: MTKView {
         // Decision 455: the same two for the simplified city's boxes,
         // which read no vertices but their instances.
         descriptor.vertexFunction = boxVertex
+        descriptor.fragmentFunction = farSeeThroughFragment
         descriptor.vertexDescriptor = nil
         guard let boxSeeThroughPipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
         descriptor.isAlphaToCoverageEnabled = false
-        descriptor.fragmentFunction = fragmentFunction
+        descriptor.fragmentFunction = farFragmentFunction
         guard let boxPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
               let boxIndices = Map3DBoxInstance.indices.withUnsafeBytes({ bytes in
                   bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
@@ -529,11 +538,11 @@ final class Map3DMetalView: MTKView {
         guard let shadowPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
               let shadowDepthState = device.makeDepthStencilState(descriptor: shadowDepthDescriptor)
         else { return nil }
-        let view = Map3DMetalView(device: device, queue: queue, pipeline: pipeline, instancedPipeline: instancedPipeline,
-                                  seeThroughPipeline: seeThroughPipeline, boxPipeline: boxPipeline, boxSeeThroughPipeline: boxSeeThroughPipeline,
-                                  boxIndices: boxIndices, shadowPipeline: shadowPipeline, shadowDepthState: shadowDepthState,
-                                  depthState: depthState, skyPipeline: skyPipeline, skyDepthState: skyDepthState, surfaces: surfaces,
-                                  samples: samples)
+        let view = Map3DMetalView(device: device, queue: queue, pipeline: pipeline, instancedOpaquePipeline: instancedOpaquePipeline,
+                                  instancedPipeline: instancedPipeline, seeThroughPipeline: seeThroughPipeline, boxPipeline: boxPipeline,
+                                  boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices, shadowPipeline: shadowPipeline,
+                                  shadowDepthState: shadowDepthState, depthState: depthState, skyPipeline: skyPipeline,
+                                  skyDepthState: skyDepthState, surfaces: surfaces, samples: samples)
         guard let glassDrawing = Map3DGlassPipeline.make(device: device, library: library, vertexDescriptor: vertexDescriptor, samples: samples) else { return nil }
         view.glassDrawing = glassDrawing
         // Decision 352: the signs, four corners an instance, solid, tested
@@ -628,13 +637,15 @@ final class Map3DMetalView: MTKView {
     }
 
     private init(
-        device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLRenderPipelineState, instancedPipeline: MTLRenderPipelineState,
-        seeThroughPipeline: MTLRenderPipelineState, boxPipeline: MTLRenderPipelineState, boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer,
-        shadowPipeline: MTLRenderPipelineState, shadowDepthState: MTLDepthStencilState, depthState: MTLDepthStencilState,
-        skyPipeline: MTLRenderPipelineState, skyDepthState: MTLDepthStencilState, surfaces: MTLTexture, samples: Int
+        device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLRenderPipelineState, instancedOpaquePipeline: MTLRenderPipelineState,
+        instancedPipeline: MTLRenderPipelineState, seeThroughPipeline: MTLRenderPipelineState, boxPipeline: MTLRenderPipelineState,
+        boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer, shadowPipeline: MTLRenderPipelineState,
+        shadowDepthState: MTLDepthStencilState, depthState: MTLDepthStencilState, skyPipeline: MTLRenderPipelineState,
+        skyDepthState: MTLDepthStencilState, surfaces: MTLTexture, samples: Int
     ) {
         self.queue = queue
         self.pipeline = pipeline
+        self.instancedOpaquePipeline = instancedOpaquePipeline
         self.instancedPipeline = instancedPipeline
         self.seeThroughPipeline = seeThroughPipeline
         self.boxPipeline = boxPipeline
@@ -1639,8 +1650,9 @@ final class Map3DMetalView: MTKView {
         }
         if let models {
             // Decision 230: the cars; decision 259: the people and vehicles.
+            let modelPipeline = transparentGlass.isEmpty ? instancedOpaquePipeline : instancedPipeline
             for (sorted, buffer) in [cars, lifeDraw].compactMap({ $0 }) {
-                encoder.setRenderPipelineState(instancedPipeline)
+                encoder.setRenderPipelineState(modelPipeline)
                 var first = 0
                 while first < sorted.count {
                     let model = sorted[first].model, christmas = sorted[first].christmas, paint = sorted[first].paint
@@ -1679,7 +1691,7 @@ final class Map3DMetalView: MTKView {
         // Reduce Motion or paused).
         walkPace.advance(to: start, clock: signalClock, reduceMotion: reduceMotion)
         if let models, !below {
-            encoder.setRenderPipelineState(instancedPipeline)
+            encoder.setRenderPipelineState(instancedOpaquePipeline)
             let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
             for chunk in visible where chunk.detailed {
                 guard let props = chunk.props else { continue }
