@@ -135,6 +135,44 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertTrue(missing.contains("found 15 of 16 files (0, 15 by locator)"), missing)
     }
 
+    /// CRASH-159: 0.6.0 (159) stopped on a player's iPhone while it looked
+    /// for a downloaded pack's files: the locator that found a file was
+    /// asked for it a second time, and its second answer was unwrapped by
+    /// force. The system's `url(for:)` need not answer the same twice (it
+    /// failed for the owner in 150 and 151), so here the first locator
+    /// answers each file once and then nothing. Each locator is asked once
+    /// per file, and what it answered is taken.
+    func testALocatorThatAnswersOnlyOnceIsAskedOnceAndTaken() throws {
+        let whole = try downloaded()
+        let elsewhere = whole.deletingLastPathComponent().appendingPathComponent("elsewhere").appendingPathComponent("hongkong")
+        try FileManager.default.createDirectory(at: elsewhere.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: whole, to: elsewhere)
+        final class Asked: @unchecked Sendable {
+            var counts: [Int: [String: Int]] = [:]
+        }
+        let asked = Asked()
+        let locators: [MapPackDownloads.Locator] = [
+            { name in
+                asked.counts[0, default: [:]][name, default: 0] += 1
+                return asked.counts[0]?[name] == 1 ? whole.appendingPathComponent(name) : nil
+            },
+            { name in
+                asked.counts[1, default: [:]][name, default: 0] += 1
+                return elsewhere.appendingPathComponent(name)
+            },
+        ]
+        XCTAssertNil(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled))
+        let pack = try XCTUnwrap(MapPack.current(.hongKong))
+        XCTAssertEqual(pack.root, whole)
+        XCTAssertEqual(pack.baseMapFile, whole.appendingPathComponent("basemap.pmtiles"))
+        let listed = pack.listedFiles
+        XCTAssertFalse(listed.isEmpty)
+        for name in listed {
+            XCTAssertEqual(asked.counts[0]?[name], 1, name)
+            XCTAssertNil(asked.counts[1]?[name], name)
+        }
+    }
+
     /// REVIEW-L27 P3-1 (MAP-PACK-ONCE): the open cities' packs are asked
     /// at every read, and ``MapPackDownloads/changes`` moves when a
     /// download is taken or forgotten, so what the app keeps (the
