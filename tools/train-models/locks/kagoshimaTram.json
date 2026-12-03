@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train kagoshimaTram: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "8771695837163f78",
+  "models" : {
+    "light-set-kagoshimaTram1000-head" : {
+      "hash" : "502291c4ca08ca29",
+      "triangles" : 24
+    },
+    "light-set-kagoshimaTram1000-single" : {
+      "hash" : "502291c4ca08ca29",
+      "triangles" : 24
+    },
+    "light-set-kagoshimaTram1000Far-head" : {
+      "hash" : "a86ea696960f9b95",
+      "triangles" : 12
+    },
+    "light-set-kagoshimaTram1000Far-single" : {
+      "hash" : "a86ea696960f9b95",
+      "triangles" : 12
+    },
+    "light-set-kagoshimaTram7000-head" : {
+      "hash" : "581c3453d4697229",
+      "triangles" : 36
+    },
+    "light-set-kagoshimaTram7000-single" : {
+      "hash" : "581c3453d4697229",
+      "triangles" : 36
+    },
+    "light-set-kagoshimaTram7000Far-head" : {
+      "hash" : "a035c4b03351d64d",
+      "triangles" : 28
+    },
+    "light-set-kagoshimaTram7000Far-single" : {
+      "hash" : "a035c4b03351d64d",
+      "triangles" : 28
+    },
+    "light-set-kagoshimaTram7500-head" : {
+      "hash" : "10d12c1322148fa1",
+      "triangles" : 24
+    },
+    "light-set-kagoshimaTram7500-single" : {
+      "hash" : "10d12c1322148fa1",
+      "triangles" : 24
+    },
+    "light-set-kagoshimaTram7500Far-head" : {
+      "hash" : "b66da3ccf44a76c5",
+      "triangles" : 8
+    },
+    "light-set-kagoshimaTram7500Far-single" : {
+      "hash" : "b66da3ccf44a76c5",
+      "triangles" : 8
+    },
+    "set-kagoshimaTram1000-head" : {
+      "hash" : "929a940b176a0547",
+      "triangles" : 3440
+    },
+    "set-kagoshimaTram1000-single" : {
+      "hash" : "929a940b176a0547",
+      "triangles" : 3440
+    },
+    "set-kagoshimaTram1000Far-head" : {
+      "hash" : "fe2c601191d14617",
+      "triangles" : 1688
+    },
+    "set-kagoshimaTram1000Far-single" : {
+      "hash" : "fe2c601191d14617",
+      "triangles" : 1688
+    },
+    "set-kagoshimaTram7000-head" : {
+      "hash" : "a601177a644b41ae",
+      "triangles" : 4686
+    },
+    "set-kagoshimaTram7000-single" : {
+      "hash" : "5599db19165fc8b7",
+      "triangles" : 4686
+    },
+    "set-kagoshimaTram7000Far-head" : {
+      "hash" : "c016161049f3db7d",
+      "triangles" : 2238
+    },
+    "set-kagoshimaTram7000Far-single" : {
+      "hash" : "dbbb0cbd0109b555",
+      "triangles" : 2238
+    },
+    "set-kagoshimaTram7500-head" : {
+      "hash" : "e15fb678ab2da00b",
+      "triangles" : 4162
+    },
+    "set-kagoshimaTram7500-single" : {
+      "hash" : "e15fb678ab2da00b",
+      "triangles" : 4162
+    },
+    "set-kagoshimaTram7500Far-head" : {
+      "hash" : "f668eaf7d0cde5b1",
+      "triangles" : 1720
+    },
+    "set-kagoshimaTram7500Far-single" : {
+      "hash" : "c52043bbde8724c1",
+      "triangles" : 1720
+    }
+  }
+}

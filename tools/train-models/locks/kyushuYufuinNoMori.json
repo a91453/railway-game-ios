@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyushuYufuinNoMori: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "38f796b6424d583b",
+  "models" : {
+    "light-set-kyushuYufuinNoMori-car" : {
+      "hash" : "999f5295dbc3b2ad",
+      "triangles" : 72
+    },
+    "light-set-kyushuYufuinNoMori-centre" : {
+      "hash" : "8296875612a0a4a2",
+      "triangles" : 58
+    },
+    "light-set-kyushuYufuinNoMori-head" : {
+      "hash" : "91daec547e2590e9",
+      "triangles" : 64
+    },
+    "light-set-kyushuYufuinNoMori-tail" : {
+      "hash" : "eeff9af895c196e9",
+      "triangles" : 64
+    },
+    "light-set-kyushuYufuinNoMoriFar-car" : {
+      "hash" : "f2b9a91a314ed811",
+      "triangles" : 72
+    },
+    "light-set-kyushuYufuinNoMoriFar-centre" : {
+      "hash" : "31dc590f393c310a",
+      "triangles" : 58
+    },
+    "light-set-kyushuYufuinNoMoriFar-head" : {
+      "hash" : "7cf07a0631fdf3fd",
+      "triangles" : 64
+    },
+    "light-set-kyushuYufuinNoMoriFar-tail" : {
+      "hash" : "f8127d01f69aa3fd",
+      "triangles" : 64
+    },
+    "set-kyushuYufuinNoMori-car" : {
+      "hash" : "ec4500d0f5ab6b2",
+      "triangles" : 2456
+    },
+    "set-kyushuYufuinNoMori-centre" : {
+      "hash" : "32c6abf55418d72d",
+      "triangles" : 2544
+    },
+    "set-kyushuYufuinNoMori-head" : {
+      "hash" : "56cf1018c9632d16",
+      "triangles" : 4144
+    },
+    "set-kyushuYufuinNoMori-tail" : {
+      "hash" : "b3779c1063af578e",
+      "triangles" : 4144
+    },
+    "set-kyushuYufuinNoMoriFar-car" : {
+      "hash" : "2bcddff6e8ac63ff",
+      "triangles" : 1144
+    },
+    "set-kyushuYufuinNoMoriFar-centre" : {
+      "hash" : "2357764cf28f9109",
+      "triangles" : 1264
+    },
+    "set-kyushuYufuinNoMoriFar-head" : {
+      "hash" : "fe994fed2de52b0a",
+      "triangles" : 2064
+    },
+    "set-kyushuYufuinNoMoriFar-tail" : {
+      "hash" : "644900c11381928",
+      "triangles" : 2064
+    }
+  }
+}
