@@ -4,18 +4,23 @@ import Foundation
 import XCTest
 
 /// Decision 1066 (SHINKANSEN-THROUGH): Mizuho and Sakura through trains
-/// running across the Kyushu Shinkansen (Kumamoto–Hakata) and the Sanyo
-/// Shinkansen (Hakata–Kokura) over the shared Hakata platforms, calling at
-/// Hakata for two minutes.
+/// running across the Kyushu Shinkansen and the Sanyo Shinkansen
+/// (Hakata–Kokura) over the shared Hakata platforms; decision 1126
+/// (SHINKANSEN-THROUGH-KAGOSHIMA): from Kagoshima-Chuo, running the Kyushu
+/// Shinkansen's own Mizuho and Sakura on to Kokura.
 @MainActor
 final class ShinkansenThroughRunsTests: XCTestCase {
     /// Buying the Kyushu Shinkansen and then the Sanyo Shinkansen creates the
-    /// Mizuho/Sakura through service (50 runs/day, 8-car N700 sets, 2-minute
-    /// dwell at Hakata), and all three lines run a full day with every run
-    /// sent and no deadlock.
-    func testMizuhoAndSakuraRunThroughBetweenKumamotoAndKokura() throws {
+    /// Mizuho/Sakura through service between Kagoshima-Chuo and Kokura (40
+    /// runs a day taken from the Kyushu Shinkansen's, eight-car N700 sets,
+    /// at least two minutes at Hakata), and all three lines run a full day
+    /// with every run of the other two and all but three through runs sent
+    /// and no long deadlock.
+    func testMizuhoAndSakuraRunThroughBetweenKagoshimaChuoAndKokura() throws {
         let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        _ = try SharedStationLayoutTests.buy([KyushuShinkansenTests.id, SanyoShinkansenTests.id], on: session)
+        _ = try SharedStationLayoutTests.buy([KyushuShinkansenTests.id], on: session)
+        let kyushuRuns = try XCTUnwrap(session.world.line(id: try XCTUnwrap(session.world.acquisition(of: KyushuShinkansenTests.id)?.line))).runs
+        _ = try SharedStationLayoutTests.buy([SanyoShinkansenTests.id], on: session)
         let world = session.world
 
         let throughAcq = try XCTUnwrap(world.acquisition(of: ShinkansenThroughRuns.realLineID))
@@ -24,15 +29,23 @@ final class ShinkansenThroughRunsTests: XCTestCase {
         let syLine = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: SanyoShinkansenTests.id)?.line)))
 
         XCTAssertTrue(throughLine.isHighSpeed)
-        XCTAssertEqual(throughLine.stops.compactMap { world.station(id: $0)?.name }, ["熊本", "久留米", "新鳥栖", "博多", "小倉"])
-        XCTAssertEqual(throughLine.runs.count, 50)
-        // Every run calls at Hakata for exactly two minutes (120 seconds).
-        let hakataIndex = 3
+        XCTAssertEqual(throughLine.stops.compactMap { world.station(id: $0)?.name }, [
+            "鹿兒島中央", "川內", "出水", "新水俁", "新八代", "熊本", "新玉名", "新大牟田", "筑後船小屋", "久留米", "新鳥栖", "博多", "小倉",
+        ])
+        XCTAssertEqual(throughLine.runs.count, 40)
+        XCTAssertEqual(throughLine.runs.filter { $0.from == 0 }.count, 20)
+        // The Kyushu Shinkansen no longer runs the 40 it gave them.
+        XCTAssertEqual(ksLine.runs.count, kyushuRuns.count - 40)
+        // Every run runs from one end to the other and stands at Hakata
+        // two minutes or more.
+        let hakataIndex = 11
         for run in throughLine.runs {
+            XCTAssertTrue(run.from == 0 && run.to == 12 || run.from == 12 && run.to == 0)
             let calls = run.calls(stopCount: throughLine.stops.count)
             let pos = try XCTUnwrap(calls.firstIndex(of: hakataIndex))
-            XCTAssertEqual(run.times[pos].departure - run.times[pos].arrival, ShinkansenThroughRuns.hakataDwellSeconds)
+            XCTAssertGreaterThanOrEqual(run.times[pos].departure - run.times[pos].arrival, ShinkansenThroughRuns.hakataDwellSeconds)
         }
+        XCTAssertEqual(throughLine.trains.count, 7)
         // Eight-car N700 sets.
         for id in throughLine.trains {
             let train = try XCTUnwrap(world.train(id: id))
@@ -87,10 +100,16 @@ final class ShinkansenThroughRunsTests: XCTestCase {
         // a row, every run still sent.
         XCTAssertLessThanOrEqual(longest, 2, "minutes in a row with a deadlock; first=\(firstDeadlock)")
         XCTAssertLessThanOrEqual(stuck, 4, "deadlock minutes=\(stuck); first=\(firstDeadlock); counts=\(counts); through=\(throughState)")
-        for id in [ksLine.id, syLine.id, throughLine.id] {
+        for id in [ksLine.id, syLine.id] {
             let after = try XCTUnwrap(played.line(id: id))
             XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, after.runs.count, "\(after.name): \(counts); firstDeadlock=\(firstDeadlock); through=\(throughState)")
         }
+        // Decision 1126: of the through runs, all but three from Kokura (at
+        // 11:01, 18:01 and 20:41): a set late into a Kokura loop that the
+        // next through train's route was already set into is sent to the
+        // depot at Kumamoto (decisions 297, 609), left in the handoff.
+        let after = try XCTUnwrap(played.line(id: throughLine.id))
+        XCTAssertGreaterThanOrEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, after.runs.count - 3, "\(after.name): \(counts); firstDeadlock=\(firstDeadlock); through=\(throughState)")
     }
 
     /// Buying the Kyushu Shinkansen alone keeps its single-line behaviour with

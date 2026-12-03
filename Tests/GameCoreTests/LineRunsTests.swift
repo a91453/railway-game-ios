@@ -254,6 +254,30 @@ final class LineRunsTests: XCTestCase {
         XCTAssertEqual(world.line(id: main)?.runs, [])
     }
 
+    /// Decision 1126: runs taken off a line while its train is out on one:
+    /// the train finishes the run it is on, the run left keeps that it has
+    /// gone today, and a bad index or taking every run is refused, changing
+    /// nothing.
+    func testRemovingRunsWhileATrainRuns() throws {
+        var world = try world()
+        try world.advance(ticks: 6)
+        XCTAssertEqual(world.line(id: main)?.runDays, [0, nil], "Blue is on the run out")
+        let before = world
+        XCTAssertThrowsError(try world.removeLineRuns(main, at: [2])) { XCTAssertEqual($0 as? GameError, .invalidLineRuns) }
+        XCTAssertThrowsError(try world.removeLineRuns(main, at: [0, 1])) { XCTAssertEqual($0 as? GameError, .invalidLineRuns) }
+        XCTAssertThrowsError(try world.removeLineRuns(LineID(rawValue: 9), at: [0])) { XCTAssertEqual($0 as? GameError, .unknownLine(LineID(rawValue: 9))) }
+        XCTAssertEqual(world, before)
+
+        try world.removeLineRuns(main, at: [1])
+        XCTAssertEqual(world.line(id: main)?.runs, [out])
+        XCTAssertEqual(world.line(id: main)?.runDays, [0], "the run out has gone today")
+        XCTAssertEqual(seconds(world.train(id: blue)?.timetable), [[300, 600], [900, 960], [1_200, 1_200]])
+        // Blue ends the run out at Gamma and, with no run back, stays there.
+        try world.advance(ticks: 40)
+        XCTAssertNil(world.train(id: blue)?.execution)
+        XCTAssertEqual(world.stationsStoppedAt(by: blue), [gamma])
+    }
+
     /// `world` with its clock moved to `seconds`, through a save.
     private func moving(_ world: GameWorld, to seconds: Int64) throws -> GameWorld {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(world)) as? [String: Any])
