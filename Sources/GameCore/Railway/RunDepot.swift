@@ -335,10 +335,10 @@ extension GameWorld {
                     if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
                     // Decision 1125: but not, with block sections, one whose
                     // own run from here leaves before it could be back.
-                    let starts = blockSections ? pendingRunStarts(of: line, from: station, way: way).sorted() : []
+                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way).min() : nil
                     leaving += waiting.enumerated().filter { place, index in
                         inTheWay!.contains(trains[index].id) && !leaving.contains(index)
-                            && !(starts.indices.contains(place) && leavesBeforeBack(trains[index], of: line, on: starts[place]))
+                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0) } == true)
                     }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
@@ -374,9 +374,12 @@ extension GameWorld {
     /// Sanyo Shinkansen's trains through to Kumamoto, there 12 or 17
     /// minutes between runs, went 10 km into Kumamoto's depot and came
     /// out again for each, 7 to 19 minutes late.
+    static let farDepotLead: Int64 = 8
+
     func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64) -> Bool {
         guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
-        return start - clock.now.seconds < 2 * Self.lead(of: run) * GameTime.secondsPerMinute
+        let lead = Self.lead(of: run)
+        return lead >= Self.farDepotLead && start - clock.now.seconds < 2 * lead * GameTime.secondsPerMinute
     }
 
     /// Decision 228: with traffic control off, a train of `line` waiting
