@@ -599,6 +599,17 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   is computed, internal units or IDs, or program and library names. Those go
   in the decision (docs/decisions/, or docs/ARCHITECTURE.md for 1–328); data
   and licence credits stay (docs/UI_THEME.md, 玩家看的文字).
+- Skills are shared by every agent (owner, 2026-12-03: 「如果skill都專門for
+  Claude那我換家很不方便」): each skill's one copy is
+  `.agents/skills/<name>/`, which Codex and Antigravity load, and
+  `.claude/skills/<name>` is a symlink to it for Claude Code, so the
+  `.claude/skills/...` paths below still open the same files. A new skill
+  goes in `.agents/skills/<name>/SKILL.md` with `name` (the folder's name)
+  and `description` frontmatter, then
+  `python3 -I tools/skills/check_skills.py --fix` makes its symlink; never
+  write a real folder in `.claude/skills/` (`.agents/skills/README.md`).
+  Keep a skill free of Claude-only tools and fields where it can be: a
+  step that needs one says what to do without it.
 - Before drawing or changing any icon, glyph, character or illustration for
   the app, read `.claude/skills/art-style/SKILL.md` (the SVG format) and
   the private `a91453/railway-assets-private-2` `docs/studio/art-style.md`
