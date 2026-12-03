@@ -3,7 +3,7 @@ import Foundation
 /// Decision 1122: the Ankeng light rail's train, the same CRRC Taiwan
 /// five-module car as Danhai's in its own champagne gold, as the local
 /// studio modelled it from photographs (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-2`,
+/// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-3`,
 /// its `tools/build.py`; lessons in
 /// `docs/studio/lessons/ntpc-lrt-danhai-ankeng.md`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). It takes the place of
