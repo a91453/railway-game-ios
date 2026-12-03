@@ -331,6 +331,10 @@ constant float roadPoolCell = 24.0;
 // the landmarks' bays lit where their hash passes nightBays.
 constant float2 nightWindowsMore = {1.7, 1.35};
 constant float nightBays = 0.42;
+// Decision 1114: a landmark's lit window within its bay (u, v from the
+// bay's corner, 0–1): a mullion's frame at each side and the floor's
+// spandrel below it, as the bay's day grid lines draw them.
+constant float4 landmarkPane = {0.1, 0.26, 0.9, 0.9};
 constant float2 roadLampSky = {0.50, 0.70};
 constant float3 windowWarm = {1.0, 0.784, 0.420};
 // Decision 645 (D6): from where a pixel spans this much of a bay (fwidth)
@@ -435,13 +439,31 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         base *= (1.0 - v) * 1.2;
     }
     // Their glass walls lit after dark as the city's windows are, one bay
-    // in three, each its own warmth.
+    // in three, each its own warmth. Decision 1114: a lit bay is a window
+    // in its frame (landmarkPane), not the whole bay, so lit bays side by
+    // side stay windows in rows rather than one patch; a wall's windows
+    // are told from another's by the way it faces alone, not by its
+    // plane: a landmark stands kilometres from the scene's middle, where
+    // the hundredth of a degree between one wall's triangles moves its
+    // plane by metres, and each triangle took its own lit bays (the
+    // jagged patches on Fukuoka Tower and Hakata's glass). Far out, the
+    // windows' share, as decision 645 (D6) does for the city's.
     bool landmarkGlass = (in.layer < -4.5 && in.layer > -5.5) || (in.layer < -8.5 && in.layer > -9.5);
+    float2 landmarkBay = in.layer < -8.5 ? float2(3.2, 5.0) : float2(3.0, 4.2);
+    float2 landmarkStep = fwidth(in.surfaceAt) / landmarkBay;
     if (landmarkGlass && lights > 0.0 && abs(normal.y) < 0.7) {
-        float2 bay = in.layer < -8.5 ? float2(3.2, 5.0) : float2(3.0, 4.2);
-        float2 face = float2(floor(in.plane / 4.0), dot(round(normal * 4.0), float3(1.0, 17.0, 289.0)));
-        float2 room = floor(in.surfaceAt / bay) + fract(face * float2(0.1373, 0.2719)) * 512.0;
-        glow += windowWarm * mix(0.55, 1.1, hash12(room + 1.3)) * step(1.0 - nightBays, hash12(room + 23.0)) * lights * nightWindowsMore.y;
+        float2 cell = in.surfaceAt / landmarkBay;
+        float2 within = fract(cell);
+        float2 edge = max(landmarkStep, float2(1e-4));
+        float2 open = smoothstep(landmarkPane.xy - edge, landmarkPane.xy + edge, within)
+            * (1.0 - smoothstep(landmarkPane.zw - edge, landmarkPane.zw + edge, within));
+        float facing = dot(round(normal * 4.0), float3(1.0, 17.0, 289.0));
+        float2 room = floor(cell) + fract(facing * float2(0.1373, 0.2719)) * 512.0;
+        float on = step(1.0 - nightBays, hash12(room + 23.0)) * open.x * open.y;
+        float paneShare = (landmarkPane.z - landmarkPane.x) * (landmarkPane.w - landmarkPane.y);
+        float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(landmarkStep.x, landmarkStep.y));
+        float average = nightBays * paneShare * nightWindowsFar.z;
+        glow += windowWarm * mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y;
     }
     // Taipei 101 (Map3DVertex.towerGlass): an even faint glow, each
     // section's top floors brighter, v being the metres below its top;
