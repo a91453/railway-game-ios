@@ -249,37 +249,37 @@
       "hash" : "d1458b6fb4de827e",
       "triangles" : 80
     },
-    "wenhu-val256-a" : {
-      "hash" : "8cde807f78e0906a",
-      "triangles" : 12136
+    "trtc-wenhu-370-a" : {
+      "hash" : "eda056cdef73d6b8",
+      "triangles" : 3698
     },
-    "wenhu-val256-b" : {
-      "hash" : "2c22d31401252ea4",
-      "triangles" : 12172
+    "trtc-wenhu-370-a-far" : {
+      "hash" : "2d7c64698705cb45",
+      "triangles" : 1728
     },
-    "wenhu-val256-a-far" : {
-      "hash" : "87edc21b0b2654c8",
-      "triangles" : 5680
+    "trtc-wenhu-370-b" : {
+      "hash" : "592a6163ff77f43a",
+      "triangles" : 3734
     },
-    "wenhu-val256-b-far" : {
-      "hash" : "90e3f73a46eb3b4",
-      "triangles" : 5716
+    "trtc-wenhu-370-b-far" : {
+      "hash" : "e360038a8377ada4",
+      "triangles" : 1764
     },
-    "wenhu-apm256-a" : {
-      "hash" : "23ed01337e7a75a",
-      "triangles" : 10856
+    "trtc-wenhu-val256-a" : {
+      "hash" : "1dd9c0ef6542cd5b",
+      "triangles" : 3378
     },
-    "wenhu-apm256-b" : {
-      "hash" : "55828b1b5481a2e6",
-      "triangles" : 10892
+    "trtc-wenhu-val256-a-far" : {
+      "hash" : "f06f05756d1f82df",
+      "triangles" : 1516
     },
-    "wenhu-apm256-a-far" : {
-      "hash" : "e6818c192893904",
-      "triangles" : 5000
+    "trtc-wenhu-val256-b" : {
+      "hash" : "c8b6d1a749ca63d9",
+      "triangles" : 3414
     },
-    "wenhu-apm256-b-far" : {
-      "hash" : "cf26235d7105a5e2",
-      "triangles" : 5036
+    "trtc-wenhu-val256-b-far" : {
+      "hash" : "47804d11017bd48f",
+      "triangles" : 1552
     },
     "tra-emu700-emc-cab" : {
       "hash" : "a06914e7a76dee65",
@@ -3894,132 +3894,132 @@
       "triangles": 3420
     },
     "light-set-wenhu370-car" : {
-      "hash" : "b66f61e4c3eb570f",
-      "triangles" : 1008
+      "hash" : "fac07805041ee95",
+      "triangles" : 84
     },
     "light-set-wenhu370-centre" : {
-      "hash" : "3d75a79a1cc4b447",
-      "triangles" : 1008
+      "hash" : "63351c11531194b9",
+      "triangles" : 84
     },
     "light-set-wenhu370-head" : {
-      "hash" : "3d75a79a1cc4b447",
-      "triangles" : 1008
+      "hash" : "63351c11531194b9",
+      "triangles" : 84
     },
     "light-set-wenhu370-tail" : {
-      "hash" : "b66f61e4c3eb570f",
-      "triangles" : 1008
+      "hash" : "fac07805041ee95",
+      "triangles" : 84
     },
     "light-set-wenhu370Far-car" : {
-      "hash" : "a6ea95c7d8a82587",
-      "triangles" : 384
+      "hash" : "7e268ed91bb5c971",
+      "triangles" : 28
     },
     "light-set-wenhu370Far-centre" : {
-      "hash" : "c97888e981a357a9",
-      "triangles" : 384
+      "hash" : "bf8dbb2c2b4126f1",
+      "triangles" : 28
     },
     "light-set-wenhu370Far-head" : {
-      "hash" : "c97888e981a357a9",
-      "triangles" : 384
+      "hash" : "bf8dbb2c2b4126f1",
+      "triangles" : 28
     },
     "light-set-wenhu370Far-tail" : {
-      "hash" : "a6ea95c7d8a82587",
-      "triangles" : 384
+      "hash" : "7e268ed91bb5c971",
+      "triangles" : 28
     },
     "light-set-wenhuVAL256-car" : {
-      "hash" : "142e305921842221",
-      "triangles" : 1188
+      "hash" : "a63b35479d191021",
+      "triangles" : 84
     },
     "light-set-wenhuVAL256-centre" : {
-      "hash" : "f46f3bf24e15b5c7",
-      "triangles" : 1188
+      "hash" : "3b38e81b0209a54d",
+      "triangles" : 84
     },
     "light-set-wenhuVAL256-head" : {
-      "hash" : "f46f3bf24e15b5c7",
-      "triangles" : 1188
+      "hash" : "3b38e81b0209a54d",
+      "triangles" : 84
     },
     "light-set-wenhuVAL256-tail" : {
-      "hash" : "142e305921842221",
-      "triangles" : 1188
+      "hash" : "a63b35479d191021",
+      "triangles" : 84
     },
     "light-set-wenhuVAL256Far-car" : {
-      "hash" : "30d889d3fb513cb9",
-      "triangles" : 500
+      "hash" : "f0d5e636b37d5415",
+      "triangles" : 28
     },
     "light-set-wenhuVAL256Far-centre" : {
-      "hash" : "f9ab5538bb9a6679",
-      "triangles" : 500
+      "hash" : "c7e11a143e708831",
+      "triangles" : 28
     },
     "light-set-wenhuVAL256Far-head" : {
-      "hash" : "f9ab5538bb9a6679",
-      "triangles" : 500
+      "hash" : "c7e11a143e708831",
+      "triangles" : 28
     },
     "light-set-wenhuVAL256Far-tail" : {
-      "hash" : "30d889d3fb513cb9",
-      "triangles" : 500
+      "hash" : "f0d5e636b37d5415",
+      "triangles" : 28
     },
     "set-wenhu370-car" : {
-      "hash" : "55828b1b5481a2e6",
-      "triangles" : 10892
+      "hash" : "592a6163ff77f43a",
+      "triangles" : 3734
     },
     "set-wenhu370-centre" : {
-      "hash" : "23ed01337e7a75a",
-      "triangles" : 10856
+      "hash" : "eda056cdef73d6b8",
+      "triangles" : 3698
     },
     "set-wenhu370-head" : {
-      "hash" : "ac3273eac66d76da",
-      "triangles" : 10856
+      "hash" : "a55683a40cc51908",
+      "triangles" : 3698
     },
     "set-wenhu370-tail" : {
-      "hash" : "48cae56aaf6749ea",
-      "triangles" : 10892
+      "hash" : "ce4b5cc87c0735b0",
+      "triangles" : 3734
     },
     "set-wenhu370Far-car" : {
-      "hash" : "cf26235d7105a5e2",
-      "triangles" : 5036
+      "hash" : "e360038a8377ada4",
+      "triangles" : 1764
     },
     "set-wenhu370Far-centre" : {
-      "hash" : "e6818c192893904",
-      "triangles" : 5000
+      "hash" : "2d7c64698705cb45",
+      "triangles" : 1728
     },
     "set-wenhu370Far-head" : {
-      "hash" : "acb5bd84f8b0b70d",
-      "triangles" : 5000
+      "hash" : "f7350d218e97edf4",
+      "triangles" : 1728
     },
     "set-wenhu370Far-tail" : {
-      "hash" : "ce7bf801b41c0096",
-      "triangles" : 5036
+      "hash" : "9e37ae3f8ae03595",
+      "triangles" : 1764
     },
     "set-wenhuVAL256-car" : {
-      "hash" : "2c22d31401252ea4",
-      "triangles" : 12172
+      "hash" : "c8b6d1a749ca63d9",
+      "triangles" : 3414
     },
     "set-wenhuVAL256-centre" : {
-      "hash" : "8cde807f78e0906a",
-      "triangles" : 12136
+      "hash" : "1dd9c0ef6542cd5b",
+      "triangles" : 3378
     },
     "set-wenhuVAL256-head" : {
-      "hash" : "fc0d22fc56c8bc78",
-      "triangles" : 12136
+      "hash" : "92f451dc5e55e1f",
+      "triangles" : 3378
     },
     "set-wenhuVAL256-tail" : {
-      "hash" : "e79c8cf0a6c5863d",
-      "triangles" : 12172
+      "hash" : "5ba6ad8e907225a4",
+      "triangles" : 3414
     },
     "set-wenhuVAL256Far-car" : {
-      "hash" : "90e3f73a46eb3b4",
-      "triangles" : 5716
+      "hash" : "47804d11017bd48f",
+      "triangles" : 1552
     },
     "set-wenhuVAL256Far-centre" : {
-      "hash" : "87edc21b0b2654c8",
-      "triangles" : 5680
+      "hash" : "f06f05756d1f82df",
+      "triangles" : 1516
     },
     "set-wenhuVAL256Far-head" : {
-      "hash" : "7b739342f1ef22a0",
-      "triangles" : 5680
+      "hash" : "a6861f266662908a",
+      "triangles" : 1516
     },
     "set-wenhuVAL256Far-tail" : {
-      "hash" : "da9d5760ead82dd1",
-      "triangles" : 5716
+      "hash" : "2108af2983d3c5ad",
+      "triangles" : 1552
     },
     "set-emu700-car": {
       "hash": "9b3dfc980eaa56ab",

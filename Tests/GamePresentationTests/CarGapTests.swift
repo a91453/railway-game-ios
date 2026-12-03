@@ -95,7 +95,10 @@ final class CarGapTests: XCTestCase {
         for key in [Map3DTrainSet.wenhu370Key, Map3DTrainSet.wenhuVAL256Key] {
             XCTAssertEqual(whole(key, 4), 55.1, accuracy: 0.5, key)
             // The models' own gap, no longer stretched with the car.
-            for gap in try realGaps(key, cars: 4) { XCTAssertLessThan(gap, 1.5, "\(key): \(gap) m between two cars") }
+            // Decision 1123: the studio's cars are 2.54 and 2.56 m wide and
+            // round their corners, so their side walls (``body(_:)``, from
+            // 1.2 m out) end 1.53 m (VAL256) and 1.74 m (370) apart.
+            for gap in try realGaps(key, cars: 4) { XCTAssertLessThan(gap, 1.8, "\(key): \(gap) m between two cars") }
         }
         // Each car where the one before it ends.
         let laid = Map3DRealTrains.cars(of: .init(key: "highSpeed", cars: 12), hasModels: true, models: pack).cars

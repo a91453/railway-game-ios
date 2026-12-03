@@ -61,6 +61,8 @@ enum Map3DTrainOwnGlassList {
         "set-emu700", // Decision 1106: the studio's EMU700, near and far.
         "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
+        "set-wenhuVAL256", // Decision 1123: the studio's Wenhu line VAL256, near and far.
+        "set-wenhu370", // Decision 1123: and its 370 (VAL256 APM), near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -98,6 +100,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
         { far in [Map3DDanhaiLRT.model(far: far), Map3DAnkengLRT.model(far: far)] }, // Decision 1122: the New Taipei light rails.
+        { far in [Map3DWenhuVAL256.model(.a, far: far), Map3DWenhuVAL256.model(.b, far: far), Map3DWenhuAPM256.model(.a, far: far), Map3DWenhuAPM256.model(.b, far: far)] }, // Decision 1123: the Wenhu line.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -112,7 +115,8 @@ enum Map3DTrainOwnGlassList {
     /// 1041, continued) its cab windows' frames, wiper and wheels; the
     /// 45DR1000's far car's (decision 1099) its frames, grilles and bogies;
     /// the Kagoshima trams' far cars' and the Yufuin no Mori's (decision
-    /// 1116) their frames, masks, gangways and bogies.
+    /// 1116) their frames, masks, gangways and bogies; the Wenhu line's
+    /// VAL256's (decision 1123) its frames, masks and rubber tyres.
     static let darkNeverGlass: [String] = [
         "mtr-tuen-ma",
         "keikyu-new1000",
@@ -128,5 +132,6 @@ enum Map3DTrainOwnGlassList {
         "kagoshima-tram-7500-far",
         "kagoshima-tram-7000-far",
         "kyushu-yufuin-",
+        "trtc-wenhu-val256-",
     ]
 }
