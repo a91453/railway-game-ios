@@ -49,8 +49,9 @@ struct ControlPanel: View {
     static func showsInspector(_ session: GameSession) -> Bool {
         // NETWORK-PANEL-SIMPLE: before a track's start is picked, its one
         // line stands under the build options instead (``NetworkControls``),
-        // so a phone held sideways shows the options without a scroll.
-        if session.tool == .network, session.networkMode == .build, session.networkStart == nil { return false }
+        // so a phone held sideways shows the options without a scroll; and
+        // before a station's track is picked, over the station's options.
+        if session.networkHintStandsInOptions { return false }
         return session.tool != .building
     }
 
