@@ -351,7 +351,15 @@ struct SettingsView: View {
                     Text(verbatim: status.text(in: DisplayLanguage.app, carried: city.isCarried))
                 } label: {
                     Label {
-                        Text(verbatim: city.mapPackTitle(in: DisplayLanguage.app))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: city.mapPackTitle(in: DisplayLanguage.app))
+                            // JAPAN-MAP-NAME: which prefectures the one pack holds.
+                            if let places = city.mapPackPlaces(in: DisplayLanguage.app) {
+                                Text(verbatim: places)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     } icon: {
                         Image(systemName: "map")
                     }
