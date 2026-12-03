@@ -57,6 +57,52 @@ public enum Map3DTap {
         let originY = under + height <= bottom ? under : max(y - tagGap - height, top)
         return (originX, originY)
     }
+    /// Minimum ground-plane reach (metres) when matching a tap against a
+    /// station's platform track polyline, wide enough to cover island/side
+    /// platforms and canopies when zoomed close in 3D.
+    public static let platformReachMetres: Int64 = 24
+
+    /// Finds the station whose platform track polyline passes nearest `point`
+    /// within `max(reach, platformReachMetres)`, so tapping anywhere along a
+    /// 3D station platform (not only at `station.location`) selects the station.
+    public static func stationOnPlatform(near point: PlanPoint, in world: GameWorld, within reach: Int64) -> StationID? {
+        let limit = Double(max(reach, platformReachMetres * WorldCoordinate.unitsPerMetre))
+        let limitSq = limit * limit
+        let px = Double(point.x), py = Double(point.y)
+        var best: (station: StationID, distSq: Double)?
+
+        for platform in world.network.platforms {
+            guard let points = world.trackGeometry(of: platform.edge)?.points, !points.isEmpty else { continue }
+            var minDistSq = Double.greatestFiniteMagnitude
+            if points.count == 1 {
+                let dx = px - Double(points[0].x), dy = py - Double(points[0].y)
+                minDistSq = dx * dx + dy * dy
+            } else {
+                for i in 0..<(points.count - 1) {
+                    let ax = Double(points[i].x), ay = Double(points[i].y)
+                    let bx = Double(points[i + 1].x), by = Double(points[i + 1].y)
+                    let abx = bx - ax, aby = by - ay
+                    let lenSq = abx * abx + aby * aby
+                    let dSq: Double
+                    if lenSq <= 1e-6 {
+                        let dx = px - ax, dy = py - ay
+                        dSq = dx * dx + dy * dy
+                    } else {
+                        let t = max(0, min(1, ((px - ax) * abx + (py - ay) * aby) / lenSq))
+                        let cx = ax + abx * t, cy = ay + aby * t
+                        let dx = px - cx, dy = py - cy
+                        dSq = dx * dx + dy * dy
+                    }
+                    if dSq < minDistSq { minDistSq = dSq }
+                }
+            }
+            guard minDistSq <= limitSq else { continue }
+            if best == nil || minDistSq < best!.distSq {
+                best = (platform.station, minDistSq)
+            }
+        }
+        return best?.station
+    }
 }
 
 extension GameSession {
@@ -67,18 +113,24 @@ extension GameSession {
     public func stationUnderMap3D(at hit: Map3DPick.Hit, reach: Int64) -> StationID? {
         guard tool == .select, tutorial == nil, world.bounds.contains(hit.plan) else { return nil }
         return (world.station(near: hit.plan, within: reach / 2) ?? world.station(near: hit.plan, within: reach))?.id
+            ?? Map3DTap.stationOnPlatform(near: hit.plan, in: world, within: reach)
     }
 
     /// A tap on the 3D map that landed on `hit`, reaching `reach` world
     /// units (``Map3DTap/reach(at:camera:)``): selects the station there,
-    /// as ``holdMap(at:reach:)`` finds one, and returns it; elsewhere lets
-    /// go of what was selected, so the tag goes, and returns `nil`. Only
-    /// while looking at the map (the select tool, no tutorial). Never
-    /// changes the world.
+    /// as ``holdMap(at:reach:)`` finds one (or anywhere along its 3D
+    /// platforms), and returns it; elsewhere lets go of what was selected,
+    /// so the tag goes, and returns `nil`. Only while looking at the map
+    /// (the select tool, no tutorial). Never changes the world.
     @discardableResult
     public func tapMap3D(at hit: Map3DPick.Hit, reach: Int64) -> StationID? {
         guard tool == .select, tutorial == nil else { return nil }
         if let id = holdMap(at: hit.plan, reach: reach) { return id }
+        if world.bounds.contains(hit.plan),
+           let id = Map3DTap.stationOnPlatform(near: hit.plan, in: world, within: reach) {
+            selectStation(id)
+            return id
+        }
         clearSelection()
         // Decision 585 續 (FERRY-STATION-TAP): a real ferry station opens its ferry.
         openRealFerryStation(at: hit.plan)

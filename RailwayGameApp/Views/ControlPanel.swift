@@ -1235,6 +1235,7 @@ extension PlacedBuildingKind {
 /// the action is allowed.
 private struct ActionButton: View {
     let session: GameSession
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
 
     var body: some View {
         if let title {
@@ -1292,7 +1293,10 @@ private struct ActionButton: View {
             } else if session.busMode == .roads {
                 session.confirmRoad()
             } else {
-                session.confirmBusRoute()
+                let wasEditing = session.busDraft.route != nil
+                if session.confirmBusRoute(), wasEditing, screen?.map3DBuildReturn.waits == true {
+                    session.selectTool(.select)
+                }
             }
             return
         }

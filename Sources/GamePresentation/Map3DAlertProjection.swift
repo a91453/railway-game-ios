@@ -79,7 +79,8 @@ public enum Map3DAlertProjection {
         camera: Map3DCamera,
         clearTop: Float = 84,
         clearBottom: Float = 84,
-        clearHorizontal: Float = 24,
+        clearLeading: Float = 24,
+        clearTrailing: Float = 24,
         maxDistance: Float = maxDistanceMetres,
         limit: Int = maxOnMap
     ) -> Layout {
@@ -88,8 +89,8 @@ public enum Map3DAlertProjection {
         }
         let matrix = camera.viewProjection
         let eye = camera.eye
-        let minX = clearHorizontal
-        let maxX = camera.viewport.width - clearHorizontal
+        let minX = clearLeading
+        let maxX = camera.viewport.width - clearTrailing
         let minY = clearTop
         let maxY = camera.viewport.height - clearBottom
 

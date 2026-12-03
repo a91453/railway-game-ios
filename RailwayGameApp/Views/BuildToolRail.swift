@@ -117,20 +117,30 @@ struct BuildToolButton: View {
     }
 }
 
-/// Done: back to looking at the map.
+/// Done: back to looking at the map (or back to 3D when building started there).
 struct BuildDoneButton: View {
     let session: GameSession
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
 
     var body: some View {
         let isActive = session.tool == .select
+        let returnsTo3D = screen?.map3DBuildReturn.waits == true
         return Button {
             UITestTrace.action("tool.select")
             session.selectTool(.select)
         } label: {
-            TabLabel(systemImage: "xmark", title: session.language.text("Done", "完成"), isActive: isActive)
+            TabLabel(
+                systemImage: returnsTo3D ? "view.3d" : "xmark",
+                title: returnsTo3D
+                    ? session.language.text("Back to 3D", "回 3D")
+                    : session.language.text("Done", "完成"),
+                isActive: isActive
+            )
         }
         .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
-        .accessibilityLabel(Text(verbatim: session.language.text("Done building", "完成建設")))
+        .accessibilityLabel(Text(verbatim: returnsTo3D
+            ? session.language.text("Back to 3D", "回到 3D 地圖")
+            : session.language.text("Done building", "完成建設")))
         // The Select tool's identifier: the tutorial and the UI tests choose
         // it by this name.
         .accessibilityIdentifier("tool.select")

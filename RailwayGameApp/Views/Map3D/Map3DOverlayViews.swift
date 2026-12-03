@@ -551,6 +551,9 @@ final class Map3DAlertBubblesState {
     @ObservationIgnored private var anchors: [Map3DAlertProjection.Anchor] = []
     @ObservationIgnored private var pending: Map3DAlertProjection.Layout = .empty
     @ObservationIgnored private var isPlacing = false
+    /// Device safe-area insets (Dynamic Island / notch / home indicator) so
+    /// projected bubbles never overlap hardware cutouts in portrait or landscape.
+    @ObservationIgnored var safeAreaInsets = EdgeInsets()
 
     func set(_ anchors: [Map3DAlertProjection.Anchor]) {
         self.anchors = anchors
@@ -561,7 +564,14 @@ final class Map3DAlertBubblesState {
     }
 
     func place(seenBy camera: Map3DCamera) {
-        let next = Map3DAlertProjection.layout(anchors: anchors, camera: camera)
+        let next = Map3DAlertProjection.layout(
+            anchors: anchors,
+            camera: camera,
+            clearTop: Float(safeAreaInsets.top) + 76,
+            clearBottom: Float(safeAreaInsets.bottom) + 84,
+            clearLeading: Float(safeAreaInsets.leading) + 20,
+            clearTrailing: Float(safeAreaInsets.trailing) + 20
+        )
         pending = next
         guard next != layout, !isPlacing else { return }
         isPlacing = true
@@ -585,6 +595,8 @@ struct Map3DAlertBubblesView: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
+            // Projected 3D world coordinates align 1:1 with the full-screen Metal
+            // view, while Map3DAlertProjection clamps bubbles inside safe areas.
             Map3DTrainLabelsLayout {
                 ForEach(state.layout.onMap) { placed in
                     bubbleButton(placed.bubble, more: placed.more)
@@ -592,13 +604,19 @@ struct Map3DAlertBubblesView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
 
+            // Corner badge lives inside the safe area (never overlapping the
+            // Dynamic Island / notch in portrait or landscape).
             if !state.layout.folded.isEmpty {
                 foldedBadge(state.layout.folded)
                     .padding(.leading, CGFloat(HUDMargins.edge))
                     .padding(.bottom, CGFloat(HUDMargins.edge) + 54)
                     .transition(.pop(reduceMotion: reduceMotion))
             }
+        }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+            state.safeAreaInsets = insets
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: state.layout.folded.isEmpty)
         .onChange(of: state.layout.folded.isEmpty) { _, empty in

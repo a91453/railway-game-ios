@@ -156,4 +156,58 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: true, isAutomatedTest: false))
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isAutomatedTest: true))
     }
+
+    func testAlertProjectionRespectsAsymmetricLandscapeSafeAreas() {
+        let camera = Map3DCamera(target: Map3DPoint(0, 0, 0), distance: 260, viewport: (width: 852, height: 393))
+        let bubble = MapMarks.Bubble(
+            alert: MapAlert(kind: .full(waiting: 120), station: StationID(rawValue: 1), location: PlanPoint(x: 0, y: 0)),
+            lineName: nil, trainName: nil, sight: nil, waitReason: nil
+        )
+        let anchor = Map3DAlertProjection.Anchor(bubble: bubble, position: Map3DPoint(-40, 26, 0))
+        guard let pt = camera.screenPoint(of: anchor.position), pt.x > 20, pt.x < 832 else {
+            XCTFail("Expected test anchor inside landscape viewport")
+            return
+        }
+        // When clearLeading exceeds the projected x (landscape Dynamic Island on left), bubble folds.
+        let clipped = Map3DAlertProjection.layout(
+            anchors: [anchor],
+            camera: camera,
+            clearTop: 10,
+            clearBottom: 10,
+            clearLeading: pt.x + 10,
+            clearTrailing: 10
+        )
+        XCTAssertTrue(clipped.onMap.isEmpty, "Bubble inside landscape Dynamic Island inset should fold instead of overlapping")
+        XCTAssertEqual(clipped.folded.count, 1)
+
+        // When clearLeading is smaller than projected x, bubble stays visible on map.
+        let visible = Map3DAlertProjection.layout(
+            anchors: [anchor],
+            camera: camera,
+            clearTop: 10,
+            clearBottom: 10,
+            clearLeading: max(0, pt.x - 10),
+            clearTrailing: 10
+        )
+        XCTAssertEqual(visible.onMap.count, 1)
+        XCTAssertTrue(visible.folded.isEmpty)
+    }
+
+    func testPlatformTapMatchesStationAlongPlatformPolyline() throws {
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let world = try newGameLine(through: [towns[0], towns[1]])
+        guard let platform = world.network.platforms.first,
+              let points = world.trackGeometry(of: platform.edge)?.points,
+              let endPoint = points.last else {
+            XCTFail("Expected at least one platform with geometry")
+            return
+        }
+        let tapped = PlanPoint(x: endPoint.x + 5 * WorldCoordinate.unitsPerMetre, y: endPoint.y)
+        XCTAssertEqual(
+            Map3DTap.stationOnPlatform(near: tapped, in: world, within: 10 * WorldCoordinate.unitsPerMetre),
+            platform.station
+        )
+        let farAway = PlanPoint(x: endPoint.x + 5_000 * WorldCoordinate.unitsPerMetre, y: endPoint.y + 5_000 * WorldCoordinate.unitsPerMetre)
+        XCTAssertNil(Map3DTap.stationOnPlatform(near: farAway, in: world, within: 10 * WorldCoordinate.unitsPerMetre))
+    }
 }

@@ -1278,7 +1278,6 @@ private struct Map3DOverlaysStack: View {
             if !ambientActive, !screenshotClean, !photoModeOpen,
                canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
                 Map3DAlertBubblesView(state: alertBubbles, language: language, onSelect: onSelectAlert)
-                    .ignoresSafeArea()
             }
             if canManageIn3D, !ambientActive, !photoModeOpen {
                 Map3DStationTagView(state: stationTag, session: session, open: onOpenStation)

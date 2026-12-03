@@ -86,9 +86,12 @@ struct ContentView: View {
     /// Decision 313: the 3D map's Build, onto the 2D map at `plan` with
     /// the tools out; decision 517: back to `view` as building ends.
     private func build(from plan: Map3DHandoff.Plan, leaving view: Map3DBuildReturn.Viewpoint) {
-        back(to: plan)
         screen.map3DBuildReturn.leftForBuilding(from: view, in: ObjectIdentifier(session))
-        session.selectTool(.network)
+        back(to: plan)
+        // Preserve a build tool already chosen by an in-3D sheet (e.g. Move Stops -> .bus).
+        if session.tool == .select {
+            session.selectTool(.network)
+        }
     }
 
     /// Decision 269: the 3D map closes at once onto the 2D map at `plan`.
