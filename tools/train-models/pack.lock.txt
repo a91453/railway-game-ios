@@ -509,7 +509,6 @@ light-set-taoyuanAirport2000-car
 light-set-taoyuanAirport2000-centre
 light-set-taoyuanAirport2000-fourth
 light-set-taoyuanAirport2000-head
-light-set-taoyuanAirport2000-tail
 light-set-taoyuanAirport2000Far-car
 light-set-taoyuanAirport2000Far-centre
 light-set-taoyuanAirport2000Far-fourth
@@ -917,24 +916,24 @@ set-taichungGreen-head lamps light-set-taichungGreen-head 6d252a74b3364bee
 set-taichungGreen-tail lamps light-set-taichungGreen-tail 9442a090628d1776
 set-taichungGreenFar-head lamps light-set-taichungGreenFar-head 1cdc92925dfd6f49
 set-taichungGreenFar-tail lamps light-set-taichungGreenFar-tail 780f6fc5de022f79
-set-taoyuanAirport1000-car lamps light-set-taoyuanAirport1000-car 277def51c5f1c195
-set-taoyuanAirport1000-centre lamps light-set-taoyuanAirport1000-centre 277def51c5f1c195
-set-taoyuanAirport1000-head lamps light-set-taoyuanAirport1000-head 5f77e6eeb32d95e1
-set-taoyuanAirport1000-tail lamps light-set-taoyuanAirport1000-tail eeaa9bdb83484cd1
-set-taoyuanAirport1000Far-car lamps light-set-taoyuanAirport1000Far-car 277def51c5f1c195
-set-taoyuanAirport1000Far-centre lamps light-set-taoyuanAirport1000Far-centre 277def51c5f1c195
-set-taoyuanAirport1000Far-head lamps light-set-taoyuanAirport1000Far-head c9775bfd3a9e586d
-set-taoyuanAirport1000Far-tail lamps light-set-taoyuanAirport1000Far-tail e695e60e2fee1eed
-set-taoyuanAirport2000-car lamps light-set-taoyuanAirport2000-car 277def51c5f1c195
-set-taoyuanAirport2000-centre lamps light-set-taoyuanAirport2000-centre 277def51c5f1c195
-set-taoyuanAirport2000-fourth lamps light-set-taoyuanAirport2000-fourth 277def51c5f1c195
-set-taoyuanAirport2000-head lamps light-set-taoyuanAirport2000-head 5f77e6eeb32d95e1
-set-taoyuanAirport2000-tail lamps light-set-taoyuanAirport2000-tail eeaa9bdb83484cd1
-set-taoyuanAirport2000Far-car lamps light-set-taoyuanAirport2000Far-car 277def51c5f1c195
-set-taoyuanAirport2000Far-centre lamps light-set-taoyuanAirport2000Far-centre 277def51c5f1c195
-set-taoyuanAirport2000Far-fourth lamps light-set-taoyuanAirport2000Far-fourth 277def51c5f1c195
-set-taoyuanAirport2000Far-head lamps light-set-taoyuanAirport2000Far-head c9775bfd3a9e586d
-set-taoyuanAirport2000Far-tail lamps - e695e60e2fee1eed
+set-taoyuanAirport1000-car lamps light-set-taoyuanAirport1000-car d1961000c1382a15
+set-taoyuanAirport1000-centre lamps light-set-taoyuanAirport1000-centre d1961000c1382a15
+set-taoyuanAirport1000-head lamps light-set-taoyuanAirport1000-head e2a6e7809270ce5e
+set-taoyuanAirport1000-tail lamps light-set-taoyuanAirport1000-tail cf1a5890125961a
+set-taoyuanAirport1000Far-car lamps light-set-taoyuanAirport1000Far-car d1961000c1382a15
+set-taoyuanAirport1000Far-centre lamps light-set-taoyuanAirport1000Far-centre d1961000c1382a15
+set-taoyuanAirport1000Far-head lamps light-set-taoyuanAirport1000Far-head 5db56227b3101823
+set-taoyuanAirport1000Far-tail lamps light-set-taoyuanAirport1000Far-tail aed6f37b38e60ad7
+set-taoyuanAirport2000-car lamps light-set-taoyuanAirport2000-car d1961000c1382a15
+set-taoyuanAirport2000-centre lamps light-set-taoyuanAirport2000-centre d1961000c1382a15
+set-taoyuanAirport2000-fourth lamps light-set-taoyuanAirport2000-fourth d1961000c1382a15
+set-taoyuanAirport2000-head lamps light-set-taoyuanAirport2000-head e2a6e7809270ce5e
+set-taoyuanAirport2000-tail lamps - cf1a5890125961a
+set-taoyuanAirport2000Far-car lamps light-set-taoyuanAirport2000Far-car d1961000c1382a15
+set-taoyuanAirport2000Far-centre lamps light-set-taoyuanAirport2000Far-centre d1961000c1382a15
+set-taoyuanAirport2000Far-fourth lamps light-set-taoyuanAirport2000Far-fourth d1961000c1382a15
+set-taoyuanAirport2000Far-head lamps light-set-taoyuanAirport2000Far-head 5db56227b3101823
+set-taoyuanAirport2000Far-tail lamps - aed6f37b38e60ad7
 set-taroko-car lamps light-set-taroko-car 587758db87d2caf5
 set-taroko-head lamps light-set-taroko-head a7b218c297619e99 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.94, y: 0.0, z: 3.2800002), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-taroko-panto lamps light-set-taroko-panto 587758db87d2caf5
