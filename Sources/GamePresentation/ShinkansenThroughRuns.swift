@@ -147,6 +147,48 @@ public enum ShinkansenThroughRuns {
         return runs.sorted { ($0.times[0].departure, $0.from, $0.to) < ($1.times[0].departure, $1.from, $1.to) }
     }
 
+    /// The walk `base` (a leg's tracks) turned, a few steps before its
+    /// end, onto `target`'s edge along the track it is on, or `nil` when
+    /// none within a few steps does (decision 1066; decision 1120 lets the
+    /// Sanyo Shinkansen's own leg into Kokura take it too).
+    static func walk(to target: TrackPlatform, from base: [TrackTraversal], in world: GameWorld) -> [TrackTraversal]? {
+        guard !base.isEmpty else { return nil }
+        if base.last?.edge == target.edge { return base }
+        let maxTrim = min(6, base.count - 1)
+        for trim in 1...maxTrim {
+            let prefix = Array(base.dropLast(trim))
+            guard let lastStep = prefix.last else { continue }
+            var queue: [[TrackTraversal]] = [[lastStep]]
+            var visited: Set<TrackTraversal> = [lastStep]
+            while !queue.isEmpty {
+                let cur = queue.removeFirst()
+                let step = cur[cur.count - 1]
+                guard let edge = world.network.edge(step.edge),
+                      let g1 = world.trackGeometry(of: step.edge) else { continue }
+                let exitNode = step.direction == .forward ? edge.to : edge.from
+                let d1 = g1.location(at: step.direction == .forward ? edge.length : 0).direction
+                let v1x = step.direction == .forward ? Double(d1.dx) : -Double(d1.dx)
+                let v1y = step.direction == .forward ? Double(d1.dy) : -Double(d1.dy)
+                for nextEdge in world.network.edges where nextEdge.id != step.edge && (nextEdge.from == exitNode || nextEdge.to == exitNode) {
+                    let nextDir: TrackEdgeDirection = nextEdge.from == exitNode ? .forward : .backward
+                    guard let g2 = world.trackGeometry(of: nextEdge.id) else { continue }
+                    let d2 = g2.location(at: nextDir == .forward ? 0 : nextEdge.length).direction
+                    let v2x = nextDir == .forward ? Double(d2.dx) : -Double(d2.dx)
+                    let v2y = nextDir == .forward ? Double(d2.dy) : -Double(d2.dy)
+                    guard v1x * v2x + v1y * v2y > 0 else { continue }
+                    let nextStep = TrackTraversal(edge: nextEdge.id, direction: nextDir)
+                    if nextEdge.id == target.edge {
+                        return Array(prefix.dropLast()) + cur + [nextStep]
+                    }
+                    if cur.count < 8, visited.insert(nextStep).inserted {
+                        queue.append(cur + [nextStep])
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
     /// Plans the through service when the Sanyo Shinkansen joins the Kyushu
     /// Shinkansen at Hakata (`joins.stop == 0`), or `nil` when the Kyushu
     /// Shinkansen's stations or overnight berths are not available.
@@ -272,6 +314,7 @@ public enum ShinkansenThroughRuns {
         of throughStops: [StationID],
         joins: RealLineAcquisition.Joining,
         kokuraPlatforms: [TrackPlatform],
+        kokuraBetween: Bool = false,
         in world: GameWorld
     ) throws(GameError) -> [LineRoutePreference] {
         guard throughStops.count == 5,
@@ -305,44 +348,25 @@ public enum ShinkansenThroughRuns {
         // from Sanyo's tracks 11–13) so Sanyo arrivals never displace waiting
         // through sets at Kokura.
         func walkToPlatform(_ target: TrackPlatform, from base: [TrackTraversal]) -> [TrackTraversal]? {
-            guard !base.isEmpty else { return nil }
-            if base.last?.edge == target.edge { return base }
-            let maxTrim = min(6, base.count - 1)
-            for trim in 1...maxTrim {
-                let prefix = Array(base.dropLast(trim))
-                guard let lastStep = prefix.last else { continue }
-                var queue: [[TrackTraversal]] = [[lastStep]]
-                var visited: Set<TrackTraversal> = [lastStep]
-                while !queue.isEmpty {
-                    let cur = queue.removeFirst()
-                    let step = cur[cur.count - 1]
-                    guard let edge = world.network.edge(step.edge),
-                          let g1 = world.trackGeometry(of: step.edge) else { continue }
-                    let exitNode = step.direction == .forward ? edge.to : edge.from
-                    let d1 = g1.location(at: step.direction == .forward ? edge.length : 0).direction
-                    let v1x = step.direction == .forward ? Double(d1.dx) : -Double(d1.dx)
-                    let v1y = step.direction == .forward ? Double(d1.dy) : -Double(d1.dy)
-                    for nextEdge in world.network.edges where nextEdge.id != step.edge && (nextEdge.from == exitNode || nextEdge.to == exitNode) {
-                        let nextDir: TrackEdgeDirection = nextEdge.from == exitNode ? .forward : .backward
-                        guard let g2 = world.trackGeometry(of: nextEdge.id) else { continue }
-                        let d2 = g2.location(at: nextDir == .forward ? 0 : nextEdge.length).direction
-                        let v2x = nextDir == .forward ? Double(d2.dx) : -Double(d2.dx)
-                        let v2y = nextDir == .forward ? Double(d2.dy) : -Double(d2.dy)
-                        guard v1x * v2x + v1y * v2y > 0 else { continue }
-                        let nextStep = TrackTraversal(edge: nextEdge.id, direction: nextDir)
-                        if nextEdge.id == target.edge {
-                            return Array(prefix.dropLast()) + cur + [nextStep]
-                        }
-                        if cur.count < 8, visited.insert(nextStep).inserted {
-                            queue.append(cur + [nextStep])
-                        }
-                    }
-                }
-            }
-            return nil
+            Self.walk(to: target, from: base, in: world)
         }
 
-        if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (3, 4), in: world) {
+        if kokuraBetween, kokuraPlatforms.count >= 4 {
+            // Decision 1120: Kokura a station between on the Sanyo
+            // Shinkansen to Shin-Iwakuni (its first track's platform, its
+            // second's, then the loop beside each): in from Hakata at the
+            // loop beside the second track, or its main platform, never
+            // across on the first track, the line's own trains taking the
+            // main platform first, and back toward Hakata over the
+            // crossover on that side (``RealBranchLine/othersTurnBackAt``).
+            let main = kokuraPlatforms[1], loop = kokuraPlatforms[3]
+            if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (3, 4), in: world),
+               let walk = walkToPlatform(loop, from: leaving.tracks) {
+                routes.append(LineRoutePreference(from: 3, to: 4, tracks: walk, platform: loop, alternates: [main]))
+            } else {
+                routes.append(LineRoutePreference(from: 3, to: 4, platform: loop, alternates: [main]))
+            }
+        } else if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (3, 4), in: world) {
             let kokuraThrough = kokuraPlatforms.count >= 4
                 ? (kokuraPlatforms.dropFirst(2).first(where: { $0 != leaving.platform }) ?? kokuraPlatforms[2])
                 : leaving.platform

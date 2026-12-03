@@ -235,16 +235,16 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **顏色** `#FAAF18`：OSM 長崎本線 route_master 11823798 的色。
 - **節數**：6 節（885 系），沒有機廠，晚上博多 4 組、武雄溫泉 1 組。
 
-## 山陽新幹線（博多—小倉，決策 1029）
+## 山陽新幹線（博多—新岩國，決策 1029、1120）
 
 JR 西日本的山陽新幹線資料放在 `tools/fukuoka-map/sanyo-shinkansen/`，已併進地圖包：日本地圖的第四個系統 `sanyoshinkansen`（線 `SY`），
-新幹線軌距，在收購清單單獨賣。指令都在 repo 根目錄跑：
+新幹線軌距，在收購清單單獨賣。決策 1029 是博多—小倉，決策 1120 延伸到山口縣的新岩國。指令都在 repo 根目錄跑：
 
 ```sh
-# 從 N02 與 OSM 重做暫存資料夾。
+# 從 N02 與 OSM 重做暫存資料夾（九州、中國兩包都要）。
 python3 -I tools/fukuoka-map/build_sanyo_shinkansen.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
-  /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/sanyo-shinkansen
-# 只重排一天的班次（改了 SERVICE 時）。
+  tools/fukuoka-map/sanyo-shinkansen /tmp/fk/osm/kyushu.pbf /tmp/fk/osm/chugoku.pbf
+# 只重排一天的班次（改了 KINDS、FIRST_HOUR、LAST_HOUR 時）。
 python3 -I tools/fukuoka-map/build_sanyo_shinkansen.py times tools/fukuoka-map/sanyo-shinkansen
 # 併進地圖包，再排進 metro_runs.json。
 python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/sanyo-shinkansen RailwayGameApp/Resources/MapPacks/fukuoka
@@ -253,13 +253,17 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 每次讀了什麼、量到多少寫在 `sanyo_shinkansen_sources.json`。
 
-- **線形**：OSM 的 `railway=rail`、`highspeed=yes`、名字有「山陽新幹線」的正線（relation 1837932）。量到 55.96 km（實キロ 55.9 km；
-  營業キロ 67.2 km 是舊在來線的），隧道 25.5 km、高架與橋 15.5 km。
-- **車站**：N02 的博多、小倉（代碼 `SY01`、`SY02` 是本專案的），站點是月台線的中點。
-- **班次是估計**：整天每 15 分，6:00–23:00，一天 138 班，博多到小倉 15 分 42 秒（300 km/h）。更密時 4 組折返太短，會死結或誤點（決策 1029 §1）。
-- **只在寫實規則賣**：中間沒有站，簡單規則沒有閉塞區間時每班都要等對向車進站才出發（決策 1029 §2）。
+- **線形**：OSM 的 `railway=rail`、`highspeed=yes`、名字有「山陽新幹線」的正線（relation 1837932）。博多—新岩國 203.47 km，
+  其中博多—小倉 55.96 km（實キロ 55.9 km，`REAL_KM` 檢查這段），隧道 105.3 km、高架與橋 54.6 km。
+  新岩國的三股月台 OSM 標成 `service=siding`，`PLATFORM_SIDINGS` 收進來。
+- **車站**：N02 的博多、小倉、新下関、厚狭、新山口、徳山、新岩国，中文名新下關、厚狹、新山口、德山、新岩國；站點是月台線的中點。
+- **班次是估計**（JR 西日本的時刻表不准轉載）：每小時三班，博多 :05 小玉（每站停）、:25 停新山口與德山、:45 停新山口，
+  新岩國 :10、:30、:50；博多 6:05 起、新岩國 6:10 起，最後約 22 時。一天 98 班，不用回送、小倉不停過夜車（決策 1120 §3）。
+- **舊地圖**：決策 1115 之前的地圖收不到新岩國，賣 `sanyoshinkansen:SY to 小倉`，就是決策 1029 的 138 班
+  （`sanyo-shinkansen/runs_before_1120.json`，`extract_fukuoka_runs.py` 照原樣附在 `metro_runs.json` 後面）。
+- **只在寫實規則賣**：簡單規則沒有閉塞區間（決策 1029 §2）。
 - **顏色** `#0072BC`：JR 西日本的藍，本專案選的（OSM 沒有色）。
-- **節數**：16 節（N700S，隔一組 700 系），沒有機廠（真的在博多南線那頭），晚上博多、小倉各 2 組。
+- **節數**：16 節（N700S，隔一組 700 系），沒有機廠，晚上博多 3、新岩國 5 組；新岩國鋪 5 股（決策 1120 §4）。
 
 ## 九州新幹線熊本—新水俣（決策 1030）
 

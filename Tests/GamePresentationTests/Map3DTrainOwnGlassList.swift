@@ -63,6 +63,7 @@ enum Map3DTrainOwnGlassList {
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
         "set-wenhuVAL256", // Decision 1123: the studio's Wenhu line VAL256, near and far.
         "set-wenhu370", // Decision 1123: and its 370 (VAL256 APM), near and far.
+        "set-taoyuanAirport", // Decision 1124: the studio's Airport MRT 1000 and 2000, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -101,6 +102,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
         { far in [Map3DDanhaiLRT.model(far: far), Map3DAnkengLRT.model(far: far)] }, // Decision 1122: the New Taipei light rails.
         { far in [Map3DWenhuVAL256.model(.a, far: far), Map3DWenhuVAL256.model(.b, far: far), Map3DWenhuAPM256.model(.a, far: far), Map3DWenhuAPM256.model(.b, far: far)] }, // Decision 1123: the Wenhu line.
+        { far in Map3DTaoyuanAirport.Unit.allCases.map { Map3DTaoyuanAirport.model($0, far: far) } }, // Decision 1124: the Airport MRT.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
