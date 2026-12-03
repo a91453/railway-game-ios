@@ -590,6 +590,74 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
+// Opaque geometry (chunks, street props, and instanced models without opt-in
+// transparent glass) never discards fragments, preserving Apple GPU Early-Z.
+fragment float4 map3dOpaqueFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                    texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    return map3dShade(in, uniforms, surfaces, sunShadow);
+}
+
+// Simplified shading for distant city boxes (Map3DBoxInstance, !chunk.detailed):
+// no discard_fragment(), no water ripples, train reflections, landmark glass,
+// road light pools, detail texture second tap, or night street reflection raycast.
+float4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
+    constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
+    float3 base = in.color;
+    float3 glow = float3(0.0);
+    float4 mirrored = float4(0.0);
+    float3 normal = normalize(in.normal);
+    float sunSeen = map3dSunSeen(in.world, normal, uniforms, sunShadow);
+    if (in.layer >= 0.0) {
+        uint surface = uint(in.layer + 0.5) % 64u;
+        float4 texel = surfaces.sample(repeating, in.surfaceAt, surface);
+        float2 pane = glassMirror[min(surface, 31u)];
+        float3 tinted = base;
+        if (pane.x > 0.6 && pane.y < 0.5) { tinted = mix(tinted, float3(0.80, 0.87, 0.93), 0.6); }
+        bool wall = abs(normal.y) < 0.7 && surface != 0u;
+        float contrast = wall ? 0.60 : 0.35;
+        float bright = dot(texel.rgb, float3(0.2126, 0.7152, 0.0722));
+        tinted *= mix(1.0, clamp(bright * 2.0, 0.6, 1.2), contrast);
+        if (wall) {
+            tinted *= 1.0 - 0.13 * max(map3dGridLine(in.surfaceAt.x, 1.0) * 0.7, map3dGridLine(in.surfaceAt.y, 1.0));
+        }
+        if (wall && abs(normal.y) < 0.6) { tinted *= mix(0.70, 1.0, smoothstep(0.0, 10.0, in.surfaceAt.y * 3.2)); }
+        base = tinted;
+        float lights = uniforms.shade.y;
+        float4 row = uniforms.nightWindows[min(surface / 2u, 15u)];
+        float2 rule = (surface % 2u == 0u) ? row.xy : row.zw;
+        float mirrorGlass = uniforms.mirror.x > 0.0 ? (1.0 - texel.a) * step(bright, 0.45) * pane.x : 0.0;
+        float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(fwidth(in.surfaceAt.x), fwidth(in.surfaceAt.y)));
+        if ((lights > 0.0 && rule.x > 0.0) || mirrorGlass > 0.0) {
+            float on = 0.0;
+            if (lights > 0.0 && rule.x > 0.0) {
+                float2 face = float2(floor(in.plane / 4.0), dot(round(normal * 4.0), float3(1.0, 17.0, 289.0)));
+                float2 room = floor(in.surfaceAt) + fract(face * float2(0.1373, 0.2719)) * 512.0;
+                float glass = (1.0 - texel.a) * step(bright, rule.y);
+                float busy = mix(0.5, 1.6, hash12(face * 0.37 + 11.0)) * nightWindowsMore.x;
+                float roomLit = step(1.0 - clamp(rule.x * busy, 0.0, 0.95), hash12(room + 23.0));
+                on = roomLit * glass;
+                float average = clamp(rule.x * busy, 0.0, 0.95) * (1.0 - texel.a) * nightWindowsFar.z;
+                glow += windowWarm * mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y;
+                float2 fromMiddle = fract(in.surfaceAt) - 0.5;
+                glow += windowWarm * (uniforms.shade.z * roomLit * (1.0 - glass) * lights * exp(-7.0 * dot(fromMiddle, fromMiddle)));
+            }
+            if (mirrorGlass > 0.0) {
+                float3 toEye = normalize(uniforms.eye.xyz - in.world);
+                float3 r = reflect(-toEye, normal);
+                float c = max(dot(toEye, normal), 0.0);
+                float fresnel = pane.y > 0.5 ? 0.18 + 0.62 * pow(1.0 - c, 5.0) : 0.1 + 0.9 * pow(1.0 - c, 4.0);
+                mirrored = float4(map3dSeen(r, uniforms), fresnel * mirrorGlass * (1.0 - 0.85 * lights * on) * uniforms.mirror.x);
+            }
+        }
+    }
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+}
+
+fragment float4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                 texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    return map3dFarShade(in, uniforms, surfaces, sunShadow);
+}
+
 fragment float4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                               texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     // Glass must not write opaque colour or depth before its sorted pass.
@@ -621,23 +689,16 @@ struct Map3DSeeThroughCars {
     float4 more;
 };
 
-// Decision 342: the city of a chunk a cone crosses, with its alpha the
-// share of it that shows (Map3DSeeThrough.opacity(at:), worked out the
-// same way): the pipeline turns the alpha into the share of a pixel's
-// four samples it covers, so the train behind shows in the rest.
-fragment float4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                        constant Map3DSeeThroughCars &see [[buffer(2)]],
-                                        texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
-    float4 colour = map3dShade(in, uniforms, surfaces, sunShadow);
+static float map3dSeeThroughOpacity(float3 world, constant Map3DUniforms &uniforms, constant Map3DSeeThroughCars &see) {
     float3 eye = uniforms.eye.xyz;
-    float3 v = in.world - eye;
+    float3 v = world - eye;
     float radius = see.shape.y, opacity = see.shape.z, clearance = see.shape.w;
     float beside = see.more.x, bodyMiddle = see.more.y;
     float shown = 1.0;
     int count = min(int(see.shape.x), 16);
     for (int index = 0; index < count; index++) {
         float3 car = see.cars[index].xyz;
-        if (in.world.y <= car.y + clearance) { continue; }
+        if (world.y <= car.y + clearance) { continue; }
         float3 d = car + float3(0.0, bodyMiddle, 0.0) - eye;
         float far = length(d);
         if (far <= beside) { continue; }
@@ -647,7 +708,26 @@ fragment float4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant
         float off = length(v - d * t) / (radius * t);
         shown = min(shown, opacity + (1.0 - opacity) * smoothstep(0.7, 1.0, off));
     }
-    colour.a = shown;
+    return shown;
+}
+
+// Decision 342: the city of a chunk a cone crosses, with its alpha the
+// share of it that shows (Map3DSeeThrough.opacity(at:), worked out the
+// same way): the pipeline turns the alpha into the share of a pixel's
+// four samples it covers, so the train behind shows in the rest.
+fragment float4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                        constant Map3DSeeThroughCars &see [[buffer(2)]],
+                                        texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    float4 colour = map3dShade(in, uniforms, surfaces, sunShadow);
+    colour.a = map3dSeeThroughOpacity(in.world, uniforms, see);
+    return colour;
+}
+
+fragment float4 map3dFarSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                           constant Map3DSeeThroughCars &see [[buffer(2)]],
+                                           texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    float4 colour = map3dFarShade(in, uniforms, surfaces, sunShadow);
+    colour.a = map3dSeeThroughOpacity(in.world, uniforms, see);
     return colour;
 }
 
