@@ -120,4 +120,4 @@ R200 獨立完整機車 studies：[`tools/tra-r200`](../tra-r200/README.md)，�
 
 R100兩款有年代實據機車與藍皮解憂客車角色／配置研究：[tools/tra-r100](../tra-r100/README.md)。實號完整編組與BLUE營運缺口分開標示，不以靜態角色配置取代。
 
-桃園機場捷運1000／2000（含DMB行李車）：決策 1124 起是本地工作室的模型（`Map3DTaoyuanAirport`，`railway-assets-private-2` `tymetro-airport-1000-2000-2026-12/revision-1/`）；舊配方與 `tools/taoyuan-airport/` 已移除（見 git 歷史）。
+桃園機場捷運1000／2000（含DMB行李車）：決策 1124 起是本地工作室的模型（`Map3DTaoyuanAirport`，`railway-assets-private-2` `tymetro-airport-1000-2000-2026-12/revision-2/`）；舊配方與 `tools/taoyuan-airport/` 已移除（見 git 歷史）。

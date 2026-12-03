@@ -126,10 +126,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 1123: the studio's Wenhu line cars, 3,378 to
                     // 3,734 near and 1,516 to 1,764 far.
                     : Self.wenhu.contains(set.key) ? 1_500...3_750
-                    // Decision 1124: the studio's Airport MRT cars, 4,330 a
-                    // cab (the DMB 3,782) and 3,544 the others near, 1,576
-                    // to 1,982 far.
-                    : Self.taoyuanAirport.contains(set.key) ? 1_500...4_400
+                    // Decision 1124: the studio's Airport MRT cars (its
+                    // revision-2), 4,430 and 4,438 a cab (the DMB 3,882) and
+                    // 3,544 the others near, 1,576 to 1,990 far.
+                    : Self.taoyuanAirport.contains(set.key) ? 1_500...4_500
                     // Decision 1099: the studio's 45DR1000, 4,404 near
                     // and 1,964 far.
                     : ["dieselRailcar", "dieselRailcarFar"].contains(set.key) ? 1_900...4_500 : 100...4_100)

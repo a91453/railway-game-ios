@@ -24,6 +24,24 @@ final class Map3DTaoyuanAirportTests: XCTestCase {
         }
     }
 
+    /// Decision 1124: the windscreen reaches down as far as the photographs
+    /// show (the second review measured revision-1's lower inner corners
+    /// 10–14 cm too high, at 2.071 m): the glass of each cab's last metre
+    /// from under 2.0 m to over 3.4 m, near and far.
+    func testTheWindscreenIsAsTallAsThePhotographs() throws {
+        for role in [Map3DTaoyuanAirport.Role.dmc1, .dme1, .dmb] {
+            for far in [false, true] {
+                let car = try XCTUnwrap(Map3DTaoyuanAirport.model(role, far: far), role.rawValue)
+                let nose = car.vertices.filter {
+                    $0.color == Map3DTrainStyle.glass && $0.x > car.maximum.x - 1 && abs($0.y) < 1
+                }.map(\.z)
+                let bottom = try XCTUnwrap(nose.min(), car.name), top = try XCTUnwrap(nose.max(), car.name)
+                XCTAssertLessThan(bottom, 2.0, car.name)
+                XCTAssertGreaterThan(top, 3.4, car.name)
+            }
+        }
+    }
+
     /// The two fleets' middle cars are one model each; the baggage car is
     /// a model of its own, not the express's cab repainted.
     func testTheRolesModels() throws {

@@ -3,7 +3,7 @@ import Foundation
 /// Decision 561: the Taoyuan Airport MRT's cars by their roles; decision
 /// 1124: as the local studio modelled them from photographs
 /// (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/tymetro-airport-1000-2000-2026-12/revision-1`,
+/// `game-art-previews/docs/art/tymetro-airport-1000-2000-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in
 /// `docs/studio/lessons/tymetro-airport-1000-2000.md`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
