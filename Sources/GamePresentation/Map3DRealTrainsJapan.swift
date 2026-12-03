@@ -50,14 +50,15 @@ extension Map3DRealTrains {
             return Formation(key: Map3DKumamotoTram.key, cars: 1)
         case "nagasakitram":
             // Decision 1102: the Nagasaki Electric Tramway's trams, one
-            // model a train: until the studio models its 3000, 5000 and
-            // 6000 types, Kumamoto's low-floor tram, the nearest the game
-            // has (a Japanese low-floor street tram of the same size).
-            return Formation(key: Map3DKumamotoTram.key, cars: 1)
+            // model a train. Decision 1116: the studio's 3000, 5000 and
+            // 6000 types, each train one of them by its number
+            // (``Map3DNagasakiTram/unit(number:)``), where Kumamoto's
+            // low-floor tram stood in for them.
+            return Formation(key: Map3DNagasakiTram.lineKey, cars: 1)
         case "kagoshimatram":
             // Decision 1119: the Kagoshima City Tram's trams, one model a
             // train: until the studio models its 7000 and 1000 types,
-            // Kumamoto's low-floor tram, as Nagasaki's.
+            // Kumamoto's low-floor tram, as Nagasaki's stood in for them.
             return Formation(key: Map3DKumamotoTram.key, cars: 1)
         default:
             return nil

@@ -33,6 +33,7 @@ kit 的測試（面數、封底、接點、決定性）只查「有沒有做錯�
 **審幾輪**（作者 2026-11-26 同意，依 90 個模型、241 次審查的統計；全文與數字在私有素材庫 `docs/studio/skills/model-look/SKILL.md` §4）：
 
 - 送審前先跑自動檢查到全過：列車 `tools/texture-palette/port_check.py`，建築、地標、自然景點 `tools/landmark-survey/landmark_check.py`（[landmark-survey](../landmark-survey/SKILL.md)）。
+- **減面、重做既有模型、舊版轉遊戲版**（第 3 節第 15 條「整理後辨識特徵不見了」）再加跑 `tools/texture-palette/silhouette_check.py BEFORE AFTER --png OUT`（2026-12-03）：BEFORE 是遊戲裡現在的模型（`tools/train-models/run.sh` 匯出的 `.m3dmodel`）或作者的舊 GLB，AFTER 是新交件。側面、正面、上方三向比剪影，輪廓內縮外擴 5 cm 內不算，整塊零件（集電弓、冷氣、燈座、塔頂、伸出去的橋）掉了或多了 ≥ 0.02 m² 就不過。列車加 `--skip-below 1.0`（車底不比）；建築、地標照尺寸放寬（25 m 的地標約 `--tolerance 0.1 --blob 0.1`）。故意的差別（照實車改長度、照照片拿掉不存在的零件）在送審的 REQUEST.md 逐條寫理由，附 `--png` 的圖；遠景版本來就會省小零件，報出來的給審查的人看，不擋。
 - **舊版列車轉新版：1 輪**。找舊版模型 → 調成真車比例 → 套車頭規則 → `port_check.py` 全過 → 換家審一次 → 過了就合；只退局部小修就修好、自動檢查再過即合；只有換底模或改結構（車鼻重做、窗數或車長改了、編組改了）才再審。全文在私有素材庫 `docs/studio/rolling-stock-studio.md`「舊版轉新版：審一次就合」。
 - **舊版建築轉新版、全新列車、全新建築：2 輪**。每一輪的審查只要和做的人不同家（Gemini 做的不給 Gemini 審、Claude 做的不給 Claude 審）；同帳號、和第 1 輪同一位審查者都可以，換人只是偏好，不為換帳號等（作者 2026-11-27「審核不要那麼嚴」）。第 2 輪只退小項就修好、自動檢查再過即合；第 2 輪還退大項（形狀、比例、結構、派工單寫錯）才開第 3 輪，第 3 輪是上限。
 

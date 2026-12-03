@@ -447,6 +447,8 @@ public struct Map3DTrainSet: Sendable {
     /// bought line's, are drawn by the 700T's own key and are all 700Ts.
     /// N700ST-PAINT (the author, 2026-11-26): the high-speed type's half
     /// the N700S in the Taiwan High Speed Rail's paint (``Map3DN700ST``).
+    /// Decision 1116: the Nagasaki trams their three types
+    /// (``Map3DNagasakiTram/unit(number:)``).
     public static func variant(of key: String, number: Int, locked: Set<String> = []) -> String {
         switch named(key)?.key {
         case "metroC381" where key != "L" || locked.contains("fourCarMetro"):
@@ -460,6 +462,8 @@ public struct Map3DTrainSet: Sendable {
             return kaohsiungLightRail(number: number)
         case wenhu370Key:
             return wenhuLine(number: number)
+        case Map3DNagasakiTram.lineKey:
+            return Map3DNagasakiTram.unit(number: number).key
         case "pushPull" where !locked.contains("pushPullE1000"):
             return "pushPullE1000"
         default:

@@ -33,6 +33,7 @@ TEN = 'dem_png'
 # population cells beyond it.
 MARGIN = 0.01
 WORKERS = 6
+# More at once when asked (a second argument), for a whole new extent.
 
 
 def tile(lat, lon, z):
@@ -83,13 +84,22 @@ def main(folder):
         return next((layer for layer in FIVE if get(folder, layer, 15, *tile_xy)), None)
 
     with ThreadPoolExecutor(WORKERS) as pool:
-        for layer in pool.map(five, tiles(15)):
+        # The 10 m model first: it covers all of Japan's land, so a zoom-15
+        # tile whose zoom-14 parent GSI does not have is the open sea, and
+        # is not asked of the three 5 m layers (YAMAGUCHI-PACK, decision
+        # 1115: half the map is sea, and those three 404s were most of the
+        # time of decision 1070's run).
+        ten = dict(zip(tiles(14), pool.map(lambda tile_xy: get(folder, TEN, 14, *tile_xy), tiles(14))))
+        counts[TEN] = sum(ten.values())
+        land = [(x, y) for x, y in tiles(15) if ten.get((x // 2, y // 2), True)]
+        for layer in pool.map(five, land):
             counts[layer] = counts.get(layer, 0) + 1
-        counts[TEN] = sum(pool.map(lambda tile_xy: get(folder, TEN, 14, *tile_xy), tiles(14)))
     print({str(k): v for k, v in counts.items()})
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    if len(sys.argv) == 3:
+        WORKERS = int(sys.argv[2])
     main(sys.argv[1])

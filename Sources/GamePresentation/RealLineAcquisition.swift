@@ -3235,8 +3235,24 @@ extension RealLineLaying {
             depotsLaid.append((end, laid.depot))
         }
 
+        // Decision 1115: a stop whose 64 m cell is water (a stop at the end
+        // of a bridge, Senbabashi's on the Kumamoto tram over the Tsuboi
+        // River, which the map's anchor moving put in a wet cell) has its
+        // station at the nearest dry point along the line, at most 48 m
+        // off; its platforms stay where they are.
+        func dryStop(_ middle: Double) -> PlanPoint {
+            let at = path.point(at: middle)
+            guard mapped, wet(at) else { return at.plan }
+            for step in 1...6 {
+                for side in [-1.0, 1.0] {
+                    let moved = min(max(middle + side * Double(step) * 8 * RealLineAcquisition.metre, 0), path.length)
+                    if !wet(path.point(at: moved)) { return path.point(at: moved).plan }
+                }
+            }
+            return at.plan
+        }
         var stops = runs.stops.enumerated().map { index, name in
-            let at = path.point(at: along[index].along).plan
+            let at = dryStop(along[index].along)
             let real = railways.stations.first { $0.id == "\(line.system)|\(name)" }
             return RealLineAcquisition.Stop(
                 name: real?.name(in: language) ?? name, at: at, existing: index == 0 ? junctionStation?.id : sameName(index), demand: newStationDemand(at: at)
