@@ -1,0 +1,75 @@
+# Android App 殼（決策 1117，Android Spike 2）
+
+一個 Jetpack Compose 的 App：用 MapLibre Android 開遊戲自己的底圖，載入一份存檔，讓 GameCore（Swift）推進時間，把列車畫成地圖上的點。3D、音效、存檔同步、上架都不在這裡。
+
+## 怎麼接
+
+```
+Kotlin  GameSession（自己的執行緒，每 0.1 秒一個 tick）
+   │      GameCoreNative.advance / trains(direct ByteBuffer) …
+   ▼
+JNI     Sources/GameCoreJNI/GameCoreJNI.c（JNI_OnLoad 裡 RegisterNatives）
+   ▼
+C ABI   Sources/GameCoreJNI/include/GameCoreC.h 的 rg_* 函式
+   ▼
+Swift   Sources/GameCoreC/GameCoreC.swift（每個函式用 @c 匯出）→ GameCore
+```
+
+- `libGameCoreC.so` 只連 GameCore 與 `FoundationEssentials`（讀存檔的 JSON），不連完整的 Foundation，所以沒有 ICU。
+- 列車位置直接寫進 Kotlin 給的 direct `ByteBuffer`（每列車 5 個 double：編號、經度、緯度、方位、狀態），過 JNI 不複製。
+- 底圖：`app/src/main/assets/basemap/style-*.json` 是 GamePresentation 的 `BaseMapStyle` 產生的（`AndroidBaseMapStyleTests` 鎖住；`BaseMapStyle` 改了就用 `ANDROID_STYLE_WRITE=1 swift test --filter AndroidBaseMapStyleTests` 重寫）。圖磚、山影、字型是 iOS 那份 `RailwayGameApp/Resources/BaseMap/`，建置時複製進 APK，repo 裡不放第二份。
+- 海：`taiwan.pmtiles` 的海是「方框挖掉陸地」，方框切到每個圖磚時剛好和陸地的洞共用邊，MapLibre Android 13.8 會把整格塗成海（Vulkan 與 OpenGL ES 都一樣；iOS 的 7.0 沒事）。建置時用 `tools/basemap/sea_box.py`（只要 `python3`）把方框往外推，寫出 APK 用的那一份；iOS 的檔案不動。
+- 存檔：`SaveFixtures/v107-terminal-platform-wait.json`（桃園機場捷運第一天 16:40），建置時複製成 `assets/saves/demo.json`。
+
+## 建置
+
+1. GameCore 與 Swift 執行環境（要 swift.org 的 Swift 6.4.3、同版 Android SDK、NDK r30，見 `tools/android-probe/README.md`）：
+
+   ```sh
+   SWIFT=~/Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift \
+   ANDROID_NDK_HOME=~/Library/Android/sdk/ndk/30.0.16248370 \
+   tools/android-probe/build-jnilibs.sh arm64-v8a        # 模擬器在 Apple 晶片的 Mac 上是 arm64
+   ```
+
+   產物在 `Android/app/src/main/jniLibs/<abi>/`（不進 git）。
+
+2. APK（要 JDK 17 以上、`python3`，與 Android SDK 的 platform 37.1、build-tools 36）：
+
+   ```sh
+   export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home   # Mac 上 Homebrew 的 JDK，不改系統預設
+   cd Android && ./gradlew :app:assembleDebug
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+CI（`.github/workflows/android-probe.yml` 的 `jnilibs` 與 `apk` 兩個 job）做同樣兩步，APK 是那次執行的 artifact `railway-game-android-debug-apk`，可以直接下載來裝：
+
+```sh
+gh run download <run> -n railway-game-android-debug-apk -D /tmp/apk
+adb uninstall io.github.a91453.railwaygame      # 每台 CI 機器的 debug 金鑰不同，換一版要先移除
+adb install /tmp/apk/app-debug.apk
+adb shell am start -n io.github.a91453.railwaygame/.MainActivity
+```
+
+artifact 裡另有 `app-debug-opengl.apk`（`-Pmaplibre.opengl`，MapLibre 的 OpenGL ES 版），畫面不對時拿來分辨是地圖的問題還是那台機器 Vulkan 的問題。
+
+## 不重建就試樣式
+
+debug 版會先找 App 外部檔案夾裡的 `style-override.json`，有就用它當樣式（可以指到同一個資料夾裡的 `pmtiles://file://…`）：
+
+```sh
+adb push my-style.json /sdcard/Android/data/io.github.a91453.railwaygame/files/style-override.json
+adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io.github.a91453.railwaygame/.MainActivity
+```
+
+## 版本
+
+| 項目 | 版本 | 為什麼 |
+| --- | --- | --- |
+| Gradle | 9.8.1（wrapper，校驗碼寫在 `gradle-wrapper.properties`） | Kotlin 2.5.0 文件列的上限 |
+| Android Gradle Plugin | 9.4.1 | 同上（9.5.3 是最新，但 Kotlin 2.5.0 只列到 9.4.1） |
+| Kotlin（AGP 內建）＋Compose 編譯器外掛 | 2.5.0 | 最新穩定版 |
+| Compose BOM | 2026.12.00 | 最新穩定版；要 compileSdk 37.1 |
+| MapLibre Android | 13.8.0（`org.maplibre.gl:android-sdk`，Vulkan） | 13.7.1 起才能從 APK 的 assets 讀 PMTiles |
+| minSdk／targetSdk／compileSdk | 33／37／37.1 | 決策 1103 |
+
+套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；上架用的名字與簽章是作者之後的決定，現在只用 debug 金鑰。

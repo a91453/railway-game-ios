@@ -1,4 +1,4 @@
-# Android probe（決策 1103）
+# Android probe（決策 1103、1117）
 
 把套件與測試用 swift.org 的 Swift SDK for Android 交叉編譯，在 Android 模擬器上跑存檔、重播、golden 與 3D 模型雜湊鎖。CI 是 `.github/workflows/android-probe.yml`；這裡是在 Mac 上自己跑的方法。
 
@@ -39,3 +39,7 @@ PATH=~/Library/Android/sdk/platform-tools:$PATH tools/android-probe/run-on-devic
 - 不要用 `--build-system native`：它產生的測試清單在有 `@MainActor` 測試方法的類別上編不過。
 - 這台 Mac 同時只跑一場重編譯：先看 `pgrep -fl "swift-frontend|xcodebuild"` 沒有別人的。
 - Debug 建置：Golden 在 arm64 模擬器上約 9 分鐘、存檔約 5 分鐘。
+
+## App 用的 `.so`（決策 1117）
+
+`build-jnilibs.sh` 把 GameCore 的 C 介面（`Sources/GameCoreC`，產品 `GameCoreC`）用 release 編成 `libGameCoreC.so`，連同它需要的 Swift 執行環境（照 `llvm-readelf -d` 的 `NEEDED` 一路找，不整包複製）與 NDK 的 `libc++_shared.so`，strip 後放進 `Android/app/src/main/jniLibs/<abi>/`，並檢查每個 `LOAD` 段是 16 KB 對齊。接下來用 Gradle 建 APK，見 `Android/README.md`。
