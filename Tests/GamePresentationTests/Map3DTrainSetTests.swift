@@ -94,8 +94,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
                     // 3,036 the others near, 1,384 to 1,952 far.
                     : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
-                    // Decision 905: the studio's Puyuma, 8,182 a cab and 4,836
-                    // to 5,056 the others near, 2,356 to 3,664 far.
+                    // Decision 905: the studio's Puyuma, 8,162 a cab and 4,796
+                    // to 5,056 the others near, 2,316 to 3,644 far (revision-4 roof).
                     : ["puyuma", "puyumaFar"].contains(set.key) ? 2_300...8_200
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
