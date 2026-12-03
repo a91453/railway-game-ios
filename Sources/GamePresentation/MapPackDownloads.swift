@@ -470,16 +470,16 @@ extension OverseasMap {
     /// pack (`mappack-<folder>`): Japan's map is cut along the prefectures'
     /// borders, Fukuoka's own folder holding Fukuoka Prefecture's tiles
     /// and everything the map shares (its railways, heights, water and
-    /// people), Saga's, Kumamoto's, (decision 997) Nagasaki's and
-    /// (decision 1070) Kagoshima's theirs. A part's files are listed
+    /// people), Saga's, Kumamoto's, (decision 997) Nagasaki's,
+    /// (decision 1070) Kagoshima's and (decision 1115) Yamaguchi's theirs. A part's files are listed
     /// in the city's `pack.json` by their folder and name
     /// (`fukuoka-kumamoto/basemap.pmtiles`).
     public var partFolders: [String] {
         switch self {
         case .hongKong, .rovaniemi: []
         // Decision 997: Nagasaki's, the fourth prefecture; decision 1070:
-        // Kagoshima's, the fifth.
-        case .fukuoka: ["fukuoka-saga", "fukuoka-kumamoto", "fukuoka-nagasaki", "fukuoka-kagoshima"]
+        // Kagoshima's, the fifth; decision 1115: Yamaguchi's, the sixth.
+        case .fukuoka: ["fukuoka-saga", "fukuoka-kumamoto", "fukuoka-nagasaki", "fukuoka-kagoshima", "fukuoka-yamaguchi"]
         }
     }
 

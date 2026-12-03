@@ -12,10 +12,16 @@
 /// is back to 9 since #2989 retired the yard outside Kumamoto; measured
 /// with #3016 on main d33013f (cloud Linux, Swift 6.4.3), whole Japan
 /// also fell D2 16 → 12, D5 23 → 22 and D11 210 → 209.
+///
+/// Decision 1115 (YAMAGUCHI-PACK, 2026-12-03): the map grew north to
+/// 34.70°N and east to 132.25°E (anchor re-centred again, ground rebuilt
+/// from 2026-12-01 OpenStreetMap). The 64 m grid lies anew under the
+/// sample's two places: R1 3 → 4, D5 20 → 21, D7 1 → 2, D9 6 → 7,
+/// D11 23 → 32 (Kumamoto's tram 29 of them), and D10 6 → 2.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
-        // R1: Japan's 3 are on Kumamoto's city tram, as before.
-        r1: 3,
+        // R1: Japan's 4 are on Kumamoto's city tram, as before.
+        r1: 4,
         r2: 0,
         r3: 0,
         r4: 0,
@@ -23,13 +29,13 @@ extension Map3DPlacementAuditBaseline {
         d2: 7,
         d3: 0,
         d4: 1,
-        d5: 20,
+        d5: 21,
         d6: 8,
-        d7: 1,
+        d7: 2,
         d8: 0,
-        d9: 6,
-        d10: 6,
-        d11: 23
+        d9: 7,
+        d10: 2,
+        d11: 32
     )
 
     static let wholeJapan = CountryCounts(

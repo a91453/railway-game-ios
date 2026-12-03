@@ -23,9 +23,12 @@ final class KyushuShinkansenOldMapTests: XCTestCase {
     /// A game on the four prefectures' map (decision 997's extent, Japan's
     /// map from 2026-11-27 to decision 1070), as a save of then loads: its
     /// world over that extent and round its middle, the whole map open.
+    /// It is the third of the older layouts (decision 1115 added the five
+    /// prefectures' after it).
     static func oldFukuoka(balance: Money = RelayKamomeTests.everyLine) throws -> GameSession {
         let ground = try FukuokaRailwaysTests.ground()
-        let four = try XCTUnwrap(ground.layout.older.last)
+        let four = ground.layout.older[2]
+        XCTAssertEqual(four, MapPack.Layout(extent: MapPack.Extent(north: 34.03, south: 32.09, west: 129.34, east: 131.33), earlier: []))
         var world = GameWorld.newGame(anchor: four.anchor, bounds: four.bounds, balance: balance, land: [])
         world.setLandOnDemand()
         world.setFarDemand(true)

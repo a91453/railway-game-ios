@@ -344,7 +344,8 @@ public enum AttractionCatalog {
 
     /// Decision 894: Japan's sights, round Fukuoka; decision 994: and the
     /// rest of Fukuoka, Saga and Kumamoto prefectures; decision 997: and
-    /// Nagasaki Prefecture's.
+    /// Nagasaki Prefecture's; decisions 1070 and 1115: and Kagoshima's and
+    /// Yamaguchi's.
     public static let japanSpots: [Spot] = [
         // Way 772670439, the 3D map's tower (decision 854).
         Spot("jp01", "福岡塔", "Fukuoka Tower", .landmark, 400, 33.59333, 130.35151),
@@ -570,6 +571,49 @@ public enum AttractionCatalog {
         Spot("jp107", "曾木瀑布", "Sogi Falls", .mountain, 250, 32.01238, 130.57427),
         // Node 4822775593, viewpoint.
         Spot("jp108", "雄川瀑布", "Ogawa Falls", .mountain, 250, 31.20006, 130.82510),
+        // Decision 1115 (YAMAGUCHI-PACK): Yamaguchi Prefecture's sights,
+        // after Kagoshima's so the sights before them keep their numbers.
+        // All <= 350 stars so Japan's alerted sights stay three.
+        // Way 1116301427, the bridge.
+        Spot("jp109", "關門橋", "Kanmon Bridge", .landmark, 300, 33.96167, 130.95880),
+        // Way 556811656, the shrine's grounds.
+        Spot("jp110", "赤間神宮", "Akama Shrine", .temple, 300, 33.95970, 130.94869),
+        // Way 221599486.
+        Spot("jp111", "唐戶市場", "Karato Market", .town, 300, 33.95662, 130.94582),
+        // Way 550189992.
+        Spot("jp112", "海峽夢塔", "Kaikyo Yume Tower", .landmark, 250, 33.94980, 130.92974),
+        // Way 221599485.
+        Spot("jp113", "海響館", "Kaikyokan Aquarium", .museum, 250, 33.95443, 130.94243),
+        // Relation 8444040, the islet.
+        Spot("jp114", "巖流島", "Ganryujima", .coast, 250, 33.93335, 130.92980),
+        // Relation 11257081, the park on the summit.
+        Spot("jp115", "火之山公園", "Mount Hinoyama Park", .mountain, 250, 33.97303, 130.96002),
+        // Way 1556044332, the bridge.
+        Spot("jp116", "角島大橋", "Tsunoshima Bridge", .coast, 350, 34.35133, 130.88903),
+        // Way 687937931.
+        Spot("jp117", "元乃隅神社", "Motonosumi Shrine", .temple, 300, 34.42008, 131.06317),
+        // Node 1350895116, the main entrance.
+        Spot("jp118", "秋芳洞", "Akiyoshido Cave", .mountain, 350, 34.22806, 131.30341),
+        // Way 1103057593, the grassland.
+        Spot("jp119", "秋吉台", "Akiyoshidai Plateau", .mountain, 300, 34.25272, 131.30965),
+        // Node 3018655868.
+        Spot("jp120", "瑠璃光寺五重塔", "Rurikoji Five-storied Pagoda", .temple, 300, 34.19018, 131.47292),
+        // Node 11221615751.
+        Spot("jp121", "湯田溫泉", "Yuda Onsen", .hotSpring, 250, 34.16495, 131.45723),
+        // Node 11630385962.
+        Spot("jp122", "萩城跡", "Hagi Castle Ruins", .landmark, 300, 34.41752, 131.38378),
+        // Way 555592247.
+        Spot("jp123", "松下村塾", "Shoka Sonjuku", .museum, 250, 34.41214, 131.41734),
+        // Way 114057844, Kikuya-yokocho.
+        Spot("jp124", "萩城下町", "Hagi Castle Town", .town, 300, 34.41080, 131.39299),
+        // Way 936543803.
+        Spot("jp125", "防府天滿宮", "Hofu Tenmangu", .temple, 250, 34.06310, 131.57428),
+        // Way 34582350, the bridge.
+        Spot("jp126", "錦帶橋", "Kintai Bridge", .landmark, 350, 34.16717, 132.17908),
+        // Node 1423656100.
+        Spot("jp127", "岩國城", "Iwakuni Castle", .landmark, 250, 34.17525, 132.17427),
+        // Way 1431643583, Onto, the town's bath.
+        Spot("jp128", "長門湯本溫泉", "Nagato-Yumoto Onsen", .hotSpring, 250, 34.32884, 131.17197),
     ]
 
     /// Decision 894: every country's table, Taiwan's first.
