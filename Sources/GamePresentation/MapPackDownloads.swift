@@ -599,7 +599,7 @@ extension OverseasMap {
     /// Decision 1118: whether the city's map pack is downloaded only once
     /// the player asks for its map, rather than with the app's
     /// installation (`RailwayGameApp/AssetPacks/<folder>.json`'s
-    /// `downloadPolicy`, `onDemand` or `prefetch`): Japan's, some 150 MB
+    /// `downloadPolicy`, `onDemand` or `prefetch`): Japan's, some 210 MB
     /// that a player who never flies there need not carry. Hong Kong's and
     /// Rovaniemi's, 14 MB each, come with the app as before: Rovaniemi is
     /// open from the start and Hong Kong is the first flight.
