@@ -874,6 +874,19 @@ set -euo pipefail
 # (Map3DFarViewTests 953, SharedStationLayoutKyushuTests 899,
 # Map3DStationLandmarksTests 821, LoopsStraightBesidePlatformsTests 756,
 # ShinkansenThroughRunsTests 734), not another reshuffle.
+# 2026-12-03 (ROVANIEMI-HANG): main e6eaa82's push and #3048's runs
+# timed selected-2 out "in" RovaniemiRailwaysTests.testRovaniemiIsOpen,
+# three times; the test running was SharedStationLayoutKyushuTests' Relay
+# Kamome (520 s on the green 45e18bd run, 967 s on the 12-02 nightly), the
+# log stopped where a block of swift test's output ended. Laying a real
+# line now asks the bridges and tunnels near it of the path's nearby
+# segments only (WorldPath.Near) and finds a stretch's points by halving:
+# the class took 723 s on a 4-core cloud session before, 272 after, the
+# same results to the bit. Its weight, 891, becomes 360 (the slow
+# runner's 1.3 times). The other Kyushu and Sanyo classes that lay the
+# long lines (RealLineBoughtAgainKyushuTests, SanyoShinkansenTests,
+# SharedStationLayoutShinkansenTests, ShinkansenThroughRunsTests) should
+# shrink too; their weights wait for a run's times.
 classes_of() {
   case "$1" in
     campaigns-1) echo "Map3DSceneMemoryTests KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests" ;;
@@ -1080,7 +1093,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   Map3DNorthernMapTests:3
   SharedStationLayoutTests:137 RealLineBoughtAgainTests:80
   SharedStationLayoutShinkansenTests:354 SharedStationLayoutHongKongTests:210
-  SharedStationLayoutKyushuTests:891 RealLineBoughtAgainHongKongTests:284
+  SharedStationLayoutKyushuTests:360 RealLineBoughtAgainHongKongTests:284
   RealLineBoughtAgainKyushuTests:504 KyushuShinkansenSouthTests:125 SanyoShinkansenTests:610
   KyushuShinkansenOldMapTests:160
   KumamotoTramTests:60 Map3DStreetScootersTests:53 Map3DStationLandmarksTests:821
@@ -1611,6 +1624,54 @@ watchdog() {
   echo "::warning title=Shard $shard about to reach its ${SHARD_LIMIT_MINUTES}-minute limit::$shard has run $((SHARD_WATCHDOG_SECONDS / 60))m$(printf '%02d' $((SHARD_WATCHDOG_SECONDS % 60)))s; $what. Move a class to a shorter shard in classes_of (.github/scripts/swift-shards.sh, decision 404)."
 }
 
+# ROVANIEMI-HANG (2026-12-03): a test that runs past
+# SWIFT_TEST_LIMIT_SECONDS (15 minutes; 0 turns it off) is stopped with
+# SIGABRT, so the job fails with the test's name and every thread's
+# backtrace (SWIFT_BACKTRACE below) instead of "context canceled" at the
+# job's limit. Three runs of selected-2 timed out "in"
+# RovaniemiRailwaysTests.testRovaniemiIsOpen when the test running was
+# SharedStationLayoutKyushuTests' (967 s on the 2026-12-02 nightly): swift
+# test's output to a pipe is written a block at a time, so the log stopped
+# wherever a block ended. The tests are now run under stdbuf -oL, one line
+# at a time, so the last line is the test running. Serial runs only: a
+# parallel run prints its tests when its batch ends.
+SWIFT_TEST_LIMIT_SECONDS="${SWIFT_TEST_LIMIT_SECONDS:-900}"
+
+# The command swift test runs under: line by line where stdbuf is there.
+line_buffered() {
+  if command -v stdbuf >/dev/null 2>&1; then stdbuf -oL -eL "$@"; else "$@"; fi
+}
+
+# The test runner's process ids (SwiftPM's `<Product>-test-runner` or
+# `<Package>PackageTests.xctest`), not swift test's own.
+test_runner_pids() {
+  pgrep -f -- '(-test-runner|PackageTests\.xctest)( |$)' 2>/dev/null || true
+}
+
+# Runs in the background while a serial batch runs: stops the test runner
+# when one test has run SWIFT_TEST_LIMIT_SECONDS.
+test_guard() {
+  local log="$1" limit="${SWIFT_TEST_LIMIT_SECONDS}" last="" since now name pids
+  [[ "$limit" =~ ^[0-9]+$ ]] && ((limit > 0)) || return 0
+  since="$(date +%s)"
+  while sleep "${SWIFT_TEST_GUARD_POLL:-10}"; do
+    now="$(sed -n -E "s/^.*Test Case '([^']+)' (started|passed|failed|skipped).*/\\1 \\2/p" "$log" 2>/dev/null | tail -1)"
+    if [[ "$now" != "$last" ]]; then
+      last="$now"
+      since="$(date +%s)"
+      continue
+    fi
+    [[ "$now" == *" started" ]] || continue
+    (($(date +%s) - since >= limit)) || continue
+    name="${now% started}"
+    echo "::error title=$name ran over $((limit / 60)) minutes::$name has run $((limit / 60)) minutes (SWIFT_TEST_LIMIT_SECONDS, .github/scripts/swift-shards.sh): it is stopped, and every thread's backtrace follows. A test this long is a hang or needs to be made faster."
+    pids="$(test_runner_pids)"
+    # shellcheck disable=SC2086 # one id a word
+    [[ -z "$pids" ]] || kill -ABRT $pids 2>/dev/null || true
+    return 0
+  done
+}
+
 run_shard() {
   local shard="$1"
   is_shard "$shard" || die "Unknown shard '$shard'. Shards: ${SHARDS[*]} all."
@@ -1674,8 +1735,19 @@ run_shard() {
   while IFS= read -r -u 3 classes; do
     for attempt in 1 2; do
       batch_rc=0
+      local guard=""
+      if ((workers == 1)); then
+        : >"$batch_log"
+        test_guard "$batch_log" &
+        guard=$!
+      fi
       # shellcheck disable=SC2086
-      swift test --skip-build ${SWIFT_EXTRA_ARGS:-} ${parallel[@]+"${parallel[@]}"} --filter "$(pattern_for "$classes")" 2>&1 | tee "$batch_log" || batch_rc=${PIPESTATUS[0]}
+      SWIFT_BACKTRACE="${SWIFT_BACKTRACE:-enable=yes,threads=all,registers=none,images=none}" \
+        line_buffered swift test --skip-build ${SWIFT_EXTRA_ARGS:-} ${parallel[@]+"${parallel[@]}"} --filter "$(pattern_for "$classes")" 2>&1 | tee "$batch_log" || batch_rc=${PIPESTATUS[0]}
+      if [[ -n "$guard" ]]; then
+        kill "$guard" 2>/dev/null || true
+        wait "$guard" 2>/dev/null || true
+      fi
       cat "$batch_log" >>"$log"
       if ((attempt == 1)) && killed_by_signal "$batch_rc" && ! grep -q -E "Test Case '.*' started" "$batch_log"; then
         echo "::warning::swift test was killed by signal $((batch_rc - 128)) (exit code $batch_rc) before any test started: the tool crashed. Running this batch once more."

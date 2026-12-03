@@ -1271,6 +1271,23 @@ extension GameSession {
         return language.text("ground \(joined) m", "地面海拔 \(joined) 公尺")
     }
 
+    /// Whether the network tool's one line of what to tap first
+    /// (``networkDraftText()``) stands among the mode's options rather than
+    /// in the details card's pinned head: before a track's start is picked
+    /// (NETWORK-PANEL-SIMPLE), and before a station's track is (report of
+    /// 2026-12-03: pinned there on a phone held sideways, it covered the
+    /// offer to build a line from the new track and its button). Only the
+    /// head stays put while the options scroll, so a hint pinned there
+    /// took the room the card's choices need.
+    public var networkHintStandsInOptions: Bool {
+        guard tool == .network else { return false }
+        switch networkMode {
+        case .build: return networkStart == nil
+        case .platform: return networkEdgePoint == nil
+        case .remove, .passingLoop, .depot, .cableway: return false
+        }
+    }
+
     public func networkDraftText() -> String {
         switch networkMode {
         case .build:

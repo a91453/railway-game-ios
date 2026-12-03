@@ -98,6 +98,8 @@ public struct RealRailStructures: Sendable, Equatable {
         guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return [] }
         let box = (x: (minX - reach)...(maxX + reach), y: (minY - reach)...(maxY + reach))
         var found: [TrackRise.Carried] = []
+        // Built once the first structure reaches the box: most calls have none.
+        var near: WorldPath.Near?
         for structure in structures where structure.system == system {
             let points = structure.points.map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
             // A piece's box, not only its points: a straight viaduct's two
@@ -119,9 +121,10 @@ public struct RealRailStructures: Sendable, Equatable {
                 guard (first == 0 && last == samples.count - 1) || end - start >= Self.shortestPart else { return }
                 found.append(TrackRise.Carried(range: start...end, kind: structure.kind, length: whole))
             }
+            if near == nil { near = WorldPath.Near(path, reach: reach) }
             for (index, sample) in samples.enumerated() {
                 let inBox = box.x.contains(sample.x) && box.y.contains(sample.y)
-                guard inBox, case let nearest = path.nearest(sample), nearest.away <= reach else {
+                guard inBox, let nearest = near?.nearest(sample) else {
                     close(at: index - 1)
                     continue
                 }

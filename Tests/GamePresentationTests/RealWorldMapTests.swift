@@ -219,24 +219,29 @@ final class RealWorldMapTests: XCTestCase {
     }
 
     /// The list: a country with four places or more has a group of its
-    /// own, Taiwan, Japan, South Korea, China and the United States first,
+    /// own, Taiwan, Japan, South Korea and the United States first,
     /// then the others with the most places first (Brazil's and
     /// Pakistan's four by their codes); the rest by region (decision 262).
+    /// China's places are not listed (owner, 2026-12-03).
     func testTheListGroupsByCountryThenRegion() throws {
         let groups = RealWorldPlace.groups
         XCTAssertEqual(groups.map(\.id), [
-            "country-TW", "country-JP", "country-KR", "country-CN", "country-US", "country-IN", "country-BR", "country-PK",
+            "country-TW", "country-JP", "country-KR", "country-US", "country-IN", "country-BR", "country-PK",
             "region-asia", "region-europe", "region-americas", "region-oceaniaAndAfrica",
         ])
         XCTAssertEqual(groups.map { $0.name(in: .traditionalChinese) }, [
-            "台灣", "日本", "韓國", "中國", "美國", "印度", "巴西", "巴基斯坦", "其他亞洲", "歐洲", "其他美洲", "大洋洲與非洲",
+            "台灣", "日本", "韓國", "美國", "印度", "巴西", "巴基斯坦", "其他亞洲", "歐洲", "其他美洲", "大洋洲與非洲",
         ])
         XCTAssertEqual(groups.map { $0.name(in: .english) }, [
-            "Taiwan", "Japan", "South Korea", "China", "United States", "India", "Brazil", "Pakistan",
+            "Taiwan", "Japan", "South Korea", "United States", "India", "Brazil", "Pakistan",
             "Other Asia", "Europe", "Other Americas", "Oceania and Africa",
         ])
-        // Every place once.
-        XCTAssertEqual(groups.flatMap(\.places).map(\.id).sorted(), RealWorldPlace.all.map(\.id).sorted())
+        // Every place once, but China's.
+        XCTAssertEqual(groups.flatMap(\.places).map(\.id).sorted(),
+                       RealWorldPlace.all.filter { $0.country != "CN" }.map(\.id).sorted())
+        XCTAssertFalse(groups.flatMap(\.places).contains { $0.country == "CN" })
+        // China's places stay in `all`, for the names round the map's edge.
+        XCTAssertTrue(RealWorldPlace.all.contains { $0.id == "shanghai" })
         for group in groups {
             XCTAssertFalse(group.places.isEmpty, group.id)
             if case .country(let code) = group.kind {
@@ -252,7 +257,7 @@ final class RealWorldMapTests: XCTestCase {
             XCTAssertEqual(group.places.map(\.population), group.places.map(\.population).sorted(by: >), group.id)
         }
         XCTAssertEqual(groups[1].places.prefix(6).map(\.id), ["tokyo", "yokohama", "kawasaki", "saitama", "chiba", "osaka"])
-        XCTAssertEqual(groups[3].places.first?.id, "shanghai")
+        XCTAssertEqual(groups[3].places.first?.id, "newyork")
         // Hong Kong and Macau are Asia's, each its own place.
         let asia = try XCTUnwrap(groups.first { $0.kind == .region(.asia) })
         XCTAssertTrue(asia.places.contains { $0.id == "hongkong" })
@@ -268,7 +273,10 @@ final class RealWorldMapTests: XCTestCase {
         XCTAssertEqual(RealWorldPlace.matching("TOK").first?.id, "tokyo")
         XCTAssertEqual(RealWorldPlace.matching("sao paulo").map(\.id), ["saopaulo"])
         XCTAssertEqual(RealWorldPlace.matching("台北").map(\.id), ["tra-taipei"])
-        XCTAssertEqual(RealWorldPlace.matching("xi'an").map(\.id), ["xian", "xianyang"])
+        // China's are not found (owner, 2026-12-03).
+        XCTAssertTrue(RealWorldPlace.matching("xi'an").isEmpty)
+        XCTAssertTrue(RealWorldPlace.matching("上海").isEmpty)
+        XCTAssertTrue(RealWorldPlace.matching("shanghai").isEmpty)
         XCTAssertEqual(RealWorldPlace.matching("首爾").map(\.id), ["seoul"])
         // Names that start with it first.
         XCTAssertEqual(RealWorldPlace.matching("new").first?.id, "newyork")
