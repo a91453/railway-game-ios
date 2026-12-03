@@ -35,5 +35,10 @@ extension Map3DTrainRegistry {
         Map3DKyushu885.registration,
         Map3DKyushu787.registration,
         Map3DKumamotoTram.registration,
+        Map3DNagasakiTram.registration,
+        Map3DKagoshimaTram.registration,
+        Map3DKyushuTamatebako.registration,
+        Map3DKyushuYufuinNoMori.registration,
+        Map3DKyushuAsoboy.registration,
     ]
 }

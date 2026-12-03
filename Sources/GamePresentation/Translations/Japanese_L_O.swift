@@ -298,6 +298,10 @@ NEW	初目撃
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
 NW	北西
 Nagasaki Electric Tramway	長崎電気軌道
+Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
+Nagasaki tram 3000 type	長崎電気軌道 3000形
+Nagasaki tram 5000 type	長崎電気軌道 5000形
+Nagasaki tram 6000 type	長崎電気軌道 6000形
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名

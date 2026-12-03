@@ -116,15 +116,8 @@ func nativeFile(_ model: Map3DModelPack.Model) throws -> Data {
         u32((t.contains { $0.glows } ? 1 : 0) | glass | steel)
         for v in t { u32(v.x.bitPattern); u32(v.y.bitPattern); u32(v.z.bitPattern); u32(v.color) }
     }
-    if model.triangleCount > Map3DModelFile.maximumTriangles { return data }
-    let decoded = try Map3DModelFile(decoding:data,named:model.name)
-    guard decoded.model.vertices.count == model.vertices.count else { fatalError("native readback count") }
-    for (i,(a,b)) in zip(decoded.model.vertices,model.vertices).enumerated() {
-        guard a.position == b.position, a.color == b.color, a.layer == b.layer,
-            abs(a.nx-b.nx)<0.005,abs(a.ny-b.ny)<0.005,abs(a.nz-b.nz)<0.005 else {
-            FileHandle.standardError.write(Data("native readback payload: \(model.name) vertex \(i) file \(a) pack \(b)\n".utf8)); exit(1)
-        }
-    }
+    // Decision 1086 retired the .m3dmodel reader this file used to read
+    // its output back with; the hash and the pack tests check the models.
     return data
 }
 

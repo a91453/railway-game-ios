@@ -65,12 +65,15 @@ final class Feature284To286UITests: XCTestCase {
         openCatalog(catalog)
         tap(app.segmentedControls.buttons["鐵路"].firstMatch)
         showCatalogType("藍皮解憂號")
-        checkCatalogType("藍皮解憂號")
+        // Report of 2026-12-03: a line with no trains is started from the
+        // showroom, which says so, not only chosen for.
+        checkCatalogType("藍皮解憂號", choice: "購買")
 
-        // Choose this closes the showroom and retains the selected type.
+        // Once it runs, Choose this closes the showroom and retains the
+        // selected type.
         openCatalog(catalog)
         showCatalogType("海風號")
-        checkCatalogType("海風號")
+        checkCatalogType("海風號", choice: "選這款")
     }
 
     func testTheSightShowsTheSightseeingTrainBonus() {
@@ -149,7 +152,7 @@ final class Feature284To286UITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "catalog.name", name)).firstMatch
     }
 
-    private func checkCatalogType(_ name: String) {
+    private func checkCatalogType(_ name: String, choice: String) {
         let heading = catalogHeading(name)
         XCTAssertTrue(heading.appears(within: 5))
         XCTAssertTrue(heading.becomesHittable(within: 5), "The showroom must show \(name)")
@@ -159,6 +162,7 @@ final class Feature284To286UITests: XCTestCase {
         XCTAssertTrue(note.becomesHittable(within: 5))
         let choose = app.buttons["catalog.choose"]
         XCTAssertTrue(app.scrollUntilShown(choose, in: scroll))
+        XCTAssertTrue(choose.label.hasPrefix(choice), "The showroom's choice reads \(choose.label)")
         tap(choose)
         // Touched again when the showroom stays: the touch was lost while
         // the app's main thread stood still (the full lane of decision 604's
