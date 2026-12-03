@@ -1,0 +1,92 @@
+import XCTest
+@testable import GamePresentation
+
+/// Decision 1116: the studio's Nagasaki and Kagoshima trams and three of
+/// JR Kyushu's sightseeing trains (``Map3DNagasakiTram``,
+/// ``Map3DKagoshimaTram``, ``Map3DKyushuTamatebako``,
+/// ``Map3DKyushuYufuinNoMori``, ``Map3DKyushuAsoboy``).
+final class Map3DKyushuWave10TrainsTests: XCTestCase {
+    /// Each tram decodes near and far at the real tram's length, on the
+    /// rail, the far one less than half the near one, in its own
+    /// palette's colours.
+    func testTheTramsDecodeAtTheirRealSize() throws {
+        for unit in Map3DNagasakiTram.Unit.allCases {
+            let near = try XCTUnwrap(Map3DNagasakiTram.model(unit)), far = try XCTUnwrap(Map3DNagasakiTram.model(unit, far: true))
+            for (model, label) in [(near, "\(unit) near"), (far, "\(unit) far")] {
+                XCTAssertEqual(model.length, unit.length, accuracy: 0.02, label)
+                XCTAssertEqual(model.maximum.y - model.minimum.y, 2.3, accuracy: 0.02, label)
+                XCTAssertEqual(model.minimum.z, 0, accuracy: 0.03, label)
+                XCTAssertEqual(model.maximum.z, 4.5, accuracy: 0.02, "\(label): the raised pantograph")
+                XCTAssertTrue(Set(model.vertices.map(\.color)).isSubset(of: Set(Map3DNagasakiTram.meshPalette)), label)
+            }
+            XCTAssertLessThan(far.triangleCount * 2, near.triangleCount + 200, "\(unit)")
+        }
+        for unit in Map3DKagoshimaTram.Unit.allCases {
+            let near = try XCTUnwrap(Map3DKagoshimaTram.model(unit)), far = try XCTUnwrap(Map3DKagoshimaTram.model(unit, far: true))
+            for (model, label) in [(near, "\(unit) near"), (far, "\(unit) far")] {
+                XCTAssertEqual(model.length, unit.length, accuracy: 0.02, label)
+                XCTAssertEqual(model.maximum.y - model.minimum.y, 2.45, accuracy: 0.05, label)
+                XCTAssertEqual(model.minimum.z, 0, accuracy: 0.03, label)
+                XCTAssertTrue(Set(model.vertices.map(\.color)).isSubset(of: Set(Map3DKagoshimaTram.meshPalette)), label)
+            }
+            XCTAssertLessThan(far.triangleCount * 2, near.triangleCount + 200, "\(unit)")
+        }
+    }
+
+    /// Each type wears its own colours: the 3000 its aqua band, the 5000
+    /// its red, the 6000 its spring green; the Kagoshima trams their
+    /// yellow, the 7500 its green band.
+    func testEachTypeWearsItsOwnColours() throws {
+        func colours(_ model: Map3DModelPack.Model?) throws -> Set<UInt32> { Set(try XCTUnwrap(model).vertices.map(\.color)) }
+        XCTAssertTrue(try colours(Map3DNagasakiTram.model(.type3000)).contains(Map3DPalette.nagasakiAqua))
+        XCTAssertTrue(try colours(Map3DNagasakiTram.model(.type5000)).contains(Map3DPalette.nagasakiRed))
+        XCTAssertTrue(try colours(Map3DNagasakiTram.model(.type6000)).contains(Map3DPalette.nagasakiSpring))
+        for unit in Map3DKagoshimaTram.Unit.allCases {
+            XCTAssertTrue(try colours(Map3DKagoshimaTram.model(unit)).contains(Map3DPalette.kagoshimaYellow), "\(unit)")
+        }
+        XCTAssertTrue(try colours(Map3DKagoshimaTram.model(.type7500)).contains(Map3DPalette.kagoshimaGreen))
+        XCTAssertTrue(try colours(Map3DKyushuTamatebako.model(.first)).contains(Map3DPalette.tamatebakoBlack))
+        XCTAssertTrue(try colours(Map3DKyushuYufuinNoMori.model(.cab)).contains(Map3DPalette.yufuinGreen))
+    }
+
+    /// The sightseeing trains' cars decode near and far on the 1,067 mm
+    /// gauge's rail at their real lengths, and their sets are as many cars
+    /// as the real trains: two, five and four.
+    func testTheSightseeingTrains() throws {
+        let cars: [(Map3DModelPack.Model?, Map3DModelPack.Model?, Float, String)] =
+            Map3DKyushuTamatebako.Unit.allCases.map { (Map3DKyushuTamatebako.model($0), Map3DKyushuTamatebako.model($0, far: true), 21.3, $0.rawValue) }
+            + Map3DKyushuYufuinNoMori.Unit.allCases.map {
+                (Map3DKyushuYufuinNoMori.model($0), Map3DKyushuYufuinNoMori.model($0, far: true), $0 == .cab ? 22.48 : 21.3, $0.rawValue)
+            }
+            + Map3DKyushuAsoboy.Unit.allCases.map {
+                (Map3DKyushuAsoboy.model($0), Map3DKyushuAsoboy.model($0, far: true), $0 == .cab ? 21.7 : 21.3, $0.rawValue)
+            }
+        for (near, far, length, name) in cars {
+            for model in [try XCTUnwrap(near, name), try XCTUnwrap(far, name)] {
+                XCTAssertEqual(model.length, length, accuracy: 0.05, name)
+                XCTAssertEqual(model.minimum.z, 0, accuracy: 0.03, name)
+            }
+        }
+        for (key, count) in [(Map3DKyushuTamatebako.key, 2), (Map3DKyushuYufuinNoMori.key, 5), (Map3DKyushuAsoboy.key, 4)] {
+            XCTAssertEqual(Map3DTrainSet.named(key)?.fixedCars, count, key)
+            XCTAssertEqual(Map3DShowcase.entry(key)?.defaultCars, count, key)
+        }
+    }
+
+    /// The Nagasaki lines' trains are the three types, one in four the
+    /// 3000, two the 5000, one the 6000, by their numbers, where the
+    /// Kumamoto tram stood in for them; and they are named so.
+    func testTheNagasakiLinesRunTheThreeTypes() {
+        for id in ["1", "3"] {
+            XCTAssertEqual(Map3DRealTrains.japanFormation(system: "nagasakitram", id: id, name: ""),
+                           .init(key: Map3DNagasakiTram.lineKey, cars: 1), id)
+        }
+        let line = Map3DRealTrains.Formation(key: Map3DNagasakiTram.lineKey, cars: 1)
+        let drawn = (0..<8).map { Map3DRealTrains.formation(of: line, system: "nagasakitram", number: $0).key }
+        XCTAssertEqual(drawn, ["nagasakiTram3000", "nagasakiTram5000", "nagasakiTram5000", "nagasakiTram6000",
+                               "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram5000", "nagasakiTram6000"])
+        XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram6000", in: .traditionalChinese), "長崎電氣軌道 6000 形")
+        XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram3000", in: .japanese), "長崎電気軌道 3000形")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DNagasakiTram.lineKey, in: .english), "Nagasaki tram 3000 / 5000 / 6000 types")
+    }
+}

@@ -13,7 +13,9 @@ import SwiftUI
 /// with that lesson in place of the choice.
 ///
 /// One screen for three purposes (decision 915): the type and cars a line's
-/// staffing buys (nothing is bought here); the type of a train not yet on
+/// staffing buys (for a line with no trains yet, bought here and the line
+/// started: the author chose a type here and thought it bought, report of
+/// 2026-12-03); the type of a train not yet on
 /// the track, or on it and waiting (`GameSession.changeTrainType(_:to:)`,
 /// in place of the 23-row menu); and, from the fleet overview, buying one
 /// (decision 960).
@@ -31,6 +33,11 @@ struct RollingStockCatalogView: View {
     var line: LineID?
     @Binding var type: TrainType?
     @Binding var cars: Int
+    /// For a line with no trains yet, the minutes between trains its
+    /// staffing asks for: the choice then buys the trains that takes and
+    /// starts the line (``GameSession/staffSelectedLine(headway:type:cars:)``),
+    /// and says so. `nil`: the choice only chooses.
+    var startsAtHeadway: Int64?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -44,14 +51,19 @@ struct RollingStockCatalogView: View {
     /// Decision 1047: line ``line``'s average fare, read once when the
     /// catalog comes up (its fares change only with the fare rules).
     @State private var lineFare: Double?
+    /// What starting line ``line`` with the type and cars shown takes, when
+    /// the choice starts it (``startsAtHeadway``); worked out again when
+    /// the type or the cars change, not on every tick.
+    @State private var startPlan: LineStaffingPlan?
 
     /// The type and cars line `line`'s staffing buys, or its trains are
     /// changed to.
-    init(session: GameSession, line: LineID, type: Binding<TrainType?>, cars: Binding<Int>) {
+    init(session: GameSession, line: LineID, type: Binding<TrainType?>, cars: Binding<Int>, startsAtHeadway: Int64? = nil) {
         self.session = session
         self.line = line
         _type = type
         _cars = cars
+        self.startsAtHeadway = startsAtHeadway
     }
 
     /// The type of train `train`: on a line, one its track carries.
@@ -528,6 +540,30 @@ struct RollingStockCatalogView: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("catalog.hourlyCost")
         }
+        .task(id: StartKey(type: entry.type, cars: shownCars)) {
+            startPlan = startingPlan(entry.type, cars: shownCars)
+        }
+    }
+
+    private struct StartKey: Equatable {
+        let type: TrainType
+        let cars: Int
+    }
+
+    /// What the choice buys to start line ``line``, when it starts it: only
+    /// for the line selected (the one ``GameSession/staffSelectedLine(headway:type:cars:)``
+    /// staffs) and still without trains.
+    private func startingPlan(_ type: TrainType, cars: Int) -> LineStaffingPlan? {
+        guard purpose == .staffing, let headway = startsAtHeadway, let line,
+              session.selectedLine?.id == line, session.world.line(id: line)?.assignedTrains.isEmpty == true
+        else { return nil }
+        return session.world.lineStaffingPlan(line, headway: headway, type: type, cars: cars)
+    }
+
+    /// The plan the choice buys for `entry`, when it is the one worked out.
+    private func startPlan(for entry: RollingStockCatalog.Entry) -> LineStaffingPlan? {
+        guard let plan = startPlan, plan.type == entry.type, plan.cars == shownCars else { return nil }
+        return plan
     }
 
     @ViewBuilder
@@ -554,6 +590,11 @@ struct RollingStockCatalogView: View {
     private func priceTag(_ entry: RollingStockCatalog.Entry, price: Money, language: DisplayLanguage) -> some View {
         var title = language.text("A train", "一列")
         var cost = price
+        if let plan = startPlan(for: entry), plan.trains > 1 {
+            // The choice buys them all: what they cost together.
+            title = language.text("\(plan.trains) trains", "\(plan.trains) 列")
+            cost = plan.cost
+        }
         if case let .train(id) = purpose, session.world.rollingStockEconomics {
             title = language.text("Change", "改裝")
             cost = session.world.train(id: id)?.type == entry.type ? .zero : session.world.refitCost(of: id, to: entry.type)
@@ -592,11 +633,17 @@ struct RollingStockCatalogView: View {
     }
 
     private func choose(_ entry: RollingStockCatalog.Entry, language: DisplayLanguage) -> some View {
-        Button {
+        let plan = startPlan(for: entry)
+        return Button {
             switch purpose {
             case .staffing:
                 type = entry.type
                 cars = shownCars
+                // A line with no trains: the trains bought and the line
+                // started, as the line's own button does.
+                if plan != nil, let headway = startsAtHeadway {
+                    session.staffSelectedLine(headway: headway, type: entry.type, cars: shownCars)
+                }
             case .train(let id):
                 // Decision 959: the train it was opened for, not the one
                 // selected now.
@@ -607,12 +654,22 @@ struct RollingStockCatalogView: View {
             }
             dismiss()
         } label: {
-            Text(verbatim: purpose == .browse ? language.text("Buy one", "買一列") : language.text("Choose this", "選這款"))
+            Text(verbatim: chooseTitle(plan: plan, language: language))
                 .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 96, minHeight: 44)
         }
         .buttonStyle(ThemeProminentButtonStyle())
+        .disabled(plan.map { !session.world.economy.canAfford($0.cost) } ?? false)
         .accessibilityIdentifier("catalog.choose")
+    }
+
+    private func chooseTitle(plan: LineStaffingPlan?, language: DisplayLanguage) -> String {
+        if let plan {
+            return language.text("Buy \(plan.trains) and Start Service", "購買 \(plan.trains) 列並開始營運")
+        }
+        return purpose == .browse ? language.text("Buy one", "買一列") : language.text("Choose this", "選這款")
     }
 
     /// The stripe along the cars: teal for the metro, warm for the

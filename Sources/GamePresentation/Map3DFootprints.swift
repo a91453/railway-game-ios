@@ -318,8 +318,11 @@ extension Map3DScene.Builder {
             var storeys = building.drawnStoreys, kind = building.kind
             // Decision 699: an airport's terminal, at least four storeys.
             if isTerminal(rings[0]) { (storeys, kind) = (max(storeys, 4), .terminal) }
+            // Decision 1113: Ocean Park's own, low, in its colours.
+            let oceanPark = storeys <= Map3DOceanParkRides.highestStoreys
+                && state.landmarks.oceanParkGrounds.contains { Map3DOceanParkRides.contains($0, x: middle.x, y: middle.y) }
             addRealBuilding([rings], ground: ground(x: middle.x, y: middle.y), height: Float(storeys) * Self.storeyHeight,
-                            storeys: storeys, kind: kind)
+                            storeys: storeys, kind: kind, oceanPark: oceanPark)
         }
         state.realCover.footprintCover = cover
         return standing

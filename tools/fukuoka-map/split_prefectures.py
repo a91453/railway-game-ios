@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut Japan's map pack along the prefectures' borders (decision 991).
 
-    osmium tags-filter -o /tmp/fk/osm/admin4.pbf /tmp/fk/osm/kyushu.pbf r/admin_level=4
+    osmium tags-filter -o /tmp/fk/osm/admin4.pbf /tmp/fk/osm/merged.pbf r/admin_level=4
     python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf \\
         RailwayGameApp/Resources/MapPacks
 
@@ -68,6 +68,10 @@ PARTS = (
     # Decision 1070: Kagoshima Prefecture, the map's south edge moved to take
     # in its mainland.
     ('fukuoka-kagoshima', '鹿児島県'),
+    # Decision 1115: Yamaguchi Prefecture, the map's north and east edges
+    # moved to take in its mainland (its border from Chugoku's extract,
+    # so the borders are read from Kyushu's and Chugoku's merged).
+    ('fukuoka-yamaguchi', '山口県'),
 )
 FILES = ('basemap.pmtiles', 'buildings.pmtiles')
 # The cells the parts are looked up in, in degrees, and how far the

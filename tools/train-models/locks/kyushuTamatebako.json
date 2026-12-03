@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyushuTamatebako: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "e6755f43e936544f",
+  "models" : {
+    "light-set-kyushuTamatebako-head" : {
+      "hash" : "ef2b45ea7d494319",
+      "triangles" : 64
+    },
+    "light-set-kyushuTamatebako-tail" : {
+      "hash" : "1636945b1d55a19",
+      "triangles" : 64
+    },
+    "light-set-kyushuTamatebakoFar-head" : {
+      "hash" : "88c75a289ed73319",
+      "triangles" : 56
+    },
+    "light-set-kyushuTamatebakoFar-tail" : {
+      "hash" : "2e7b108de799019",
+      "triangles" : 56
+    },
+    "set-kyushuTamatebako-head" : {
+      "hash" : "2953118396cdd76d",
+      "triangles" : 3428
+    },
+    "set-kyushuTamatebako-tail" : {
+      "hash" : "9f6eb5bd238a4fe1",
+      "triangles" : 3428
+    },
+    "set-kyushuTamatebakoFar-head" : {
+      "hash" : "f65f5ecc2405e565",
+      "triangles" : 1676
+    },
+    "set-kyushuTamatebakoFar-tail" : {
+      "hash" : "a5d22be32aee6f13",
+      "triangles" : 1676
+    }
+  }
+}
