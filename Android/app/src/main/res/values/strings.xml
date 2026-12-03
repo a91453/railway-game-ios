@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Railway Game</string>
+    <string name="clock">Day %1$d  %2$s</string>
+    <string name="trains">%1$d trains on the line, %2$d moving</string>
+    <string name="bridge_time">Tick %1$d µs, trains %2$d µs</string>
+    <string name="pause">Pause</string>
+    <string name="load_failed">The game could not be opened: %1$s</string>
+</resources>

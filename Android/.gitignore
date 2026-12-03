@@ -1,0 +1,6 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+# Built by tools/android-probe/build-jnilibs.sh: GameCore and the Swift runtime.
+app/src/main/jniLibs/
