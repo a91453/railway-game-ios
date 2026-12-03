@@ -127,16 +127,26 @@ extension GameWorld {
         // fifths of this, and a tenth of a tick of Taiwan bought whole
         // with block sections).
         var stops: Stopping?
+        // Decision 1112: the trains that stand until the candidate has
+        // gone, worked out only when a follower would keep it.
+        var kept: [[TrackResource]]?
         for other in trains where other.id != candidate.id && other.position != nil {
             guard let (_, envelopes) = authority(of: other, memo: &memo) else { continue }
             let route = followingCover(of: other, envelopes, memo: &memo)
             guard !standing.contains(where: route.contains), !occupied(other).contains(where: path.contains) else { continue }
             if stops == nil { stops = stopping(candidate) }
             guard stops!.isOn(route) else { continue }
+            // Decision 1112: a follower that itself waits, behind the
+            // trains in its way, for the candidate to go is not waited for.
+            let waitsForCandidate = { (memo: inout DirectionMemo) -> Bool in
+                if kept == nil { kept = self.keptStanding(by: candidate, standing, memo: &memo) }
+                return kept!.contains { $0.contains(where: route.contains) }
+            }
             guard let next else {
                 // Decision 1071, continued: a pull-out off on its run
                 // well before the follower comes stands there only till then.
                 if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
+                if waitsForCandidate(&memo) { continue }
                 return other.id
             }
             if arrived == nil {
@@ -147,9 +157,43 @@ extension GameWorld {
                 train.movement.cursor = end.cursor
                 arrived = train
             }
-            if followerWaitsInTheWay(other, of: arrived!, going: candidate.timetable[next.stop].station, envelopes) { return other.id }
+            if followerWaitsInTheWay(other, of: arrived!, going: candidate.timetable[next.stop].station, envelopes),
+               !waitsForCandidate(&memo) { return other.id }
         }
         return nil
+    }
+
+    /// Decision 1112: the track of each train that stands until
+    /// `candidate`, standing on `standing`, has gone: a train between two
+    /// calls that has come as far as it can, and whose way on is over
+    /// track the candidate stands on, or over track such a train stands
+    /// on. A follower with one of them on its route waits behind it, so
+    /// the candidate waiting for that follower (see
+    /// ``followerCutOff(by:memo:)``) would close a ring of trains no
+    /// deadlock is found in, each but the candidate waiting for track.
+    func keptStanding(by candidate: Train, _ standing: [TrackResource], memo: inout DirectionMemo) -> [[TrackResource]] {
+        var waiting: [(cover: TrackCover, track: [TrackResource])] = []
+        for train in trains where train.id != candidate.id && train.position != nil {
+            guard case .travellingToStop? = train.execution else { continue }
+            let step = travelling(train, distance: 1, memo: &memo)
+            guard step.position == train.position, step.cursor == train.movement.cursor else { continue }
+            waiting.append((envelopeCover(of: train, memo: &memo), occupied(train)))
+        }
+        var kept: [[TrackResource]] = []
+        var blocking = [standing]
+        while let track = blocking.popLast() {
+            var index = 0
+            while index < waiting.count {
+                if track.contains(where: waiting[index].cover.contains) {
+                    kept.append(waiting[index].track)
+                    blocking.append(waiting[index].track)
+                    waiting.remove(at: index)
+                } else {
+                    index += 1
+                }
+            }
+        }
+        return kept
     }
 
     /// Whether `train`, standing on `follower`'s route facing against it,

@@ -58,10 +58,18 @@ extension TimetableCheckupBudgets {
     /// at the platform for a route the trains ahead hold, then go back,
     /// and the run is not sent. As `tymc:A simple`; YILAN-SIMPLE in the
     /// priorities follows it up.
+    /// The Yilan Line with block sections (decision 1112, 2026-12-03): on
+    /// `main` `e6eaa828f` none of the second day's 173 runs was sent, a
+    /// ring of five trains standing from 17:35 of the first day (14 at
+    /// Luodong kept by decision 562 for the empty 8, which stood behind
+    /// 4, 6 and 12, 12 bound for 14's platform). With the ring let go: 9
+    /// not sent, 24 late (the worst 25.7 min), 7 late out of a depot (of
+    /// 58, worst 21.6 min) and +7 min (27.0 against 20.2 at 八堵 at
+    /// 19:35). The 9 left are three other places (the decision's §5).
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
         "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 9, peakGapMinutes: 14),
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
-        "tra:宜蘭線 realistic": .init(notSent: 0, late: 18, lateOutOfDepot: 10, peakGapMinutes: 3),
+        "tra:宜蘭線 realistic": .init(notSent: 9, late: 24, lateOutOfDepot: 7, peakGapMinutes: 7),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
