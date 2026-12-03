@@ -170,6 +170,15 @@ struct Map3DPreviewScreen: View {
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
                 onOpenStation: openStationIn3D,
+                onEditBusRoute: { routeID in
+                    buildingCard = nil
+                    session.editBusRoute(routeID)
+                },
+                onOpenLinkedStation: { stationID in
+                    buildingCard = nil
+                    session.selectStation(stationID)
+                    openStationIn3D(rename: false)
+                },
                 onDismissBuilding: { buildingCard = nil }
             )
             VStack {
@@ -930,7 +939,14 @@ struct Map3DPreviewScreen: View {
         if let id {
             buildingCard = Map3DBuildingInspector.inspectStation(id, in: session.map3DWorld, scene: scene, language: language)
         } else if session.tool == .select, session.tutorial == nil {
-            buildingCard = Map3DBuildingInspector.inspect(at: hit, in: session.map3DWorld, scene: scene, placeNames: session.placeNames, language: language)
+            buildingCard = Map3DBuildingInspector.inspect(
+                at: hit,
+                in: session.map3DWorld,
+                scene: scene,
+                placeNames: session.placeNames,
+                realBuses: session.realBuses,
+                language: language
+            )
         } else {
             buildingCard = nil
         }
@@ -1254,6 +1270,8 @@ private struct Map3DOverlaysStack: View {
     let onOpenAirports: () -> Void
     let onSelectAlert: (MapAlert) -> Void
     let onOpenStation: (_ rename: Bool) -> Void
+    let onEditBusRoute: (BusRouteID) -> Void
+    let onOpenLinkedStation: (StationID) -> Void
     let onDismissBuilding: () -> Void
 
     var body: some View {
@@ -1275,6 +1293,9 @@ private struct Map3DOverlaysStack: View {
                 )
                 .ignoresSafeArea()
             }
+            if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
+                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
+            }
             if !ambientActive, !screenshotClean, !photoModeOpen,
                canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
                 Map3DAlertBubblesView(state: alertBubbles, language: language, onSelect: onSelectAlert)
@@ -1285,10 +1306,15 @@ private struct Map3DOverlaysStack: View {
             }
             if let activeBuilding,
                activeBuilding.category != .station || !canManageIn3D || stationTag.station == nil {
-                Map3DBuildingCardOverlay(card: activeBuilding, language: language, dismiss: onDismissBuilding)
-            }
-            if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
-                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
+                let showsBottomDock = !screenshotClean && canManageIn3D && session.tutorial == nil && !session.isFollowingVehicle && !driving
+                Map3DBuildingCardOverlay(
+                    card: activeBuilding,
+                    language: language,
+                    bottomClearance: showsBottomDock ? 64 : 16,
+                    onEditBusRoute: canManageIn3D ? onEditBusRoute : nil,
+                    onOpenStation: canManageIn3D ? onOpenLinkedStation : nil,
+                    dismiss: onDismissBuilding
+                )
             }
             if !builtReady {
                 ProgressView()

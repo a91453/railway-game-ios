@@ -210,4 +210,36 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         let farAway = PlanPoint(x: endPoint.x + 5_000 * WorldCoordinate.unitsPerMetre, y: endPoint.y + 5_000 * WorldCoordinate.unitsPerMetre)
         XCTAssertNil(Map3DTap.stationOnPlatform(near: farAway, in: world, within: 10 * WorldCoordinate.unitsPerMetre))
     }
+
+    func testBusStopTapInspectsPlayerBusRouteStop() throws {
+        let cell = Land.cellLength
+        var world = GameWorld(
+            bounds: try WorldBounds(width: 32 * cell, height: 16 * cell),
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts)
+        )
+        world.enableRoads()
+        world.setUnlimitedFunds(true)
+        let stopA = CellPosition(row: 6, column: 6)
+        let stopB = CellPosition(row: 6, column: 8)
+        try world.setRoads([stopA, CellPosition(row: 6, column: 7), stopB], in: [LandBlock(row: 0, column: 0)])
+        try world.createBusRoute(
+            to: nil,
+            stops: [stopA, stopB],
+            legMetres: [128],
+            service: .every(minutes: 10),
+            buses: 2
+        )
+        guard let route = world.busRoutes.first else {
+            XCTFail("Expected city bus route")
+            return
+        }
+        let scene = Map3DScene(world: world, focus: (x: Double(stopA.middle.x), y: Double(stopA.middle.y)))
+        let space = Map3DPick.Space(scene: scene)
+        let scenePt = space.point(WorldCoordinate(x: stopA.middle.x, y: stopA.middle.y))
+        let hit = Map3DPick.Hit(target: .ground, point: scenePt, plan: stopA.middle)
+        let card = try XCTUnwrap(Map3DBuildingInspector.inspectBusStop(at: hit, in: world, scene: scene, language: .traditionalChinese))
+        XCTAssertEqual(card.category, .transport)
+        XCTAssertEqual(card.busRouteID, route.id)
+        XCTAssertEqual(card.categoryLabel, "公車站牌")
+    }
 }

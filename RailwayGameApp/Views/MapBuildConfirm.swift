@@ -76,7 +76,12 @@ struct MapBuildConfirm: View {
     private var confirmation: BuildConfirmation? {
         let screen = screen
         let openLines: @MainActor () -> Void = { screen.panel = GameScreenState.Panel.lines }
-        return BuildConfirmation(session, linesPanelOpen: screen.panel == .lines, openLines: openLines)
+        return BuildConfirmation(
+            session,
+            linesPanelOpen: screen.panel == .lines,
+            openLines: openLines,
+            returnsTo3D: screen.map3DBuildReturn.waits
+        )
     }
 
     /// Whether the pill is on the map, with `panel` open: the map's cell
@@ -625,7 +630,7 @@ private struct BuildConfirmation {
     /// `linesPanelOpen`: whether the lines panel is open, where a station
     /// tapped can join the line it shows; `openLines` opens it, once a
     /// new line is made, for its trains.
-    init?(_ session: GameSession, linesPanelOpen: Bool, openLines: @escaping @MainActor () -> Void) {
+    init?(_ session: GameSession, linesPanelOpen: Bool, openLines: @escaping @MainActor () -> Void, returnsTo3D: Bool = false) {
         // Decision 100, later: a new line, picked on the map, is made
         // there, beside its last station; a stretch of track being drawn
         // keeps its own ✓. It is the map's ✓ only where a tap on the map
@@ -843,7 +848,11 @@ private struct BuildConfirmation {
             caption = preview.problem
             showsCatchment = false
             cancel = { session.clearBusDraft() }
-            confirm = { _ = session.confirmBusRoute() }
+            confirm = {
+                if session.confirmBusRoute(), returnsTo3D {
+                    session.selectTool(.select)
+                }
+            }
             undo = { session.removeLastBusStop() }
         case .select, .train:
             return nil

@@ -121,6 +121,7 @@ struct BuildToolButton: View {
 struct BuildDoneButton: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen: GameScreenState?
+    @Environment(\.toolColumnStyle) private var column
 
     var body: some View {
         let isActive = session.tool == .select
@@ -129,13 +130,28 @@ struct BuildDoneButton: View {
             UITestTrace.action("tool.select")
             session.selectTool(.select)
         } label: {
-            TabLabel(
-                systemImage: returnsTo3D ? "view.3d" : "xmark",
-                title: returnsTo3D
-                    ? session.language.text("Back to 3D", "回 3D")
-                    : session.language.text("Done", "完成"),
-                isActive: isActive
-            )
+            if returnsTo3D, column?.compact == true {
+                // On landscape iPhone, always show the explicit "回 3D" / "Back to 3D"
+                // label instead of an icon-only glyph so returning to 3D is unmistakable.
+                HStack(spacing: 4) {
+                    Image(systemName: "view.3d")
+                        .font(.subheadline.weight(.bold))
+                    Text(verbatim: session.language.text("Back to 3D", "回 3D"))
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 8)
+                .frame(minHeight: 32)
+            } else {
+                TabLabel(
+                    systemImage: returnsTo3D ? "view.3d" : "xmark",
+                    title: returnsTo3D
+                        ? session.language.text("Back to 3D", "回 3D")
+                        : session.language.text("Done", "完成"),
+                    isActive: isActive || returnsTo3D
+                )
+            }
         }
         .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
         .accessibilityLabel(Text(verbatim: returnsTo3D

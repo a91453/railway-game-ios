@@ -128,6 +128,9 @@ struct Map3DCompassEdgeLabelsOverlay: View {
 struct Map3DBuildingCardOverlay: View {
     let card: Map3DBuildingCard
     let language: DisplayLanguage
+    var bottomClearance: CGFloat = 16
+    var onEditBusRoute: ((BusRouteID) -> Void)? = nil
+    var onOpenStation: ((StationID) -> Void)? = nil
     let dismiss: () -> Void
 
     var body: some View {
@@ -159,6 +162,7 @@ struct Map3DBuildingCardOverlay: View {
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .monospacedDigit()
+                        .lineLimit(2)
 
                     if let subtitle = card.subtitle {
                         Text(verbatim: subtitle)
@@ -172,6 +176,46 @@ struct Map3DBuildingCardOverlay: View {
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(Palette.metroRed)
                             .lineLimit(2)
+                    }
+
+                    if !card.isDemolitionPreview, (card.busRouteID != nil && onEditBusRoute != nil) || (card.linkedStationID != nil && onOpenStation != nil) {
+                        HStack(spacing: 8) {
+                            if let stationID = card.linkedStationID, let onOpenStation {
+                                Button {
+                                    onOpenStation(stationID)
+                                } label: {
+                                    Label(
+                                        language.text("Station", "車站"),
+                                        systemImage: "tram.fill"
+                                    )
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(accentColor.opacity(0.16), in: Capsule())
+                                    .foregroundStyle(accentColor)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("map3D.buildingCard.station")
+                            }
+                            if let routeID = card.busRouteID, let onEditBusRoute {
+                                Button {
+                                    onEditBusRoute(routeID)
+                                } label: {
+                                    Label(
+                                        language.text("Move Stops", "改站牌"),
+                                        systemImage: "bus.fill"
+                                    )
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Theme.primary.opacity(0.16), in: Capsule())
+                                    .foregroundStyle(Theme.primary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("map3D.buildingCard.editBus")
+                            }
+                        }
+                        .padding(.top, 2)
                     }
                 }
 
@@ -195,7 +239,7 @@ struct Map3DBuildingCardOverlay: View {
             )
             .frame(maxWidth: 340)
             .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            .padding(.bottom, bottomClearance)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("map3D.buildingCard")
         }
@@ -567,10 +611,10 @@ final class Map3DAlertBubblesState {
         let next = Map3DAlertProjection.layout(
             anchors: anchors,
             camera: camera,
-            clearTop: Float(safeAreaInsets.top) + 76,
+            clearTop: Float(safeAreaInsets.top) + 112,
             clearBottom: Float(safeAreaInsets.bottom) + 84,
-            clearLeading: Float(safeAreaInsets.leading) + 20,
-            clearTrailing: Float(safeAreaInsets.trailing) + 20
+            clearLeading: Float(safeAreaInsets.leading) + 24,
+            clearTrailing: Float(safeAreaInsets.trailing) + 24
         )
         pending = next
         guard next != layout, !isPlacing else { return }
@@ -591,7 +635,9 @@ struct Map3DAlertBubblesView: View {
     let language: DisplayLanguage
     let onSelect: (MapAlert) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var listOpen = false
+    @State private var viewportHeight: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -606,17 +652,20 @@ struct Map3DAlertBubblesView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
 
-            // Corner badge lives inside the safe area (never overlapping the
-            // Dynamic Island / notch in portrait or landscape).
+            // Corner badge lives inside the safe area at the bottom-leading corner
+            // (never overlapping the Dynamic Island / notch or the top HUD).
             if !state.layout.folded.isEmpty {
                 foldedBadge(state.layout.folded)
                     .padding(.leading, CGFloat(HUDMargins.edge))
-                    .padding(.bottom, CGFloat(HUDMargins.edge) + 54)
+                    .padding(.bottom, CGFloat(HUDMargins.edge))
                     .transition(.pop(reduceMotion: reduceMotion))
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
             state.safeAreaInsets = insets
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            viewportHeight = height
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: state.layout.folded.isEmpty)
         .onChange(of: state.layout.folded.isEmpty) { _, empty in
@@ -647,18 +696,20 @@ struct Map3DAlertBubblesView: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
+                        .truncationMode(.tail)
                     if let why {
                         Text(verbatim: why)
                             .font(.caption2)
                             .monospacedDigit()
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
+                            .truncationMode(.tail)
                     }
                 }
             }
             .padding(.leading, 4)
             .padding(.trailing, 8)
-            .frame(minHeight: 28)
+            .frame(maxWidth: 200, minHeight: 28, alignment: .leading)
             .background(Theme.panel, in: Capsule())
             .overlay(Capsule().strokeBorder(Self.tint(alert), lineWidth: 1.5))
             .background(Capsule().fill(Color.black.opacity(0.18)).offset(y: 2))
@@ -671,7 +722,17 @@ struct Map3DAlertBubblesView: View {
     }
 
     private func foldedBadge(_ bubbles: [MapMarks.Bubble]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let rowHeight: CGFloat = 34
+        let maxListHeight: CGFloat = {
+            if verticalSizeClass == .compact {
+                // Keep well below the top-left 2D / Build / Spotter buttons in landscape.
+                let room = viewportHeight > 0 ? viewportHeight - 196 : 110
+                return max(76, min(room, 110))
+            }
+            let room = viewportHeight > 0 ? viewportHeight - 260 : 178
+            return max(110, min(room, 178))
+        }()
+        return VStack(alignment: .leading, spacing: 4) {
             if listOpen {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -696,10 +757,11 @@ struct Map3DAlertBubblesView: View {
                                         .monospacedDigit()
                                         .foregroundStyle(Theme.textPrimary)
                                         .lineLimit(1)
+                                        .truncationMode(.tail)
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.horizontal, 8)
-                                .frame(minHeight: 40)
+                                .frame(minHeight: rowHeight)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -709,7 +771,7 @@ struct Map3DAlertBubblesView: View {
                     }
                     .padding(.vertical, 4)
                 }
-                .frame(width: 260, height: min(CGFloat(bubbles.count) * 40 + 8, 5 * 40 + 8))
+                .frame(width: 228, height: min(CGFloat(bubbles.count) * rowHeight + 8, maxListHeight))
                 .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.textSecondary.opacity(0.35), lineWidth: 1))
                 .transition(.pop(reduceMotion: reduceMotion))

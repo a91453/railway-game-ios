@@ -1293,8 +1293,7 @@ private struct ActionButton: View {
             } else if session.busMode == .roads {
                 session.confirmRoad()
             } else {
-                let wasEditing = session.busDraft.route != nil
-                if session.confirmBusRoute(), wasEditing, screen?.map3DBuildReturn.waits == true {
+                if session.confirmBusRoute(), screen?.map3DBuildReturn.waits == true {
                     session.selectTool(.select)
                 }
             }
