@@ -16,6 +16,14 @@ import Foundation
 // download on the device is not the one the app lists and the listed one
 // does not come, the one on the device is read rather than none
 // (``MapPackStatus/earlier``).
+//
+// Decision 1118: a large map (Japan's, ``OverseasMap/downloadsOnDemand``)
+// does not come with the app's installation: it is downloaded when the
+// player first asks for it (``MapPackDownloads/ask(_:)``: its flights open,
+// its row in the map picker is tapped, a save on it is opened, or the
+// settings' button). Until then its download stands as
+// ``MapPackStatus/notAsked``, and the real-world data does not wait for it
+// (``MapPackDownloads/noteAbsent(_:)``).
 
 /// The map packs downloaded apart from the app, shared by the task that
 /// downloads them and the loaders that read them.
@@ -26,6 +34,9 @@ public enum MapPackDownloads {
         var statuses: [OverseasMap: MapPackStatus] = [:]
         var clues: [OverseasMap: String] = [:]
         var ways: [OverseasMap: String] = [:]
+        var absent: Set<OverseasMap> = []
+        var percents: [OverseasMap: Int] = [:]
+        var asker: (@Sendable (OverseasMap) -> Void)?
         var changes = 0
         var changesRead = 0
     }
@@ -101,6 +112,8 @@ public enum MapPackDownloads {
         store.statuses[city] = nil
         store.clues[city] = nil
         store.ways[city] = nil
+        store.absent.remove(city)
+        store.percents[city] = nil
     }
 
     /// MAP-PACK-COPY: how the download of `city` that was taken was read,
@@ -219,9 +232,69 @@ public enum MapPackDownloads {
         store.lock.lock()
         let changed = (store.statuses[city] ?? .bundled) != status
         store.statuses[city] = status
+        if status != .downloading { store.percents[city] = nil }
         store.lock.broadcast()
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1118: says the pack of `city` is not on the device and
+    /// comes only as a download the player asked for, which may take
+    /// minutes: ``waitForAnswers(_:timeout:)`` does not wait for it.
+    public static func noteAbsent(_ city: OverseasMap) {
+        store.lock.lock()
+        store.absent.insert(city)
+        store.lock.broadcast()
+        store.lock.unlock()
+    }
+
+    /// Posted when the ``percent(_:)`` of a city's download moves, for a
+    /// screen that shows it.
+    public static let progressChanged = Notification.Name("MapPackDownloads.progressChanged")
+
+    /// Decision 1118: how much of `city`'s download has come, of 100;
+    /// `nil` when it is not downloading, or nothing was heard of it yet.
+    public static func percent(_ city: OverseasMap) -> Int? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.percents[city]
+    }
+
+    /// Decision 1118: keeps how much of `city`'s download has come
+    /// (`fraction`, 0 to 1), while it is ``MapPackStatus/downloading``. It
+    /// never goes back, and stays below 100 until the pack is taken.
+    public static func noteProgress(_ city: OverseasMap, _ fraction: Double) {
+        guard fraction.isFinite else { return }
+        let percent = min(99, max(0, Int(fraction * 100)))
+        store.lock.lock()
+        let moved = store.statuses[city] == .downloading && percent > (store.percents[city] ?? -1)
+        if moved { store.percents[city] = percent }
+        store.lock.unlock()
+        if moved { NotificationCenter.default.post(name: progressChanged, object: nil) }
+    }
+
+    /// Decision 1118: the app's way to fetch a city's pack at the player's
+    /// word (``ask(_:)``); `nil` in an app that downloads none.
+    public static func setAsker(_ asker: (@Sendable (OverseasMap) -> Void)?) {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        store.asker = asker
+    }
+
+    /// Decision 1118: asks for the pack of `city` when the player wants its
+    /// map and it is neither on the device nor on its way: its flights
+    /// have opened, its row in the map picker was tapped, a save on it was
+    /// opened. Nothing for a pack that is here, coming, or removed by the
+    /// player (that one is fetched again only from the settings). Whether
+    /// it was asked for.
+    @discardableResult
+    public static func ask(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        let asker = (store.statuses[city] ?? .bundled).canBeAsked ? store.asker : nil
+        store.lock.unlock()
+        guard let asker else { return false }
+        asker(city)
+        return true
     }
 
     /// Decision 858: waits, at most `timeout` seconds, until the download
@@ -229,16 +302,22 @@ public enum MapPackDownloads {
     /// the real-world data to read a city whose pack only a download
     /// brings. Only for an app that downloads its packs: in one that does
     /// not, the status stays ``MapPackStatus/bundled`` and the whole
-    /// `timeout` is spent. Blocks the calling thread: call it off the main
+    /// `timeout` is spent. A city said to be absent
+    /// (``noteAbsent(_:)``) is not waited for. Blocks the calling thread: call it off the main
     /// actor. Whether every one answered.
     @discardableResult
     public static func waitForAnswers(_ cities: Set<OverseasMap>, timeout: TimeInterval) -> Bool {
         let deadline = Date(timeIntervalSinceNow: timeout)
         store.lock.lock()
         defer { store.lock.unlock() }
-        while cities.contains(where: { (store.statuses[$0] ?? .bundled).isWaiting }) {
+        // Decision 1118: nor for one that comes only at the player's word
+        // and is not on the device.
+        func waits(_ city: OverseasMap) -> Bool {
+            (store.statuses[city] ?? .bundled).isWaiting && !store.absent.contains(city)
+        }
+        while cities.contains(where: waits) {
             guard store.lock.wait(until: deadline) else {
-                return !cities.contains { (store.statuses[$0] ?? .bundled).isWaiting }
+                return !cities.contains(where: waits)
             }
         }
         return true
@@ -368,6 +447,15 @@ public enum MapPackDownloads {
         return "\(shortened(folder)) (\(items))"
     }
 
+    /// Decision 1118: how large the pack whose `pack.json` is `manifest`
+    /// is, in megabytes (a million bytes), at least 1: what its files come
+    /// to. `nil` for a `pack.json` out of shape.
+    public static func megabytes(listedIn manifest: Data) -> Int? {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return nil }
+        let bytes = manifest.files.values.reduce(Int64(0)) { $0 + $1.bytes }
+        return max(1, Int((bytes + 500_000) / 1_000_000))
+    }
+
     private struct Manifest: Decodable {
         struct Entry: Decodable {
             let bytes: Int64
@@ -402,22 +490,42 @@ public enum MapPackStatus: Equatable, Sendable {
     /// MAP-PACK-MANAGE: the player removed the pack in the settings; it
     /// is not fetched again until they ask for it.
     case removed
+    /// Decision 1118: the pack is not on the device and does not come by
+    /// itself (``OverseasMap/downloadsOnDemand``); it is fetched once the
+    /// player asks for its map (``MapPackDownloads/ask(_:)``).
+    case notAsked
 
     /// Whether the download has not answered yet: not begun, or asked for.
     var isWaiting: Bool {
         self == .bundled || self == .downloading
     }
 
+    /// Decision 1118: whether asking for the map fetches the pack
+    /// (``MapPackDownloads/ask(_:)``): not asked for yet, or it did not
+    /// come or was not taken (asked again at once rather than after the
+    /// pause between tries).
+    var canBeAsked: Bool {
+        switch self {
+        case .notAsked, .failed, .refused: true
+        case .bundled, .downloading, .downloaded, .earlier, .removed: false
+        }
+    }
+
     /// What the settings say of it, after the city's name; `carried` is
     /// whether the app carries the city's pack (decision 858: the app
     /// people install does not, so the map is there only once downloaded).
-    public func text(in language: DisplayLanguage, carried: Bool = true) -> String {
+    /// Decision 1118: `percent` is how much of a download has come
+    /// (``MapPackDownloads/percent(_:)``), said while it is downloading.
+    public func text(in language: DisplayLanguage, carried: Bool = true, percent: Int? = nil) -> String {
         switch self {
-        case .downloading: language.text("Downloading", "下載中")
-        case .downloaded, .earlier: language.text("Downloaded", "已下載")
-        case .removed: language.text("Removed", "已刪除")
+        case .downloading:
+            if let percent { return language.text("Downloading \(percent)%", "下載中 \(percent)%") }
+            return language.text("Downloading", "下載中")
+        case .downloaded, .earlier: return language.text("Downloaded", "已下載")
+        case .removed: return language.text("Removed", "已刪除")
+        case .notAsked: return language.text("Not downloaded", "尚未下載")
         case .bundled, .refused, .failed:
-            carried ? language.text("Built-in data", "使用內建資料") : language.text("Not downloaded", "尚未下載")
+            return carried ? language.text("Built-in data", "使用內建資料") : language.text("Not downloaded", "尚未下載")
         }
     }
 
@@ -431,6 +539,7 @@ public enum MapPackStatus: Equatable, Sendable {
         case let .refused(refusal): "not used: \(refusal)"
         case let .failed(error): "not fetched: \(error.prefix(200))"
         case .removed: "removed by the player"
+        case .notAsked: "not asked for yet"
         }
     }
 }
@@ -446,14 +555,39 @@ extension OverseasMap {
     /// Decision 858: what the map picker says under a city's row, and what
     /// a save on its map says when opened, while its map pack is not on
     /// the device: still downloading, or not reached.
-    public func notDownloadedText(_ status: MapPackStatus, in language: DisplayLanguage) -> String {
+    ///
+    /// Decision 1118: `percent` is how much of the download has come
+    /// (``MapPackDownloads/percent(_:)``), `megabytes` how large the pack
+    /// is (``downloadMegabytes``), said of one that waits for the player
+    /// to ask for it.
+    public func notDownloadedText(
+        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil
+    ) -> String {
         // JAPAN-MAP-NAME: the map's name as the map picker says it (Japan's).
         let name = pickerName(in: language)
         switch status {
-        case .downloading, .downloaded, .earlier: return language.text(
-            "The map of \(name) is downloading. You can play here once it has.",
-            "\(name)的地圖下載中，下載完就可以玩。"
-        )
+        case .downloading, .downloaded, .earlier:
+            if status == .downloading, let percent {
+                return language.text(
+                    "The map of \(name) is downloading (\(percent)%). You can play here once it has.",
+                    "\(name)的地圖下載中（\(percent)%），下載完就可以玩。"
+                )
+            }
+            return language.text(
+                "The map of \(name) is downloading. You can play here once it has.",
+                "\(name)的地圖下載中，下載完就可以玩。"
+            )
+        case .notAsked:
+            if let megabytes {
+                return language.text(
+                    "The map of \(name) is not on this device yet (about \(megabytes) MB). Tap here to download it.",
+                    "\(name)的地圖還沒下載（約 \(megabytes) MB）。點這裡開始下載。"
+                )
+            }
+            return language.text(
+                "The map of \(name) is not on this device yet. Tap here to download it.",
+                "\(name)的地圖還沒下載。點這裡開始下載。"
+            )
         case .bundled, .refused, .failed: return language.text(
             "The map of \(name) has not downloaded yet. It downloads by itself once this device is online.",
             "\(name)的地圖還沒下載。連上網路後會自動下載。"
@@ -463,6 +597,35 @@ extension OverseasMap {
             "你刪除了\(name)的地圖。到設定重新下載就可以玩。"
         )
         }
+    }
+
+    /// Decision 1118: ``notDownloadedText(_:in:percent:megabytes:)`` of
+    /// the city's download as it stands now.
+    public func notDownloadedText(in language: DisplayLanguage) -> String {
+        notDownloadedText(
+            MapPackDownloads.status(self), in: language, percent: MapPackDownloads.percent(self), megabytes: downloadMegabytes
+        )
+    }
+
+    /// Decision 1118: whether the city's map pack is downloaded only once
+    /// the player asks for its map, rather than with the app's
+    /// installation (`RailwayGameApp/AssetPacks/<folder>.json`'s
+    /// `downloadPolicy`, `onDemand` or `prefetch`): Japan's, some 210 MB
+    /// that a player who never flies there need not carry. Hong Kong's and
+    /// Rovaniemi's, 14 MB each, come with the app as before: Rovaniemi is
+    /// open from the start and Hong Kong is the first flight.
+    public var downloadsOnDemand: Bool {
+        switch self {
+        case .hongKong, .rovaniemi: false
+        case .fukuoka: true
+        }
+    }
+
+    /// Decision 1118: how large the city's map pack is, in megabytes (a
+    /// million bytes, as the system's settings count), by the app's own
+    /// copy of its `pack.json`; `nil` in an app without it.
+    public var downloadMegabytes: Int? {
+        MapPack.carriedManifest(self).flatMap(MapPackDownloads.megabytes(listedIn:))
     }
 
     /// Decision 776, later: the name of the settings' row of the city's
@@ -565,6 +728,49 @@ public enum MapPackChoices {
         defaults.set(cities.map(\.rawValue).sorted(), forKey: key)
     }
 
+    /// Decision 1118: the preferences key of the cities whose packs the
+    /// player asked for (``OverseasMap/downloadsOnDemand``).
+    public static let wantedKey = "mapPacks.wanted"
+
+    /// Decision 1118: the cities whose packs, downloaded only at the
+    /// player's word, the player asked for (or had on the device already):
+    /// each is fetched at launch as a pack that comes with the app is, so
+    /// a download cut short goes on and a new version of it is fetched.
+    public static func wanted(in defaults: UserDefaults = .standard) -> Set<OverseasMap> {
+        Set((defaults.stringArray(forKey: wantedKey) ?? []).compactMap(OverseasMap.init(rawValue:)))
+    }
+
+    /// Keeps that the player asked for `city`'s pack, or (`wanted` false,
+    /// when they remove it) no longer does.
+    public static func set(_ city: OverseasMap, wanted: Bool, in defaults: UserDefaults = .standard) {
+        var cities = Self.wanted(in: defaults)
+        if wanted { cities.insert(city) } else { cities.remove(city) }
+        defaults.set(cities.map(\.rawValue).sorted(), forKey: wantedKey)
+    }
+
+    /// Decision 1118: what the app does at launch with the pack of a city
+    /// downloaded only at the player's word.
+    public enum LaunchStep: Equatable, Sendable {
+        /// It is on the device, whole and the one the app lists: read it.
+        case read
+        /// Fetch it: the player asked for it before, or a version of it is
+        /// on the device (a player who had it before it was on demand).
+        case fetch
+        /// Leave it until the player asks.
+        case wait
+    }
+
+    /// Decision 1118: the launch step for a pack downloaded only at the
+    /// player's word: `refusal` is why what is on the device was not taken
+    /// (`nil` when it was), `wanted` whether the player asked for it
+    /// before, `onDevice` whether the system says some of it is there.
+    public static func launchStep(refusal: MapPackDownloads.Refusal?, wanted: Bool, onDevice: Bool) -> LaunchStep {
+        guard let refusal else { return .read }
+        if wanted || onDevice { return .fetch }
+        // Something of it was found, of another version or not whole.
+        return refusal == .noManifest ? .wait : .fetch
+    }
+
     /// What the settings' row of a city's pack offers.
     public enum Offer: Equatable, Sendable {
         /// Nothing: the app carries the pack (the Debug app), or its
@@ -576,6 +782,9 @@ public enum MapPackChoices {
         case inUse
         /// Download it again: the player removed it, or it did not come.
         case download
+        /// Decision 1118: download it for the first time: it comes only at
+        /// the player's word.
+        case get
     }
 
     /// What the row of `city` offers, its pack standing as `status`;
@@ -586,6 +795,7 @@ public enum MapPackChoices {
         switch status {
         case .downloaded, .earlier: return playing ? .inUse : .remove
         case .removed, .failed, .refused: return .download
+        case .notAsked: return .get
         case .bundled, .downloading: return .none
         }
     }
@@ -596,12 +806,31 @@ public enum MapPackChoices {
         case .none: nil
         case .remove, .inUse: language.text("Remove Map Data", "刪除地圖資料")
         case .download: language.text("Download Again", "重新下載")
+        case .get: language.text("Download", "下載")
         }
     }
 
     /// What the row says under the city's name for `offer`, if anything.
-    public static func note(_ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage) -> String? {
-        offer == .inUse ? language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。") : nil
+    ///
+    /// Decision 1118: of a pack that waits for the player's word, how
+    /// large it is (`megabytes`) and that asking for its map fetches it
+    /// too.
+    public static func note(_ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage, megabytes: Int? = nil) -> String? {
+        switch offer {
+        case .inUse: return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
+        case .get:
+            guard let megabytes else {
+                return language.text(
+                    "It also downloads when its flights open or you pick this map for a new game.",
+                    "開航或在新遊戲選這張地圖時也會自動下載。"
+                )
+            }
+            return language.text(
+                "About \(megabytes) MB. It also downloads when its flights open or you pick this map for a new game.",
+                "約 \(megabytes) MB。開航或在新遊戲選這張地圖時也會自動下載。"
+            )
+        case .none, .remove, .download: return nil
+        }
     }
 
     /// The question before `city`'s pack is removed.

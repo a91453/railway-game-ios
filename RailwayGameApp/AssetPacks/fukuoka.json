@@ -1,9 +1,7 @@
 {
   "assetPackID": "mappack-fukuoka",
   "downloadPolicy": {
-    "prefetch": {
-      "installationEventTypes": ["firstInstallation", "subsequentUpdate"]
-    }
+    "onDemand": {}
   },
   "fileSelectors": [
     { "directory": "MapPacks/fukuoka" }

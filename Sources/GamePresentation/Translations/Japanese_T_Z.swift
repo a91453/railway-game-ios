@@ -350,7 +350,10 @@ The main island and Penghu, about 286 by 390 km, all open from the start with no
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
+The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地図をダウンロード中です（{1}%）。完了するとここで遊べます。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
+The map of {0} is not on this device yet (about {1} MB). Tap here to download it.	{0}の地図はまだこの端末にありません（約{1} MB）。ここをタップするとダウンロードします。
+The map of {0} is not on this device yet. Tap here to download it.	{0}の地図はまだこの端末にありません。ここをタップするとダウンロードします。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
 The newest save could not be loaded. Continued from the save of {0}.	最新のセーブを読み込めませんでした。{0}のセーブから続けます。
