@@ -51,7 +51,6 @@ public struct RealWorldPlaceGroup: Identifiable, Hashable, Sendable {
         "TW": ("Taiwan", "台灣"),
         "JP": ("Japan", "日本"),
         "KR": ("South Korea", "韓國"),
-        "CN": ("China", "中國"),
         "US": ("United States", "美國"),
         "IN": ("India", "印度"),
         "PK": ("Pakistan", "巴基斯坦"),
@@ -66,13 +65,23 @@ extension RealWorldPlace {
     /// The countries whose groups come first, in this order; any other
     /// country with a group follows them, the one with the most places
     /// first.
-    static let leadingCountries = ["TW", "JP", "KR", "CN", "US"]
+    static let leadingCountries = ["TW", "JP", "KR", "US"]
+
+    /// The countries whose places the list and its search leave out
+    /// (owner, 2026-12-03): China's. Their places stay in ``all``, so the
+    /// map's place names round its edge and a game started there before
+    /// read as they did; the map itself can still be moved there.
+    static let hiddenCountries: Set<String> = ["CN"]
+
+    /// The places the list shows: ``all`` without ``hiddenCountries``.
+    static var listed: [RealWorldPlace] { all.filter { !hiddenCountries.contains($0.country) } }
 
     /// The list's groups. Taiwan's places keep their order, north to south
     /// and round the east; every other group's run from the largest city
     /// (``population``) to the smallest, and places of one city in the
     /// order of ``all``.
     public static let groups: [RealWorldPlaceGroup] = {
+        let all = listed
         var counts: [String: Int] = [:]
         for place in all { counts[place.country, default: 0] += 1 }
         let own = Set(counts.filter { $0.value >= countryGroupMinimum }.keys)
