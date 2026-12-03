@@ -149,256 +149,83 @@ struct Map3DPreviewScreen: View {
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
                 .accessibilityIdentifier("map3D.view")
-            // Decision 987: the photo mode's picture is of the map alone.
-            // Playable 3D (Step 1): tapping a train's floating badge follows it right in 3D.
-            if !photoMode.isOpen {
-                Map3DTrainLabelsView(
-                    state: trainLabels,
-                    world: session.map3DWorld,
-                    onTap: (ambient == nil && openStation != nil && !session.isFollowingVehicle && driving == nil)
-                        ? { trainID in followTappedTrain(trainID) }
-                        : nil
-                )
-                .ignoresSafeArea()
-            }
-            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen {
-                Map3DAirportMarksView(
-                    state: airportMarks,
-                    open: openAirports == nil ? nil : { openTourismIn3D(focus: nil) }
-                )
-                .ignoresSafeArea()
-            }
-            // Playable 3D (Step 1): projected station/line/train alert bubbles right in 3D.
-            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
-               openStation != nil, !session.isFollowingVehicle, driving == nil, session.tutorial == nil {
-                Map3DAlertBubblesView(state: alertBubbles, language: language) { alert in
-                    respondToAlertIn3D(alert)
-                }
-                .ignoresSafeArea()
-            }
-            if openStation != nil, ambient == nil, !photoMode.isOpen {
-                Map3DStationTagView(state: stationTag, session: session) { rename in
-                    openStationIn3D(rename: rename)
-                }
-                .ignoresSafeArea()
-            }
-            // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): compact building info
-            // card for tapped buildings, landmarks, demolition previews (and
-            // stations when the station tag sheet is unavailable).
-            if let activeBuilding,
-               activeBuilding.category != .station || openStation == nil || stationTag.station == nil {
-                Map3DBuildingCardOverlay(card: activeBuilding, language: language) {
-                    buildingCard = nil
-                }
-            }
-            // Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle edge-of-screen
-            // directional destination labels while exploring freely.
-            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen, !session.isFollowingVehicle, driving == nil {
-                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
-            }
-            if built == nil {
-                ProgressView()
-                    .controlSize(.large)
-                    .accessibilityIdentifier("map3D.loading")
-            } else if !modelsReady {
-                // Decision 546: the scene up, its trains' models still being
-                // made (boxes meanwhile); nothing drawn, for VoiceOver and a
-                // screenshot test to wait on.
-                Color.clear
-                    .frame(width: 1, height: 1)
-                    .allowsHitTesting(false)
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(verbatim: language.text("Loading trains", "列車載入中")))
-                    .accessibilityIdentifier("map3D.trainsLoading")
-            }
+            Map3DOverlaysStack(
+                session: session,
+                language: language,
+                photoModeOpen: photoMode.isOpen,
+                ambientActive: ambient != nil,
+                screenshotClean: Self.screenshotClean,
+                driving: driving != nil,
+                canManageIn3D: openStation != nil,
+                canOpenAirports: openAirports != nil,
+                builtReady: built != nil,
+                modelsReady: modelsReady,
+                trainLabels: trainLabels,
+                airportMarks: airportMarks,
+                alertBubbles: alertBubbles,
+                stationTag: stationTag,
+                edgeLabels: edgeLabels,
+                activeBuilding: activeBuilding,
+                onTapTrain: followTappedTrain,
+                onOpenAirports: { openTourismIn3D(focus: nil) },
+                onSelectAlert: respondToAlertIn3D,
+                onOpenStation: openStationIn3D,
+                onDismissBuilding: { buildingCard = nil }
+            )
             VStack {
-                HStack(alignment: .top) {
-                    // TestFlight 0.6.0 (157): on a phone on its side the
-                    // column reached six buttons with the Spotter TV's, and
-                    // with the follow bar under it the stack grew taller
-                    // than the screen, which cut off its top and its foot.
-                    // On its side the map's buttons stand in two columns.
-                    if verticalSizeClass == .compact {
-                        HStack(alignment: .top, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                placeButtons(language: language)
-                                compassButton(language: language)
-                            }
-                            if showsLookButtons {
-                                VStack(spacing: 8) {
-                                    lookButtons(language: language)
-                                }
-                            }
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 8) {
-                            placeButtons(language: language)
-                            if showsLookButtons {
-                                lookButtons(language: language)
-                            }
-                            compassButton(language: language)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    // Decision 690: not while the player drives.
-                    if verticalSizeClass == .compact, driving == nil, let driver {
-                        Map3DDriverStrip(hud: driver, world: session.map3DWorld)
-                            .transition(.card(from: .top, reduceMotion: reduceMotion))
-                        Spacer(minLength: 8)
-                    } else if verticalSizeClass == .compact, driving != nil {
-                        // Decision 704: the run's way and stop in its place.
-                        Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
-                            .transition(.card(from: .top, reduceMotion: reduceMotion))
-                        Spacer(minLength: 8)
-                    } else if verticalSizeClass == .compact, showsAircraftCard {
-                        // TestFlight 0.6.0 (157): on its side the flight's
-                        // card stands in the top row, where a followed
-                        // train's strip goes, not over the follow bar,
-                        // where it pushed the screen's top and foot off.
-                        aircraftCard(language: language)
-                            .transition(.card(from: .top, reduceMotion: reduceMotion))
-                        Spacer(minLength: 8)
-                    }
-                    // The 3D map covers the status pill: the same pause
-                    // and speeds, so a train followed here does not stand
-                    // still in a paused game (the owner, 2026-10-22).
-                    VStack(alignment: .trailing, spacing: 6) {
-                        SpeedControl(session: session, tutorialTarget: nil)
-                            .environment(\.onMap3D, true)
-                            .padding(4)
-                            // Decision 677 (and 643, A5): the glass a layer behind, not
-                            // round the speeds, whose menu would grow out of the capsule.
-                            .background {
-                                Color.clear.glassBackground(in: Capsule())
-                            }
-                            .accessibilityIdentifier("map3D.speed")
-                        // Decision 645 (B5): the 3D map covers the 2D
-                        // map's clock, so it shows the same one here.
-                        Map3DClock(session: session)
-                        // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
-                        // street or place under the camera focus; hidden with
-                        // the rest of this VStack in photo and ambient modes.
-                        if !Self.screenshotClean {
-                            Map3DCurrentPlaceBadge(state: currentPlace, language: language)
-                        }
-                    }
-                    if let stats, !Self.screenshotClean {
-                        Button {
-                            showsDetails.toggle()
-                        } label: {
-                            statsLabel(stats)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("map3D.stats")
-                    }
-                }
-                if verticalSizeClass != .compact, driving == nil, let driver {
-                    Map3DDriverStrip(hud: driver, world: session.map3DWorld)
-                        .padding(.top, 8)
-                        .transition(.card(from: .top, reduceMotion: reduceMotion))
-                }
-                if verticalSizeClass != .compact, driving != nil {
-                    Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
-                        .padding(.top, 8)
-                        .transition(.card(from: .top, reduceMotion: reduceMotion))
-                }
-                if driving == nil, let prompt = driver?.promptText(in: language) {
-                    Map3DDriverPrompt(text: prompt)
-                        .padding(.top, 8)
-                        .transition(.card(from: .top, reduceMotion: reduceMotion))
-                }
+                Map3DTopBarStack(
+                    session: session,
+                    language: language,
+                    verticalSizeClass: verticalSizeClass,
+                    driving: driving != nil,
+                    driver: driver,
+                    showsLookButtons: showsLookButtons,
+                    showsAircraftCard: showsAircraftCard,
+                    screenshotClean: Self.screenshotClean,
+                    compass: compass,
+                    currentPlace: currentPlace,
+                    stats: stats,
+                    showsDetails: $showsDetails,
+                    followView: $followView,
+                    reduceMotion: reduceMotion,
+                    placeButtons: { placeButtons(language: language) },
+                    lookButtons: { lookButtons(language: language) },
+                    aircraftCard: { aircraftCard(language: language) },
+                    statsLabel: { statsLabel($0) },
+                    takePhoto: takePhoto
+                )
                 Spacer()
-                if driving != nil {
-                    // Decision 686: the handle; decision 704: a lever
-                    // with the speed, at the trailing thumb.
-                    Map3DDrivePanel(session: session, view: followView, looksAtStop: looksAtStop)
-                        .padding(.bottom, 8)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let driver {
-                    HStack {
-                        Map3DSpeedCard(hud: driver)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.bottom, 8)
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                }
-                if verticalSizeClass != .compact, showsAircraftCard {
-                    HStack {
-                        aircraftCard(language: language)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.bottom, 8)
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                }
-                if driving != nil {
-                    // Decision 704 (later): nothing between the train's
-                    // nose and the vanishing point while the player
-                    // drives; the bar's views, horn and photo are a menu
-                    // on ``Map3DDriveHeading``.
-                    EmptyView()
-                } else if let train = session.followedTrain {
-                    Map3DFollowBar(train: train, session: session, view: $followView, takePhoto: takePhoto)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let bus = session.busFollowBar {
-                    Map3DBusFollowBar(facts: bus, session: session, view: $followView, takePhoto: takePhoto)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let cabin = session.cabinFollowBar {
-                    // Decision 583 (CABLEFOLLOW).
-                    Map3DCabinFollowBar(facts: cabin, session: session, view: $followView, takePhoto: takePhoto)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let ferry = session.ferryFollowBar {
-                    // Decision 585 PR-4 (FERRYFOLLOW).
-                    Map3DFerryFollowBar(facts: ferry, session: session, view: $followView, takePhoto: takePhoto)
-                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let aircraft = session.aircraftFollowBar {
-                    // Decision 702 (FOLLOW-AIR).
-                    Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto) {
-                        stopSpotterTV(stopFollow: false)
-                    }
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if let tour = discoveryTour, let spot = tour.currentSpot, !Self.screenshotClean {
-                    // Decision 1089 (REF-RAIL-DISCOVERY): compact guided tour
-                    // capsule with prev/next stepping and one-tap bookmarking.
-                    let frame = RealWorldFrame(world: session.map3DWorld)
-                    let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: cameraSpots, frame: $0) } ?? false
-                    RailDiscoveryTourCapsule(
-                        tour: tour,
-                        isBookmarked: bookmarked,
-                        canBookmark: frame != nil && cameraSpots.count < CameraSpotStore.maximumSpots,
-                        language: language,
-                        onPrevious: { stepDiscoveryTour(forward: false, language: language) },
-                        onNext: { stepDiscoveryTour(forward: true, language: language) },
-                        onBookmark: {
-                            if let frame {
-                                saveCameraSpot(spot.cameraSpot(in: frame, language: language))
-                            }
-                        },
-                        onClose: { discoveryTour = nil }
-                    )
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if !Self.screenshotClean, openStation != nil, session.tutorial == nil {
-                    // Playable 3D (Step 1): compact Lines & Finance pills right
-                    // over 3D so players can manage without leaving the 3D view.
-                    Map3DManageDock(
-                        language: language,
-                        openLines: { map3DScreen.panel = .lines },
-                        openEconomy: {
-                            map3DScreen.economyFocus = nil
-                            map3DScreen.panel = .economy
+                Map3DBottomBarStack(
+                    session: session,
+                    language: language,
+                    verticalSizeClass: verticalSizeClass,
+                    driving: driving != nil,
+                    driver: driver,
+                    looksAtStop: looksAtStop,
+                    showsAircraftCard: showsAircraftCard,
+                    screenshotClean: Self.screenshotClean,
+                    canManageIn3D: openStation != nil,
+                    handedOver: handedOver != nil,
+                    discoveryTour: discoveryTour,
+                    cameraSpots: cameraSpots,
+                    followView: $followView,
+                    reduceMotion: reduceMotion,
+                    aircraftCard: { aircraftCard(language: language) },
+                    takePhoto: takePhoto,
+                    stopSpotterTV: { stopSpotterTV(stopFollow: false) },
+                    stepDiscoveryTour: { stepDiscoveryTour(forward: $0, language: language) },
+                    bookmarkCurrentSpot: { frame in
+                        if let spot = discoveryTour?.currentSpot {
+                            saveCameraSpot(spot.cameraSpot(in: frame, language: language))
                         }
-                    )
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-                } else if !Self.screenshotClean {
-                    Text(verbatim: handedOver == nil
-                         ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
-                                         "兩指拉近，地圖就會傾斜；兩指往上推，斜得更多。拖曳移動，兩指旋轉。")
-                         : language.text("Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.",
-                                         "兩指拉近地圖就傾斜，兩指往上推斜得更多，拉遠放手就回到平面地圖。拖曳移動，兩指旋轉。"))
-                        .font(.footnote)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .glassBackground(in: Capsule())
-                }
+                    },
+                    closeTour: { discoveryTour = nil },
+                    openLines: { map3DScreen.panel = .lines },
+                    openEconomy: {
+                        map3DScreen.economyFocus = nil
+                        map3DScreen.panel = .economy
+                    }
+                )
             }
             // Decision 388: on the 2D map's lines (``HUDMargins``), not the
             // 16 points of a plain padding, so nothing jumps between them.
@@ -726,13 +553,6 @@ struct Map3DPreviewScreen: View {
                 )
             }
     }
-    }
-
-    @ViewBuilder
-    private func compassButton(language: DisplayLanguage) -> some View {
-        if !session.isFollowingVehicle {
-            Map3DCompassButton(state: compass, language: language)
-        }
     }
 
     /// AIRPORT-TV-SPOTTER: whether a flight's card shows, the Spotter TV's
@@ -1408,6 +1228,288 @@ struct Map3DPreviewScreen: View {
         // Decision 677: stays a material, so the frame rate read here
         // compares with the readings before it.
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// Extracted sub-view of ``Map3DPreviewScreen`` to keep SwiftUI's Debug-build
+/// stack frame small (prevents main-thread stack overflow when entering 3D).
+private struct Map3DOverlaysStack: View {
+    let session: GameSession
+    let language: DisplayLanguage
+    let photoModeOpen: Bool
+    let ambientActive: Bool
+    let screenshotClean: Bool
+    let driving: Bool
+    let canManageIn3D: Bool
+    let canOpenAirports: Bool
+    let builtReady: Bool
+    let modelsReady: Bool
+    let trainLabels: Map3DTrainLabelState
+    let airportMarks: Map3DAirportMarkState
+    let alertBubbles: Map3DAlertBubblesState
+    let stationTag: Map3DStationTagState
+    let edgeLabels: Map3DCompassEdgeLabelsState
+    let activeBuilding: Map3DBuildingCard?
+    let onTapTrain: (TrainID) -> Void
+    let onOpenAirports: () -> Void
+    let onSelectAlert: (MapAlert) -> Void
+    let onOpenStation: (_ rename: Bool) -> Void
+    let onDismissBuilding: () -> Void
+
+    var body: some View {
+        ZStack {
+            if !photoModeOpen {
+                Map3DTrainLabelsView(
+                    state: trainLabels,
+                    world: session.map3DWorld,
+                    onTap: (!ambientActive && canManageIn3D && !session.isFollowingVehicle && !driving)
+                        ? onTapTrain
+                        : nil
+                )
+                .ignoresSafeArea()
+            }
+            if !ambientActive, !screenshotClean, !photoModeOpen {
+                Map3DAirportMarksView(
+                    state: airportMarks,
+                    open: canOpenAirports ? onOpenAirports : nil
+                )
+                .ignoresSafeArea()
+            }
+            if !ambientActive, !screenshotClean, !photoModeOpen,
+               canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
+                Map3DAlertBubblesView(state: alertBubbles, language: language, onSelect: onSelectAlert)
+                    .ignoresSafeArea()
+            }
+            if canManageIn3D, !ambientActive, !photoModeOpen {
+                Map3DStationTagView(state: stationTag, session: session, open: onOpenStation)
+                    .ignoresSafeArea()
+            }
+            if let activeBuilding,
+               activeBuilding.category != .station || !canManageIn3D || stationTag.station == nil {
+                Map3DBuildingCardOverlay(card: activeBuilding, language: language, dismiss: onDismissBuilding)
+            }
+            if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
+                Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
+            }
+            if !builtReady {
+                ProgressView()
+                    .controlSize(.large)
+                    .accessibilityIdentifier("map3D.loading")
+            } else if !modelsReady {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: language.text("Loading trains", "列車載入中")))
+                    .accessibilityIdentifier("map3D.trainsLoading")
+            }
+        }
+    }
+}
+
+/// Extracted top HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
+private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftCard: View, StatsLabel: View>: View {
+    let session: GameSession
+    let language: DisplayLanguage
+    let verticalSizeClass: UserInterfaceSizeClass?
+    let driving: Bool
+    let driver: Map3DDriverHUD?
+    let showsLookButtons: Bool
+    let showsAircraftCard: Bool
+    let screenshotClean: Bool
+    let compass: Map3DCompassState
+    let currentPlace: Map3DCurrentPlaceState
+    let stats: Map3DMetalView.Stats?
+    @Binding var showsDetails: Bool
+    @Binding var followView: Map3DFollow.View
+    let reduceMotion: Bool
+    @ViewBuilder let placeButtons: () -> PlaceButtons
+    @ViewBuilder let lookButtons: () -> LookButtons
+    @ViewBuilder let aircraftCard: () -> AircraftCard
+    @ViewBuilder let statsLabel: (Map3DMetalView.Stats) -> StatsLabel
+    let takePhoto: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top) {
+                if verticalSizeClass == .compact {
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            placeButtons()
+                            if !session.isFollowingVehicle {
+                                Map3DCompassButton(state: compass, language: language)
+                            }
+                        }
+                        if showsLookButtons {
+                            VStack(spacing: 8) { lookButtons() }
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        placeButtons()
+                        if showsLookButtons { lookButtons() }
+                        if !session.isFollowingVehicle {
+                            Map3DCompassButton(state: compass, language: language)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                if verticalSizeClass == .compact, !driving, let driver {
+                    Map3DDriverStrip(hud: driver, world: session.map3DWorld)
+                        .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    Spacer(minLength: 8)
+                } else if verticalSizeClass == .compact, driving {
+                    Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
+                        .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    Spacer(minLength: 8)
+                } else if verticalSizeClass == .compact, showsAircraftCard {
+                    aircraftCard()
+                        .transition(.card(from: .top, reduceMotion: reduceMotion))
+                    Spacer(minLength: 8)
+                }
+                VStack(alignment: .trailing, spacing: 6) {
+                    SpeedControl(session: session, tutorialTarget: nil)
+                        .environment(\.onMap3D, true)
+                        .padding(4)
+                        .background {
+                            Color.clear.glassBackground(in: Capsule())
+                        }
+                        .accessibilityIdentifier("map3D.speed")
+                    Map3DClock(session: session)
+                    if !screenshotClean {
+                        Map3DCurrentPlaceBadge(state: currentPlace, language: language)
+                    }
+                }
+                if let stats, !screenshotClean {
+                    Button {
+                        showsDetails.toggle()
+                    } label: {
+                        statsLabel(stats)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("map3D.stats")
+                }
+            }
+            if verticalSizeClass != .compact, !driving, let driver {
+                Map3DDriverStrip(hud: driver, world: session.map3DWorld)
+                    .padding(.top, 8)
+                    .transition(.card(from: .top, reduceMotion: reduceMotion))
+            }
+            if verticalSizeClass != .compact, driving {
+                Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
+                    .padding(.top, 8)
+                    .transition(.card(from: .top, reduceMotion: reduceMotion))
+            }
+            if !driving, let prompt = driver?.promptText(in: language) {
+                Map3DDriverPrompt(text: prompt)
+                    .padding(.top, 8)
+                    .transition(.card(from: .top, reduceMotion: reduceMotion))
+            }
+        }
+    }
+}
+
+/// Extracted bottom HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
+private struct Map3DBottomBarStack<AircraftCard: View>: View {
+    let session: GameSession
+    let language: DisplayLanguage
+    let verticalSizeClass: UserInterfaceSizeClass?
+    let driving: Bool
+    let driver: Map3DDriverHUD?
+    let looksAtStop: Bool
+    let showsAircraftCard: Bool
+    let screenshotClean: Bool
+    let canManageIn3D: Bool
+    let handedOver: Bool
+    let discoveryTour: RailDiscoveryTour?
+    let cameraSpots: [CameraSpot]
+    @Binding var followView: Map3DFollow.View
+    let reduceMotion: Bool
+    @ViewBuilder let aircraftCard: () -> AircraftCard
+    let takePhoto: () -> Void
+    let stopSpotterTV: () -> Void
+    let stepDiscoveryTour: (_ forward: Bool) -> Void
+    let bookmarkCurrentSpot: (RealWorldFrame) -> Void
+    let closeTour: () -> Void
+    let openLines: () -> Void
+    let openEconomy: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if driving {
+                Map3DDrivePanel(session: session, view: followView, looksAtStop: looksAtStop)
+                    .padding(.bottom, 8)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let driver {
+                HStack {
+                    Map3DSpeedCard(hud: driver)
+                    Spacer(minLength: 0)
+                }
+                .padding(.bottom, 8)
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            }
+            if verticalSizeClass != .compact, showsAircraftCard {
+                HStack {
+                    aircraftCard()
+                    Spacer(minLength: 0)
+                }
+                .padding(.bottom, 8)
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            }
+            if driving {
+                EmptyView()
+            } else if let train = session.followedTrain {
+                Map3DFollowBar(train: train, session: session, view: $followView, takePhoto: takePhoto)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let bus = session.busFollowBar {
+                Map3DBusFollowBar(facts: bus, session: session, view: $followView, takePhoto: takePhoto)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let cabin = session.cabinFollowBar {
+                Map3DCabinFollowBar(facts: cabin, session: session, view: $followView, takePhoto: takePhoto)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let ferry = session.ferryFollowBar {
+                Map3DFerryFollowBar(facts: ferry, session: session, view: $followView, takePhoto: takePhoto)
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let aircraft = session.aircraftFollowBar {
+                Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto) {
+                    stopSpotterTV()
+                }
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if let tour = discoveryTour, let spot = tour.currentSpot, !screenshotClean {
+                let frame = RealWorldFrame(world: session.map3DWorld)
+                let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: cameraSpots, frame: $0) } ?? false
+                RailDiscoveryTourCapsule(
+                    tour: tour,
+                    isBookmarked: bookmarked,
+                    canBookmark: frame != nil && cameraSpots.count < CameraSpotStore.maximumSpots,
+                    language: language,
+                    onPrevious: { stepDiscoveryTour(false) },
+                    onNext: { stepDiscoveryTour(true) },
+                    onBookmark: {
+                        if let frame { bookmarkCurrentSpot(frame) }
+                    },
+                    onClose: closeTour
+                )
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if !screenshotClean, canManageIn3D, session.tutorial == nil {
+                Map3DManageDock(
+                    language: language,
+                    openLines: openLines,
+                    openEconomy: openEconomy
+                )
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if !screenshotClean {
+                Text(verbatim: !handedOver
+                     ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
+                                     "兩指拉近，地圖就會傾斜；兩指往上推，斜得更多。拖曳移動，兩指旋轉。")
+                     : language.text("Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.",
+                                     "兩指拉近地圖就傾斜，兩指往上推斜得更多，拉遠放手就回到平面地圖。拖曳移動，兩指旋轉。"))
+                    .font(.footnote)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .glassBackground(in: Capsule())
+            }
+        }
     }
 }
 
