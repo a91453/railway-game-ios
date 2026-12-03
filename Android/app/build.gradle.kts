@@ -10,7 +10,7 @@ val repository = rootDir.parentFile
 val gameAssets = layout.buildDirectory.dir("generated/gameAssets").get().asFile
 val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
     from(repository.resolve("RailwayGameApp/Resources/BaseMap")) {
-        include("taiwan.pmtiles", "taiwan_terrain.pmtiles", "fonts/**")
+        include("taiwan_terrain.pmtiles", "fonts/**")
         into("basemap")
     }
     from(repository.resolve("SaveFixtures/v107-terminal-platform-wait.json")) {
@@ -18,6 +18,20 @@ val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
         rename { "demo.json" }
     }
     into(gameAssets)
+}
+
+// Taiwan's tiles with the sea's square past each tile's buffer: MapLibre
+// Android fills the tiles as built wrong (tools/basemap/sea_box.py, decision
+// 1117). Needs python3, nothing else.
+val gameTiles = layout.buildDirectory.dir("generated/gameTiles").get().asFile
+val taiwanTiles = tasks.register<Exec>("taiwanTiles") {
+    val tools = repository.resolve("tools/basemap")
+    val source = repository.resolve("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles")
+    val target = gameTiles.resolve("basemap/taiwan.pmtiles")
+    inputs.files(source, tools.resolve("sea_box.py"), tools.resolve("slim_tiles.py"), tools.resolve("build_basemap.py"))
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tools.resolve("sea_box.py").path, source.path, target.path)
 }
 
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
@@ -60,6 +74,7 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDir(gameAssets)
+            assets.srcDir(gameTiles)
         }
     }
     androidResources {
@@ -75,7 +90,7 @@ android {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
 }
 
 dependencies {

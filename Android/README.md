@@ -18,6 +18,7 @@ Swift   Sources/GameCoreC/GameCoreC.swift（每個函式用 @c 匯出）→ Game
 - `libGameCoreC.so` 只連 GameCore 與 `FoundationEssentials`（讀存檔的 JSON），不連完整的 Foundation，所以沒有 ICU。
 - 列車位置直接寫進 Kotlin 給的 direct `ByteBuffer`（每列車 5 個 double：編號、經度、緯度、方位、狀態），過 JNI 不複製。
 - 底圖：`app/src/main/assets/basemap/style-*.json` 是 GamePresentation 的 `BaseMapStyle` 產生的（`AndroidBaseMapStyleTests` 鎖住；`BaseMapStyle` 改了就用 `ANDROID_STYLE_WRITE=1 swift test --filter AndroidBaseMapStyleTests` 重寫）。圖磚、山影、字型是 iOS 那份 `RailwayGameApp/Resources/BaseMap/`，建置時複製進 APK，repo 裡不放第二份。
+- 海：`taiwan.pmtiles` 的海是「方框挖掉陸地」，方框切到每個圖磚時剛好和陸地的洞共用邊，MapLibre Android 13.8 會把整格塗成海（Vulkan 與 OpenGL ES 都一樣；iOS 的 7.0 沒事）。建置時用 `tools/basemap/sea_box.py`（只要 `python3`）把方框往外推，寫出 APK 用的那一份；iOS 的檔案不動。
 - 存檔：`SaveFixtures/v107-terminal-platform-wait.json`（桃園機場捷運第一天 16:40），建置時複製成 `assets/saves/demo.json`。
 
 ## 建置
@@ -32,14 +33,32 @@ Swift   Sources/GameCoreC/GameCoreC.swift（每個函式用 @c 匯出）→ Game
 
    產物在 `Android/app/src/main/jniLibs/<abi>/`（不進 git）。
 
-2. APK（要 JDK 17 以上，與 Android SDK 的 platform 37.1、build-tools 36）：
+2. APK（要 JDK 17 以上、`python3`，與 Android SDK 的 platform 37.1、build-tools 36）：
 
    ```sh
    cd Android && ./gradlew :app:assembleDebug
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-CI（`.github/workflows/android-probe.yml` 的 `jnilibs` 與 `apk` 兩個 job）做同樣兩步，APK 是那次執行的 artifact `railway-game-android-debug-apk`，可以直接下載來裝。
+CI（`.github/workflows/android-probe.yml` 的 `jnilibs` 與 `apk` 兩個 job）做同樣兩步，APK 是那次執行的 artifact `railway-game-android-debug-apk`，可以直接下載來裝：
+
+```sh
+gh run download <run> -n railway-game-android-debug-apk -D /tmp/apk
+adb uninstall io.github.a91453.railwaygame      # 每台 CI 機器的 debug 金鑰不同，換一版要先移除
+adb install /tmp/apk/app-debug.apk
+adb shell am start -n io.github.a91453.railwaygame/.MainActivity
+```
+
+artifact 裡另有 `app-debug-opengl.apk`（`-Pmaplibre.opengl`，MapLibre 的 OpenGL ES 版），畫面不對時拿來分辨是地圖的問題還是那台機器 Vulkan 的問題。
+
+## 不重建就試樣式
+
+debug 版會先找 App 外部檔案夾裡的 `style-override.json`，有就用它當樣式（可以指到同一個資料夾裡的 `pmtiles://file://…`）：
+
+```sh
+adb push my-style.json /sdcard/Android/data/io.github.a91453.railwaygame/files/style-override.json
+adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io.github.a91453.railwaygame/.MainActivity
+```
 
 ## 版本
 

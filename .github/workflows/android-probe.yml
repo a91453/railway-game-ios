@@ -26,6 +26,8 @@ on:
       - 'tools/train-models/hashes.lock.json'
       - 'tools/android-probe/**'
       - 'RailwayGameApp/Resources/BaseMap/**'
+      - 'tools/basemap/sea_box.py'
+      - 'tools/basemap/slim_tiles.py'
       - '.github/workflows/android-probe.yml'
   workflow_dispatch:
 permissions:
@@ -187,6 +189,8 @@ jobs:
         with:
           name: android-jnilibs
           path: Android/app/src/main/jniLibs
+      - name: Self-test the tile tool the build runs
+        run: python3 -I tools/basemap/sea_box.py --selftest
       - name: Build the APK
         working-directory: Android
         run: |

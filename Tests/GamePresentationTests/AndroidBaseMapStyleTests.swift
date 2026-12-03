@@ -18,6 +18,26 @@ final class AndroidBaseMapStyleTests: XCTestCase {
         )
     }
 
+    /// Whether two JSON values are the same, a number by its value:
+    /// Foundation writes 1.0 as `1` on a Mac and reads that back as a
+    /// whole number on Linux, which its own comparison calls different.
+    private static func same(_ a: Any, _ b: Any) -> Bool {
+        switch (a, b) {
+        case (let a as [String: Any], let b as [String: Any]):
+            return a.count == b.count && a.allSatisfy { key, value in b[key].map { same(value, $0) } ?? false }
+        case (let a as [Any], let b as [Any]):
+            return a.count == b.count && zip(a, b).allSatisfy { same($0, $1) }
+        case (let a as String, let b as String):
+            return a == b
+        case (let a as NSNumber, let b as NSNumber):
+            return a.doubleValue == b.doubleValue
+        case (is NSNull, is NSNull):
+            return true
+        default:
+            return false
+        }
+    }
+
     func testTheAndroidStyleFilesAreBaseMapStyles() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Android/app/src/main/assets/basemap")
@@ -27,10 +47,9 @@ final class AndroidBaseMapStyleTests: XCTestCase {
             if ProcessInfo.processInfo.environment["ANDROID_STYLE_WRITE"] != nil {
                 try expected.write(to: file)
             }
-            // Compared as values: Foundation writes numbers and slashes a little differently on each platform.
-            let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? NSDictionary)
-            let wanted = try XCTUnwrap(JSONSerialization.jsonObject(with: expected) as? NSDictionary)
-            XCTAssertEqual(written, wanted, "\(file.lastPathComponent) is not BaseMapStyle's: write it again with ANDROID_STYLE_WRITE=1")
+            let written = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
+            let wanted = try JSONSerialization.jsonObject(with: expected)
+            XCTAssertTrue(Self.same(written, wanted), "\(file.lastPathComponent) is not BaseMapStyle's: write it again with ANDROID_STYLE_WRITE=1")
         }
     }
 }
