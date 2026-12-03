@@ -967,10 +967,34 @@ struct TrackRise {
         for step in steps.dropFirst() {
             reach.append(reach[reach.count - 1] + step)
         }
-        func far(_ other: Int) -> Double { abs(reach[index] - reach[other]) }
-        let lowest = low.indices.max { low[$0] - far($0) < low[$1] - far($1) } ?? index
-        let highest = high.indices.min { high[$0] + far($0) < high[$1] + far($1) } ?? index
-        return (lowest, highest)
+        // What `low.indices.max { low[$0] - far($0) < low[$1] - far($1) }`
+        // and `high.indices.min { high[$0] + far($0) < … }` find (the first
+        // of equals, as they do), written out over the buffers: a line
+        // whose bounds clash in many places asks this once a bound let go,
+        // and the closures were slow in unoptimized builds (the tests).
+        guard !low.isEmpty, !high.isEmpty else { return (index, index) }
+        return reach.withUnsafeBufferPointer { reach in
+            low.withUnsafeBufferPointer { low in
+                high.withUnsafeBufferPointer { high in
+                    let here = reach[index]
+                    var lowest = 0, lowestValue = low[0] - abs(here - reach[0])
+                    var other = 1
+                    while other < low.count {
+                        let value = low[other] - abs(here - reach[other])
+                        if lowestValue < value { lowest = other; lowestValue = value }
+                        other += 1
+                    }
+                    var highest = 0, highestValue = high[0] + abs(here - reach[0])
+                    other = 1
+                    while other < high.count {
+                        let value = high[other] + abs(here - reach[other])
+                        if value < highestValue { highest = other; highestValue = value }
+                        other += 1
+                    }
+                    return (lowest, highest)
+                }
+            }
+        }
     }
 
     /// Where no grade reaches.

@@ -772,6 +772,18 @@ struct WorldPath: Sendable {
         return low > 0 ? low - 1 : nil
     }
 
+    /// The first index of ``distances`` at least `distance`, as
+    /// `distances.firstIndex { $0 >= distance } ?? distances.count` finds
+    /// it, by halving as ``lastIndex(atMost:)``.
+    private func firstIndex(atLeast distance: Double) -> Int {
+        var low = 0, high = distances.count
+        while low < high {
+            let middle = low + (high - low) / 2
+            if distances[middle] < distance { low = middle + 1 } else { high = middle }
+        }
+        return low
+    }
+
     /// The way the path runs at `distance`: along its chord
     /// ``tangentReach`` either way, which smooths out the kinks of a
     /// surveyed line.
@@ -817,10 +829,96 @@ struct WorldPath: Sendable {
         return best
     }
 
+    /// The path's segments by square cells of the plan, to ask
+    /// ``nearest(_:)`` only of the few segments near a point: what
+    /// ``RealRailStructures/stretches(along:frame:system:reach:)`` asks of
+    /// every sample of every structure near a long line, where measuring all
+    /// of a 290 km line's points for each sample made Fukuoka's
+    /// shared-station tests take 10-15 minutes and time their CI jobs out.
+    struct Near {
+        let path: WorldPath
+        let reach: Double
+        private let cell: Double
+        private let cells: [Int64: [Int]]
+
+        /// The segments of `path` that can lie within `reach` of a point.
+        init(_ path: WorldPath, reach: Double) {
+            self.path = path
+            self.reach = reach
+            cell = max(reach, 1)
+            var cells: [Int64: [Int]] = [:]
+            let points = path.points
+            var index = 0
+            while index + 1 < points.count {
+                let a = points[index], b = points[index + 1]
+                let columns = Self.span(min(a.x, b.x), max(a.x, b.x), cell), rows = Self.span(min(a.y, b.y), max(a.y, b.y), cell)
+                for column in columns {
+                    for row in rows {
+                        cells[Self.key(column, row), default: []].append(index)
+                    }
+                }
+                index += 1
+            }
+            self.cells = cells
+        }
+
+        /// What ``WorldPath/nearest(_:)`` answers for `point` when its
+        /// nearest point is within ``reach`` (the same answer, to the bit:
+        /// the same arithmetic over the segments in the same order, the ones
+        /// further off skipped, none of which can be nearer); `nil` when it
+        /// is further.
+        func nearest(_ point: WorldVector) -> (along: Double, away: Double)? {
+            // A centimetre more either way: the cells of a segment exactly
+            // `reach` away are never missed to rounding.
+            let margin = reach + 0.64
+            var candidates: [Int] = []
+            for column in Self.span(point.x - margin, point.x + margin, cell) {
+                for row in Self.span(point.y - margin, point.y + margin, cell) {
+                    if let found = cells[Self.key(column, row)] { candidates += found }
+                }
+            }
+            guard !candidates.isEmpty else { return nil }
+            candidates.sort()
+            var best = (along: 0.0, away: Double.infinity)
+            let px = point.x, py = point.y
+            let points = path.points, distances = path.distances
+            var last = -1
+            for index in candidates where index != last {
+                last = index
+                let ax = points[index].x, ay = points[index].y
+                let alongX = points[index + 1].x - ax, alongY = points[index + 1].y - ay
+                let squared = alongX * alongX + alongY * alongY
+                let t = squared > 0 ? max(0, min(1, ((px - ax) * alongX + (py - ay) * alongY) / squared)) : 0
+                let dx = ax + alongX * t - px, dy = ay + alongY * t - py
+                let away = (dx * dx + dy * dy).squareRoot()
+                if away < best.away {
+                    best = (distances[index] + t * (distances[index + 1] - distances[index]), away)
+                }
+            }
+            return best.away <= reach ? best : nil
+        }
+
+        private static func span(_ low: Double, _ high: Double, _ cell: Double) -> ClosedRange<Int64> {
+            Int64((low / cell).rounded(.down))...Int64((high / cell).rounded(.down))
+        }
+
+        private static func key(_ column: Int64, _ row: Int64) -> Int64 {
+            // World units reach some 10^9 (Taiwan's map is 400 km at 1/64 m
+            // a unit), so a cell of 20 m or more numbers under 2^32.
+            column &* 4_294_967_296 &+ row
+        }
+    }
+
     /// The path's points from `start` to `end` along it, the ends included.
     func points(from start: Double, to end: Double) -> [WorldVector] {
         let start = min(max(start, 0), length), end = min(max(end, 0), length)
-        let inside = zip(points, distances).filter { $0.1 > start && $0.1 < end }.map(\.0)
+        // The points whose distance is over `start` and under `end`: the
+        // distances never decrease, so they are one run of indices, found
+        // by halving (laying a real line asks this of a long path for every
+        // stretch, where the filter over all its points was slow).
+        let first = lastIndex(atMost: start).map { $0 + 1 } ?? 0
+        let past = firstIndex(atLeast: end)
+        let inside = first < past ? Array(points[first..<past]) : []
         return [point(at: start)] + inside + [point(at: end)]
     }
 
