@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-flying-swing: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-ocean-park-flying-swing" : {
+      "hash" : "617e6ce123cf7c21",
+      "triangles" : 366
+    },
+    "hk-ocean-park-flying-swing-far" : {
+      "hash" : "3bb5f02985cfa004",
+      "triangles" : 38
+    }
+  }
+}
