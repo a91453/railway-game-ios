@@ -333,7 +333,13 @@ extension GameWorld {
                 // route goes in too.
                 if isTrafficControlEnabled, !due {
                     if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
-                    leaving += waiting.filter { inTheWay!.contains(trains[$0].id) && !leaving.contains($0) }
+                    // Decision 1125: but not, with block sections, one whose
+                    // own run from here leaves before it could be back.
+                    let starts = blockSections ? pendingRunStarts(of: line, from: station, way: way).sorted() : []
+                    leaving += waiting.enumerated().filter { place, index in
+                        inTheWay!.contains(trains[index].id) && !leaving.contains(index)
+                            && !(starts.indices.contains(place) && leavesBeforeBack(trains[index], of: line, on: starts[place]))
+                    }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
                 // due, one whose own due run cannot leave now (it waits for
@@ -357,6 +363,20 @@ extension GameWorld {
             }
         }
         return candidates
+    }
+
+    /// Decision 1125: whether `train`, waiting without a service at a stop
+    /// of `line`, would not be back there from the depot it reaches
+    /// soonest by `start`, the first departure of the run it waits for: the
+    /// empty run in and the run out again, each with its lead (see
+    /// ``lead(of:)``), take longer than is left. Sent in for standing in a
+    /// train's way (decision 297) it would leave its own run late: the
+    /// Sanyo Shinkansen's trains through to Kumamoto, there 12 or 17
+    /// minutes between runs, went 10 km into Kumamoto's depot and came
+    /// out again for each, 7 to 19 minutes late.
+    func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
+        return start - clock.now.seconds < 2 * Self.lead(of: run) * GameTime.secondsPerMinute
     }
 
     /// Decision 228: with traffic control off, a train of `line` waiting

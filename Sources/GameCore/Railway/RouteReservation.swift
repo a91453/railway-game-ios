@@ -150,10 +150,26 @@ extension GameWorld {
         return awaitedRoute(of: id, memo: &memo)
     }
 
+    /// Decision 1125: whether `train`, with block sections, holds its route
+    /// as far as its approach lets it hold yet (decisions 294 and 1125:
+    /// a long leg's train, far from its stop). It is on its way and waits
+    /// for nothing: before, it counted as waiting for the rest of its
+    /// route from the moment it set off, and a train standing between runs
+    /// at the platform it was bound for, 40 minutes away, was in its way
+    /// (decision 297) and sent into a depot though its own run left first.
+    func holdsItsApproach(_ train: Train, memo: inout DirectionMemo) -> Bool {
+        guard blockSections, let (held, envelopes) = authority(of: train, memo: &memo),
+              let limit = approachLimit(of: train, holding: held, envelopes) else { return false }
+        return held >= limit
+    }
+
     func awaitedRoute(of id: TrainID, memo: inout DirectionMemo) -> (holder: TrainID, needs: Set<TrackResource>?)? {
         guard isTrafficControlEnabled, let train = train(id: id), train.position != nil else { return nil }
         if let wait = currentTrafficWait(train, plan: trafficPlan(memo: &memo), memo: &memo) { return (wait.other, nil) }
         if isFollowing(train, memo: &memo) {
+            // Decision 1125: a long leg's train that holds all its approach
+            // lets it hold yet (decisions 294, 1125) waits for nothing.
+            if holdsItsApproach(train, memo: &memo) { return nil }
             // Stage U2: a train following others waits for the rest of its
             // route.
             let needs = routeEnvelope(of: train).resources
@@ -166,7 +182,8 @@ extension GameWorld {
         if case .granted(let granted) = takingDeparture(departing, memo: &memo), let first = turnOwed(by: granted, memo: &memo) {
             return (first, nil)
         }
-        if case .granted(let granted) = reservingDeparture(departing, memo: &memo), !isFollowing(granted, memo: &memo) { return nil }
+        if case .granted(let granted) = reservingDeparture(departing, memo: &memo),
+           !isFollowing(granted, memo: &memo) || holdsItsApproach(granted, memo: &memo) { return nil }
         let needs = routeEnvelope(of: departing).resources
         if let holder = holder(of: needs, except: id, memo: &memo) { return (holder, needs) }
         // Decision 740: its default way is free, but the platforms of its
