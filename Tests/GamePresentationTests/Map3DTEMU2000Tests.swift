@@ -206,7 +206,7 @@ final class Map3DTEMU2000Tests: XCTestCase {
                 mix(v.color)
             }
         }
-        // Measured on the studio's revision-4 (FNV-1a over every vertex's bits).
-        XCTAssertEqual(hash, 13578358638670186443)
+        // Measured on the studio's revision-4 with the white roof (FNV-1a over every vertex's bits).
+        XCTAssertEqual(hash, 885486737891301635)
     }
 }
