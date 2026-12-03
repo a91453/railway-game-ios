@@ -136,6 +136,11 @@ struct RailwayGameApp: App {
             if phase != .active {
                 BackgroundSave.finish(launcher)
             }
+            // MAP-PACK-UPDATE: a map read from an earlier version of its
+            // pack asks for the new one again.
+            if phase == .active {
+                MapPackDownloader.lookForNewVersions()
+            }
         }
     }
 

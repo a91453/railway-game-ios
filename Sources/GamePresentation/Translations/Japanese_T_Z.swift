@@ -725,6 +725,8 @@ Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10�
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
 Up to {0} trains of this line are at {1} at once, but the list has {2} platforms: the others wait at the stop before.	この路線の列車は{1}に同時に最大{0}本いますが、一覧のホームは{2}面です：残りは手前の駅で待ちます。
 Up to {0} while following in 3D	3D追従時は最大{0}
+Update	更新
+Update available	更新があります
 Update the app to sync	同期にはアプリの更新が必要
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。

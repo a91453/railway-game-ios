@@ -32,7 +32,11 @@ final class MapPackChoicesTests: XCTestCase {
             MapPackChoices.offer(.hongKong, status: status, carried: carried, playing: playing)
         }
         XCTAssertEqual(offer(.downloaded, false, false), .remove)
-        XCTAssertEqual(offer(.earlier, false, false), .remove)
+        // MAP-PACK-UPDATE: one read from an earlier version is updated,
+        // a game on its map open or not.
+        XCTAssertEqual(offer(.earlier, false, false), .update)
+        XCTAssertEqual(offer(.earlier, false, true), .update)
+        XCTAssertEqual(offer(.earlier, true, false), .none)
         XCTAssertEqual(offer(.downloaded, false, true), .inUse)
         XCTAssertEqual(offer(.removed, false, false), .download)
         XCTAssertEqual(offer(.failed("offline"), false, false), .download)
@@ -92,6 +96,45 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-yamaguchi" }?.region.chinese, "本州")
         XCTAssertNil(OverseasMap.hongKong.mapPackPlaces(in: zh))
         XCTAssertNil(OverseasMap.rovaniemi.mapPackPlaces(in: zh))
+    }
+
+    // MARK: - MAP-PACK-UPDATE: a new version of a pack on the device
+
+    /// The owner, 2026-12-03: a new version sometimes came only after
+    /// removing the map and downloading it again. A map read from an
+    /// earlier version says so and offers Update.
+    func testAMapReadFromAnEarlierVersionOffersUpdate() {
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(MapPackStatus.earlier.text(in: zh, carried: false), "有新版")
+        XCTAssertEqual(MapPackStatus.earlier.text(in: .english, carried: false), "Update available")
+        XCTAssertEqual(MapPackStatus.earlier.text(in: .japanese, carried: false), "更新があります")
+        XCTAssertEqual(MapPackStatus.downloaded.text(in: zh, carried: false), "已下載")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.update, in: zh), "更新")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.update, in: .english), "Update")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.update, in: .japanese), "更新")
+        XCTAssertEqual(MapPackChoices.note(.update, .fukuoka, in: zh), "這張地圖有新版，按「更新」下載。")
+        XCTAssertNotEqual(
+            MapPackChoices.note(.update, .fukuoka, in: .japanese),
+            MapPackChoices.note(.update, .fukuoka, in: .english),
+            "the note has its Japanese"
+        )
+        // Asking for the map does not fetch it again: it is here.
+        XCTAssertFalse(MapPackStatus.earlier.canBeAsked)
+    }
+
+    /// Back in the foreground, the app asks again for the new version of a
+    /// pack read from an earlier one, at most every ten minutes, and of no
+    /// other pack.
+    func testTheAppLooksAgainForANewVersionWhenItComesBack() {
+        let now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        let looks = MapPackChoices.looksAgain
+        XCTAssertTrue(looks(.earlier, nil, now), "not looked again since the launch")
+        XCTAssertFalse(looks(.earlier, now.addingTimeInterval(-599), now))
+        XCTAssertTrue(looks(.earlier, now.addingTimeInterval(-600), now))
+        for status in [MapPackStatus.downloaded, .downloading, .notAsked, .removed, .bundled, .failed("offline"), .refused(.noManifest)] {
+            XCTAssertFalse(looks(status, nil, now), "\(status)")
+        }
+        XCTAssertGreaterThan(MapPackChoices.triesWhileEarlier, 1, "asked more than once while the new version processes")
     }
 
     /// A removed pack is not waited for: the real-world data does not

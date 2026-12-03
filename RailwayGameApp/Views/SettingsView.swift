@@ -403,19 +403,31 @@ struct SettingsView: View {
         }
     }
 
-    /// Decision 154: how strongly the game's holidays (and later its other
-    /// events) bite, kept in the game's save, and whose holidays they are.
     /// MAP-PACK-MANAGE: the button under a city's map pack row: remove it
     /// (asked first; not while a game on its map is open) or download it
     /// again; nothing for a pack the app carries or one still coming.
+    /// MAP-PACK-UPDATE: and update one read from an earlier version.
     @ViewBuilder
     private func mapPackAction(_ city: OverseasMap, status: MapPackStatus) -> some View {
         let language = DisplayLanguage.app
         let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
         let offer = MapPackChoices.offer(city, status: status, carried: city.isCarried, playing: playing)
-        if let title = MapPackChoices.buttonTitle(offer, in: language) {
+        if offer == .update, let title = MapPackChoices.buttonTitle(.update, in: language) {
+            Button {
+                // With no game on its map open, a new version that does not
+                // come is fetched whole, as removing it and downloading it
+                // again does.
+                MapPackDownloader.update(city, refetch: !playing)
+            } label: {
+                Text(verbatim: title)
+            }
+            .accessibilityIdentifier("settings.mapPack.\(city.rawValue).update")
+        }
+        // Beside Update, removing it, when no game on its map is open.
+        let removal = offer == .update ? (playing ? MapPackChoices.Offer.none : .remove) : offer
+        if let title = MapPackChoices.buttonTitle(removal, in: language) {
             // Decision 1118: or download it for the first time.
-            let downloads = offer == .download || offer == .get
+            let downloads = removal == .download || removal == .get
             Button(role: downloads ? nil : .destructive) {
                 if downloads {
                     MapPackDownloader.download(city)
@@ -425,7 +437,7 @@ struct SettingsView: View {
             } label: {
                 Text(verbatim: title)
             }
-            .disabled(offer == .inUse)
+            .disabled(removal == .inUse)
             .accessibilityIdentifier("settings.mapPack.\(city.rawValue).action")
             .confirmationDialog(Text(verbatim: MapPackChoices.confirmation(city, in: language)),
                                 isPresented: Binding(get: { removingMapPack == city }, set: { if !$0 { removingMapPack = nil } }),
@@ -436,14 +448,16 @@ struct SettingsView: View {
                     Text(verbatim: title)
                 }
             }
-            if let note = MapPackChoices.note(offer, city, in: language, megabytes: city.downloadMegabytes) {
-                Text(verbatim: note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+        }
+        if let note = MapPackChoices.note(offer, city, in: language, megabytes: city.downloadMegabytes) {
+            Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 
+    /// Decision 154: how strongly the game's holidays (and later its other
+    /// events) bite, kept in the game's save, and whose holidays they are.
     private func eventsSection(_ session: GameSession) -> some View {
         let language = session.language
         let current = session.world.disruptions?.level
