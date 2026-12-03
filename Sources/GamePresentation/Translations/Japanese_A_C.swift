@@ -625,6 +625,7 @@ Climbing	上昇中
 Climbing away	上昇中
 Close	閉じる
 Close Route	航路を廃止
+Close Story	紹介を閉じる
 Close it from the app switcher and open it again.	Appスイッチャーで終了してから、もう一度開いてください。
 Close population legend	人口の凡例を閉じる
 Close the game on this map to remove it.	削除するには、この地図のゲームを閉じてください。

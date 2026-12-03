@@ -29,6 +29,7 @@ Landing at {0}	{0}に着陸
 Landing fees	着陸料
 Landing in a minute	まもなく着陸
 Landmark	ランドマーク
+Landmarks at night show tidy rows of lit windows instead of a patchwork of lit blocks.	夜のランドマークの窓明かりが、まだらなブロックではなく整った窓の列になりました。
 Lands at {0}	{0}着予定
 Language	言語
 Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006年9月18日開業
@@ -302,6 +303,7 @@ Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形
 Nagasaki tram 5000 type	長崎電気軌道 5000形
 Nagasaki tram 6000 type	長崎電気軌道 6000形
+Nagasaki's and Kagoshima's trams are now their own types, and the garage has three Kyushu sightseeing trains, ASO BOY! among them.	長崎と鹿児島の電車がそれぞれ自社の形式になり、車庫には「あそぼーい！」など九州の観光列車3本が加わりました。
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
@@ -563,6 +565,7 @@ Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
 Now: 	現在：
 OK	OK
+Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaster, pirate ship and spinning rides, and its buildings wear the park's colours.	香港地図のオーシャンパークに、シアター、ウォータースライダー、ジェットコースター、海賊船、回転アトラクションが加わり、園内の建物はパークの配色になりました。
 Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.	香港マップにオーシャンパークが登場しました。タワー、水族館、ジェットコースター、回る観覧車、動くロープウェイがあります。
 Oceania and Africa	オセアニア・アフリカ
 Of which business tax	うち事業税
@@ -609,6 +612,7 @@ On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso sh
 On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
+On the Japan map, Nagasaki now has Megane Bridge, Dejima's Front Gate and its bridge, the Peace Statue, the Fountain of Peace and the Mount Inasa observatory.	日本地図の長崎に、眼鏡橋、出島表門橋、平和祈念像、平和の泉、稲佐山展望台が加わりました。
 On the Japan map, Oura Church and the former Glover House now stand on the Nagasaki hillside above the Oura Tenshudo tram stop.	日本マップの長崎・南山手、大浦天主堂電停の上の丘に、大浦天主堂と旧グラバー住宅が建ちました。
 On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
 On the Japan map, small island-platform stations and enlarged ground stations have their station building over the tracks, with stairs down to the platforms.	日本地図の島式ホームの小さな駅と拡張した地上駅は、線路の上に駅舎を構える橋上駅舎になり、階段でホームへ降ります。
@@ -616,6 +620,7 @@ On the Japan map, some small stations are now modern ones with a glass front and
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
+On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。
