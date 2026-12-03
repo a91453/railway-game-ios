@@ -14,7 +14,9 @@ grids, made by `tools/census-grid/japan_census_grid.py` (README.md there).
 Base map: Taiwan's tiles (`tools/basemap/build_basemap.py`) from the
 Kyushu extract cut to the map; since decision 991, Kyushu's and Chugoku's
 merged (`osmium merge`), so the map's north-east corner has Shimonoseki
-across the strait from Kitakyushu. Kyushu's shore runs out of the extract on
+across the strait from Kitakyushu; since decision 1115 (YAMAGUCHI-PACK),
+Shikoku's too, for the tip of the Sadamisaki Peninsula the wider map's
+south-east corner reaches. Kyushu's shore runs out of the extract on
 every side, so the open coastline is cut to the extract's box and closed
 along its edge (`overseas_ground.coast_in_box`); Nokonoshima and the other
 islands are closed rings of their own.
@@ -66,13 +68,13 @@ import overseas_ground  # noqa: E402
 # grid, which population.json was on before decision 1000.
 GRID_CORNER = {'north': 34.0333335332, 'west': 129.34166542930004, 'cellDegrees': 0.0083333333}
 # The extract's box (west, south, east, north), as cut with osmium.
-BOX = (129.30, 30.94, 131.37, 34.07)
+BOX = (129.30, 30.94, 132.29, 34.74)
 SEA_MARGIN = 0.05
 GSI_CREDIT = '国土地理院の標高タイルを加工して作成'
 GSI_TERMS = '国土地理院コンテンツ利用規約 (https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html), compatible with CC BY 4.0'
 ATAGOYAMA = (33.5856, 130.3347, 68)
 KINPOZAN = (32.8140, 130.6388, 665)
-DOWNLOADED = '2026-11-30'
+DOWNLOADED = '2026-12-03'
 CHECK_METRES = 25
 RECORD = os.path.join(HERE, 'fukuoka_sources.json')
 
@@ -92,7 +94,7 @@ def basemap(extract, folder):
     build_fukuoka_rail.write_manifest(folder)
     record(os.path.basename(extract) + ' (basemap, water.json)', {
         'sha256': hashlib.sha256(open(extract, 'rb').read()).hexdigest(),
-        'from': 'https://osmtoday.com/asia/japan/kyushu.pbf and chugoku.pbf (osmium merge), cut with osmium extract -b '
+        'from': 'https://osmtoday.com/asia/japan/kyushu.pbf, chugoku.pbf and shikoku.pbf (osmium merge), cut with osmium extract -b '
                 + ','.join(f'{v:g}' for v in BOX) + ' -s smart',
         'licence': 'ODbL 1.0, © OpenStreetMap contributors'})
 
@@ -277,7 +279,7 @@ def buildings(extract, folder, overture=None, release=None, plateau=None):
     overseas_buildings.make(
         extract, folder, build_fukuoka_rail.EXTENT, title='Fukuoka building footprints', use_of=use_of,
         report_path=os.path.join(HERE, 'fukuoka_buildings.json'),
-        extract_from='https://osmtoday.com/asia/japan/kyushu.pbf and chugoku.pbf (osmium merge), cut with osmium extract -b '
+        extract_from='https://osmtoday.com/asia/japan/kyushu.pbf, chugoku.pbf and shikoku.pbf (osmium merge), cut with osmium extract -b '
                      + ','.join(f'{v:g}' for v in BOX) + ' -s smart',
         decision=1001 if overture else 854, write_manifest=build_fukuoka_rail.write_manifest,
         overture=overture, overture_release=release,

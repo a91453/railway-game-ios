@@ -265,27 +265,20 @@ struct TrainShowcaseScreen: View {
     private func storyCard(for key: String, language: DisplayLanguage) -> some View {
         let story = GarageTrainStories.story(for: key)
         let entry = Map3DShowcase.entry(key)
+        let focus = $focusedStoryKey
+        let chips = selection.keys.compactMap { candidate in
+            Map3DShowcase.entry(candidate).map { TrainStoryChip.Item(id: candidate, name: $0.name(in: language)) }
+        }
+        let highlights = story.highlights.map { $0.text(in: language) }
         return VStack(alignment: .leading, spacing: 8) {
             if selection.keys.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ForEach(selection.keys, id: \.self) { candidate in
-                            if let item = Map3DShowcase.entry(candidate) {
-                                let selected = candidate == key
-                                Button {
-                                    focusedStoryKey = candidate
-                                } label: {
-                                    Text(verbatim: item.name(in: language))
-                                        .font(.caption.weight(selected ? .semibold : .regular))
-                                        .lineLimit(1)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            Capsule().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.07))
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
+                        // Sendable rows of their own (CRASH101): this card
+                        // stands in a ViewThatFits, which SwiftUI may
+                        // measure off the main thread.
+                        ForEach(chips) { @Sendable chip in
+                            TrainStoryChip(chip: chip, selected: chip.id == key, focus: focus)
                         }
                     }
                 }
@@ -334,17 +327,8 @@ struct TrainShowcaseScreen: View {
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
             }
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(story.highlights.enumerated()), id: \.offset) { _, highlight in
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "sparkle")
-                            .font(.caption2)
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.top, 2)
-                        Text(verbatim: highlight.text(in: language))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                ForEach(Array(highlights.enumerated()), id: \.offset) { @Sendable line in
+                    TrainStoryHighlight(text: line.element)
                 }
             }
         }
@@ -619,6 +603,53 @@ struct TrainShowcaseStage: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             true
+        }
+    }
+}
+
+/// A train's name on the story card's row of chips, when several stand
+/// together (decision 1087); a view of its own so its row is sendable.
+private struct TrainStoryChip: View {
+    struct Item: Identifiable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    let chip: Item
+    let selected: Bool
+    let focus: Binding<String?>
+
+    var body: some View {
+        Button {
+            focus.wrappedValue = chip.id
+        } label: {
+            Text(verbatim: chip.name)
+                .font(.caption.weight(selected ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule().fill(selected ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.07))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// One line of what a train is known for, on its story card.
+private struct TrainStoryHighlight: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "sparkle")
+                .font(.caption2)
+                .foregroundStyle(Color.accentColor)
+                .padding(.top, 2)
+            Text(verbatim: text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
