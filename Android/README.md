@@ -36,6 +36,7 @@ Swift   Sources/GameCoreC/GameCoreC.swift（每個函式用 @c 匯出）→ Game
 2. APK（要 JDK 17 以上、`python3`，與 Android SDK 的 platform 37.1、build-tools 36）：
 
    ```sh
+   export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home   # Mac 上 Homebrew 的 JDK，不改系統預設
    cd Android && ./gradlew :app:assembleDebug
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```

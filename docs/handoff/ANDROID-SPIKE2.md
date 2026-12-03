@@ -13,5 +13,5 @@
   - ANDROID-SPIKE3（3D 第一張圖）。
   - BASEMAP-SEA-BOX：海的方框在 `build_basemap.py` 根治，重出台灣與各地圖包，拿掉 Android 建置的 `sea_box.py` 那一步。
   - ANDROID-PRESENTATION-SIZE、ANDROID-CI-PATHS、ANDROID-REAL-DEVICE。
-- 要作者決定的：Mac 要不要裝 JDK（本機建 APK 用；這張的 APK 都由 CI 建）、正式套件名與簽章、swift-java。
+- 要作者決定的：Mac 的 Android SDK 要不要裝 platform 37.1 與 build-tools 36（本機建 APK 用，JDK 已有 `openjdk@21`；這張的 APK 都由 CI 建）、正式套件名與簽章、swift-java。
 - UNVERIFIED：實機、16 KB 分頁的模擬器、x86_64 模擬器上跑 App；iOS 同一份存檔的每 tick 時間（沒量，無從比較）。
