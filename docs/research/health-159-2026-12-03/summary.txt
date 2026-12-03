@@ -1,0 +1,468 @@
+[plain] DEPOT_RETURN hk-sil-tcl: second day 0 of 732 runs not sent out; 30 of 732 trips late; 66 empty runs into a depot, 48 out, 673 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 金鐘 5, 海怡半島 4, 香港 4, 東涌 3; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[plain] DEPOT_RETURN rovaniemi-both: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[plain] DEPOT_RETURN rovaniemi-kja: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN rovaniemi-mul: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN ankeng: second day 0 of 178 runs not sent out; 0 of 178 trips late; 15 empty runs into a depot, 14 out, 52 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN ankeng-added: second day 0 of 178 runs not sent out; 0 of 178 trips late; 21 empty runs into a depot, 14 out, 57 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN danhai-blue: second day 0 of 112 runs not sent out; 0 of 112 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN pingxi: second day 0 of 34 runs not sent out; 0 of 34 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN jiji: second day 0 of 24 runs not sent out; 0 of 24 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN neiwan: second day 0 of 39 runs not sent out; 0 of 39 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN shenao: second day 0 of 16 runs not sent out; 0 of 16 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN liujia: second day 0 of 82 runs not sent out; 0 of 82 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN shalun: second day 0 of 74 runs not sent out; 0 of 74 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN demo: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[plain] DEPOT_RETURN ferry-tamsui: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[plain] DEPOT_RETURN ferry-gushan: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[plain] DEPOT_RETURN danhai: second day 0 of 152 runs not sent out; 0 of 152 trips late; 18 empty runs into a depot, 18 out, 14 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 紅樹林 6, 崁頂 6; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN hsr: second day 0 of 191 runs not sent out; 0 of 0 trips late; 72 empty runs into a depot, 87 out, 1289 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[plain] DEPOT_RETURN thsr deadlock day 0 10:19: 台灣高鐵列車 11 at line
+[plain] DEPOT_RETURN thsr deadlock day 0 10:20: cleared
+[plain] DEPOT_RETURN thsr deadlock day 0 20:47: 台灣高鐵列車 23 at 台北; 台灣高鐵列車 31 at 台北
+[plain] DEPOT_RETURN thsr deadlock day 0 20:48: cleared
+[plain] DEPOT_RETURN thsr deadlock day 0 21:07: 台灣高鐵列車 26 at line
+[plain] DEPOT_RETURN thsr deadlock day 0 21:08: cleared
+[plain] DEPOT_RETURN thsr deadlock day 0 21:22: 台灣高鐵列車 21 at line
+[plain] DEPOT_RETURN thsr deadlock day 0 21:28: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 00:00: 台灣高鐵列車 5 at line
+[plain] DEPOT_RETURN thsr deadlock day 1 00:01: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 01:06: 台灣高鐵列車 36 at line
+[plain] DEPOT_RETURN thsr deadlock day 1 01:07: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 09:41: 台灣高鐵列車 34 at line
+[plain] DEPOT_RETURN thsr deadlock day 1 09:42: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 12:20: 台灣高鐵列車 20 at line
+[plain] DEPOT_RETURN thsr deadlock day 1 12:21: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 12:51: 台灣高鐵列車 28 at 台北
+[plain] DEPOT_RETURN thsr deadlock day 1 12:52: cleared
+[plain] DEPOT_RETURN thsr deadlock day 1 21:07: 台灣高鐵列車 13 at line
+[plain] DEPOT_RETURN thsr deadlock day 1 21:08: cleared
+[plain] DEPOT_RETURN thsr deadlock day 2 01:06: 台灣高鐵列車 35 at line
+[plain] DEPOT_RETURN thsr deadlock day 2 01:07: cleared
+[plain] DEPOT_RETURN thsr: second day 0 of 202 runs not sent out; 113 of 202 trips late; 136 empty runs into a depot, 136 out, 1027 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 南港 7, 左營 3; most deadlocked 2 (first day 0 20:47: 台灣高鐵列車 23 at 台北; 台灣高鐵列車 31 at 台北; deadlocked in 16 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN klrt: second day 0 of 168 runs not sent out; 0 of 168 trips late; 54 empty runs into a depot, 54 out, 51 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN maokong: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[plain] DEPOT_RETURN realworld: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[plain] DEPOT_RETURN sanying: second day 0 of 292 runs not sent out; 0 of 292 trips late; 6 empty runs into a depot, 6 out, 57 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN tra: second day 0 of 148 runs not sent out; 0 of 0 trips late; 120 empty runs into a depot, 121 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[plain] DEPOT_RETURN tymc deadlock day 0 07:16: 桃園機場捷運列車 15 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc deadlock day 0 07:17: cleared
+[plain] DEPOT_RETURN tymc deadlock day 0 07:46: 桃園機場捷運列車 26 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc deadlock day 0 07:47: cleared
+[plain] DEPOT_RETURN tymc deadlock day 0 16:55: 桃園機場捷運列車 16 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc deadlock day 0 16:56: cleared
+[plain] DEPOT_RETURN tymc deadlock day 0 20:05: 桃園機場捷運列車 29 at 興南站
+[plain] DEPOT_RETURN tymc deadlock day 0 20:06: cleared
+[plain] DEPOT_RETURN tymc deadlock day 0 23:29: 桃園機場捷運列車 15 at line
+[plain] DEPOT_RETURN tymc deadlock day 0 23:30: cleared
+[plain] DEPOT_RETURN tymc deadlock day 1 00:20: 桃園機場捷運列車 2 at 三重站
+[plain] DEPOT_RETURN tymc deadlock day 1 00:21: cleared
+[plain] DEPOT_RETURN tymc deadlock day 1 16:55: 桃園機場捷運列車 11 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc deadlock day 1 16:56: cleared
+[plain] DEPOT_RETURN tymc deadlock day 2 00:20: 桃園機場捷運列車 18 at 三重站
+[plain] DEPOT_RETURN tymc deadlock day 2 00:21: cleared
+[plain] DEPOT_RETURN tymc deadlock day 2 00:23: 桃園機場捷運列車 14 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc deadlock day 2 00:24: cleared
+[plain] DEPOT_RETURN tymc: second day 0 of 333 runs not sent out; 141 of 333 trips late; 58 empty runs into a depot, 60 out, 763 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 2; most deadlocked 1 (first day 0 07:16: 桃園機場捷運列車 15 at 機場第一航廈站; deadlocked in 9 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN tymc-old deadlock day 1 06:05: 桃園機場捷運列車 1 at 機場第二航廈站; 桃園機場捷運列車 5 at 機場第二航廈站; 桃園機場捷運列車 14 at 機場第一航廈站; 桃園機場捷運列車 15 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 1 06:06: 桃園機場捷運列車 5 at 機場第二航廈站; 桃園機場捷運列車 14 at 機場第一航廈站; 桃園機場捷運列車 15 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 1 06:07: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 1 16:55: 桃園機場捷運列車 23 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 1 16:56: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 2 00:20: 桃園機場捷運列車 12 at 三重站
+[plain] DEPOT_RETURN tymc-old deadlock day 2 00:21: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 2 00:23: 桃園機場捷運列車 4 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 2 00:24: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 2 05:57: 桃園機場捷運列車 4 at 機場第一航廈站; 桃園機場捷運列車 6 at 機場第二航廈站; 桃園機場捷運列車 15 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 2 05:59: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 2 16:42: 桃園機場捷運列車 8 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 2 16:43: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:08: 桃園機場捷運列車 15 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:09: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:20: 桃園機場捷運列車 12 at 三重站
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:21: cleared
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:23: 桃園機場捷運列車 19 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-old deadlock day 3 00:24: cleared
+[plain] DEPOT_RETURN tymc-old: not sent 長庚醫院站 to 環北站 at 06:07
+[plain] DEPOT_RETURN tymc-old: second day 1 of 333 runs not sent out; 145 of 332 trips late; 54 empty runs into a depot, 55 out, 658 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 2; most deadlocked 4 (first day 1 06:05: 桃園機場捷運列車 1 at 機場第二航廈站; 桃園機場捷運列車 5 at 機場第二航廈站; 桃園機場捷運列車 14 at 機場第一航廈站; 桃園機場捷運列車 15 at 機場第二航廈站; deadlocked in 11 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 07:16: 桃園機場捷運列車 22 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 07:17: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 07:46: 桃園機場捷運列車 19 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 07:47: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 16:55: 桃園機場捷運列車 9 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 16:56: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 20:05: 桃園機場捷運列車 31 at 興南站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 20:06: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 20:11: 桃園機場捷運列車 11 at 興南站; 桃園機場捷運列車 15 at 桃園體育園區站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 1 20:12: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 00:08: 桃園機場捷運列車 10 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 00:09: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 00:23: 桃園機場捷運列車 22 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 00:24: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 05:57: 桃園機場捷運列車 8 at 機場第二航廈站; 桃園機場捷運列車 13 at 機場第二航廈站; 桃園機場捷運列車 22 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 05:58: 桃園機場捷運列車 8 at 機場第二航廈站; 桃園機場捷運列車 22 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 05:59: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 07:16: 桃園機場捷運列車 24 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 07:17: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:03: 桃園機場捷運列車 5 at 台北車站; 桃園機場捷運列車 10 at 台北車站; 桃園機場捷運列車 25 at 台北車站; 桃園機場捷運列車 26 at 台北車站; 桃園機場捷運列車 30 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:04: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:07: 桃園機場捷運列車 30 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:08: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:15: 桃園機場捷運列車 30 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:16: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:17: 桃園機場捷運列車 30 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:18: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:20: 桃園機場捷運列車 30 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 10:21: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 16:55: 桃園機場捷運列車 4 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 16:56: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 23:44: 桃園機場捷運列車 2 at line
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 2 23:45: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:08: 桃園機場捷運列車 14 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:09: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:23: 桃園機場捷運列車 20 at 機場第二航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:24: cleared
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:29: 桃園機場捷運列車 9 at 機場第一航廈站
+[plain] DEPOT_RETURN tymc-rebuilt deadlock day 3 00:30: cleared
+[plain] DEPOT_RETURN tymc-rebuilt: second day 0 of 333 runs not sent out; 142 of 333 trips late; 57 empty runs into a depot, 59 out, 688 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 5 (first day 2 10:03: 桃園機場捷運列車 5 at 台北車站; 桃園機場捷運列車 10 at 台北車站; 桃園機場捷運列車 25 at 台北車站; 桃園機場捷運列車 26 at 台北車站; 桃園機場捷運列車 30 toward 蘆竹機廠; deadlocked in 20 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[plain] DEPOT_RETURN wenhu: second day 0 of 532 runs not sent out; 279 of 532 trips late; 116 empty runs into a depot, 116 out, 187 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 5, 南港展覽館 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain] DEPOT_RETURN xiaobitan: second day 0 of 138 runs not sent out; 0 of 138 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain] DEPOT_RETURN xinbeitou: second day 0 of 244 runs not sent out; 0 of 244 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN hk-sil-tcl: second day 0 of 732 runs not sent out; 0 of 0 trips late; 56 empty runs into a depot, 38 out, 961 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 金鐘 5, 海怡半島 4, 香港 4, 東涌 3; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[simple] DEPOT_RETURN rovaniemi-both: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[simple] DEPOT_RETURN rovaniemi-kja: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN rovaniemi-mul: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN ankeng: second day 0 of 178 runs not sent out; 0 of 0 trips late; 17 empty runs into a depot, 16 out, 67 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN ankeng-added: second day 0 of 178 runs not sent out; 0 of 0 trips late; 23 empty runs into a depot, 16 out, 66 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 5, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN danhai-blue: second day 0 of 112 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN pingxi: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN jiji: second day 0 of 24 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN neiwan: second day 0 of 39 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN shenao: second day 0 of 16 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN liujia: second day 0 of 82 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN shalun: second day 0 of 74 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN demo: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[simple] DEPOT_RETURN ferry-tamsui: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[simple] DEPOT_RETURN ferry-gushan: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[simple] DEPOT_RETURN danhai: second day 0 of 152 runs not sent out; 0 of 0 trips late; 18 empty runs into a depot, 18 out, 14 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 紅樹林 6, 崁頂 6; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN hsr: second day 0 of 191 runs not sent out; 0 of 0 trips late; 72 empty runs into a depot, 87 out, 1289 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[simple] DEPOT_RETURN klrt: second day 0 of 168 runs not sent out; 0 of 0 trips late; 44 empty runs into a depot, 44 out, 42 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN maokong: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[simple] DEPOT_RETURN realworld: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[simple] DEPOT_RETURN sanying: second day 0 of 292 runs not sent out; 0 of 0 trips late; 4 empty runs into a depot, 4 out, 58 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN tra: second day 0 of 148 runs not sent out; 0 of 0 trips late; 120 empty runs into a depot, 121 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[simple] DEPOT_RETURN tymc: second day 0 of 333 runs not sent out; 0 of 0 trips late; 48 empty runs into a depot, 52 out, 1079 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN tymc-old: second day 0 of 333 runs not sent out; 0 of 0 trips late; 48 empty runs into a depot, 54 out, 1140 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN tymc-rebuilt: second day 0 of 333 runs not sent out; 0 of 0 trips late; 47 empty runs into a depot, 53 out, 1126 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[simple] DEPOT_RETURN wenhu: second day 0 of 532 runs not sent out; 0 of 0 trips late; 84 empty runs into a depot, 84 out, 134 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 5, 南港展覽館 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple] DEPOT_RETURN xiaobitan: second day 0 of 138 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple] DEPOT_RETURN xinbeitou: second day 0 of 244 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN hk-sil-tcl: not sent 香港 to 東涌 at 06:17
+[ctl] DEPOT_RETURN hk-sil-tcl: second day 1 of 732 runs not sent out; 0 of 0 trips late; 72 empty runs into a depot, 54 out, 922 km empty in all; 3 empty runs between stations to make way (most in a row 1: 南港島綫列車 2, day 0 10:05 to 10:05, 海怡半島>利東); most standing at the ends: 金鐘 5, 海怡半島 4, 香港 4, 東涌 3; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[ctl] DEPOT_RETURN rovaniemi-both: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[ctl] DEPOT_RETURN rovaniemi-kja: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN rovaniemi-mul: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN ankeng: second day 0 of 178 runs not sent out; 0 of 0 trips late; 15 empty runs into a depot, 14 out, 37 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 3, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN ankeng-added: second day 0 of 178 runs not sent out; 0 of 0 trips late; 21 empty runs into a depot, 14 out, 35 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN danhai-blue: second day 0 of 112 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN pingxi: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN jiji: second day 0 of 24 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN neiwan: second day 0 of 39 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN shenao: second day 0 of 16 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN liujia: second day 0 of 82 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN shalun: second day 0 of 74 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN demo: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[ctl] DEPOT_RETURN ferry-tamsui: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[ctl] DEPOT_RETURN ferry-gushan: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[ctl] DEPOT_RETURN danhai: second day 0 of 152 runs not sent out; 0 of 0 trips late; 33 empty runs into a depot, 33 out, 102 km empty in all; 2 empty runs between stations to make way (most in a row 2: 淡海輕軌綠山線列車 8, day 1 07:14 to 07:17, 紅樹林>竿蓁林>紅樹林); most standing at the ends: 紅樹林 5, 崁頂 3; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN hsr: second day 0 of 191 runs not sent out; 0 of 0 trips late; 72 empty runs into a depot, 87 out, 1289 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[ctl] DEPOT_RETURN klrt: second day 0 of 168 runs not sent out; 0 of 0 trips late; 54 empty runs into a depot, 54 out, 50 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN maokong: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[ctl] DEPOT_RETURN realworld: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[ctl] DEPOT_RETURN sanying: second day 0 of 292 runs not sent out; 0 of 0 trips late; 8 empty runs into a depot, 8 out, 67 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN tra: second day 0 of 148 runs not sent out; 0 of 0 trips late; 120 empty runs into a depot, 121 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[ctl] DEPOT_RETURN tymc: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl] DEPOT_RETURN tymc: not sent 體育大學站 to 老街溪站 at 06:00
+[ctl] DEPOT_RETURN tymc: not sent 長庚醫院站 to 環北站 at 06:07
+[ctl] DEPOT_RETURN tymc: not sent 機場第一航廈站 to 環北站 at 15:49
+[ctl] DEPOT_RETURN tymc: not sent 機場第一航廈站 to 環北站 at 17:49
+[ctl] DEPOT_RETURN tymc: second day 5 of 333 runs not sent out; 0 of 0 trips late; 73 empty runs into a depot, 74 out, 872 km empty in all; 34 empty runs between stations to make way (most in a row 6: 桃園機場捷運列車 26, day 0 09:04 to 09:29, 台北車站>三重站>新北產業園區站>新莊副都心站>泰山站>新莊副都心站>泰山站); most standing at the ends: 台北車站 4, 老街溪站 3; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN tymc-old: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl] DEPOT_RETURN tymc-old: second day 1 of 333 runs not sent out; 0 of 0 trips late; 91 empty runs into a depot, 96 out, 1072 km empty in all; 42 empty runs between stations to make way (most in a row 11: 桃園機場捷運列車 16, day 2 08:39 to 09:25, 台北車站>三重站>新北產業園區站>新莊副都心站>泰山站>新莊副都心站>新北產業園區站>三重站>新北產業園區站>新莊副都心站>泰山站>新莊副都心站); most standing at the ends: 台北車站 4, 老街溪站 3; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN tymc-rebuilt deadlock day 2 19:44: 桃園機場捷運列車 2 at 機場第二航廈站; 桃園機場捷運列車 3 at 機場第一航廈站; 桃園機場捷運列車 13 at 機場第二航廈站; 桃園機場捷運列車 16 at 機場第二航廈站; 桃園機場捷運列車 17 at 大園站; 桃園機場捷運列車 23 at 機場旅館站
+[ctl] DEPOT_RETURN tymc-rebuilt deadlock day 2 19:45: 桃園機場捷運列車 3 at 機場第一航廈站; 桃園機場捷運列車 13 at 機場第二航廈站; 桃園機場捷運列車 16 at 機場第二航廈站
+[ctl] DEPOT_RETURN tymc-rebuilt deadlock day 2 19:46: cleared
+[ctl] DEPOT_RETURN tymc-rebuilt deadlock day 2 19:54: 桃園機場捷運列車 12 at 機場第二航廈站; 桃園機場捷運列車 16 at 機場第二航廈站; 桃園機場捷運列車 17 at 機場第二航廈站; 桃園機場捷運列車 23 at 機場第一航廈站
+[ctl] DEPOT_RETURN tymc-rebuilt deadlock day 2 19:55: cleared
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 體育大學站 to 老街溪站 at 06:00
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 長庚醫院站 to 環北站 at 06:07
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 機場第一航廈站 to 環北站 at 17:34
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 機場第一航廈站 to 環北站 at 17:49
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 機場第二航廈站 to 台北車站 at 19:25
+[ctl] DEPOT_RETURN tymc-rebuilt: not sent 台北車站 to 機場第二航廈站 at 20:15
+[ctl] DEPOT_RETURN tymc-rebuilt: second day 7 of 333 runs not sent out; 0 of 0 trips late; 78 empty runs into a depot, 78 out, 1029 km empty in all; 40 empty runs between stations to make way (most in a row 6: 桃園機場捷運列車 18, day 2 09:57 to 10:19, 台北車站>三重站>新北產業園區站>新莊副都心站>泰山站>泰山貴和站>泰山站); most standing at the ends: 台北車站 4, 老街溪站 2; most deadlocked 6 (first day 2 19:44: 桃園機場捷運列車 2 at 機場第二航廈站; 桃園機場捷運列車 3 at 機場第一航廈站; 桃園機場捷運列車 13 at 機場第二航廈站; 桃園機場捷運列車 16 at 機場第二航廈站; 桃園機場捷運列車 17 at 大園站; 桃園機場捷運列車 23 at 機場旅館站; deadlocked in 3 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[ctl] DEPOT_RETURN wenhu: not sent 動物園 to 南港展覽館 at 08:48
+[ctl] DEPOT_RETURN wenhu: not sent 動物園 to 南港展覽館 at 08:50
+[ctl] DEPOT_RETURN wenhu: not sent 南港展覽館 to 動物園 at 08:50
+[ctl] DEPOT_RETURN wenhu: not sent 南港展覽館 to 動物園 at 08:53
+[ctl] DEPOT_RETURN wenhu: not sent 動物園 to 南港展覽館 at 09:01
+[ctl] DEPOT_RETURN wenhu: not sent 南港展覽館 to 動物園 at 19:29
+[ctl] DEPOT_RETURN wenhu: second day 6 of 532 runs not sent out; 0 of 0 trips late; 187 empty runs into a depot, 188 out, 305 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 4, 南港展覽館 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN xiaobitan: second day 0 of 138 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl] DEPOT_RETURN xinbeitou: second day 0 of 244 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN hk-sil-tcl fast: second day 0 of 732 runs not sent out; 30 of 732 trips late; 47 empty runs into a depot, 42 out, 652 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 金鐘 4, 海怡半島 4, 香港 3, 東涌 3; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[plain-fast] DEPOT_RETURN rovaniemi-both fast: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[plain-fast] DEPOT_RETURN rovaniemi-kja fast: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN rovaniemi-mul fast: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN ankeng fast: second day 0 of 178 runs not sent out; 0 of 178 trips late; 6 empty runs into a depot, 4 out, 16 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN ankeng-added fast: second day 0 of 178 runs not sent out; 0 of 178 trips late; 7 empty runs into a depot, 4 out, 22 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN danhai-blue fast: second day 0 of 112 runs not sent out; 0 of 112 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN pingxi fast: second day 0 of 34 runs not sent out; 0 of 34 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN jiji fast: second day 0 of 24 runs not sent out; 0 of 24 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN neiwan fast: second day 0 of 39 runs not sent out; 0 of 39 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN shenao fast: second day 0 of 16 runs not sent out; 0 of 16 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN liujia fast: second day 0 of 82 runs not sent out; 0 of 82 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN shalun fast: second day 0 of 74 runs not sent out; 0 of 74 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN demo fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[plain-fast] DEPOT_RETURN ferry-tamsui fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain-fast] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[plain-fast] DEPOT_RETURN ferry-gushan fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain-fast] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[plain-fast] DEPOT_RETURN danhai fast: second day 0 of 152 runs not sent out; 0 of 152 trips late; 4 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 紅樹林 6, 崁頂 6; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN hsr fast: second day 0 of 191 runs not sent out; 0 of 0 trips late; 18 empty runs into a depot, 16 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[plain-fast] DEPOT_RETURN thsr fast deadlock day 1 00:00: 台灣高鐵列車 5 at line
+[plain-fast] DEPOT_RETURN thsr fast deadlock day 1 00:10: cleared
+[plain-fast] DEPOT_RETURN thsr fast deadlock day 1 12:20: 台灣高鐵列車 20 at line
+[plain-fast] DEPOT_RETURN thsr fast deadlock day 1 12:30: cleared
+[plain-fast] DEPOT_RETURN thsr fast: second day 0 of 202 runs not sent out; 113 of 202 trips late; 66 empty runs into a depot, 22 out, 871 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 南港 7, 左營 3; most deadlocked 1 (first day 1 00:00: 台灣高鐵列車 5 toward ?; deadlocked in 2 ten-minute ticks); most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN klrt fast: second day 0 of 168 runs not sent out; 0 of 168 trips late; 12 empty runs into a depot, 9 out, 2 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN maokong fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[plain-fast] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[plain-fast] DEPOT_RETURN realworld fast: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[plain-fast] DEPOT_RETURN sanying fast: second day 0 of 292 runs not sent out; 0 of 292 trips late; 6 empty runs into a depot, 4 out, 62 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN tra fast: second day 0 of 148 runs not sent out; 0 of 0 trips late; 26 empty runs into a depot, 39 out, 143 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[plain-fast] DEPOT_RETURN tymc fast deadlock day 1 00:20: 桃園機場捷運列車 2 at 三重站
+[plain-fast] DEPOT_RETURN tymc fast deadlock day 1 00:30: cleared
+[plain-fast] DEPOT_RETURN tymc fast deadlock day 2 00:20: 桃園機場捷運列車 18 at 三重站
+[plain-fast] DEPOT_RETURN tymc fast deadlock day 2 00:30: cleared
+[plain-fast] DEPOT_RETURN tymc fast: second day 0 of 333 runs not sent out; 141 of 333 trips late; 49 empty runs into a depot, 47 out, 575 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 2; most deadlocked 1 (first day 1 00:20: 桃園機場捷運列車 2 at 三重站; deadlocked in 2 ten-minute ticks); most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN tymc-old fast deadlock day 2 00:20: 桃園機場捷運列車 12 at 三重站
+[plain-fast] DEPOT_RETURN tymc-old fast deadlock day 2 00:30: cleared
+[plain-fast] DEPOT_RETURN tymc-old fast deadlock day 3 00:20: 桃園機場捷運列車 12 at 三重站
+[plain-fast] DEPOT_RETURN tymc-old fast deadlock day 3 00:30: cleared
+[plain-fast] DEPOT_RETURN tymc-old fast: not sent 長庚醫院站 to 環北站 at 06:07
+[plain-fast] DEPOT_RETURN tymc-old fast: second day 1 of 333 runs not sent out; 145 of 332 trips late; 45 empty runs into a depot, 43 out, 629 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 2; most deadlocked 1 (first day 2 00:20: 桃園機場捷運列車 12 at 三重站; deadlocked in 2 ten-minute ticks); most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN tymc-rebuilt fast deadlock day 2 10:20: 桃園機場捷運列車 30 at line
+[plain-fast] DEPOT_RETURN tymc-rebuilt fast deadlock day 2 10:30: cleared
+[plain-fast] DEPOT_RETURN tymc-rebuilt fast: second day 0 of 333 runs not sent out; 142 of 333 trips late; 49 empty runs into a depot, 44 out, 613 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 1 (first day 2 10:20: 桃園機場捷運列車 30 toward ?; deadlocked in 1 ten-minute ticks); most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[plain-fast] DEPOT_RETURN wenhu fast: second day 0 of 532 runs not sent out; 279 of 532 trips late; 38 empty runs into a depot, 34 out, 27 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 5, 南港展覽館 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN xiaobitan fast: second day 0 of 138 runs not sent out; 0 of 138 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[plain-fast] DEPOT_RETURN xinbeitou fast: second day 0 of 244 runs not sent out; 0 of 244 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN hk-sil-tcl fast: second day 0 of 732 runs not sent out; 0 of 0 trips late; 30 empty runs into a depot, 34 out, 529 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 金鐘 4, 海怡半島 3, 香港 2, 東涌 2; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[simple-fast] DEPOT_RETURN rovaniemi-both fast: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[simple-fast] DEPOT_RETURN rovaniemi-kja fast: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN rovaniemi-mul fast: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN ankeng fast: second day 0 of 178 runs not sent out; 0 of 0 trips late; 8 empty runs into a depot, 4 out, 23 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN ankeng-added fast: second day 0 of 178 runs not sent out; 0 of 0 trips late; 9 empty runs into a depot, 2 out, 6 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 4, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN danhai-blue fast: second day 0 of 112 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN pingxi fast: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN jiji fast: second day 0 of 24 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN neiwan fast: second day 0 of 39 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN shenao fast: second day 0 of 16 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN liujia fast: second day 0 of 82 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN shalun fast: second day 0 of 74 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN demo fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[simple-fast] DEPOT_RETURN ferry-tamsui fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple-fast] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[simple-fast] DEPOT_RETURN ferry-gushan fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple-fast] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[simple-fast] DEPOT_RETURN danhai fast: second day 0 of 152 runs not sent out; 0 of 0 trips late; 4 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 紅樹林 6, 崁頂 6; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN hsr fast: second day 0 of 191 runs not sent out; 0 of 0 trips late; 18 empty runs into a depot, 16 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[simple-fast] DEPOT_RETURN klrt fast: second day 0 of 168 runs not sent out; 0 of 0 trips late; 12 empty runs into a depot, 0 out, 2 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN maokong fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[simple-fast] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[simple-fast] DEPOT_RETURN realworld fast: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[simple-fast] DEPOT_RETURN sanying fast: second day 0 of 292 runs not sent out; 0 of 0 trips late; 2 empty runs into a depot, 4 out, 42 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN tra fast: second day 0 of 148 runs not sent out; 0 of 0 trips late; 26 empty runs into a depot, 39 out, 143 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[simple-fast] DEPOT_RETURN tymc fast: second day 0 of 333 runs not sent out; 0 of 0 trips late; 35 empty runs into a depot, 40 out, 651 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN tymc-old fast: second day 0 of 333 runs not sent out; 0 of 0 trips late; 36 empty runs into a depot, 44 out, 707 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN tymc-rebuilt fast: second day 0 of 333 runs not sent out; 0 of 0 trips late; 35 empty runs into a depot, 43 out, 698 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 台北車站 5, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[simple-fast] DEPOT_RETURN wenhu fast: second day 0 of 532 runs not sent out; 0 of 0 trips late; 14 empty runs into a depot, 18 out, 10 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 5, 南港展覽館 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN xiaobitan fast: second day 0 of 138 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[simple-fast] DEPOT_RETURN xinbeitou fast: second day 0 of 244 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN hk-sil-tcl fast: not sent 香港 to 東涌 at 06:17
+[ctl-fast] DEPOT_RETURN hk-sil-tcl fast: second day 1 of 732 runs not sent out; 0 of 0 trips late; 49 empty runs into a depot, 27 out, 629 km empty in all; 1 empty runs between stations to make way (most in a row 1: 南港島綫列車 10, day 1 20:00 to 20:00, 海怡半島>利東); most standing at the ends: 金鐘 5, 海怡半島 2, 香港 4, 東涌 2; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[ctl-fast] DEPOT_RETURN rovaniemi-both fast: second day 0 of 14 runs not sent out; 0 of 14 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 2 lines with runs and depots
+[ctl-fast] DEPOT_RETURN rovaniemi-kja fast: second day 0 of 2 runs not sent out; 0 of 2 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN rovaniemi-mul fast: second day 0 of 12 runs not sent out; 0 of 12 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN ankeng fast: second day 0 of 178 runs not sent out; 0 of 0 trips late; 4 empty runs into a depot, 2 out, 21 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 3, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN ankeng-added fast: second day 0 of 178 runs not sent out; 0 of 0 trips late; 5 empty runs into a depot, 0 out, 12 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 雙城 3, 十四張 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN danhai-blue fast: second day 0 of 112 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN pingxi fast: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN jiji fast: second day 0 of 24 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN neiwan fast: second day 0 of 39 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN shenao fast: second day 0 of 16 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN liujia fast: second day 0 of 82 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN shalun fast: second day 0 of 74 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN demo fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[ctl-fast] DEPOT_RETURN ferry-tamsui fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl-fast] DEPOT_RETURN ferry-tamsui ferry 1: day 0 103 riders, day 1 103 riders
+[ctl-fast] DEPOT_RETURN ferry-gushan fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl-fast] DEPOT_RETURN ferry-gushan ferry 1: day 0 583 riders, day 1 583 riders
+[ctl-fast] DEPOT_RETURN danhai fast: second day 0 of 152 runs not sent out; 0 of 0 trips late; 14 empty runs into a depot, 7 out, 51 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 紅樹林 5, 崁頂 3; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN hsr fast: second day 0 of 191 runs not sent out; 0 of 0 trips late; 18 empty runs into a depot, 16 out, 769 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Nangang 5, Zuoying 7; most deadlocked 0; most stranded 0; 3 of 3 lines with runs and depots
+[ctl-fast] DEPOT_RETURN klrt fast: second day 0 of 168 runs not sent out; 0 of 0 trips late; 12 empty runs into a depot, 8 out, 2 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 龍華國小 2, 愛河之心 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN maokong fast: second day 0 of 0 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 0 lines with runs and depots
+[ctl-fast] DEPOT_RETURN maokong cableway 1: day 0 2427 riders, day 1 1195 riders
+[ctl-fast] DEPOT_RETURN realworld fast: second day 0 of 34 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 3 lines with runs and depots
+[ctl-fast] DEPOT_RETURN sanying fast: second day 0 of 292 runs not sent out; 0 of 0 trips late; 8 empty runs into a depot, 8 out, 80 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 頂埔 4, 鶯桃福德 4; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN tra fast: second day 0 of 148 runs not sent out; 0 of 0 trips late; 26 empty runs into a depot, 39 out, 143 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Toucheng 5, Su'aoxin 6; most deadlocked 0; most stranded 0; 8 of 8 lines with runs and depots
+[ctl-fast] DEPOT_RETURN tymc fast: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl-fast] DEPOT_RETURN tymc fast: not sent 體育大學站 to 老街溪站 at 06:00
+[ctl-fast] DEPOT_RETURN tymc fast: not sent 長庚醫院站 to 環北站 at 06:07
+[ctl-fast] DEPOT_RETURN tymc fast: not sent 機場第一航廈站 to 環北站 at 15:49
+[ctl-fast] DEPOT_RETURN tymc fast: not sent 機場第一航廈站 to 環北站 at 17:49
+[ctl-fast] DEPOT_RETURN tymc fast: second day 5 of 333 runs not sent out; 0 of 0 trips late; 47 empty runs into a depot, 56 out, 540 km empty in all; 12 empty runs between stations to make way (most in a row 3: 桃園機場捷運列車 26, day 0 09:10 to 09:29, 三重站>新北產業園區站>泰山站>泰山站); most standing at the ends: 台北車站 3, 老街溪站 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN tymc-old fast: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl-fast] DEPOT_RETURN tymc-old fast: second day 1 of 333 runs not sent out; 0 of 0 trips late; 67 empty runs into a depot, 80 out, 778 km empty in all; 12 empty runs between stations to make way (most in a row 3: 桃園機場捷運列車 16, day 2 08:40 to 09:11, 台北車站>三重站>新北產業園區站>三重站); most standing at the ends: 台北車站 3, 老街溪站 2; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 長庚醫院站 to 台北車站 at 05:58
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 體育大學站 to 老街溪站 at 06:00
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 長庚醫院站 to 環北站 at 06:07
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 機場第一航廈站 to 環北站 at 17:34
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 機場第一航廈站 to 環北站 at 17:49
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 機場第二航廈站 to 台北車站 at 19:25
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: not sent 台北車站 to 機場第二航廈站 at 20:15
+[ctl-fast] DEPOT_RETURN tymc-rebuilt fast: second day 7 of 333 runs not sent out; 0 of 0 trips late; 53 empty runs into a depot, 60 out, 607 km empty in all; 9 empty runs between stations to make way (most in a row 1: 桃園機場捷運列車 17, day 1 18:30 to 18:30, 機場第二航廈站>機場旅館站); most standing at the ends: 台北車站 4, 老街溪站 1; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN tymc-rebuilt: rebuilt at 1560 min
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 動物園 to 南港展覽館 at 08:48
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 動物園 to 南港展覽館 at 08:50
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 南港展覽館 to 動物園 at 08:50
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 南港展覽館 to 動物園 at 08:53
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 動物園 to 南港展覽館 at 09:01
+[ctl-fast] DEPOT_RETURN wenhu fast: not sent 南港展覽館 to 動物園 at 19:29
+[ctl-fast] DEPOT_RETURN wenhu fast: second day 6 of 532 runs not sent out; 0 of 0 trips late; 36 empty runs into a depot, 25 out, 25 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 動物園 4, 南港展覽館 3; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN xiaobitan fast: second day 0 of 138 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[ctl-fast] DEPOT_RETURN xinbeitou fast: second day 0 of 244 runs not sent out; 0 of 0 trips late; 0 empty runs into a depot, 0 out, 0 km empty in all; 0 empty runs between stations to make way; most standing at the ends: ; most deadlocked 0; most stranded 0; 0 of 1 lines with runs and depots
+[fuk-plain] DEPOT_RETURN fukuoka: second day 0 of 1160 runs not sent out; 30 of 1160 trips late; 44 empty runs into a depot, 44 out, 54 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 4, 橋本 5; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[fuk-simple] DEPOT_RETURN fukuoka: second day 0 of 1160 runs not sent out; 0 of 0 trips late; 32 empty runs into a depot, 32 out, 40 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 3, 橋本 5; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[fuk-ctl] DEPOT_RETURN fukuoka: second day 0 of 1160 runs not sent out; 0 of 0 trips late; 48 empty runs into a depot, 48 out, 59 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 博多 4, 橋本 4; most deadlocked 0; most stranded 0; 1 of 3 lines with runs and depots
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:16: Taoyuan Airport MRT Train 15 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:17: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:46: Taoyuan Airport MRT Train 26 at Airport Terminal 1 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 07:47: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 16:55: Taoyuan Airport MRT Train 16 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 16:56: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 20:05: Taoyuan Airport MRT Train 29 at Xingnan Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 20:06: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 23:29: Taoyuan Airport MRT Train 15 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 0 23:30: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 00:20: Taoyuan Airport MRT Train 2 at Sanchong Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 00:21: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:43: Taoyuan Airport MRT Train 8 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:44: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:58: Taoyuan Airport MRT Train 29 at line
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 07:59: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 16:55: Taoyuan Airport MRT Train 21 at Airport Terminal 2 Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 16:56: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:05: Taoyuan Airport MRT Train 11 at Xingnan Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 1 20:06: cleared
+[peo-tymc] DEPOT_RETURN tymc deadlock day 2 00:20: Taoyuan Airport MRT Train 32 at Sanchong Station
+[peo-tymc] DEPOT_RETURN tymc deadlock day 2 00:21: cleared
+[peo-tymc] DEPOT_RETURN tymc: second day 0 of 333 runs not sent out; 143 of 333 trips late; 59 empty runs into a depot, 61 out, 794 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Main Station 5, Laojie River Station 2; most deadlocked 1 (first day 0 07:16: Taoyuan Airport MRT Train 15 at Airport Terminal 1 Station; deadlocked in 11 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 1 18:10: Taoyuan Airport MRT Train 6 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 10 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 13 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 18 at line; Taoyuan Airport MRT Train 27 at Airport Terminal 1 Station
+[peo-tymc-ctl] DEPOT_RETURN tymc deadlock day 1 18:11: cleared
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Chang Gung Memorial Hospital Station to Taipei Main Station at 05:58
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent National Taiwan Sport University Station to Laojie River Station at 06:00
+[peo-tymc-ctl] DEPOT_RETURN tymc: not sent Chang Gung Memorial Hospital Station to Huanbei Station at 06:07
+[peo-tymc-ctl] DEPOT_RETURN tymc: second day 3 of 333 runs not sent out; 0 of 0 trips late; 79 empty runs into a depot, 77 out, 1072 km empty in all; 37 empty runs between stations to make way (most in a row 6: Taoyuan Airport MRT Train 26, day 0 09:04 to 09:29, Taipei Main Station>Sanchong Station>New Taipei Industrial Park Station>Xinzhuang Fuduxin Station>Taishan Station>Xinzhuang Fuduxin Station>Taishan Station); most standing at the ends: Taipei Main Station 3, Laojie River Station 3; most deadlocked 5 (first day 1 18:10: Taoyuan Airport MRT Train 6 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 10 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 13 at Airport Terminal 2 Station; Taoyuan Airport MRT Train 18 toward Kengkou Station; Taoyuan Airport MRT Train 27 at Airport Terminal 1 Station; deadlocked in 1 minutes); most stranded 0; 1 of 1 lines with runs and depots
+[peo-wenhu] DEPOT_RETURN wenhu: second day 0 of 532 runs not sent out; 297 of 532 trips late; 116 empty runs into a depot, 116 out, 187 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Zoo 5, Taipei Nangang Exhibition Center 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 08:46
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:48
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 08:55
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:57
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 08:59
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 19:19
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Nangang Exhibition Center to Taipei Zoo at 19:24
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: not sent Taipei Zoo to Taipei Nangang Exhibition Center at 19:26
+[peo-wenhu-ctl] DEPOT_RETURN wenhu: second day 8 of 532 runs not sent out; 0 of 0 trips late; 190 empty runs into a depot, 191 out, 309 km empty in all; 0 empty runs between stations to make way; most standing at the ends: Taipei Zoo 4, Taipei Nangang Exhibition Center 5; most deadlocked 0; most stranded 0; 1 of 1 lines with runs and depots
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 06:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 06:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:39: 熊本市電B系統列車 4 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 07:40: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 08:56: 熊本市電A系統列車 14 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 08:57: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:23: 熊本市電A系統列車 7 at 慶德校前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:27: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:42: 熊本市電B系統列車 4 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 09:43: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:34: 熊本市電A系統列車 1 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:35: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:48: 熊本市電B系統列車 1 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 10:49: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 12:54: 熊本市電A系統列車 19 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 12:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 13:14: 熊本市電A系統列車 12 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 13:15: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 15:54: 熊本市電A系統列車 11 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 15:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 19:17: 熊本市電A系統列車 8 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 19:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 20:31: 熊本市電A系統列車 20 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 20:32: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 22:49: 熊本市電A系統列車 11 at 健軍交番前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 22:50: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 23:28: 熊本市電A系統列車 3 at line
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 0 23:30: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 06:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 06:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:17: 熊本市電B系統列車 3 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:39: 熊本市電B系統列車 4 at 西辛島町
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 07:40: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 08:56: 熊本市電A系統列車 14 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 08:57: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:23: 熊本市電A系統列車 9 at 慶德校前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:27: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:42: 熊本市電B系統列車 4 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 09:43: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:34: 熊本市電A系統列車 3 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:35: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:48: 熊本市電B系統列車 1 at 縣立體育館前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 10:49: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 12:54: 熊本市電A系統列車 18 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 12:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 13:14: 熊本市電A系統列車 15 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 13:15: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 15:54: 熊本市電A系統列車 8 at 九品寺交差點
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 15:55: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 19:17: 熊本市電A系統列車 4 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 19:18: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 20:31: 熊本市電A系統列車 19 at 味噌天神前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 20:32: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 22:49: 熊本市電A系統列車 13 at 健軍交番前
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 22:50: cleared
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 23:28: 熊本市電A系統列車 10 at line
+[kum-plain] DEPOT_RETURN kumamoto deadlock day 1 23:30: cleared
+[kum-plain] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 8 of 400 trips late; 89 empty runs into a depot, 89 out, 150 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 健軍町 3, 辛島町 4, 田崎橋 3, 上熊本 3; most deadlocked 1 (first day 0 06:17: 熊本市電B系統列車 3 at 西辛島町; deadlocked in 38 minutes); most stranded 0; 2 of 2 lines with runs and depots
+[kum-simple] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 0 of 0 trips late; 82 empty runs into a depot, 82 out, 286 km empty in all; 0 empty runs between stations to make way; most standing at the ends: 健軍町 5, 辛島町 5, 田崎橋 3, 上熊本 4; most deadlocked 0; most stranded 0; 2 of 2 lines with runs and depots
+[kum-ctl] DEPOT_RETURN kumamoto deadlock day 1 09:32: 熊本市電A系統列車 2 at line; 熊本市電A系統列車 4 at 交通局前; 熊本市電A系統列車 14 at line; 熊本市電A系統列車 19 at 九品寺交差點
+[kum-ctl] DEPOT_RETURN kumamoto deadlock day 1 09:33: cleared
+[kum-ctl] DEPOT_RETURN kumamoto deadlock day 1 09:37: 熊本市電A系統列車 2 at line; 熊本市電A系統列車 14 at line; 熊本市電A系統列車 19 at 交通局前
+[kum-ctl] DEPOT_RETURN kumamoto deadlock day 1 09:38: cleared
+[kum-ctl] DEPOT_RETURN kumamoto: second day 0 of 400 runs not sent out; 0 of 0 trips late; 88 empty runs into a depot, 88 out, 160 km empty in all; 48 empty runs between stations to make way (most in a row 13: 熊本市電A系統列車 18, day 0 10:02 to 10:32, 交通局前>九品寺交差點>水道町>通町筋>熊本城・市役所前>花畑町>辛島町>慶德校前>河原町>吳服町>祇園橋>熊本站前>二本木口>田崎橋); most standing at the ends: 健軍町 3, 辛島町 5, 田崎橋 3, 上熊本 3; most deadlocked 4 (first day 1 09:32: 熊本市電A系統列車 2 toward ?; 熊本市電A系統列車 4 at 交通局前; 熊本市電A系統列車 14 toward ?; 熊本市電A系統列車 19 at 九品寺交差點; deadlocked in 2 minutes); most stranded 0; 2 of 2 lines with runs and depots

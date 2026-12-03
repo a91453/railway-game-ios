@@ -1,0 +1,107 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// The repository's own files the app carries, copied in by the build rather
+// than kept twice: Taiwan's base map tiles, hills and glyphs (the iOS app's
+// Resources/BaseMap) and the save the game opens.
+val repository = rootDir.parentFile
+val gameAssets = layout.buildDirectory.dir("generated/gameAssets").get().asFile
+val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
+    from(repository.resolve("RailwayGameApp/Resources/BaseMap")) {
+        include("taiwan_terrain.pmtiles", "fonts/**")
+        into("basemap")
+    }
+    from(repository.resolve("SaveFixtures/v107-terminal-platform-wait.json")) {
+        into("saves")
+        rename { "demo.json" }
+    }
+    into(gameAssets)
+}
+
+// Taiwan's tiles with the sea's square past each tile's buffer: MapLibre
+// Android fills the tiles as built wrong (tools/basemap/sea_box.py, decision
+// 1117). Needs python3, nothing else.
+val gameTiles = layout.buildDirectory.dir("generated/gameTiles").get().asFile
+val taiwanTiles = tasks.register<Exec>("taiwanTiles") {
+    val tools = repository.resolve("tools/basemap")
+    val source = repository.resolve("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles")
+    val target = gameTiles.resolve("basemap/taiwan.pmtiles")
+    inputs.files(source, tools.resolve("sea_box.py"), tools.resolve("slim_tiles.py"), tools.resolve("build_basemap.py"))
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tools.resolve("sea_box.py").path, source.path, target.path)
+}
+
+// GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
+val jniLibs = file("src/main/jniLibs")
+val checkJniLibs = tasks.register("checkJniLibs") {
+    val folder = jniLibs
+    doLast {
+        val built = folder.walkTopDown().any { it.name == "libGameCoreC.so" }
+        check(built) { "No libGameCoreC.so in $folder: run tools/android-probe/build-jnilibs.sh first (Android/README.md)." }
+    }
+}
+
+android {
+    namespace = "io.github.a91453.railwaygame"
+    // Compose 1.13 needs API 37.1 to compile against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.a91453.railwaygame"
+        // Decision 1103: Android 13.
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.6.0-spike2"
+        ndk {
+            // The two the Swift SDK for Android builds (decision 1103).
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+    }
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(gameAssets)
+            assets.srcDir(gameTiles)
+        }
+    }
+    androidResources {
+        // MapLibre reads tiles at offsets inside the file: stored, not deflated.
+        noCompress += "pmtiles"
+    }
+    packaging {
+        jniLibs {
+            // Keep the libraries as build-jnilibs.sh stripped them, page-aligned in the APK.
+            useLegacyPackaging = false
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    // BSD 2-Clause, as the iOS app's MapLibre (decision 97). It draws with
+    // Vulkan (since 13.0); -Pmaplibre.opengl builds with its OpenGL ES
+    // library instead, to tell a fault of the map from one of a device's Vulkan.
+    val renderer = if (providers.gradleProperty("maplibre.opengl").isPresent) "android-sdk-opengl" else "android-sdk"
+    implementation("org.maplibre.gl:$renderer:13.8.0")
+}

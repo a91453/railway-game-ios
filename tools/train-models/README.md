@@ -110,7 +110,8 @@ python3 tools/train-models/deliver.py OUT DELIVERY.json /assets/game-art-preview
 
 高雄輕軌 CAF／Citadis 兩款獨立五段 studies 的關節、懸浮段、玻璃、走行與獨立 Swift 組裝驗收：[tools/kaohsiung-light-rail](../kaohsiung-light-rail/README.md)。沿用共用匯出／GLB／渲染／交付，未更動舊車幾何或營運映射。
 
-新北安坑／淡海輕軌兩款 studies 編組及專用反例：[tools/new-taipei-lrt](../new-taipei-lrt/README.md)。
+新北安坑／淡海輕軌：決策 1122 起是本地工作室的整列模型（`Map3DDanhaiLRT`／`Map3DAnkengLRT`，`railway-assets-private-2` `ntpc-lrt-danhai-ankeng-2026-12/revision-2/`）；舊的五模組配方與 `tools/new-taipei-lrt/` 已移除（見 git 歷史）。
+文湖線 VAL256／370：決策 1123 起是本地工作室的模型（`Map3DWenhuVAL256`／`Map3DWenhuAPM256`，`Map3DWenhuTrains.swift`，`railway-assets-private-2` 的 revision-2）；舊配方與 `tools/wenhu/` 已移除（見 git 歷史）。
 
 45DR1000 and DR3100: since decision 1099 the local studio's cars (`Map3DTRADiesel`, `railway-assets-private-2` `tra-diesel-dr3100-dr1000-2026-12/revision-1/`); the drawn DRC1025 study and its `tools/45dr1000/` checks were retired with it (see `docs/art/45dr1000-2026-10-29/` and git history).
 海風／山嵐 EMU500 改造雙款的配置、共同尺度及故障反例：[tools/tourism-emu500](../tourism-emu500/README.md)。保護原EMU500近遠／營運，兩款僅studies。

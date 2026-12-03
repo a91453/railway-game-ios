@@ -339,3 +339,44 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **一天的班次是估計的**（`nagasakitram_times.json` 的 `estimated: true`）：照營運者公布的首末班與早、日中、晚的班距排，每天一樣。
 - **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，1 的 14 組在浦上車庫（浦上車庫）、3 的 6 組在螢茶屋（螢茶屋車庫）；5 沒有自己的車庫，晚上停市役所與石橋。
 - **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。
+
+## 鹿兒島市電 1、2 系統（決策 1119）
+
+鹿兒島市電的資料放在 `tools/fukuoka-map/kagoshima-tram/`，已併進地圖包：日本地圖的系統 `kagoshimatram`（線 `1`、`2`），標準軌、
+路面電車，1、2 在收購清單一起賣（1 先鋪，2 從高見馬場鋪到郡元，兩頭都是 1 的站）。營運者沒有公開 GTFS（gtfs-data.jp 只有它的公車），
+資料讀營運者的路線圖 PDF 與各電停的時刻表頁。指令都在 repo 根目錄跑：
+
+```sh
+# 抓營運者的各電停時刻表頁（兩條線、三種日子），存進快取資料夾。
+python3 -I tools/fukuoka-map/build_kagoshima_tram.py fetch /tmp/fk/kgs
+# 從 OSM 重做暫存資料夾（kyushu.pbf 整份，不裁）；站序、站名與時刻表從快取讀。
+python3 -I tools/fukuoka-map/build_kagoshima_tram.py /tmp/fk/osm/kyushu.pbf /tmp/fk/kgs tools/fukuoka-map/kagoshima-tram
+# 只重排一天的班次（不讀 OSM）。
+python3 -I tools/fukuoka-map/build_kagoshima_tram.py times /tmp/fk/kgs tools/fukuoka-map/kagoshima-tram
+# 併進地圖包，再排進 metro_runs.json。
+python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/kagoshima-tram RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/MapPacks/fukuoka
+```
+
+網址、讀的日期與 kyushu.pbf 的 sha256 記在 `kagoshima_tram_sources.json`。
+
+- **站序、站名**：營運者的路線圖（2026-08）。1 系統鹿兒島站前—谷山 25 站，2 系統鹿兒島站前—郡元 20 站（天文館通以北、郡元和 1 共站）。
+  中文站名是本專案的（日文寫繁體、駅前寫站前）；顏色照路線圖：1 藍 #0888C4、2 紅 #E04C2A。
+- **站的位置**：OSM `railway=tram_stop` 的 `ref`（營運者的電停編號，`;` 分開的兩個都算），兩向電停取中點，吸到最近的線上。
+- **時刻表是真的**（`estimated: false`）：營運者每個電停的時刻表只寫到分。工具把各站的發車接成一班一班（站間取中位數、
+  前後 −2／+3 分的窗、先到先配），終點到站時間是最後一站發車加反方向的平均站間；路線圖上有時間的站之間，時間照距離（加 200 m）攤開。
+  平日、土曜、日祝三套（1：287、255、250 班；2：290、269、265 班）。
+- **2 的郡元往回縮 200 m**（`END_BACK`）：OSM 的唐湊線在郡元勾上 1 的軌道，照畫的鋪，2 的郡元會橫過 1 的正線；
+  縮到唐湊線上、離 1 的軌道約 180 m 的地方，遊戲在那裡給 2 自己的月台，站名仍是郡元，和 1 共站（`sharedEnds`）。
+  試過 40 m、80 m、120 m，都還會壓到 1 的軌道（終點過去的延伸線）。
+- **站間至少 30 秒**（`SHORTEST`）：只寫到分的時刻表會有前後兩站同一分發車，接成班時站間是 0 秒，遊戲的回送會倒退。
+- **不鋪的**：郡元南側—中郡的連絡線（路線圖的 1860），真的 1 系統的出入庫與直通車走它，遊戲沒有這段軌道。
+- **中途消失的班接到神田**（`ENDS_BETWEEN`）：平日 4 班 2 系統往南的車過了加治屋町就不在下一站的表上，接到神田（交通局前）結束；
+  遊戲在路上沒有渡線讓它折返，停在線上會擋住後面整串。
+- **出庫的班從中洲通發**（`STARTS_PAST`）：表上平日 14 班從市立病院前往北發（出庫的車），遊戲的機廠接在中洲通與市立病院前之間，
+  從市立病院前發要先在路上折返，就改從中洲通發。
+- **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，1 的 28 組在谷山（谷山車庫，遊戲自己的）、2 的組在神田（交通局前）（交通局車庫）：
+  接在 1 之後 13 組，整條 2（沒有 1 的遊戲）21 組。
+- **1 在鹿兒島站前多出來的車一沒用就回谷山**（`BACK_EARLY`，`extract_metro_runs.sent_back_early`，決策 1119「後來」）：表上 1 的車到鹿兒島站前後真的改跑 2 或回庫，
+  平日 08 時起多 8–11 輛；回谷山的空車改成在那輛車之後再也不會被用到的那一刻就開（平日 07:55–08:39 七班、19:12、20:38），不等收班。
+- **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。

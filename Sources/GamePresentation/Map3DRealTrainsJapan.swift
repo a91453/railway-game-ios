@@ -55,6 +55,13 @@ extension Map3DRealTrains {
             // (``Map3DNagasakiTram/unit(number:)``), where Kumamoto's
             // low-floor tram stood in for them.
             return Formation(key: Map3DNagasakiTram.lineKey, cars: 1)
+        case "kagoshimatram":
+            // Decision 1119: the Kagoshima City Tram's trams, one model a
+            // train. Decision 1116's studio 1000, 7000 and 7500 types, each
+            // train one of them by its number
+            // (``Map3DKagoshimaTram/unit(number:)``), where Kumamoto's
+            // low-floor tram stood in for them (KAGOSHIMA-TRAM-MODEL).
+            return Formation(key: Map3DKagoshimaTram.lineKey, cars: 1)
         default:
             return nil
         }

@@ -89,6 +89,9 @@ struct SettingsView: View {
     /// Decision 776, later: the map packs' downloads as last heard
     /// (``MapPackDownloads/statusChanged``); read afresh until then.
     @State private var mapPackStatuses: [OverseasMap: MapPackStatus] = [:]
+    /// Decision 1118: counts the news of a download's progress
+    /// (``MapPackDownloads/progressChanged``), so its row is read afresh.
+    @State private var mapPackProgress = 0
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
@@ -348,7 +351,9 @@ struct SettingsView: View {
             ForEach(OverseasMap.allCases.filter(OverseasMaps.open.contains), id: \.self) { city in
                 let status = mapPackStatuses[city] ?? MapPackDownloads.status(city)
                 LabeledContent {
-                    Text(verbatim: status.text(in: DisplayLanguage.app, carried: city.isCarried))
+                    // Decision 1118: with how much of a download has come.
+                    let _ = mapPackProgress
+                    Text(verbatim: status.text(in: DisplayLanguage.app, carried: city.isCarried, percent: MapPackDownloads.percent(city)))
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -370,6 +375,9 @@ struct SettingsView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
                 for city in OverseasMaps.open { mapPackStatuses[city] = MapPackDownloads.status(city) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
+                mapPackProgress += 1
             }
         } header: {
             Text("Map")
@@ -406,8 +414,10 @@ struct SettingsView: View {
         let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
         let offer = MapPackChoices.offer(city, status: status, carried: city.isCarried, playing: playing)
         if let title = MapPackChoices.buttonTitle(offer, in: language) {
-            Button(role: offer == .download ? nil : .destructive) {
-                if offer == .download {
+            // Decision 1118: or download it for the first time.
+            let downloads = offer == .download || offer == .get
+            Button(role: downloads ? nil : .destructive) {
+                if downloads {
                     MapPackDownloader.download(city)
                 } else {
                     removingMapPack = city
@@ -426,7 +436,7 @@ struct SettingsView: View {
                     Text(verbatim: title)
                 }
             }
-            if let note = MapPackChoices.note(offer, city, in: language) {
+            if let note = MapPackChoices.note(offer, city, in: language, megabytes: city.downloadMegabytes) {
                 Text(verbatim: note)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

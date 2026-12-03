@@ -1,9 +1,7 @@
 {
   "assetPackID": "mappack-fukuoka-kagoshima",
   "downloadPolicy": {
-    "prefetch": {
-      "installationEventTypes": ["firstInstallation", "subsequentUpdate"]
-    }
+    "onDemand": {}
   },
   "fileSelectors": [
     { "directory": "MapPacks/fukuoka-kagoshima" }

@@ -183,8 +183,8 @@ final class Map3DTEMU2000Tests: XCTestCase {
     func testTheEightCarSetIsWithinTheBudget() throws {
         let near = try models("puyuma"), far = try models("puyumaFar")
         let nearTriangles = near.reduce(0) { $0 + $1.triangleCount }, farTriangles = far.reduce(0) { $0 + $1.triangleCount }
-        XCTAssertEqual(nearTriangles, 45_820)
-        XCTAssertEqual(farTriangles, 21_776)
+        XCTAssertEqual(nearTriangles, 45_620)
+        XCTAssertEqual(farTriangles, 21_576)
         XCTAssertLessThan(farTriangles * 2, nearTriangles)
         for (n, f) in zip(near, far) {
             XCTAssertLessThanOrEqual(n.triangleCount, 20_000, n.name)
@@ -193,9 +193,9 @@ final class Map3DTEMU2000Tests: XCTestCase {
         XCTAssertLessThanOrEqual(farTriangles, 120_000)
     }
 
-    /// The near units are the studio's revision-3 (decision 905).
+    /// The near units are the studio's revision-4 (decision 905; revision-4 re-laid the roof units).
     func testTheNearUnitsAreUnchanged() {
-        XCTAssertEqual(Map3DTEMU2000.Unit.allCases.map { Map3DTEMU2000.model($0).triangleCount }, [8182, 4836, 5056, 4836, 8182])
+        XCTAssertEqual(Map3DTEMU2000.Unit.allCases.map { Map3DTEMU2000.model($0).triangleCount }, [8162, 4796, 5056, 4796, 8162])
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         func mix(_ word: UInt32) {
             for shift in stride(from: 0, to: 32, by: 8) { hash = (hash ^ UInt64((word >> UInt32(shift)) & 0xFF)) &* 0x100_0000_01b3 }
@@ -206,7 +206,7 @@ final class Map3DTEMU2000Tests: XCTestCase {
                 mix(v.color)
             }
         }
-        // Measured on the studio's revision-3 (FNV-1a over every vertex's bits).
-        XCTAssertEqual(hash, 2802128194625242010)
+        // Measured on the studio's revision-4 with the white roof (FNV-1a over every vertex's bits).
+        XCTAssertEqual(hash, 885486737891301635)
     }
 }

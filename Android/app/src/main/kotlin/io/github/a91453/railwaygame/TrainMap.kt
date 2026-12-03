@@ -1,0 +1,229 @@
+package io.github.a91453.railwaygame
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import java.io.File
+
+/**
+ * The base map in the game's own style (`BaseMapStyle`, the JSON in
+ * `assets/basemap/`, Taiwan's bundled tiles), with the world's track and
+ * stations over it and a dot for every train, moved each tick.
+ */
+@Composable
+fun TrainMap(map: WorldMap, frame: WorldFrame?, dark: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
+
+    val view = remember {
+        MapLibre.getInstance(context)
+        MapView(context).apply { onCreate(null) }
+    }
+
+    DisposableEffect(lifecycle, view) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> view.onStart()
+                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> view.onPause()
+                Lifecycle.Event.ON_STOP -> view.onStop()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            view.onDestroy()
+        }
+    }
+
+    LaunchedEffect(view, dark) {
+        trains = null
+        view.getMapAsync { mapLibre ->
+            mapLibre.setStyle(Style.Builder().fromJson(styleJson(context, dark))) { style ->
+                val colors = if (dark) MapColors.dark else MapColors.light
+                style.addSource(GeoJsonSource(TRACK, trackFeatures(map)))
+                style.addSource(GeoJsonSource(STATIONS, stationFeatures(map)))
+                val source = GeoJsonSource(TRAINS, FeatureCollection.fromFeatures(emptyList()))
+                style.addSource(source)
+
+                style.addLayer(
+                    LineLayer("track-casing", TRACK).withProperties(
+                        PropertyFactory.lineColor(colors.trackCasing), PropertyFactory.lineWidth(4.5f),
+                        PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                    ),
+                )
+                style.addLayer(
+                    LineLayer("track", TRACK).withProperties(
+                        PropertyFactory.lineColor(colors.track), PropertyFactory.lineWidth(2.2f),
+                        PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                    ),
+                )
+                style.addLayer(
+                    CircleLayer("stations", STATIONS).withProperties(
+                        PropertyFactory.circleRadius(4.5f), PropertyFactory.circleColor(colors.station),
+                        PropertyFactory.circleStrokeColor(colors.track), PropertyFactory.circleStrokeWidth(2f),
+                    ),
+                )
+                style.addLayer(
+                    SymbolLayer("station-names", STATIONS).withProperties(
+                        PropertyFactory.textField(Expression.get("name")),
+                        PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+                        PropertyFactory.textSize(13f), PropertyFactory.textOffset(arrayOf(0f, 1.1f)),
+                        PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
+                        PropertyFactory.textColor(colors.text), PropertyFactory.textHaloColor(colors.halo),
+                        PropertyFactory.textHaloWidth(1.4f),
+                    ).apply { minZoom = 10.5f },
+                )
+                style.addLayer(
+                    CircleLayer("trains", TRAINS).withProperties(
+                        PropertyFactory.circleRadius(6.5f),
+                        // Moving, standing, and running empty.
+                        PropertyFactory.circleColor(
+                            Expression.match(
+                                Expression.get("state"),
+                                Expression.literal(1), Expression.color(colors.trainMoving),
+                                Expression.literal(3), Expression.color(colors.trainEmpty),
+                                Expression.literal(2), Expression.color(colors.trainEmpty),
+                                Expression.color(colors.trainStanding),
+                            ),
+                        ),
+                        PropertyFactory.circleStrokeColor(Color.WHITE), PropertyFactory.circleStrokeWidth(2f),
+                    ),
+                )
+
+                bounds(map)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                trains = source
+            }
+        }
+    }
+
+    LaunchedEffect(trains, frame) {
+        val source = trains ?: return@LaunchedEffect
+        val current = frame ?: return@LaunchedEffect
+        source.setGeoJson(trainFeatures(current))
+    }
+
+    AndroidView({ view }, modifier)
+}
+
+private const val TRACK = "game-track"
+private const val STATIONS = "game-stations"
+private const val TRAINS = "game-trains"
+
+/** The colours of what the game draws over the base map (`docs/UI_THEME.md`'s indigo and cream). */
+private class MapColors(
+    val track: Int, val trackCasing: Int, val station: Int, val text: Int, val halo: Int,
+    val trainMoving: Int, val trainStanding: Int, val trainEmpty: Int,
+) {
+    companion object {
+        val light = MapColors(
+            track = Color.parseColor("#262C57"), trackCasing = Color.parseColor("#ECEEF6"), station = Color.WHITE,
+            text = Color.parseColor("#262C57"), halo = Color.parseColor("#ECEEF6"),
+            trainMoving = Color.parseColor("#E8503A"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+        )
+        val dark = MapColors(
+            track = Color.parseColor("#ECEEF6"), trackCasing = Color.parseColor("#171B3D"), station = Color.parseColor("#262C57"),
+            text = Color.parseColor("#ECEEF6"), halo = Color.parseColor("#262C57"),
+            trainMoving = Color.parseColor("#FF7A62"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+        )
+    }
+}
+
+/**
+ * The style: the app's own, or in a debuggable build the file
+ * `style-override.json` in the app's external files folder when there is
+ * one (`adb push`), to try a change to the style without building again.
+ */
+private fun styleJson(context: Context, dark: Boolean): String {
+    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+        val override = File(context.getExternalFilesDir(null), "style-override.json")
+        if (override.isFile) return override.readText()
+    }
+    return context.assets.open("basemap/style-${if (dark) "dark" else "light"}.json").use { it.readBytes().toString(Charsets.UTF_8) }
+}
+
+/** [WorldMap.tracks]: for each piece its point count, then longitude and latitude of each point. */
+private fun trackFeatures(map: WorldMap): FeatureCollection {
+    val features = ArrayList<Feature>()
+    var index = 0
+    while (index < map.tracks.size) {
+        val count = map.tracks[index].toInt()
+        index += 1
+        val points = ArrayList<Point>(count)
+        repeat(count) {
+            points.add(Point.fromLngLat(map.tracks[index], map.tracks[index + 1]))
+            index += 2
+        }
+        if (points.size >= 2) features.add(Feature.fromGeometry(LineString.fromLngLats(points)))
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+private fun stationFeatures(map: WorldMap): FeatureCollection =
+    FeatureCollection.fromFeatures(
+        map.stations.filter { !it.isDepot }.map { station ->
+            Feature.fromGeometry(Point.fromLngLat(station.longitude, station.latitude)).apply { addStringProperty("name", station.name) }
+        },
+    )
+
+private fun trainFeatures(frame: WorldFrame): FeatureCollection {
+    val features = ArrayList<Feature>(frame.trainCount)
+    for (train in 0 until frame.trainCount) {
+        val at = train * GameCoreNative.TRAIN_STRIDE
+        val feature = Feature.fromGeometry(Point.fromLngLat(frame.trains[at + 1], frame.trains[at + 2]))
+        feature.addNumberProperty("id", frame.trains[at].toInt())
+        feature.addNumberProperty("bearing", frame.trains[at + 3])
+        feature.addNumberProperty("state", frame.trains[at + 4].toInt())
+        features.add(feature)
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+/** The track's extent, or the stations', to open the map on. */
+private fun bounds(map: WorldMap): LatLngBounds? {
+    val builder = LatLngBounds.Builder()
+    var points = 0
+    var index = 0
+    while (index < map.tracks.size) {
+        val count = map.tracks[index].toInt()
+        index += 1
+        repeat(count) {
+            builder.include(LatLng(map.tracks[index + 1], map.tracks[index]))
+            points += 1
+            index += 2
+        }
+    }
+    return if (points >= 2) builder.build() else null
+}

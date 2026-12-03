@@ -37,7 +37,7 @@ extension RealLineLaying {
     static let ringRaisedStation = Double(TrackStructure.clearance)
 
     /// The main track's nodes of a ring's depot (as
-    /// ``RealLineDepotLayout/marks(at:)``, with ``ringCrossover``).
+    /// ``RealLineDepotLayout/marks(at:ramp:)``, with ``ringCrossover``).
     static func ringDepotMarks(at j: Double) -> [Double] {
         let gap = RealLineDepotLayout.gap, arms = 2 * RealLineDepotLayout.armReach
         return [j - gap - ringCrossover, j - gap, j, j + arms, j + arms + gap, j + arms + gap + ringCrossover]

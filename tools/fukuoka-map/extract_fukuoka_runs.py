@@ -30,6 +30,9 @@ TRAM = "kumamotocity"
 # Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5, run to
 # a day laid out from the operator's first and last trams and headways.
 NAGASAKI = "nagasakitram"
+# Decision 1119: the Kagoshima City Tram's Routes 1 and 2, run to the
+# operator's timetable.
+KAGOSHIMA = "kagoshimatram"
 
 
 def main(folder):
@@ -39,7 +42,7 @@ def main(folder):
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     tool.LINES = []
-    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM, NAGASAKI):
+    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM, NAGASAKI, KAGOSHIMA):
         # The Shinkansen's file is there once `build_kyushu_shinkansen.py
         # merge` has run.
         if not os.path.exists(os.path.join(folder, f"{system}.json")):
@@ -59,6 +62,11 @@ def main(folder):
         # Route 3, so once 3 is, it is laid from Shiyakusho.
         if system == NAGASAKI:
             tool.LINES += [(NAGASAKI, "3", "長崎站前", "1"), (NAGASAKI, "5", "市役所", "3")]
+        # Decision 1119: Route 2 shares Kagoshima-ekimae to Takamibaba
+        # with Route 1, so once 1 is the company's it is laid from
+        # Takamibaba to Korimoto, where it ends on Route 1 again.
+        if system == KAGOSHIMA:
+            tool.LINES.append((KAGOSHIMA, "2", "高見馬場", "1"))
     tool.METROS = {SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO}
     # Decision 712 (Hong Kong's, kept): a train standing overnight at a station between the
     # ends leaves before the morning's first train the same way reaches it.
@@ -74,8 +82,21 @@ def main(folder):
     # Hotarujaya depot past its end (`RealLineDepotSite.hotarujaya`), and
     # Route 5, laid after Route 3 from Shiyakusho and so without either,
     # at its two ends.
+    # Decision 1119: Kagoshima's Route 2 stands overnight in the real depot
+    # (電車整備工場) beside Shinden (`RealLineDepotSite.kagoshimaKotsukyoku`);
+    # Route 1, whose real trams come out of it by the Korimoto–Nakagori
+    # link the game does not lay, in a yard past Taniyama, its end
+    # (`RealLineDepotSite.taniyama`).
     tool.STABLED_AT = {f"{TRAM}:A": "交通局前", f"{TRAM}:B": "上熊本", f"{NAGASAKI}:1": "浦上車庫",
-                       f"{NAGASAKI}:3": "螢茶屋"}
+                       f"{NAGASAKI}:3": "螢茶屋", f"{KAGOSHIMA}:1": "谷山", f"{KAGOSHIMA}:2": "神田（交通局前）"}
+    # KAGOSHIMA-REALISTIC (decision 1119's later note): Route 1's trams
+    # that end at Kagoshima-ekimae and leave it, in the real timetable, as
+    # Route 2 or out of service (8 to 11 a weekday from 08:00) go back to
+    # Taniyama as soon as no later Route 1 run there needs them, not after
+    # its last run of the day. Not Route 2's: the game takes its trams in
+    # and out of its depot beside Shinden by empty runs of its own, not the
+    # timetable's positioning runs (decision 479).
+    tool.BACK_EARLY = {f"{KAGOSHIMA}:1": ("鹿兒島站前",)}
     # Decision 898: the Nanakuma Line is bought with a depot past
     # Hashimoto, its end (`RealLineDepotSite.hashimoto`), counts its trains
     # by the game's dwell, and has three minutes at Hashimoto to make a

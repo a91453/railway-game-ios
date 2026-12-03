@@ -448,7 +448,8 @@ public struct Map3DTrainSet: Sendable {
     /// N700ST-PAINT (the author, 2026-11-26): the high-speed type's half
     /// the N700S in the Taiwan High Speed Rail's paint (``Map3DN700ST``).
     /// Decision 1116: the Nagasaki trams their three types
-    /// (``Map3DNagasakiTram/unit(number:)``).
+    /// (``Map3DNagasakiTram/unit(number:)``); KAGOSHIMA-TRAM-MODEL: the
+    /// Kagoshima trams theirs (``Map3DKagoshimaTram/unit(number:)``).
     public static func variant(of key: String, number: Int, locked: Set<String> = []) -> String {
         switch named(key)?.key {
         case "metroC381" where key != "L" || locked.contains("fourCarMetro"):
@@ -464,6 +465,8 @@ public struct Map3DTrainSet: Sendable {
             return wenhuLine(number: number)
         case Map3DNagasakiTram.lineKey:
             return Map3DNagasakiTram.unit(number: number).key
+        case Map3DKagoshimaTram.lineKey:
+            return Map3DKagoshimaTram.unit(number: number).key
         case "pushPull" where !locked.contains("pushPullE1000"):
             return "pushPullE1000"
         default:
@@ -1077,8 +1080,7 @@ public struct Map3DTrainSet: Sendable {
 
     /// Decision 496: a real light rail's five-module train, `modules`
     /// front to back placed at `centres` as its assembly has them
-    /// (`tools/new-taipei-lrt/assembly-*.json`,
-    /// `tools/kaohsiung-light-rail/assembly-*.json`), the last turned round,
+    /// (`tools/kaohsiung-light-rail/assembly-*.json`), the last turned round,
     /// cut at its middle into the light metro's two cars as
     /// ``articulated(_:formation:cuts:lamps:)`` cuts the five-section LRT,
     /// the ends' lamp lenses lit (``litLenses(_:front:)``). `far`: the
@@ -1101,20 +1103,32 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 496: the Danhai light rail's train (#1533's
-    /// ``Map3DDanhaiLRT``), M1 to M5.
-    static func danhaiLRT(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("danhaiLRT", far: far, centres: Map3DDanhaiLRT.Unit.allCases.map(\.centre)) {
-            Map3DDanhaiLRT.Unit.allCases.map { Map3DDanhaiLRT.model($0, far: far) }
+    /// Decision 1122: a New Taipei light rail's train, the local studio's
+    /// whole five-module model (``Map3DDanhaiLRT``, ``Map3DAnkengLRT``), cut
+    /// at x 0 into its two halves as ``articulated(_:formation:cuts:lamps:)``
+    /// cuts any LRT, each half at its own length (decision 985). Lamps as
+    /// the studio's cars have them (``Map3DTRADiesel/litEnds(_:front:back:)``):
+    /// the white headlamps at the front half's front, the red tail lamps at
+    /// the back half's back. Before its mesh decodes, a plain car.
+    static func newTaipeiLRT(_ key: String, far: Bool, model: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
+        Map3DTrainSet(key: far ? key + "Far" : key, ownLengths: true, fixedCars: 2, far: far ? nil : key + "Far") {
+            let train = model() ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
+            let cars = articulated(key, formation: train, cuts: [0], lamps: nil).build()
+            return Cars(head: Map3DTRADiesel.litEnds(cars.head, front: true, back: false), middle: nil,
+                        tail: cars.tail.map { Map3DTRADiesel.litEnds($0, front: false, back: true) }, single: nil)
         }
     }
 
-    /// Decision 496: the Ankeng light rail's train (#1533's
-    /// ``Map3DAnkengLRT``), M1 to M5.
+    /// Decision 496: the Danhai light rail's train; decision 1122: the
+    /// studio's (``Map3DDanhaiLRT``).
+    static func danhaiLRT(far: Bool = false) -> Map3DTrainSet {
+        newTaipeiLRT(Map3DDanhaiLRT.key, far: far) { Map3DDanhaiLRT.model(far: far) }
+    }
+
+    /// Decision 496: the Ankeng light rail's train; decision 1122: the
+    /// studio's (``Map3DAnkengLRT``).
     static func ankengLRT(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("ankengLRT", far: far, centres: Map3DAnkengLRT.Unit.allCases.map(\.centre)) {
-            Map3DAnkengLRT.Unit.allCases.map { Map3DAnkengLRT.model($0, far: far) }
-        }
+        newTaipeiLRT(Map3DAnkengLRT.key, far: far) { Map3DAnkengLRT.model(far: far) }
     }
 
     /// Decision 496: the Kaohsiung light rail's first fleet, CAF's Urbos 3
@@ -1133,32 +1147,36 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 558: a Wenhu line train (#1742's units, `tools/wenhu/assembly.json`):
-    /// pairs of an A car and a B car, A-B-A-B (four cars, the line's), each
-    /// unit as the recipe has it, none turned round: the A car's +x end
-    /// (AX) and the B car's −x end (BY) are a pair's outer ends, with the
-    /// automatic coupler and the lamps; AY and BX the pair's semi-permanent
-    /// inner ends. So the head is an A, the tail a B, and the cars between
-    /// B, A, B… from the front (``cycleFromFront``): two cars are one pair,
-    /// six three. Each car at its own length; the ends' lamp lenses lit
-    /// (``litLenses(_:front:)``). Before the pack has its models, the old
-    /// generic car (``fallback``).
-    static func wenhu(_ key: String, far: Bool, a: @escaping @Sendable () -> Map3DModelPack.Model,
-                      b: @escaping @Sendable () -> Map3DModelPack.Model) -> Map3DTrainSet {
+    /// Decision 558: a Wenhu line train: pairs of an A car and a B car,
+    /// A-B-A-B (four cars, the line's), none turned round: the A car's +x
+    /// end and the B car's −x end are a pair's outer ends, with the
+    /// automatic coupler and the lamps, the others the pair's
+    /// semi-permanent inner ends. So the head is an A, the tail a B, and the
+    /// cars between B, A, B… from the front (``cycleFromFront``): two cars
+    /// are one pair, six three. Each car at its own length. Decision 1123:
+    /// the local studio's cars (``Map3DWenhuTrains``), the white headlamps
+    /// lit only at the head's front and the red tail lamps only at the
+    /// tail's back (``Map3DTRADiesel/litEnds(_:front:back:)``); a car whose
+    /// mesh does not decode is the old generic car (``fallback``).
+    static func wenhu(_ key: String, far: Bool, a: @escaping @Sendable () -> Map3DModelPack.Model?,
+                      b: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? key + "Far" : key, cycle: [.middle, .centre], cycleFromFront: true, ownLengths: true,
                       far: far ? nil : key + "Far", fallback: "wenhu") {
-            let a = a(), b = b()
-            return Cars(head: litLenses(a, front: true), middle: b, tail: litLenses(b, front: false), single: nil, centre: a)
+            let plain = Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
+            let a = a() ?? plain, b = b() ?? plain
+            return Cars(head: Map3DTRADiesel.litEnds(a, front: true, back: false), middle: b,
+                        tail: Map3DTRADiesel.litEnds(b, front: false, back: true), single: nil, centre: a)
         }
     }
 
-    /// Decision 558: the Wenhu line's VAL256 (#1742's ``Map3DWenhuVAL256``).
+    /// Decision 558: the Wenhu line's VAL256; decision 1123: the studio's
+    /// (``Map3DWenhuVAL256``).
     static func wenhuVAL256(far: Bool = false) -> Map3DTrainSet {
         wenhu(wenhuVAL256Key, far: far, a: { Map3DWenhuVAL256.model(.a, far: far) }, b: { Map3DWenhuVAL256.model(.b, far: far) })
     }
 
-    /// Decision 558: the Wenhu line's 370, the INNOVIA APM256 (#1742's
-    /// ``Map3DWenhuAPM256``).
+    /// Decision 558: the Wenhu line's 370, the INNOVIA APM256; decision
+    /// 1123: the studio's (``Map3DWenhuAPM256``).
     static func wenhu370(far: Bool = false) -> Map3DTrainSet {
         wenhu(wenhu370Key, far: far, a: { Map3DWenhuAPM256.model(.a, far: far) }, b: { Map3DWenhuAPM256.model(.b, far: far) })
     }

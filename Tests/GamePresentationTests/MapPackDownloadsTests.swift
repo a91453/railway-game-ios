@@ -12,6 +12,8 @@ final class MapPackDownloadsTests: XCTestCase {
     override func tearDown() {
         MapPackDownloads.forget(.hongKong)
         MapPackDownloads.forget(.rovaniemi)
+        MapPackDownloads.forget(.fukuoka)
+        MapPackDownloads.setAsker(nil)
         for folder in folders { try? FileManager.default.removeItem(at: folder) }
         super.tearDown()
     }
@@ -58,6 +60,8 @@ final class MapPackDownloadsTests: XCTestCase {
             try FileManager.default.copyItem(at: try bundled.root, to: folder)
         }
         try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: older.appendingPathComponent("pack.json").path)
+        // A copy keeps its file's date on macOS, so the newer one is dated too.
+        try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: newer.appendingPathComponent("pack.json").path)
         try Data("x".utf8).write(to: shared.appendingPathComponent("unrelated.txt"))
 
         let files = MapPackDownloads.mapPackFiles(under: shared)
@@ -133,6 +137,44 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled), .incomplete("water.json"))
         let missing = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
         XCTAssertTrue(missing.contains("found 15 of 16 files (0, 15 by locator)"), missing)
+    }
+
+    /// CRASH-159: 0.6.0 (159) stopped on a player's iPhone while it looked
+    /// for a downloaded pack's files: the locator that found a file was
+    /// asked for it a second time, and its second answer was unwrapped by
+    /// force. The system's `url(for:)` need not answer the same twice (it
+    /// failed for the owner in 150 and 151), so here the first locator
+    /// answers each file once and then nothing. Each locator is asked once
+    /// per file, and what it answered is taken.
+    func testALocatorThatAnswersOnlyOnceIsAskedOnceAndTaken() throws {
+        let whole = try downloaded()
+        let elsewhere = whole.deletingLastPathComponent().appendingPathComponent("elsewhere").appendingPathComponent("hongkong")
+        try FileManager.default.createDirectory(at: elsewhere.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: whole, to: elsewhere)
+        final class Asked: @unchecked Sendable {
+            var counts: [Int: [String: Int]] = [:]
+        }
+        let asked = Asked()
+        let locators: [MapPackDownloads.Locator] = [
+            { name in
+                asked.counts[0, default: [:]][name, default: 0] += 1
+                return asked.counts[0]?[name] == 1 ? whole.appendingPathComponent(name) : nil
+            },
+            { name in
+                asked.counts[1, default: [:]][name, default: 0] += 1
+                return elsewhere.appendingPathComponent(name)
+            },
+        ]
+        XCTAssertNil(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled))
+        let pack = try XCTUnwrap(MapPack.current(.hongKong))
+        XCTAssertEqual(pack.root, whole)
+        XCTAssertEqual(pack.baseMapFile, whole.appendingPathComponent("basemap.pmtiles"))
+        let listed = pack.listedFiles
+        XCTAssertFalse(listed.isEmpty)
+        for name in listed {
+            XCTAssertEqual(asked.counts[0]?[name], 1, name)
+            XCTAssertNil(asked.counts[1]?[name], name)
+        }
     }
 
     /// REVIEW-L27 P3-1 (MAP-PACK-ONCE): the open cities' packs are asked
@@ -318,8 +360,12 @@ final class MapPackDownloadsTests: XCTestCase {
             let selectors = try XCTUnwrap(object["fileSelectors"] as? [[String: String]])
             XCTAssertEqual(selectors, [["directory": "MapPacks/\(city.packFolder)"]])
             XCTAssertEqual(city.assetPackManifestPath, "MapPacks/\(city.packFolder)/pack.json")
+            // Decision 1118: a map downloaded only at the player's word
+            // says so; the others come with the app's installation.
             let policy = try XCTUnwrap(object["downloadPolicy"] as? [String: Any])
-            XCTAssertEqual(Array(policy.keys), ["prefetch"])
+            let asked = city.downloadsOnDemand ? "onDemand" : "prefetch"
+            XCTAssertEqual(Array(policy.keys), [asked], city.packFolder)
+            if city.downloadsOnDemand { XCTAssertEqual((policy[asked] as? [String: Any])?.count, 0, "an empty object") }
             // Decision 991: each part of the city's map an asset pack of its
             // own, its folder beside the city's.
             XCTAssertEqual(city.assetPackIDs, [city.assetPackID] + city.partFolders.map { "mappack-\($0)" })
@@ -328,6 +374,8 @@ final class MapPackDownloadsTests: XCTestCase {
                 let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any], part)
                 XCTAssertEqual(object["assetPackID"] as? String, "mappack-\(part)")
                 XCTAssertEqual(object["fileSelectors"] as? [[String: String]], [["directory": "MapPacks/\(part)"]])
+                // Decision 1118: every part comes as the map's own pack does.
+                XCTAssertEqual((object["downloadPolicy"] as? [String: Any]).map { Array($0.keys) }, [asked], part)
                 XCTAssertEqual(city.assetPackPath(of: "\(part)/basemap.pmtiles"), "MapPacks/\(part)/basemap.pmtiles")
             }
             XCTAssertEqual(city.assetPackPath(of: "pack.json"), city.assetPackManifestPath)
@@ -404,6 +452,8 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPackStatus.failed(String(repeating: "x", count: 500)).reportText.count, "not fetched: ".count + 200)
         // The open cities are what a report lists unasked.
         XCTAssertEqual(MapPackDownloads.report(), "mappack-hongkong not fetched: no network; mappack-rovaniemi bundled; mappack-fukuoka bundled")
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        XCTAssertEqual(MapPackDownloads.report(of: [.fukuoka]), "mappack-fukuoka not asked for yet")
 
         MapPackDownloads.forget(.hongKong)
         XCTAssertEqual(MapPackDownloads.status(.hongKong), .bundled)
@@ -428,5 +478,126 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.noteWay(.hongKong, "copied 1 file")
         MapPackDownloads.forget(.hongKong)
         XCTAssertNil(MapPackDownloads.way(.hongKong))
+    }
+
+    // MARK: - Decision 1118: a pack that comes only at the player's word
+
+    /// Japan's map, some 150 MB, is downloaded only once the player asks
+    /// for it; Hong Kong's and Rovaniemi's come with the app.
+    func testOnlyJapansMapWaitsForThePlayersWord() {
+        XCTAssertEqual(OverseasMap.allCases.filter(\.downloadsOnDemand), [.fukuoka])
+    }
+
+    /// The real-world data does not wait for a pack that waits for the
+    /// player's word, nor for one being downloaded at their word that is
+    /// not on the device: only for what the device may already hold.
+    func testTheReadDoesNotWaitForAPackThatIsNotOnTheDevice() {
+        XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0), "not looked for yet")
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        XCTAssertTrue(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
+        XCTAssertFalse(MapPackStatus.notAsked.isWaiting)
+
+        MapPackDownloads.note(.fukuoka, .downloading)
+        XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0), "a new version of one on the device is waited for")
+        MapPackDownloads.note(.hongKong, .downloading)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { MapPackDownloads.noteAbsent(.fukuoka) }
+        XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka, .hongKong], timeout: 0.5), "Hong Kong's is still waited for")
+        XCTAssertTrue(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
+        MapPackDownloads.forget(.fukuoka)
+        XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
+    }
+
+    /// Asking for a map fetches its pack only when it waits for the
+    /// player's word or did not come; not one that is here, coming, not
+    /// looked for yet, or removed by the player; and nothing in an app
+    /// that downloads none.
+    func testAskingFetchesOnlyAPackThatIsNeitherHereNorComing() {
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        XCTAssertFalse(MapPackDownloads.ask(.fukuoka), "an app that downloads nothing")
+        let asked = NSLock(), count = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+        count.initialize(to: 0)
+        defer { count.deallocate() }
+        nonisolated(unsafe) let counted = count
+        MapPackDownloads.setAsker { _ in asked.withLock { counted.pointee += 1 } }
+        var expected = 0
+        for status in [MapPackStatus.notAsked, .failed("offline"), .refused(.noManifest), .refused(.differsFromBundled)] {
+            MapPackDownloads.note(.fukuoka, status)
+            XCTAssertTrue(MapPackDownloads.ask(.fukuoka), "\(status)")
+            expected += 1
+            XCTAssertEqual(asked.withLock { counted.pointee }, expected)
+        }
+        for status in [MapPackStatus.bundled, .downloading, .downloaded, .earlier, .removed] {
+            MapPackDownloads.note(.fukuoka, status)
+            XCTAssertFalse(MapPackDownloads.ask(.fukuoka), "\(status)")
+        }
+        XCTAssertEqual(asked.withLock { counted.pointee }, expected)
+        MapPackDownloads.setAsker(nil)
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        XCTAssertFalse(MapPackDownloads.ask(.fukuoka))
+    }
+
+    /// How much of a download has come is kept while it is downloading,
+    /// never goes back, stays below 100 until the pack is taken, and is
+    /// told as it moves.
+    func testADownloadsProgressIsKeptWhileItDownloads() {
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        MapPackDownloads.noteProgress(.fukuoka, 0.5)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka), "not downloading")
+        MapPackDownloads.note(.fukuoka, .downloading)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        let heard = expectation(forNotification: MapPackDownloads.progressChanged, object: nil)
+        MapPackDownloads.noteProgress(.fukuoka, 0.416)
+        wait(for: [heard], timeout: 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 41)
+        MapPackDownloads.noteProgress(.fukuoka, 0.2)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 41)
+        MapPackDownloads.noteProgress(.fukuoka, .nan)
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99)
+        XCTAssertNil(MapPackDownloads.percent(.hongKong))
+        MapPackDownloads.note(.fukuoka, .failed("offline"))
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka), "the next try starts again")
+    }
+
+    /// What the player reads of a pack that waits for their word: in the
+    /// settings, and under its row in the map picker.
+    func testTheWordsOfAPackThatWaitsForThePlayersWord() throws {
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(MapPackStatus.notAsked.text(in: zh, carried: false), "尚未下載")
+        XCTAssertEqual(MapPackStatus.notAsked.text(in: .english, carried: false), "Not downloaded")
+        XCTAssertEqual(MapPackStatus.downloading.text(in: zh, carried: false, percent: 42), "下載中 42%")
+        XCTAssertEqual(MapPackStatus.downloading.text(in: .english, carried: false, percent: 42), "Downloading 42%")
+        XCTAssertEqual(MapPackStatus.downloading.text(in: .japanese, carried: false, percent: 42), "ダウンロード中 42%")
+        XCTAssertEqual(MapPackStatus.downloaded.text(in: zh, carried: false, percent: 42), "已下載")
+        XCTAssertEqual(
+            OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh, megabytes: 153), "日本的地圖還沒下載（約 153 MB）。點這裡開始下載。"
+        )
+        XCTAssertEqual(
+            OverseasMap.fukuoka.notDownloadedText(.notAsked, in: .english, megabytes: 153),
+            "The map of Japan is not on this device yet (about 153 MB). Tap here to download it."
+        )
+        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh), "日本的地圖還沒下載。點這裡開始下載。")
+        XCTAssertEqual(
+            OverseasMap.fukuoka.notDownloadedText(.downloading, in: zh, percent: 7), "日本的地圖下載中（7%），下載完就可以玩。"
+        )
+        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.earlier, in: zh, percent: 7), "日本的地圖下載中，下載完就可以玩。")
+        for language in [DisplayLanguage.japanese] {
+            XCTAssertFalse(OverseasMap.fukuoka.notDownloadedText(.notAsked, in: language, megabytes: 153).contains("Tap here"))
+            XCTAssertFalse(OverseasMap.fukuoka.notDownloadedText(.downloading, in: language, percent: 7).contains("downloading"))
+        }
+    }
+
+    /// How large a pack is, by what its `pack.json` lists: Japan's whole
+    /// map, every prefecture's part with it, well over a hundred
+    /// megabytes; Hong Kong's some fourteen.
+    func testAPacksSizeIsWhatItsPackJSONLists() throws {
+        let japan = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)?.file("pack", "json"))
+        let megabytes = try XCTUnwrap(MapPackDownloads.megabytes(listedIn: japan))
+        XCTAssertGreaterThan(megabytes, 120)
+        XCTAssertLessThan(megabytes, 400)
+        let hongKong = try XCTUnwrap(MapPackDownloads.megabytes(listedIn: try bundled.file("pack", "json")))
+        XCTAssertTrue((10 ... 20).contains(hongKong), "\(hongKong)")
+        XCTAssertNil(MapPackDownloads.megabytes(listedIn: Data("{}".utf8)))
+        XCTAssertNil(OverseasMap.fukuoka.downloadMegabytes, "the tests' process carries no pack.json")
     }
 }

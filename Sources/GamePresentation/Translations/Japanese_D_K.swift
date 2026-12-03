@@ -113,9 +113,11 @@ Double track, as the real railway is here.	実際の路線どおり複線です�
 Double, island	複線・島式
 Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
+Download	ダウンロード
 Download Again	再ダウンロード
 Downloaded	ダウンロード済み
 Downloading	ダウンロード中
+Downloading {0}%	ダウンロード中 {0}%
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
@@ -592,6 +594,7 @@ Island Airport	離島空港
 Island airport	離島の空港
 Island airport up close	離島空港を間近で
 Island platform	島式ホーム
+It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
@@ -628,6 +631,12 @@ Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接
 Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音
+Kagoshima City Tram	鹿児島市電
+Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500形
+Kagoshima City Tram 1000 type	鹿児島市電 1000形
+Kagoshima City Tram 7000 type	鹿児島市電 7000形
+Kagoshima City Tram 7500 type	鹿児島市電 7500形
+Kagoshima City Transportation Bureau	鹿児島市交通局
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis

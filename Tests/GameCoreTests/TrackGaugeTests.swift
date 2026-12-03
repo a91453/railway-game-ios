@@ -112,6 +112,9 @@ final class TrackGaugeTests: XCTestCase {
         for route in ["1", "3", "5"] {
             XCTAssertEqual(TrackGauge.ofRealLine("nagasakitram:\(route)"), .standard, "the Nagasaki Electric Tramway (decision 1102)")
         }
+        for route in ["1", "2"] {
+            XCTAssertEqual(TrackGauge.ofRealLine("kagoshimatram:\(route)"), .standard, "the Kagoshima City Tram (decision 1119)")
+        }
         XCTAssertNil(TrackGauge.ofRealLine("nowhere:X"))
     }
 

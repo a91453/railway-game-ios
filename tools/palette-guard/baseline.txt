@@ -403,13 +403,3 @@ Map3DTrainShapeRefresh.swift E9DCBC
 Map3DTrains.swift 5E6B78
 Map3DTrains.swift C9CDD1
 Map3DTrains.swift F3F4F2
-Map3DWenhuAPM256.swift 24292E
-Map3DWenhuAPM256.swift 397BAD
-Map3DWenhuAPM256.swift 468D63
-Map3DWenhuAPM256.swift A8B1C1
-Map3DWenhuAPM256.swift B84447
-Map3DWenhuVAL256.swift 24292E
-Map3DWenhuVAL256.swift 397BAD
-Map3DWenhuVAL256.swift 468D63
-Map3DWenhuVAL256.swift A8B1C1
-Map3DWenhuVAL256.swift B84447

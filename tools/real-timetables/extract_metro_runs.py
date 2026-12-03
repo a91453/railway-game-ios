@@ -133,6 +133,15 @@ STABLED_AT = {}
 # reached past the next stop, 250 to 300 m off, and into the second
 # track's ramp out of the end.
 STABLED_END_TRACKS = 3
+# KAGOSHIMA-REALISTIC (decision 1119's later note): the lines of
+# `STABLED_AT` whose ends gather trains the day has no further run there
+# for (the real ones go on as another route, or out of service), by their
+# game id and those ends (each applied where the line, as bought, ends):
+# each such train leaves as soon as it is in and turned round and none of
+# the end's later runs needs it, not after the day's last run
+# (`sent_back_early`). Set by
+# `tools/fukuoka-map/extract_fukuoka_runs.py` for Kagoshima's Route 1.
+BACK_EARLY = {}
 # Decision 898: the game's least dwell at a station (`ServiceDwell.minimum`),
 # in seconds, and whether a line bought with a depot counts its trains by
 # it. A timetable's call is `DWELL` long, so the game's train comes in
@@ -417,6 +426,56 @@ def stabled(tool, found, days, stops, station, most=60):
     return None, problem
 
 
+def sent_back_early(tool, runs, end):
+    """KAGOSHIMA-REALISTIC: `runs` with the positioning runs that take the
+    trains `end` gathers away from it each day moved earlier: each sets off
+    the moment a train is in and turned round there (`ready_after`) that
+    none of the day's later runs from `end` needs, the earliest such first,
+    for where the earliest of them went. Played as `play` does, one train
+    serves any run, so the count of trains standing at `end` decides: one
+    leaves at the first arrival from which the count, one less, stays at
+    zero or more for the rest of the day. Route 1's 8 to 11 such trams
+    stood at Kagoshima-ekimae's three tracks from 08:00 to 22:40, and
+    under the realistic rules the trams coming in queued behind them each
+    evening."""
+    def leaving_end(run):
+        return run.get("positioning") and run["calls"][0][0] == end
+
+    kept = [r for r in runs if not leaving_end(r)]
+    moved = {}
+    for day in range(7):
+        going = sorted((r["calls"][0][2], r["calls"][-1][0]) for r in runs if leaving_end(r) and day in r["days"])
+        if not going:
+            continue
+        events = []
+        for run in tool.day_of(kept, day):
+            if run["calls"][-1][0] == end:
+                events.append((tool.ready_after(run), 0, 1))
+            if run["calls"][0][0] == end:
+                events.append((run["calls"][0][2], 1, -1))
+        events.sort()
+        standing, levels = 0, []
+        for _, _, change in events:
+            standing += change
+            levels.append(standing)
+        leaving = []
+        for index, (when, _, change) in enumerate(events):
+            if len(leaving) == len(going):
+                break
+            if change > 0 and min(levels[index:]) >= 1:
+                levels[index:] = [level - 1 for level in levels[index:]]
+                leaving.append(when)
+        if len(leaving) != len(going):
+            return None, f"weekday {day}: {len(going)} trains to take from {end}, {len(leaving)} free"
+        for when, (_, destination) in zip(leaving, going):
+            calls = tool.stretch(kept, end, destination, when)
+            key = json.dumps(calls)
+            if key not in moved:
+                moved[key] = {"train": "回送", "type": "回送", "calls": calls, "days": [], "positioning": True}
+            moved[key]["days"].append(day)
+    return kept + sorted(moved.values(), key=lambda r: r["calls"][0][2]), None
+
+
 def depot_tracks(tool, found, start, stops, depots):
     """Decision 489: the most trainsets standing at each station at once
     on any weekday of a line bought with a depot beside its end station
@@ -518,6 +577,18 @@ def main(folder, out):
             tool.OUT_BEFORE_FIRST = False
             line, problem = stabled(tool, found, days, stops, stable)
             tool.OUT_BEFORE_FIRST = OUT_BEFORE_FIRST
+            for end in BACK_EARLY.get(game_id, ()):
+                if problem or end not in (stops[0], stops[-1]):
+                    continue
+                line["runs"], problem = sent_back_early(tool, line["runs"], end)
+                for day in range(7):
+                    if problem:
+                        break
+                    idle, stuck = tool.play(line["runs"], day, collections.Counter(line["overnight"]))
+                    if stuck:
+                        problem = f"weekday {day}: no train for {stuck['train']} once taken back early"
+                    elif collections.Counter({s: len(t) for s, t in idle.items() if t}) != collections.Counter(line["overnight"]):
+                        problem = f"weekday {day}: the trains do not end where they start once taken back early"
         else:
             line, problem = tool.line_runs({"trains": found}, days, stops)
         tool.TURNAROUND = turnaround

@@ -154,6 +154,7 @@ About a day: fares {0} · running {1} · {2} {3}	1日の目安：運賃 {0} · �
 About every {0} min	約{0}分間隔
 About one train every {0} min each way, and the fullest leaves {1} full: riders are left on the platform. Run more trains.	各方向約{0}分に1本で、最も混む便の乗車率は{1}：ホームに積み残しが出ています。列車を増やしてください。
 About this map	この地図について
+About {0} MB. It also downloads when its flights open or you pick this map for a new game.	約{0} MB。就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 About {0} a day left	1日 約{0}の黒字
 About {0} a day lost	1日 約{0}の赤字
 About {0} a day on this line ride or drive instead	この路線の1日約{0}人がバイクや車に移っています

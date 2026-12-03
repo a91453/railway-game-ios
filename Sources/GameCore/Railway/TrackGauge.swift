@@ -147,8 +147,9 @@ public struct TrackGauge: Hashable, Sendable {
     /// Kūkō and Hakozaki Lines 1,067 and its Nanakuma Line 1,435; JR
     /// Kyushu's conventional lines (the Relay Kamome's, decision 1028)
     /// 1,067; JR West's Sanyo Shinkansen (decision 1029) the
-    /// Shinkansen's; the Kumamoto City Tram (decision 1041) and the
-    /// Nagasaki Electric Tramway (decision 1102) 1,435. `nil`
+    /// Shinkansen's; the Kumamoto City Tram (decision 1041), the
+    /// Nagasaki Electric Tramway (decision 1102) and the Kagoshima City
+    /// Tram (decision 1119) 1,435. `nil`
     /// for a name of a system the game does not know.
     public static func ofRealLine(_ name: String) -> TrackGauge? {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
@@ -157,7 +158,8 @@ public struct TrackGauge: Hashable, Sendable {
         case "tra", "tra_sched", "jrkyushu": return .cape
         case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen": return .shinkansen
         case "afr", "afr_sched": return .forest
-        case "trtc", "mrt", "tmrt", "krtc", "tymc", "ntdlrt", "ntalrt", "sanying", "hkmtr", "kumamotocity", "nagasakitram": return .standard
+        case "trtc", "mrt", "tmrt", "krtc", "tymc", "ntdlrt", "ntalrt", "sanying", "hkmtr", "kumamotocity", "nagasakitram", "kagoshimatram":
+            return .standard
         case "vr": return .broad
         case "fksubway": return parts.count > 1 && parts[1] == "N" ? .standard : .cape
         default: return nil

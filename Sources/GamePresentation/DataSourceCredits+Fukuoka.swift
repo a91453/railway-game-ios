@@ -127,6 +127,26 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1119: the Kagoshima City Tram's Routes 1 and 2
+                // (`MapPacks/fukuoka/kagoshimatram.json`), stops and their
+                // names from the operator's route map, the timetable from
+                // its timetable at each stop.
+                DataSourceCredit(
+                    id: "kagoshimaTram",
+                    title: language.text("Kagoshima City Tram", "鹿兒島市電"),
+                    detail: language.text(
+                        "The Kagoshima City Tram’s Routes 1 and 2, with their stops’ names in Chinese, English and Japanese, to its timetable.",
+                        "鹿兒島市電 1、2 系統，電車站有中文、英文與日文站名，照它的時刻表行駛。"
+                    ),
+                    notice: language.text(
+                        "Stops, their names and the timetable: Kagoshima City Transportation Bureau’s route map and timetables at each stop (鹿児島市交通局), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kagoshima City Transportation Bureau.",
+                        "電車站、站名與時刻表：鹿兒島市交通局的路線圖與各站時刻表，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與鹿兒島市交通局沒有任何關係。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("Kagoshima City Transportation Bureau", "鹿兒島市交通局"), url: "https://www.kotsu-city-kagoshima.jp/"),
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
                 DataSourceCredit(
                     id: "fukuokaMap",

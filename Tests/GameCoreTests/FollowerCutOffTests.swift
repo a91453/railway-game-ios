@@ -211,4 +211,102 @@ final class FollowerCutOffTests: XCTestCase {
         guard let cut = scene.world.followerCutOff(by: leaving, memo: &memo) else { return nil }
         return cut == scene.follower ? .follower : .other
     }
+
+    /// Decision 1112: a follower that stands behind a train waiting for
+    /// the candidate's own track is not waited for.
+    ///
+    ///                          ╭─e2─ m ─e3─╮
+    ///   n1 ─────────e1──────── J ────e4──── K ────e5──── n4
+    ///   (S0: F, SA: T, SB: C)   (X on e2)     (Y, Z on e5)
+    ///
+    /// C leaves SB for X, on the loop, and then Y, where its service ends.
+    /// T leaves SA for X behind it and comes to a stand on the main track
+    /// short of C. F leaves S0 for Z by the main track e4, past Y, behind
+    /// T. Leaving X, C would cut F off at Y, so it waited for F; F waited
+    /// for T, and T for C's platform: a ring no deadlock was found in (the
+    /// Yilan Line's 14 at Luodong, held for the empty 8, which stood
+    /// behind 4, 6 and 12, 12 bound for 14's platform).
+    private func ringScene() throws -> (world: GameWorld, cutting: TrainID, between: TrainID, follower: TrainID, x: StationID, y: StationID) {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 600_000, height: 16_384), economy: fixtureEconomy(balance: 100_000_000, costs: testCosts),
+            clock: GameClock(speed: .normal)
+        )
+        let n1 = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 4_096))
+        let j = try world.buildTrackNode(at: WorldCoordinate(x: 385_024, y: 4_096))
+        let m1 = try world.buildTrackNode(at: WorldCoordinate(x: 393_024, y: 4_496))
+        let m2 = try world.buildTrackNode(at: WorldCoordinate(x: 433_024, y: 4_496))
+        let k = try world.buildTrackNode(at: WorldCoordinate(x: 441_024, y: 4_096))
+        let n4 = try world.buildTrackNode(at: WorldCoordinate(x: 585_024, y: 4_096))
+        try world.buildTrackEdge(from: n1, to: j)   // e1
+        try world.buildTrackEdge(from: j, to: m1)   // e2
+        try world.buildTrackEdge(from: m1, to: m2)  // e3
+        try world.buildTrackEdge(from: m2, to: k)   // e4
+        try world.buildTrackEdge(from: j, to: k)    // e5
+        try world.buildTrackEdge(from: k, to: n4)   // e6
+        func station(_ name: String, on edge: Int, from: Int64, at x: Int64) throws -> StationID {
+            let id = try world.buildStation(named: name, at: PlanPoint(x: x, y: edge == 3 ? 8_192 : 2_048)).id
+            try world.addTrackPlatform(id, on: .edge(edge), from: from, to: from + 20_000)
+            return id
+        }
+        let s0 = try station("S0", on: 1, from: 40_000, at: 51_024)
+        let sa = try station("SA", on: 1, from: 230_000, at: 241_024)
+        let sb = try station("SB", on: 1, from: 340_000, at: 351_024)
+        let x = try station("X", on: 3, from: 0, at: 403_024)
+        let y = try station("Y", on: 6, from: 20_000, at: 471_024)
+        let z = try station("Z", on: 6, from: 80_000, at: 531_024)
+        world.setBlockSections(true)
+
+        func service(_ name: String, at end: Int64, _ calls: [(StationID, Int64, Int64)]) throws -> TrainID {
+            let id = try world.purchaseTrain(named: name).id
+            try world.setTrainCars(id, to: 2)
+            try world.placeTrain(id, at: .onEdge(forward(1), offset: end))
+            try world.setTrainMovementRate(id, to: 4_096)
+            try world.setTrainContinuation(id, along: [], stoppingAt: end)
+            try world.setTrainTimetable(id, to: calls.map {
+                ScheduledStop(station: $0.0, arrival: GameTime(seconds: $0.1), departure: GameTime(seconds: $0.2))
+            })
+            return id
+        }
+        let cutting = try service("C", at: 360_000, [(sb, 0, 10), (x, 300, 1_500), (y, 1_800, 1_800)])
+        let between = try service("T", at: 250_000, [(sa, 0, 20), (x, 1_600, 1_600)])
+        let follower = try service("F", at: 60_000, [(s0, 0, 30), (z, 2_400, 2_400)])
+        try world.setTrafficControl(true)
+        for id in [cutting, between, follower] {
+            try world.startTrainService(id)
+        }
+        return (world, cutting, between, follower, x, y)
+    }
+
+    /// At 24:50 T stands on the main track between its calls, F behind it,
+    /// and C, as it would leave X at 25:00, is held by neither. Before
+    /// decision 1112 it was held by F, and none of the three moved again;
+    /// now C goes to Y and T takes its place at X.
+    func testAFollowerBehindATrainWaitingForTheCandidateIsNotWaitedFor() throws {
+        var scene = try ringScene()
+        scene.world.setSpeed(.x1)
+        try scene.world.advance(ticks: 10 * 1_490)
+        let between = try XCTUnwrap(scene.world.train(id: scene.between))
+        XCTAssertEqual(between.execution, .travellingToStop(1, cycle: 0), "T is on its way to X")
+        guard case .onEdge(forward(1), _)? = between.position else { return XCTFail("T stands on the main track") }
+        XCTAssertEqual(scene.world.trainHoldingRoute(of: scene.between), scene.cutting, "T waits for C's platform")
+        let follower = try XCTUnwrap(scene.world.train(id: scene.follower))
+        XCTAssertTrue(scene.world.isFollowing(follower), "F follows T")
+        XCTAssertEqual(scene.world.trainHoldingRoute(of: scene.follower), scene.between, "F waits for T")
+
+        var leaving = try XCTUnwrap(scene.world.train(id: scene.cutting))
+        XCTAssertEqual(leaving.execution, .waitingAtStop(1, cycle: 0), "C stands at X")
+        let path = try XCTUnwrap(scene.world.path(from: try XCTUnwrap(leaving.position), toStation: scene.y))
+        scene.world.follow(path, &leaving)
+        leaving.execution = .travellingToStop(2, cycle: 0)
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertEqual(scene.world.keptStanding(by: leaving, scene.world.occupied(leaving), memo: &memo),
+                       [scene.world.occupied(between), scene.world.occupied(follower)], "T waits for C, and F for T")
+        XCTAssertNil(scene.world.followerCutOff(by: leaving, memo: &memo), "F stands behind T, which waits for C")
+
+        try scene.world.advance(ticks: 10 * 600)
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.cutting), [scene.y], "C ends at Y")
+        XCTAssertNil(scene.world.train(id: scene.cutting)?.execution, "C's service is done")
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.between), [scene.x], "T reaches X")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
 }

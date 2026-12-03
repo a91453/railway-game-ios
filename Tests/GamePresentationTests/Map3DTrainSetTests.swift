@@ -12,6 +12,8 @@ final class Map3DTrainSetTests: XCTestCase {
     static let lightRails: Set = ["danhaiLRT", "danhaiLRTFar", "ankengLRT", "ankengLRTFar", "klrtCAF", "klrtCAFFar",
                                   "klrtCitadis", "klrtCitadisFar"]
     /// Decision 558: the Wenhu line's two fleets, near and far.
+    /// Decision 1122: the studio's New Taipei light rails.
+    static let newTaipeiLRT: Set = ["danhaiLRT", "danhaiLRTFar", "ankengLRT", "ankengLRTFar"]
     static let wenhu: Set = ["wenhuVAL256", "wenhuVAL256Far", "wenhu370", "wenhu370Far"]
     static let taoyuanAirport: Set = ["taoyuanAirport1000", "taoyuanAirport1000Far", "taoyuanAirport2000", "taoyuanAirport2000Far"]
     private var pack: Map3DModelPack { .standard }
@@ -94,14 +96,17 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
                     // 3,036 the others near, 1,384 to 1,952 far.
                     : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
-                    // Decision 905: the studio's Puyuma, 8,182 a cab and 4,836
-                    // to 5,056 the others near, 2,356 to 3,664 far.
+                    // Decision 905: the studio's Puyuma, 8,162 a cab and 4,796
+                    // to 5,056 the others near, 2,316 to 3,644 far (revision-4 roof).
                     : ["puyuma", "puyumaFar"].contains(set.key) ? 2_300...8_200
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
-                    // Decision 496: the real light rails' half trains, near and far
-                    // (#1533's Danhai 24,838 to 25,174 near, #1506's Citadis 7,104 far).
+                    // Decision 1122: the studio's Danhai and Ankeng half trains,
+                    // 2,844 to 3,072 near and some 1,300 far.
+                    : Self.newTaipeiLRT.contains(set.key) ? 1_200...3_300
+                    // Decision 496: the Kaohsiung light rails' half trains, near and far
+                    // (#1506's Citadis 7,104 far).
                     : Self.lightRails.contains(set.key) ? 7_000...25_200
                     : name == set.headName && ["R100CK", "R100CKFar"].contains(set.key) ? 100...15_000
                     // Decision 541: the Blue Train's two R100s, 14,636 near and
@@ -118,8 +123,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     : Self.tourism.contains(set.key) && [set.headName, set.tailName].contains(name) ? 3_400...8_100
                     // Decision 531: the DL-38 drawn from photographs, 7,712 near and 2,316 far.
                     : name == set.headName && ["ALISHAN", "ALISHANFar"].contains(set.key) ? 2_000...8_000
-                    // Decision 558: #1742's Wenhu line cars, near and far.
-                    : Self.wenhu.contains(set.key) ? 4_900...12_200
+                    // Decision 1123: the studio's Wenhu line cars, 3,378 to
+                    // 3,734 near and 1,516 to 1,764 far.
+                    : Self.wenhu.contains(set.key) ? 1_500...3_750
                     // Decision 561: #1700's Airport MRT cars, 13,752 a cab
                     // (the DMB 10,572) and 9,764 to 9,944 the others near,
                     // 4,564 to 6,820 far.
@@ -182,12 +188,17 @@ final class Map3DTrainSetTests: XCTestCase {
                 // Decision 1116: the Nagasaki trams 2.30 m wide, the Kagoshima trams 2.44 to 2.47 m.
                 let nagasaki = Map3DNagasakiTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
                 let kagoshima = Map3DKagoshimaTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
+                // Decision 1123: the Wenhu line's rubber-tyred cars, 2.54 and 2.56 m wide.
+                let wenhu = Self.wenhu.contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
-                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
+                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "E500CKFar", "STARFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
                     : ["greenTram", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 3.2...4.6
+                    // Decision 1122: the studio's Danhai and Ankeng cars, their
+                    // pantographs raised to 4.65 m (the back half, with none, 3.60 m).
+                    : Self.newTaipeiLRT.contains(set.key) ? 3.5...4.7
                     // Decision 957: and its wooden coaches 3.40 m to their ventilators.
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;

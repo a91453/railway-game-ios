@@ -42,11 +42,12 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// conventional lines' (`jrkyushu.json`, the Relay Kamome's) and
     /// (decision 1029) JR West's Sanyo Shinkansen's (`sanyoshinkansen.json`)
     /// and (decision 1041) the Kumamoto City Tram's (`kumamotocity.json`)
-    /// and (decision 1102) the Nagasaki Electric Tramway's (`nagasakitram.json`).
+    /// and (decision 1102) the Nagasaki Electric Tramway's (`nagasakitram.json`)
+    /// and (decision 1119) the Kagoshima City Tram's (`kagoshimatram.json`).
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
-        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram"]
+        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram"]
         }
     }
 
@@ -797,6 +798,13 @@ extension RealRailways.System {
             "nagasakitram|3": RealRailways.RGB(0xE60012),
             "nagasakitram|5": RealRailways.RGB(0x6FBA2C),
         ]),
+        // Decision 1119: the Kagoshima City Tram (鹿児島市電), street
+        // trams, a system of their own. The colours are the operator's
+        // route map's (`build_kagoshima_tram.py`'s `LINES`).
+        RealRailways.System(id: "kagoshimatram", english: "Kagoshima City Tram", chinese: "鹿兒島市電", lineColors: [
+            "kagoshimatram|1": RealRailways.RGB(0x0888C4),
+            "kagoshimatram|2": RealRailways.RGB(0xE04C2A),
+        ]),
     ]
 
     /// Every system of the cities outside Taiwan.
@@ -898,6 +906,15 @@ extension RealBranchLine {
         // cannot yet do (decision 1102 §2).
         ("nagasakitram", "1", "Nagasaki Tram Route 1", "長崎電車1號系統", nil, .lightRail, false),
         ("nagasakitram", "3", "Nagasaki Tram Route 3", "長崎電車3號系統", "nagasakitram:1", .lightRail, false),
+        // Decision 1119 (KAGOSHIMA-TRAM): the Kagoshima City Tram's
+        // Routes 1 and 2, street trams bought as a light rail, to the
+        // operator's timetable at each stop (`build_kagoshima_tram.py`).
+        // They share Kagoshima-ekimae to Takamibaba and Korimoto, so they
+        // are sold together: Route 1 laid first and Route 2 from
+        // Takamibaba, where it leaves Route 1, to Korimoto, where it
+        // meets it again.
+        ("kagoshimatram", "1", "Kagoshima Tram Route 1", "鹿兒島市電1系統", nil, .lightRail, false),
+        ("kagoshimatram", "2", "Kagoshima Tram Route 2", "鹿兒島市電2系統", "kagoshimatram:1", .lightRail, false),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along

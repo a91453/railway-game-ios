@@ -237,6 +237,32 @@ final class SharedStationLayoutTests: XCTestCase {
         }
     }
 
+    /// Decision 1119: the Kagoshima tram's Routes 1 and 2, bought in the
+    /// order they are sold: no platform over another, every shared stop at
+    /// one height, and one Takamibaba, where Route 2 leaves Route 1, and
+    /// one Kōrimoto, where it meets it again, that both stop at. Only that
+    /// order: they were never sold apart, so no game holds Route 2
+    /// without Route 1.
+    func testKagoshimasTramStopsStackNoPlatforms() throws {
+        for order in [["kagoshimatram:1", "kagoshimatram:2"]] {
+            let session = try FukuokaRailwaysTests.fukuoka(start: KagoshimaTramTests.kagoshima, balance: RelayKamomeTests.everyLine)
+            let laidBy = try Self.buy(order, on: session)
+            let world = session.world
+            let laid = Self.platforms(of: world, laidBy: laidBy)
+            XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
+            XCTAssertEqual(Self.uneven(laid, in: world), [], "\(order)")
+            for name in ["高見馬場", "郡元"] {
+                let stations = world.stations.filter { $0.name == name }
+                XCTAssertEqual(stations.count, 1, "\(order): one \(name)")
+                let station = try XCTUnwrap(stations.first?.id)
+                for id in order {
+                    let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
+                    XCTAssertTrue(line.stops.contains(station), "\(order): \(id) stops at \(name)")
+                }
+            }
+        }
+    }
+
     // MARK: - Every map
 
     /// The maps this file buys every shared station of. A new

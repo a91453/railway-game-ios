@@ -1,9 +1,7 @@
 {
   "assetPackID": "mappack-fukuoka-kumamoto",
   "downloadPolicy": {
-    "prefetch": {
-      "installationEventTypes": ["firstInstallation", "subsequentUpdate"]
-    }
+    "onDemand": {}
   },
   "fileSelectors": [
     { "directory": "MapPacks/fukuoka-kumamoto" }
