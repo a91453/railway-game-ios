@@ -32,16 +32,16 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
     func testOpaqueAndFarFragmentsNeverDiscard() throws {
         let metal = try String(contentsOf: Self.map3DDirectory.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
 
-        let opaqueBody = try body(of: "fragment float4 map3dOpaqueFragment(", in: metal)
+        let opaqueBody = try body(of: "fragment half4 map3dOpaqueFragment(", in: metal)
         XCTAssertFalse(opaqueBody.contains("discard_fragment"), "map3dOpaqueFragment must not discard to preserve Early-Z")
 
-        let farBody = try body(of: "fragment float4 map3dFarFragment(", in: metal)
+        let farBody = try body(of: "fragment half4 map3dFarFragment(", in: metal)
         XCTAssertFalse(farBody.contains("discard_fragment"), "map3dFarFragment must not discard to preserve Early-Z")
 
-        let farSeeThroughBody = try body(of: "fragment float4 map3dFarSeeThroughFragment(", in: metal)
+        let farSeeThroughBody = try body(of: "fragment half4 map3dFarSeeThroughFragment(", in: metal)
         XCTAssertFalse(farSeeThroughBody.contains("discard_fragment"))
 
-        let farShadeBody = try body(of: "float4 map3dFarShade(", in: metal)
+        let farShadeBody = try body(of: "half4 map3dFarShade(", in: metal)
         XCTAssertFalse(farShadeBody.contains("discard_fragment"))
         XCTAssertFalse(farShadeBody.contains("map3dRipple"), "Far city boxes never draw water ripples")
         XCTAssertFalse(farShadeBody.contains("map3dRoadPool"), "Far city boxes never draw 9-tap road light pools")
