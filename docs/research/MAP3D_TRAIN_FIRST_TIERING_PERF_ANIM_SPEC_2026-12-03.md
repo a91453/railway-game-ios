@@ -132,7 +132,7 @@ flowchart LR
      6. **Unlit / Additive Overlays**（Sky、Ground Shadow Blob、Glow、Rain、X-Ray）。
 3. **Front-to-Back 繪製與背面剔除（Backface Culling）**：
    - `Map3DMetalView.draw(_:)` 已計算 `nearestFirst` 排序結果供 `Map3DSceneBudget` 使用；應直接沿用 `nearestFirst` 順序提交不透明 chunk，最大化 Adreno LRZ 與 Apple HSR 命中率。
-   - 現況 `encoder.setCullMode(.none)` 讓所有閉合樓體與車廂的背面三角形都進入光柵化。Phase 2 須完成網格繞序（CCW）稽核測試，將閉合不透明 chunk、遠景盒與標準列車改為 `.back` 剔除（僅雙面薄片如透明玻璃、看板保留 `.none`），預期直接減少 **~40–50%** 光柵化面積。
+   - 現況 `encoder.setCullMode(.none)` 讓所有閉合樓體與車廂的背面三角形都進入光柵化。**嚴禁一次全局硬開 `.back`**（部分手工地標或舊網格偶有個面繞序反掉，直接全局開啟會破洞）；Phase 2b 應採**分批啟用**：第一階段**僅對 100% 規則生成之 `boxPipeline`／`boxSeeThroughPipeline`（遠景簡化盒）開啟 `.back`**，其餘靜態 chunk 與模型須待逐批通過自動化繞序（CCW）稽核測試後方可開啟（雙面薄片如透明玻璃、看板永久保留 `.none`）。
 
 ### 2.2 FP16（Metal `half` / GLSL & Vulkan `mediump`）精度分層規則
 
@@ -199,15 +199,15 @@ flowchart LR
 
 #### 動態效能護欄控制表（MSAA、Sun Shadow、解析度、特效與動件）
 
-| 運行狀態（Tier × Quality × 熱度／省電／超預算） | 目標 FPS | MSAA | 渲染像素上限（`Map3DDrawScale`） | Sun Shadow 解析度／間隔 | Sun Shadow 投影半徑（`farthest`）／相機上限 | Shadow PCF 採樣數 | 立面／光暈／反射／小動畫 |
+| 運行狀態（Tier × Quality × 熱度／省電／超預算） | 目標 FPS | MSAA（`init` 固定，註 1） | 渲染像素上限（`Map3DDrawScale`） | Sun Shadow 解析度／間隔 | Sun Shadow 投影半徑（`farthest`）／相機上限 | Shadow PCF 採樣數 | 立面／光暈／反射／小動畫 |
 | --- | ---: | ---: | --- | --- | --- | --- | --- |
 | **High Quality + `.higher`（`nominal`/`fair`）** | 60 | **4×** | 原生 3×（`overBudget` 僅於低電量降） | `2048²` / `0.25 s` | `1,800 m` / `4,000 m` | **4-tap** Tent PCF | 全開；小動畫 `.full`（≤ 120 件） |
 | **Automatic + `.higher`（`nominal`）** | 60 | **4×** | 原生 3× | `2048²` / `0.25 s` | `1,500 m` / `3,500 m` | **4-tap** Tent PCF | 全開；小動畫 `.full`（≤ 120 件） |
 | **Automatic + `.standard`（`nominal`）** | 60 | **4×**（或 `2×` 省頻寬選項） | 原生（超預算降 2×，上限 1.7M px） | `2048²` / `0.25 s` | `1,200 m` / `3,000 m` | **4-tap** Tent PCF | 全開；小動畫 `.full`（≤ 64 件） |
-| **Automatic + `.standard`/`higher`（`fair` 或 `overBudget`）** | 60 | **2×**（註 1） | 降階 `2×`（≤ 1.7M px） | **`1024²` / `1.0 s`** | **`1,000 m` / `2,400 m`** | **1-tap** 硬體雙線性 | 光暈停、立面依負載；小動畫降 `.reduced` |
-| **Automatic + `.lower`（`nominal`）** | 60→30 | **2×** | 降階 `2×`（Android 另加 ≤ 1.2M px 上限） | **`1024²` / `1.0 s`** | **`800 m` / `1,800 m`** | **1-tap** 硬體雙線性 | 無實景立面、無光暈；小動畫 `.reduced`（≤ 24 件） |
-| **Battery Saver 或 Low Power Mode 或 `Heat == .serious`** | **30** | **1×** | 降階 `2×`（≤ 1.7M px） | **關閉（`nil`）** | 改用決策 232 靜態 Blob Shadow | **0-tap** | 無立面／無光暈／無水鏡射；小動畫僅 `.railwayOnly`（平交道＋號誌） |
-| **`Heat >= .critical`**（包含 High Quality） | **30** | **1×** | 降階 `2×`（最省像素） | **關閉（`nil`）** | Blob Shadow only | **0-tap** | 全部背景裝飾關閉；小動畫 **`.off`**（全靜止，保護機身不降頻閃退） |
+| **Automatic + `.standard`/`higher`（`fair` 或 `overBudget`）** | 60 | **維持原值**（執行期不切，註 1） | 降階 `2×`（≤ 1.7M px） | **`1024²` / `1.0 s`** | **`1,000 m` / `2,400 m`** | **1-tap** 硬體雙線性 | 光暈停、立面依負載；小動畫降 `.reduced` |
+| **Automatic + `.lower`（`nominal`）** | 60→30 | **2×**（啟動固定） | 降階 `2×`（Android 另加 ≤ 1.2M px 上限） | **`1024²` / `1.0 s`** | **`800 m` / `1,800 m`** | **1-tap** 硬體雙線性 | 無實景立面、無光暈；小動畫 `.reduced`（≤ 24 件） |
+| **Battery Saver 或 Low Power Mode 或 `Heat == .serious`** | **30** | **1×**（Saving 啟動；Auto 維持原值） | 降階 `2×`（≤ 1.7M px） | **關閉（`nil`）** | 改用決策 232 靜態 Blob Shadow | **0-tap** | 無立面／無光暈／無水鏡射；小動畫僅 `.railwayOnly`（平交道＋號誌） |
+| **`Heat >= .critical`**（包含 High Quality） | **30** | **1×**（Saving 啟動；其餘維持原值） | 降階 `2×`（最省像素） | **關閉（`nil`）** | Blob Shadow only | **0-tap** | 全部背景裝飾關閉；小動畫 **`.off`**（全靜止，保護機身不降頻閃退） |
 
 > **註 1（MSAA 切換實作備忘）**：現行 `Map3DMetalView` 的 `sampleCount` 在 `init` 時固定（4× 或 1×），切 `Map3DQuality` 會重建 view；因此 **2× MSAA** 適合依「啟動裝置 Tier（`.lower` 啟動即 2×）」綁定，而運行中因 `fair`／`overBudget` 動態降載則優先切 **Shadow 1-tap + `1024²` + `Map3DDrawScale` 降解析度**（無需重建 Render Pipeline State）。
 > **註 2（Shadow 1-tap 省耗分析）**：將 `map3dSunSeen` 經由 `uniforms.sunShadow.x` 符號或 `Map3DUniforms` 新增旗標（或 Function Constant / Vulkan Specialization Constant）在降載時由 4 次 `sample_compare` 切為 1 次硬體雙線性 `sample_compare`，可立即減少 **75% 陰影貼圖採樣頻寬**，且不增加任何 Draw Call。
@@ -429,7 +429,7 @@ flowchart LR
 | **Phase 1a** | 進行中 `claude/map3d-fp16-sampling`（#2878 已認領） | 顏色／光照／霧／法線改 `half`、`max_anisotropy(4)`、`map3dFinish` 快速路徑、精度測試 | Phase 0 合併 | 依本文件 §2.2 規則對齊 |
 | **Phase 1b** | 新 PR：`perf(map3d): tiered sun shadow 1-tap & reach` | `Map3DSunShadow` 依 `Map3DDeviceTier` 收斂 `farthest`（1800/1200/800 m）＋ 降載切 1-tap 硬體雙線性 PCF ＋ `Map3DMetalView` chunk 依 `nearestFirst` 由近到遠提交 | Phase 1a 合併 | 只動 `GamePresentation` 與 `Map3D*` 渲染層 |
 | **Phase 2a** | 銜接 `claude/map3d-draw-batching` | 跨 chunk `props`、`farBoxes`、`signs`、`signGlows` 實例合併，將台北重載 Draw Call 壓到 ≤ 260（`.higher`）／≤ 180（`.standard`） | Phase 1b 實機量測通過 | 核心降 CPU＋驅動開銷關卡 |
-| **Phase 2b** | 新 PR：`perf(map3d): backface culling & ASTC ktx2` | 閉合不透明網格 CCW 繞序驗證＋啟用 `.back` 剔除；`Map3DSurfaces` 與 `Map3DSigns` 改 ASTC 4×4／6×6 `.ktx2`（VRAM 31.4→≤ 8 MB，消滅開 3D 貼圖卡頓） | Phase 2a 合併 | 貼圖管線變更**建議另立 `ARCHITECTURE.md` 決策**（由 Claude Code 處理） |
+| **Phase 2b** | 新 PR：`perf(map3d): box backface culling & ASTC ktx2` | **先僅對 100% 規則的 `boxPipeline`（遠景簡化盒）開啟 `.back` 背面剔除**（禁止一次全局硬開，其餘地標／舊網格須先過自動化繞序稽核測試再分批開啟）；`Map3DSurfaces` 與 `Map3DSigns` 改 ASTC 4×4／6×6 `.ktx2`（VRAM 31.4→≤ 8 MB，消滅開 3D 貼圖卡頓） | Phase 2a 合併 | 貼圖管線變更**建議另立 `ARCHITECTURE.md` 決策**（由 Claude Code 處理） |
 | **Phase 3** | 新 PR：`chore(map3d): train-first poly/texture budget guard` | 依第 1 章三層表建立自動化單元測試（列車頭／中間車／小站／一般樓體／貼圖上限）與日夜對比截圖檢核 | Phase 2 實機紅線全綠 | 鎖住「火車為主」美術資產紀律 |
 | **Phase 4a** | 新 PR：`feat(map3d): rigid micro-animation engine` | 擴充 `Map3DTurningPart`（`.spin`/`.swing`/`.bob`/`.slide`＋`phaseOffset`＋`Category`）＋ `Map3DMicroAnim` 畫質／熱度／Reduce Motion 護欄＋ `Map3DMotionBudget` 扣帳與 Linux 測試 | **Phase 1–2 實機 `FrameTimeBench` 全數達標** | 介面擴充**建議另立 `ARCHITECTURE.md` 決策** |
 | **Phase 4b** | 分批 PR（每次 1–2 項）：第一批 5 項沿線生活感小動畫 | 依 §3.5 順序上線：1. 平交道雙閃燈整合 → 2. 塔吊／龍門吊 → 3. 海線風機／碼頭小船 → 4. 車站 LED 看板／大鐘 → 5. 摩天輪擴充／熱氣球 | Phase 4a 合併且 CI 綠 | 每項均須附 A/B `FrameTimeBench` 實機差值 |
