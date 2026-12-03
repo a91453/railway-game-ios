@@ -111,40 +111,39 @@ TRACK = {"gaugeMm": 1435, "loadingGauge": "shinkansen", "electrification": "AC 2
 # minutes late and its longest gap 28 minutes against 12; every fifteen,
 # thirteen.
 #
-# Decision 1120: the same quarter-hour clockface from Hakata (so the
-# through trains' slots between them, decision 1066, stay free), each
-# train now running on to Shin-Iwakuni, in four kinds an hour as the
-# real line's are served in Yamaguchi (this project's estimate from the
-# kinds' stopping patterns, Japanese Wikipedia's 山陽新幹線 and each
-# station's article; JR West's own timetable pages may not be reused):
-# a Kodama calling everywhere (the only trains at Shin-Shimonoseki and
-# Asa), and three faster trains calling at Kokura and one or both of
-# Shin-Yamaguchi and Tokuyama (the Nozomi, Hikari and Sakura, most of
-# which pass both), each ending at Shin-Iwakuni, the map's last station,
-# where the real ones run on to Hiroshima. Shin-Iwakuni's trains leave at
-# the same minutes as Hakata's. Each kind: (minute past the hour, the
-# stations it calls at by their index in `STATIONS`).
+# Decision 1120: each train now runs on to Shin-Iwakuni, in three kinds
+# an hour as the real line's are served in Yamaguchi (this project's
+# estimate from the kinds' stopping patterns, Japanese Wikipedia's
+# 山陽新幹線 and each station's article; JR West's own timetable pages may
+# not be reused): a Kodama calling everywhere (the only trains at
+# Shin-Shimonoseki and Asa), a Hikari or Sakura calling at Kokura,
+# Shin-Yamaguchi and Tokuyama, and a Nozomi calling at Kokura and
+# Shin-Yamaguchi, each ending at Shin-Iwakuni, the map's last station,
+# where the real ones run on to Hiroshima. Three an hour, not decision
+# 1029's four: a quarter-hour clockface over 203 km wants ten sets, and
+# the line stands nine at most at its two ends (Hakata three of the four
+# tracks it has there, Shin-Iwakuni five); the other set stood at Kokura,
+# now a station between, where on the main tracks it blocked the first
+# trains of the morning. The minutes keep clear of the through trains'
+# (decision 1066: from Hakata :18 and :56, from Kokura :23 and :56) by
+# four minutes or more, and no train catches up with another. Each kind:
+# (minute past the hour from Hakata, from Shin-Iwakuni, the stations it
+# calls at by their index in `STATIONS`).
 KINDS = [
-    (0, (0, 1, 2, 3, 4, 5, 6)),      # Kodama
-    (15, (0, 1, 4, 5, 6)),           # Hikari, Sakura: Shin-Yamaguchi and Tokuyama
-    (30, (0, 1, 4, 6)),              # Nozomi: Shin-Yamaguchi
-    (45, (0, 1, 5, 6)),              # Nozomi: Tokuyama
+    (5, 10, (0, 1, 2, 3, 4, 5, 6)),      # Kodama
+    (25, 30, (0, 1, 4, 5, 6)),           # Hikari, Sakura: Shin-Yamaguchi and Tokuyama
+    (45, 50, (0, 1, 4, 6)),              # Nozomi: Shin-Yamaguchi
 ]
-# The first trains at 6:00 from both ends and the last at 22:00, this
-# project's estimate (the real first leaves Hakata for Hiroshima at 6:00
-# and the last at about 22:00). Decision 1029's first two of the morning
-# from the Hakata end set out from Kokura, where the line stood two sets
-# overnight, as it still does, so Hakata stands two, not four.
+# The first trains at 6:05 from Hakata and 6:10 from Shin-Iwakuni and the
+# last at about 22:00, this project's estimate (the real first leaves
+# Hakata for Hiroshima at 6:00 and the last at about 22:00). The minutes
+# of the first and last hours run from each end: so many trains each way,
+# and as many sets stand overnight at each end as leave there before the
+# first train from the other end comes in: Hakata three, Shin-Iwakuni five,
+# none at Kokura.
 FIRST_HOUR, LAST_HOUR = 6, 22
-FROM_KOKURA_FIRST = {15, 45}
-# The day's trips are as many each way, and its ten sets stand overnight
-# where they did and where the real line has room: Hakata three (decision
-# 1029's two and one more, of the four tracks the line has there), Kokura
-# two, Shin-Iwakuni five (its three platform tracks and two sidings, the
-# 留置線 past the station): the last two from Shin-Iwakuni end at Kokura,
-# as the first two of the morning the other way begin there. Shin-Iwakuni
-# standing four, Hakata stood four; three, Hakata five.
-TO_KOKURA_LAST = 2
+FIRST_MINUTES = {"north": {5, 25}, "south": {10, 30, 50}}
+LAST_MINUTES = {"north": {5, 25}, "south": {10}}
 DWELL = 60
 # `run_seconds`: the line's top speed (300 km/h, the N700's on the Sanyo
 # Shinkansen), how fast a train gains and loses it (m/s², as the Kyushu
@@ -170,31 +169,24 @@ def day_trips(stations):
     station it calls at and the second of the day it leaves (the last,
     arrives). A trip's time from one call to the next is the run over the
     whole stretch between them (`run_seconds`) and the dwell."""
-    departures = [(hour, minute, calls) for hour in range(FIRST_HOUR, LAST_HOUR + 1) for minute, calls in KINDS
-                  if hour < LAST_HOUR or not minute]
-    north = [(hour * 3600 + minute * 60, list(calls), hour == FIRST_HOUR and minute in FROM_KOKURA_FIRST)
-             for hour, minute, calls in departures]
-    south = [(hour * 3600 + minute * 60, list(reversed(calls)), False) for hour, minute, calls in departures]
-    for n in range(1, TO_KOKURA_LAST + 1):
-        leave, order, _ = south[-n]
-        south[-n] = (leave, order, True)
     out, kinds = [], ""
-    for way, trips in (("north", north), ("south", south)):
-        for leave, order, short in trips:
-            express = len(order) < len(stations)
-            t = leave
-            if short and way == "north":
-                t += run_seconds(stations[1]["d"] - stations[0]["d"]) + DWELL
-                order = order[1:]
-            if short and way == "south":
-                order = order[:-1]
-            trip = []
-            for n, index in enumerate(order):
-                if n:
-                    t += run_seconds(abs(stations[index]["d"] - stations[order[n - 1]]["d"])) + DWELL
-                trip += [index, t]
-            out.append(trip)
-            kinds += "2" if express else "1"
+    for way in ("north", "south"):
+        for hour in range(FIRST_HOUR, LAST_HOUR + 1):
+            for north, south, calls in KINDS:
+                minute = north if way == "north" else south
+                if (hour == FIRST_HOUR and minute not in FIRST_MINUTES[way]
+                        or hour == LAST_HOUR and minute not in LAST_MINUTES[way]):
+                    continue
+                order = list(calls) if way == "north" else list(reversed(calls))
+                express = len(order) < len(stations)
+                t = hour * 3600 + minute * 60
+                trip = []
+                for n, index in enumerate(order):
+                    if n:
+                        t += run_seconds(abs(stations[index]["d"] - stations[order[n - 1]]["d"])) + DWELL
+                    trip += [index, t]
+                out.append(trip)
+                kinds += "2" if express else "1"
     return out, kinds
 
 
@@ -244,9 +236,9 @@ def write_times(out, line):
     fk.write(out, f"{SYSTEM}_times.json", {
         "system": SYSTEM.upper(), "estimated": True,
         "source_notes": "No open timetable (JR West publishes no GTFS and its timetable pages may not be reused): "
-                        "each day's trips are laid out from a quarter-hour clockface, stopping patterns, first and "
-                        "last trains this project estimated (a Kodama calling everywhere and three faster trains "
-                        "calling at Kokura and Shin-Yamaguchi or Tokuyama an hour), between Hakata and Shin-Iwakuni, "
+                        "each day's trips are laid out from a clockface of three an hour, stopping patterns, first and "
+                        "last trains this project estimated (a Kodama calling everywhere and two faster trains "
+                        "calling at Kokura and Shin-Yamaguchi, one of them at Tokuyama too), between Hakata and Shin-Iwakuni, "
                         "the map's last station, and the time between them worked out from the distance and the "
                         "line's 300 km/h; not the operator's timetable.",
         "lines": {line["id"]: {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}, "kinds": {"每日": kinds}}},

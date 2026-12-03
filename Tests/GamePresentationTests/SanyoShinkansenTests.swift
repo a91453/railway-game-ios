@@ -18,9 +18,9 @@ final class SanyoShinkansenTests: XCTestCase {
     static let id = "sanyoshinkansen:SY"
     static let stops = ["博多", "小倉", "新下關", "厚狹", "新山口", "德山", "新岩國"]
 
-    /// Its seven stations with their English names, 130 trains a day
-    /// (decision 1120: four an hour each way, the first two north from
-    /// Kokura and the last two south ending there), on standard-gauge
+    /// Its seven stations with their English names, 98 trains a day
+    /// (decision 1120: three an hour each way, from Hakata and Shin-Iwakuni,
+    /// none from or to Kokura), on standard-gauge
     /// track; another system than the Kyushu Shinkansen's, so sold by
     /// itself.
     func testThePackHasTheLine() throws {
@@ -37,13 +37,12 @@ final class SanyoShinkansenTests: XCTestCase {
         let runs = try XCTUnwrap(railways.metroRuns[Self.id])
         XCTAssertEqual(runs.stops, Self.stops)
         let real = runs.runs.filter { !$0.positioning }
-        XCTAssertEqual(real.count, 130)
-        XCTAssertEqual(real.filter { $0.calls.first?.station == "博多" }.count, 63)
-        XCTAssertEqual(real.filter { $0.calls.first?.station == "小倉" }.count, 2)
-        XCTAssertEqual(real.filter { $0.calls.first?.station == "新岩國" }.count, 65)
-        XCTAssertEqual(real.filter { $0.calls.last?.station == "小倉" }.count, 2)
-        XCTAssertEqual(real.filter { !$0.passes.isEmpty }.count, 96, "the expresses pass the stations they do not stop at")
-        XCTAssertEqual(runs.overnight, ["博多": 3, "小倉": 2, "新岩國": 5])
+        XCTAssertEqual(real.count, 98)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "博多" }.count, 49)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "新岩國" }.count, 49)
+        XCTAssertEqual(real.filter { $0.calls.first?.station == "小倉" || $0.calls.last?.station == "小倉" }.count, 0)
+        XCTAssertEqual(real.filter { !$0.passes.isEmpty }.count, 64, "the expresses pass the stations they do not stop at")
+        XCTAssertEqual(runs.overnight, ["博多": 3, "新岩國": 5])
         XCTAssertEqual(runs.tracks["小倉"], 4)
         XCTAssertEqual(runs.tracks["新岩國"], 5)
 
@@ -86,7 +85,7 @@ final class SanyoShinkansenTests: XCTestCase {
         let kyushuLine = try XCTUnwrap(world.line(id: try XCTUnwrap(kyushu.line)))
         XCTAssertTrue(line.isHighSpeed)
         XCTAssertEqual(line.stops.compactMap { world.station(id: $0)?.name }.sorted(), Self.stops.sorted())
-        XCTAssertEqual(line.runs.count, 130)
+        XCTAssertEqual(line.runs.count, 98)
         for id in line.trains {
             XCTAssertEqual(try XCTUnwrap(world.train(id: id)).cars, 16)
         }
