@@ -1,2 +1,0 @@
-en: The game no longer closes by itself shortly after opening while a map downloads.
-zh: 修好地圖下載時，開遊戲十幾秒後會自己關掉的問題。

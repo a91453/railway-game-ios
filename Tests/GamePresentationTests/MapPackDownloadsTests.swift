@@ -338,7 +338,8 @@ final class MapPackDownloadsTests: XCTestCase {
             XCTAssertEqual(status.text(in: .traditionalChinese, carried: false), "尚未下載")
         }
         XCTAssertEqual(MapPackStatus.downloading.text(in: .traditionalChinese, carried: false), "下載中")
-        XCTAssertEqual(MapPackStatus.earlier.text(in: .traditionalChinese, carried: false), "已下載")
+        // MAP-PACK-UPDATE: and that a new version is out.
+        XCTAssertEqual(MapPackStatus.earlier.text(in: .traditionalChinese, carried: false), "有新版")
         XCTAssertEqual(MapPackStatus.earlier.reportText, "used: not the version the app lists")
     }
 

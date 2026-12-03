@@ -73,6 +73,7 @@ A new language shows the next time the game opens.	新しい言語は次にゲ�
 A new map each time.	毎回新しい地図。
 A new stretch of track	新しい線路区間
 A new train joined the fleet: {0}	新型車両が仲間入り：{0}
+A newer version of this map is out. Tap Update to download it.	この地図の新しいバージョンがあります。「更新」をタップしてダウンロードしてください。
 A newly bought Kyushu Shinkansen has its Kumamoto platforms where the real ones are, about 100 m south of where they were.	新しく買収する九州新幹線は、熊本駅のホームが実際の位置（これまでより約100 m南）になりました。
 A newly bought Taiwan High Speed Rail has three island platforms at Zuoying and at Nangang, so every track has a platform.	新しく買収する台湾高速鉄道は、左営駅と南港駅が島式ホーム3面になり、すべての線路にホームが付きます。
 A passing loop and a signal station here. Lines that stop there can pass each other.	ここに待避線と信号場。そこに停まる路線は行き違いができます。
@@ -625,6 +626,7 @@ Climbing	上昇中
 Climbing away	上昇中
 Close	閉じる
 Close Route	航路を廃止
+Close Story	紹介を閉じる
 Close it from the app switcher and open it again.	Appスイッチャーで終了してから、もう一度開いてください。
 Close population legend	人口の凡例を閉じる
 Close the game on this map to remove it.	削除するには、この地図のゲームを閉じてください。

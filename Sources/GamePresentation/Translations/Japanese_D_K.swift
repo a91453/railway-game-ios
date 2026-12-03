@@ -567,6 +567,7 @@ In the 3D view, road bridges over the track stand clear of the overhead line, an
 In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.	3D表示で、高架上の架線柱が橋の外に浮かず橋面に立つようになり、架線は道路橋の下を通るようになりました。
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
+In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
 Income	損益計算書
 Income and costs by kind	種類別の収入と費用
 Income by kind	種類別収入
@@ -614,6 +615,9 @@ Its stops come down and its buses go. Nothing is refunded.	停留所は撤去さ
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+JR Kyushu ASO BOY!	JR九州 あそぼーい！
+JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
+JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本

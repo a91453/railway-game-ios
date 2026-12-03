@@ -145,7 +145,7 @@ public enum Map3DKyushuAsoboy {
     static let registration = Map3DTrainRegistration(
         id: "kyushuAsoboy",
         sets: [Map3DTrainSet.kyushuAsoboy(), .kyushuAsoboy(far: true)],
-        showcase: [Map3DShowcase.Entry(key, "JR Kyushu A-Train Asoboy!", "JR 九州 A 列車 ASOBOY!", .japan, cars: 4, fixed: true,
+        showcase: [Map3DShowcase.Entry(key, "JR Kyushu ASO BOY!", "JR 九州 ASO BOY!", .japan, cars: 4, fixed: true,
                                        gauge: 1.067)],
         triangles: 1_000...3_300, length: 21.25...21.75)
 }
@@ -196,7 +196,7 @@ extension Map3DTrainSet {
         }
     }
 
-    /// Decision 1116: the A-Train Asoboy!'s four cars: the cab car, the
+    /// Decision 1116: the ASO BOY!'s four cars: the cab car, the
     /// middle car, the third car and the cab car turned round at the back.
     static func kyushuAsoboy(far: Bool = false) -> Map3DTrainSet {
         let key = Map3DKyushuAsoboy.key

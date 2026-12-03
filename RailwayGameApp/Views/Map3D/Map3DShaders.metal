@@ -47,9 +47,14 @@ struct Map3DUniforms {
     float4 colourGrade;
 };
 
+// FP16 (2026-12-03, Map3D phone performance step 2): the colour travels to
+// the fragment in half precision. The normal stays float: the detail
+// textures are laid along it in the scene's metres (map3dShade's `facing`),
+// where half's 1/2048 would move them by metres from pixel to pixel; so do
+// where things are, their depth and the textures' coordinates.
 struct Map3DVertexOut {
     float4 position [[position]];
-    float3 color;
+    half3 color;
     float3 normal;
     float3 world;
     float2 surfaceAt;
@@ -68,7 +73,7 @@ static bool map3dIsTransparentGlass(float layer) { return layer < -15.5 && layer
 vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DVertexOut out;
     out.position = uniforms.viewProjection * float4(in.position, 1.0);
-    out.color = in.color.rgb;
+    out.color = half3(in.color.rgb);
     out.normal = in.normal;
     out.world = in.position;
     out.surfaceAt = in.texture.xy;
@@ -93,7 +98,7 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], consta
     float4 world = car.transform * float4(in.position, 1.0);
     Map3DVertexOut out;
     out.position = uniforms.viewProjection * world;
-    out.color = mix(car.stripe.rgb, in.color.rgb, in.color.a);
+    out.color = half3(mix(car.stripe.rgb, in.color.rgb, in.color.a));
     out.normal = (car.transform * float4(in.normal, 0.0)).xyz;
     out.world = world.xyz;
     // Decision 229 續: a street light's head glows (Map3DVertex.glowing).
@@ -142,22 +147,38 @@ float map3dHaze(float eyeHeight, float3 way, float far, float density, float hei
     return 1.0 - exp(-density * far * through);
 }
 
-float3 map3dFinish(float3 colour) {
-    float3 c = pow(max(colour, 0.0), 2.2);
-    float peak = max(c.r, max(c.g, c.b));
-    const float start = 0.8 - 0.04;
-    if (peak >= start) {
-        const float d = 1.0 - start;
-        float newPeak = 1.0 - d * d / (peak + d - start);
-        c *= newPeak / peak;
-        float g = 1.0 - 1.0 / (0.15 * (peak - newPeak) + 1.0);
-        c = mix(c, float3(newPeak), g);
+// FP16 (2026-12-03): in half precision, and without its two pow() where
+// the shoulder leaves the colour alone. Taken into linear light (2.2),
+// tinted and taken back (1 / 2.2), a colour comes out as itself times the
+// tint through 1 / 2.2 (finishGain), so a colour whose brightest channel
+// is under the shoulder's start taken back to the screen (finishBelow,
+// 0.76 ^ (1 / 2.2)) skips both: the same picture, as
+// Map3DGrade.finishGain and finishBelow check.
+constant float3 finishGain = {0.9942987, 1.0055215, 0.9942987};
+constant float finishBelow = 0.8827228;
+
+half3 map3dFinish(half3 colour) {
+    half3 positive = max(colour, 0.0h);
+    half3 g;
+    if (max(positive.r, max(positive.g, positive.b)) < half(finishBelow)) {
+        g = positive * half3(finishGain);
+    } else {
+        half3 c = pow(positive, 2.2h);
+        half peak = max(c.r, max(c.g, c.b));
+        const half start = 0.8h - 0.04h;
+        if (peak >= start) {
+            const half d = 1.0h - start;
+            half newPeak = 1.0h - d * d / (peak + d - start);
+            c *= newPeak / peak;
+            half w = 1.0h - 1.0h / (0.15h * (peak - newPeak) + 1.0h);
+            c = mix(c, half3(newPeak), w);
+        }
+        c *= half3(1.0h, 1.025h, 1.0h) * 0.9875h;
+        g = pow(c, 1.0h / 2.2h);
     }
-    c *= float3(1.0, 1.025, 1.0) * 0.9875;
-    float3 g = pow(c, 1.0 / 2.2);
-    float l = dot(g, float3(0.2126, 0.7152, 0.0722));
-    g += g * (0.009 * (1.0 - smoothstep(0.0, 0.5, l)) * (1.0 - l) / max(l, 0.05) * 0.5) + 0.045 * smoothstep(0.5, 1.0, l) * l;
-    return clamp(g, 0.0, 1.0);
+    half l = dot(g, half3(0.2126h, 0.7152h, 0.0722h));
+    g += g * (0.009h * (1.0h - smoothstep(0.0h, 0.5h, l)) * (1.0h - l) / max(l, 0.05h) * 0.5h) + 0.045h * smoothstep(0.5h, 1.0h, l) * l;
+    return clamp(g, 0.0h, 1.0h);
 }
 
 // `base` lit by the sun and the sky on a face looking along `normal` at
@@ -233,33 +254,37 @@ constant float streetAmberMix = 0.65;
 // keep the sun and sky as they were.
 // Decision 721: `kept`, the share of it the night does not dim (the
 // player's track bed, a train).
-float4 map3dLit(float3 base, float3 glow, float4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
-                bool soft = false, float kept = 1.0) {
-    float3 light;
+// FP16 (2026-12-03): the colours, the light and the fog's mix in half
+// precision; the fog's distances in metres and the haze's exponentials in
+// float, the share of fog they come to then taken to half.
+half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
+               bool soft = false, float kept = 1.0) {
+    half3 light;
     if (soft) {
-        float sun = max(dot(normal, uniforms.sunDirection.xyz), 0.0) * (1.0 - (1.0 - sunSeen) * 0.55);
+        half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * (1.0 - (1.0 - sunSeen) * 0.55));
         // By day 0.05 more, so the sunlit ground at 14:00 is its own colour
         // (#ECEEF6), back to 0.80 as the city's lights come on.
-        float sky = 0.85 - 0.05 * uniforms.shade.y;
-        light = float3(sky + 0.02 * max(normal.y, 0.0) + 0.15 * sun) * mix(float3(0.94, 0.96, 1.0), float3(1.0, 0.99, 0.97), sun);
-        light *= (uniforms.ambientSky.rgb + uniforms.sunColor.rgb * 0.5) / float3(0.925, 0.871, 0.806);
-        light *= mix(1.0, mix(nightDim, 1.0, kept), map3dNightFall(uniforms.shade.y));
+        half sky = half(0.85 - 0.05 * uniforms.shade.y);
+        light = half3(sky + 0.02h * half(max(normal.y, 0.0)) + 0.15h * sun) * mix(half3(0.94h, 0.96h, 1.0h), half3(1.0h, 0.99h, 0.97h), sun);
+        light *= half3((uniforms.ambientSky.rgb + uniforms.sunColor.rgb * 0.5) / float3(0.925, 0.871, 0.806));
+        light *= half(mix(1.0, mix(nightDim, 1.0, kept), map3dNightFall(uniforms.shade.y)));
     } else {
-        float sun = max(dot(normal, uniforms.sunDirection.xyz), 0.0) * sunSeen;
-        float3 ambient = mix(uniforms.ambientGround.rgb, uniforms.ambientSky.rgb, normal.y * 0.5 + 0.5);
-        light = ambient + uniforms.sunColor.rgb * sun;
+        half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * sunSeen);
+        half3 ambient = half3(mix(uniforms.ambientGround.rgb, uniforms.ambientSky.rgb, normal.y * 0.5 + 0.5));
+        light = ambient + half3(uniforms.sunColor.rgb) * sun;
     }
-    float3 lit = mix(base * light, mirrored.rgb, mirrored.a);
+    half3 lit = mix(base * light, mirrored.rgb, mirrored.a);
     // Decision 1083: smooth global colour temperature by sun elevation; kept
     // tracks and trains relax the grade so rails and stock remain legible.
-    lit *= mix(uniforms.colourGrade.rgb, float3(1.0), kept * keptGradeMix);
+    lit *= half3(mix(uniforms.colourGrade.rgb, float3(1.0), kept * keptGradeMix));
     float far = distance(world, uniforms.eye.xyz);
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
     // Decision 349: and the haze on the ground on the way.
     float3 way = (world - uniforms.eye.xyz) / max(far, 1e-3);
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way, far, uniforms.fog.z, uniforms.fog.w));
-    float3 fogTint = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
-    return float4(map3dFinish(mix(lit, fogTint, fog) + glow * (1.0 - fog * 0.7)), 1.0);
+    half3 fogTint = half3(uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix));
+    half fogged = half(fog);
+    return half4(map3dFinish(mix(lit, fogTint, fogged) + glow * (1.0h - fogged * 0.7h)), 1.0h);
 }
 
 // Decision 356: glass and water mirror the sky, the sun and at night the
@@ -276,9 +301,9 @@ constant float2 glassMirror[32] = {
 
 // What a mirror sees toward `way`: the sky from the horizon (the fog's
 // colour) to the zenith, or below the horizon the street, darker.
-static float3 map3dSeen(float3 way, constant Map3DUniforms &uniforms) {
-    if (way.y >= 0.0) { return mix(uniforms.fogColor.rgb, uniforms.zenith.rgb, sqrt(way.y)); }
-    return uniforms.fogColor.rgb * (1.0 - 0.45 * smoothstep(0.0, 0.4, -way.y));
+static half3 map3dSeen(float3 way, constant Map3DUniforms &uniforms) {
+    if (way.y >= 0.0) { return half3(mix(uniforms.fogColor.rgb, uniforms.zenith.rgb, sqrt(way.y))); }
+    return half3(uniforms.fogColor.rgb * (1.0 - 0.45 * smoothstep(0.0, 0.4, -way.y)));
 }
 
 // The water's slope along x and z: four crossing waves (materials.js's
@@ -361,18 +386,23 @@ float map3dRoadPool(float2 at) {
     return roadPool.x + roadPool.y * best;
 }
 
-float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
-    constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(8));
-    float3 base = in.color;
+// FP16 (2026-12-03): the face's colour, its own light and what it mirrors
+// in half precision; where it is, the textures' coordinates, the hashes,
+// the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
+// Four taps of anisotropy, not eight: the city's walls at the map's
+// camera angles are not steep enough to need more.
+half4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
+    constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
+    half3 base = in.color;
     // Decision 229 續: light of its own at night, added after the fog.
-    float3 glow = float3(0.0);
+    half3 glow = half3(0.0h);
     float lights = uniforms.shade.y;
     if ((in.layer < -1.5 && in.layer > -2.5) || (in.layer < -14.5 && in.layer > -15.5)) {
         glow = base * 1.3 * lights;
     }
     float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
     float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
-    float3 streetLight = lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky));
+    half3 streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
     if (in.layer < -10.5 && in.layer > -11.5) {
         glow += base * streetLight * map3dRoadPool(in.world.xz);
     }
@@ -382,7 +412,7 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
     float kept = in.lit;
     if (in.layer < -19.5 && in.layer > -20.5) { kept = 1.0; glow += base * trackLit * map3dNightFall(lights); }
     // Decision 356: what the glass or water mirrors, and its share.
-    float4 mirrored = float4(0.0);
+    half4 mirrored = half4(0.0h);
     float3 normal = normalize(in.normal);
     bool mirrors = uniforms.mirror.x > 0.0;
     float3 toEye = normalize(uniforms.eye.xyz - in.world);
@@ -396,9 +426,9 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         sunSeen = map3dSunSeen(in.world, normal, uniforms, sunShadow);
         float3 r = reflect(-toEye, normal);
         float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(toEye, normal), 0.0), 4.0);
-        mirrored = float4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), fresnel * uniforms.mirror.x);
+        mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x));
         float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
-        glow += uniforms.glint.rgb * ((pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.2) * uniforms.mirror.z * uniforms.mirror.x * sunSeen);
+        glow += half3(uniforms.glint.rgb * ((pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.2) * uniforms.mirror.z * uniforms.mirror.x * sunSeen));
     }
     // Decision 450: a train's glass mirrors the sky by the window's
     // Fresnel and glints in the sun; its stainless body mirrors a little
@@ -410,18 +440,18 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         float unshut = 1.0 - clamp(in.surfaceAt.x, 0.0, 1.0);
         float3 r = reflect(-toEye, normal);
         float c = max(dot(toEye, normal), 0.0);
-        float3 seen = map3dSeen(r, uniforms);
+        half3 seen = map3dSeen(r, uniforms);
         float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
         float sunny = step(0.0, dot(normal, uniforms.sunDirection.xyz)) * uniforms.mirror.z * sunSeen * unshut * trains;
         if (in.layer < -13.5 && in.layer > -14.5) {
             float share = trainMaterial.y + trainMaterial.z * pow(1.0 - c, 5.0);
-            mirrored = float4(seen * base * trainMaterial.w, share * unshut * trains);
-            glow += uniforms.glint.rgb * base * ((pow(s, steelSheen.x) * steelSheen.y + pow(s, steelSheen.z) * steelSheen.w) * sunny);
+            mirrored = half4(seen * base * half(trainMaterial.w), half(share * unshut * trains));
+            glow += half3(uniforms.glint.rgb) * base * half((pow(s, steelSheen.x) * steelSheen.y + pow(s, steelSheen.z) * steelSheen.w) * sunny);
         } else {
             float lit = in.layer < -14.5 ? 1.0 - trainLitGlass * lights : 1.0;
             float share = trainMaterial.x * (0.1 + 0.9 * pow(1.0 - c, 4.0)) * lit;
-            mirrored = float4(seen, share * unshut * trains);
-            glow += uniforms.glint.rgb * ((pow(s, 1400.0) * 3.0 + pow(s, 90.0) * 0.35 + pow(s, 7.0) * 0.1) * sunny * lit);
+            mirrored = half4(seen, half(share * unshut * trains));
+            glow += half3(uniforms.glint.rgb * ((pow(s, 1400.0) * 3.0 + pow(s, 90.0) * 0.35 + pow(s, 7.0) * 0.1) * sunny * lit));
         }
     }
     // Decision 370 (step 2): the landmarks' line patterns along u, v in
@@ -463,16 +493,16 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         float paneShare = (landmarkPane.z - landmarkPane.x) * (landmarkPane.w - landmarkPane.y);
         float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(landmarkStep.x, landmarkStep.y));
         float average = nightBays * paneShare * nightWindowsFar.z;
-        glow += windowWarm * mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y;
+        glow += half3(windowWarm * (mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y));
     }
     // Taipei 101 (Map3DVertex.towerGlass): an even faint glow, each
     // section's top floors brighter, v being the metres below its top;
     // and its floodlit ledges (Map3DVertex.floodlit).
     if (in.layer < -9.5 && in.layer > -10.5 && lights > 0.0 && abs(normal.y) < 0.7) {
-        glow += windowWarm * (0.10 + 0.55 * smoothstep(-12.0, 0.0, in.surfaceAt.y)) * lights;
+        glow += half3(windowWarm * ((0.10 + 0.55 * smoothstep(-12.0, 0.0, in.surfaceAt.y)) * lights));
     }
     if (in.layer < -11.5 && in.layer > -12.5) {
-        glow += windowWarm * 0.75 * lights;
+        glow += half3(windowWarm * (0.75 * lights));
     }
     if (in.layer >= 0.0) {
         uint packed = uint(in.layer + 0.5);
@@ -484,8 +514,8 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         // blue, thin lines between its bays and floors, and its foot a
         // little darker (ambient occlusion, the 10 m nearest its foot).
         float2 pane = glassMirror[min(packed % 64u, 31u)];
-        float3 tinted = base;
-        if (pane.x > 0.6 && pane.y < 0.5) { tinted = mix(tinted, float3(0.80, 0.87, 0.93), 0.6); }
+        half3 tinted = base;
+        if (pane.x > 0.6 && pane.y < 0.5) { tinted = mix(tinted, half3(0.80h, 0.87h, 0.93h), 0.6h); }
         // Decision 645 (D8): a wall is steep and not the ground's grass
         // (Map3DSurface.grass, layer 0: the real ground's cover, the
         // fields, parks and banks); steep grass on a mountainside took
@@ -493,7 +523,7 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         // hatched squares on the slopes.
         bool wall = abs(normal.y) < 0.7 && (packed % 64u) != 0u;
         float contrast = wall ? 0.60 : 0.35;
-        tinted *= mix(1.0, clamp(dot(texel.rgb, float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast);
+        tinted *= half(mix(1.0, clamp(dot(texel.rgb, float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast));
         uint material = packed / 64u;
         if (material > 0u) {
             uint layer = material - 1u;
@@ -506,7 +536,7 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
             // the pattern has faded out.
             if (near > 0.0) {
                 float detail = surfaces.sample(repeating, at / metres, layer).r * 2.0;
-                tinted *= mix(1.0, detail, near * contrast);
+                tinted *= half(mix(1.0, detail, near * contrast));
             }
         }
         if (wall) {
@@ -521,7 +551,7 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
         // model look's faint detail left the paint grey and the marks
         // darker than the road around them.
         if (packed == 22u || packed == 23u) {
-            base = mix(texel.rgb, in.color, texel.a);
+            base = mix(half3(texel.rgb), in.color, half(texel.a));
             glow += base * streetLight * map3dRoadPool(in.world.xz);
         }
         // A lit window: its glass (untinted and dark enough, or a shop's
@@ -549,12 +579,12 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
                 // brightness (wall and glass averaged, over rule.y) left
                 // no window lit from a few kilometres.
                 float average = clamp(rule.x * busy, 0.0, 0.95) * (1.0 - texel.a) * nightWindowsFar.z;
-                glow += windowWarm * mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y;
+                glow += half3(windowWarm * (mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y));
                 // Decision 617: a lit room's light on the wall round its
                 // window, strongest at the room's middle (Map3DGlow.windowGlow
                 // in shade.z; 0 when glows are off).
                 float2 fromMiddle = fract(in.surfaceAt) - 0.5;
-                glow += windowWarm * (uniforms.shade.z * roomLit * (1.0 - glass) * lights * exp(-7.0 * dot(fromMiddle, fromMiddle)));
+                glow += half3(windowWarm * (uniforms.shade.z * roomLit * (1.0 - glass) * lights * exp(-7.0 * dot(fromMiddle, fromMiddle))));
             }
             if (mirrorGlass > 0.0) {
                 // Each pane a little out of true (materials.js's wobble),
@@ -564,7 +594,7 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
                 float3 r = reflect(-toEye, tilted);
                 float c = max(dot(toEye, tilted), 0.0);
                 float fresnel = pane.y > 0.5 ? 0.18 + 0.62 * pow(1.0 - c, 5.0) : 0.1 + 0.9 * pow(1.0 - c, 4.0);
-                float3 seen = map3dSeen(r, uniforms);
+                half3 seen = map3dSeen(r, uniforms);
                 // At night the city's lights, where the mirrored ray meets
                 // the street (pane's floor up the face times a floor's
                 // height below it): a light every 26 m.
@@ -576,13 +606,13 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
                     float spot = exp(-d * d / (3.0 + reach * 0.03)) * step(0.3, kind);
                     float3 tint = kind > 0.8 ? float3(0.8, 0.9, 1.0) : (kind > 0.42 && kind < 0.5) ? float3(1.0, 0.25, 0.2) : float3(1.0, 0.72, 0.42);
                     float3 city = tint * spot * 5.0 / (1.0 + reach * reach / 4.0e5) + float3(1.0, 0.75, 0.5) * 0.035 * smoothstep(0.0, 900.0, reach);
-                    glow += city * fresnel * mirrorGlass * lights * (1.0 - on * 0.9) * uniforms.mirror.x;
+                    glow += half3(city * (fresnel * mirrorGlass * lights * (1.0 - on * 0.9) * uniforms.mirror.x));
                 }
                 // A lit room shows itself, not a reflection.
-                mirrored = float4(seen, fresnel * mirrorGlass * (1.0 - 0.85 * lights * on) * uniforms.mirror.x);
+                mirrored = half4(seen, half(fresnel * mirrorGlass * (1.0 - 0.85 * lights * on) * uniforms.mirror.x));
                 float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
                 float glint = pow(s, 1400.0) * 3.0 + pow(s, 90.0) * 0.35 + pow(s, 7.0) * 0.1;
-                glow += uniforms.glint.rgb * (glint * mirrorGlass * step(0.0, dot(normal, uniforms.sunDirection.xyz)) * uniforms.mirror.z * uniforms.mirror.x * sunSeen);
+                glow += half3(uniforms.glint.rgb * (glint * mirrorGlass * step(0.0, dot(normal, uniforms.sunDirection.xyz)) * uniforms.mirror.z * uniforms.mirror.x * sunSeen));
             }
         }
     }
@@ -590,14 +620,82 @@ float4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
-fragment float4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+// Opaque geometry (chunks, street props, and instanced models without opt-in
+// transparent glass) never discards fragments, preserving Apple GPU Early-Z.
+fragment half4 map3dOpaqueFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                    texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    return map3dShade(in, uniforms, surfaces, sunShadow);
+}
+
+// Simplified shading for distant city boxes (Map3DBoxInstance, !chunk.detailed):
+// no discard_fragment(), no water ripples, train reflections, landmark glass,
+// road light pools, detail texture second tap, or night street reflection raycast.
+half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
+    constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
+    half3 base = in.color;
+    half3 glow = half3(0.0h);
+    half4 mirrored = half4(0.0h);
+    float3 normal = normalize(in.normal);
+    float sunSeen = map3dSunSeen(in.world, normal, uniforms, sunShadow);
+    if (in.layer >= 0.0) {
+        uint surface = uint(in.layer + 0.5) % 64u;
+        float4 texel = surfaces.sample(repeating, in.surfaceAt, surface);
+        float2 pane = glassMirror[min(surface, 31u)];
+        half3 tinted = base;
+        if (pane.x > 0.6 && pane.y < 0.5) { tinted = mix(tinted, half3(0.80h, 0.87h, 0.93h), 0.6h); }
+        bool wall = abs(normal.y) < 0.7 && surface != 0u;
+        float contrast = wall ? 0.60 : 0.35;
+        float bright = dot(texel.rgb, float3(0.2126, 0.7152, 0.0722));
+        tinted *= half(mix(1.0, clamp(bright * 2.0, 0.6, 1.2), contrast));
+        if (wall) {
+            tinted *= 1.0 - 0.13 * max(map3dGridLine(in.surfaceAt.x, 1.0) * 0.7, map3dGridLine(in.surfaceAt.y, 1.0));
+        }
+        if (wall && abs(normal.y) < 0.6) { tinted *= mix(0.70, 1.0, smoothstep(0.0, 10.0, in.surfaceAt.y * 3.2)); }
+        base = tinted;
+        float lights = uniforms.shade.y;
+        float4 row = uniforms.nightWindows[min(surface / 2u, 15u)];
+        float2 rule = (surface % 2u == 0u) ? row.xy : row.zw;
+        float mirrorGlass = uniforms.mirror.x > 0.0 ? (1.0 - texel.a) * step(bright, 0.45) * pane.x : 0.0;
+        float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(fwidth(in.surfaceAt.x), fwidth(in.surfaceAt.y)));
+        if ((lights > 0.0 && rule.x > 0.0) || mirrorGlass > 0.0) {
+            float on = 0.0;
+            if (lights > 0.0 && rule.x > 0.0) {
+                float2 face = float2(floor(in.plane / 4.0), dot(round(normal * 4.0), float3(1.0, 17.0, 289.0)));
+                float2 room = floor(in.surfaceAt) + fract(face * float2(0.1373, 0.2719)) * 512.0;
+                float glass = (1.0 - texel.a) * step(bright, rule.y);
+                float busy = mix(0.5, 1.6, hash12(face * 0.37 + 11.0)) * nightWindowsMore.x;
+                float roomLit = step(1.0 - clamp(rule.x * busy, 0.0, 0.95), hash12(room + 23.0));
+                on = roomLit * glass;
+                float average = clamp(rule.x * busy, 0.0, 0.95) * (1.0 - texel.a) * nightWindowsFar.z;
+                glow += half3(windowWarm * (mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * nightWindowsMore.y));
+                float2 fromMiddle = fract(in.surfaceAt) - 0.5;
+                glow += half3(windowWarm * (uniforms.shade.z * roomLit * (1.0 - glass) * lights * exp(-7.0 * dot(fromMiddle, fromMiddle))));
+            }
+            if (mirrorGlass > 0.0) {
+                float3 toEye = normalize(uniforms.eye.xyz - in.world);
+                float3 r = reflect(-toEye, normal);
+                float c = max(dot(toEye, normal), 0.0);
+                float fresnel = pane.y > 0.5 ? 0.18 + 0.62 * pow(1.0 - c, 5.0) : 0.1 + 0.9 * pow(1.0 - c, 4.0);
+                mirrored = half4(map3dSeen(r, uniforms), half(fresnel * mirrorGlass * (1.0 - 0.85 * lights * on) * uniforms.mirror.x));
+            }
+        }
+    }
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+}
+
+fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                 texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    return map3dFarShade(in, uniforms, surfaces, sunShadow);
+}
+
+fragment half4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                               texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     // Glass must not write opaque colour or depth before its sorted pass.
     if (map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
     return map3dShade(in, uniforms, surfaces, sunShadow);
 }
 
-fragment float4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+fragment half4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                              texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     if (!map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
     Map3DVertexOut pane = in;
@@ -605,8 +703,8 @@ fragment float4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], co
     pane.surfaceAt = float2(in.surfaceAt.y, 0.0); // original baked reflection shade
     // Both sides of a closed pane: useful outside, inside and below a floor.
     if (dot(pane.normal, uniforms.eye.xyz - pane.world) < 0.0) { pane.normal = -pane.normal; }
-    float4 colour = map3dShade(pane, uniforms, surfaces, sunShadow);
-    colour.a = clamp(in.surfaceAt.x, 0.0, 1.0);
+    half4 colour = map3dShade(pane, uniforms, surfaces, sunShadow);
+    colour.a = half(clamp(in.surfaceAt.x, 0.0, 1.0));
     return colour;
 }
 
@@ -621,23 +719,16 @@ struct Map3DSeeThroughCars {
     float4 more;
 };
 
-// Decision 342: the city of a chunk a cone crosses, with its alpha the
-// share of it that shows (Map3DSeeThrough.opacity(at:), worked out the
-// same way): the pipeline turns the alpha into the share of a pixel's
-// four samples it covers, so the train behind shows in the rest.
-fragment float4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                        constant Map3DSeeThroughCars &see [[buffer(2)]],
-                                        texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
-    float4 colour = map3dShade(in, uniforms, surfaces, sunShadow);
+static float map3dSeeThroughOpacity(float3 world, constant Map3DUniforms &uniforms, constant Map3DSeeThroughCars &see) {
     float3 eye = uniforms.eye.xyz;
-    float3 v = in.world - eye;
+    float3 v = world - eye;
     float radius = see.shape.y, opacity = see.shape.z, clearance = see.shape.w;
     float beside = see.more.x, bodyMiddle = see.more.y;
     float shown = 1.0;
     int count = min(int(see.shape.x), 16);
     for (int index = 0; index < count; index++) {
         float3 car = see.cars[index].xyz;
-        if (in.world.y <= car.y + clearance) { continue; }
+        if (world.y <= car.y + clearance) { continue; }
         float3 d = car + float3(0.0, bodyMiddle, 0.0) - eye;
         float far = length(d);
         if (far <= beside) { continue; }
@@ -647,7 +738,26 @@ fragment float4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant
         float off = length(v - d * t) / (radius * t);
         shown = min(shown, opacity + (1.0 - opacity) * smoothstep(0.7, 1.0, off));
     }
-    colour.a = shown;
+    return shown;
+}
+
+// Decision 342: the city of a chunk a cone crosses, with its alpha the
+// share of it that shows (Map3DSeeThrough.opacity(at:), worked out the
+// same way): the pipeline turns the alpha into the share of a pixel's
+// four samples it covers, so the train behind shows in the rest.
+fragment half4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                        constant Map3DSeeThroughCars &see [[buffer(2)]],
+                                        texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    half4 colour = map3dShade(in, uniforms, surfaces, sunShadow);
+    colour.a = half(map3dSeeThroughOpacity(in.world, uniforms, see));
+    return colour;
+}
+
+fragment half4 map3dFarSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                           constant Map3DSeeThroughCars &see [[buffer(2)]],
+                                           texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    half4 colour = map3dFarShade(in, uniforms, surfaces, sunShadow);
+    colour.a = half(map3dSeeThroughOpacity(in.world, uniforms, see));
     return colour;
 }
 
@@ -721,7 +831,7 @@ vertex Map3DVertexOut map3dBoxVertex(uint index [[vertex_id]], uint instance [[i
     }
     Map3DVertexOut out;
     out.position = uniforms.viewProjection * float4(world, 1.0);
-    out.color = unpack_unorm4x8_to_float(box.colors[face]).rgb;
+    out.color = unpack_unorm4x8_to_half(box.colors[face]).rgb;
     out.normal = normal;
     out.world = world;
     out.surfaceAt = place;
@@ -882,7 +992,7 @@ fragment float4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyU
     // Decision 349: the haze on the ground (a ray that meets nothing taken
     // 60 km), in the fog's colour, and the picture's finish, as on the city.
     colour = mix(colour, sky.horizon.rgb, map3dHaze(sky.stars.y, d, 60000.0, sky.stars.z, sky.stars.w));
-    return float4(map3dFinish(colour), 1.0);
+    return float4(float3(map3dFinish(half3(colour))), 1.0);
 }
 
 // Decision 352: the signs, billboards and LED screens (Web/CityView's
@@ -1007,7 +1117,7 @@ fragment float4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUn
     }
     // Decision 370: by day, halfway to the model look's pale grey.
     base = mix(base, mix(base, float3(0.94, 0.94, 0.93), 0.55), 1.0 - lights);
-    return map3dLit(base, glow, float4(0.0), normal, in.world, map3dSunSeen(in.world, normal, uniforms, sunShadow), uniforms);
+    return float4(map3dLit(half3(base), half3(glow), half4(0.0h), normal, in.world, map3dSunSeen(in.world, normal, uniforms, sunShadow), uniforms));
 }
 
 

@@ -485,7 +485,8 @@ public enum MapPackStatus: Equatable, Sendable {
     /// Decision 858: the app carries no pack of the city, the download on
     /// the device is not the one the app's `pack.json` lists, and the
     /// listed one did not come: the one on the device is read, and
-    /// replaced when the listed one comes.
+    /// replaced when the listed one comes. MAP-PACK-UPDATE: the settings
+    /// say a new version is out and offer to update it.
     case earlier
     /// MAP-PACK-MANAGE: the player removed the pack in the settings; it
     /// is not fetched again until they ask for it.
@@ -521,7 +522,10 @@ public enum MapPackStatus: Equatable, Sendable {
         case .downloading:
             if let percent { return language.text("Downloading \(percent)%", "下載中 \(percent)%") }
             return language.text("Downloading", "下載中")
-        case .downloaded, .earlier: return language.text("Downloaded", "已下載")
+        case .downloaded: return language.text("Downloaded", "已下載")
+        // MAP-PACK-UPDATE (the owner, 2026-12-03: a new version sometimes
+        // came only after removing the map and downloading it again).
+        case .earlier: return language.text("Update available", "有新版")
         case .removed: return language.text("Removed", "已刪除")
         case .notAsked: return language.text("Not downloaded", "尚未下載")
         case .bundled, .refused, .failed:
@@ -785,6 +789,10 @@ public enum MapPackChoices {
         /// Decision 1118: download it for the first time: it comes only at
         /// the player's word.
         case get
+        /// MAP-PACK-UPDATE: fetch the new version of the one read (the
+        /// download on the device is not the one the app lists); removing
+        /// it is offered beside, when no game on its map is open.
+        case update
     }
 
     /// What the row of `city` offers, its pack standing as `status`;
@@ -793,7 +801,8 @@ public enum MapPackChoices {
     public static func offer(_ city: OverseasMap, status: MapPackStatus, carried: Bool, playing: Bool) -> Offer {
         if carried { return .none }
         switch status {
-        case .downloaded, .earlier: return playing ? .inUse : .remove
+        case .downloaded: return playing ? .inUse : .remove
+        case .earlier: return .update
         case .removed, .failed, .refused: return .download
         case .notAsked: return .get
         case .bundled, .downloading: return .none
@@ -807,6 +816,7 @@ public enum MapPackChoices {
         case .remove, .inUse: language.text("Remove Map Data", "刪除地圖資料")
         case .download: language.text("Download Again", "重新下載")
         case .get: language.text("Download", "下載")
+        case .update: language.text("Update", "更新")
         }
     }
 
@@ -829,8 +839,36 @@ public enum MapPackChoices {
                 "About \(megabytes) MB. It also downloads when its flights open or you pick this map for a new game.",
                 "約 \(megabytes) MB。開航或在新遊戲選這張地圖時也會自動下載。"
             )
+        case .update:
+            return language.text(
+                "A newer version of this map is out. Tap Update to download it.",
+                "這張地圖有新版，按「更新」下載。"
+            )
         case .none, .remove, .download: return nil
         }
+    }
+
+    /// MAP-PACK-UPDATE: how many times in a row the app asks for the new
+    /// version of a pack while it reads an earlier one (some 10 minutes,
+    /// the pauses between tries growing from 15 seconds), before it waits
+    /// for the app to come back to the foreground: a new version uploaded
+    /// with the build may still be processing when the build is installed
+    /// (DEBUG-138).
+    public static let triesWhileEarlier = 6
+
+    /// MAP-PACK-UPDATE: the least time between two looks for a new version
+    /// when the app comes back to the foreground.
+    public static let lookAgainSeconds: TimeInterval = 600
+
+    /// MAP-PACK-UPDATE: whether the app, back in the foreground at `now`,
+    /// asks again for the new version of a pack standing as `status`, it
+    /// having last asked at `lastLook` (`nil`: not since the launch): only
+    /// of one read from an earlier version, and not more often than
+    /// ``lookAgainSeconds``.
+    public static func looksAgain(_ status: MapPackStatus, lastLook: Date?, now: Date) -> Bool {
+        guard status == .earlier else { return false }
+        guard let lastLook else { return true }
+        return now.timeIntervalSince(lastLook) >= lookAgainSeconds
     }
 
     /// The question before `city`'s pack is removed.

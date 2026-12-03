@@ -80,6 +80,15 @@ public enum Map3DGrade {
 
     static func luminance(_ c: SIMD3<Float>) -> Float { 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
 
+    /// The shader's shortcut (`map3dFinish`'s `finishGain`, `finishBelow`,
+    /// 2026-12-03): below the shoulder, taking a colour into linear light,
+    /// tinting it and taking it back comes to the colour times the tint
+    /// through 1 / 2.2, so a colour whose brightest channel is under the
+    /// shoulder's start as the screen shows it skips both powers.
+    public static let finishGain = SIMD3<Float>(
+        powf(1 + 0.05 * tint, 1 / 2.2), powf((1 - 0.1 * tint) * (1 + 0.05 * tint), 1 / 2.2), powf(1 + 0.05 * tint, 1 / 2.2))
+    public static let finishBelow: Float = powf(shoulderStart, 1 / 2.2)
+
     /// The finished colour of `colour` (0–1 a channel as drawn, may pass 1
     /// where it glows): the shoulder and the tint in linear light, then the
     /// highlights and shadows, held to 0–1.
