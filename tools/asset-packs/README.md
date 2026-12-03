@@ -2,7 +2,7 @@
 
 把 `RailwayGameApp/Resources/MapPacks/<城市>` 打成 Apple 代管的 Background Assets asset pack（`.aar`），之後上傳到 App Store Connect，玩家的 App 另外下載。
 
-- 清單：`RailwayGameApp/AssetPacks/<城市>.json`（`assetPackID`、下載方式、要裝的資料夾）。路徑相對於 `RailwayGameApp/Resources`，所以包裡是 `MapPacks/hongkong/...`，和 App bundle 裡同一條路徑。
+- 清單：`RailwayGameApp/AssetPacks/<城市>.json`（`assetPackID`、下載方式、要裝的資料夾）。下載方式兩種（決策 1118）：香港、羅瓦涅米是 `prefetch`（裝 App 時系統就抓）；日本的每一包是 `"onDemand": {}`（玩家開航或選那張地圖時 App 才要），新的縣包照寫 `onDemand`，要和 `OverseasMap.downloadsOnDemand` 一致（測試會擋）。路徑相對於 `RailwayGameApp/Resources`，所以包裡是 `MapPacks/hongkong/...`，和 App bundle 裡同一條路徑。
 - 打包（只能在 macOS、Xcode 26 以上）：
 
   ```sh

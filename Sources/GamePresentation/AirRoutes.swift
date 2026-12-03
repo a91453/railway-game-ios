@@ -321,24 +321,45 @@ extension GameLauncher {
     /// map pack is not on the device yet is closed, with how its download
     /// stands (`status`), until it is. None while the real-world data is
     /// read.
+    /// Decision 1118: one whose pack comes only at the player's word, or
+    /// did not come, is asked for by a tap on its row
+    /// (``OverseasMapRow/asksForDownload``, ``askForMapPack(of:)``), and
+    /// says how much of its download has come (`percent`).
     public func overseasMapRows(
-        in language: DisplayLanguage, status: (OverseasMap) -> MapPackStatus = MapPackDownloads.status
+        in language: DisplayLanguage, status: (OverseasMap) -> MapPackStatus = MapPackDownloads.status,
+        percent: (OverseasMap) -> Int? = MapPackDownloads.percent
     ) -> [OverseasMapRow] {
         guard !isLoadingRealWorldData else { return [] }
         let routes = airRoutes
         let read = Set(overseasGrounds.map(\.city))
         let awaited = Set(overseasAwaited.map(\.city))
         return OverseasMap.allCases.compactMap { city in
-            let waiting = awaited.contains(city) ? city.notDownloadedText(status(city), in: language) : nil
+            let stands = status(city)
+            let waiting = awaited.contains(city)
+                ? city.notDownloadedText(stands, in: language, percent: percent(city), megabytes: city.downloadMegabytes) : nil
+            let row = OverseasMapRow(
+                city: city, closed: waiting, waitsForDownload: waiting != nil, asksForDownload: waiting != nil && city.downloadsOnDemand && stands.canBeAsked
+            )
             if routes.offers(city.rawValue) {
                 guard routes.canStart(city.rawValue) else {
                     return OverseasMapRow(city: city, closed: routes.howToOpen(city.rawValue, in: language))
                 }
-                return OverseasMapRow(city: city, closed: waiting, waitsForDownload: waiting != nil)
+                return row
             }
             guard !city.opensByFlights, read.contains(city) || awaited.contains(city) else { return nil }
-            return OverseasMapRow(city: city, closed: waiting, waitsForDownload: waiting != nil)
+            return row
         }
+    }
+
+    /// Decision 1118: the player tapped the row of `city` in the map
+    /// picker while its map pack is not on the device: the pack is asked
+    /// for (``MapPackDownloads/ask(_:)``). Only for a map open to the
+    /// player and awaited; whether it was asked for.
+    @discardableResult
+    public func askForMapPack(of city: OverseasMap) -> Bool {
+        guard overseasAwaited.contains(where: { $0.city == city }) else { return false }
+        guard airRoutes.canStart(city.rawValue) else { return false }
+        return MapPackDownloads.ask(city)
     }
 
     /// The id of the map `world` is on: the city whose ground holds it
@@ -377,6 +398,9 @@ extension GameLauncher {
         guard !earned.isEmpty else { return }
         rememberAirRoutes(earned.map(\.id))
         session.noteAirRoutesOpened(earned)
+        // Decision 1118: a map whose pack comes only at the player's word
+        // is fetched as its flights open, to be there when they fly.
+        for city in earned.compactMap({ OverseasMap(rawValue: $0.id) }) { MapPackDownloads.ask(city) }
     }
 
     /// Before a new game on the real map `id`: `false`, with the way to
@@ -401,4 +425,8 @@ public struct OverseasMapRow: Equatable, Sendable {
     /// Decision 858: whether it is closed because its map pack is not on
     /// the device yet, not because its flights have not opened.
     public var waitsForDownload = false
+    /// Decision 1118: whether a tap on the row asks for its map pack
+    /// (``GameLauncher/askForMapPack(of:)``): it waits for the player's
+    /// word, or did not come.
+    public var asksForDownload = false
 }

@@ -638,4 +638,174 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNotNil(session.population)
         XCTAssertEqual(session.world.geoAnchor, world.geoAnchor)
     }
+
+    // MARK: - Decision 1118: Japan's map pack comes only at the player's word
+
+    /// The cities the app was asked to fetch (``MapPackDownloads/ask(_:)``).
+    private final class Asked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: [OverseasMap] = []
+        var cities: [OverseasMap] { lock.withLock { held } }
+        func add(_ city: OverseasMap) { lock.withLock { held.append(city) } }
+    }
+
+    /// Stands in for the app's downloader: keeps what was asked for and
+    /// says it is downloading, as the app does. Japan's pack begins as on
+    /// a device that never had it.
+    private func asked() -> Asked {
+        let asked = Asked()
+        MapPackDownloads.setAsker { city in
+            asked.add(city)
+            MapPackDownloads.note(city, .downloading)
+        }
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        addTeardownBlock {
+            MapPackDownloads.setAsker(nil)
+            MapPackDownloads.forget(.fukuoka)
+            MapPackDownloads.forget(.hongKong)
+        }
+        return asked
+    }
+
+    /// A launcher whose real-world data was read with Hong Kong's map pack
+    /// on the device and Japan's there only when `japan`.
+    private func launcher(in directory: URL, japan: Bool) async -> GameLauncher {
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
+        await launcher.loadRealWorldData {
+            RealWorldData.load(
+                overseas: [.hongKong, .fukuoka], pack: { $0 == .fukuoka && !japan ? nil : HongKongRailwaysTests.pack($0) },
+                manifest: Self.manifest, file: RealWorldDataLoadTests.file
+            )
+        }.value
+        return launcher
+    }
+
+    /// Japan's map is not downloaded with the app: its row in the map
+    /// picker says so and a tap on it asks for the pack, once; from then
+    /// on it says how far the download is, and opens when it is read.
+    func testJapansRowAsksForItsMapPackWhenTapped() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let asked = asked()
+        let launcher = await launcher(in: directory, japan: false)
+        XCTAssertEqual(launcher.overseasAwaited.map(\.city), [.fukuoka])
+        XCTAssertEqual(asked.cities, [], "reading the data asks for nothing")
+
+        let japan = { try XCTUnwrap(launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .fukuoka }) }
+        XCTAssertEqual(try japan(), OverseasMapRow(
+            city: .fukuoka, closed: "日本的地圖還沒下載。點這裡開始下載。", waitsForDownload: true, asksForDownload: true
+        ))
+        let hongKong = try XCTUnwrap(launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .hongKong })
+        XCTAssertEqual(hongKong, OverseasMapRow(city: .hongKong, closed: nil), "a map that is here is as ever")
+        XCTAssertFalse(launcher.askForMapPack(of: .hongKong))
+
+        XCTAssertTrue(launcher.askForMapPack(of: .fukuoka))
+        XCTAssertEqual(asked.cities, [.fukuoka])
+        XCTAssertEqual(try japan(), OverseasMapRow(city: .fukuoka, closed: "日本的地圖下載中，下載完就可以玩。", waitsForDownload: true))
+        MapPackDownloads.noteProgress(.fukuoka, 0.425)
+        XCTAssertEqual(try japan().closed, "日本的地圖下載中（42%），下載完就可以玩。")
+        XCTAssertFalse(launcher.askForMapPack(of: .fukuoka), "not asked for twice")
+        XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
+        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中（42%），下載完就可以玩。")
+        XCTAssertEqual(asked.cities, [.fukuoka])
+
+        // No network: the row says so, and a tap tries again at once.
+        MapPackDownloads.note(.fukuoka, .failed("offline"))
+        XCTAssertEqual(try japan(), OverseasMapRow(
+            city: .fukuoka, closed: "日本的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true, asksForDownload: true
+        ))
+        XCTAssertTrue(launcher.askForMapPack(of: .fukuoka))
+        XCTAssertEqual(asked.cities, [.fukuoka, .fukuoka])
+
+        // One the player removed is fetched again only in the settings.
+        MapPackDownloads.note(.fukuoka, .removed)
+        XCTAssertFalse(try japan().asksForDownload)
+        XCTAssertFalse(launcher.askForMapPack(of: .fukuoka))
+    }
+
+    /// Picking Japan for a new game while its pack is not on the device
+    /// asks for it and starts nothing; a player whose flights to Japan
+    /// have not opened asks for nothing.
+    func testStartingOnJapanWithoutItsMapPackAsksForIt() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let asked = asked()
+        let launcher = await launcher(in: directory, japan: false)
+        XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
+        XCTAssertNil(launcher.session)
+        XCTAssertEqual(asked.cities, [.fukuoka])
+        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(launcher.preferences.airRoutesOpened ?? [], [], "no map is taken as the first before it starts")
+
+        MapPackDownloads.note(.fukuoka, .notAsked)
+        launcher.rememberAirRoutes([taiwan])
+        XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
+        XCTAssertFalse(launcher.askForMapPack(of: .fukuoka))
+        XCTAssertEqual(asked.cities, [.fukuoka], "a closed map's pack is not asked for")
+        XCTAssertEqual(
+            launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .fukuoka }?.closed,
+            launcher.airRoutes.howToOpen(OverseasMap.fukuoka.rawValue, in: .traditionalChinese)
+        )
+    }
+
+    /// The flights to Japan opening asks for its map pack, so it is there
+    /// when the player flies; Hong Kong's, which is on the device, is not
+    /// asked for.
+    func testTheFlightsOpeningAsksForJapansMapPack() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var before = LauncherPreferences()
+        before.hasLaunched = true
+        before.write(to: directory.appendingPathComponent(GameLauncher.preferencesFileName))
+        let asked = asked()
+        MapPackDownloads.note(.hongKong, .downloaded)
+        let launcher = await launcher(in: directory, japan: false)
+        XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan"])
+
+        let short = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 499), language: .traditionalChinese)
+        launcher.checkAirRoutes(of: short)
+        XCTAssertEqual(asked.cities, [])
+
+        let session = GameSession(world: try taiwanWorld("Kaohsiung International Airport", riders: 500), language: .traditionalChinese)
+        launcher.checkAirRoutes(of: session)
+        XCTAssertEqual(Set(launcher.preferences.airRoutesOpened ?? []), ["taiwan", "hongKong", "fukuoka"])
+        XCTAssertEqual(asked.cities, [.fukuoka])
+        XCTAssertEqual(MapPackDownloads.status(.fukuoka), .downloading)
+        // The next midnight asks for nothing more.
+        launcher.checkAirRoutes(of: session)
+        XCTAssertEqual(asked.cities, [.fukuoka])
+    }
+
+    /// A save on Japan's map opened while its pack is not on the device
+    /// (the player removed the app and put it back, or changed device) is
+    /// kept and not opened, and the pack is asked for; once it is read,
+    /// the save opens.
+    func testASaveOnJapanWithoutItsMapPackAsksForIt() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = await launcher(in: directory, japan: true)
+        XCTAssertTrue(first.startOverseasMap(.fukuoka), first.message?.text ?? "")
+        let world = try XCTUnwrap(first.session?.world)
+        first.returnToStart()
+
+        let asked = asked()
+        let later = await launcher(in: directory, japan: false)
+        XCTAssertEqual(later.awaitedCity(of: world), .fukuoka)
+        let saves = later.entries.filter { $0.kind == .autosave }.count
+        XCTAssertGreaterThan(saves, 0)
+        await later.continueGame()?.value
+        XCTAssertNil(later.session)
+        XCTAssertEqual(asked.cities, [.fukuoka])
+        XCTAssertEqual(later.message?.kind, .failure)
+        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(later.entries.filter { $0.kind == .autosave }.count, saves, "the save is kept")
+
+        await later.reloadRealWorldData {
+            RealWorldData.load(overseas: [.hongKong, .fukuoka], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
+        }.value
+        await later.continueGame()?.value
+        let session = try XCTUnwrap(later.session, later.message?.text ?? "")
+        XCTAssertEqual(session.world.geoAnchor, world.geoAnchor)
+        XCTAssertEqual(asked.cities, [.fukuoka])
+    }
 }

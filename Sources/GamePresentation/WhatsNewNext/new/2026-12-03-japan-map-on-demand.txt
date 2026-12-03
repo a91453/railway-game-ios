@@ -1,0 +1,2 @@
+en: The Japan map (about 160 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.
+zh: 日本地圖（約 160 MB）不再隨 App 下載：開航或第一次選它時才下載，已下載的照用。

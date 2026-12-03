@@ -848,7 +848,11 @@ public final class GameLauncher {
     public func startOverseasMap(_ city: OverseasMap, wholeMap: Bool = false, start: Int = 0) -> Bool {
         guard let ground = overseasGrounds.first(where: { $0.city == city }) else {
             // Decision 858: its map pack is not on the device yet.
-            let waiting = overseasAwaited.contains { $0.city == city } ? city.notDownloadedText(MapPackDownloads.status(city), in: language) : nil
+            // Decision 1118: one that comes only at the player's word is
+            // asked for now.
+            let awaited = overseasAwaited.contains { $0.city == city }
+            if awaited { askForMapPack(of: city) }
+            let waiting = awaited ? city.notDownloadedText(in: language) : nil
             message = StatusMessage(kind: .failure, text: waiting ?? language.text("The real-world data is not ready yet.", "實景資料還沒準備好。"))
             return false
         }
@@ -1984,8 +1988,11 @@ public final class GameLauncher {
         // Decision 858: a game on a city's map whose map pack is not on
         // the device is not opened: it would be played with no ground,
         // sea or people of its own. Its save stays as it is.
+        // Decision 1118: a pack that comes only at the player's word is
+        // asked for now, so the save opens once it is down.
         if let city = awaitedCity(of: world) {
-            message = StatusMessage(kind: .failure, text: city.notDownloadedText(MapPackDownloads.status(city), in: language))
+            MapPackDownloads.ask(city)
+            message = StatusMessage(kind: .failure, text: city.notDownloadedText(in: language))
             return false
         }
         // Decision 969: a game on a city's map as it was before the map
@@ -2189,7 +2196,8 @@ public final class GameLauncher {
             // city's map whose pack is not here: it has no ground until
             // the pack is, and the player is told why.
             if let city = awaitedCity(of: session.world) {
-                message = StatusMessage(kind: .failure, text: city.notDownloadedText(MapPackDownloads.status(city), in: language))
+                MapPackDownloads.ask(city)
+                message = StatusMessage(kind: .failure, text: city.notDownloadedText(in: language))
             }
         }
         isLoadingRealWorldData = false

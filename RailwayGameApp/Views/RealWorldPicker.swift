@@ -40,11 +40,15 @@ private struct WholeMapRow: View {
     /// The symbol while it is closed: a lock, or (decision 858) the
     /// download's for a map whose map pack is not on the device yet.
     var closedSymbol = "lock.fill"
+    /// Decision 1118: what a tap does while it is closed (asks for its
+    /// map pack), or `nil` when a tap does nothing.
+    var whenClosed: (() -> Void)?
     let start: () -> Void
 
     var body: some View {
         let isOpen = howToOpen == nil
-        Button(action: start) {
+        let acts = isOpen || whenClosed != nil
+        Button(action: isOpen ? start : (whenClosed ?? {})) {
             HStack(spacing: 10) {
                 Image(systemName: isOpen ? symbol : closedSymbol)
                     .font(.subheadline)
@@ -62,9 +66,9 @@ private struct WholeMapRow: View {
         }
         // Closed, the row is read and looks as it does open, but for the
         // lock: dimming it would dim the one sentence the player needs.
-        .allowsHitTesting(isOpen)
-        .accessibilityAddTraits(isOpen ? [] : .isStaticText)
-        .accessibilityRemoveTraits(isOpen ? [] : .isButton)
+        .allowsHitTesting(acts)
+        .accessibilityAddTraits(acts ? [] : .isStaticText)
+        .accessibilityRemoveTraits(acts ? [] : .isButton)
         .accessibilityIdentifier(id)
     }
 }
@@ -481,7 +485,9 @@ struct RealWorldPicker: View {
                             id: start.id, name: start.name,
                             symbol: row.city.opensByFlights ? "airplane" : "snowflake",
                             summary: start.summary, howToOpen: row.closed,
-                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill"
+                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
+                            // Decision 1118: a tap asks for its map pack.
+                            whenClosed: row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
                         ) {
                             if launcher.startOverseasMap(row.city, start: start.start) { dismiss() }
                         }
@@ -492,13 +498,18 @@ struct RealWorldPicker: View {
                         WholeMapRow(
                             id: "realWorld.overseas.\(row.city.rawValue).whole", name: row.city.wholeMapName(in: language),
                             symbol: "map.fill", summary: whole, howToOpen: row.closed,
-                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill"
+                            closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
+                            whenClosed: row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
                         ) {
                             if launcher.startOverseasMap(row.city, wholeMap: true) { dismiss() }
                         }
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
+                    mapPackAnswers += 1
+                }
+                // Decision 1118: and as its download comes.
+                .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                     mapPackAnswers += 1
                 }
             }

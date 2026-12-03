@@ -37,6 +37,10 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertEqual(offer(.removed, false, false), .download)
         XCTAssertEqual(offer(.failed("offline"), false, false), .download)
         XCTAssertEqual(offer(.refused(.noManifest), false, false), .download)
+        // Decision 1118: one that waits for the player's word is downloaded
+        // for the first time.
+        XCTAssertEqual(offer(.notAsked, false, false), .get)
+        XCTAssertEqual(offer(.notAsked, true, false), .none)
         XCTAssertEqual(offer(.downloading, false, false), .none)
         XCTAssertEqual(offer(.bundled, false, false), .none)
         XCTAssertEqual(offer(.downloaded, true, false), .none)
@@ -94,5 +98,50 @@ final class MapPackChoicesTests: XCTestCase {
     /// stand still for it.
     func testARemovedPackIsNotWaitedFor() {
         XCTAssertFalse(MapPackStatus.removed.isWaiting)
+    }
+
+    // MARK: - Decision 1118: a pack that comes only at the player's word
+
+    /// The cities whose packs the player asked for are kept, apart from
+    /// those they removed.
+    func testTheCitiesAskedForAreKept() throws {
+        let defaults = try defaults()
+        XCTAssertEqual(MapPackChoices.wanted(in: defaults), [])
+        MapPackChoices.set(.fukuoka, wanted: true, in: defaults)
+        XCTAssertEqual(MapPackChoices.wanted(in: defaults), [.fukuoka])
+        XCTAssertEqual(defaults.stringArray(forKey: MapPackChoices.wantedKey), ["fukuoka"])
+        XCTAssertEqual(MapPackChoices.removed(in: defaults), [])
+        MapPackChoices.set(.fukuoka, wanted: false, in: defaults)
+        XCTAssertEqual(MapPackChoices.wanted(in: defaults), [])
+    }
+
+    /// At launch: a pack on the device is read (a player who had Japan's
+    /// before it was on demand downloads nothing again); a version of it
+    /// on the device, or one the player asked for before, is fetched; one
+    /// never asked for and not on the device waits.
+    func testWhatLaunchDoesWithAPackThatComesAtThePlayersWord() {
+        let step = MapPackChoices.launchStep
+        XCTAssertEqual(step(nil, false, false), .read)
+        XCTAssertEqual(step(nil, true, true), .read)
+        XCTAssertEqual(step(.noManifest, false, false), .wait)
+        XCTAssertEqual(step(.noManifest, true, false), .fetch, "a download cut short goes on")
+        XCTAssertEqual(step(.noManifest, false, true), .fetch, "the system has it, though its files were not found")
+        XCTAssertEqual(step(.differsFromBundled, false, false), .fetch, "an earlier version is on the device")
+        XCTAssertEqual(step(.incomplete("fukuoka-saga/basemap.pmtiles"), false, false), .fetch)
+    }
+
+    /// The settings' button and the line under it for a pack that waits.
+    func testTheWordsOfTheFirstDownload() {
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(MapPackChoices.buttonTitle(.get, in: zh), "下載")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.get, in: .english), "Download")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.get, in: .japanese), "ダウンロード")
+        XCTAssertEqual(MapPackChoices.note(.get, .fukuoka, in: zh, megabytes: 153), "約 153 MB。開航或在新遊戲選這張地圖時也會自動下載。")
+        XCTAssertEqual(MapPackChoices.note(.get, .fukuoka, in: zh), "開航或在新遊戲選這張地圖時也會自動下載。")
+        XCTAssertEqual(
+            MapPackChoices.note(.get, .fukuoka, in: .english, megabytes: 153),
+            "About 153 MB. It also downloads when its flights open or you pick this map for a new game."
+        )
+        XCTAssertNil(MapPackChoices.note(.download, .fukuoka, in: zh, megabytes: 153))
     }
 }
