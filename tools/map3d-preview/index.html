@@ -33,6 +33,8 @@ const float ROAD_LAMP = 0.5; const vec2 ROAD_LAMP_SKY = vec2(0.50, 0.70); const 
 // Decision 1083 (SMALLSF-NIGHT-GLOW): global colour temperature & warm amber ground glow.
 const float KEPT_GRADE_MIX = 0.45; const float FOG_GRADE_MIX = 0.50; const vec3 AMBER_POOL_TINT = vec3(1.0, 0.72, 0.34); const float POOL_AMBER_MIX = 0.55; const float POOL_ALPHA_BOOST = 0.18; const float STREET_AMBER_MIX = 0.65;
 const int FAR_WINDOWS = 1;
+// Decision 1114: 0 draws the landmarks' night windows as before (whole bays, each triangle its own).
+const int LANDMARK_WINDOWS = 1; const vec4 LANDMARK_PANE = vec4(0.1, 0.26, 0.9, 0.9);
 const int WALL_NOT_GRASS = 1; // Decision 645 (D8): 0 lets steep grass take the walls' lines and foot as before. // Decision 645 (D6): 0 draws the bays as before, for a comparison picture.
 // Decision 357: map3dSunSeen (the GL texture's rows run up, so no flip).
 float sunSeenAt(vec3 world, vec3 n){ if (sunShadow.x <= 0.0 || dot(n, sunDirection.xyz) <= 0.0) return 1.0;
@@ -54,8 +56,15 @@ void main(){ float kept = ((vLayer < -12.5 && vLayer > -15.5) || (vLayer < -19.5
  else if (vLayer < -7.5 && vLayer > -8.5) { base *= 1.0 - gridLine(vUV.x, 0.9) * 0.07; }
  else if (vLayer < -8.5 && vLayer > -10.5) { float v = abs(n.y) > 0.7 ? 0.0 : gridLine(vUV.y, 5.0) * 0.12 + gridLine(vUV.x, 1.6) * 0.045; base *= (1.0 - v) * 1.2; }
  if (((vLayer < -4.5 && vLayer > -5.5) || (vLayer < -8.5 && vLayer > -9.5)) && lights > 0.0 && abs(n.y) < 0.7) { vec2 bay = vLayer < -8.5 ? vec2(3.2, 5.0) : vec2(3.0, 4.2);
-  vec2 face = vec2(floor(vPlane / 4.0), dot(round(n * 4.0), vec3(1.0, 17.0, 289.0))); vec2 room = floor(vUV / bay) + fract(face * vec2(0.1373, 0.2719)) * 512.0;
-  glow += WINDOW_WARM * mix(0.55, 1.1, hash12(room + 1.3)) * step(1.0 - NIGHT_BAYS, hash12(room + 23.0)) * lights * NIGHT_WINDOWS_MORE.y; }
+  if (LANDMARK_WINDOWS == 1) { /* Decision 1114: a window in its frame, faces told apart by the way they face, far out their share */
+   vec2 cell = vUV / bay, within = fract(cell), st = fwidth(vUV) / bay, edge = max(st, vec2(1e-4));
+   vec2 open = smoothstep(LANDMARK_PANE.xy - edge, LANDMARK_PANE.xy + edge, within) * (1.0 - smoothstep(LANDMARK_PANE.zw - edge, LANDMARK_PANE.zw + edge, within));
+   float facing = dot(round(n * 4.0), vec3(1.0, 17.0, 289.0)); vec2 room = floor(cell) + fract(facing * vec2(0.1373, 0.2719)) * 512.0;
+   float on = step(1.0 - NIGHT_BAYS, hash12(room + 23.0)) * open.x * open.y;
+   float distant = smoothstep(0.25, 0.7, max(st.x, st.y)); float average = NIGHT_BAYS * (LANDMARK_PANE.z - LANDMARK_PANE.x) * (LANDMARK_PANE.w - LANDMARK_PANE.y) * 1.4;
+   glow += WINDOW_WARM * mix(mix(0.55, 1.1, hash12(room + 1.3)) * on, average, distant) * lights * NIGHT_WINDOWS_MORE.y; }
+  else { vec2 face = vec2(floor(vPlane / 4.0), dot(round(n * 4.0), vec3(1.0, 17.0, 289.0))); vec2 room = floor(vUV / bay) + fract(face * vec2(0.1373, 0.2719)) * 512.0;
+  glow += WINDOW_WARM * mix(0.55, 1.1, hash12(room + 1.3)) * step(1.0 - NIGHT_BAYS, hash12(room + 23.0)) * lights * NIGHT_WINDOWS_MORE.y; } }
  if (vLayer < -9.5 && vLayer > -10.5 && lights > 0.0 && abs(n.y) < 0.7) glow += WINDOW_WARM * (0.10 + 0.55 * smoothstep(-12.0, 0.0, vUV.y)) * lights;
  if (vLayer < -11.5 && vLayer > -12.5) glow += WINDOW_WARM * 0.75 * lights;
  if (textured==1 && vLayer >= 0.0) { int packed = int(vLayer + 0.5); vec4 t = texture(surfaces, vec3(vUV, float(packed % 64)));
