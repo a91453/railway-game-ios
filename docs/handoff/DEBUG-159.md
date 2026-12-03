@@ -4,7 +4,7 @@
 
 - 派工：158、159 發版後漏做的例行第 2 件，一次補做（串「補做 158、159 發版健檢」，雲端 Claude）。健檢見 [HEALTH-159](../research/HEALTH_159_2026-12-03.md)，PR 審查見 [REVIEW-L43](../research/REVIEW_L43_2026-12-03.md)。
 - 範圍：157 → 159（`6151c3b95..9732f36e8`，first-parent 42 個合併 #2943、#3001～#3041；158 的 App 是 `d13115fca`（#3022））。`Sources/` 與 `RailwayGameApp/` 共 192 檔 +35,102／−1,664 行，其中 `Sources/GameCore/` 32 檔 +972／−181 行。
-- **只量、不改規則**：`GameCore`、存檔版本（維持 118）、golden schema、`GoldenScenarios/`、`SaveFixtures/`、`ReplayFixtures/` 都不動。這張 PR 只改 `swift-shards.sh` 的分片（CIOPT-24）與文件。
+- **只量、不改規則**：`GameCore`、存檔版本（維持 118）、golden schema、`GoldenScenarios/`、`SaveFixtures/`、`ReplayFixtures/` 都不動。這張 PR 只有文件。
 - **結論：CONCERNS。** 沒有新 crash 路徑、沒有編譯警告；期間 `main` 的紅燈都已修；158、159 發版前的 full lane 都綠；健檢有三格新退步（HEALTH-159 §0）。
 
 ## 1. 程式碼靜態審查（`6151c3b95..9732f36e8`）
@@ -32,7 +32,7 @@
 ### 3.2 159 之後（寫這份時的 `main`）
 
 - `ed08a5365`（#3050）起 `selected-1` 紅：`AsyncRenderClosureSourceTests.testNoMainActorClosureIsMeasuredOffTheMainThread`，`TrainShowcaseScreen.swift:141` 的兩個 `ForEach` 閉包沒有 `@Sendable`（CRASH101 那類）。**#3052（`78226261`）的 `3b481094` 已修。**
-- `e6eaa828f`（#3045）、`78226261`（#3052）的 `selected-2` 30 分逾時：卡在 `RovaniemiRailwaysTests.testRovaniemiIsOpen`，由串「修好羅瓦涅米測試偶發卡死」處理，這裡不碰。
+- `e6eaa828f`（#3045）、`78226261`（#3052）的 `selected-2` 30 分逾時：log 停在 `RovaniemiRailwaysTests.testRovaniemiIsOpen`，但 #3058（`b863eb9c`，串「修好羅瓦涅米測試偶發卡死」）查出真正在跑的是 `SharedStationLayoutKyushuTests`（輸出整塊才寫出），已加速並讓超過 15 分的測試報名字停下。
 
 ### 3.3 每晚體檢與完整檢查
 
@@ -51,7 +51,7 @@
 ## 4. 留給下一個
 
 - **HEALTH-159 的三格新退步**（熊本市電簡＋控新死結、台灣高鐵擬實誤點 110 → 113、機捷改建後擬實最多 5 列死結）：已二分：熊本與機捷這兩格是 `#2943`（決策 1071，同一張也讓機捷簡＋控大幅改善），高鐵誤點 110 → 112 在 `#2943` 之前（最可能 `#3039`，也可能 `#3030`，沒再二分）、112 → 113 是 `#2943`。評分在 assets-2 `docs/priorities/HEALTH-159.md`。改出庫、終點站規則前先讀 `depot-work` skill。
-- `SharedStationLayoutKyushuTests` 一支就 1,225 秒（CIOPT-24，`swift-shards.sh` 的註解）：下次長大要拆或加速，不是再搬分片。
+- CIOPT-24：每晚 `46904402789` 的 `campaigns-11` 測試步驟 1,721 秒（30 分只剩約 5 分），`SharedStationLayoutKyushuTests` 一支 1,225 秒。本來要搬分片，但 #3058（`b863eb9c`）已把這支從 723 秒加速到 272 秒（雲端 4 核）、權重 891 → 360，這裡不再改 `swift-shards.sh`；下一次全跑後看 `campaigns-11` 的實際秒數。
 - 日本放置稽核 `D6 japan 10 > 9`：仍要從 `1361ed0b8` 起逐個合併跑 `Map3DPlacementAuditTests`；每晚完整跑這格被取消，要先讓它跑完。
 - 宜蘭線全日體檢：160 修。
 - 下一份 DEBUG 從 `9732f36e8` 之後看。
