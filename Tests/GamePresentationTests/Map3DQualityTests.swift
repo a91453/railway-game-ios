@@ -84,6 +84,15 @@ final class Map3DQualityTests: XCTestCase {
     /// Map3D phone performance, step 4: Automatic keeps four samples on
     /// the highest tier and takes two below it; High Quality and Battery
     /// Saver as they were whatever the device.
+    /// A GPU without two samples (the iOS Simulator's) draws with four, so
+    /// the 3D map still opens; without four either, with one.
+    func testAGPUWithoutTheSamplesAskedTakesFourOrOne() {
+        XCTAssertEqual(Map3DQuality.supportedSamples(2) { [1, 2, 4].contains($0) }, 2)
+        XCTAssertEqual(Map3DQuality.supportedSamples(2) { [1, 4].contains($0) }, 4)
+        XCTAssertEqual(Map3DQuality.supportedSamples(4) { [1].contains($0) }, 1)
+        XCTAssertEqual(Map3DQuality.supportedSamples(1) { [1, 4].contains($0) }, 1)
+    }
+
     func testAutomaticTakesTwoSamplesBelowTheHighestTier() {
         let tiers: [Map3DDeviceTier?] = [nil, .lower, .standard, .higher]
         XCTAssertEqual(tiers.map { Map3DQuality.automatic.samplesPerPixel(device: $0) }, [2, 2, 2, 4])

@@ -448,8 +448,10 @@ final class Map3DMetalView: MTKView {
     /// not load.
     /// Decision 365: `samples` a pixel against jagged edges
     /// (``Map3DQuality/samplesPerPixel(device:)``: two on Automatic below
-    /// the A17 Pro since 2026-12-03), fixed while the view lives.
-    static func make(samples: Int = 4) -> Map3DMetalView? {
+    /// the A17 Pro since 2026-12-03), fixed while the view lives; a GPU
+    /// that cannot take that many takes four, or one
+    /// (``Map3DQuality/supportedSamples(_:supports:)``).
+    static func make(samples asked: Int = 4) -> Map3DMetalView? {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary(),
               let vertexFunction = library.makeFunction(name: "map3dVertex"),
@@ -465,6 +467,7 @@ final class Map3DMetalView: MTKView {
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
               let skyFragment = library.makeFunction(name: "map3dSkyFragment")
         else { return nil }
+        let samples = Map3DQuality.supportedSamples(asked) { device.supportsTextureSampleCount($0) }
         let vertexDescriptor = MTLVertexDescriptor()
         vertexDescriptor.attributes[0].format = .float3
         vertexDescriptor.attributes[0].offset = 0

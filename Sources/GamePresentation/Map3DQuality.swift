@@ -59,6 +59,13 @@ public enum Map3DQuality: String, CaseIterable, Sendable {
         return device == .higher ? 4 : 2
     }
 
+    /// The samples a pixel a GPU draws with when `asked` for: those, or
+    /// four, or one, the first it `supports` (the iOS Simulator's GPU has
+    /// no two, and a view that could not be made would show no 3D at all).
+    public static func supportedSamples(_ asked: Int, supports: (Int) -> Bool) -> Int {
+        [asked, 4, 1].first(where: supports) ?? 1
+    }
+
     /// The choice's name in Settings.
     public func name(in language: DisplayLanguage) -> String {
         switch self {
