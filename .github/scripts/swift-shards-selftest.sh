@@ -90,6 +90,12 @@ case "${FAKE_MODE:-ok}" in
     echo "Test Case '$(head -1 "$selected.names")' started at 2026-01-01 00:00:00.000"
     exit 139
     ;;
+  hang)                                                        # a test's runner never ends
+    echo "Test Case '$(head -1 "$selected.names")' started at 2026-01-01 00:00:00.000"
+    cp "$(command -v sleep)" "$(dirname "$0")/FakeTests-test-runner"
+    "$(dirname "$0")/FakeTests-test-runner" 60
+    exit 0
+    ;;
   drop) sed -i '1d' "$selected.names" ;;                      # one selected test never runs
   extra) echo "UnitTests.testA" >>"$selected.names" ;;        # a test the shard did not select runs
 esac
@@ -217,6 +223,18 @@ FAKE_SECONDS=40 says '!ServicePropertyTests (has no weight|weight out of date)' 
 JOB_STARTED=$(($(date +%s) - 1648)) FAKE_SLEEP=4 says 'warning title=Shard rest about to reach its 30-minute limit::rest has run 27m30s; slowest classes so far: ' \
   "the watchdog warns before the limit, with the slowest classes so far" "$script" run rest
 JOB_STARTED=$(($(date +%s) - 1000)) says '!about to reach' "the watchdog is stopped when the tests end first" "$script" run rest
+# ROVANIEMI-HANG: a test that runs past SWIFT_TEST_LIMIT_SECONDS is stopped
+# with its name, and the shard fails long before the job's limit.
+started_at="$(date +%s)"
+SWIFT_TEST_LIMIT_SECONDS=2 SWIFT_TEST_GUARD_POLL=1 FAKE_MODE=hang WHY="error title=[A-Za-z]+\\.test[A-Za-z]+ ran over 0 minutes::" \
+  expect fail "a test past SWIFT_TEST_LIMIT_SECONDS is stopped and named" "$script" run rest
+if (($(date +%s) - started_at < 30)); then
+  echo "ok   the guard stopped it in $(($(date +%s) - started_at)) s"
+else
+  echo "FAIL the guard took $(($(date +%s) - started_at)) s to stop a test past its limit"
+  failures=$((failures + 1))
+fi
+FAKE_SECONDS=3 SWIFT_TEST_LIMIT_SECONDS=2 SWIFT_TEST_GUARD_POLL=1 says '!ran over' "a test that ends is not stopped" "$script" run rest
 JOB_STARTED=$(($(date +%s) - 1648)) SWIFT_TEST_WORKERS=2 FAKE_MODE=held-last FAKE_SLEEP=4 says 'about to reach its 30-minute limit::.*still running: [A-Za-z]+\.test' \
   "in a parallel run the watchdog names the tests still running" "$script" run campaigns-2
 # The messages name the limit from SHARD_LIMIT_MINUTES (decision 544, CIWARN),
