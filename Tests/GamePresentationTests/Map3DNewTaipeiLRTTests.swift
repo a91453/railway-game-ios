@@ -6,7 +6,7 @@ final class Map3DNewTaipeiLRTTests: XCTestCase {
     /// Each whole train decodes at its real size, its far version under
     /// half its triangles in the same box, and no triangle crosses the cut.
     func testTheStudioTrainsAreTheirRealSize() throws {
-        for (model, triangles) in [(Map3DDanhaiLRT.model, (6_144, 2_692)), (Map3DAnkengLRT.model, (5_688, 2_588))] {
+        for (model, triangles) in [(Map3DDanhaiLRT.model, (5_336, 2_500)), (Map3DAnkengLRT.model, (4_968, 2_452))] {
             let near = try XCTUnwrap(model(false)), far = try XCTUnwrap(model(true))
             XCTAssertEqual(near.triangleCount, triangles.0, near.name)
             XCTAssertEqual(far.triangleCount, triangles.1, far.name)
@@ -20,6 +20,24 @@ final class Map3DNewTaipeiLRTTests: XCTestCase {
             for start in stride(from: 0, to: near.vertices.count, by: 3) {
                 let xs = near.vertices[start..<start + 3].map(\.x)
                 XCTAssertFalse(xs.min()! < -0.001 && xs.max()! > 0.001, "\(near.name) crosses the cut")
+            }
+        }
+    }
+
+    /// Decision 1122's third round: the windscreen reaches down to the
+    /// photographs' waist line (the owner found revision-2's too small): the
+    /// glass of the last metre of the nose from under 1.2 m (revision-2's
+    /// stopped at 1.235 m) to over 2.4 m, near and far.
+    func testTheWindscreenIsAsTallAsThePhotographs() throws {
+        for model in [Map3DDanhaiLRT.model, Map3DAnkengLRT.model] {
+            for far in [false, true] {
+                let train = try XCTUnwrap(model(far))
+                let nose = train.vertices.filter {
+                    $0.color == Map3DTrainStyle.glass && $0.x > train.maximum.x - 1 && abs($0.y) < 1.1
+                }.map(\.z)
+                let bottom = try XCTUnwrap(nose.min(), train.name), top = try XCTUnwrap(nose.max(), train.name)
+                XCTAssertLessThan(bottom, 1.2, train.name)
+                XCTAssertGreaterThan(top, 2.4, train.name)
             }
         }
     }
