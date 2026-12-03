@@ -134,11 +134,12 @@ public struct RealBranchLine: Hashable, Sendable {
         Self.streetTramStop(system: system) ?? Self.platformLength(cars: cars, of: trainType, real: real)
     }
 
-    /// Decisions 1041 and 1102: the systems that run street trams, the
-    /// Kumamoto City Tram and the Nagasaki Electric Tramway, whose trams
+    /// Decisions 1041, 1102 and 1119: the systems that run street trams,
+    /// the Kumamoto City Tram, the Nagasaki Electric Tramway and the
+    /// Kagoshima City Tram, whose trams
     /// stop at ``streetTramStop(system:)`` and run as
     /// ``streetTramPerformance(system:)``.
-    static let streetTramSystems: Set<String> = ["kumamotocity", "nagasakitram"]
+    static let streetTramSystems: Set<String> = ["kumamotocity", "nagasakitram", "kagoshimatram"]
 
     /// Decision 1041: the length of a street tram's stop, where `system`
     /// runs street trams: the Kumamoto City Tram's 26 m, the studio's
@@ -653,6 +654,13 @@ public struct RealBranchLine: Hashable, Sendable {
     /// line was refused. Taiwan's lines as they were.
     var standsOnItsOwnPoints: Bool { OverseasMap.map(ofSystem: system) != nil }
 
+    /// Decision 1119: whether its track runs on past its ends only as far
+    /// as its end's loops need (a street tram's 60 m and 60 m more), not
+    /// the 260 m of the lines of before (``RealLineAcquisition/runOn``):
+    /// the Kagoshima City Tram's, whose Route 2 ends on the Tōso Line
+    /// short of Kōrimoto, heading for Route 1's track some 180 m on.
+    var runsOnOnlyPastItsLoops: Bool { system == "kagoshimatram" }
+
     /// Whether it is the Taoyuan Airport MRT (decision 556).
     var isTaoyuanAirport: Bool { system == "tymc" && network == "A" }
 
@@ -743,6 +751,8 @@ public struct RealBranchLine: Hashable, Sendable {
         "kumamotocity|B": "熊本市電B系統",
         "nagasakitram|1": "長崎電気軌道1号系統",
         "nagasakitram|3": "長崎電気軌道3号系統",
+        "kagoshimatram|1": "鹿児島市電1系統",
+        "kagoshimatram|2": "鹿児島市電2系統",
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where
@@ -2247,9 +2257,12 @@ extension RealLineLaying {
         // (a high-speed line's reach 400 m), every other layout's, whose
         // loops reach no further than 200 m, as it was; decision 1032, of
         // an end whose platforms are longer than the line's own.
+        // Decision 1119: a line that runs on only as far as its own
+        // loops need (``RealBranchLine/runsOnOnlyPastItsLoops``).
         func runOnLength(at stop: Int) -> Double {
             let layout = longer[stop] ? layouts[stop] : line.stationLayout
-            return max(RealLineAcquisition.runOn, layout.reach(level: layout.endLevels) + 60 * RealLineAcquisition.metre)
+            let past = layout.reach(level: layout.endLevels) + 60 * RealLineAcquisition.metre
+            return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
             guard let (_, site, points) = depotEnds.first(where: { $0.stop == stop }) else { return [end + way * runOnLength(at: stop)] }
@@ -2856,9 +2869,11 @@ extension RealLineLaying {
             for site in midDepotSites {
                 let points = worldPoints(site)
                 let j = path.nearest(points[0]).along
-                let marks = RealLineDepotLayout.marks(at: j)
+                let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength)
                 let reach = marks[0]...marks[marks.count - 1]
-                let side = (points[1] - path.point(at: j)).dot(path.tangent(at: j).normal)
+                // Decision 1119: or where the line passes the yard.
+                let sidedAt = site.sidedAtTheYard ? path.nearest(points[1]).along : j
+                let side = (points[1] - path.point(at: sidedAt)).dot(path.tangent(at: sidedAt).normal)
                 if side < 0 || site.mayLeaveTheFirstTrack, reach.lowerBound > second.a + ramp + gap, reach.upperBound < second.b - ramp - gap,
                    !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) {
                     forced += marks
@@ -2914,7 +2929,7 @@ extension RealLineLaying {
         // Each depot's turnouts held where the line was laid before, so
         // its lead still gets down to the yard (Siu Ho Wan, Fukuoka's).
         let depotTurnouts = depotsAt.map { depot in
-            let marks = RealLineDepotLayout.marks(at: depot.j)
+            let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
         }
         func laidRise(
@@ -3073,8 +3088,8 @@ extension RealLineLaying {
         // the first track, as the second track's ramps are laid.
         let mainNode = { (distance: Double) in main.distances.firstIndex { abs($0 - distance) < 1 } }
         var depotMarks: [[(main: Int, second: Int)]] = []
-        for (_, _, j, onFirst) in depotsAt {
-            let marks: [(main: Int, second: Int)] = RealLineDepotLayout.marks(at: j).compactMap { mark in
+        for (site, _, j, onFirst) in depotsAt {
+            let marks: [(main: Int, second: Int)] = RealLineDepotLayout.marks(at: j, ramp: site.rampLength).compactMap { mark in
                 mainNode(mark).flatMap { node in besideNodes.firstIndex(of: node).map { (main: node, second: $0) } }
             }
             depotMarks.append(marks)

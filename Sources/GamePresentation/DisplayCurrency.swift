@@ -196,7 +196,7 @@ public enum DisplayCurrency: String, CaseIterable, Hashable, Sendable {
             return .hkd
         case "japan", "jp", "fukuoka", "kyushu", "kumamoto", "tokyo", "osaka",
              "fksubway", "jrkyushu", "kyushushinkansen", "sanyoshinkansen", "kumamotocity",
-             "nagasaki", "nagasakitram":
+             "nagasaki", "nagasakitram", "kagoshima", "kagoshimatram":
             return .jpy
         case "finland", "fi", "helsinki", "rovaniemi", "vr":
             return .eur

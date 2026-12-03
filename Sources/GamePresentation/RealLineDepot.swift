@@ -61,6 +61,20 @@ struct RealLineDepotSite: Sendable {
     /// beside the line stables only the trains standing overnight at the
     /// stations between the ends, as before.
     var stablesFor: String? = nil
+    /// Decision 1119: how far the crossovers either side of a depot's
+    /// wye beside the line move over to the other track, where it is not
+    /// a main line's ramp (``HighSpeedDemo/rampLength``, 100 m): a street
+    /// tram's 40 m (``RealBranchLine/secondTrackRamp``), as its second
+    /// track's ramps are laid, so the wye fits the 400 m between two of
+    /// its stops. `nil`: the main line's, as the depots of before.
+    var crossoverRamp: Double? = nil
+    /// Decision 1119: whether the side of the line its yard lies is read
+    /// where the line passes the yard, not along the line's way at the
+    /// junction: Shinden's yard lies east of the line beside it, which
+    /// bends west between the junction and the yard, so that, read at the
+    /// junction, the yard lay west of it and the lead would have crossed
+    /// the line. `false`: read at the junction, as the depots of before.
+    var sidedAtTheYard = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -494,6 +508,58 @@ struct RealLineDepotSite: Sendable {
         sidings: 10, beyond: "螢茶屋", compact: true
     )
 
+    /// Decision 1119 (KAGOSHIMA-TRAM): the Kagoshima City Tram's depot
+    /// (交通局電車整備工場), beside the line at Shinden (Kōtsūkyoku-mae),
+    /// Route 2's. Its yard tracks run south-east from beside the stop
+    /// (ways round 708496495, the longest some 130 m) east of the line,
+    /// and its lead (way 708496495) leaves the line at node 5682400835, at
+    /// the stop (`tools/rail-depots/kagoshima_tram_depot_site.py`,
+    /// osmtoday's whole extract of Kyushu, 2026-12-02). The game's wye and
+    /// its two crossovers take some 400 m of line clear of the stops,
+    /// which none of the stretches round Shinden has (222 m to
+    /// Shiritsu-byōin-mae, 292 m to Tōso); so, as Ōe's and Urakami's
+    /// (``oe``, ``urakami``), ``junction`` is moved to the nearest
+    /// stretch long enough, 130 m south of Nakasu-dōri on the 400 m to
+    /// Shiritsu-byōin-mae, with the crossovers over a street tram's 40 m
+    /// (``crossoverRamp``), and the lead runs south from there, east of
+    /// the line, to the yard (``sidedAtTheYard``). The game's ladder of 18
+    /// sidings takes some 400 m, where the real yard's is 130 m, and the
+    /// line wraps round the real yard on its west and south (Tōso lies
+    /// south of it), so ``yard`` starts 140 m east of the real yard's
+    /// north-west end and runs on south-east along its tracks' way
+    /// (143°): at the real one's place its outer sidings crossed the line
+    /// and its lead, arriving along the yard, bowed west over it. The
+    /// operator's
+    /// timetable starts the morning's Route 2 trams at Shinden and ends
+    /// the night's there, and every one of them stands here overnight
+    /// (`extract_metro_runs.STABLED_AT`): 13 when it is bought after
+    /// Route 1, as it is sold, one a siding. The whole route from
+    /// Kagoshima-ekimae (`metro_runs.json`'s `kagoshimatram:2`, for a
+    /// game without Route 1, which the list never sells) runs 21, more
+    /// than the yard's 18 sidings.
+    static let kagoshimaKotsukyoku = RealLineDepotSite(
+        line: "kagoshimatram:2", english: "Kōtsūkyoku Depot", chinese: "交通局車庫",
+        junction: (31.577286, 130.542458),
+        yard: ((31.572547, 130.542497), (31.571821, 130.543136)),
+        sidings: 18, beyond: nil, compact: true, crossoverRamp: 40 * RealLineAcquisition.metre, sidedAtTheYard: true
+    )
+
+    /// Decision 1119 (KAGOSHIMA-TRAM): Route 1's yard past Taniyama, its
+    /// end. Route 1's real trams come out of the depot at Shinden
+    /// (``kagoshimaKotsukyoku``) by the Kōrimoto–Nakagōri link, which the
+    /// game does not lay, and its morning's first trams start at both
+    /// ends; so, as Hotarujaya's (``hotarujaya``), the game's leads go on
+    /// past the end along the line's last bearing (243°), ``junction``
+    /// 100 m on from the stop and the yard from 200 m on, a yard of the
+    /// game's own. Every one of Route 1's trams stands there overnight
+    /// (`extract_metro_runs.STABLED_AT`); its sidings hold them, one each.
+    static let taniyama = RealLineDepotSite(
+        line: "kagoshimatram:1", english: "Taniyama Yard", chinese: "谷山車庫",
+        junction: (31.529716, 130.522466),
+        yard: ((31.529306, 130.521527), (31.528895, 130.520588)),
+        sidings: 28, beyond: "谷山", compact: true
+    )
+
     /// THSR-SALE (decision 993): the High Speed Rail's depot past Nangang,
     /// its north end, on from its track there along the real line's way
     /// east, where the real Nangang sidings (南港留置線, ``HighSpeedDemo/realDepots``)
@@ -574,10 +640,15 @@ struct RealLineDepotSite: Sendable {
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
     /// beside the line; decision 1082, the Kyushu Shinkansen Tomiai and
     /// Sendai beside the line).
+    /// The ramp of its crossovers either side of its wye
+    /// (``RealLineDepotLayout/marks(at:ramp:)``).
+    var rampLength: Double { crossoverRamp ?? HighSpeedDemo.rampLength }
+
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
+            kagoshimaKotsukyoku, taniyama,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -640,8 +711,8 @@ enum RealLineDepotLayout {
     /// The main track's nodes: the crossover to the first track before the
     /// wye (two), the wye's arms, the crossover from the first track after
     /// it (two), in order along the path.
-    static func marks(at j: Double) -> [Double] {
-        let ramp = HighSpeedDemo.rampLength
+    /// Decision 1119: `ramp` the crossovers' (``RealLineDepotSite/crossoverRamp``).
+    static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength) -> [Double] {
         return [j - gap - ramp, j - gap, j, j + 2 * armReach, j + 2 * armReach + gap, j + 2 * armReach + gap + ramp]
     }
 
@@ -694,7 +765,7 @@ extension RealLineAcquisition {
 extension RealLineDepotLayout {
     /// The depot's pieces, from piece `first` on, and the depot: the wye
     /// off the second track (piece 1) at `marks[2]` and `marks[3]` (see
-    /// ``marks(at:)``), its foot the arms' reach off the line between
+    /// ``marks(at:ramp:)``), its foot the arms' reach off the line between
     /// them, the lead from there down to the real yard, and the sidings
     /// fanning out along it, each with a platform `length` long at the
     /// same place. `nil` where the lead cannot get down at its grade.

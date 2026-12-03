@@ -81,5 +81,14 @@ extension TimetableCheckupBudgets {
         // (NAGASAKI-TRAM-REAL-TIMES, in assets-2 `docs/priorities/NAGASAKI-TRAM.md`).
         "fukuoka nagasakitram:1+3 simple": .init(notSent: 0, late: 13, lateOutOfDepot: 2, peakGapMinutes: 8),
         "fukuoka nagasakitram:1+3 realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 1, peakGapMinutes: 2),
+        // Decision 1119: the Kagoshima tram's Routes 1 and 2, bought
+        // together from a game begun round Kagoshima (2026-12-03). Simple:
+        // Route 1's last five empty runs back to Taniyama at night find no
+        // tram (it has gone in already) and one 06:42 Route 2 trip out of
+        // the depot; realistic: Route 1's trams stand at Kagoshima-ekimae
+        // all day, as the real ones go on as Route 2 or back to the depot
+        // (KAGOSHIMA-REALISTIC, in assets-2 `docs/priorities/KAGOSHIMA-TRAM.md`).
+        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 6, late: 12, lateOutOfDepot: 11, peakGapMinutes: 4),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 12, late: 11, lateOutOfDepot: 11, peakGapMinutes: 5),
     ]
 }

@@ -501,6 +501,7 @@ ESTAT, GSI = "e-Stat (Statistics Bureau of Japan)", "GSI elevation tiles"
 OVERTURE, PLATEAU = "Overture Maps", "PLATEAU, MLIT"
 KUMAMOTO_GTFS = "熊本市交通局's GTFS (kumamotoshiden), CC BY 2.1 JP"
 NAGADEN = "長崎電気軌道 (the operator's route page and its tables of distances and minutes between stops, 2026-02)"
+KAGOSHIMA_CITY = "鹿児島市交通局 (the operator's route map, 2026-08, and its timetable at each stop)"
 PLATEAU_CREDIT = ("「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成 (https://www.mlit.go.jp/plateau/site-policy/, "
                   "compatible with CC BY 4.0)")
 OVERTURE_CREDIT = ("Overture Maps Foundation (overturemaps.org), buildings, release 2026-11-18.0, ODbL 1.0; its outlines "
@@ -553,6 +554,11 @@ SOURCES = {
     "nagasakitram.json": {"routes and stops": NAGADEN, "stops' places, shape": OSM,
                           "segs.run (the operator's minutes between stops), dwellSec": OURS},
     "nagasakitram_times.json": {"sets (laid out from the operator's first and last trams and daytime headways)": OURS},
+    # KAGOSHIMA-TRAM (decision 1119): `build_kagoshima_tram.py`, merged by
+    # `build_kyushu_shinkansen.py merge`.
+    "kagoshimatram.json": {"routes and stops": KAGOSHIMA_CITY, "stops' places, shape": OSM,
+                           "segs.run (the operator's minutes spread by length), dwellSec": OURS},
+    "kagoshimatram_times.json": {"sets": KAGOSHIMA_CITY},
 }
 MLIT_CREDIT = ("「国土数値情報（鉄道データ）」（国土交通省）"
                "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0")
