@@ -447,7 +447,8 @@ final class Map3DMetalView: MTKView {
     /// The view, or `nil` where the device has no Metal or the shaders do
     /// not load.
     /// Decision 365: `samples` a pixel against jagged edges
-    /// (``Map3DQuality/samplesPerPixel``), fixed while the view lives.
+    /// (``Map3DQuality/samplesPerPixel(device:)``: two on Automatic below
+    /// the A17 Pro since 2026-12-03), fixed while the view lives.
     static func make(samples: Int = 4) -> Map3DMetalView? {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary(),
@@ -1562,7 +1563,7 @@ final class Map3DMetalView: MTKView {
             encoder.setFragmentBytes(base, length: bytes.count, index: 1)
         }
         if !seeThrough.cars.isEmpty {
-            seeThrough.floats.withUnsafeBytes { bytes in
+            seeThrough.floats(samples: sampleCount).withUnsafeBytes { bytes in
                 guard let base = bytes.baseAddress else { return }
                 encoder.setFragmentBytes(base, length: bytes.count, index: 2)
             }

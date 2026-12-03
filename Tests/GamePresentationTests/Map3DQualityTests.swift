@@ -81,6 +81,17 @@ final class Map3DQualityTests: XCTestCase {
         XCTAssertEqual(Map3DQuality.allCases.map(\.samplesPerPixel), [4, 1, 4, 1])
     }
 
+    /// Map3D phone performance, step 4: Automatic keeps four samples on
+    /// the highest tier and takes two below it; High Quality and Battery
+    /// Saver as they were whatever the device.
+    func testAutomaticTakesTwoSamplesBelowTheHighestTier() {
+        let tiers: [Map3DDeviceTier?] = [nil, .lower, .standard, .higher]
+        XCTAssertEqual(tiers.map { Map3DQuality.automatic.samplesPerPixel(device: $0) }, [2, 2, 2, 4])
+        for quality in [Map3DQuality.saving, .high, .off] {
+            XCTAssertEqual(tiers.map { quality.samplesPerPixel(device: $0) }, Array(repeating: quality.samplesPerPixel, count: 4), "\(quality)")
+        }
+    }
+
     func testAKeptChoiceReadsBackAsItWas() {
         for quality in Map3DQuality.allCases {
             XCTAssertEqual(Map3DQuality(rawValue: quality.rawValue), quality)
