@@ -38,12 +38,21 @@ public enum RealLineStock {
     /// The set key each train on a line `world` bought is drawn as
     /// (``setKey(ofRealLine:number:)``), by train: every train the line has,
     /// those it was bought with and those put on it since.
+    /// Decision 1127: but a train of the Yilan Line on a limited express
+    /// run, as that run's own stock.
     static func setKeys(in world: GameWorld) -> [TrainID: String] {
         var keys: [TrainID: String] = [:]
         for acquisition in world.acquisitions where acquisition.kind == .railway {
             guard let id = acquisition.line, let line = world.line(id: id),
                   let formation = formation(ofRealLine: acquisition.realLine) else { continue }
+            // Decision 1127: the Yilan Line's limited expresses, by the
+            // run each train is on (``YilanLineExpressRuns``).
+            let yilan = acquisition.realLine == RealBranchLine.yilanLine
             for train in line.assignedTrains {
+                if yilan, let own = world.train(id: train).flatMap(YilanLineExpressRuns.setKey(of:)) {
+                    keys[train] = own
+                    continue
+                }
                 keys[train] = formation.alternate.map { train.rawValue % 2 != 0 ? $0 : formation.key } ?? formation.key
             }
         }
