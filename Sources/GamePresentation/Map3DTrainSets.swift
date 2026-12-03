@@ -1080,8 +1080,7 @@ public struct Map3DTrainSet: Sendable {
 
     /// Decision 496: a real light rail's five-module train, `modules`
     /// front to back placed at `centres` as its assembly has them
-    /// (`tools/new-taipei-lrt/assembly-*.json`,
-    /// `tools/kaohsiung-light-rail/assembly-*.json`), the last turned round,
+    /// (`tools/kaohsiung-light-rail/assembly-*.json`), the last turned round,
     /// cut at its middle into the light metro's two cars as
     /// ``articulated(_:formation:cuts:lamps:)`` cuts the five-section LRT,
     /// the ends' lamp lenses lit (``litLenses(_:front:)``). `far`: the
@@ -1104,20 +1103,32 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 496: the Danhai light rail's train (#1533's
-    /// ``Map3DDanhaiLRT``), M1 to M5.
-    static func danhaiLRT(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("danhaiLRT", far: far, centres: Map3DDanhaiLRT.Unit.allCases.map(\.centre)) {
-            Map3DDanhaiLRT.Unit.allCases.map { Map3DDanhaiLRT.model($0, far: far) }
+    /// Decision 1122: a New Taipei light rail's train, the local studio's
+    /// whole five-module model (``Map3DDanhaiLRT``, ``Map3DAnkengLRT``), cut
+    /// at x 0 into its two halves as ``articulated(_:formation:cuts:lamps:)``
+    /// cuts any LRT, each half at its own length (decision 985). Lamps as
+    /// the studio's cars have them (``Map3DTRADiesel/litEnds(_:front:back:)``):
+    /// the white headlamps at the front half's front, the red tail lamps at
+    /// the back half's back. Before its mesh decodes, a plain car.
+    static func newTaipeiLRT(_ key: String, far: Bool, model: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
+        Map3DTrainSet(key: far ? key + "Far" : key, ownLengths: true, fixedCars: 2, far: far ? nil : key + "Far") {
+            let train = model() ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
+            let cars = articulated(key, formation: train, cuts: [0], lamps: nil).build()
+            return Cars(head: Map3DTRADiesel.litEnds(cars.head, front: true, back: false), middle: nil,
+                        tail: cars.tail.map { Map3DTRADiesel.litEnds($0, front: false, back: true) }, single: nil)
         }
     }
 
-    /// Decision 496: the Ankeng light rail's train (#1533's
-    /// ``Map3DAnkengLRT``), M1 to M5.
+    /// Decision 496: the Danhai light rail's train; decision 1122: the
+    /// studio's (``Map3DDanhaiLRT``).
+    static func danhaiLRT(far: Bool = false) -> Map3DTrainSet {
+        newTaipeiLRT(Map3DDanhaiLRT.key, far: far) { Map3DDanhaiLRT.model(far: far) }
+    }
+
+    /// Decision 496: the Ankeng light rail's train; decision 1122: the
+    /// studio's (``Map3DAnkengLRT``).
     static func ankengLRT(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("ankengLRT", far: far, centres: Map3DAnkengLRT.Unit.allCases.map(\.centre)) {
-            Map3DAnkengLRT.Unit.allCases.map { Map3DAnkengLRT.model($0, far: far) }
-        }
+        newTaipeiLRT(Map3DAnkengLRT.key, far: far) { Map3DAnkengLRT.model(far: far) }
     }
 
     /// Decision 496: the Kaohsiung light rail's first fleet, CAF's Urbos 3

@@ -13,7 +13,7 @@
 | `N02-25_Station.geojson` | 国土数値情報 鉄道データ N02 2025 年版，`https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip`（14.2 MB，取 `UTF-8/N02-25_Station.geojson`） | CC BY 4.0；署名「『国土数値情報（鉄道データ）』（国土交通省）を加工して作成」 |
 | e-Stat 統計 GIS 的 500 m 網格（決策 1000） | 令和 2 年國勢調查（住的人，`T001141`）與令和 3 年經濟普查‐活動調查（上班的人，`T001162`），地圖碰到的每個 1 次網格一個 zip（四縣 12 格、約 3.5 MB），`tools/census-grid/japan_census_grid.py fetch` 下載，讀了什麼寫在 `tools/census-grid/japan_sources.json` | 政府統計の総合窓口（e-Stat）利用規約（政府標準利用規約 2.0，與 CC BY 4.0 相容）；署名「『令和2年国勢調査』『令和3年経済センサス‐活動調査』（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成」 |
 | 國土地理院標高圖磚 | `https://cyberjapandata.gsi.go.jp/xyz/dem5a_png/15/…`（沒有就 dem5b、dem5c），另抓 `dem_png/14/…`（DEM10B） 補 5 m 沒有值的點；`fetch_gsi_dem.py` 一次六片地抓（三縣是 5 m 31,672 片、10 m 8,100 片；決策 997 的四縣是 5 m 39,376 片、10 m 10,044 片，約 2 小時，兩個程序從兩頭抓約 1 小時；中斷了再跑會接著抓） | 国土地理院コンテンツ利用規約（與 CC BY 4.0 相容），署名「国土地理院の標高タイルを加工して作成」 |
-| `kyushu.pbf`、`chugoku.pbf` | OpenStreetMap 九州與中國地方，`https://osmtoday.com/asia/japan/kyushu.pbf`（約 354 MB，會轉到 geo2day.com）與 `chugoku.pbf`（約 265 MB）。九州的用 `osmium extract` 切成 `fukuoka.pbf`（約 30 MB，鐵道用）；兩包 `osmium merge` 後切成 `four.pbf`（約 233 MB，地面用，決策 991：北邊到關門海峽對岸的下關；決策 997：西邊到平戶） | ODbL 1.0，© OpenStreetMap 貢獻者 |
+| `kyushu.pbf`、`chugoku.pbf`、`shikoku.pbf` | OpenStreetMap 九州、中國、四國地方，`https://osmtoday.com/asia/japan/kyushu.pbf`（約 354 MB，會轉到 geo2day.com）、`chugoku.pbf`（約 265 MB）與 `shikoku.pbf`（約 104 MB，決策 1115：地圖東南角碰到佐田岬半島）。九州的用 `osmium extract` 切成 `fukuoka.pbf`（約 30 MB，鐵道用）；三包 `osmium merge` 後切成 `six.pbf`（約 359 MB，地面用，決策 991：北邊到關門海峽對岸的下關；決策 997：西邊到平戶；決策 1115：北到萩、東到岩國） | ODbL 1.0，© OpenStreetMap 貢獻者 |
 
 這兩個在雲端容器都連得到（2026-11-18）。每次讀了什麼寫在 `fukuoka_sources.json`。
 
@@ -31,10 +31,11 @@ curl -L -o /tmp/fk/n02/N02-25_GML.zip https://nlftp.mlit.go.jp/ksj/gml/data/N02/
 (cd /tmp/fk/n02 && unzip -o -q N02-25_GML.zip)
 curl -L -o /tmp/fk/osm/kyushu.pbf https://osmtoday.com/asia/japan/kyushu.pbf
 curl -L -o /tmp/fk/osm/chugoku.pbf https://osmtoday.com/asia/japan/chugoku.pbf
+curl -L -o /tmp/fk/osm/shikoku.pbf https://osmtoday.com/asia/japan/shikoku.pbf
 apt-get update && apt-get install -y osmium-tool    # 只用來切範圍（GPL-3.0，只執行、不抄程式）
 osmium extract -b 130.25,33.49,130.52,33.75 -s smart -o /tmp/fk/osm/fukuoka.pbf /tmp/fk/osm/kyushu.pbf    # 鐵道（1、2）
-osmium merge /tmp/fk/osm/kyushu.pbf /tmp/fk/osm/chugoku.pbf -o /tmp/fk/osm/merged.pbf
-osmium extract -b 129.30,32.05,131.37,34.07 -s smart -o /tmp/fk/osm/four.pbf /tmp/fk/osm/merged.pbf    # 地面（3、4），福岡、佐賀、熊本、長崎四縣（決策 997）
+osmium merge /tmp/fk/osm/kyushu.pbf /tmp/fk/osm/chugoku.pbf /tmp/fk/osm/shikoku.pbf -o /tmp/fk/osm/merged.pbf
+osmium extract -b 129.30,30.94,132.29,34.74 -s smart -o /tmp/fk/osm/six.pbf /tmp/fk/osm/merged.pbf    # 地面（3、4），福岡、佐賀、熊本、長崎、鹿兒島、山口六縣（決策 1115）
 pip install osmium
 
 # 1. 鐵道與估計班距（約 50 秒）。
@@ -50,23 +51,23 @@ mkdir -p /tmp/fk/estat /tmp/fk/gsi
 python3 -I tools/census-grid/japan_census_grid.py fetch RailwayGameApp/Resources/MapPacks/fukuoka /tmp/fk/estat
 python3 -I tools/census-grid/japan_census_grid.py build /tmp/fk/estat RailwayGameApp/Resources/MapPacks/fukuoka
 pip install imagecodecs numpy
-python3 -I tools/fukuoka-map/build_fukuoka_ground.py basemap /tmp/fk/osm/four.pbf RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/build_fukuoka_ground.py basemap /tmp/fk/osm/six.pbf RailwayGameApp/Resources/MapPacks/fukuoka
 # 建物（決策 1001）：先抓 Overture 的機器畫建物與 PLATEAU 的官方建物，再疊上 OSM。
 pip install duckdb   # MIT，只有讀 Overture 用
-python3 -I tools/overseas-map/overture_extra.py extract 2026-11-18.0 129.34,32.09,131.33,34.03 /tmp/fk/ov/japan.parquet   # 約 20 秒
+python3 -I tools/overseas-map/overture_extra.py extract 2026-11-18.0 129.34,30.98,132.25,34.70 /tmp/fk/ov/japan.parquet   # 約 20 秒
 python3 -I tools/fukuoka-map/plateau_buildings.py fetch /tmp/fk/plateau   # 四縣 23 個市町，約 40 分鐘，中斷了再跑會接著抓
-python3 -I tools/fukuoka-map/build_fukuoka_ground.py buildings /tmp/fk/osm/four.pbf RailwayGameApp/Resources/MapPacks/fukuoka \
+python3 -I tools/fukuoka-map/build_fukuoka_ground.py buildings /tmp/fk/osm/six.pbf RailwayGameApp/Resources/MapPacks/fukuoka \
   /tmp/fk/ov/japan.parquet 2026-11-18.0 /tmp/fk/plateau   # 要先有人口；記憶體要 10 GB 以上，別和 swift build 同時跑
-python3 -I tools/airfields/build_airfields.py /tmp/fk/osm/four.pbf RailwayGameApp/Resources/MapPacks/fukuoka/airfields.json
-python3 -I tools/no-build-land/build_no_build.py /tmp/fk/osm/four.pbf RailwayGameApp/Resources/MapPacks/fukuoka/no_build.json
-python3 -I tools/fukuoka-map/fetch_gsi_dem.py /tmp/fk/gsi
-python3 -I tools/fukuoka-map/build_fukuoka_ground.py grids /tmp/fk/gsi /tmp/fk/osm/four.pbf RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/airfields/build_airfields.py /tmp/fk/osm/six.pbf RailwayGameApp/Resources/MapPacks/fukuoka/airfields.json
+python3 -I tools/no-build-land/build_no_build.py /tmp/fk/osm/six.pbf RailwayGameApp/Resources/MapPacks/fukuoka/no_build.json
+python3 -I tools/fukuoka-map/fetch_gsi_dem.py /tmp/fk/gsi 40   # 先抓 10 m 找出陸地，5 m 只抓陸地那幾片；第二個數字是同時幾個（預設 6）
+python3 -I tools/fukuoka-map/build_fukuoka_ground.py grids /tmp/fk/gsi /tmp/fk/osm/six.pbf RailwayGameApp/Resources/MapPacks/fukuoka
 
 # 4. 依縣界拆成四包（決策 991、997）：底圖與建築切給福岡、佐賀、熊本、長崎四個資料夾，pack.json 寫上各份、
 #    範圍、開局點與舊存檔的範圍。上面幾步用 `write_manifest` 重寫 pack.json（整張、不分份，九州新幹線的
 #    檔也在 `SOURCES` 裡），所以這一步讀的是整張；拆過的 pack.json 它會停下來。
 pip install shapely   # BSD 3-Clause，只有拆分用
-osmium tags-filter -o /tmp/fk/osm/admin4.pbf /tmp/fk/osm/kyushu.pbf r/admin_level=4   # 縣界（整個關係，不切）
+osmium tags-filter -o /tmp/fk/osm/admin4.pbf /tmp/fk/osm/merged.pbf r/admin_level=4   # 縣界（整個關係，不切；決策 1115 起含山口縣）
 python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf RailwayGameApp/Resources/MapPacks
 # 只重做建物時：先 `git checkout -- RailwayGameApp/Resources/MapPacks/fukuoka/pack.json`（拆過的那份），
 # 再只切建物，底圖不動：
@@ -117,6 +118,15 @@ swift test --skip-build --filter FukuokaRailwaysTests
 高度格 5,872 × 3,840，陸地 30,835.2 km²、水 32,653.8 km²、陡坡 7,143.9 km²，人口 1,124 萬、就業 528 萬，建物 444.9 萬棟；
 整包 157.9 MB（福岡 65.1、佐賀 19.5、熊本 29.7、長崎 17.5、鹿兒島 26.1 MB）。決策 997 範圍內重疊的 1,437.7 萬格高度 0 格差異。
 細節在 `docs/decisions/1070.md` §3、§4。
+
+## 到山口（決策 1115，2026-12-03）
+
+北緣從 34.03 移到 **34.70**（阿武、萩），東緣從 131.33 移到 **132.25**（岩國），山口縣是第六包 `fukuoka-yamaguchi`。
+範圍碰到四國佐田岬半島的尖端，所以 OSM 改成九州、中國、四國三包合併。地面照上面的步驟整個重做（`six.pbf`）：
+高度格 7,152 × 5,616，陸地 46,274.8 km²、水 66,390.6 km²、陡坡 12,163.2 km²，人口 1,398 萬、就業 656 萬，建物 550.1 萬棟；
+整包 207.8 MB（福岡 74.2、佐賀 19.5、熊本 40.5、長崎 18.5、鹿兒島 27.6、山口 27.6 MB）。決策 1070 範圍內重疊的 2,254.8 萬格高度有 1,291 格差 1–4 m。
+`buildings` 這步這次 15 GB 記憶體不夠（被 OOM 停掉），加了 16 GB 置換檔才跑完。
+細節在 `docs/decisions/1115.md` §3、§4。
 
 ## 建物補齊（決策 1001，2026-11-26）
 

@@ -102,7 +102,9 @@ final class KyushuShinkansenTests: XCTestCase {
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.contains { $0.id == Self.id } })
         XCTAssertEqual(listing.bundle.lines.map(\.id), [Self.id], "unified line sold by itself")
         XCTAssertTrue(listing.isBuyable)
-        XCTAssertEqual(Double(listing.metres), 3_241, accuracy: 50, "Hakata, from the middle of the first land")
+        // Decision 1115: the map re-centred to take in Yamaguchi, so the
+        // first land's four tiles lie anew round Fukuoka (decision 1070: 3,241 m).
+        XCTAssertEqual(Double(listing.metres), 11_156, accuracy: 50, "Hakata, from the middle of the first land")
         XCTAssertEqual(session.world.mapExpansion?.owned.count, 4)
 
         let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })

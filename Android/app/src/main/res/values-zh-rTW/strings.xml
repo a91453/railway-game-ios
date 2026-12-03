@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">鐵道遊戲</string>
+    <string name="clock">第 %1$d 日 · %2$s</string>
+    <string name="trains">線上 %1$d 列車，%2$d 列行駛中</string>
+    <string name="bridge_time">推進 %1$d µs，讀列車 %2$d µs</string>
+    <string name="pause">暫停</string>
+    <string name="load_failed">遊戲打不開：%1$s</string>
+</resources>

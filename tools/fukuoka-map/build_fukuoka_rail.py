@@ -166,8 +166,14 @@ CHOICE = 40
 # Kagoshima Prefecture's mainland (south to Cape Sata, including Sakurajima,
 # Satsuma and Osumi Peninsulas; Tanegashima, Yakushima and Amami left out),
 # a fifth part and a fifth start; the games laid over decision 997's map
-# stay on it, the last of `OLDER`.
-EXTENT = {"north": 34.03, "south": 30.98, "west": 129.34, "east": 131.33}
+# stay on it, the last of `OLDER`. Decision 1115 (YAMAGUCHI-PACK): the north
+# edge moved from 34.03 to 34.70 and the east edge from 131.33 to 132.25, to
+# take in Yamaguchi Prefecture's mainland (north to Abu and Susa, east to
+# Iwakuni and Waki; Mishima, 45 km out at sea, and the east half of
+# Suo-Oshima past 132.25 left out), a sixth part and a sixth start
+# (Shimonoseki, across the Kanmon Strait from Moji); the games laid over
+# decision 1070's map stay on it, the last of `OLDER`.
+EXTENT = {"north": 34.70, "south": 30.98, "west": 129.34, "east": 132.25}
 EARLIER = []
 STARTS = [
     {"name": "福岡", "english": "Fukuoka", "latitude": 33.62, "longitude": 130.385},
@@ -175,6 +181,7 @@ STARTS = [
     {"name": "熊本", "english": "Kumamoto", "latitude": 32.80, "longitude": 130.71},
     {"name": "長崎", "english": "Nagasaki", "latitude": 32.75, "longitude": 129.88},
     {"name": "鹿兒島", "english": "Kagoshima", "latitude": 31.59, "longitude": 130.55},
+    {"name": "下關", "english": "Shimonoseki", "latitude": 33.955, "longitude": 130.93},
 ]
 OLDER = [{
     "extent": {"north": 33.72, "south": 32.09, "west": 130.29, "east": 131.33},
@@ -190,6 +197,11 @@ OLDER = [{
     # Decision 997's four prefectures, laid round their middle, before
     # decision 1070 moved the south edge to take in Kagoshima Prefecture.
     "extent": {"north": 34.03, "south": 32.09, "west": 129.34, "east": 131.33},
+}, {
+    # Decision 1070's five prefectures, laid round their middle, before
+    # decision 1115 moved the north and east edges to take in Yamaguchi
+    # Prefecture.
+    "extent": {"north": 34.03, "south": 30.98, "west": 129.34, "east": 131.33},
 }]
 SKIPPED_SERVICE = {"yard", "siding", "spur", "crossover"}
 

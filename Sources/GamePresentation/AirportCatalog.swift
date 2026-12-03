@@ -196,7 +196,7 @@ public enum AirportCatalog {
         // 07:30 to 21:30 and Saga's passenger terminal's to 22:00 (its
         // runway is open to midnight for cargo); Kitakyushu, at sea, is
         // open all day. Yamaguchi Ube's airport, in a corner of the map
-        // outside the prefectures, is left out. Places: their passenger terminals in OpenStreetMap
+        // outside the prefectures, was left out until decision 1115. Places: their passenger terminals in OpenStreetMap
         // (ODbL 1.0). Their flights to Taiwan are not named: they are part
         // of their flights abroad.
         Place(key: "kmj", chinese: "熊本機場", english: "Aso Kumamoto Airport",
@@ -230,6 +230,19 @@ public enum AirportCatalog {
         // Tanegashima, Yakushima and Amami's island airports are off the map.
         Place(key: "koj", chinese: "鹿兒島機場", english: "Kagoshima Airport",
               latitude: 31.801238, longitude: 130.715993, yearlyPassengers: 5_820_535, yearlyFlights: 63_168, firstHour: 7, lastHour: 22,
+              isAbroad: true),
+        // Decision 1115 (YAMAGUCHI-PACK): Yamaguchi Prefecture's two, from
+        // the same survey. Yamaguchi Ube (886,411 passengers, 4,075
+        // landings in 2025; domestic terminal OpenStreetMap way 99270643)
+        // is open 07:30 to 21:30 (its operating rules, 山口宇部空港供用規程).
+        // Iwakuni Kintaikyo (543,964 passengers, 2,186 landings; terminal
+        // way 495023419) is the civil side of the Iwakuni air station, its
+        // flights taken as Yamaguchi Ube's hours (no published rule found).
+        Place(key: "ubj", chinese: "山口宇部機場", english: "Yamaguchi Ube Airport",
+              latitude: 33.932963, longitude: 131.274946, yearlyPassengers: 886_411, yearlyFlights: 8_150, firstHour: 7, lastHour: 22,
+              isAbroad: true),
+        Place(key: "iwk", chinese: "岩國錦帶橋機場", english: "Iwakuni Kintaikyo Airport",
+              latitude: 34.15879, longitude: 132.23491, yearlyPassengers: 543_964, yearlyFlights: 4_372, firstHour: 7, lastHour: 22,
               isAbroad: true),
     ]
 

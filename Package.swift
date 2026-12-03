@@ -28,6 +28,9 @@ let package = Package(
     products: [
         .library(name: "GameCore", targets: ["GameCore"]),
         .library(name: "GamePresentation", targets: ["GamePresentation"]),
+        // Decision 1117: GameCore behind a C interface, the library the
+        // Android app loads (Android/, tools/android-probe/build-jnilibs.sh).
+        .library(name: "GameCoreC", type: .dynamic, targets: ["GameCoreC"]),
     ],
     targets: [
         .target(name: "GameCore", swiftSettings: core),
@@ -36,6 +39,15 @@ let package = Package(
         .target(name: "GamePresentation", dependencies: ["GameCore"], exclude: ["WhatsNewNext"], swiftSettings: presentation),
         // Decision 260: the game with no screen, for tools (`swift run GameSim --help`).
         .executableTarget(name: "GameSim", dependencies: ["GamePresentation"]),
+        // Decision 1117: the C interface (`@c`), and on Android the JNI
+        // functions Kotlin calls, which is C and needs the NDK's jni.h.
+        .target(name: "GameCoreJNI"),
+        .target(
+            name: "GameCoreC",
+            dependencies: ["GameCore", .target(name: "GameCoreJNI", condition: .when(platforms: [.android]))],
+            swiftSettings: core
+        ),
+        .testTarget(name: "GameCoreCTests", dependencies: ["GameCoreC", "GamePresentation"]),
         .testTarget(name: "GameCoreTests", dependencies: ["GameCore"], swiftSettings: coreTests),
         .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation"]),
     ]

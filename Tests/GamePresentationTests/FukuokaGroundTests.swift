@@ -52,26 +52,27 @@ final class FukuokaGroundTests: XCTestCase {
         XCTAssertFalse(water.isWater(latitude: 33.5300, longitude: 130.4700), "the south-east corner, inland")
     }
 
-    /// The people, the 2020 census's: some 11.2 million on the map of Fukuoka,
-    /// Saga, Kumamoto, Nagasaki and Kagoshima Prefectures and the corners of
-    /// their neighbours (decisions 991, 997 and 1070), some 1.7 million of
-    /// them on the map as it was first, Fukuoka's 17.6 by 22.2 km.
+    /// The people, the 2020 census's: some 14.0 million on the map of Fukuoka,
+    /// Saga, Kumamoto, Nagasaki, Kagoshima and Yamaguchi Prefectures and the
+    /// corners of their neighbours (decisions 991, 997, 1070 and 1115; Oita
+    /// most of them), some 1.7 million of them on the map as it was first,
+    /// Fukuoka's 17.6 by 22.2 km.
     func testThePeople() throws {
         let population = try XCTUnwrap(try FukuokaRailwaysTests.ground().population)
-        XCTAssertTrue((10_500_000...12_000_000).contains(population.total), "\(population.total)")
+        XCTAssertTrue((13_000_000...15_000_000).contains(population.total), "\(population.total)")
         let fukuoka = population.cells(north: 33.72, south: 33.52, west: 130.29, east: 130.48)
             .filter { (33.52...33.72).contains($0.centerLatitude) && (130.29...130.48).contains($0.centerLongitude) }
             .reduce(0) { $0 + $1.count }
         XCTAssertTrue((1_400_000...2_000_000).contains(fukuoka), "\(fukuoka)")
     }
 
-    /// Decision 1000: the jobs, the 2021 economic census's, some 5.3
+    /// Decision 1000: the jobs, the 2021 economic census's, some 6.6
     /// million of them; within 800 m of Tenjin and of Hakata many more
     /// work than live, and round Meinohama many more live than work.
     func testTheJobs() throws {
         let population = try XCTUnwrap(try FukuokaRailwaysTests.ground().population)
         XCTAssertTrue(population.hasJobs)
-        XCTAssertTrue((4_800_000...5_800_000).contains(population.totalJobs), "\(population.totalJobs)")
+        XCTAssertTrue((6_000_000...7_200_000).contains(population.totalJobs), "\(population.totalJobs)")
         func around(_ latitude: Double, _ longitude: Double) throws -> (residents: Int, jobs: Int) {
             let radius = StationDemand.catchmentRadius
             let residents = try XCTUnwrap(population.people(within: radius, ofLatitude: latitude, longitude: longitude))
@@ -139,6 +140,29 @@ final class FukuokaGroundTests: XCTestCase {
         }
         XCTAssertTrue(water.isWater(latitude: 31.5000, longitude: 130.6500), "Kinko Bay")
         XCTAssertEqual(heights.height(latitude: 31.5000, longitude: 130.6500), 0, "Kinko Bay")
+    }
+
+    /// Decision 1115: the ground reaches Yamaguchi Prefecture, north to Hagi
+    /// and east to Iwakuni. Mount Jakuchi (1,337 m) is its highest, Mount
+    /// Hinoyama (268 m) stands over the Kanmon Strait, the towns by the
+    /// stations are low and dry, Akiyoshidai is a plateau, and the strait
+    /// and the Suo-nada are sea.
+    func testTheGroundReachesYamaguchi() throws {
+        let (heights, water) = try ground()
+        XCTAssertEqual(top(heights, 33.97439, 130.96065), 268, accuracy: 40, "Mount Hinoyama")
+        XCTAssertEqual(top(heights, 34.46736, 132.05440), 1337, accuracy: 60, "Mount Jakuchi")
+        for (name, latitude, longitude, range) in [
+            ("Shimonoseki Station", 33.9497, 130.9220, 0.0...30.0), ("Shin-Yamaguchi Station", 34.0941, 131.3965, 0...40),
+            ("Yamaguchi Station", 34.1727, 131.4805, 0...60), ("Higashi-Hagi Station", 34.4170, 131.4105, 0...30),
+            ("Iwakuni Station", 34.1720, 132.2255, 0...30), ("Akiyoshidai", 34.2527, 131.3097, 150...450),
+        ] {
+            XCTAssertFalse(water.isWater(latitude: latitude, longitude: longitude), name)
+            XCTAssertTrue(range.contains(heights.height(latitude: latitude, longitude: longitude)), "\(name): \(heights.height(latitude: latitude, longitude: longitude))")
+        }
+        for (name, latitude, longitude) in [("Kanmon Strait", 33.9590, 130.9560), ("Suo-nada", 33.8500, 131.5000)] {
+            XCTAssertTrue(water.isWater(latitude: latitude, longitude: longitude), name)
+            XCTAssertEqual(heights.height(latitude: latitude, longitude: longitude), 0, name)
+        }
     }
 
     /// The ground across the edges the map had (33.52°N and 130.48°E) has

@@ -91,9 +91,11 @@ public enum Map3DTEMU2000 {
     /// The colours of the mesh's palette indices, in the order the
     /// studio's material names were given to `glb_to_swift.py` (the
     /// brief's §4, each the game's own): white, red, band, mask, glass,
-    /// roofSilver, roofCover, dark, arcGrey, headlamp, taillamp.
+    /// roofSilver, roofCover, dark, arcGrey, headlamp, taillamp. The roof
+    /// (the studio's `roofSilver`) is the body's white, as on the real cars
+    /// (photos at Dalin 2013 and Kasadera 2015; decision 905's later note).
     static let meshPalette: [UInt32] = [
-        white, red, band, dark, glass, silver, Map3DPalette.stone, Map3DPalette.dark, Map3DPalette.arcade,
+        white, red, band, dark, glass, white, Map3DPalette.stone, Map3DPalette.dark, Map3DPalette.arcade,
         Map3DTrainStyle.headlamp, Map3DPalette.lantern,
     ]
 

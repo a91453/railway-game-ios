@@ -12,10 +12,22 @@
 /// is back to 9 since #2989 retired the yard outside Kumamoto; measured
 /// with #3016 on main d33013f (cloud Linux, Swift 6.4.3), whole Japan
 /// also fell D2 16 → 12, D5 23 → 22 and D11 210 → 209.
+///
+/// Decision 1115 (YAMAGUCHI-PACK, 2026-12-03): the map grew north to
+/// 34.70°N and east to 132.25°E (anchor re-centred again, ground rebuilt
+/// from 2026-12-01 OpenStreetMap). The 64 m grid lies anew under the
+/// sample's two places: R1 3 → 4, D5 20 → 21, D7 1 → 2, D9 6 → 7,
+/// D11 23 → 32 (Kumamoto's tram 29 of them), and D10 6 → 2. The whole
+/// audit (`PLACEMENT_AUDIT_ONLY=japan`, cloud Linux, Swift 6.4.3) is the
+/// first since the Nagasaki tram went on sale (#3020; the nightly's of
+/// 2026-12-02 was cancelled), so its place 長崎站／山坡道路與高架隧道口 and
+/// its 23 street stops (R1) come in too: R1 15 → 39 (Kumamoto's tram 16),
+/// D2 12 → 17, D3 2 → 1, D4 8 → 7, D5 22 → 42, D6 9 → 13, D7 5 → 11,
+/// D9 22 → 23, D10 12 → 7, D11 209 → 208.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
-        // R1: Japan's 3 are on Kumamoto's city tram, as before.
-        r1: 3,
+        // R1: Japan's 4 are on Kumamoto's city tram, as before.
+        r1: 4,
         r2: 0,
         r3: 0,
         r4: 0,
@@ -23,30 +35,30 @@ extension Map3DPlacementAuditBaseline {
         d2: 7,
         d3: 0,
         d4: 1,
-        d5: 20,
+        d5: 21,
         d6: 8,
-        d7: 1,
+        d7: 2,
         d8: 0,
-        d9: 6,
-        d10: 6,
-        d11: 23
+        d9: 7,
+        d10: 2,
+        d11: 32
     )
 
     static let wholeJapan = CountryCounts(
-        r1: 15,
+        r1: 39,
         r2: 0,
         r3: 0,
         r4: 1,
         d1: 2,
-        d2: 12,
-        d3: 2,
-        d4: 8,
-        d5: 22,
-        d6: 9,
-        d7: 5,
+        d2: 17,
+        d3: 1,
+        d4: 7,
+        d5: 42,
+        d6: 13,
+        d7: 11,
         d8: 0,
-        d9: 22,
-        d10: 12,
-        d11: 209
+        d9: 23,
+        d10: 7,
+        d11: 208
     )
 }

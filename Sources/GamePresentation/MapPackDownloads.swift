@@ -315,13 +315,24 @@ public enum MapPackDownloads {
             return .failure(Refused(refusal: .otherCity(manifest.id), clue: "pack.json in \(describe(root))"))
         }
         // Every file it lists: the first place that holds it at its size.
+        // CRASH-159: each locator is asked once per file, in a plain loop.
+        // `lazy.compactMap { … }.first` asked the one that answered twice
+        // (once to find it, once to read it) and unwrapped the second
+        // answer by force: a locator that answered differently the second
+        // time (the system's `url(for:)` failing then, a file's size
+        // changing while it is written) stopped the app, 0.6.0 (159).
         var files: [String: URL] = [:]
         var byLocator = Array(repeating: 0, count: locators.count)
         var missing: String?
         for (name, entry) in manifest.files.sorted(by: { $0.key < $1.key }) {
-            guard let hit = locators.indices.lazy.compactMap({ index in
-                locators[index](name).flatMap { size($0) == entry.bytes ? (index: index, url: $0) : nil }
-            }).first else {
+            var hit: (index: Int, url: URL)?
+            for (index, locate) in locators.enumerated() {
+                if let url = locate(name), size(url) == entry.bytes {
+                    hit = (index, url)
+                    break
+                }
+            }
+            guard let hit else {
                 if missing == nil { missing = name }
                 continue
             }
@@ -474,16 +485,16 @@ extension OverseasMap {
     /// pack (`mappack-<folder>`): Japan's map is cut along the prefectures'
     /// borders, Fukuoka's own folder holding Fukuoka Prefecture's tiles
     /// and everything the map shares (its railways, heights, water and
-    /// people), Saga's, Kumamoto's, (decision 997) Nagasaki's and
-    /// (decision 1070) Kagoshima's theirs. A part's files are listed
+    /// people), Saga's, Kumamoto's, (decision 997) Nagasaki's,
+    /// (decision 1070) Kagoshima's and (decision 1115) Yamaguchi's theirs. A part's files are listed
     /// in the city's `pack.json` by their folder and name
     /// (`fukuoka-kumamoto/basemap.pmtiles`).
     public var partFolders: [String] {
         switch self {
         case .hongKong, .rovaniemi: []
         // Decision 997: Nagasaki's, the fourth prefecture; decision 1070:
-        // Kagoshima's, the fifth.
-        case .fukuoka: ["fukuoka-saga", "fukuoka-kumamoto", "fukuoka-nagasaki", "fukuoka-kagoshima"]
+        // Kagoshima's, the fifth; decision 1115: Yamaguchi's, the sixth.
+        case .fukuoka: ["fukuoka-saga", "fukuoka-kumamoto", "fukuoka-nagasaki", "fukuoka-kagoshima", "fukuoka-yamaguchi"]
         }
     }
 

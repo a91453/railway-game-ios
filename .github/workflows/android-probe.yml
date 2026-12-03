@@ -5,11 +5,18 @@ name: Android probe
 # and golden fixtures, the 3D model hash lock and EMU3000 run on an Android 13
 # emulator. Only when the code those fixtures pin changes, and by hand. Not
 # part of the gate: Swift CI (gate) does not wait for it.
+#
+# Decision 1117 (Android Spike 2): GameCore's C interface built for arm64 and
+# x86_64, and the app of Android/ (Compose, MapLibre) built with it into a
+# debug APK, an artifact of the run. The APK is not run on an emulator here.
 on:
   pull_request:
     paths:
       - 'Package.swift'
       - 'Sources/GameCore/**'
+      - 'Sources/GameCoreC/**'
+      - 'Sources/GameCoreJNI/**'
+      - 'Android/**'
       - 'Sources/GamePresentation/Map3DPortableMath.swift'
       - 'Sources/GamePresentation/Map3DEMU3000.swift'
       - 'Sources/GamePresentation/AndroidMath.swift'
@@ -18,6 +25,9 @@ on:
       - 'ReplayFixtures/**'
       - 'tools/train-models/hashes.lock.json'
       - 'tools/android-probe/**'
+      - 'RailwayGameApp/Resources/BaseMap/**'
+      - 'tools/basemap/sea_box.py'
+      - 'tools/basemap/slim_tiles.py'
       - '.github/workflows/android-probe.yml'
   workflow_dispatch:
 permissions:
@@ -137,3 +147,74 @@ jobs:
       - name: Emulator log
         if: failure() || cancelled()
         run: tail -n 200 "$RUNNER_TEMP/emulator.log" || true
+
+  jnilibs:
+    name: GameCore's C interface (arm64, x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: swift:6.4.3-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Swift SDK for Android and NDK r30
+        run: |
+          apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
+          swift sdk install "https://download.swift.org/swift-${SWIFT_VERSION}-release/android-sdk/swift-${SWIFT_VERSION}-RELEASE/swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle.tar.gz" --checksum "$SWIFT_ANDROID_SDK_SHA256"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" "https://dl.google.com/android/repository/${NDK}-linux.zip"
+          echo "$NDK_SHA1  $RUNNER_TEMP/ndk.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          bundle="$(find "$HOME" /root -maxdepth 4 -type d -name "swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle" 2>/dev/null | head -1)"
+          test -n "$bundle" || { echo "Swift SDK bundle not found"; swift sdk list; exit 1; }
+          ANDROID_NDK_HOME="$RUNNER_TEMP/$NDK" "$bundle/swift-android/scripts/setup-android-sdk.sh"
+          {
+            echo "SWIFT_ANDROID_BUNDLE=$bundle"
+            echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/$NDK"
+            echo "ANDROID_NDK_HOME=$RUNNER_TEMP/$NDK"
+          } >> "$GITHUB_ENV"
+      - name: Build, strip and check the libraries
+        run: tools/android-probe/build-jnilibs.sh arm64-v8a x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-jnilibs
+          path: Android/app/src/main/jniLibs
+          retention-days: 3
+
+  apk:
+    name: Debug APK (Compose, MapLibre, GameCore)
+    needs: jnilibs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-jnilibs
+          path: Android/app/src/main/jniLibs
+      - name: Self-test the tile tool the build runs
+        run: python3 -I tools/basemap/sea_box.py --selftest
+      - name: Build the APK
+        working-directory: Android
+        run: |
+          # The runner's JDK 17 and Android SDK (platform 37.1, build-tools 36).
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug.apk"
+          # The same app with MapLibre's OpenGL ES library, to compare on a
+          # device whose Vulkan draws the map wrong.
+          ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug-opengl.apk"
+      - name: Check the APK
+        run: |
+          apk="$RUNNER_TEMP/app-debug.apk"
+          ls -l "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
+          # Android 15's 16 KB pages: the libraries stored and aligned in the APK.
+          "$tools/zipalign" -c -P 16 -v 4 "$apk" | tail -n 3
+          unzip -l "$apk" | grep -E 'lib/(arm64-v8a|x86_64)/libGameCoreC\.so|assets/basemap/taiwan\.pmtiles|assets/saves/demo\.json'
+          test "$(unzip -l "$apk" | grep -cE 'lib/(arm64-v8a|x86_64)/libGameCoreC\.so|assets/basemap/taiwan\.pmtiles|assets/saves/demo\.json')" = 4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: railway-game-android-debug-apk
+          path: |
+            ${{ runner.temp }}/app-debug.apk
+            ${{ runner.temp }}/app-debug-opengl.apk
+          retention-days: 14

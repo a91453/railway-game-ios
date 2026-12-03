@@ -59,6 +59,8 @@ enum Map3DTrainOwnGlassList {
         "set-emu900", // Decision 1106: the EMU900's middle cars, near and far.
         "set-emu800", // Decision 1106: the studio's EMU800, near and far.
         "set-emu700", // Decision 1106: the studio's EMU700, near and far.
+        "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
+        "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -95,6 +97,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKyushuAsoboy.Unit.allCases.map { Map3DKyushuAsoboy.model($0, far: far) } }, // Decision 1116.
         { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
+        { far in [Map3DDanhaiLRT.model(far: far), Map3DAnkengLRT.model(far: far)] }, // Decision 1122: the New Taipei light rails.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

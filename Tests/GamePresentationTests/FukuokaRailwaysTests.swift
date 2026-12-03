@@ -122,9 +122,9 @@ final class FukuokaRailwaysTests: XCTestCase {
         let extent = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)).extent()
         // Decision 991: the map holds Fukuoka, Saga and Kumamoto
         // Prefectures, decision 997: and Nagasaki, decision 1070: and
-        // Kagoshima's mainland; how it lay before is `older`
-        // (MapGrowthLayoutTests).
-        XCTAssertEqual(extent, MapPack.Extent(north: 34.03, south: 30.98, west: 129.34, east: 131.33))
+        // Kagoshima's mainland, decision 1115: and Yamaguchi's; how it lay
+        // before is `older` (MapGrowthLayoutTests).
+        XCTAssertEqual(extent, MapPack.Extent(north: 34.70, south: 30.98, west: 129.34, east: 132.25))
     }
 
     /// Each line is on sale on the map, bought with its trains, and runs a
