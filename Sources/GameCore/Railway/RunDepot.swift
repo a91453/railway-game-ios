@@ -338,7 +338,8 @@ extension GameWorld {
                     let next = blockSections ? pendingRunStarts(of: line, from: station, way: way).min() : nil
                     leaving += waiting.enumerated().filter { place, index in
                         inTheWay!.contains(trains[index].id) && !leaving.contains(index)
-                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0) } == true)
+                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0) } == true
+                                && !trackWanted(of: trains[index], at: station))
                     }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
@@ -375,6 +376,17 @@ extension GameWorld {
     /// minutes between runs, went 10 km into Kumamoto's depot and came
     /// out again for each, 7 to 19 minutes late.
     static let farDepotLead: Int64 = 8
+
+    /// Decision 1125: whether a train on its way to a stop at `station`
+    /// is routed onto the track `train` stands on there.
+    func trackWanted(of train: Train, at station: StationID) -> Bool {
+        let edges = Set(bodyStretches(of: train).map(\.traversal.edge))
+        return trains.contains { other in
+            guard other.id != train.id, case .travellingToStop(let stop, _)? = other.execution, other.timetable.indices.contains(stop),
+                  other.timetable[stop].station == station, let last = other.movement.edges.last else { return false }
+            return edges.contains(last)
+        }
+    }
 
     func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64) -> Bool {
         guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
