@@ -112,43 +112,123 @@ enum MapPackDownloader {
     }
 
     /// The cities being fetched, each by one task, and the pause each
-    /// task is in between two tries.
+    /// task is in between two tries; MAP-PACK-UPDATE: those asked for
+    /// again while their task was busy, and those whose pack is to be
+    /// removed and fetched whole if its new version does not come.
     private struct Fetching: Sendable {
         var cities: Set<OverseasMap> = []
         var pauses: [OverseasMap: Task<Void, Never>] = [:]
+        var askedAgain: Set<OverseasMap> = []
+        var refetch: Set<OverseasMap> = []
+        var lastLooks: [OverseasMap: Date] = [:]
     }
 
     private static let fetching = OSAllocatedUnfairLock(initialState: Fetching())
 
+    /// What one try to fetch a city's pack came to.
+    private enum Outcome {
+        /// Taken, or refused for good: nothing more to ask.
+        case done
+        /// MAP-PACK-UPDATE: an earlier version is read; the one the app
+        /// lists did not come yet.
+        case earlier
+        /// Nothing came (no network): asked again while the app is open.
+        case failed
+    }
+
     /// Fetches `city`'s pack, and again while it fails (no network): after
     /// 15 seconds, then twice as long each time, up to five minutes; until
-    /// it is taken, or the player removes it. One task a city: asked again
-    /// while it pauses between two tries, it tries at once.
-    private static func keepFetching(_ city: OverseasMap) {
-        let (isNew, pause) = fetching.withLock { state in
-            (state.cities.insert(city).inserted, state.pauses[city])
+    /// it is taken, or the player removes it. MAP-PACK-UPDATE: while an
+    /// earlier version is read, ``MapPackChoices/triesWhileEarlier`` times
+    /// (then again when the app comes back, ``lookForNewVersions()``).
+    /// One task a city: asked again while it pauses between two tries, it
+    /// tries at once; asked again while it tries, it tries once more
+    /// rather than stop. `refetch`: at the player's word (the settings'
+    /// Update), a pack whose new version does not come is removed and
+    /// fetched whole, as removing and downloading it again does.
+    private static func keepFetching(_ city: OverseasMap, refetch: Bool = false) {
+        let isNew = fetching.withLock { state -> Bool in
+            if refetch { state.refetch.insert(city) }
+            if state.cities.insert(city).inserted { return true }
+            state.askedAgain.insert(city)
+            state.pauses[city]?.cancel()
+            return false
         }
-        guard isNew else {
-            pause?.cancel()
-            return
-        }
+        guard isNew else { return }
         Task.detached(priority: .userInitiated) {
             var seconds: UInt64 = 15
+            var earlierTries = 0
             while true {
-                if await fetch(city) { break }
-                if MapPackChoices.removed().contains(city) { break }
+                let refetching = fetching.withLock { state -> Bool in
+                    state.askedAgain.remove(city)
+                    return state.refetch.remove(city) != nil
+                }
+                let outcome = await fetch(city, refetch: refetching)
+                let removed = MapPackChoices.removed().contains(city)
+                if outcome == .earlier { earlierTries += 1 }
+                if removed || outcome == .done || earlierTries >= MapPackChoices.triesWhileEarlier {
+                    // Asked again while it tried: once more, at once.
+                    let stops = fetching.withLock { state -> Bool in
+                        guard removed || !state.askedAgain.contains(city) else { return false }
+                        state.cities.remove(city)
+                        state.askedAgain.remove(city)
+                        state.refetch.remove(city)
+                        return true
+                    }
+                    if stops { return }
+                    seconds = 15
+                    earlierTries = 0
+                    continue
+                }
                 let pause = Task<Void, Never> { [seconds] in
                     try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
                 }
-                fetching.withLock { $0.pauses[city] = pause }
+                fetching.withLock { state in
+                    state.pauses[city] = pause
+                    if state.askedAgain.contains(city) { pause.cancel() }
+                }
                 await pause.value
                 fetching.withLock { $0.pauses[city] = nil }
                 // Asked again meanwhile: the pauses start short again.
-                seconds = pause.isCancelled ? 15 : min(seconds * 2, 300)
-                if MapPackChoices.removed().contains(city) { break }
+                if pause.isCancelled {
+                    seconds = 15
+                    earlierTries = 0
+                } else {
+                    seconds = min(seconds * 2, 300)
+                }
             }
-            fetching.withLock { _ = $0.cities.remove(city) }
         }
+    }
+
+    /// MAP-PACK-UPDATE: asks again for the new version of each pack read
+    /// from an earlier one, when the app comes back to the foreground (at
+    /// most every ``MapPackChoices/lookAgainSeconds``).
+    static func lookForNewVersions(now: Date = Date()) {
+        guard isAvailable else { return }
+        let removed = MapPackChoices.removed()
+        for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && !removed.contains(city) {
+            let status = MapPackDownloads.status(city)
+            let due = fetching.withLock { state -> Bool in
+                guard MapPackChoices.looksAgain(status, lastLook: state.lastLooks[city], now: now) else { return false }
+                state.lastLooks[city] = now
+                return true
+            }
+            if due {
+                log.notice("map pack \(city.assetPackID, privacy: .public) is an earlier version; asking for the new one again")
+                keepFetching(city)
+            }
+        }
+    }
+
+    /// MAP-PACK-UPDATE: fetches the new version of `city`'s pack at the
+    /// player's word (the settings' Update, shown while an earlier version
+    /// is read). `refetch` (no game on its map is open): when the new
+    /// version does not come by asking for it, the pack is removed and
+    /// fetched whole, what removing it and downloading it again did.
+    static func update(_ city: OverseasMap, refetch: Bool) {
+        guard isAvailable else { return }
+        MapPackDownloads.note(city, .downloading)
+        keepFetching(city, refetch: refetch)
     }
 
     /// MAP-PACK-MANAGE: removes `city`'s pack from the device at the
@@ -180,10 +260,15 @@ enum MapPackDownloader {
     /// is fetched at every launch from then on, until they remove it.
     static func download(_ city: OverseasMap) {
         guard isAvailable else { return }
+        // MAP-PACK-UPDATE: one on the device that was not taken (not
+        // whole, or of another version) is fetched whole if asking does
+        // not mend it; nothing is read from it meanwhile.
+        var refetch = false
+        if case .refused = MapPackDownloads.status(city) { refetch = !city.isCarried }
         MapPackChoices.set(city, removed: false)
         if city.downloadsOnDemand { MapPackChoices.set(city, wanted: true) }
         MapPackDownloads.note(city, .downloading)
-        keepFetching(city)
+        keepFetching(city, refetch: refetch)
     }
 
     /// Decision 1118: has every asset pack of `city`'s map on the device
@@ -216,11 +301,12 @@ enum MapPackDownloader {
         }
     }
 
-    /// Fetches `city`'s pack and takes it; `false` when it did not arrive
-    /// and is worth asking for again. Decision 991: every asset pack its
-    /// map is in (``OverseasMap/assetPackIDs``), the city's own first; it
-    /// is taken once all of them are on the device.
-    private static func fetch(_ city: OverseasMap) async -> Bool {
+    /// Fetches `city`'s pack and takes it, or says why it is worth asking
+    /// for again. Decision 991: every asset pack its map is in
+    /// (``OverseasMap/assetPackIDs``), the city's own first; it is taken
+    /// once all of them are on the device. `refetch`: see
+    /// ``keepFetching(_:refetch:)``.
+    private static func fetch(_ city: OverseasMap, refetch: Bool = false) async -> Outcome {
         do {
             let manager = AssetPackManager.shared
             try await ensure(city.assetPackIDs, of: city)
@@ -233,17 +319,50 @@ enum MapPackDownloader {
             // take the new version once it is down.
             // Decision 991: or a part of it is (a file it lists not at the
             // listed size).
-            var partOld = false
-            if case .incomplete? = refusal, city.assetPackIDs.count > 1 { partOld = true }
-            if refusal == .differsFromBundled || partOld {
-                let (updating, _) = try await manager.checkForUpdates()
-                let ids = city.assetPackIDs.filter(updating.contains)
-                log.notice("map pack \(city.assetPackID, privacy: .public) differs from the app's; updating: \(ids.joined(separator: ", "), privacy: .public)")
+            func isOld(_ refusal: MapPackDownloads.Refusal?) -> Bool {
+                if case .incomplete? = refusal, city.assetPackIDs.count > 1 { return true }
+                return refusal == .differsFromBundled
+            }
+            if isOld(refusal) {
+                // MAP-PACK-UPDATE (the owner, 2026-12-03: the new version
+                // sometimes came only after removing the map and
+                // downloading it again): only the packs the system named
+                // as updating were asked for at their newest version, so
+                // when it named none (the new version still processing,
+                // or its update already under way in the background) the
+                // earlier one was read and nothing was asked again in that
+                // launch. Every pack of the map is asked for at its newest
+                // version now, named or not (iOS 26.4 on; before it only
+                // the named ones can be), and an earlier one read is asked
+                // for again (``keepFetching(_:refetch:)``).
+                let updating = (try? await manager.checkForUpdates()).map { $0.0 } ?? []
+                let named = city.assetPackIDs.filter(updating.contains)
+                var ids = named
+                if #available(iOS 26.4, *) { ids = city.assetPackIDs }
+                log.notice("map pack \(city.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(ids.count)")
                 if !ids.isEmpty {
                     MapPackDownloads.note(city, .downloading)
                     try await ensure(ids, of: city, latest: true)
                     refusal = take(city, from: manager)
                 }
+            }
+            // MAP-PACK-UPDATE: at the player's word, a pack the newest
+            // version of which did not come by asking, or that was not
+            // taken, is removed and fetched whole: what removing it and
+            // downloading it again in the settings did.
+            var refetched = false
+            if refetch, refusal != nil, !city.isCarried {
+                log.notice("map pack \(city.assetPackID, privacy: .public) not the app's after updating (\(String(describing: refusal), privacy: .public)); removing it and fetching it whole")
+                refetched = true
+                MapPackDownloads.forget(city)
+                Copier(city: city, manager: manager).removeCopies()
+                MapPackDownloads.note(city, .downloading)
+                for id in city.assetPackIDs {
+                    try? await manager.remove(assetPackWithID: id)
+                }
+                try await ensure(city.assetPackIDs, of: city)
+                refusal = take(city, from: manager)
+                MapPackDownloads.noteWay(city, refusal == nil ? "fetched whole at the player's word" : nil)
             }
             // DEBUG-150: 0.6.0 (150) on the owner's iPhone: every pack was
             // said to be on the device, yet not one of its files could be
@@ -252,7 +371,7 @@ enum MapPackDownloader {
             // MAP-PACK-COPY: in an app that carries the city too, once a
             // build (the player reads the carried one meanwhile), so a
             // problem report tells whether fetching again mends it.
-            if refusal == .noManifest, !city.isCarried || refetchOnceThisBuild(city) {
+            if refusal == .noManifest, !refetched, !city.isCarried || refetchOnceThisBuild(city) {
                 log.notice("map pack \(city.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
                 MapPackDownloads.note(city, .downloading)
                 for id in city.assetPackIDs {
@@ -273,7 +392,8 @@ enum MapPackDownloader {
             if refusal == .differsFromBundled, !city.isCarried, take(city, from: manager, expected: nil) == nil {
                 MapPackDownloads.note(city, .earlier)
                 log.notice("map pack \(city.assetPackID, privacy: .public) used: not the version the app lists")
-                return true
+                // MAP-PACK-UPDATE: and the listed one asked for again.
+                return .earlier
             }
             if let refusal {
                 MapPackDownloads.note(city, .refused(refusal))
@@ -283,7 +403,7 @@ enum MapPackDownloader {
                 MapPackDownloads.note(city, .downloaded)
                 log.notice("map pack \(city.assetPackID, privacy: .public) used")
             }
-            return true
+            return .done
         } catch {
             log.notice("map pack \(city.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
             // Decision 858: offline with another version of the pack on the
@@ -291,10 +411,10 @@ enum MapPackDownloader {
             // (taken once; asking again goes on).
             if !city.isCarried, MapPackDownloads.pack(city) != nil || take(city, from: AssetPackManager.shared, expected: nil) == nil {
                 MapPackDownloads.note(city, .earlier)
-                return false
+                return .failed
             }
             MapPackDownloads.note(city, .failed(String(describing: error)))
-            return false
+            return .failed
         }
     }
 
