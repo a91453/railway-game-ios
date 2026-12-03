@@ -31,10 +31,16 @@ final class AnkengLineTests: XCTestCase {
     /// timetable's next run leaves (Taichung, where the real sets stand at
     /// the Wuri depot, and Taipei), chosen for the fewest sets and runs
     /// (`extract_thsr_runs.py --sets`), not for the end they face.
+    /// Nor is the Kagoshima tram (decision 1119), whose trams stand in
+    /// depots, none at a station between: Route 1's positioning runs take
+    /// a tram from the Taniyama depot, past its end, to where a morning run
+    /// begins (Kōrimoto, Wakita), and Route 2's trams stand in the
+    /// Kotsukyoku depot along the line, so the game drops its positioning
+    /// runs and sends its own from the depot.
     func testATrainStandingAtAStationBetweenComesInFromBeyondIt() throws {
         let railways = try BundledRealData.railways()
         XCTAssertNotNil(railways.metroRuns["ntalrt:K"], "the Ankeng LRT's runs")
-        for (id, line) in railways.metroRuns where id != "tymc:A" && id != RealBranchLine.taiwanHighSpeedRail {
+        for (id, line) in railways.metroRuns where id != "tymc:A" && id != RealBranchLine.taiwanHighSpeedRail && !id.hasPrefix("kagoshimatram:") {
             let stops = line.stops
             for run in line.runs where run.positioning {
                 guard let last = run.calls.last?.station, let first = run.calls.first?.station,
