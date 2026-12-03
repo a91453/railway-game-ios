@@ -38,6 +38,14 @@
 
 **160 的 commit `57dae0c17` 在發版前沒有跑 full lane**：160 是 Mac 本機發的，最後一次 full lane 是 159 的 `31d066313`（`46910279427`，全綠），之後 28 個合併都只跑了 pull request 的 gate 清單。這次沒有手動補跑（`main` 已經多了 #3070，手動只能跑 `main` 的最新 commit）。今晚 02:17（台灣）的每晚 full lane 會跑 `main` 當時最新的 commit，它包含 160 的全部內容；結果補在這一節的後記。
 
+### 3.4 後記：每晚 full lane 與完整 `ci.yml`（2026-12-04 台灣）
+
+- **full lane 綠**：`ios-full-lane.yml` 每晚 run `47185686249`（`d2b0be53c`，含 160 的全部內容加 #3070～#3078）。160 發版前沒跑的 full lane 由這次補上，沒有紅。
+- **每晚完整 `ci.yml`** run `47180495751`（`d2b0be53c`）：build、15 個分片、gate 全綠；五個時刻體檢四個綠，`branch-lines-and-rovaniemi` 紅，兩件：
+  1. **福岡地鐵簡化，新的紅**：`fksubway:K+fksubway:H simple` 誤點 23 > 8 + 2、尖峰間隔 +8 > +6；`fksubway:N+fksubway:K+fksubway:H simple` 誤點 25 > 3 + 2、+8 > +6（`CheckupBudgets/Fukuoka.swift`）。上一次每晚（`46904402789`，159 前）是 8、3、+6。本機在 `b7fe77a81` 量到 8／+6（綠）、`782262615` 量到 23／+8（紅）：**是 #3052**（HEALTH-160 後記）。擬實四格與 `fksubway:N` 單獨不變。
+  2. **宜蘭線簡化，舊的紅**：沒發 42 > 39、出庫誤點 18 > 14、尖峰間隔 +45 > +29，和上一次每晚一字不差（#3063 之前就紅）。宜蘭線擬實這次是沒發 9、誤點 24、出庫誤點 7、+7 分，在 #3063 放寬的預算內（綠），173 → 9 在 CI 上也成立。
+- 日本放置稽核（`Placement audit (whole)`）寫這段時還在跑（19:19 UTC 開始），結果不等。
+
 ## 4. CIOPT-25
 
 - 這段期間沒有每晚或手動的完整 `ci.yml`，只能看 push run。動到 GameCore 的 `fa9dda5bb`（#3063）push run `47049884257` 跑了全部 15 個分片（push 的 campaign 有縮減，數字比每晚小）：
@@ -47,16 +55,23 @@
 - **這次不改 `swift-shards.sh`**：push run 的 campaign 有縮減，不是 CIOPT 該用的時間；沒有分片接近 30 分；CIOPT-24 說的「九州、山陽那幾支的權重等一次完整跑的時間」也還沒有資料。改 CI 腳本會讓這張 PR 跑全部 19 個 job，換來的只是一支權重。
 - 留給下一輪：今晚的每晚完整 `ci.yml` 出來後，看 `campaigns-11`（`SharedStationLayoutKyushuTests` 加速後）與 `campaigns-6`（`ShinkansenThroughRunsTests`），照 CIOPT-24 更新 `SharedStationLayoutKyushuTests`、`RealLineBoughtAgainKyushuTests`、`SanyoShinkansenTests`、`SharedStationLayoutShinkansenTests`、`ShinkansenThroughRunsTests`、`RealRailwayTracingTests` 的權重；有分片超過約 1,500 秒再搬類別（最輕的是 `campaigns-10`）。
 
+### 4.1 後記：每晚完整跑的時間（`47180495751`）
+
+- 分片 job 時間 726～1,323 秒，最慢 `campaigns-6` 1,323（約 22 分）、`rest-2` 1,257、`campaigns-2` 1,250、`rest-1` 1,199；最快 `campaigns-11` 726。沒有分片超過約 1,500 秒，**不搬類別**。
+- CIOPT-24 要等的幾支（實測秒數／`CLASS_WEIGHTS`）：`ShinkansenThroughRunsTests` 668／734、`SanyoShinkansenTests` 449／610、`SharedStationLayoutSanyoTests` 358／538、`SharedStationLayoutKyushuTests` 275／360、`SharedStationLayoutShinkansenTests` 113／354、`RealLineBoughtAgainKyushuTests` 101／504、`RealRailwayTracingTests` 108／19、`Map3DFarViewTests` 575／932。
+- 唯一的權重警告仍是 `RealRailwayTracingTests`（108 秒，權重 19）。其他都是權重比實測大（保守），不會讓分片超時。**這次不另開 CI 腳本 PR 只改權重**（會跑全部 19 個 job）；下一張本來就要改 `swift-shards.sh` 的 PR 順手照上面的秒數更新。
+
 ## 5. 留給下一個
 
 - **HEALTH-160 的兩格小退步**（福岡地鐵擬實誤點 30 → 40、熊本市電簡＋控的 4 列死結多一天）：二分到 `782262615`（#3052，日本地圖加山口縣）以前，評分在 assets-2 `docs/priorities/HEALTH-160.md`。
-- 160 的 full lane：今晚每晚 full lane 的結果（§3.3）。紅了照常修進 161。
-- CIOPT：§4 的權重，等今晚的每晚完整跑。
+- ~~160 的 full lane：今晚每晚 full lane 的結果（§3.3）。~~ 綠（§3.4）。
+- 福岡地鐵簡化的每晚時刻體檢紅（§3.4 第 1 件，#3052）：和 HEALTH-160 第 1 項一起修，修好時預算不放寬。
+- CIOPT：權重的秒數已在 §4.1，下一張改 `swift-shards.sh` 的 PR 順手改。
 - 日本放置稽核 `D6 japan 10 > 9`（L42）：每晚完整跑這格仍被取消，沒有新數字。
 - 下一份 DEBUG 從 `57dae0c17` 之後看。
 
 ## UNVERIFIED
 
-- iOS 實機、Metal、聲音、跟車 fps；160 的 UI 全部測試（§3.3，等今晚 full lane）。
+- iOS 實機、Metal、聲音、跟車 fps。（160 的 UI 全部測試已由每晚 full lane 補上，§3.4。）
 - #3054 日本地圖要用時才下載的實機三項（`docs/handoff/JAPAN-ONDEMAND.md`）。
 - 執行期 Environment 警告的來源：要在 Mac 的 Xcode 下 SwiftUI 中斷點。
