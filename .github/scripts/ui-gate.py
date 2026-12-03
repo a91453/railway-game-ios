@@ -57,7 +57,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 IGNORED = re.compile(
-    r"[^/]*\.md|docs/.*|Tests/.*|GoldenScenarios/.*|SaveFixtures/.*|ReplayFixtures/.*|Web/.*|tools/.*|\.claude/.*"
+    r"[^/]*\.md|docs/.*|Tests/.*|GoldenScenarios/.*|SaveFixtures/.*|ReplayFixtures/.*|Web/.*|tools/.*|\.claude/.*|\.agents/.*"
     r"|\.github/workflows/(ci|wasm-probe|android-probe|ios-full-lane|release-archive|website-screenshots|claude"
     r"|full-lane-watch|conflict-watch|lessons-link|ios-compilation-cache)\.yml"
     r"|\.github/workflows/testflight[^/]*\.yml|\.github/scripts/swift-shards[^/]*\.sh"
