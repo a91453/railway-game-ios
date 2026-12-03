@@ -15,7 +15,7 @@ extern "C" {
 
 // How many doubles rg_world_trains writes for a train: its number,
 // longitude, latitude, bearing (degrees clockwise from north) and state
-// (1 moving, plus 2 running empty).
+// (1 on its way to a stop, 0 waiting at one; plus 2 running empty).
 #define RG_TRAIN_STRIDE 5
 
 // Reads a save file (JSON); NULL with the reason in `error` when it cannot.

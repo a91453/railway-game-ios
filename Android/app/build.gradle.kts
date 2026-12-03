@@ -44,6 +44,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.6.0-spike2"
+        ndk {
+            // The two the Swift SDK for Android builds (decision 1103).
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     compileOptions {
@@ -80,6 +84,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    // BSD 2-Clause, as the iOS app's MapLibre (decision 97). Draws with Vulkan (since 13.0).
-    implementation("org.maplibre.gl:android-sdk:13.8.0")
+    // BSD 2-Clause, as the iOS app's MapLibre (decision 97). It draws with
+    // Vulkan (since 13.0); -Pmaplibre.opengl builds with its OpenGL ES
+    // library instead, to tell a fault of the map from one of a device's Vulkan.
+    val renderer = if (providers.gradleProperty("maplibre.opengl").isPresent) "android-sdk-opengl" else "android-sdk"
+    implementation("org.maplibre.gl:$renderer:13.8.0")
 }

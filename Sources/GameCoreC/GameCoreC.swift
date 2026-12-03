@@ -35,6 +35,16 @@ final class WorldBox {
     }
 }
 
+/// A train's state for ``rg_world_trains``: 1 when its service is on its
+/// way to a stop (0 when it waits at one, or has no service), plus 2 when
+/// it runs empty.
+public func trainState(_ train: Train) -> Double {
+    var state = 0.0
+    if case .travellingToStop? = train.execution { state += 1 }
+    if train.isDeadheading { state += 2 }
+    return state
+}
+
 /// How many doubles ``rg_world_trains`` writes for a train.
 public let trainStride = 5
 
@@ -126,8 +136,7 @@ public func worldAnchor(
 
 /// Writes every train that is on the track, in the world's order, five
 /// doubles each: its number, longitude, latitude, the way it faces in
-/// degrees clockwise from north, and its state (1 when it is moving, plus
-/// 2 when it runs empty). Writes at most `capacity` trains and gives how
+/// degrees clockwise from north, and its state (``trainState(_:)``). Writes at most `capacity` trains and gives how
 /// many there are; 0 for a blank map.
 @c(rg_world_trains)
 public func worldTrains(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<Double>?, _ capacity: Int32) -> Int32 {
@@ -142,7 +151,7 @@ public func worldTrains(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutable
             at[1] = place.longitude
             at[2] = place.latitude
             at[3] = WorldFrame.bearing(of: location.direction)
-            at[4] = (train.movement.rate > 0 ? 1 : 0) + (train.isDeadheading ? 2 : 0)
+            at[4] = trainState(train)
         }
         count += 1
     }

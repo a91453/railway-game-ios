@@ -193,9 +193,14 @@ jobs:
           # The runner's JDK 17 and Android SDK (platform 37.1, build-tools 36).
           export JAVA_HOME="$JAVA_HOME_17_X64"
           ./gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug.apk"
+          # The same app with MapLibre's OpenGL ES library, to compare on a
+          # device whose Vulkan draws the map wrong.
+          ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug-opengl.apk"
       - name: Check the APK
         run: |
-          apk=Android/app/build/outputs/apk/debug/app-debug.apk
+          apk="$RUNNER_TEMP/app-debug.apk"
           ls -l "$apk"
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
           # Android 15's 16 KB pages: the libraries stored and aligned in the APK.
@@ -205,5 +210,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: railway-game-android-debug-apk
-          path: Android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            ${{ runner.temp }}/app-debug.apk
+            ${{ runner.temp }}/app-debug-opengl.apk
           retention-days: 14

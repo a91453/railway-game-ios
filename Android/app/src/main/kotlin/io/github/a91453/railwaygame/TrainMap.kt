@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +33,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import java.io.File
 
 /**
  * The base map in the game's own style (`BaseMapStyle`, the JSON in
@@ -159,8 +161,18 @@ private class MapColors(
     }
 }
 
-private fun styleJson(context: Context, dark: Boolean): String =
-    context.assets.open("basemap/style-${if (dark) "dark" else "light"}.json").use { it.readBytes().toString(Charsets.UTF_8) }
+/**
+ * The style: the app's own, or in a debuggable build the file
+ * `style-override.json` in the app's external files folder when there is
+ * one (`adb push`), to try a change to the style without building again.
+ */
+private fun styleJson(context: Context, dark: Boolean): String {
+    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+        val override = File(context.getExternalFilesDir(null), "style-override.json")
+        if (override.isFile) return override.readText()
+    }
+    return context.assets.open("basemap/style-${if (dark) "dark" else "light"}.json").use { it.readBytes().toString(Charsets.UTF_8) }
+}
 
 /** [WorldMap.tracks]: for each piece its point count, then longitude and latitude of each point. */
 private fun trackFeatures(map: WorldMap): FeatureCollection {

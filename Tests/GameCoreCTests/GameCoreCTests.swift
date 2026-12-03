@@ -65,10 +65,12 @@ final class GameCoreCTests: XCTestCase {
             XCTAssertEqual(values[1], place.longitude, accuracy: 1e-9)
             XCTAssertEqual(values[2], place.latitude, accuracy: 1e-9)
             XCTAssertTrue((0..<360).contains(values[3]))
-            XCTAssertEqual(values[4], (train.movement.rate > 0 ? 1 : 0) + (train.isDeadheading ? 2 : 0))
+            XCTAssertEqual(values[4], trainState(train))
             if let earlier = before.first(where: { $0[0] == values[0] }), earlier[1] != values[1] || earlier[2] != values[2] { moved = true }
         }
         XCTAssertTrue(moved, "trains are running")
+        XCTAssertTrue(after.contains { $0[4] == 1 }, "some are on their way")
+        XCTAssertTrue(after.contains { $0[4] == 0 }, "some wait at a station")
     }
 
     func testTheMapTheTrackAndTheStations() throws {

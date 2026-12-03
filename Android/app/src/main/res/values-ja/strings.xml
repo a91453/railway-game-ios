@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">鉄道ゲーム</string>
-    <string name="clock">%1$d 日目  %2$s</string>
+    <string name="clock">%1$d 日目 · %2$s</string>
     <string name="trains">線路上 %1$d 本、走行中 %2$d 本</string>
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
