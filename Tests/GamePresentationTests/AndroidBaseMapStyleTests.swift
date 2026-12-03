@@ -18,23 +18,53 @@ final class AndroidBaseMapStyleTests: XCTestCase {
         )
     }
 
-    /// Whether two JSON values are the same, a number by its value:
-    /// Foundation writes 1.0 as `1` on a Mac and reads that back as a
-    /// whole number on Linux, which its own comparison calls different.
-    private static func same(_ a: Any, _ b: Any) -> Bool {
+    /// A JSON value, a number by its value. Read with `JSONDecoder`,
+    /// which gives the same on a Mac and on Linux; `JSONSerialization`
+    /// writes 1.0 as `1` on a Mac and its numbers and booleans come back
+    /// as different types on each.
+    private indirect enum Value: Decodable, Equatable {
+        case null
+        case bool(Bool)
+        case number(Double)
+        case string(String)
+        case array([Value])
+        case object([String: Value])
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if container.decodeNil() {
+                self = .null
+            } else if let value = try? container.decode(Bool.self) {
+                self = .bool(value)
+            } else if let value = try? container.decode(Double.self) {
+                self = .number(value)
+            } else if let value = try? container.decode(String.self) {
+                self = .string(value)
+            } else if let value = try? container.decode([Value].self) {
+                self = .array(value)
+            } else {
+                self = .object(try container.decode([String: Value].self))
+            }
+        }
+    }
+
+    /// Where two values first differ, for the failure's message.
+    private static func difference(_ a: Value, _ b: Value, at path: String = "") -> String? {
         switch (a, b) {
-        case (let a as [String: Any], let b as [String: Any]):
-            return a.count == b.count && a.allSatisfy { key, value in b[key].map { same(value, $0) } ?? false }
-        case (let a as [Any], let b as [Any]):
-            return a.count == b.count && zip(a, b).allSatisfy { same($0, $1) }
-        case (let a as String, let b as String):
-            return a == b
-        case (let a as NSNumber, let b as NSNumber):
-            return a.doubleValue == b.doubleValue
-        case (is NSNull, is NSNull):
-            return true
+        case (.object(let a), .object(let b)):
+            for key in Set(a.keys).union(b.keys).sorted() {
+                guard let left = a[key], let right = b[key] else { return "\(path)/\(key) is in one only" }
+                if let found = difference(left, right, at: "\(path)/\(key)") { return found }
+            }
+            return nil
+        case (.array(let a), .array(let b)):
+            guard a.count == b.count else { return "\(path) has \(a.count) and \(b.count)" }
+            for (index, pair) in zip(a, b).enumerated() {
+                if let found = difference(pair.0, pair.1, at: "\(path)/\(index)") { return found }
+            }
+            return nil
         default:
-            return false
+            return a == b ? nil : "\(path): \(a) and \(b)"
         }
     }
 
@@ -47,9 +77,11 @@ final class AndroidBaseMapStyleTests: XCTestCase {
             if ProcessInfo.processInfo.environment["ANDROID_STYLE_WRITE"] != nil {
                 try expected.write(to: file)
             }
-            let written = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
-            let wanted = try JSONSerialization.jsonObject(with: expected)
-            XCTAssertTrue(Self.same(written, wanted), "\(file.lastPathComponent) is not BaseMapStyle's: write it again with ANDROID_STYLE_WRITE=1")
+            let written = try JSONDecoder().decode(Value.self, from: Data(contentsOf: file))
+            let wanted = try JSONDecoder().decode(Value.self, from: expected)
+            guard case .object(let style) = wanted, case .array(let layers)? = style["layers"] else { return XCTFail("no layers") }
+            XCTAssertGreaterThan(layers.count, 20)
+            XCTAssertNil(Self.difference(written, wanted), "\(file.lastPathComponent) is not BaseMapStyle's: write it again with ANDROID_STYLE_WRITE=1")
         }
     }
 }
