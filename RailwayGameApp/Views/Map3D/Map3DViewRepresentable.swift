@@ -112,7 +112,7 @@ struct Map3DView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UIView {
-        guard let view = Map3DMetalView.make(samples: quality.samplesPerPixel(device: Map3DMetalView.systemDeviceTier)) else {
+        guard let view = Map3DMetalView.make(samples: quality.samplesPerPixel(device: Map3DQuality.systemDeviceTier)) else {
             let label = UILabel()
             label.text = DisplayLanguage.app.text("3D isn't available on this device.", "這台裝置無法顯示 3D。")
             label.textAlignment = .center
