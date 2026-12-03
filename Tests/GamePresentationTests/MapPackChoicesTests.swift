@@ -83,9 +83,9 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertTrue(places?.hasSuffix("，一起下載、一起刪除。") == true, places ?? "nil")
         XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Kyushu (Fukuoka, Saga, Nagasaki, Kumamoto") == true)
         XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.hasPrefix("九州（福岡、佐賀、長崎、熊本、鹿児島）") == true)
-        // Yamaguchi, once its part is in, is the Chūgoku region's: 中國地方,
-        // which does not read as China.
-        XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-yamaguchi" }?.region.chinese, "中國地方")
+        // Yamaguchi, once its part is in, is on Honshu: 本州 (the island, as
+        // Kyushu is; not 中國, which reads as China).
+        XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-yamaguchi" }?.region.chinese, "本州")
         XCTAssertNil(OverseasMap.hongKong.mapPackPlaces(in: zh))
         XCTAssertNil(OverseasMap.rovaniemi.mapPackPlaces(in: zh))
     }

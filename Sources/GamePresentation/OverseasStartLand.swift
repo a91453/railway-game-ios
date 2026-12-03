@@ -52,7 +52,7 @@ extension OverseasMap {
     /// 一起下載、一起刪除。"); `nil` for a map in one piece. The parts
     /// download and are removed together, so the map keeps one row. The
     /// owner asked for the region before the prefecture (九州 + 福岡,
-    /// 中國 + 山口); 中國地方, not 中國, so it does not read as China.
+    /// 本州 + 山口: the island, as Kyushu is; not 中國, which reads as China).
     public func mapPackPlaces(in language: DisplayLanguage) -> String? {
         guard !partFolders.isEmpty else { return nil }
         func pick(_ names: PackPlaceNames) -> String {
@@ -90,7 +90,7 @@ extension OverseasMap {
     typealias PackPlaceNames = (english: String, chinese: String, japanese: String)
 
     private static let kyushu: PackPlaceNames = ("Kyushu", "九州", "九州")
-    private static let chugoku: PackPlaceNames = ("Chūgoku", "中國地方", "中国地方")
+    private static let honshu: PackPlaceNames = ("Honshu", "本州", "本州")
 
     /// JAPAN-MAP-NAME: the region and prefecture each map pack folder
     /// holds, in the order ``mapPackPlaces(in:)`` lists them. Yamaguchi's
@@ -102,7 +102,7 @@ extension OverseasMap {
         ("fukuoka-nagasaki", kyushu, ("Nagasaki", "長崎", "長崎")),
         ("fukuoka-kumamoto", kyushu, ("Kumamoto", "熊本", "熊本")),
         ("fukuoka-kagoshima", kyushu, ("Kagoshima", "鹿兒島", "鹿児島")),
-        ("fukuoka-yamaguchi", chugoku, ("Yamaguchi", "山口", "山口")),
+        ("fukuoka-yamaguchi", honshu, ("Yamaguchi", "山口", "山口")),
     ]
 
     /// What the row of its whole map says (``buysLand``); `nil` for a map
