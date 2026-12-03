@@ -859,6 +859,43 @@ final class Map3DMetalView: MTKView {
     /// Decision 1062: whether High Quality steps down under load now, for
     /// Low Power Mode.
     private var loweredInLowPower = false
+    /// Playable 3D (Step 1): frame pacing state when a management sheet covers
+    /// the 3D scene or when the simulation is paused with a resting camera.
+    private var framePacingCovered = false
+    private var framePacingPaused = false
+    private var idleCameraTracker = Map3DIdleCameraTracker()
+    private var isCameraStillForPacing = false
+    private var isFramePacingThrottled = false
+
+    /// Playable 3D (Step 1): updates sheet-coverage and pause flags so the
+    /// Metal view can throttle FPS cleanly without triggering the load governor.
+    func setFramePacing(coveredBySheet: Bool, isPaused: Bool) {
+        let changed = framePacingCovered != coveredBySheet || framePacingPaused != isPaused
+        framePacingCovered = coveredBySheet
+        framePacingPaused = isPaused
+        if !coveredBySheet || !isPaused {
+            idleCameraTracker.noteActivity(at: CACurrentMediaTime())
+            isCameraStillForPacing = false
+        }
+        if changed { applyQuality() }
+    }
+
+    /// Playable 3D (Step 1): wakes full FPS immediately on any camera gesture.
+    func noteCameraInteraction() {
+        idleCameraTracker.noteActivity(at: CACurrentMediaTime())
+        if isCameraStillForPacing {
+            isCameraStillForPacing = false
+            applyQuality()
+        }
+    }
+
+    private func updateIdleFramePacing(at time: Double) {
+        let still = idleCameraTracker.isStill(camera: camera, at: time)
+        if still != isCameraStillForPacing {
+            isCameraStillForPacing = still
+            applyQuality()
+        }
+    }
 
     private func applyQuality() {
         let process = ProcessInfo.processInfo
@@ -869,7 +906,15 @@ final class Map3DMetalView: MTKView {
         let lowersInLowPower = quality == .high && plan.lowersWhenOver
         if loweredInLowPower, !lowersInLowPower, quality == .high { startClimbing() }
         loweredInLowPower = lowersInLowPower
-        if preferredFramesPerSecond != plan.framesPerSecond { preferredFramesPerSecond = plan.framesPerSecond }
+        let targetFPS = Map3DFramePacing.targetFramesPerSecond(
+            base: plan.framesPerSecond,
+            coveredBySheet: framePacingCovered,
+            isPaused: framePacingPaused,
+            isCameraStill: isCameraStillForPacing,
+            isFollowing: following != nil
+        )
+        isFramePacingThrottled = Map3DFramePacing.isThrottled(base: plan.framesPerSecond, effective: targetFPS)
+        if preferredFramesPerSecond != targetFPS { preferredFramesPerSecond = targetFPS }
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
@@ -1351,6 +1396,7 @@ final class Map3DMetalView: MTKView {
         // Decision 449: their lamps and windows as the city's lights come on.
         if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
         moveCamera(heads: frame?.heads ?? [], at: start)
+        updateIdleFramePacing(at: start)
         onCamera?(camera, start)
         // Decision 394: deep in a tunnel, the cab sees nothing on the
         // ground, so none of it is drawn (nor let go: it is all there the
@@ -2133,7 +2179,10 @@ final class Map3DMetalView: MTKView {
         // Decision 417: a step down while the device cannot keep up, a
         // step up once it has for a while.
         // Decision 417: the CPU's and the GPU's times say what to step down.
-        if load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(preferredFramesPerSecond),
+        // Playable 3D (Step 1): skip recording while intentionally frame-paced
+        // (sheet covered or paused-idle) so throttling never causes false step-downs.
+        if !isFramePacingThrottled,
+           load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(preferredFramesPerSecond),
                                                 cpuMilliseconds: stats.cpuMilliseconds, gpuMilliseconds: stats.gpuMilliseconds,
                                                 drawingStreets: lastLife.people + lastLife.vehicles > 0)) {
             rememberRung()

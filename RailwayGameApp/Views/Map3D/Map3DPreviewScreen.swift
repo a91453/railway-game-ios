@@ -85,6 +85,11 @@ struct Map3DPreviewScreen: View {
     /// or station highlighted with a 3D wireframe and compact info card.
     @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
+    /// Playable 3D (Step 1): world-anchored 3D alert bubbles and an isolated
+    /// screen state so management sheets open right over 3D without kicking
+    /// the player back to the 2D map.
+    @State private var alertBubbles = Map3DAlertBubblesState()
+    @State private var map3DScreen = GameScreenState()
     /// Decision 403 (續二): the photo of the 3D map just taken, to share.
     @State private var photo = Map3DPhotoState()
     /// Decision 987 (PHOTO-MODE): the photo mode while it is open.
@@ -137,24 +142,43 @@ struct Map3DPreviewScreen: View {
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
-                      stationTag: stationTag, airportMarks: airportMarks, showsUnderground: showsUnderground,
+                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, showsUnderground: showsUnderground,
+                      isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
                       buildingWireframe: activeBuilding?.wireframe,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
                 .accessibilityIdentifier("map3D.view")
             // Decision 987: the photo mode's picture is of the map alone.
+            // Playable 3D (Step 1): tapping a train's floating badge follows it right in 3D.
             if !photoMode.isOpen {
-                Map3DTrainLabelsView(state: trainLabels, world: session.map3DWorld)
-                    .ignoresSafeArea()
+                Map3DTrainLabelsView(
+                    state: trainLabels,
+                    world: session.map3DWorld,
+                    onTap: (ambient == nil && openStation != nil && !session.isFollowingVehicle && driving == nil)
+                        ? { trainID in followTappedTrain(trainID) }
+                        : nil
+                )
+                .ignoresSafeArea()
             }
             if ambient == nil, !Self.screenshotClean, !photoMode.isOpen {
-                Map3DAirportMarksView(state: airportMarks, open: openAirports.map { open in { leave { plan in open(plan) } } })
-                    .ignoresSafeArea()
+                Map3DAirportMarksView(
+                    state: airportMarks,
+                    open: openAirports == nil ? nil : { openTourismIn3D(focus: nil) }
+                )
+                .ignoresSafeArea()
             }
-            if let openStation, ambient == nil, !photoMode.isOpen {
+            // Playable 3D (Step 1): projected station/line/train alert bubbles right in 3D.
+            if ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
+               openStation != nil, !session.isFollowingVehicle, driving == nil, session.tutorial == nil {
+                Map3DAlertBubblesView(state: alertBubbles, language: language) { alert in
+                    respondToAlertIn3D(alert)
+                }
+                .ignoresSafeArea()
+            }
+            if openStation != nil, ambient == nil, !photoMode.isOpen {
                 Map3DStationTagView(state: stationTag, session: session) { rename in
-                    leave { plan in openStation(plan, rename) }
+                    openStationIn3D(rename: rename)
                 }
                 .ignoresSafeArea()
             }
@@ -352,6 +376,18 @@ struct Map3DPreviewScreen: View {
                         onClose: { discoveryTour = nil }
                     )
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                } else if !Self.screenshotClean, openStation != nil, session.tutorial == nil {
+                    // Playable 3D (Step 1): compact Lines & Finance pills right
+                    // over 3D so players can manage without leaving the 3D view.
+                    Map3DManageDock(
+                        language: language,
+                        openLines: { map3DScreen.panel = .lines },
+                        openEconomy: {
+                            map3DScreen.economyFocus = nil
+                            map3DScreen.panel = .economy
+                        }
+                    )
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else if !Self.screenshotClean {
                     Text(verbatim: handedOver == nil
                          ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
@@ -458,11 +494,44 @@ struct Map3DPreviewScreen: View {
         // Decision 517 續: a station picked on the 2D map keeps its tag here,
         // once the scene is up to stand it on.
         .onChange(of: sceneVersion) { _, _ in
+            refreshAlertAnchors()
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
             stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)),
                             seenBy: camera)
+        }
+        // Playable 3D (Step 1): keep 3D alert anchors synced with session alerts.
+        .onChange(of: session.mapBubbles, initial: true) { _, _ in
+            refreshAlertAnchors()
+        }
+        // Playable 3D (Step 1): if a management sheet invoked a 2D build tool
+        // (e.g. build track or move bus stops), hand off to Build so
+        // Map3DBuildReturn brings the player straight back to this 3D viewpoint.
+        .onChange(of: session.tool) { _, newTool in
+            guard newTool != .select, let build else { return }
+            map3DScreen.panel = nil
+            guard let scene, let camera = cameraLink.camera else { return }
+            build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
+        }
+        // Playable 3D (Step 1): "Show in 3D" / "Follow a Bus" triggered from a
+        // sheet opened over 3D stays right here and flies the live 3D camera.
+        .onChange(of: map3DScreen.map3DDeparture) { _, nextDeparture in
+            guard let nextDeparture else { return }
+            map3DScreen.map3DDeparture = nil
+            map3DScreen.showsMap3D = false
+            map3DScreen.panel = nil
+            guard let scene, let view = cameraLink.view else { return }
+            view.ringed = nextDeparture.train
+            let world = session.map3DWorld
+            view.fly(reduceMotion: reduceMotion) { camera in
+                nextDeparture.camera(in: world, scene: scene, from: camera)
+            }
+        }
+        .onChange(of: map3DScreen.showsMap3D) { _, wants3D in
+            guard wants3D else { return }
+            map3DScreen.showsMap3D = false
+            map3DScreen.panel = nil
         }
         // Decision 606 (IDLEREAL): a real train the idle mode follows that
         // this map cannot find (in a tunnel, past the scene) for a while
@@ -562,6 +631,12 @@ struct Map3DPreviewScreen: View {
                     discoveryTour = tour
                 }
             )
+        }
+        // Playable 3D (Step 1): present management sheets directly over 3D so
+        // dismissing drops the player right back at their exact 3D viewpoint.
+        .sheet(item: $map3DScreen.panel) { panel in
+            in3DPanelSheet(panel)
+                .environment(map3DScreen)
         }
     }
 
@@ -971,6 +1046,13 @@ struct Map3DPreviewScreen: View {
     /// wireframe and compact info card; tapping empty space dismisses both.
     private func tapped(_ camera: Map3DCamera, at point: CGPoint) {
         guard let scene, !session.isFollowingVehicle else { return }
+        // Playable 3D (Step 1): a player train under the finger is followed
+        // directly in 3D, matching buses, cable cars and ferries.
+        if session.tool == .select, session.tutorial == nil,
+           let train = feed.train(atX: Float(point.x), y: Float(point.y), camera: camera, showsUnderground: showsUnderground) {
+            followTappedTrain(train)
+            return
+        }
         // Decision 400 (FOLLOWBUS): a bus under the finger is followed.
         if session.tool == .select, session.tutorial == nil,
            let bus = feed.bus(atX: Float(point.x), y: Float(point.y), camera: camera, in: scene) {
@@ -1031,6 +1113,100 @@ struct Map3DPreviewScreen: View {
             buildingCard = Map3DBuildingInspector.inspect(at: hit, in: session.map3DWorld, scene: scene, placeNames: session.placeNames, language: language)
         } else {
             buildingCard = nil
+        }
+    }
+
+    // MARK: - Playable 3D (Step 1): in-3D management, train tap & alerts
+
+    private var isCoveredBySheet: Bool {
+        map3DScreen.panel != nil || showsCameraSpots || photo.snapshot != nil
+    }
+
+    private func followTappedTrain(_ id: TrainID) {
+        buildingCard = nil
+        tappedAircraftCard = nil
+        stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
+        session.followTrain(id)
+    }
+
+    private func openStationIn3D(rename: Bool) {
+        map3DScreen.stationFocus = nil
+        map3DScreen.renamesStationOnOpen = rename
+        map3DScreen.panel = .station
+    }
+
+    private func openTourismIn3D(focus: AttractionID?) {
+        map3DScreen.sightFocus = focus
+        map3DScreen.panel = .tourism
+    }
+
+    private func refreshAlertAnchors() {
+        guard let scene, openStation != nil else {
+            alertBubbles.set([])
+            return
+        }
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
+        let anchors = Map3DAlertProjection.anchors(for: session.mapBubbles, space: space, ground: ground)
+        alertBubbles.set(anchors)
+        if let camera = cameraLink.camera {
+            alertBubbles.place(seenBy: camera)
+        }
+    }
+
+    private func respondToAlertIn3D(_ alert: MapAlert) {
+        buildingCard = nil
+        tappedAircraftCard = nil
+        let opensLines = session.respond(to: alert)
+        if opensLines {
+            map3DScreen.panel = .lines
+            return
+        }
+        switch alert.kind {
+        case .crowded, .full:
+            if alert.station != nil {
+                map3DScreen.stationFocus = nil
+                map3DScreen.panel = .station
+            }
+        case .materialsShort:
+            if alert.station != nil {
+                map3DScreen.stationFocus = StationPanelGroup.answering(alert.kind)
+                map3DScreen.panel = .station
+            }
+        case .trainStuck(let train):
+            if session.map3DWorld.train(id: train) != nil {
+                session.followTrain(train)
+            }
+        case .sightWithoutStation(let sight):
+            openTourismIn3D(focus: sight)
+        case .insolvency:
+            map3DScreen.economyFocus = .loans
+            map3DScreen.panel = .economy
+        case .lineWithoutTrains, .lineLosingMoney:
+            map3DScreen.panel = .lines
+        }
+    }
+
+    @ViewBuilder
+    private func in3DPanelSheet(_ panel: GameScreenState.Panel) -> some View {
+        switch panel {
+        case .station:
+            StationPanel(session: session)
+                .gameSheetDetents()
+        case .lines:
+            LinesPanel(session: session)
+                .gameSheetDetents()
+        case .economy:
+            EconomyPanel(session: session, opening: EconomyLayout(world: session.world).opening(at: map3DScreen.economyFocus))
+                .gameSheetDetents()
+        case .tourism:
+            TourismPanel(session: session, focus: map3DScreen.sightFocus)
+                .gameSheetDetents()
+        case .networkFlow:
+            NetworkFlowSheet(session: session)
+                .gameSheetDetents()
+        default:
+            EmptyView()
         }
     }
 

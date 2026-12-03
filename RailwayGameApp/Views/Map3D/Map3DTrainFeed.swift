@@ -15,6 +15,9 @@ final class Map3DTrainFeed {
     private var activity = Map3DStreetLife.Activity()
     /// Decision 314: what the trains' labels say.
     private var labels = Map3DTrainLabels(infos: [:])
+    /// Playable 3D (Step 1): the latest player train heads drawn by the Metal
+    /// frame, reused for screen-space tap-to-follow hit-testing.
+    private var lastHeads: [Map3DTrains.Head] = []
     /// Decision 339: the clock the real trains are drawn at, `nil` while
     /// they are hidden, and whether they glide between ticks.
     private var realClock: RealTrainClock?
@@ -173,7 +176,14 @@ final class Map3DTrainFeed {
 
     /// Decision 314: the labels of the trains whose fronts are at `heads`.
     func labels(heads: [Map3DTrains.Head], camera: Map3DCamera) -> [Map3DTrainLabels.Label] {
-        labels.labels(heads: heads, camera: camera)
+        lastHeads = heads
+        return labels.labels(heads: heads, camera: camera)
+    }
+
+    /// Playable 3D (Step 1): the player train drawn under the finger at
+    /// (`x`, `y`), if any, so tapping a train in 3D follows it directly.
+    func train(atX x: Float, y: Float, camera: Map3DCamera, showsUnderground: Bool) -> TrainID? {
+        Map3DTrainPick.pick(atX: x, y: y, heads: lastHeads, camera: camera, showsUnderground: showsUnderground)
     }
 
     /// Decision 259: the people and vehicles of `scene` now, round the

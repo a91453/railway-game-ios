@@ -34,6 +34,8 @@ struct SettingsView: View {
     /// Decision 313: whether a pinch past the 2D map's closest zoom opens
     /// the 3D map (on unless turned off; the 3D button always does).
     @AppStorage(Map3DHandoff.pinchOpensKey) private var pinchOpens3D = true
+    /// Playable 3D (Step 1): opt-in toggle to start maps directly in 3D.
+    @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = false
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
     /// Whether the game's website is open (decision 163), in Safari's view
     /// in the app.
@@ -599,6 +601,15 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.pinchOpens3D")
+            .disabled(!map3DQuality.shows3D)
+            Toggle(isOn: $startIn3D) {
+                Label {
+                    Text(verbatim: language.text("Start Maps in 3D", "打開地圖預設 3D"))
+                } icon: {
+                    Image(systemName: "cube.transparent")
+                }
+            }
+            .accessibilityIdentifier("settings.startIn3D")
             .disabled(!map3DQuality.shows3D)
             // Decision 672: the tunnels seen through the ground, off by
             // default.

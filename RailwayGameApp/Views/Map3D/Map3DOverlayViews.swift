@@ -461,13 +461,14 @@ final class Map3DTrainLabelState {
     }
 }
 
-/// Decision 314: over the front of a few trains near the middle, close up,
-/// the line's badge (decision 216) and its riders over its capacity, on a
-/// small tag whose foot points at the train. Not touchable: the map under
-/// it takes the fingers.
+/// Decision 314 & Playable 3D (Step 1): over the front of a few trains near
+/// the middle, close up, the line's badge (decision 216) and its riders over
+/// its capacity, on a small tag whose foot points at the train. When `onTap`
+/// is provided, tapping a tag follows that train directly in 3D.
 struct Map3DTrainLabelsView: View {
     let state: Map3DTrainLabelState
     let world: GameWorld
+    var onTap: ((TrainID) -> Void)? = nil
 
     var body: some View {
         // CRASHSWEEP-3: each tag's foot placed by a Layout of the app's own,
@@ -476,12 +477,24 @@ struct Map3DTrainLabelsView: View {
         // asynchronous renderer may call off the main thread (CRASH101).
         Map3DTrainLabelsLayout {
             ForEach(state.labels, id: \.train) { label in
-                tag(label.info)
+                if let onTap {
+                    Button {
+                        onTap(label.train)
+                    } label: {
+                        tag(label.info)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
+                    .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue)")
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
+                } else {
+                    tag(label.info)
+                        .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .allowsHitTesting(false)
+        .allowsHitTesting(onTap != nil)
     }
 
     private func tag(_ info: Map3DTrainLabels.Info) -> some View {
@@ -524,6 +537,271 @@ private struct Map3DTrainLabelsLayout: Layout {
             let foot = subview[Map3DTrainLabelFoot.self]
             subview.place(at: CGPoint(x: bounds.minX + foot.x, y: bounds.minY + foot.y), anchor: .bottom,
                           proposal: ProposedViewSize(bounds.size))
+        }
+    }
+}
+
+/// Playable 3D (Step 1): projects ``MapMarks/Bubble`` alerts into 3D screen
+/// space each camera frame, updating SwiftUI only when the layout changes by
+/// a whole point (same off-frame coalescing pattern as ``Map3DAirportMarkState``).
+@MainActor
+@Observable
+final class Map3DAlertBubblesState {
+    private(set) var layout: Map3DAlertProjection.Layout = .empty
+    @ObservationIgnored private var anchors: [Map3DAlertProjection.Anchor] = []
+    @ObservationIgnored private var pending: Map3DAlertProjection.Layout = .empty
+    @ObservationIgnored private var isPlacing = false
+
+    func set(_ anchors: [Map3DAlertProjection.Anchor]) {
+        self.anchors = anchors
+        if anchors.isEmpty {
+            pending = .empty
+            if layout != .empty { layout = .empty }
+        }
+    }
+
+    func place(seenBy camera: Map3DCamera) {
+        let next = Map3DAlertProjection.layout(anchors: anchors, camera: camera)
+        pending = next
+        guard next != layout, !isPlacing else { return }
+        isPlacing = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            isPlacing = false
+            if pending != layout { layout = pending }
+        }
+    }
+}
+
+/// Playable 3D (Step 1): world-anchored alert bubbles floating over stations,
+/// stuck trains and sights in 3D, plus a compact corner badge for overflow alerts.
+/// Tapping any alert acts directly inside 3D without bouncing back to 2D.
+struct Map3DAlertBubblesView: View {
+    let state: Map3DAlertBubblesState
+    let language: DisplayLanguage
+    let onSelect: (MapAlert) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var listOpen = false
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Map3DTrainLabelsLayout {
+                ForEach(state.layout.onMap) { placed in
+                    bubbleButton(placed.bubble, more: placed.more)
+                        .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(placed.x), y: CGFloat(placed.y)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            if !state.layout.folded.isEmpty {
+                foldedBadge(state.layout.folded)
+                    .padding(.leading, CGFloat(HUDMargins.edge))
+                    .padding(.bottom, CGFloat(HUDMargins.edge) + 54)
+                    .transition(.pop(reduceMotion: reduceMotion))
+            }
+        }
+        .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: state.layout.folded.isEmpty)
+        .onChange(of: state.layout.folded.isEmpty) { _, empty in
+            if empty { listOpen = false }
+        }
+    }
+
+    private func bubbleButton(_ bubble: MapMarks.Bubble, more: Int) -> some View {
+        let alert = bubble.alert
+        let text = Self.bubbleText(bubble, more: more, in: language)
+        let why = bubble.waitReason?.text(in: language)
+        return Button {
+            listOpen = false
+            onSelect(alert)
+        } label: {
+            HStack(spacing: 4) {
+                Self.glyph(alert).image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 12, height: 12)
+                    .foregroundStyle(Theme.panel)
+                    .frame(width: 19, height: 19)
+                    .background(Self.tint(alert), in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: text)
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    if let why {
+                        Text(verbatim: why)
+                            .font(.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 8)
+            .frame(minHeight: 28)
+            .background(Theme.panel, in: Capsule())
+            .overlay(Capsule().strokeBorder(Self.tint(alert), lineWidth: 1.5))
+            .background(Capsule().fill(Color.black.opacity(0.18)).offset(y: 2))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 28)))
+        .accessibilityLabel(Text(verbatim: why.map { "\(text), \($0)" } ?? text))
+        .accessibilityHint(Text(verbatim: language.text("Opens it right here in 3D.", "在 3D 畫面直接處理。")))
+        .accessibilityIdentifier("map3D.alert")
+    }
+
+    private func foldedBadge(_ bubbles: [MapMarks.Bubble]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if listOpen {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(bubbles, id: \.alert.id) { item in
+                            let alert = item.alert
+                            let text = Self.bubbleText(item, more: 0, in: language)
+                            Button {
+                                listOpen = false
+                                onSelect(alert)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Self.glyph(alert).image
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 11, height: 11)
+                                        .foregroundStyle(Theme.panel)
+                                        .frame(width: 18, height: 18)
+                                        .background(Self.tint(alert), in: Circle())
+                                        .accessibilityHidden(true)
+                                    Text(verbatim: text)
+                                        .font(.caption.weight(.semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 8)
+                                .frame(minHeight: 40)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: text))
+                            .accessibilityIdentifier("map3D.alerts.row")
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .frame(width: 260, height: min(CGFloat(bubbles.count) * 40 + 8, 5 * 40 + 8))
+                .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.textSecondary.opacity(0.35), lineWidth: 1))
+                .transition(.pop(reduceMotion: reduceMotion))
+            }
+
+            Button {
+                listOpen.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    MapGlyph.warning.image
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .foregroundStyle(Theme.panel)
+                        .frame(width: 19, height: 19)
+                        .background(Self.tint(bubbles[0].alert), in: Circle())
+                        .accessibilityHidden(true)
+                    Text(verbatim: "\(bubbles.count)")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textPrimary)
+                    Image(systemName: listOpen ? "chevron.down" : "chevron.up")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.leading, 4)
+                .padding(.trailing, 8)
+                .frame(minHeight: 28)
+                .glassBackground(in: Capsule(), interactive: true)
+                .overlay(Capsule().strokeBorder(Self.tint(bubbles[0].alert), lineWidth: 1.5))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 28)))
+            .accessibilityLabel(Text(verbatim: MapClutter.badgeText(bubbles.count, in: language)))
+            .accessibilityIdentifier("map3D.alerts")
+        }
+        .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: listOpen)
+    }
+
+    private static func bubbleText(_ bubble: MapMarks.Bubble, more: Int, in language: DisplayLanguage) -> String {
+        let subject = bubble.trainName ?? bubble.sight.map { language.text($0.englishName, $0.name) }
+        let text = bubble.alert.text(in: language, lineName: bubble.lineName, subject: subject)
+        return more > 0 ? "\(text) \(MapClutter.moreText(more))" : text
+    }
+
+    private static func glyph(_ alert: MapAlert) -> MapGlyph {
+        switch alert.kind {
+        case .crowded: .crowd
+        case .full: .full
+        case .lineWithoutTrains: .train
+        case .lineLosingMoney: .warning
+        case .materialsShort: .office
+        case .trainStuck: .train
+        case .sightWithoutStation: .star
+        case .insolvency: .warningSolid
+        }
+    }
+
+    private static func tint(_ alert: MapAlert) -> Color {
+        switch alert.kind {
+        case .crowded: Theme.warning
+        case .full: Theme.error
+        case .lineWithoutTrains: Theme.primary
+        case .lineLosingMoney: Theme.error
+        case .materialsShort: Theme.warning
+        case .trainStuck: Theme.error
+        case .sightWithoutStation: Theme.primary
+        case .insolvency: Theme.error
+        }
+    }
+}
+
+/// Playable 3D (Step 1): compact management pills along the bottom edge so
+/// players can open Lines or Economy directly over the 3D scene without
+/// bouncing back to the 2D map.
+struct Map3DManageDock: View {
+    let language: DisplayLanguage
+    let openLines: () -> Void
+    let openEconomy: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: openLines) {
+                Label {
+                    Text(verbatim: language.text("Lines", "路線"))
+                } icon: {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.manage.lines")
+
+            Button(action: openEconomy) {
+                Label {
+                    Text(verbatim: language.text("Finance", "財務"))
+                } icon: {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.manage.economy")
         }
     }
 }
