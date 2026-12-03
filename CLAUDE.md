@@ -524,6 +524,15 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   not edit `docs/HANDOFF.md`, whose first lines every parallel pull request
   changed and so conflicted on; only the game-planning session edits
   `docs/HANDOFF.md`. Read both before starting.
+- Before dispatching any model work (a studio batch, a model brief, a
+  dispatch sheet, a thread to build or bring in a model), follow the
+  private `a91453/railway-assets-private-2`
+  `docs/planning/DISPATCH-CHECKLIST.md` (owner, 2026-12-02: 「所以你以後要
+  怎麼防止又再次亂開單」): check each model against the studio's newest
+  round, both assets repositories' `main` and this repository's `main` by
+  the actual model (`tools/model_status.py --find` there), dispatch only
+  models never made or rebuilds with a reason, and write the evidence per
+  item; its `AGENTS.md` rule 11 makes a new brief without it red.
 - Compactions are counted in the work registry, not in the conversation
   (owner, 2026-10-24: a summary does not say how many came before). Each
   time a session sees that its conversation was summarized, its first act
