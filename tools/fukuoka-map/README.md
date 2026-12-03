@@ -363,4 +363,6 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
   從市立病院前發要先在路上折返，就改從中洲通發。
 - **過夜**：`extract_fukuoka_runs.py` 的 `STABLED_AT`，1 的 28 組在谷山（谷山車庫，遊戲自己的）、2 的組在神田（交通局前）（交通局車庫）：
   接在 1 之後 13 組，整條 2（沒有 1 的遊戲）21 組。
+- **1 在鹿兒島站前多出來的車一沒用就回谷山**（`BACK_EARLY`，`extract_metro_runs.sent_back_early`，決策 1119「後來」）：表上 1 的車到鹿兒島站前後真的改跑 2 或回庫，
+  平日 08 時起多 8–11 輛；回谷山的空車改成在那輛車之後再也不會被用到的那一刻就開（平日 07:55–08:39 七班、19:12、20:38），不等收班。
 - **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。

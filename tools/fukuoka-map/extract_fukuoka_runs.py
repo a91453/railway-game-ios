@@ -89,6 +89,14 @@ def main(folder):
     # (`RealLineDepotSite.taniyama`).
     tool.STABLED_AT = {f"{TRAM}:A": "交通局前", f"{TRAM}:B": "上熊本", f"{NAGASAKI}:1": "浦上車庫",
                        f"{NAGASAKI}:3": "螢茶屋", f"{KAGOSHIMA}:1": "谷山", f"{KAGOSHIMA}:2": "神田（交通局前）"}
+    # KAGOSHIMA-REALISTIC (decision 1119's later note): Route 1's trams
+    # that end at Kagoshima-ekimae and leave it, in the real timetable, as
+    # Route 2 or out of service (8 to 11 a weekday from 08:00) go back to
+    # Taniyama as soon as no later Route 1 run there needs them, not after
+    # its last run of the day. Not Route 2's: the game takes its trams in
+    # and out of its depot beside Shinden by empty runs of its own, not the
+    # timetable's positioning runs (decision 479).
+    tool.BACK_EARLY = {f"{KAGOSHIMA}:1": ("鹿兒島站前",)}
     # Decision 898: the Nanakuma Line is bought with a depot past
     # Hashimoto, its end (`RealLineDepotSite.hashimoto`), counts its trains
     # by the game's dwell, and has three minutes at Hashimoto to make a
