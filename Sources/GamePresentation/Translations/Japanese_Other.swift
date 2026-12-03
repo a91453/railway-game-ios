@@ -587,6 +587,7 @@ extension TranslationTable {
 {0}: a {1} passing loop, for {2}. Add it to a line's stops for its trains to pass there.	{0}：{1}の待避線を{2}で設けました。列車がここで行き違えるよう、路線の停車駅に加えてください。
 {0}: about every {1} min	{0}：約{1}分間隔
 {0}: cost {1}, written down {2}	{0}：取得原価 {1}、減価償却累計 {2}
+{0}: downloaded and removed together.	{0}を含み、まとめてダウンロード・削除されます。
 {0}: earned	{0}：獲得済み
 {0}: every siding is shorter than this line's longest train. Trains that do not fit stay at the line's ends at night; lengthen the sidings.	{0}：どの留置線もこの路線の最長の列車より短いです。入らない列車は夜間、路線の両端に留置されます。留置線を延ばしてください。
 {0}: losing money	{0}：赤字続き

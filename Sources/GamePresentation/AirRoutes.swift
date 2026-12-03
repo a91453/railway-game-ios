@@ -77,9 +77,11 @@ public struct AirMap: Hashable, Sendable, Identifiable {
     }
 
     /// The name of the map's row in the map picker: Taiwan's is "the whole
-    /// of Taiwan", a city's its name.
+    /// of Taiwan", a city's what the picker calls its map
+    /// (``OverseasMap/pickerName(in:)``: Japan for Fukuoka's, JAPAN-MAP-NAME).
     public func rowName(in language: DisplayLanguage) -> String {
-        id == AirMap.taiwan.id ? language.text("The whole of Taiwan", "全台灣") : name(in: language)
+        if id == AirMap.taiwan.id { return language.text("The whole of Taiwan", "全台灣") }
+        return OverseasMap(rawValue: id)?.pickerName(in: language) ?? name(in: language)
     }
 
     /// Taiwan: its airports are the ones the catalog's tables call

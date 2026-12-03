@@ -59,6 +59,33 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertEqual(MapPackStatus.removed.reportText, "removed by the player")
     }
 
+    /// JAPAN-MAP-NAME (the owner, 2026-12-03): Japan's one pack, which
+    /// holds every prefecture of its map, is named for the map as the map
+    /// picker names it, not for Fukuoka, and its row lists the
+    /// prefectures; a one-piece city's pack keeps the city's name.
+    func testJapansPackIsNamedForTheMapNotForFukuoka() {
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: zh), "日本地圖")
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .english), "Japan Map")
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .japanese), "日本の地図")
+        XCTAssertEqual(OverseasMap.hongKong.mapPackTitle(in: zh), "香港地圖")
+        XCTAssertTrue(MapPackChoices.confirmation(.fukuoka, in: zh).contains("日本的地圖"))
+        XCTAssertTrue(OverseasMap.fukuoka.notDownloadedText(.removed, in: zh).contains("日本的地圖"))
+        XCTAssertEqual(AirMap(.fukuoka).rowName(in: zh), "日本")
+        XCTAssertEqual(AirMap(.fukuoka).name(in: zh), "福岡", "the flights still fly to Fukuoka")
+
+        // Every part of the pack is named, in the map's order.
+        let folders = [OverseasMap.fukuoka.packFolder] + OverseasMap.fukuoka.partFolders
+        let named = Set(OverseasMap.packPlaces.map(\.folder))
+        XCTAssertTrue(folders.allSatisfy(named.contains), "\(folders.filter { !named.contains($0) }) has no name")
+        let places = OverseasMap.fukuoka.mapPackPlaces(in: zh)
+        XCTAssertTrue(places?.hasPrefix("含福岡、佐賀、長崎、熊本、鹿兒島") == true, places ?? "nil")
+        XCTAssertTrue(places?.hasSuffix("，一起下載、一起刪除。") == true, places ?? "nil")
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Fukuoka, Saga, Nagasaki, Kumamoto") == true)
+        XCTAssertNil(OverseasMap.hongKong.mapPackPlaces(in: zh))
+        XCTAssertNil(OverseasMap.rovaniemi.mapPackPlaces(in: zh))
+    }
+
     /// A removed pack is not waited for: the real-world data does not
     /// stand still for it.
     func testARemovedPackIsNotWaitedFor() {

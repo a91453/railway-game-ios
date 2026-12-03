@@ -44,6 +44,46 @@ extension OverseasMap {
         }
     }
 
+    /// JAPAN-MAP-NAME (the owner, 2026-12-03: the settings called Japan's
+    /// map pack 福岡地圖, as if it held Fukuoka alone): the places the
+    /// map's pack holds, its own folder's and its parts'
+    /// (``partFolders``), for the line under its settings' row ("Fukuoka,
+    /// Saga, Nagasaki, Kumamoto and Kagoshima"); `nil` for a map in one
+    /// piece. The parts download and are removed together, so the map
+    /// keeps one row.
+    public func mapPackPlaces(in language: DisplayLanguage) -> String? {
+        guard !partFolders.isEmpty else { return nil }
+        let folders = Set([packFolder] + partFolders)
+        let names = Self.packPlaces.filter { folders.contains($0.folder) }.map { place -> String in
+            switch language {
+            case .english: place.english
+            case .traditionalChinese: place.chinese
+            case .japanese: place.japanese
+            }
+        }
+        guard names.count > 1 else { return nil }
+        let list = switch language {
+        case .english: names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+        case .traditionalChinese, .japanese: names.joined(separator: "、")
+        }
+        return language.text(
+            "\(list): downloaded and removed together.",
+            "含\(list)，一起下載、一起刪除。"
+        )
+    }
+
+    /// JAPAN-MAP-NAME: the place each map pack folder holds, in the order
+    /// ``mapPackPlaces(in:)`` lists them. Yamaguchi's is here before its
+    /// part is (decision 1115 adds it), so it shows once the part does.
+    static let packPlaces: [(folder: String, english: String, chinese: String, japanese: String)] = [
+        ("fukuoka", "Fukuoka", "福岡", "福岡"),
+        ("fukuoka-saga", "Saga", "佐賀", "佐賀"),
+        ("fukuoka-nagasaki", "Nagasaki", "長崎", "長崎"),
+        ("fukuoka-kumamoto", "Kumamoto", "熊本", "熊本"),
+        ("fukuoka-kagoshima", "Kagoshima", "鹿兒島", "鹿児島"),
+        ("fukuoka-yamaguchi", "Yamaguchi", "山口", "山口"),
+    ]
+
     /// What the row of its whole map says (``buysLand``); `nil` for a map
     /// that is whole anyway.
     public func wholeMapSummary(in language: DisplayLanguage) -> String? {
