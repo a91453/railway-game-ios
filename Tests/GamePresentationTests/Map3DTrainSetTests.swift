@@ -12,6 +12,8 @@ final class Map3DTrainSetTests: XCTestCase {
     static let lightRails: Set = ["danhaiLRT", "danhaiLRTFar", "ankengLRT", "ankengLRTFar", "klrtCAF", "klrtCAFFar",
                                   "klrtCitadis", "klrtCitadisFar"]
     /// Decision 558: the Wenhu line's two fleets, near and far.
+    /// Decision 1122: the studio's New Taipei light rails.
+    static let newTaipeiLRT: Set = ["danhaiLRT", "danhaiLRTFar", "ankengLRT", "ankengLRTFar"]
     static let wenhu: Set = ["wenhuVAL256", "wenhuVAL256Far", "wenhu370", "wenhu370Far"]
     static let taoyuanAirport: Set = ["taoyuanAirport1000", "taoyuanAirport1000Far", "taoyuanAirport2000", "taoyuanAirport2000Far"]
     private var pack: Map3DModelPack { .standard }
@@ -100,8 +102,11 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
-                    // Decision 496: the real light rails' half trains, near and far
-                    // (#1533's Danhai 24,838 to 25,174 near, #1506's Citadis 7,104 far).
+                    // Decision 1122: the studio's Danhai and Ankeng half trains,
+                    // 2,844 to 3,072 near and some 1,300 far.
+                    : Self.newTaipeiLRT.contains(set.key) ? 1_200...3_300
+                    // Decision 496: the Kaohsiung light rails' half trains, near and far
+                    // (#1506's Citadis 7,104 far).
                     : Self.lightRails.contains(set.key) ? 7_000...25_200
                     : name == set.headName && ["R100CK", "R100CKFar"].contains(set.key) ? 100...15_000
                     // Decision 541: the Blue Train's two R100s, 14,636 near and

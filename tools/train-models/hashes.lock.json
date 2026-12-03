@@ -385,45 +385,21 @@
       "hash" : "5cf132902a378b3e",
       "triangles" : 1164
     },
-    "ankeng-lrt-m1" : {
-      "hash" : "19d4cf075e7672e9",
-      "triangles" : 10436
+    "ntpc-lrt-ankeng" : {
+      "hash" : "8fe06a4c026f5f2f",
+      "triangles" : 5688
     },
-    "ankeng-lrt-m1-far" : {
-      "hash" : "816b4f25035b42ac",
-      "triangles" : 5192
+    "ntpc-lrt-ankeng-far" : {
+      "hash" : "462c759c7a0abaa",
+      "triangles" : 2588
     },
-    "ankeng-lrt-m2" : {
-      "hash" : "1bd70180c62ed344",
-      "triangles" : 2916
+    "ntpc-lrt-danhai" : {
+      "hash" : "207240c5fc54701",
+      "triangles" : 6144
     },
-    "ankeng-lrt-m2-far" : {
-      "hash" : "d83d11d6db1bf064",
-      "triangles" : 1272
-    },
-    "ankeng-lrt-m3" : {
-      "hash" : "e17e9d463c6ffddb",
-      "triangles" : 1428
-    },
-    "ankeng-lrt-m3-far" : {
-      "hash" : "313143a2004066c6",
-      "triangles" : 604
-    },
-    "ankeng-lrt-m4" : {
-      "hash" : "1aa6b5d59b5c16bf",
-      "triangles" : 2868
-    },
-    "ankeng-lrt-m4-far" : {
-      "hash" : "33e3857185c706d",
-      "triangles" : 1224
-    },
-    "ankeng-lrt-m5" : {
-      "hash" : "19d4cf075e7672e9",
-      "triangles" : 10436
-    },
-    "ankeng-lrt-m5-far" : {
-      "hash" : "816b4f25035b42ac",
-      "triangles" : 5192
+    "ntpc-lrt-danhai-far" : {
+      "hash" : "cebbcec5ec285649",
+      "triangles" : 2692
     },
     "blue-seven-formation" : {
       "hash" : "875bb3a96fcc5147",
@@ -512,46 +488,6 @@
     "commuter-car" : {
       "hash" : "1b8863c4d7228b0a",
       "triangles" : 1592
-    },
-    "danhai-lrt-m1" : {
-      "hash" : "b84b2830ea4f616",
-      "triangles" : 14524
-    },
-    "danhai-lrt-m1-far" : {
-      "hash" : "5cd8635d3ba49b34",
-      "triangles" : 7168
-    },
-    "danhai-lrt-m2" : {
-      "hash" : "cc58393d05592c3f",
-      "triangles" : 6596
-    },
-    "danhai-lrt-m2-far" : {
-      "hash" : "59b14312fc6fd7b7",
-      "triangles" : 2808
-    },
-    "danhai-lrt-m3" : {
-      "hash" : "f12e895198a22075",
-      "triangles" : 4644
-    },
-    "danhai-lrt-m3-far" : {
-      "hash" : "55c612072e4fc9db",
-      "triangles" : 1612
-    },
-    "danhai-lrt-m4" : {
-      "hash" : "96b7792868c9a7cd",
-      "triangles" : 6740
-    },
-    "danhai-lrt-m4-far" : {
-      "hash" : "baf4924d10464bea",
-      "triangles" : 2784
-    },
-    "danhai-lrt-m5" : {
-      "hash" : "b84b2830ea4f616",
-      "triangles" : 14524
-    },
-    "danhai-lrt-m5-far" : {
-      "hash" : "5cd8635d3ba49b34",
-      "triangles" : 7168
     },
     "duplex-formation" : {
       "hash" : "3b7bd697d5c21cab",
@@ -1166,20 +1102,20 @@
       "triangles" : 384
     },
     "light-set-ankengLRT-head" : {
-      "hash" : "aeae044e69e2c251",
-      "triangles" : 112
+      "hash" : "40a4a40d448312a5",
+      "triangles" : 48
     },
     "light-set-ankengLRT-tail" : {
-      "hash" : "396454ef36174992",
-      "triangles" : 112
+      "hash" : "85d1d22c359ee9fd",
+      "triangles" : 56
     },
     "light-set-ankengLRTFar-head" : {
-      "hash" : "ae2a1af5d8d989fc",
-      "triangles" : 52
+      "hash" : "ac3aed93921ca2f5",
+      "triangles" : 16
     },
     "light-set-ankengLRTFar-tail" : {
-      "hash" : "35584aab519cf4fe",
-      "triangles" : 52
+      "hash" : "929d8e0310bd77b5",
+      "triangles" : 16
     },
     "light-set-BLUE-car" : {
       "hash" : "6fe99a27fbed96e9",
@@ -1238,20 +1174,20 @@
       "triangles" : 80
     },
     "light-set-danhaiLRT-head" : {
-      "hash" : "aeae044e69e2c251",
-      "triangles" : 112
+      "hash" : "40a4a40d448312a5",
+      "triangles" : 48
     },
     "light-set-danhaiLRT-tail" : {
-      "hash" : "396454ef36174992",
-      "triangles" : 112
+      "hash" : "85d1d22c359ee9fd",
+      "triangles" : 56
     },
     "light-set-danhaiLRTFar-head" : {
-      "hash" : "ae2a1af5d8d989fc",
-      "triangles" : 52
+      "hash" : "ac3aed93921ca2f5",
+      "triangles" : 16
     },
     "light-set-danhaiLRTFar-tail" : {
-      "hash" : "4327e5557ae93fb6",
-      "triangles" : 52
+      "hash" : "929d8e0310bd77b5",
+      "triangles" : 16
     },
     "light-set-dieselExpress-car" : {
       "hash" : "474dfa5c278f488d",
@@ -2314,20 +2250,20 @@
       "triangles" : 332
     },
     "set-ankengLRT-head" : {
-      "hash" : "e0a22502111ff747",
-      "triangles" : 14982
+      "hash" : "900ac659b94ac592",
+      "triangles" : 3002
     },
     "set-ankengLRT-tail" : {
-      "hash" : "38606a1d79795d77",
-      "triangles" : 14934
+      "hash" : "98e3fd9a474349ee",
+      "triangles" : 2890
     },
     "set-ankengLRTFar-head" : {
-      "hash" : "9da9d8296c7f59d2",
-      "triangles" : 7342
+      "hash" : "ccaa7532bfc1ccc0",
+      "triangles" : 1402
     },
     "set-ankengLRTFar-tail" : {
-      "hash" : "cda7af2171de56c3",
-      "triangles" : 7294
+      "hash" : "fa650dc045268274",
+      "triangles" : 1326
     },
     "set-BLUE-car" : {
       "hash" : "560bf1929022813c",
@@ -2386,20 +2322,20 @@
       "triangles" : 1638
     },
     "set-danhaiLRT-head" : {
-      "hash" : "7fc154f627e5c12f",
-      "triangles" : 24838
+      "hash" : "af1af759b297de12",
+      "triangles" : 3230
     },
     "set-danhaiLRT-tail" : {
-      "hash" : "923ab8a209b64ae6",
-      "triangles" : 25174
+      "hash" : "54af8772a6b21c45",
+      "triangles" : 3118
     },
     "set-danhaiLRTFar-head" : {
-      "hash" : "d68aa6e0fd495cf8",
-      "triangles" : 11634
+      "hash" : "f6be3558d870ed46",
+      "triangles" : 1454
     },
     "set-danhaiLRTFar-tail" : {
-      "hash" : "aeb4d96257e23201",
-      "triangles" : 11850
+      "hash" : "a5a8b940712bf684",
+      "triangles" : 1378
     },
     "set-dieselExpress-car" : {
       "hash" : "d171f2df95a1a296",
