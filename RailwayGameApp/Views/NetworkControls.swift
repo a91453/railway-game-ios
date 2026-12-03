@@ -545,6 +545,16 @@ struct NetworkControls: View {
 
     private var platformOptions: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // What to tap first, here rather than in the card's pinned
+            // head, where it covered the line offer above (report of
+            // 2026-12-03), as the build mode's does.
+            if session.networkHintStandsInOptions {
+                Text(verbatim: session.networkDraftText())
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("network.stationHint")
+            }
             // Decision 108: where people live, while choosing where a
             // station goes; the map's layers button turns it off again.
             if popTravelModeName != PopTravelMode.population.rawValue {

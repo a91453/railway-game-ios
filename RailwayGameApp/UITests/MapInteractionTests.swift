@@ -1108,8 +1108,10 @@ final class MapInteractionTests: XCTestCase {
         platform.waitUntilSettled()
         platform.tap()
 
+        // Before a track is picked, what to tap stands among the station's
+        // options, not in the card's pinned head (report of 2026-12-03).
+        XCTAssertTrue(app.descendants(matching: .any)["network.stationHint"].firstMatch.appears(within: 5))
         let status = app.descendants(matching: .any)["inspector.status"].firstMatch
-        XCTAssertTrue(status.appears(within: 5))
         // An expectation is waited on once: a new one for each wait.
         func placed() -> Bool {
             let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "m platform here"), object: status)

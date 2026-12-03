@@ -78,6 +78,34 @@ final class FreeStationSessionTests: XCTestCase {
         }
     }
 
+    /// Report of 2026-12-03: the station mode's "tap the track" line,
+    /// pinned in the card's head on a phone held sideways, covered the
+    /// offer to build a line from the new track. It stands among the
+    /// mode's options until a track is picked, as the lay mode's does
+    /// until a start is; then the head says what was picked.
+    func testTheStationHintStandsInTheOptionsUntilATrackIsPicked() async throws {
+        var world = try makeLineWorld()
+        let south = (
+            try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 3_584)),
+            try world.buildTrackNode(at: WorldCoordinate(x: 9_216, y: 3_584))
+        )
+        try world.buildTrackEdge(from: south.0, to: south.1)
+        await MainActor.run { [world] in
+            let session = GameSession(world: world)
+            XCTAssertFalse(session.networkHintStandsInOptions, "Not outside the network tool")
+            session.selectTool(.network)
+            XCTAssertTrue(session.networkHintStandsInOptions, "The lay mode's first line")
+            session.setNetworkMode(.platform)
+            XCTAssertTrue(session.networkHintStandsInOptions)
+            XCTAssertEqual(session.networkDraftText(), "Tap the track where the station goes.")
+            session.tapNetwork(at: PlanPoint(x: 4_024, y: 3_000), reach: 256)
+            XCTAssertNotNil(session.networkEdgePoint)
+            XCTAssertFalse(session.networkHintStandsInOptions, "The picked place is said in the head")
+            session.setNetworkMode(.remove)
+            XCTAssertFalse(session.networkHintStandsInOptions)
+        }
+    }
+
     /// The first platform builds a station at its middle;
     /// a platform on a parallel track beside it joins the same station, and
     /// the station's platforms tell its size.
