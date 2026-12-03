@@ -86,6 +86,10 @@ public enum RealLineStock {
         case Map3DNagasakiTram.Unit.type3000.key: language.text("Nagasaki tram 3000 type", "長崎電氣軌道 3000 形")
         case Map3DNagasakiTram.Unit.type5000.key: language.text("Nagasaki tram 5000 type", "長崎電氣軌道 5000 形")
         case Map3DNagasakiTram.Unit.type6000.key: language.text("Nagasaki tram 6000 type", "長崎電氣軌道 6000 形")
+        // KAGOSHIMA-TRAM-MODEL: the Kagoshima trams' three types.
+        case Map3DKagoshimaTram.Unit.type1000.key: language.text("Kagoshima City Tram 1000 type", "鹿兒島市電 1000 形")
+        case Map3DKagoshimaTram.Unit.type7000.key: language.text("Kagoshima City Tram 7000 type", "鹿兒島市電 7000 形")
+        case Map3DKagoshimaTram.Unit.type7500.key: language.text("Kagoshima City Tram 7500 type", "鹿兒島市電 7500 形")
         default: nil
         }
     }
@@ -104,6 +108,7 @@ public enum RealLineStock {
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
+        case Map3DKagoshimaTram.lineKey: language.text("Kagoshima City Tram 1000 / 7000 / 7500 types", "鹿兒島市電 1000／7000／7500 形")
         default: name(ofSet: key, in: language)
         }
     }

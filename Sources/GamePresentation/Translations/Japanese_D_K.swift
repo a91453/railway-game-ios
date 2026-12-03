@@ -632,6 +632,10 @@ Jumps the camera to this viewpoint.	カメラをこの視点に移動します�
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kagoshima City Tram	鹿児島市電
+Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500形
+Kagoshima City Tram 1000 type	鹿児島市電 1000形
+Kagoshima City Tram 7000 type	鹿児島市電 7000形
+Kagoshima City Tram 7500 type	鹿児島市電 7500形
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
