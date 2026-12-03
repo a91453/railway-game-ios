@@ -111,6 +111,10 @@ def main(folder):
     # Shin-Minamata and Izumi), which holds the whole line only as far as
     # Shin-Minamata.
     append_runs_before_1082(out)
+    # YAMAGUCHI-LINES (decision 1120): the Sanyo Shinkansen's runs as they
+    # were before decision 1120, Hakata to Kokura, for a game on a map laid
+    # before decision 1115, which does not hold Asa.
+    append_runs_before_1082(out, os.path.join("sanyo-shinkansen", "runs_before_1120.json"))
     with open(out, encoding="utf-8") as f:
         text = f.read()
     head, rest = text.split(',"lines":[', 1)
@@ -140,12 +144,13 @@ def refresh_pack_manifest(folder):
         f.write("\n")
 
 
-def append_runs_before_1082(out):
+def append_runs_before_1082(out, name=os.path.join("kyushu-shinkansen", "runs_before_1082.json")):
     """KS-OLD-SAVE-SOUTH: append `kyushu-shinkansen/runs_before_1082.json`'s
     lines (Hakata to Kumamoto, `to: 熊本`, and Kumamoto to Shin-Minamata,
-    `KS2`), as they are, to `metro_runs.json`."""
+    `KS2`), as they are, to `metro_runs.json`; decision 1120, another such
+    file's (`name`, under this folder)."""
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "kyushu-shinkansen", "runs_before_1082.json"), encoding="utf-8") as f:
+    with open(os.path.join(here, name), encoding="utf-8") as f:
         legacy = f.read()
     snippet = legacy.split(',"lines":[\n', 1)[1]
     assert snippet.endswith("\n]}\n")
