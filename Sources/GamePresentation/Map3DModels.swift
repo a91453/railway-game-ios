@@ -324,8 +324,9 @@ public struct Map3DModelPack: Sendable {
     /// models are. Only the tools and the model hashes read them.
     init(studiesBaked baked: Bool) {
         var models: [Model] = []
-        for role in Map3DTaoyuanAirport.Role.allCases {
-            for far in [false, true] { models.append(Map3DTaoyuanAirport.model(role, far: far)) }
+        // Decision 1124: the studio's five Airport MRT models, near and far.
+        for unit in Map3DTaoyuanAirport.Unit.allCases {
+            for far in [false, true] { if let car = Map3DTaoyuanAirport.model(unit, far: far) { models.append(car) } }
         }
         // Independent R100 liveries and the Breezy Blue coaches; decision 541
         // runs the blue ones as the BLUE set (`set-BLUE…`).

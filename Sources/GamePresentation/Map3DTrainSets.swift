@@ -1181,22 +1181,26 @@ public struct Map3DTrainSet: Sendable {
         wenhu(wenhu370Key, far: far, a: { Map3DWenhuAPM256.model(.a, far: far) }, b: { Map3DWenhuAPM256.model(.b, far: far) })
     }
 
-    /// Decision 561: a Taoyuan Airport MRT train (#1700's units,
-    /// `tools/taoyuan-airport/assembly.json`): `roles` from the front, a
+    /// Decision 561: a Taoyuan Airport MRT train: `roles` from the front, a
     /// cab car at each end, the back one turned round, the cars between
     /// them in their order (``cycleFromFront``), none turned: the commuter
     /// 1000's DMC1 MC1 MC2 DMC2, the express 2000's DME1 ME1 ME3 ME4 DMB
     /// (the baggage car at the back). Each car at its own length (20.78 m
-    /// a cab car, 20.25 m the others); the ends' lamp lenses lit
-    /// (``litLenses(_:front:)``); no pantograph (the third rail). Before
-    /// the pack has its models, the generic metro car (``fallback``).
+    /// a cab car, 20.25 m the others); no pantograph (the third rail).
+    /// Decision 1124: the studio's cars (``Map3DTaoyuanAirport``), the head
+    /// lit only at its front's white lamps and the tail only at its back's
+    /// red ones (``Map3DTRADiesel/litEnds(_:front:back:)``). Before the
+    /// pack has its models, the generic metro car (``fallback``); a model
+    /// that does not decode, the plain shell.
     static func taoyuanAirport(_ key: String, far: Bool, roles: [Map3DTaoyuanAirport.Role]) -> Map3DTrainSet {
         let slots: [Slot] = [.middle, .centre, .fourth]
         return Map3DTrainSet(key: far ? key + "Far" : key, cycle: Array(slots.prefix(roles.count - 2)), cycleFromFront: true,
                              ownLengths: true, far: far ? nil : key + "Far", fallback: "metroGeneric") {
-            let cars = roles.map { Map3DTaoyuanAirport.model($0, far: far) }
+            let plain = Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
+            let cars = roles.map { Map3DTaoyuanAirport.model($0, far: far) ?? plain }
             let between = Array(cars.dropFirst().dropLast())
-            return Cars(head: litLenses(cars[0], front: true), middle: between.first, tail: litLenses(cars[cars.count - 1].turned, front: false),
+            return Cars(head: Map3DTRADiesel.litEnds(cars[0], front: true, back: false), middle: between.first,
+                        tail: Map3DTRADiesel.litEnds(cars[cars.count - 1].turned, front: false, back: true),
                         single: nil, centre: between.count > 1 ? between[1] : nil, fourth: between.count > 2 ? between[2] : nil)
         }
     }
