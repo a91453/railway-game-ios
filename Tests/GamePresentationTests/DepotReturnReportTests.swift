@@ -63,6 +63,13 @@ final class DepotReturnReportTests: XCTestCase {
         try report("thsr", Self.resumed() ?? Self.bought(ThsrSaleTests.id, side: 1 << 25, balance: Money(1_000_000_000_000)))
     }
 
+    /// Decision 1112: the Taiwan Railway's Yilan Line (decision 1093), on
+    /// the map the timetable checkup buys it in.
+    func testTheYilanLine() throws {
+        try wanted("yilan")
+        try report("yilan", Self.resumed() ?? Self.bought(RealBranchLine.yilanLine, side: 1 << 23, balance: Money(1_000_000_000_000)))
+    }
+
     /// HEALTH-119: the Kaohsiung Circular Light Rail (decision 612), a ring.
     func testTheKaohsiungLightRail() throws {
         try wanted("klrt")
@@ -556,7 +563,14 @@ final class DepotReturnReportTests: XCTestCase {
                     let named = (environment["DEPOT_RETURN_WATCH_TRAINS"] ?? "").split(separator: ",").contains { train.name.hasSuffix(" \($0)") }
                     guard named || at.contains(where: { $0.contains(key) }) || (train.execution != nil && next.contains(key)) else { continue }
                     let edge: String = if case .onEdge(let t, let o)? = train.position { "\(t.edge)\(t.direction == .forward ? "+" : "-")@\(o)" } else { "-" }
-                    let wait = waits[train.id].map { "waits for \(world.train(id: $0.holder)?.name ?? "?") on \($0.contested.prefix(2))" } ?? "no wait"
+                    var wait = waits[train.id].map { "waits for \(world.train(id: $0.holder)?.name ?? "?") on \($0.contested.prefix(2))" } ?? "no wait"
+                    // Decision 1112: a departure kept by a rule, not by track
+                    // (decision 562's cut-off), waits for no route.
+                    var memo = GameWorld.DirectionMemo()
+                    if let departing = world.departureRequest(of: train, memo: &memo) {
+                        if case .held(let by) = world.reservingDeparture(departing, memo: &memo) { wait += " departure held by \(world.train(id: by)?.name ?? "?")" }
+                        if let cut = world.followerCutOff(by: departing, memo: &memo) { wait += " cutting off \(world.train(id: cut)?.name ?? "?")" }
+                    }
                     let tt = train.timetable.map { "\(world.station(id: $0.station)?.name ?? "?")@\(clock($0.departure.seconds).suffix(5))" }.joined(separator: " ")
                     let ends = train.timetable.first.flatMap { world.station(id: $0.station)?.name } ?? "-"
                     let last = train.timetable.last.flatMap { world.station(id: $0.station)?.name } ?? "-"
