@@ -72,12 +72,12 @@ final class Map3DTrainSetTests: XCTestCase {
                     // its E200, five to six thousand (the N700S-G was
                     // here until decision 979; the N700S in its place is a
                     // registered train).
-                    // EMU3000 dedicated near detail (<500m), measured geometry budget;
-                    // far models keep the generic ceiling, tested separately at 500m.
                     : name == set.headName && ["E500CK", "MINGRI", "STAR", "pushPull", "pushPullE1000"].contains(set.key) ? 4_000...10_000
                     // Decision 1131: the studio's PPT1000, 3,132 near.
                     : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_100...3_200
-                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 6_000...9_200:4_000...6_100)
+                    // Decision 1140: the studio's EMU3000, 5,276 a cab and 3,202 to
+                    // 3,344 the others near (far: the generic ceiling).
+                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 5_276...5_276:3_202...3_344)
                     // Decision 1106: the studio's EMU800 near units, 3,584 a cab and 2,720 to 3,436 the others;
                     // #1312's EMU500, 4,500 a cab (and the EM) and 2,800 to 2,950 the others.
                     : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 3_584...3_584 : 2_720...3_436)
