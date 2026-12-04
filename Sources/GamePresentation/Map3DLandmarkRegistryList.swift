@@ -179,5 +179,6 @@ extension Map3DLandmarkRegistry {
         Map3DOitaUsaJingu.registration,
         Map3DMiyazakiTakachihoBridge.east,
         Map3DMiyazakiTakachihoBridge.west,
+        Map3DKagoshimaSaigoStatue.registration,
     ]
 }
