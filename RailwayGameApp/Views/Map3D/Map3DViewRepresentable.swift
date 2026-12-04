@@ -251,9 +251,11 @@ struct Map3DView: UIViewRepresentable {
         let kept = context.coordinator.streamer.kept(for: scene)
         let showing = ContinuousClock.now
         var inPart = false
+        var dirtyPoints: [(x: Double, y: Double)] = []
         if !first,
            let shown = context.coordinator.shownBuild,
            let neededKeys = built?.rebuiltFrom[shown] ?? (built?.rebuilt?.from == shown ? built?.rebuilt?.keys : nil) {
+            dirtyPoints = built?.rebuiltPointsFrom[shown] ?? built?.rebuiltPoints ?? []
             // Decision 517 續 (PR 3b) & Playable 3D (Step 2): swap only the
             // chunks touched since the last shown build, using Metal buffers
             // pre-uploaded off the main thread whenever ready.
@@ -278,7 +280,7 @@ struct Map3DView: UIViewRepresentable {
             let took = ContinuousClock.now - showing
             Map3DSceneBuildLog.shared.shown(number, seconds: Double(took.components.seconds) + Double(took.components.attoseconds) * 1e-18)
         }
-        context.coordinator.streamer.start(built, kept: kept, inPart: inPart)
+        context.coordinator.streamer.start(built, kept: kept, inPart: inPart, rebuiltPoints: dirtyPoints)
         // Decision 714: the camera's target stays over the map.
         view.ground = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds)).ground
         showTrains(in: scene, on: view, context: context)

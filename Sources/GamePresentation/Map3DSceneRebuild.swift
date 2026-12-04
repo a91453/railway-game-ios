@@ -76,6 +76,17 @@ public enum Map3DSceneRebuild {
             }
         }
         for platform in old.platforms + new.platforms where changedStations.contains(platform.platform.station) { add(platform.points) }
+        // Playable 3D (Step 3): placed company buildings added, removed, or
+        // modified trigger an incremental chunk rebuild instead of a 600-chunk
+        // whole-scene rebuild.
+        let oldBuildings = Dictionary(oldWorld.placedBuildings.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let newBuildings = Dictionary(newWorld.placedBuildings.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for (id, building) in oldBuildings where newBuildings[id] != building {
+            points.append((Double(building.centre.x), Double(building.centre.y)))
+        }
+        for (id, building) in newBuildings where oldBuildings[id] != building {
+            points.append((Double(building.centre.x), Double(building.centre.y)))
+        }
         return points
     }
 

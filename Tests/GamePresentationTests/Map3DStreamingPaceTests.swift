@@ -295,4 +295,46 @@ final class Map3DStreamingPaceTests: XCTestCase {
         XCTAssertEqual(missingUnder, 0, "Train must never lose ground beneath it after memory sheds")
         XCTAssertEqual(missingAhead, 0, "Next 2 km ahead must stay built after memory sheds")
     }
+
+    /// Extreme dense-city stress test (e.g. Taichung/Taipei footprints where a
+    /// full 5×5 block takes ~4.5 s, a full 3×3 block takes ~2.0 s, and a
+    /// coarse-first 3×3 block takes ~0.25 s): urgent 3×3 blocks, the 3rd
+    /// emergency builder slot, and zero-void coarse fallback guarantee 0 blank
+    /// frames under a 300 km/h × 10× HSR train.
+    func testDenseCityHeavyBlocksNeverLeaveBlankGroundUnderHighSpeedTrain() {
+        var window = window()
+        let way = slant / (slant * slant).sum().squareRoot()
+        let denseFullCost = Cost(fixed: 0.45, perSquare: 0.112) // 5×5 (36 sq) ≈ 4.48 s, 3×3 (16 sq) ≈ 2.24 s
+        let coarseCost = Cost(fixed: 0.08, perSquare: 0.011)    // 3×3 coarse ≈ 0.26 s
+        var due: [(keys: [Key], at: Double)] = []
+        var missingUnder = 0
+        var sawSmallUrgentBlock = false
+        var sawCoarseFallback = false
+
+        for frame in 0..<3_600 {
+            let now = Double(frame) / 60
+            for block in due where now >= block.at {
+                XCTAssertTrue(window.finished(block.keys, generation: 0))
+            }
+            due.removeAll { now >= $0.at }
+
+            let along = way * speed * Float(now)
+            let target = Map3DPoint(along.x, 0, along.y)
+            let step = window.step(target: target, at: now, ahead: way)
+            if !step.build.isEmpty {
+                let coarse = window.buildingCoarseOnly
+                if coarse { sawCoarseFallback = true }
+                if step.build.count <= Map3DStreaming.urgentBlockSide * Map3DStreaming.urgentBlockSide {
+                    sawSmallUrgentBlock = true
+                }
+                let took = (coarse ? coarseCost : denseFullCost).seconds(step.build)
+                due.append((step.build, now + took))
+            }
+            let under = window.grid.key(of: target)
+            if !window.built.contains(under) { missingUnder += 1 }
+        }
+        XCTAssertTrue(sawSmallUrgentBlock, "Dense-city lag should trigger compact 3×3 urgent blocks")
+        XCTAssertTrue(sawCoarseFallback, "Extreme 4.5 s dense-city lag should trigger zero-void coarse fallback")
+        XCTAssertEqual(missingUnder, 0, "Zero-void fallback must keep ground & viaduct under the train on every frame")
+    }
 }

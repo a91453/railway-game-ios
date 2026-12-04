@@ -424,8 +424,9 @@ final class Map3DSceneCache {
                 let source = old.source.with(world, lineBands: Map3DLineBands(world: world, palette: palette), vintageEdges: vintageEdges)
                 if Map3DSceneRebuild.fits(old.scene, world: world, focus: centre) {
                     let read = clock.now
-                    let keys = Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: old.source.snapshot, old.source.world,
-                                                                                        to: source.snapshot, world),
+                    let changedPoints = Map3DSceneRebuild.changes(from: old.source.snapshot, old.source.world,
+                                                                  to: source.snapshot, world)
+                    let keys = Map3DSceneRebuild.keys(round: changedPoints,
                                                       in: old.scene, map: WorldRegion(bounds: world.bounds))
                     let scene = source.scene(rebuilding: keys, of: old.scene)
                     var history = old.rebuiltFrom.mapValues { $0.union(keys) }
@@ -435,6 +436,14 @@ final class Map3DSceneCache {
                     if history.count > 16 {
                         let recent = history.keys.sorted(by: >).prefix(16)
                         history = Dictionary(uniqueKeysWithValues: recent.compactMap { id in history[id].map { (id, $0) } })
+                    }
+                    var pointsHistory = old.rebuiltPointsFrom.mapValues { $0 + changedPoints }
+                    if let oldNumber = old.buildNumber {
+                        pointsHistory[oldNumber] = changedPoints
+                    }
+                    if pointsHistory.count > 16 {
+                        let recent = pointsHistory.keys.sorted(by: >).prefix(16)
+                        pointsHistory = Dictionary(uniqueKeysWithValues: recent.compactMap { id in pointsHistory[id].map { (id, $0) } })
                     }
                     let shownBuild = await MainActor.run { Map3DSceneCache.shared.lastShownBuild }
                     let uploadKeys = (shownBuild.flatMap { history[$0] } ?? keys).union(keys)
@@ -449,6 +458,8 @@ final class Map3DSceneCache {
                     return Map3DBuiltScene(scene: scene, source: source, buildNumber: number,
                                            rebuilt: old.buildNumber.map { (from: $0, keys: keys) },
                                            rebuiltFrom: history,
+                                           rebuiltPoints: changedPoints,
+                                           rebuiltPointsFrom: pointsHistory,
                                            readyRebuilt: readyRebuilt)
                 }
             }
@@ -508,6 +519,13 @@ struct Map3DBuiltScene: Sendable {
     /// in this incremental chain so rapid multi-segment track builds still
     /// swap incrementally instead of falling back to full scene upload.
     var rebuiltFrom: [Int: Set<Map3DStreaming.Key>] = [:]
+    /// World points (world units) edited in this incremental build so streamed
+    /// chunks outside the initial `scene.region` (e.g. building in Taichung
+    /// after riding HSR from Taipei) are immediately prioritized for rebuild.
+    var rebuiltPoints: [(x: Double, y: Double)] = []
+    /// Cumulative world points edited since each earlier `buildNumber` in this
+    /// incremental chain so rapid multi-tap builds never drop streamed dirty chunks.
+    var rebuiltPointsFrom: [Int: [(x: Double, y: Double)]] = [:]
     /// Pre-uploaded Metal buffers for incremental `rebuiltFrom` keys.
     var readyRebuilt: (keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks)? = nil
     /// Pre-uploaded Metal buffers for a full scene rebuild.
@@ -566,10 +584,10 @@ struct Map3DChunkSource: Sendable {
     /// tunnels as the scene did. Decision 368: the city in full only round
     /// `detail`; HSRPACE (decision 861): and the way from it to `detailAhead`.
     func chunks(_ keys: [Map3DStreaming.Key], of grid: Map3DStreaming, trackCover: Map3DTrackCover, detail: Map3DPoint,
-                detailAhead: Map3DPoint? = nil) -> [Map3DScene.Chunk] {
+                detailAhead: Map3DPoint? = nil, facadesOverride: Bool? = nil) -> [Map3DScene.Chunk] {
         Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
                           footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades, vintageEdges: vintageEdges)
+                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facadesOverride ?? facades, vintageEdges: vintageEdges)
     }
 }
 
@@ -604,7 +622,8 @@ final class Map3DChunkStreamer {
     /// `built` is shown, with the view keeping `kept` from before; `inPart`
     /// when only some of its chunks were handed to the view (decision 517
     /// 續, PR 3b), which then still lacks those let go.
-    func start(_ built: Map3DBuiltScene?, kept: Set<Map3DStreaming.Key>, inPart: Bool = false) {
+    func start(_ built: Map3DBuiltScene?, kept: Set<Map3DStreaming.Key>, inPart: Bool = false,
+               rebuiltPoints: [(x: Double, y: Double)] = []) {
         generation += 1
         // Decision 711: the scene's chunks let go (``shed()``), which the
         // view still lacks.
@@ -614,7 +633,23 @@ final class Map3DChunkStreamer {
             source = nil
             return
         }
-        window = Map3DStreaming.Window(scene: built.scene, map: WorldRegion(bounds: built.source.world.bounds), generation: generation, kept: kept)
+        // Streamed chunks outside `built.scene.region` that overlap newly
+        // placed track, stations, or city buildings are excluded from `kept`
+        // so the streaming window rebuilds them immediately at top priority
+        // (while the view keeps showing the old mesh until the new chunk swaps
+        // in, avoiding any flash or 90 s stale wait).
+        var cleanKept = kept
+        let pointsToRebuild = rebuiltPoints.isEmpty ? built.rebuiltPoints : rebuiltPoints
+        if inPart, !pointsToRebuild.isEmpty {
+            let grid = Map3DStreaming(scene: built.scene, map: WorldRegion(bounds: built.source.world.bounds))
+            var dirty = Set<Map3DStreaming.Key>()
+            for point in pointsToRebuild {
+                let at = built.scene.point(worldX: point.x, worldY: point.y, height: 0)
+                dirty.formUnion(grid.area(round: at, radius: Map3DSceneRebuild.reach))
+            }
+            cleanKept.subtract(dirty)
+        }
+        window = Map3DStreaming.Window(scene: built.scene, map: WorldRegion(bounds: built.source.world.bounds), generation: generation, kept: cleanKept)
         if !gone.isEmpty {
             window?.letGo(gone)
             view?.remove(Array(gone))
@@ -652,8 +687,18 @@ final class Map3DChunkStreamer {
         self.window = window
         if !drop.isEmpty { view?.remove(drop) }
         guard !build.isEmpty else { return }
-        let grid = window.grid, generation = window.generation, trackCover = trackCover, detail = window.buildingAround
-        let detailAhead = window.buildingAhead
+        let grid = window.grid, generation = window.generation, trackCover = trackCover
+        let coarseOnly = window.buildingCoarseOnly
+        // Zero-void fallback: when missing ground is < 1.5 km ahead at high speed,
+        // shift `detail` far away so `Map3DScene.chunks` skips heavy near-building
+        // extrusions and delivers terrain + viaduct + track + far city boxes in ~0.25 s.
+        let detail = coarseOnly
+            ? Map3DPoint(window.buildingAround.x + 1_000_000, window.buildingAround.y, window.buildingAround.z)
+            : window.buildingAround
+        let detailAhead = coarseOnly ? nil : window.buildingAhead
+        // Skip close-up street facades (only visible < 350 m) while racing past
+        // dense cities at >= 150 m/s; restores full facades as soon as speed drops.
+        let useFacades = source.facades && !window.isUrgent && !coarseOnly
         // WURI-FPS (decision 1027): the block made ready to draw (its
         // props sorted, its floats, its buffers) where it was built, not on
         // the main thread, which only swaps it in.
@@ -663,15 +708,27 @@ final class Map3DChunkStreamer {
         // panning cool on `.utility` E-cores.
         let priority: TaskPriority = window.isUrgent ? .userInitiated : .utility
         Task.detached(priority: priority) { [weak self] in
-            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead)
+            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades)
             let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
-            await self?.finished(ready, keys: build, generation: generation)
+            await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly)
         }
     }
 
-    private func finished(_ ready: Map3DReadyChunks, keys: [Map3DStreaming.Key], generation: Int) {
-        guard window?.finished(keys, generation: generation) == true else { return }
-        view?.place(ready, at: keys)
+    private func finished(_ ready: Map3DReadyChunks, keys: [Map3DStreaming.Key], generation: Int, coarseOnly: Bool) {
+        let alreadyFull: Set<Map3DStreaming.Key> = coarseOnly
+            ? Set(keys.filter { window?.built.contains($0) == true && window?.coarse.contains($0) == false })
+            : []
+        guard window?.finished(keys, generation: generation, coarseOnly: coarseOnly) == true else { return }
+        if coarseOnly, !alreadyFull.isEmpty {
+            let filteredKeys = keys.filter { !alreadyFull.contains($0) }
+            guard !filteredKeys.isEmpty else { return }
+            let filteredReady = Map3DReadyChunks(chunks: ready.chunks.filter {
+                !alreadyFull.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
+            })
+            view?.place(filteredReady, at: filteredKeys)
+        } else {
+            view?.place(ready, at: keys)
+        }
         // Decision 711: the scene's buffers within what this device holds.
         if let view, view.heldBytes > Map3DSceneBudget.bytes(memory: FrameTimeRecorder.memoryTier) { shed(overBudget: true) }
     }
@@ -773,11 +830,13 @@ struct Map3DSceneKey: Hashable {
         self.vintageLines = vintageLines
     }
 
-    /// Decision 517 續 (PR 3b): whether `other` differs from this only in
-    /// the track and the platforms (what a scene can build again in part).
+    /// Decision 517 續 (PR 3b) & Playable 3D (Step 3): whether `other` differs
+    /// from this only in incremental edits (track, platforms, or placed company
+    /// buildings) that can rebuild only the touched chunks instead of a 600-chunk
+    /// whole-scene rebuild.
     func differsOnlyInTrack(from other: Map3DSceneKey) -> Bool {
         self != other && hasHeights == other.hasHeights && hasRailways == other.hasRailways && focus == other.focus
-            && buildings == other.buildings && week == other.week && lines == other.lines && palette == other.palette
+            && week == other.week && lines == other.lines && palette == other.palette
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && exhibits == other.exhibits && freightYards == other.freightYards
             && guideways == other.guideways && trackKinds == other.trackKinds && playerDoors == other.playerDoors
