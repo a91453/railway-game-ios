@@ -152,8 +152,8 @@ extension GameWorld {
     static let shortestHomeLeg: Int64 = 48_000
 
     /// Decision 1129: how near the first junction before its stop a train
-    /// that left `distance` before it comes before it takes the rest of
-    /// its route: ``homeReach``, or a third of `distance` when that is
+    /// that left `distance` before it comes, without block sections,
+    /// before it takes the rest of its route: ``homeReach``, or a third of `distance` when that is
     /// less. With 1 km whatever the leg, a train leaving the station
     /// before a terminus 1,075 m from its throat held the throat for all
     /// but the first 75 m, and one 900 m from it for the whole leg, so on
@@ -175,9 +175,10 @@ extension GameWorld {
     /// or `nil` when it may hold all of it:
     /// short of the first junction or crossing its route reaches within
     /// ``throatReach`` of the stop (the station's throat), while that is
-    /// more than its reach away (``homeReach(over:)``, decision 1129: 1 km
-    /// or a third of the way from the start of the edge the train left
-    /// on to it; a leg of ``shortestHomeLeg`` or less to it has no home
+    /// more than its reach away (``homeReach``, 1 km, with block sections;
+    /// without them ``homeReach(over:)``, decision 1129: 1 km or a third
+    /// of the way from the start of the edge the train left on to it,
+    /// and a leg of ``shortestHomeLeg`` or less to it has no home
     /// signal). Only a service (not an empty run)
     /// turning back or ending at the stop, on a line whose runs all run
     /// its whole length and call at every stop: at a through station, or
@@ -201,11 +202,15 @@ extension GameWorld {
               !blockSections || !startedBeyondApproachReach(train, remaining: length),
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
               line.runs.allSatisfy({ $0.isWhole(of: line) })
-                  || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges,
-              let limit = throat(of: envelopes)
+                  || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges
         else { return nil }
-        // Decision 1129: the reach is set by how far the train left from
-        // its home signal, not by a fixed kilometre.
+        // With block sections the fixed kilometre stays (decision 1129:
+        // with a third of the leg Hong Kong's South Island Line had 23
+        // runs late, not 11).
+        if blockSections { return throatLimit(of: envelopes) }
+        // Decision 1129: without them the reach is set by how far the train
+        // left from its home signal, not by a fixed kilometre.
+        guard let limit = throat(of: envelopes) else { return nil }
         let distance = limit + travelledOnLeg(train, upTo: .max)
         guard distance > Self.shortestHomeLeg, limit > Self.homeReach(over: distance) else { return nil }
         return limit

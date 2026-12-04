@@ -40,7 +40,7 @@ extension TimetableCheckupBudgets {
     static let hongKongFull: [String: TimetableCheckup.Budget] = [
         "hk EAL_LMC simple": .init(notSent: 0, late: 36, lateOutOfDepot: 0, peakGapMinutes: 7),
         "hk EAL_LMC realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 1),
-        "hk SIL simple": .init(notSent: 0, late: 80, lateOutOfDepot: 1, peakGapMinutes: 6),
+        "hk SIL simple": .init(notSent: 0, late: 68, lateOutOfDepot: 1, peakGapMinutes: 6),
         "hk SIL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 4),
         "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
         "hk TCL realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 1, peakGapMinutes: 2),
