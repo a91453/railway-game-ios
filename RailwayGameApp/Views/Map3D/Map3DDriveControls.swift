@@ -139,6 +139,8 @@ struct Map3DDriveHeading: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Decision 710: the stopping assist, the player's choice kept.
     @AppStorage(ManualDrive.StopAssist.key) private var assist = ManualDrive.StopAssist.isOnByDefault
+    /// Decision 1142: the window view's side, kept between runs.
+    @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
 
     var body: some View {
         let language = session.language
@@ -247,7 +249,7 @@ struct Map3DDriveHeading: View {
                 } label: {
                     if view == option {
                         Label {
-                            Text(verbatim: option.text(in: language))
+                            Text(verbatim: option == .window ? windowSide.text(in: language) : option.text(in: language))
                         } icon: {
                             Image(systemName: "checkmark")
                         }
@@ -257,6 +259,19 @@ struct Map3DDriveHeading: View {
                 }
                 .disabled(option == .station && !stationOffered && view != option)
                 .accessibilityIdentifier("map3D.drive.view.\(option.rawValue)")
+                // Decision 1142: the other side's window, under the window view.
+                if option == .window, view == .window {
+                    Button {
+                        windowSide = windowSide.other
+                    } label: {
+                        Label {
+                            Text(verbatim: windowSide.switchText(in: language))
+                        } icon: {
+                            Image(systemName: "arrow.left.arrow.right")
+                        }
+                    }
+                    .accessibilityIdentifier("map3D.drive.view.windowSide")
+                }
             }
         } label: {
             Image(systemName: "eye.fill")

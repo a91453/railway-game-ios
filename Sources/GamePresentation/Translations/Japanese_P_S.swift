@@ -308,6 +308,7 @@ Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
+Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
 Rises with your best day's riders, track, stations, net worth, people near stations, operating ratio and trains on time.	最多利用者数の日、線路、駅、純資産、駅周辺の住民、営業係数、定時運行率で上がります。

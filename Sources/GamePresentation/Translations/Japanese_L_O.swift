@@ -82,6 +82,7 @@ Leaves only the trains on screen. Tap the picture to bring the buttons back.	画
 Leaving	出発
 Leaving depot	出庫中
 Leaving {0}	{0}を出発
+Left Window	左側の車窓
 Left a full station	満員の駅から去った
 Left behind (times)	乗り残し（回）
 Left {0} min ago	{0}分前に発車
@@ -150,8 +151,12 @@ Long section	縦断面
 Long section and costs	縦断面と費用
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
 Look	外観
+Look Out of the Left Window	左側の車窓を見る
+Look Out of the Right Window	右側の車窓を見る
 Look round it as it is. Nothing here is saved, and your own game is still there.	そのままの状態を見て回れます。ここでは何も保存されず、自分のゲームもそのままです。
 Looking for a height that works…	敷ける高さを探しています…
+Looking out of the left window. Tap again for the right.	左側の窓の外を見ています。もう一度タップすると右側に切り替わります。
+Looking out of the right window. Tap again for the left.	右側の窓の外を見ています。もう一度タップすると左側に切り替わります。
 Looks ahead from the bridge.	ブリッジから前方を見ます。
 Looks ahead from the driver's seat.	運転席から前方を見ます。
 Looks far over the town from low down. Tap again to turn a quarter turn.	低い位置から町を遠く見渡します。もう一度タップで90°回転します。

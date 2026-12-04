@@ -1,0 +1,2 @@
+en: Following a train, tap Window again to look out of the other side.
+zh: 跟隨列車時，車窗視角再點一次「車窗」就換看另一側。

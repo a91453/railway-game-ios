@@ -17,6 +17,15 @@ private struct Map3DFollowChoice: View {
     var aircraft = false
     /// Decision 831: Santa's sleigh's hints.
     var santa = false
+    /// Decision 1142 (FOLLOW-WINDOW-SIDE): a train's window side; tapping
+    /// the chosen window button again turns to the other side.
+    var windowSide: Binding<Map3DFollow.WindowSide>?
+
+    /// The window side this button shows and turns, when it is the chosen
+    /// window view of a train.
+    private var side: Binding<Map3DFollow.WindowSide>? {
+        option == .window && selection == .window ? windowSide : nil
+    }
 
     var body: some View {
         let blocked = unavailable != nil && selection != option
@@ -25,9 +34,14 @@ private struct Map3DFollowChoice: View {
             // after its tap on 車窗; the UI test trace says whether the
             // action ran, if it happens again.
             UITestTrace.action("map3D.follow.\(option.rawValue) (was \(selection.rawValue))")
-            selection = option
+            if let side {
+                side.wrappedValue = side.wrappedValue.other
+            } else {
+                selection = option
+            }
         } label: {
-            Text(verbatim: aircraft ? option.aircraftText(in: language) : ferry ? option.ferryText(in: language) : option.text(in: language))
+            Text(verbatim: side.map { $0.wrappedValue.text(in: language) }
+                 ?? (aircraft ? option.aircraftText(in: language) : ferry ? option.ferryText(in: language) : option.text(in: language)))
                 .font(.caption.weight(.bold))
                 .fixedSize()
                 .padding(.horizontal, 8)
@@ -40,7 +54,7 @@ private struct Map3DFollowChoice: View {
         .buttonStyle(.plain)
         .disabled(blocked)
         .opacity(blocked ? 0.4 : 1)
-        .accessibilityHint(Text(verbatim: unavailable ?? (santa ? SantaFlight.hint(option, in: language) : aircraft ? option.aircraftHint(in: language)
+        .accessibilityHint(Text(verbatim: unavailable ?? side.map { $0.wrappedValue.hint(in: language) } ?? (santa ? SantaFlight.hint(option, in: language) : aircraft ? option.aircraftHint(in: language)
                                                           : ferry ? option.ferryHint(in: language) : option.hint(in: language))))
         .accessibilityAddTraits(selection == option ? .isSelected : [])
         .accessibilityIdentifier("map3D.follow.\(option.rawValue)")
@@ -58,6 +72,8 @@ struct Map3DFollowBar: View {
     @Binding var view: Map3DFollow.View
     /// Decision 403 (續二): takes a photo of the 3D map.
     let takePhoto: () -> Void
+    /// Decision 1142: the window view's side, kept between runs.
+    @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
 
     var body: some View {
         // Decision 403 (續): five views; where they do not fit beside the
@@ -104,6 +120,7 @@ struct Map3DFollowBar: View {
 
     private var choices: some View {
         let selection = $view
+        let side = $windowSide
         let language = session.language
         // Decision 578: the station view waits while the next stop is too far.
         let stationOffered = Map3DFollow.stationViewIsOffered(remainingMetres: session.map3DWorld.map3DMetresToLookoutStop(of: train.id))
@@ -113,7 +130,7 @@ struct Map3DFollowBar: View {
         // renderer may measure, and build, off the main thread (CRASH101).
         return ForEach(Map3DFollow.View.allCases, id: \.self) { @Sendable option in
             Map3DFollowChoice(option: option, selection: selection, language: language,
-                              unavailable: option == .station && !stationOffered ? tooFar : nil)
+                              unavailable: option == .station && !stationOffered ? tooFar : nil, windowSide: side)
         }
     }
 

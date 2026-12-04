@@ -130,6 +130,8 @@ struct Map3DPreviewScreen: View {
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
     /// Decision 333: from where the camera follows a train, kept.
     @AppStorage("map3DFollowView") private var followView: Map3DFollow.View = .back
+    /// Decision 1142: the side of a train the window view looks out of.
+    @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 710: whether a run driven by hand that has just stopped is
     /// being looked at from beside the train (``ManualDrive/StopLook``).
     @State private var looksAtStop = false
@@ -870,6 +872,7 @@ struct Map3DPreviewScreen: View {
         if let train = session.followedTrain {
             var follow = Map3DFollow(train: train.id, view: view)
             follow.lookScale = lookScale
+            follow.windowSide = windowSide
             return follow
         }
         if let bus = session.followedBusID, session.busFollowBar != nil { return Map3DFollow(bus: bus, view: view == .station ? .back : view) }

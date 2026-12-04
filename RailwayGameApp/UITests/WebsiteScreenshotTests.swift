@@ -1662,6 +1662,16 @@ final class WebsiteScreenshotTests: XCTestCase {
             XCTAssertTrue(window.isSelectedWithin(5), "The window view is chosen")
             settle(seconds: 8)
             keep("follow-window", app)
+            // Decision 1142 (FOLLOW-WINDOW-SIDE): tapped again, the window
+            // view looks out of the other side; once more, back to the left.
+            XCTAssertTrue(window.becomesHittable(within: 10))
+            window.tap()
+            settle(seconds: 4)
+            XCTAssertTrue(window.isSelectedWithin(5), "The window view stays chosen")
+            keep("follow-window-other-side", app)
+            XCTAssertTrue(window.becomesHittable(within: 10))
+            window.tap()
+            settle(seconds: 2)
             let station = app.buttons["map3D.follow.station"]
             XCTAssertTrue(station.becomesHittable(within: 10))
             station.tap()
