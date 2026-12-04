@@ -273,7 +273,21 @@ extension GameWorld {
     /// "…"; a ring's lap (decision 49) "Lap 7 min 16 s · legs …". `nil`
     /// when the line cannot run.
     public func lineJourneyText(_ id: LineID, in language: DisplayLanguage) -> String? {
-        guard let journey = lineJourney(id) else { return lineBrokenLegsText(id, in: language) }
+        lineJourneyTexts(id, in: language).text
+    }
+
+    /// ``lineJourneyText(_:in:)`` and, when the line cannot run, why
+    /// (decision 1139, ``lineBlockRows(_:in:)``), from one journey: the
+    /// line's page reads both.
+    public func lineJourneyTexts(_ id: LineID, in language: DisplayLanguage) -> (text: String?, blocks: [LineBlockRow]) {
+        guard let journey = lineJourney(id) else {
+            let broken = lineBrokenLegs(id, in: language)
+            return (broken?.text, broken?.rows ?? [])
+        }
+        return (journeyText(journey, in: language), [])
+    }
+
+    private func journeyText(_ journey: LineJourney, in language: DisplayLanguage) -> String {
         var legs = journey.legs.prefix(8).map { durationText(seconds: $0.seconds, in: language) }
         if journey.legs.count > 8 {
             legs.append("…")
@@ -289,24 +303,35 @@ extension GameWorld {
     }
 
     /// Decision 1050: which legs of line `id` no train can drive, when its
-    /// whole journey cannot be: "No way for trains on 保安 → 臺南: check
-    /// that the track into and out of these stations joins up. The map shows the rest of the line." Up to
+    /// whole journey cannot be: "No way for trains on 保安 → 臺南. The map
+    /// shows the rest of the line." (decision 1139: why is listed under
+    /// it, ``lineBlockRows(_:in:)``). Up to
     /// three legs, then "…". `nil` when the line does not exist or every
     /// leg can be driven.
     public func lineBrokenLegsText(_ id: LineID, in language: DisplayLanguage) -> String? {
-        guard let line = line(id: id), let parts = lineDrivenParts(id), !parts.broken.isEmpty else { return nil }
+        lineBrokenLegs(id, in: language)?.text
+    }
+
+    /// ``lineBrokenLegsText(_:in:)`` and ``lineBlockRows(_:in:)``, the
+    /// line driven once.
+    func lineBrokenLegs(_ id: LineID, in language: DisplayLanguage) -> (text: String, rows: [LineBlockRow])? {
+        guard let line = line(id: id), let (parts, blocks) = lineBlockedParts(id), !parts.broken.isEmpty else { return nil }
+        let rows = blockRows(of: line, blocks: blocks, in: language)
         func name(_ stop: Int) -> String {
             line.stops.indices.contains(stop) ? station(id: line.stops[stop])?.name ?? "#\(line.stops[stop].rawValue)" : "?"
         }
         let legs = parts.broken.prefix(3).map { "\(name($0.from)) → \(name($0.to))" }.joined(separator: language.text(", ", "、"))
             + (parts.broken.count > 3 ? "…" : "")
+        // Decision 1139: why each leg, and what to do, is listed under it
+        // (``lineBlockRows(_:in:)``).
         guard !parts.journeys.isEmpty else {
-            return language.text("No way for trains on \(legs): check that the track into and out of these stations joins up.", "列車開不過去：\(legs)，請檢查進出這幾站的軌道有沒有接上。")
+            return (language.text("No way for trains on \(legs).", "列車開不過去：\(legs)。"), rows)
         }
-        return language.text(
-            "No way for trains on \(legs): check that the track into and out of these stations joins up. The map shows the rest of the line.",
-            "列車開不過去：\(legs)，請檢查進出這幾站的軌道有沒有接上。地圖上先畫出其餘的段。"
+        let text = language.text(
+            "No way for trains on \(legs). The map shows the rest of the line.",
+            "列車開不過去：\(legs)。地圖上先畫出其餘的段。"
         )
+        return (text, rows)
     }
 
     /// The run train `id` is following between two calls (Stage W2c,

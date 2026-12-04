@@ -5663,6 +5663,31 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("tutorial-last-step-done", app)
     }
 
+    /// Decision 1139: Line 1 of the demo run on to a station no track
+    /// joins; its page says which leg no train can drive, why and what to
+    /// do, and "Show me" closes the page on the place. For the screenshot
+    /// review of the pull request that said so.
+    func testLineBlockReason() {
+        let app = launch(extra: ["-screenshot-scene", "brokenLine"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle()
+        let lines = app.buttons["entry.lines"]
+        lines.waitUntilSettled()
+        lines.tap()
+        XCTAssertTrue(app.navigationBars[Self.shown("路線", "Lines")].firstMatch.appears(within: 10), "The lines panel opens")
+        let page = app.openLinePage(1)
+        let show = app.buttons["line.block.show.0"].firstMatch
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(show, in: page, below: app.navigationBars.firstMatch.frame.maxY),
+                      "The leg no train can drive is on the line's page")
+        settle()
+        keep("line-block-reason", app)
+        show.tap()
+        XCTAssertTrue(page.disappears(within: 10), "Show me closes the line's page")
+        settle(seconds: 4)
+        keep("line-block-show-me", app)
+    }
+
     private func launch(extra: [String] = [], english: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft

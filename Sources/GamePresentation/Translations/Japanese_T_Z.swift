@@ -364,6 +364,8 @@ The morning and evening peaks run the same trains.	朝夕のラッシュは同�
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
 The newest save could not be loaded. Continued from the save of {0}.	最新のセーブを読み込めませんでした。{0}のセーブから続けます。
 The next stop is too far.	次の停車駅が遠すぎます。
+The only track between {0} and {1} is closed: select it and open it again.	{0}と{1}の間は閉鎖中の線路でしかつながっていません：その線路を選んで再開してください。
+The only track between {0} and {1} runs through the sidings of {2}, which trains keep off: lay track around the depot.	{0}と{1}の間は{2}の車両基地の線路を通るしかなく、列車は基地内を通りません：基地を避けて線路を敷いてください。
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
@@ -600,6 +602,7 @@ Track draft clears {0} buildings (est. {1})	線路案で建物{0}棟を解体予
 Track ends here: tap that end	線路の端あり：端をタップ
 Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
+Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
 Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
 Track system	軌道方式
@@ -636,6 +639,7 @@ Trains are too few; more trains bring them back	本数が少なすぎます。�
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
+Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
 Trains for {0}	{0}の列車
 Trains in service at the peak	ピーク時に運行中の列車
 Trains just right	列車がちょうど良い
@@ -646,6 +650,7 @@ Trains on time	定刻率
 Trains run nearly empty	列車がほぼ空
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
+Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。
 Trains stop only at the first platform at {0} again, or another when it is taken.	{0}では再び最初のホームにのみ停車し、使用中なら別のホームに停まります。
 Trains stop only at these, taking the first free one in order; when all are taken they wait.	列車はここだけに停まり、順に空いた番線を使います。すべて埋まっていれば待ちます。
 Trains too big	列車が大きすぎる
@@ -654,6 +659,7 @@ Trains up close	列車を間近で
 Trains waiting for their next trip are given the chosen type and cars; trains on a trip are left as they are.	次の便を待つ列車は選んだ車種と両数になります。運行中の列車はそのままです。
 Trains waiting for their next trip change type and keep their cars; the refit is paid for. Trains on a trip are left as they are.	次の便を待つ列車は両数そのまま車種を変え、改造費がかかります。運行中の列車はそのままです。
 Trains waiting on single track	単線で列車が待機中
+Trains would have to turn back at {0} to reach {1}, which they do at a stop only with traffic control on: turn on Traffic control under Whole network in the lines list, or lay track that goes on without turning back.	{1}へ行くには{0}で折り返す必要がありますが、運行管理がオフのとき列車は途中駅で折り返しません：路線一覧の「路線網全体」で「運行管理」をオンにするか、折り返さずに進める線路を敷いてください。
 Transfer Hub	乗換拠点
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え

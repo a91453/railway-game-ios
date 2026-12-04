@@ -492,6 +492,7 @@ Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
+Show me	現地を見る
 Show on map	地図で見る
 Show on the map	地図で見る
 Show the Routes	経路を見る

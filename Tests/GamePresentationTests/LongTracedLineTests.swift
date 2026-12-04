@@ -71,11 +71,16 @@ final class LongTracedLineTests: XCTestCase {
         XCTAssertEqual(broken, ["保安→臺南"])
         XCTAssertEqual(
             player.world.lineJourneyText(line, in: .traditionalChinese),
-            "列車開不過去：保安 → 臺南，請檢查進出這幾站的軌道有沒有接上。地圖上先畫出其餘的段。"
+            "列車開不過去：保安 → 臺南。地圖上先畫出其餘的段。"
         )
         XCTAssertEqual(
             player.world.lineJourneyText(line, in: .japanese),
-            "列車が保安 → 臺南を通れません：これらの駅に出入りする線路がつながっているか確認してください。地図には残りの区間を表示しています。"
+            "列車が保安 → 臺南を通れません。地図には残りの区間を表示しています。"
         )
+        // Decision 1139: and why, under it, with the place to show.
+        let rows = player.world.lineBlockRows(line, in: .traditionalChinese)
+        XCTAssertEqual(rows.map(\.title), ["保安 → 臺南"])
+        XCTAssertNotNil(rows.first?.region)
+        XCTAssertEqual(player.world.lineBlocks(line)?.map(\.reason), [.platformDoesNotLeadOn])
     }
 }
