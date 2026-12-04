@@ -115,9 +115,12 @@ public enum Map3DFreightYard {
         let rust = Map3DContainerWagon.rust, green = Map3DContainerWagon.green, ochre = Map3DContainerWagon.ochre
         let blue = Map3DContainerWagon.blue, grey = Map3DContainerWagon.grey
         // Under the crane, by the track: one high, so its spreader clears
-        // them.
+        // them. Phase 4b: static gantry frame only; the sliding trolley and
+        // spreader are emitted dynamically by Map3DTracksideMicroAnim.
         row(&mesh, x: -4, from: -18.5, [(12.192, ochre, 1), (6.058, blue, 1)])
-        mesh.append(part(.gantryCrane), at: Map3DPoint(-4, 0.15, -12.4), forward: along)
+        var craneFrame = StationKitBuilder()
+        craneFrame.worksGantryCrane(includeTrolley: false)
+        mesh.append(craneFrame.mesh, at: Map3DPoint(-4, 0.15, -12.4), forward: along)
         // The stacks beyond it, two high in places.
         row(&mesh, x: 1.6, from: -18.5, [(12.192, rust, 2), (6.058, grey, 1), (12.192, green, 2), (6.058, blue, 1)])
         row(&mesh, x: 4.3, from: -18.5, [(6.058, grey, 2), (12.192, rust, 1), (6.058, ochre, 1)])
