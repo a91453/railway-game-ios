@@ -12,7 +12,9 @@ import GameCore
 // (and fixed in 793's later note: `railway-assets-private-2`,
 // `hk-landmark-hsbc-fix-2026-12/revision-2/`);
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
-// curved roofs rebuilt piece by piece from the surveyed one. Decision
+// curved roofs rebuilt piece by piece from the surveyed one (fixed in
+// 798's later note: `railway-assets-private-2`,
+// `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
@@ -266,11 +268,13 @@ extension Map3DScene.Builder {
                 found = high
                 plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
             }
-        } else if registration?.takesDefaultPlinth == true, let foot = model.footOutline() {
+        } else if registration?.takesDefaultPlinth ?? true, let foot = model.footOutline() {
             // LANDMARK-PLINTH-DEFAULT: and one that asked for no base, of
-            // its own accord where its uphill side would be sunk.
+            // its own accord where its uphill side would be sunk; and
+            // (decision 798's later note, 2026-12-05) Hong Kong's made
+            // before the registry, over their surveyed foot.
             let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-            if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: found) {
+            if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: registration == nil ? max(found, baseHeight) : found) {
                 found = footing.floor
                 plinth = (foot.ring, foot.z, foot.z - footing.depth, LandmarkMesh.plinthStone)
             }
