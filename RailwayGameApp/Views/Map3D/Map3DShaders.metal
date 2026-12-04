@@ -15,6 +15,26 @@ struct Map3DVertexIn {
     float3 texture [[attribute(3)]];
 };
 
+// Track 4a packed scene chunk vertex (32 bytes, down from 40 bytes, -20%):
+// position float3 (0), 16-bit octahedral normal short2Normalized (12),
+// RGBA8 color uchar4Normalized (16), Float32 UV float2 (20), short layer (28).
+struct Map3DPackedVertexIn {
+    float3 position [[attribute(0)]];
+    float2 octNormal [[attribute(1)]];
+    float4 color [[attribute(2)]];
+    float2 uv [[attribute(3)]];
+    short layer [[attribute(4)]];
+};
+
+static inline float3 map3dDecodeOctNormal(float2 e) {
+    float3 n = float3(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+    if (n.z < 0.0) {
+        float2 s = float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+        n.xy = (1.0 - abs(n.yx)) * s;
+    }
+    return normalize(n);
+}
+
 // Laid out as Map3DRenderer.uniforms writes it: a matrix, then eight
 // four-float rows (decision 232's shade: the shadows' strength in x; decision
 // 229 續: how far the city's lights are on in y; decision 349: the fog's
@@ -83,24 +103,50 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
     return out;
 }
 
-// Decision 230: a car drawn with a train model, as Map3DInstance in
-// GamePresentation lays it out: the model's place in the scene, and the
-// line's colour, which a vertex takes in the share its alpha falls short of
-// one (a livery stripe).
+vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    float3 normal = map3dDecodeOctNormal(in.octNormal);
+    Map3DVertexOut out;
+    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.color = half3(in.color.rgb);
+    out.normal = normal;
+    out.world = in.position;
+    out.surfaceAt = in.uv;
+    out.layer = float(in.layer);
+    out.plane = dot(in.position, normal);
+    out.lit = 0.0;
+    return out;
+}
+
+// Decision 230 + Track 4a: packed model instance (56 bytes, down from 80 bytes,
+// -30%): 3×4 affine transform (bottom row is always 0,0,0,1) + RGBA8 stripe/lit.
 struct Map3DInstance {
-    float4x4 transform;
-    float4 stripe;
+    packed_float3 c0;
+    packed_float3 c1;
+    packed_float3 c2;
+    packed_float3 c3;
+    uint stripeRGBA;
+    uint flags;
 };
+static_assert(sizeof(Map3DInstance) == 56, "Map3DInstance must match Map3DPackedInstance (56 bytes)");
+
+static inline float3 map3dInstancePoint(Map3DInstance inst, float3 p) {
+    return float3(inst.c0) * p.x + float3(inst.c1) * p.y + float3(inst.c2) * p.z + float3(inst.c3);
+}
+
+static inline float3 map3dInstanceNormal(Map3DInstance inst, float3 n) {
+    return float3(inst.c0) * n.x + float3(inst.c1) * n.y + float3(inst.c2) * n.z;
+}
 
 vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]], uint instance [[instance_id]]) {
     Map3DInstance car = instances[instance];
-    float4 world = car.transform * float4(in.position, 1.0);
+    float3 world = map3dInstancePoint(car, in.position);
+    float4 stripe = unpack_unorm4x8_to_float(car.stripeRGBA);
     Map3DVertexOut out;
-    out.position = uniforms.viewProjection * world;
-    out.color = half3(mix(car.stripe.rgb, in.color.rgb, in.color.a));
-    out.normal = (car.transform * float4(in.normal, 0.0)).xyz;
-    out.world = world.xyz;
+    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.color = half3(mix(stripe.rgb, in.color.rgb, in.color.a));
+    out.normal = map3dInstanceNormal(car, in.normal);
+    out.world = world;
     // Decision 229 續: a street light's head glows (Map3DVertex.glowing).
     // Decision 450: a train's glass, stainless body or lit glass
     // (Map3DVertex.trainGlass, trainSteel, trainGlassLit), its u the shade
@@ -112,7 +158,7 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], consta
     out.surfaceAt = transparent ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
     out.layer = (glowing || material || transparent) ? layer : -1.0;
     out.plane = 0.0;
-    out.lit = car.stripe.a - 1.0;
+    out.lit = stripe.a;
     return out;
 }
 
@@ -777,10 +823,15 @@ vertex float4 map3dSunDepthVertex(Map3DVertexIn in [[stage_in]], constant float4
     return sun * float4(in.position, 1.0);
 }
 
+vertex float4 map3dPackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
+    if (map3dIsTransparentGlass(float(in.layer))) { return float4(2.0, 2.0, 2.0, 1.0); }
+    return sun * float4(in.position, 1.0);
+}
+
 vertex float4 map3dSunDepthInstancedVertex(Map3DVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]], uint instance [[instance_id]]) {
     if (map3dIsTransparentGlass(in.texture.z)) { return float4(2.0, 2.0, 2.0, 1.0); }
-    return sun * (instances[instance].transform * float4(in.position, 1.0));
+    return sun * float4(map3dInstancePoint(instances[instance], in.position), 1.0);
 }
 
 // Decision 455: the simplified city's boxes, each an instance of one box,
@@ -867,6 +918,15 @@ struct Map3DShadowOut {
 };
 
 vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    Map3DShadowOut out;
+    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.darkness = in.color.a;
+    out.light = in.color.rgb;
+    out.world = in.position;
+    return out;
+}
+
+vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = uniforms.viewProjection * float4(in.position, 1.0);
     out.darkness = in.color.a;
@@ -1165,7 +1225,7 @@ vertex Map3DGlowOut map3dGlowVertex(uint vertexID [[vertex_id]], uint instance [
     // Two triangles: 0 1 2, 0 2 3 of the square's corners.
     uint index = corner < 3u ? corner : (corner == 3u ? 0u : corner - 2u);
     float2 at = float2((index == 1u || index == 2u) ? 1.0 : -1.0, index >= 2u ? 1.0 : -1.0);
-    float3 world = (instances[instance].transform * float4(spot.middle.xyz, 1.0)).xyz;
+    float3 world = map3dInstancePoint(instances[instance], spot.middle.xyz);
     float3 toEye = uniforms.eye.xyz - world;
     float far = length(toEye);
     float radius = spot.middle.w;
