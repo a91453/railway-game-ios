@@ -123,6 +123,93 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         }
     }
 
+    static let yamaguchiLandmarks = [
+        Map3DYamaguchiKintaiBridge.registration, Map3DYamaguchiRurikojiPagoda.registration,
+        Map3DYamaguchiAkamaShrine.registration, Map3DYamaguchiKanmonBridge.shimonoseki,
+        Map3DYamaguchiKanmonBridge.moji, Map3DYamaguchiKaikyoYumeTower.registration,
+    ]
+
+    /// Decision 1133: Kintai Bridge, the Rurikō-ji pagoda, Akama Shrine's
+    /// sea gate, the Kanmon Bridge's two halves and Kaikyo Yume Tower
+    /// stand on the Yamaguchi end of Fukuoka's map: the bridges with
+    /// their decks (BRIDGE-LANDMARK-DECK), the others over their bases in
+    /// the ground.
+    func testYamaguchiLandmarksStandOnFukuokasMap() throws {
+        for landmark in Self.yamaguchiLandmarks {
+            XCTAssertEqual(landmark.map, "fukuoka")
+            XCTAssertTrue(landmark.deck != nil || landmark.sink > 0, landmark.id)
+            var (builder, frame, _, _) = try scene(round: landmark)
+            XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
+            let feet = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 20 }.map(\.y)
+            XCTAssertGreaterThan(feet.max() ?? 0, (feet.min() ?? 0) + 8, "\(landmark.id) stands up")
+        }
+    }
+
+    /// Kintai Bridge lies along OpenStreetMap's way 34582350 (307.0° east
+    /// of north), its deck's two ends some 190 m apart.
+    func testKintaiBridgeLiesAlongItsWay() throws {
+        let bridge = Map3DYamaguchiKintaiBridge.registration
+        let deck = try XCTUnwrap(bridge.deck)
+        let ends = try XCTUnwrap(Map3DScene.Builder.deckEnds(of: bridge.model(full: false), deck: deck))
+        XCTAssertGreaterThan(hypot(ends[1].x - ends[0].x, ends[1].y - ends[0].y), 185, "the deck's two ends")
+        var found = atan2(ends[1].x - ends[0].x, ends[1].y - ends[0].y) * 180 / .pi
+        found = (found + 360).truncatingRemainder(dividingBy: 180)
+        let off = min(abs(found - 127), 180 - abs(found - 127))
+        XCTAssertLessThan(off, 5, "its deck at \(found)°")
+    }
+
+    /// The Kanmon Bridge's two halves meet over the strait: their road,
+    /// 70 m over the sea on both, ends where the other's begins, and the
+    /// map's own bridge under the two is left out.
+    func testKanmonBridgesHalvesMeet() throws {
+        let halves = [Map3DYamaguchiKanmonBridge.shimonoseki, Map3DYamaguchiKanmonBridge.moji]
+        var (builder, frame, region, ground) = try scene(round: halves[0], half: 900)
+        let built = builder.addHongKongLandmarks(frame: frame)
+        for half in halves { XCTAssertTrue(built.contains(half.id), half.id) }
+        // The middle of OSM way 1116301427, and its long side (122.0°:
+        // east and some half as far south in the scene).
+        let at = frame.worldPosition(latitude: 33.9621673, longitude: 130.9577921)
+        let middle = builder.point(x: at.x, y: at.y, height: 0)
+        let axis = (x: Float(sin(122.0 * Double.pi / 180)), z: Float(-cos(122.0 * Double.pi / 180)))
+        let road = builder.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.roofSlate }.map { vertex in
+            (along: (vertex.x - middle.x) * axis.x + (vertex.z - middle.z) * axis.z,
+             across: (vertex.x - middle.x) * axis.z - (vertex.z - middle.z) * axis.x, up: vertex.y)
+        }.filter { abs($0.across) < 16 }
+        XCTAssertEqual(try XCTUnwrap(road.map(\.up).min()), 70, accuracy: 0.05, "the road over the sea")
+        XCTAssertEqual(try XCTUnwrap(road.map(\.up).max()), 70, accuracy: 0.05, "the road over the sea")
+        XCTAssertGreaterThan(try XCTUnwrap(road.map(\.along).max()) - XCTUnwrap(road.map(\.along).min()), 1_060, "the road from shore to shore")
+        // The two ends nearest the middle, one of each half, at it.
+        let west = try XCTUnwrap(road.map(\.along).filter { $0 < 100 }.max())
+        let east = try XCTUnwrap(road.map(\.along).filter { $0 > -100 }.min())
+        XCTAssertEqual(west, 0, accuracy: 0.3, "the Shimonoseki half's end")
+        XCTAssertEqual(east, 0, accuracy: 0.3, "the Moji half's end")
+
+        let tiles = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: ground.baseMaps)
+        let origin = frame.worldPosition(latitude: halves[0].latitude, longitude: halves[0].longitude)
+        let map = Map3DBaseMap(tiles: tiles, frame: frame, region: region, originX: origin.x, originY: origin.y)
+        func onIt(_ points: [Map3DBaseMap.Point]) -> Bool {
+            points.allSatisfy { point in
+                let x = Float(point.x) - middle.x, z = Float(point.z) - middle.z
+                return abs(x * axis.x + z * axis.z) < 540 && abs(x * axis.z - z * axis.x) < 20
+            }
+        }
+        let bridges = map.roads.filter { $0.bridgeLevel > 0 && onIt($0.points) }
+        XCTAssertFalse(bridges.isEmpty, "the map's bridge over the strait")
+        let left = map.leavingOut(builder.landmarkDecks(frame: frame))
+        XCTAssertTrue(left.roads.filter { $0.bridgeLevel > 0 && onIt($0.points) }.isEmpty, "left out under the two halves")
+    }
+
+    /// Akama Shrine's gate takes the studio's komainu and stone lanterns
+    /// at the foot of its steps (compose_glb.py): the gate's 3,964 near and
+    /// 1,692 far triangles, two komainu of 596 and 600 (120 each far) and
+    /// two lanterns of 126 (54 far), less the four the centimetre welding
+    /// leaves out.
+    func testAkamaShrineHasItsKomainuAndLanterns() {
+        let shrine = Map3DYamaguchiAkamaShrine.registration
+        XCTAssertEqual(shrine.model(full: true).indices.count / 3, 5408)
+        XCTAssertEqual(shrine.model(full: false).indices.count / 3, 1692 + 2 * 120 + 2 * 54)
+    }
+
     /// OpenStreetMap draws Dazaifu's hall, cloister and gate as one
     /// outline 78 m by 50 m whose middle is in the courtyard, which the
     /// hall's model does not cover: it is not drawn (it counts as built),

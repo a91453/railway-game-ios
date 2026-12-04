@@ -85,13 +85,19 @@ extension Map3DScene.Builder {
         let hallLength = lot * (0.62 + r(5) * 0.18), hallWidth = lot * (0.42 + r(6) * 0.14)
         let hall = base - forward * (lot / 2 - hallLength / 2 - 1) + across * ((lot - hallWidth) / 2 - 1) * (r(7) < 0.5 ? -1 : 1)
         var shadows: [(Map3DPoint, Float, Float)] = []
+        let kind = Int(r(1) * 4)
         mesh(at: base) { mesh in
             // The yard.
             let half = lot / 2 + 1
             mesh.addQuad(base + Map3DPoint(-half, 0.03, -half), base + Map3DPoint(-half, 0.03, half),
                          base + Map3DPoint(half, 0.03, half), base + Map3DPoint(half, 0.03, -half), color: Map3DPalette.concrete, paint: Self.concrete)
         }
-        let kind = Int(r(1) * 4)
+        // Decision 1134: the arched warehouse's lot the works kit's yard,
+        // where it has room.
+        if kind == 2, lot >= Self.cityKitWorksYard.lot {
+            addCityKitLayout(Self.cityKitWorksYard, base: base, lot: lot, forward: forward)
+            return
+        }
         let far = isFar
         // Decision 767: an old brick plant whose yard holds the coal bunker
         // has it where the office would stand, near and far alike (the
@@ -162,6 +168,18 @@ extension Map3DScene.Builder {
             }
         }
         shadows.append((hall, hallLength, hallWidth))
+        // Decision 1134: close up, a forklift and a pipe bundle before a
+        // shed's doors, where the yard leaves room in front of them.
+        if kind < 2, !far, lot - 1 - hallLength >= Self.cityKitApronDepth, hallWidth >= Self.cityKitApronWidth {
+            let doors = hall + forward * (hallLength / 2)
+            let saved = target
+            target = .close
+            mesh(at: doors) { mesh in
+                mesh.append(Self.cityKitForklift, at: doors, forward: forward)
+                mesh.append(Self.cityKitPipes, at: doors + across * Self.cityKitPipesOffset(hallWidth: hallWidth), forward: forward)
+            }
+            target = saved
+        }
         if kind < 2 {
             // Decision 458: tanks in the yard beside the shed.
             addYardTanks(base: base, forward: forward, free: across * (r(7) < 0.5 ? 1 : -1), room: lot - hallWidth - 2, lot: lot, share: r(20))
@@ -192,14 +210,24 @@ extension Map3DScene.Builder {
     /// A school (classroom blocks on two sides of a field, a gym), a
     /// clinic or public office (a stone ground storey under tiled
     /// floors, a canopy over the door), or a fire station.
-    mutating func addCivic(base: Map3DPoint, side: Float, density: Int, seed: (Int32, Int32)) {
+    /// Decision 1134: the civic kit's or the studio's buildings where the
+    /// lot has room for them (``civicKitLayout(lot:pick:floors:look:)``),
+    /// their front to `front` (the busier street beside the lot) or one
+    /// of the four ways by the lot.
+    mutating func addCivic(base: Map3DPoint, side: Float, density: Int, seed: (Int32, Int32), front: Map3DPoint? = nil) {
         let r = Self.numbers(seed)
         let lot = max(side - 2, 14)
         let pick = r(1)
+        let floors = 3 + Int(r(2) * Float(min(density, 3) * 2))
+        if let layout = Self.civicKitLayout(lot: lot, pick: pick, floors: floors, look: r(60)) {
+            let facing = front ?? Self.templeFacings[min(Int(r(61) * 4), 3)]
+            addCityKitLayout(layout, base: base, lot: lot, forward: facing)
+            return
+        }
         if pick < 0.45 {
             addSchool(base: base, lot: lot, r: r)
         } else if pick < 0.85 {
-            addClinic(base: base, lot: lot, floors: 3 + Int(r(2) * Float(min(density, 3) * 2)), r: r)
+            addClinic(base: base, lot: lot, floors: floors, r: r)
         } else {
             addFireStation(base: base, lot: lot, r: r)
         }

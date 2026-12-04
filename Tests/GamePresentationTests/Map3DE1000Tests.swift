@@ -1,52 +1,52 @@
 import XCTest
 @testable import GamePresentation
 
+/// Decision 1131: the E1000 power car is the local studio's.
 final class Map3DE1000Tests: XCTestCase {
     func testOfficialCouplerLengthRailDatumAndNativeNormals() {
         for far in [false,true] {
             let m=Map3DE1000.model(far:far)
-            XCTAssertEqual(m.maximum.x-m.minimum.x,17.211,accuracy:0.00001)
+            XCTAssertEqual(m.name, far ? "e1000-far" : "e1000")
+            XCTAssertEqual(m.maximum.x-m.minimum.x,2*Map3DE1000.couplingHalfLength,accuracy:0.002)
             XCTAssertEqual(m.minimum.z,0,accuracy:0.00001)
-            XCTAssertLessThanOrEqual(m.triangleCount,far ? 4_100:6_800)
+            XCTAssertEqual(m.triangleCount,far ? 2_342:4_754)
             for v in m.vertices {
                 XCTAssertTrue(v.x.isFinite && v.y.isFinite && v.z.isFinite)
-                XCTAssertEqual(v.nx*v.nx+v.ny*v.ny+v.nz*v.nz,1,accuracy:0.00001)
+                XCTAssertEqual(v.nx*v.nx+v.ny*v.ny+v.nz*v.nz,1,accuracy:0.001)
             }
         }
+        XCTAssertLessThan(Map3DE1000.model(far:true).triangleCount*2,Map3DE1000.model().triangleCount)
     }
     func testOneStreamlinedCabAndASeparateRearPassage() {
         for far in [false,true] {
             let m=Map3DE1000.model(far:far)
-            let cab=m.vertices.filter{$0.color==Map3DE1000.glassColor && $0.x>6 && $0.z>2.6}
-            let rear=m.vertices.filter{$0.color==Map3DE1000.glassColor && $0.x < -8.25}
-            XCTAssertFalse(cab.isEmpty)
-            XCTAssertFalse(rear.isEmpty)
+            let glass=m.vertices.filter{$0.layer==Map3DVertex.trainGlass}
+            XCTAssertFalse(glass.filter{$0.x>6 && $0.z>2.6}.isEmpty, "the cab's windscreen")
+            XCTAssertFalse(glass.filter{$0.x < -8.25}.isEmpty, "the rear gangway door's window")
+            // The raised pantograph is over the rear; the nose is low.
             XCTAssertGreaterThan(m.vertices.filter{$0.x < -8.4 && $0.z>3}.count,0)
-            XCTAssertLessThan(m.vertices.filter{$0.x > 8.4 && $0.z>3}.count,1)
+            XCTAssertEqual(m.vertices.filter{$0.x > 8.4 && $0.z>3}.count,0)
+            XCTAssertGreaterThan(m.maximum.z,5.2, "the pantograph raised")
         }
     }
-    func testCabHasRoundedCrownTransverseNoseAndLowWindscreens() throws {
+    func testTheWheelsTouchTheRailAndTheLampsAreAtTheCab() throws {
         for far in [false,true] {
             let m=Map3DE1000.model(far:far)
-            let white=Map3DPalette.shopAwnings[3]
-            let crown=m.vertices.filter{$0.color==white && $0.z>3.895 && $0.z<3.91}
-            XCTAssertLessThan(try XCTUnwrap(crown.map{abs($0.y)}.max()),0.15,
-                              "cab front silhouette needs an arch, not a wide flat roof")
-            let nose=m.vertices.filter{$0.color==white && abs($0.z-2.65)<0.00001 && $0.x>6.8}
-            let tip=try XCTUnwrap(nose.map(\.x).max())
-            let flat=nose.filter{abs($0.x-tip)<0.00001}
-            XCTAssertLessThan(try XCTUnwrap(flat.map{abs($0.y)}.max()),0.15,
-                              "nose must curve across its width rather than a large flat plane")
-            let pane=m.vertices.filter{$0.color==Map3DE1000.glassColor && $0.x>6.0 && $0.y>0.04 && $0.y<1.29 && $0.z>2.65}
-            let width=try XCTUnwrap(pane.map(\.y).max())-XCTUnwrap(pane.map(\.y).min())
-            let height=try XCTUnwrap(pane.map(\.z).max())-XCTUnwrap(pane.map(\.z).min())
-            XCTAssertLessThan(height/width,0.65,"front screens are low rounded trapezoids")
+            for x:Float in [-6.15,-3.65,3.65,6.15] {
+                XCTAssertTrue(m.vertices.contains{abs($0.x-x)<0.001 && abs($0.z)<0.001}, "a wheel at \(x)")
+            }
+            let lamps=m.vertices.filter{$0.color==Map3DPalette.tunnelLamp || $0.color==Map3DPalette.lantern}
+            XCTAssertFalse(lamps.isEmpty)
+            XCTAssertTrue(lamps.allSatisfy{$0.x>6})
+            XCTAssertTrue(m.vertices.contains{$0.color==Map3DPalette.pushPullOrange})
+            XCTAssertTrue(m.vertices.contains{$0.color==Map3DPalette.pushPullRed})
         }
     }
     func testNearFarKeepMainSilhouetteBoundsAndBodyIsNotAnE500Clone() {
         let a=Map3DE1000.model(),b=Map3DE1000.model(far:true)
-        XCTAssertEqual(a.minimum,b.minimum)
-        XCTAssertEqual(a.maximum,b.maximum)
+        XCTAssertEqual(a.minimum.x,b.minimum.x,accuracy:0.001)
+        XCTAssertEqual(a.maximum.x,b.maximum.x,accuracy:0.001)
+        XCTAssertEqual(a.maximum.z,b.maximum.z,accuracy:0.001)
         XCTAssertNotEqual(a.vertices.count,Map3DE500.model().vertices.count)
         XCTAssertLessThan(a.length,Map3DE500.model().length)
     }

@@ -15,11 +15,14 @@ final class Map3DSunShadowTests: XCTestCase {
     /// less often.
     func testWhichQualityDrawsTheSunsShadows() {
         let full = Map3DSunShadow.Plan(size: 2_048, interval: 0.25), lowered = Map3DSunShadow.Plan(size: 1_024, interval: 1)
+        // Map3D phone performance, step 5: Automatic's lowered plan also
+        // takes one compare; High Quality's keeps four.
+        let automaticLowered = Map3DSunShadow.Plan(size: 1_024, interval: 1, taps: 1)
         for heat in [Map3DQuality.Heat.nominal, .critical] {
             XCTAssertNil(Map3DSunShadow.plan(.saving, lowPower: false, heat: heat, overBudget: false))
         }
         XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .fair, overBudget: false), full)
-        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true), lowered)
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true), automaticLowered)
         XCTAssertNil(Map3DSunShadow.plan(.automatic, lowPower: true, heat: .nominal, overBudget: false))
         XCTAssertNil(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .serious, overBudget: false))
         XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: true, heat: .serious, overBudget: true), full)
@@ -199,7 +202,80 @@ final class Map3DSunShadowTests: XCTestCase {
         let shaders = try String(contentsOf: Self.app.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
         XCTAssertTrue(shaders.contains("float2 w0 = 3.0 - 2.0 * f, w1 = 1.0 + 2.0 * f;"))
         XCTAssertTrue(shaders.contains("seen *= 1.0 / 16.0;"))
-        XCTAssertEqual(shaders.components(separatedBy: "sunShadow.sample_compare(").count - 1, 4)
+        // Four for the tent, one for Automatic over its budget (step 5).
+        XCTAssertEqual(shaders.components(separatedBy: "sunShadow.sample_compare(").count - 1, 5)
         XCTAssertTrue(shaders.contains("Copyright (c) 2025-2026"))
+    }
+
+    /// Map3D phone performance, step 5: Automatic over its budget takes
+    /// one compare, which the rows give as a negative texel; everything
+    /// else keeps the tent of four.
+    func testAutomaticOverBudgetTakesOneCompare() throws {
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true)?.taps, 1)
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: false)?.taps, 4)
+        XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: false, heat: .critical, overBudget: true)?.taps, 4)
+        let noon = Map3DLighting(minute: 12 * 60)
+        let region = try XCTUnwrap(Map3DSunShadow.region(target: .zero, distance: 800, sun: noon.sunDirection, size: 1_024))
+        XCTAssertEqual(Map3DSunShadow.rows(region, lighting: noon, taps: 1)[17], -1 / 1_024)
+        XCTAssertEqual(Map3DSunShadow.rows(region, lighting: noon, taps: 4)[17], 1 / 1_024)
+        XCTAssertEqual(Map3DSunShadow.rows(region, lighting: noon), Map3DSunShadow.rows(region, lighting: noon, taps: 4))
+        let shaders = try String(contentsOf: Self.app.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
+        XCTAssertTrue(shaders.contains("float texel = abs(uniforms.sunShadow.y)"))
+        XCTAssertTrue(shaders.contains("if (uniforms.sunShadow.y < 0.0) { return mix(1.0, sunShadow.sample_compare(s, uv, depth), fade); }"))
+        let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(view.contains("Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)"))
+    }
+
+    /// Map3D phone performance, step 5: the benches, bins and vending
+    /// machines cast no sun shadow; the trees, street lights, poles and
+    /// signals still do.
+    func testSmallStreetFurnitureCastsNone() throws {
+        let pack = Map3DModelPack.standard
+        let none = Map3DSunShadow.propsCastingNone(in: pack)
+        XCTAssertFalse(none.isEmpty)
+        for index in none {
+            let model = pack.models[index]
+            XCTAssertLessThanOrEqual(model.maximum.z - model.minimum.z, Map3DSunShadow.smallHeight, model.name)
+        }
+        for prop in [Map3DProp.tree, .lamp, .pole, .signalGo, .signalStop, .signalAmber] {
+            let index = try XCTUnwrap(pack.index(of: prop.modelName), prop.rawValue)
+            XCTAssertFalse(none.contains(index), prop.rawValue)
+        }
+        let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(view.contains("(fine || !sunCastingNone.contains(run.model))"))
+    }
+
+    /// Map3D phone performance, step 5: afar, the sun's map casts the
+    /// simplified city from 16 m up, or from the camera's level when that
+    /// leaves out more.
+    func testAfarOnlyTheLargerCityCasts() {
+        XCTAssertEqual(Map3DSunShadow.farFromRank, Map3DFarDetail.rank(size: 16))
+        XCTAssertEqual(Map3DSunShadow.farLevel(0), Map3DSunShadow.farFromRank)
+        XCTAssertEqual(Map3DSunShadow.farLevel(Map3DFarDetail.always), Map3DFarDetail.always)
+    }
+
+    /// Map3D phone performance, step 5 (the author, 2026-12-04): only the
+    /// M4 and later and the A19 Pro and later keep the finest shadows (the
+    /// small street furniture, and the camera's own far level), and only
+    /// while the plan is not stepped down.
+    func testTheNewestGPUsKeepTheFinestShadows() throws {
+        for name in ["Apple M4 GPU", "Apple M4 Pro GPU", "Apple M5 GPU", "Apple A19 Pro GPU", "Apple A20 GPU", "Apple A20 Pro GPU"] {
+            XCTAssertTrue(Map3DSunShadow.keepsFinest(gpuName: name), name)
+        }
+        for name in ["Apple M3 GPU", "Apple M3 Max GPU", "Apple M1", "Apple A19 GPU", "Apple A18 Pro GPU", "Apple A17 Pro GPU", "Apple A15 GPU",
+                     "Apple paravirtual device", ""] {
+            XCTAssertFalse(Map3DSunShadow.keepsFinest(gpuName: name), name)
+        }
+        for quality in [Map3DQuality.automatic, .high] {
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, finest: true)?.fine, true)
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false)?.fine, false)
+        }
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true, finest: true)?.fine, false)
+        XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: false, heat: .critical, overBudget: false, finest: true)?.fine, false)
+        XCTAssertEqual(Map3DSunShadow.farLevel(0, fine: true), 0)
+        let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(view.contains("finest: keepsFinestShadows)"))
+        XCTAssertTrue(view.contains("Map3DSunShadow.keepsFinest(gpuName: device.name)"))
+        XCTAssertTrue(view.contains("Map3DSunShadow.farLevel(level, fine: fine)"))
     }
 }

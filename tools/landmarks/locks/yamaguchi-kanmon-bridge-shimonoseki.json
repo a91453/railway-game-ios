@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark yamaguchi-kanmon-bridge-shimonoseki: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "yamaguchi-kanmon-bridge-shimonoseki" : {
+      "hash" : "fc39c5128a32a75c",
+      "triangles" : 2004
+    },
+    "yamaguchi-kanmon-bridge-shimonoseki-far" : {
+      "hash" : "87b7a92aa17df126",
+      "triangles" : 856
+    }
+  }
+}

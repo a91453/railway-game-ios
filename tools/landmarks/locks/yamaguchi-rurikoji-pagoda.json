@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark yamaguchi-rurikoji-pagoda: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "yamaguchi-rurikoji-pagoda" : {
+      "hash" : "20aceea7e4714d13",
+      "triangles" : 3648
+    },
+    "yamaguchi-rurikoji-pagoda-far" : {
+      "hash" : "09eb2c92c27953da",
+      "triangles" : 1412
+    }
+  }
+}

@@ -168,5 +168,11 @@ extension Map3DLandmarkRegistry {
         Map3DHKDreamPark.treeIsland,
         Map3DHKDreamPark.roundTheatre,
         Map3DBungoMoriRoundhouse.registration,
+        Map3DYamaguchiKintaiBridge.registration,
+        Map3DYamaguchiRurikojiPagoda.registration,
+        Map3DYamaguchiAkamaShrine.registration,
+        Map3DYamaguchiKanmonBridge.shimonoseki,
+        Map3DYamaguchiKanmonBridge.moji,
+        Map3DYamaguchiKaikyoYumeTower.registration,
     ]
 }

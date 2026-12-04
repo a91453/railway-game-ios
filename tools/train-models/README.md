@@ -108,7 +108,7 @@ python3 tools/train-models/deliver.py OUT DELIVERY.json /assets/game-art-preview
 
 高雄紅／橘線現役西門子 studies 專用編組與幾何反例：[tools/kaohsiung](../kaohsiung/README.md)。
 
-高雄輕軌 CAF／Citadis 兩款獨立五段 studies 的關節、懸浮段、玻璃、走行與獨立 Swift 組裝驗收：[tools/kaohsiung-light-rail](../kaohsiung-light-rail/README.md)。沿用共用匯出／GLB／渲染／交付，未更動舊車幾何或營運映射。
+高雄輕軌 CAF Urbos 3：決策 1132 起是本地工作室的整列模型（`Map3DKaohsiungCAF`，`railway-assets-private-2` `klrt-caf-citadis-2026-12/revision-2/`）。Citadis 305 仍是兩款獨立五段 studies 的程式模組（關節、懸浮段、玻璃、走行與獨立 Swift 組裝驗收：[tools/kaohsiung-light-rail](../kaohsiung-light-rail/README.md)），等工作室修好遠景再換（決策 1132）。
 
 新北安坑／淡海輕軌：決策 1122 起是本地工作室的整列模型（`Map3DDanhaiLRT`／`Map3DAnkengLRT`，`railway-assets-private-2` `ntpc-lrt-danhai-ankeng-2026-12/revision-2/`）；舊的五模組配方與 `tools/new-taipei-lrt/` 已移除（見 git 歷史）。
 文湖線 VAL256／370：決策 1123 起是本地工作室的模型（`Map3DWenhuVAL256`／`Map3DWenhuAPM256`，`Map3DWenhuTrains.swift`，`railway-assets-private-2` 的 revision-2）；舊配方與 `tools/wenhu/` 已移除（見 git 歷史）。
@@ -118,6 +118,6 @@ python3 tools/train-models/deliver.py OUT DELIVERY.json /assets/game-art-preview
 
 R200：決策 1130 起是本地工作室的機車（`Map3DR200`，`railway-assets-private-2` `tra-breezy-blue-r200-2026-12/revision-1/`），藍皮解憂號三款客車也是（`Map3DBreezyBlueCoaches`）；舊 R200 配方與 `tools/tra-r200/` 已移除（見 git 歷史）。
 
-R100兩款有年代實據機車與藍皮解憂客車角色／配置研究：[tools/tra-r100](../tra-r100/README.md)。實號完整編組與BLUE營運缺口分開標示，不以靜態角色配置取代。
+R100、E1000 與 PPT1000：決策 1131 起是本地工作室的模型（`Map3DR100`、`Map3DE1000`、`Map3DPPPassenger` 的 `.ppt1000`，`railway-assets-private-2` `tra-e1000-r100-2026-12/revision-1/`）；舊配方與 `tools/tra-r100/` 的建置腳本已移除（見 git 歷史），藍皮解憂號的編組資料留在 [tools/tra-r100](../tra-r100/README.md)。
 
 桃園機場捷運1000／2000（含DMB行李車）：決策 1124 起是本地工作室的模型（`Map3DTaoyuanAirport`，`railway-assets-private-2` `tymetro-airport-1000-2000-2026-12/revision-2/`）；舊配方與 `tools/taoyuan-airport/` 已移除（見 git 歷史）。

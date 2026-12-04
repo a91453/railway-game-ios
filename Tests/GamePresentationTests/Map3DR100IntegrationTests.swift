@@ -132,7 +132,7 @@ final class Map3DR100IntegrationTests: XCTestCase {
                 let lenses = realLenses(recipe, atFront: front)
                 XCTAssertEqual(lenses.count, 2, "two actual stacked lamp solids at each end")
                 for lens in lenses {
-                    XCTAssertTrue(lens.allSatisfy { abs($0.y) < 0.09 && $0.z > (front ? 3.4 : 3.0) }, "real high central R100 lamps")
+                    XCTAssertTrue(lens.allSatisfy { abs($0.y) < 0.09 && $0.z > (front ? 3.39 : 3.0) }, "real high central R100 lamps") // decision 1131: the studio's, from 3.40 m at the cab
                 }
                 let lamps = lights.lamps(atFront: front)
                 XCTAssertFalse(lamps.head.isEmpty)

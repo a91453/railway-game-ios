@@ -61,11 +61,17 @@ enum Map3DTrainOwnGlassList {
         "set-emu700", // Decision 1106: the studio's EMU700, near and far.
         "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
+        "set-klrtCAF", // Decision 1132: the studio's Kaohsiung CAF Urbos 3, near and far.
         "set-wenhuVAL256", // Decision 1123: the studio's Wenhu line VAL256, near and far.
         "set-wenhu370", // Decision 1123: and its 370 (VAL256 APM), near and far.
         "set-taoyuanAirport", // Decision 1124: the studio's Airport MRT 1000 and 2000, near and far.
         "set-BLUE", // Decision 1130: the studio's Breezy Blue coaches, near and far.
         "set-R200CK", // Decision 1130: the studio's R200, near and far (the freight sets share its model).
+        "set-pushPullE1000", // Decision 1131: the studio's E1000 and PPT1000, near and far.
+        "set-pushPull-car", // Decision 1131: the studio's PPT1000 behind the E500s.
+        "set-pushPullFar-car", // Decision 1131.
+        "set-R100CK-head", // Decision 1131: the studio's R100, near and far.
+        "set-R100CKFar-head", // Decision 1131.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -103,10 +109,13 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
         { far in [Map3DDanhaiLRT.model(far: far), Map3DAnkengLRT.model(far: far)] }, // Decision 1122: the New Taipei light rails.
+        { far in [Map3DKaohsiungCAF.model(far: far)] }, // Decision 1132: the Kaohsiung CAF Urbos 3.
         { far in [Map3DWenhuVAL256.model(.a, far: far), Map3DWenhuVAL256.model(.b, far: far), Map3DWenhuAPM256.model(.a, far: far), Map3DWenhuAPM256.model(.b, far: far)] }, // Decision 1123: the Wenhu line.
         { far in Map3DTaoyuanAirport.Unit.allCases.map { Map3DTaoyuanAirport.model($0, far: far) } }, // Decision 1124: the Airport MRT.
         { far in Map3DBreezyBlueCoaches.Role.allCases.map { Map3DBreezyBlueCoaches.model($0, far: far) } }, // Decision 1130: the Breezy Blue coaches.
         { far in [Map3DR200.model(far: far)] }, // Decision 1130: the R200.
+        { far in [Map3DE1000.model(far: far), Map3DPPPassenger.model(.ppt1000, far: far)] }, // Decision 1131: the E1000 and PPT1000.
+        { far in Map3DR100.Livery.allCases.map { Map3DR100.model(livery: $0, far: far) } }, // Decision 1131: the R100.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -124,7 +133,8 @@ enum Map3DTrainOwnGlassList {
     /// 1116) their frames, masks, gangways and bogies; the Wenhu line's
     /// VAL256's (decision 1123) its frames, masks and rubber tyres; the
     /// Breezy Blue rotating-seat car's (decision 1130) its underframe and
-    /// bogies, its windows' frames steel.
+    /// bogies, its windows' frames steel; the PPT1000's (decision 1131)
+    /// its underframe, bogies and gangways.
     static let darkNeverGlass: [String] = [
         "mtr-tuen-ma",
         "keikyu-new1000",
@@ -142,5 +152,6 @@ enum Map3DTrainOwnGlassList {
         "kyushu-yufuin-",
         "trtc-wenhu-val256-",
         "tra-breezy-blue-coach-rotating-seat",
+        "pp-ppt1000",
     ]
 }

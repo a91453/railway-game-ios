@@ -18,7 +18,23 @@ public enum Map3DSunShadow {
     public struct Plan: Equatable, Sendable {
         public var size: Int
         public var interval: Double
+        /// Map3D phone performance, step 5 (2026-12-03): the shadow map's
+        /// compares a lit pixel takes, ``taps`` (the tent of four) or one
+        /// (the GPU's own two-by-two compare, a harder edge).
+        public var taps = Map3DSunShadow.taps
+        /// Map3D phone performance, step 5: the finest shadows, for the
+        /// GPUs ``keepsFinest(gpuName:)`` names while the plan is not
+        /// stepped down. The small street furniture casts its shadow too
+        /// (``propsCastingNone(in:)`` is not left out), and afar the city
+        /// casts from the camera's own level, not only from 16 m up
+        /// (``farLevel(_:fine:)``).
+        public var fine = false
     }
+
+    /// The compares of the tent filter (`map3dSunSeen`), and the one
+    /// Automatic takes once the GPU keeps over its budget.
+    public static let taps = 4
+    public static let loweredTaps = 1
 
     /// The texels a side of the map: 2048 (8 MB of 16-bit depth), half once the
     /// GPU keeps over its budget (``Map3DDrawScale``) or the phone is
@@ -32,15 +48,19 @@ public enum Map3DSunShadow {
     /// The plan under `quality` with Low Power Mode on or off, the phone at
     /// `heat` and the GPU over its budget or not; `nil`: no sun shadows
     /// (Saving, and Automatic when it saves), only decision 232's.
-    public static func plan(_ quality: Map3DQuality, lowPower: Bool, heat: Map3DQuality.Heat, overBudget: Bool) -> Plan? {
+    /// On a GPU that keeps the `finest` shadows (``keepsFinest(gpuName:)``),
+    /// a plan not stepped down is ``Plan/fine``.
+    public static func plan(_ quality: Map3DQuality, lowPower: Bool, heat: Map3DQuality.Heat, overBudget: Bool,
+                            finest: Bool = false) -> Plan? {
+        let fine = finest
         switch quality {
         case .saving, .off:
             return nil
         case .automatic:
             if lowPower || heat >= .serious { return nil }
-            return overBudget ? Plan(size: loweredSize, interval: loweredInterval) : Plan(size: size, interval: interval)
+            return overBudget ? Plan(size: loweredSize, interval: loweredInterval, taps: loweredTaps) : Plan(size: size, interval: interval, fine: fine)
         case .high:
-            return heat >= .critical ? Plan(size: loweredSize, interval: loweredInterval) : Plan(size: size, interval: interval)
+            return heat >= .critical ? Plan(size: loweredSize, interval: loweredInterval) : Plan(size: size, interval: interval, fine: fine)
         }
     }
 
@@ -231,11 +251,58 @@ public enum Map3DSunShadow {
     /// `sunMatrix` and `sunShadow` in `Map3DShaders.metal`): the matrix,
     /// then the strength (0 leaves them out), a texel of the texture, the
     /// normal's offset in metres and the depth's bias in the map's depth.
-    public static func rows(_ region: Region?, lighting: Map3DLighting) -> [Float] {
+    /// Map3D phone performance, step 5: with one tap (``Plan/taps``) the
+    /// texel goes negative, which the shader reads as one compare.
+    public static func rows(_ region: Region?, lighting: Map3DLighting, taps: Int = Self.taps) -> [Float] {
         guard let region else { return Map3DMatrix.identity.columns + [0, 0, 0, 0] }
+        let texel = 1 / Float(region.size)
         return region.matrix.columns
-            + [strength(lighting), 1 / Float(region.size), region.texel * normalOffsetTexels, depthBias / (2 * depthReach)]
+            + [strength(lighting), taps == 1 ? -texel : texel, region.texel * normalOffsetTexels, depthBias / (2 * depthReach)]
     }
+
+    /// Map3D phone performance, step 5 (2026-12-03): the street furniture
+    /// small enough to cast no sun shadow, the pack's models at most
+    /// ``smallHeight`` tall and ``smallAcross`` across (benches, bins,
+    /// bollards, post boxes, vending machines). The street lights, signals
+    /// and trees, taller, cast theirs; so does everything that is not
+    /// street furniture (the city's buildings, the landmarks, the trains
+    /// are not drawn into the map as these models).
+    public static func propsCastingNone(in pack: Map3DModelPack) -> Set<Int> {
+        Set(pack.models.indices.filter { index in
+            let model = pack.models[index]
+            let across = max(model.maximum.x - model.minimum.x, model.maximum.y - model.minimum.y)
+            return model.maximum.z - model.minimum.z <= smallHeight && across <= smallAcross
+        })
+    }
+
+    /// Map3D phone performance, step 5 (the author, 2026-12-04): the GPUs
+    /// that keep the finest sun shadows, by `MTLDevice.name` ("Apple M4
+    /// GPU", "Apple A19 Pro GPU"): the M4 and later, and the A19 Pro
+    /// (iPhone 17 Pro) and later. The A19 without "Pro", the A18 Pro, the
+    /// M3 and older save them, and so does a name that says neither.
+    public static func keepsFinest(gpuName name: String) -> Bool {
+        for (prefix, from) in [("Apple M", 4), ("Apple A", 19)] where name.hasPrefix(prefix) {
+            let rest = name.dropFirst(prefix.count)
+            let digits = rest.prefix(while: \.isNumber)
+            guard let number = Int(digits) else { return false }
+            if number != from { return number > from }
+            return prefix == "Apple M" || rest.dropFirst(digits.count).hasPrefix(" Pro")
+        }
+        return false
+    }
+
+    public static let smallHeight: Float = 2
+    public static let smallAcross: Float = 3
+
+    /// Map3D phone performance, step 5: a chunk drawn from afar casts the
+    /// simplified city's things from this size class up (16 m: a house
+    /// and less casts none; the large buildings and the landmarks, always
+    /// drawn, still do), whatever the camera's level draws of them.
+    public static let farFromRank = Map3DFarDetail.rank(size: 16)
+
+    /// The far level the sun's map draws a chunk afar at, the camera's
+    /// being `level`; a ``Plan/fine`` plan keeps the camera's.
+    public static func farLevel(_ level: Int, fine: Bool = false) -> Int { fine ? level : max(level, farFromRank) }
 
     /// The depth bias's clamp in the map's depth (`setDepthBias`).
     public static var slopeClampDepth: Float { slopeClamp / (2 * depthReach) }

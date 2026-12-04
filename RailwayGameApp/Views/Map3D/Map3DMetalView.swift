@@ -168,6 +168,9 @@ final class Map3DMetalView: MTKView {
     /// GPU, and as the 3D look in Settings has it (decision 259's street
     /// detail with it).
     private var deviceTier: Map3DDeviceTier?
+    /// Map3D phone performance, step 5: whether this GPU keeps the finest
+    /// sun shadows (``Map3DSunShadow/keepsFinest(gpuName:)``).
+    private var keepsFinestShadows = false
     /// Decision 417: the rung climbed to while the device keeps up and
     /// stepped down to while it cannot (fewer on the streets, the trains'
     /// far models nearer, fewer pixels), capped at the tier of the 3D look
@@ -208,6 +211,10 @@ final class Map3DMetalView: MTKView {
     /// Decision 617: every model's glow spots (``Map3DGlow/Table``) and
     /// the buffer holding them, made once with the models.
     private var glowSpots: (table: Map3DGlow.Table, buffer: MTLBuffer)?
+    /// Map3D phone performance, step 5: the street furniture too small to
+    /// cast a sun shadow (``Map3DSunShadow/propsCastingNone(in:)``), found
+    /// once with the models.
+    private var sunCastingNone: Set<Int> = []
     private var transparentGlass = Map3DTransparentGlass.Cache(models: [])
     /// Map3D phone performance, step 3 (2026-12-03): the street furniture
     /// of the chunks drawn in full gathered into one buffer, one draw a
@@ -677,6 +684,7 @@ final class Map3DMetalView: MTKView {
         clearDepth = 0
         preferredFramesPerSecond = 60
         deviceTier = Self.tier(of: device)
+        keepsFinestShadows = Map3DSunShadow.keepsFinest(gpuName: device.name)
         // Decision 417: memory running short steps down on any look.
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
@@ -776,8 +784,14 @@ final class Map3DMetalView: MTKView {
         let seen = chunks.filter { $0.share != .nothing && Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: matrix) }
         // Decision 709: from afar, what is too small to see casts nothing.
         let level = farLevel
+        // Map3D phone performance, step 5 (2026-12-03): nor, afar, the
+        // simplified city's things under 16 m (Map3DSunShadow.farLevel),
+        // unless the plan is fine (the highest device tier).
+        let fine = sunPlan?.fine == true
+        let sunLevel = Map3DSunShadow.farLevel(level, fine: fine)
         for chunk in seen {
             let afar = chunk.farLevels[level]
+            let sunAfar = chunk.farLevels[sunLevel]
             let count = chunk.detailed ? chunk.indexCount : afar.base
             if count > 0 {
                 encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
@@ -792,17 +806,17 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += standIn.indexCount / 3
             }
-            if !chunk.detailed, chunk.share < .ground, let far = chunk.far, afar.far > 0 {
+            if !chunk.detailed, chunk.share < .ground, let far = chunk.far, sunAfar.far > 0 {
                 encoder.setVertexBuffer(far.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: afar.far, indexType: .uint32, indexBuffer: far.indices, indexBufferOffset: 0)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: sunAfar.far, indexType: .uint32, indexBuffer: far.indices, indexBufferOffset: 0)
                 drawCalls += 1
-                triangles += afar.far / 3
+                triangles += sunAfar.far / 3
             }
         }
         // Decision 455: the simplified city's boxes, a draw a chunk.
         encoder.setRenderPipelineState(sunDrawing.boxes)
         for chunk in seen where !chunk.detailed && chunk.share < .ground {
-            let afar = chunk.farLevels[level]
+            let afar = chunk.farLevels[sunLevel]
             guard let boxes = chunk.farBoxes, afar.boxes > 0 else { continue }
             encoder.setVertexBuffer(boxes.instances, offset: 0, index: 2)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16, indexBuffer: boxIndices,
@@ -816,8 +830,11 @@ final class Map3DMetalView: MTKView {
             for chunk in seen where chunk.detailed {
                 guard let props = chunk.props else { continue }
                 // Decision 445: the pedestrian signals, small and close up,
-                // cast none.
-                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && walkModels?.places(run.model) != true {
+                // cast none. Map3D phone performance, step 5: nor the
+                // small street furniture (Map3DSunShadow.propsCastingNone), but
+                // on a fine plan.
+                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && (fine || !sunCastingNone.contains(run.model))
+                    && walkModels?.places(run.model) != true {
                     guard let vertices = models.buffers[run.model] else { continue }
                     encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                     encoder.setVertexBuffer(props.instances, offset: run.first * Self.instanceStride, index: 2)
@@ -922,7 +939,8 @@ final class Map3DMetalView: MTKView {
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
-        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels)
+        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
+                                     finest: keepsFinestShadows)
         trainMaterials = Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)
@@ -1232,6 +1250,7 @@ final class Map3DMetalView: MTKView {
         guard let device, uploaded.buffers.device === device else { return }
         let pack = uploaded.pack
         models = (pack, uploaded.buffers)
+        sunCastingNone = Map3DSunShadow.propsCastingNone(in: pack)
         glowSpots = uploaded.glowBuffer.map { (table: uploaded.glows, buffer: $0) }
         transparentGlass = uploaded.glass
         signalModels = Map3DSignalTiming.Models(pack: pack)
@@ -2114,7 +2133,7 @@ final class Map3DMetalView: MTKView {
             + Map3DLighting.nightWindowRows
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
-            + Map3DSunShadow.rows(sun, lighting: shown)
+            + Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)
             + Map3DNightGlow.grade(for: shown).floats
     }
 

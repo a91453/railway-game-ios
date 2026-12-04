@@ -110,4 +110,19 @@ final class Map3DNightTests: XCTestCase {
         // Six metres from a pool's middle about a quarter of its light is left.
         XCTAssertEqual(exp(-36 / pool.spread), 0.276, accuracy: 0.01)
     }
+
+    /// Map3D phone performance, step 5: the shader takes the nearest of
+    /// the nine pools' squared distances and one exp, which is the
+    /// brightest of the nine exps it took before.
+    func testTheRoadPoolTakesOneExp() throws {
+        let spread = Map3DNight.roadPool.spread
+        for seed in 0..<200 {
+            let squares = (0..<9).map { Float(($0 * 37 + seed * 11) % 97) * 3.1 }
+            let nine = squares.map { exp(-$0 / spread) }.max() ?? 0
+            XCTAssertEqual(exp(-(squares.min() ?? 0) / spread), nine, accuracy: 1e-7)
+        }
+        let metal = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DShaders.metal"), encoding: .utf8)
+        let body = try XCTUnwrap(metal.range(of: "float map3dRoadPool(float2 at) {").map { String(metal[$0.upperBound...].components(separatedBy: "\n}\n")[0]) })
+        XCTAssertEqual(body.components(separatedBy: "exp(").count - 1, 1)
+    }
 }
