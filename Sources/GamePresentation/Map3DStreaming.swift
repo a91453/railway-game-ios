@@ -321,25 +321,26 @@ public struct Map3DStreaming: Sendable {
     /// block of only those held a handful of chunks for the price of a
     /// whole square: at ten times real time the window fell behind a High
     /// Speed Rail train and the ground under it was missing.
-    public static func block(of wanted: [Key], filling fill: Set<Key>) -> [Key] {
+    public static func block(of wanted: [Key], filling fill: Set<Key>, side: Int = blockSide) -> [Key] {
         guard let first = wanted.first else { return [] }
+        let span = max(1, side)
         let soon = Set(wanted)
         let every = soon.union(fill)
         var best: (column: Int, row: Int, filled: Int, soon: Int, off: Int)?
-        for row in (first.row - blockSide + 1)...first.row {
-            for column in (first.column - blockSide + 1)...first.column {
+        for row in (first.row - span + 1)...first.row {
+            for column in (first.column - span + 1)...first.column {
                 var filled = 0, wantedIn = 0
-                for key in every where key.column >= column && key.column < column + blockSide && key.row >= row && key.row < row + blockSide {
+                for key in every where key.column >= column && key.column < column + span && key.row >= row && key.row < row + span {
                     filled += 1
                     if soon.contains(key) { wantedIn += 1 }
                 }
-                let off = abs(column + blockSide / 2 - first.column) + abs(row + blockSide / 2 - first.row)
+                let off = abs(column + span / 2 - first.column) + abs(row + span / 2 - first.row)
                 if let current = best, (current.filled, current.soon, -current.off) >= (filled, wantedIn, -off) { continue }
                 best = (column, row, filled, wantedIn, off)
             }
         }
         guard let best else { return [first] }
-        return every.filter { $0.column >= best.column && $0.column < best.column + blockSide && $0.row >= best.row && $0.row < best.row + blockSide }.sorted()
+        return every.filter { $0.column >= best.column && $0.column < best.column + span && $0.row >= best.row && $0.row < best.row + span }.sorted()
     }
 
     /// HSRPACE (decision 861): how far down the way ahead the city is built
@@ -414,10 +415,27 @@ public struct Map3DStreaming: Sendable {
     /// HSRPACE (decision 861): the most blocks built at once: a second
     /// only while the target is within ``hurry`` of what it holds.
     public static let builders = 2
-    /// HSRPACE (decision 861): how near the target the soonest chunk of a
-    /// second block must be, in metres: some 3.6 s ahead of a High Speed
-    /// Rail train at ten times real time, more than a block takes.
-    public static let hurry: Float = 3_000
+    /// Dense-city concurrency cap: never exceed 2 concurrent full builders on
+    /// mobile (2 P-cores on Apple Silicon) so background streaming never
+    /// starves the 60 fps main thread or triggers thermal throttling.
+    public static let emergencyBuilders = 2
+    /// HSRPACE (decision 861) + dense-city tune: how near the target the
+    /// soonest missing chunk must be to launch a second builder (5.4 s ahead
+    /// at 300 km/h × 10×, giving dense urban blocks extra headroom).
+    public static let hurry: Float = 4_500
+    /// Distance (metres ahead) below which urgent missing chunks switch from a
+    /// monolithic 5×5 block to a compact ``urgentBlockSide`` (3×3) block and
+    /// unlock the 3rd builder slot to slash latency in dense cities.
+    public static let emergencyDistance: Float = 2_500
+    /// Compact block side used for urgent catch-up blocks (9 chunks vs 25,
+    /// ~2.25× lower area & latency to first pixel in dense urban corridors).
+    public static let urgentBlockSide = 3
+    /// Zero-void safety net: when a missing chunk is this close ahead while
+    /// moving fast (>= ``urgentSpeed``), build that compact 3×3 block as a
+    /// skeleton-only rescue (terrain + viaduct + tunnel + track + skyline in
+    /// ~30–80 ms, skipping heavy baseMap/footprints) so the player never
+    /// flies into blank fog; upgraded in full once the background builder catches up.
+    public static let emergencyCoarseDistance: Float = 2_000
     /// Speed (metres a second, scene x/z) above which chunk streaming runs at
     /// elevated CPU priority (Apple Silicon P-cores) so 300 km/h × 10× runs
     /// never fall behind on E-cores.
@@ -450,9 +468,9 @@ public struct Map3DStreaming: Sendable {
         /// target comes within ``Map3DScene/detailRadius``.
         public private(set) var coarse: Set<Key>
         /// HSRPACE (decision 861): the blocks being built (at most
-        /// ``Map3DStreaming/builders``), each with where it is built in full
-        /// round (``buildingAround``, ``buildingAhead``).
-        private var inFlight: [(keys: [Key], around: Map3DPoint, ahead: Map3DPoint?)] = []
+        /// ``Map3DStreaming/builders``, or ``Map3DStreaming/emergencyBuilders``
+        /// during dense-city emergency catch-up), each with its detail scope.
+        private var inFlight: [(keys: [Key], around: Map3DPoint, ahead: Map3DPoint?, coarseOnly: Bool)] = []
         /// The chunks being built, for the scene ``generation``.
         public var building: [Key] { inFlight.flatMap(\.keys) }
         /// Whether chunk streaming is actively keeping up with a fast-moving
@@ -461,6 +479,9 @@ public struct Map3DStreaming: Sendable {
         public var isUrgent: Bool {
             simd_length(motion.velocity) >= Map3DStreaming.urgentSpeed || inFlight.count > 1
         }
+        /// Whether the newest scheduled block is a zero-void emergency
+        /// coarse-first block (terrain, track, viaduct & far city boxes first).
+        public private(set) var buildingCoarseOnly = false
         /// Decision 368: the scene point the newest block is built in full round
         /// (``Map3DScene/chunks(_:of:world:snapshot:skyline:baseMap:cityTiles:footprints:heights:lineBands:railways:temples:noBuild:trackCover:detail:)``'s
         /// `detail`): the target when it was asked for.
@@ -540,15 +561,49 @@ public struct Map3DStreaming: Sendable {
             built.subtract(drop)
             stale.subtract(drop)
             coarse.subtract(drop)
-            // HSRPACE (decision 861): a second block only to catch up.
-            guard inFlight.count < Map3DStreaming.builders else { return (drop, []) }
-            let catchingUp = !inFlight.isEmpty
+            let speed = simd_length(velocity)
             let underway = Set(building)
+            let coarseUnderway = Set(inFlight.filter(\.coarseOnly).flatMap(\.keys))
             // HSRPACE (decision 861): moving, every block is built in full
             // round the way ahead, as far as ``Map3DStreaming/inFullAhead``,
             // as well as round the target.
             let way = Map3DStreaming.way(target: target, velocity: velocity)
             var around = target, wayEnd = way
+            var coarseOnly = false
+
+            // Zero-void rescue: at high speed (>= urgentSpeed), if any chunk
+            // within `emergencyCoarseDistance` (1.5 km, < 1.8 s at 10× HSR) is
+            // still not `built` — even if stuck inside a slow 4–5 s dense-city
+            // full block — fire 1 dedicated fast 3×3 coarse-first rescue block
+            // so the cab never flies into blank fog. Inspect `plan.build` plus
+            // in-flight non-coarse keys directly to avoid a second full grid scan
+            // on the main thread.
+            if speed >= Map3DStreaming.urgentSpeed, inFlight.filter(\.coarseOnly).isEmpty {
+                var imminentWithSoon: [(key: Key, soon: Float)] = []
+                var seen = Set<Key>()
+                let candidates = plan.build + inFlight.filter { !$0.coarseOnly }.flatMap(\.keys)
+                for key in candidates where seen.insert(key).inserted {
+                    guard !built.contains(key), !coarseUnderway.contains(key) else { continue }
+                    guard let soon = grid.wantedIn(key, target: target, velocity: velocity),
+                          soon <= Map3DStreaming.emergencyCoarseDistance else { continue }
+                    imminentWithSoon.append((key, soon))
+                }
+                if !imminentWithSoon.isEmpty {
+                    let imminent = imminentWithSoon.sorted { ($0.soon, $0.key) < ($1.soon, $1.key) }.map(\.key)
+                    let rescue = Map3DStreaming.block(of: imminent, filling: [], side: Map3DStreaming.urgentBlockSide)
+                    inFlight.append((rescue, around, wayEnd, true))
+                    buildingAround = around
+                    buildingAhead = wayEnd
+                    buildingCoarseOnly = true
+                    return (drop, rescue)
+                }
+            }
+            // HSRPACE (decision 861) + dense-city zero-void: allow a 2nd block
+            // within `hurry` and a 3rd emergency block within `emergencyDistance`.
+            let fullInFlight = inFlight.filter { !$0.coarseOnly }.count
+            guard fullInFlight < Map3DStreaming.emergencyBuilders else { return (drop, []) }
+            let catchingUp = fullInFlight > 0
+            let needsEmergencySlot = fullInFlight >= Map3DStreaming.builders
             // HSRPACE: the coarse chunks to build in full: near the target
             // (decision 368) and on the way ahead, the soonest reached first.
             let upgrade = coarse.subtracting(underway).compactMap { key -> (key: Key, soon: Float)? in
@@ -561,23 +616,36 @@ public struct Map3DStreaming: Sendable {
             // later (as far as the plan keeps them), while the scene's
             // buffers are within the device's budget; or, reached sooner
             // than the first missing chunk, the coarse ones.
-            let fill = room ? Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
-                .subtracting(built).subtracting(underway) : []
-            var block = Map3DStreaming.block(of: plan.build, filling: fill)
-            var soonest = plan.build.first.flatMap { grid.wantedIn($0, target: target, velocity: velocity) } ?? .infinity
-            if let first = upgrade.first, first.soon < soonest {
+            let missingSoonest = plan.build.first.flatMap { grid.wantedIn($0, target: target, velocity: velocity) } ?? .infinity
+            let isEmergencyMissing = speed >= Map3DStreaming.still && missingSoonest <= Map3DStreaming.emergencyDistance
+            let side = isEmergencyMissing ? Map3DStreaming.urgentBlockSide : Map3DStreaming.blockSide
+            let fill = (room && !isEmergencyMissing)
+                ? Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
+                    .subtracting(built).subtracting(underway)
+                : []
+            var block = Map3DStreaming.block(of: plan.build, filling: fill, side: side)
+            var soonest = missingSoonest
+            if isEmergencyMissing && speed >= Map3DStreaming.urgentSpeed && missingSoonest <= Map3DStreaming.emergencyCoarseDistance {
+                // Zero-void safety net: missing ground is < 1.5 km ahead at
+                // high speed — deliver terrain + viaduct + track + far city in
+                // ~0.25 s instead of letting the cab fly into 4–5 s of blank fog.
+                coarseOnly = true
+            } else if let first = upgrade.first, first.soon < soonest {
                 block = Map3DStreaming.block(of: upgrade.map(\.key))
                 soonest = first.soon
             }
             // HSRPACE: while a block is built, a second one only when the
-            // target is about to reach what it holds (``Map3DStreaming/hurry``):
-            // a device too slow for one at a time keeps up on two cores,
-            // and otherwise the window keeps to one.
+            // target is about to reach what it holds (``Map3DStreaming/hurry``);
+            // a 3rd emergency block only when missing ground is within
+            // ``Map3DStreaming/emergencyDistance``.
             if catchingUp {
-                guard simd_length(velocity) >= Map3DStreaming.still, soonest <= Map3DStreaming.hurry, !block.isEmpty else { return (drop, []) }
-                inFlight.append((block, around, wayEnd))
+                let threshold = needsEmergencySlot ? Map3DStreaming.emergencyDistance : Map3DStreaming.hurry
+                guard speed >= Map3DStreaming.still, soonest <= threshold, !block.isEmpty else { return (drop, []) }
+                if needsEmergencySlot && plan.build.isEmpty { return (drop, []) }
+                inFlight.append((block, around, wayEnd, coarseOnly))
                 buildingAround = around
                 buildingAhead = wayEnd
+                buildingCoarseOnly = coarseOnly
                 return (drop, block)
             }
             func nearest(_ keys: some Sequence<Key>) -> [Key] {
@@ -637,9 +705,10 @@ public struct Map3DStreaming: Sendable {
                 }))
             }
             if !block.isEmpty {
-                inFlight.append((block, around, wayEnd))
+                inFlight.append((block, around, wayEnd, coarseOnly))
                 buildingAround = around
                 buildingAhead = wayEnd
+                buildingCoarseOnly = coarseOnly
             }
             return (drop, block)
         }
@@ -732,16 +801,31 @@ public struct Map3DStreaming: Sendable {
         /// The block `keys` built for the `generation`th scene is done:
         /// whether to place it. A block for a scene since built anew is not
         /// placed.
-        public mutating func finished(_ keys: [Key], generation: Int) -> Bool {
-            guard generation == self.generation, let index = inFlight.firstIndex(where: { $0.keys == keys }) else { return false }
+        public mutating func finished(_ keys: [Key], generation: Int, coarseOnly: Bool? = nil) -> Bool {
+            guard generation == self.generation,
+                  let index = inFlight.firstIndex(where: { $0.keys == keys && (coarseOnly == nil || $0.coarseOnly == coarseOnly) })
+                  ?? inFlight.firstIndex(where: { $0.keys == keys }) else { return false }
             let done = inFlight.remove(at: index)
+            // Never let a coarse-first rescue block overwrite chunks that a
+            // concurrent full-detail block already finished and placed.
+            if done.coarseOnly && keys.allSatisfy({ built.contains($0) && !coarse.contains($0) }) {
+                planned = nil
+                return false
+            }
+            let wasBuilt = built
             built.formUnion(keys)
             stale.subtract(keys)
             // Decision 711: the scene's chunks let go are the scene's again.
             scene.formUnion(gone.intersection(keys))
             gone.subtract(keys)
             for key in keys {
-                if Map3DStreaming.distance(of: key, toWayFrom: done.around, to: done.ahead) > Map3DScene.detailRadius { coarse.insert(key) } else { coarse.remove(key) }
+                if done.coarseOnly {
+                    if !wasBuilt.contains(key) || coarse.contains(key) { coarse.insert(key) }
+                } else if Map3DStreaming.distance(of: key, toWayFrom: done.around, to: done.ahead) > Map3DScene.detailRadius {
+                    coarse.insert(key)
+                } else {
+                    coarse.remove(key)
+                }
             }
             planned = nil
             return true

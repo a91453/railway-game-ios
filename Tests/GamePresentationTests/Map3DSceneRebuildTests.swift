@@ -280,6 +280,29 @@ final class Map3DSceneRebuildTests: XCTestCase {
         // And the other way, taken up.
         XCTAssertEqual(Map3DSceneRebuild.changes(from: laid.railwaySnapshot(), laid, to: world.railwaySnapshot(), world).count, points.count)
     }
+
+    /// Playable 3D (Step 3): placing or demolishing a company building reports
+    /// its world centre so the 3D scene rebuilds only the touched chunks
+    /// instead of launching a 600-chunk whole-scene rebuild.
+    func testPlacedBuildingAddedOrRemovedReportsChangePointForIncrementalRebuild() throws {
+        var world = GameWorld(
+            bounds: GameWorld.newGameBounds,
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts)
+        )
+        let before = world
+        let site = PlanPoint(x: 3_000 * metre, y: 4_000 * metre)
+        _ = try world.placeBuilding(.departmentStore, at: site)
+
+        let added = Map3DSceneRebuild.changes(from: before.railwaySnapshot(), before, to: world.railwaySnapshot(), world)
+        XCTAssertEqual(added.count, 1)
+        XCTAssertEqual(added[0].x, Double(site.x), accuracy: 0.01)
+        XCTAssertEqual(added[0].y, Double(site.y), accuracy: 0.01)
+
+        let removed = Map3DSceneRebuild.changes(from: world.railwaySnapshot(), world, to: before.railwaySnapshot(), before)
+        XCTAssertEqual(removed.count, 1)
+        XCTAssertEqual(removed[0].x, Double(site.x), accuracy: 0.01)
+        XCTAssertEqual(removed[0].y, Double(site.y), accuracy: 0.01)
+    }
 }
 
 /// Decision 517 續 (PR 3b): how long the 3D scene takes to build again
