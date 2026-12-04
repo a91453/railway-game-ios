@@ -849,45 +849,13 @@
       "hash" : "73e7f129913d7206",
       "triangles" : 3128
     },
-    "klrt-citadis-m1" : {
-      "hash" : "ba24efcaf13d73ff",
-      "triangles" : 8252
+    "klrt-alstom-citadis305" : {
+      "hash" : "4acff03499b035fb",
+      "triangles" : 5984
     },
-    "klrt-citadis-m1-far" : {
-      "hash" : "67e9295783fadf2d",
-      "triangles" : 3996
-    },
-    "klrt-citadis-m2" : {
-      "hash" : "dde60b268ce190fe",
-      "triangles" : 8060
-    },
-    "klrt-citadis-m2-far" : {
-      "hash" : "3b3eec95c6c149c",
-      "triangles" : 3924
-    },
-    "klrt-citadis-np" : {
-      "hash" : "733f3463a002baf0",
-      "triangles" : 3104
-    },
-    "klrt-citadis-np-far" : {
-      "hash" : "9c252a1bc39c821a",
-      "triangles" : 1420
-    },
-    "klrt-citadis-sc1" : {
-      "hash" : "574cde43b353bea4",
-      "triangles" : 4460
-    },
-    "klrt-citadis-sc1-far" : {
-      "hash" : "4e32a765474e41f4",
-      "triangles" : 1608
-    },
-    "klrt-citadis-sc2" : {
-      "hash" : "d82038ccb6d436f1",
-      "triangles" : 4748
-    },
-    "klrt-citadis-sc2-far" : {
-      "hash" : "fdfec4f85fa4296d",
-      "triangles" : 1608
+    "klrt-alstom-citadis305-far" : {
+      "hash" : "85b0365f38b7b608",
+      "triangles" : 2436
     },
     "life-bus" : {
       "hash" : "f3f0241c0f721836",
@@ -1626,20 +1594,20 @@
       "triangles" : 24
     },
     "light-set-klrtCitadis-head" : {
-      "hash" : "ff7231fd43cb8e6f",
-      "triangles" : 146
+      "hash" : "289046ca9e7ea1e9",
+      "triangles" : 52
     },
     "light-set-klrtCitadis-tail" : {
-      "hash" : "c8c0b3aeed064e3b",
-      "triangles" : 156
+      "hash" : "fbd05fe2a38ba3a1",
+      "triangles" : 52
     },
     "light-set-klrtCitadisFar-head" : {
-      "hash" : "e26f55d33b7ef28",
-      "triangles" : 84
+      "hash" : "25e4db559a8ccbf1",
+      "triangles" : 24
     },
     "light-set-klrtCitadisFar-tail" : {
-      "hash" : "72accca60e3bb8cd",
-      "triangles" : 86
+      "hash" : "b2b29173320c6709",
+      "triangles" : 24
     },
     "light-set-metroC341-car" : {
       "hash" : "68e8e62fb8955961",
@@ -2782,20 +2750,20 @@
       "triangles" : 1604
     },
     "set-klrtCitadis-head" : {
-      "hash" : "1fe48aa6320e1412",
-      "triangles" : 15728
+      "hash" : "49c5ef8fa54db52",
+      "triangles" : 3086
     },
     "set-klrtCitadis-tail" : {
-      "hash" : "ddbfa3e97ec6e5c",
-      "triangles" : 15336
+      "hash" : "ced277b37e7b34d9",
+      "triangles" : 3070
     },
     "set-klrtCitadisFar-head" : {
-      "hash" : "9fa105d56c4180ce",
-      "triangles" : 7104
+      "hash" : "276e69514fae426c",
+      "triangles" : 1296
     },
     "set-klrtCitadisFar-tail" : {
-      "hash" : "83c146ed5fd7d58b",
-      "triangles" : 7212
+      "hash" : "2d4b2ad08bc6d88f",
+      "triangles" : 1260
     },
     "set-metroC341-car" : {
       "hash" : "f29076fc0b214434",

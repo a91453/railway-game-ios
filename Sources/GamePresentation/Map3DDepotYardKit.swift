@@ -205,12 +205,9 @@ public enum Map3DDepotYardKit {
             let centres: [Float] = [58.855, 35.25, 11.75, -11.75, -35.25, -58.855]
             for (index, x) in centres.enumerated() { b.add(Map3DC381.model(Map3DC381.arrangement[index], far: true), at: Map3DPoint(x, 0.45, z)) }
         case .lightRail:
-            var x: Float = -15.2
-            for unit in Map3DKaohsiungCitadis.Unit.allCases {
-                let length = Map3DKaohsiungCitadis.length(unit)
-                b.add(Map3DKaohsiungCitadis.model(unit, far: true), at: Map3DPoint(x + length / 2, 0.45, z))
-                x += length + Map3DKaohsiungCitadis.joint
-            }
+            // Decision 1132: the studio's whole Citadis 305, far, its 33.4 m
+            // from x -15.2 as the drawn modules stood.
+            if let train = Map3DKaohsiungCitadis.model(far: true) { b.add(train, at: Map3DPoint(1.5, 0.45, z)) }
         case .taiwanRail:
             for placement in Map3DEMU3000.placements { b.add(Map3DEMU3000.model(placement.unit, far: true), at: Map3DPoint(placement.x, 0.45, z)) }
         }

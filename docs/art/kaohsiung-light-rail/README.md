@@ -1,5 +1,7 @@
 # 高雄輕軌：CAF 與 Citadis 兩套原生 studies
 
+> 決策 1132（2026-12-04）起，遊戲改用本地工作室的整列減面模型（`railway-assets-private-2` `klrt-caf-citadis-2026-12/revision-3/`）；這裡的五模組配方與 `tools/kaohsiung-light-rail/` 已移除，下面的命令要從 git 歷史取回。
+
 本輪兩款同時製作，各五個不同角色、各自近遠景及完整靜態車組。沒有獨立車型前版，這是首次交付；本機試作不是假造的前版。原有綠色三節／五節示意車、其他輕軌與高雄捷運紅橘線均為保護對象，沒有套殼或取其零件。
 
 ![兩款原生模型、共同公尺尺度](overview.png)
@@ -81,7 +83,7 @@ CAF ACR 報告完整箱3.211×1.845×0.750m；模型表現3.211×1.845×0.450m�
 
 ## 重建與交付
 
-重建、驗收命令見 [tools/kaohsiung-light-rail](../../../tools/kaohsiung-light-rail/README.md)。公開／素材互鏈draft、實際producer與素材commit記於 verification；最新head的實際CI查兩張PR；來源與工具先提交，再從producer獨立checkout重出核bytes，不把文件head冒充producer。
+重建、驗收命令見 `tools/kaohsiung-light-rail/README.md`（決策 1132 已移除，見 git 歷史）。公開／素材互鏈draft、實際producer與素材commit記於 verification；最新head的實際CI查兩張PR；來源與工具先提交，再從producer獨立checkout重出核bytes，不把文件head冒充producer。
 
 完整素材分別放 phase1／phase2 的 revision-1，含原生單元與組裝、GLB、限量透明PNG、自含可旋轉縮放下載viewer、單元配置、bounds／面數／SHA。公開只留這張包含兩款的總覽。兩款首次交付均無真正前版；未新增ZIP／history／備份。
 
