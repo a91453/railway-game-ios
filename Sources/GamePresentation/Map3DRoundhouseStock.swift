@@ -5,17 +5,16 @@ import Foundation
 /// player runs. Each stall keeps the same locomotive every time; none is
 /// picked at random.
 ///
-/// A stall of decision 581's model is a closed shell behind a dark door
-/// panel, and its doorway is narrower than a locomotive in stalls 5–9. So
-/// a locomotive stands in one of the wider stalls (1–4, 10–12) on the
-/// stall's centre line, its front towards the turntable and through the
-/// doorway, the rest under the roof, as the real roundhouse's engines wait
-/// with their noses at the open doors.
+/// A locomotive stands on a stall's centre line (decision 1154's model
+/// leaves every stall open, its piers on the outline's front), its front
+/// towards the turntable and through the doorway, the rest under the roof,
+/// as the real roundhouse's engines wait with their noses at the open
+/// doors.
 enum Map3DRoundhouseStock {
     /// The locomotives the roundhouse keeps: the depot's diesels. No
     /// electric one, the model draws no overhead wire; no steam one yet,
     /// the steam locomotive then measured standing 4.76 m on the rails,
-    /// above the doorway's 4.50 m lintel (the decision's next step).
+    /// above decision 581's 4.50 m lintel (decision 1154's is 5.29 m).
     enum Kind: CaseIterable, Sendable {
         /// The R100 in TRA orange (``Map3DR100``).
         case r100
@@ -43,7 +42,7 @@ enum Map3DRoundhouseStock {
     ]
 
     /// The rails' top above the ground, where the wheels stand (decision
-    /// 581's stall rails, 0.08 m bed and 0.11 m rail).
+    /// 1154's stall rails on their bed).
     static let railTop: Float = 0.19
 
     /// The middle of stall `stall`'s track, in degrees round the
@@ -90,33 +89,34 @@ enum Map3DRoundhouseStock {
 }
 
 extension LandmarkMesh {
-    /// Decision 581: the focus the 12 stalls radiate from (OSM turntable
-    /// way 220285048 relative to way 220285047's bounding-box middle).
+    /// Decision 581: the focus the 12 stalls radiate from, the middle of
+    /// OpenStreetMap's turntable (way 220285048) from way 220285047's
+    /// bounding-box middle.
     static let roundhouseFocus: P2 = (6.64, -32.91)
 
-    /// Decision 581: the 13 pier angles (degrees round the focus) bounding
-    /// stalls 1…12, east to west, as OSM way 220285047's stepped rear wall.
+    /// Decision 1154: the 13 pier angles (degrees round the focus)
+    /// bounding stalls 1…12, east to west: the fan's two ends on
+    /// OpenStreetMap's outline, and between them midway between the
+    /// stall tracks' bearings (`tools/landmarks/changhua_roundhouse.py`).
     static let roundhouseStallBounds: [Float] = [
-        55.65, 64.10, 72.55, 81.00, 91.72,
-        98.42, 105.12, 111.82, 118.52,
-        123.72, 134.98, 146.24, 157.50,
+        55.64, 64.37, 72.18, 79.95, 88.58,
+        97.26, 105.65, 113.25, 121.36,
+        130.10, 139.27, 148.71, 157.50,
     ]
 
-    /// Decision 581: each stall's doorway radius.
+    /// Decision 1154: each stall's doorway radius, the piers' faces on
+    /// the outline's front, at the stall's middle.
     static let roundhouseStallRIn: [Float] = [
-        28.60, 28.65, 28.85, 28.95,
-        29.10, 29.20, 29.40, 29.55,
-        29.50, 29.65, 29.95, 30.35,
+        28.50, 28.68, 28.84, 28.80,
+        28.87, 28.98, 29.37, 29.49,
+        29.45, 29.56, 29.90, 30.42,
     ]
 
-    /// Decision 581: the stepped rear wall's radii from OSM way 220285047:
-    /// stalls 1–4 (v12..v16) about 52.4 m; 5–8 (v07..v11) about 58.4 m,
-    /// reaching y = +24.895 m; 9 (v05..v06) about 55.9 m; 10–12 (v00..v04)
-    /// about 52.9 m, reaching x = −42.515 m.
+    /// Decision 1154: each stall's back wall's radius, the old model's
+    /// depth on the outline (stalls 5–8's addition reaches 58 m behind).
     static let roundhouseStallROut: [Float] = [
-        52.20, 52.35, 52.48, 52.60,
-        57.76, 58.44, 58.65, 58.40,
-        55.90,
-        52.72, 52.90, 53.20,
+        52.11, 52.26, 52.20, 52.41,
+        52.48, 52.48, 52.48, 52.48,
+        52.55, 52.51, 52.70, 52.88,
     ]
 }

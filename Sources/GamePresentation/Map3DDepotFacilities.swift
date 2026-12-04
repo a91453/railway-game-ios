@@ -235,15 +235,16 @@ public enum Map3DDepotFacilities {
     }()
 
     /// Where the Changhua Roundhouse's turntable stands, and the middle of
-    /// the roundhouse it serves. The private reference's tw3d pack
-    /// (`Railway/tw3d-reference-clean/source/js/cities/changhua/landmarks/catalog.json`,
-    /// `changhua-roundhouse`) found its pit as the largest clear disc
-    /// inside the hull of OpenStreetMap's outline of the roundhouse (way
-    /// 220285047, ODbL) and outside it: 5.3 m east and 22.3 m south of the
-    /// roundhouse's middle. Its bridge lies towards that middle, along the
-    /// middle stall.
-    public static let roundhouse = (latitude: 24.0858858, longitude: 120.5400988)
-    public static let turntablePlace = (latitude: 24.0858858 - 22.3 / 110_759, longitude: 120.5400988 + 5.3 / 101_684)
+    /// the roundhouse it serves (``Map3DTaipeiLandmark/changhuaRoundhouse``'s
+    /// origin, the middle of OpenStreetMap's box round way 220285047).
+    /// Decision 1154: the pit stands on OpenStreetMap's turntable (way
+    /// 220285048, ODbL), 6.64 m east and 32.91 m south of that middle, the
+    /// focus the stalls and their tracks radiate from
+    /// (``LandmarkMesh/roundhouseFocus``); decision 441 had found it 22.3 m
+    /// south, as the largest clear disc in the outline's hull. Its bridge
+    /// lies towards that middle, along stall 6's track.
+    public static let roundhouse = (latitude: 24.0858608, longitude: 120.5401168)
+    public static let turntablePlace = (latitude: 24.0858608 - 32.91 / 110_759.58, longitude: 120.5401168 + 6.64 / 101_712.67)
 
     /// Decision 785: which of the depot yard kit's systems a depot's shed
     /// is built for, from the types of the trains its lines keep there:
