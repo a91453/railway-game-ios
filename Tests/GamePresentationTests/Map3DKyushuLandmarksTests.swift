@@ -210,6 +210,34 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertEqual(shrine.model(full: false).indices.count / 3, 1692 + 2 * 120 + 2 * 54)
     }
 
+    /// Decision 1141: the Miyazaki Prefectural Office's main building
+    /// stands on the Miyazaki end of Fukuoka's map, its base in the ground,
+    /// its tower some 20 m up, and faces south: its porch's palms (the
+    /// only `bracketGreen`) all south of its middle, its long side turned
+    /// back to OpenStreetMap's 86.3°.
+    func testMiyazakiKenchoFacesSouth() throws {
+        let kencho = Map3DMiyazakiKencho.registration
+        XCTAssertEqual(kencho.map, "fukuoka")
+        XCTAssertEqual(kencho.sink, 2.5)
+        XCTAssertEqual(kencho.model(full: true).indices.count / 3, 3548)
+        XCTAssertEqual(kencho.model(full: false).indices.count / 3, 1540)
+        var (builder, frame, _, _) = try scene(round: kencho)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(kencho.id))
+        let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 45 }
+        let palms = near.filter { $0.color == Map3DPalette.bracketGreen }
+        XCTAssertFalse(palms.isEmpty, "the palms")
+        // The scene's z runs south.
+        XCTAssertGreaterThan(try XCTUnwrap(palms.map(\.z).min()), 12, "the palms south of its middle")
+        let tile = near.filter { $0.color == Map3DPalette.kyushuGold }
+        let up = try XCTUnwrap(tile.map(\.y).max()) - XCTUnwrap(near.map(\.y).min())
+        XCTAssertGreaterThan(up, 21, "its tower over its foot")
+        // The south wall's east end lies north of its west end: 3.6° over
+        // its 72.8 m is 4.6 m.
+        let east = try XCTUnwrap(tile.filter { $0.x > 34 }.map(\.z).max())
+        let west = try XCTUnwrap(tile.filter { $0.x < -34 }.map(\.z).max())
+        XCTAssertEqual(east - west, -4.6, accuracy: 1.0, "its long side at 86.3°")
+    }
+
     /// OpenStreetMap draws Dazaifu's hall, cloister and gate as one
     /// outline 78 m by 50 m whose middle is in the courtyard, which the
     /// hall's model does not cover: it is not drawn (it counts as built),
