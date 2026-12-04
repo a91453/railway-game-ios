@@ -5,7 +5,8 @@ import XCTest
 /// Decision 1150: a built line's first and last train, moved in the lines
 /// panel ten minutes at a time by the new line card's rules, through
 /// GameCore's ``GameWorld/setLineServiceWindow(_:to:)``; a line with a real
-/// timetable shows its timetable's instead.
+/// timetable moves them a run at a time instead, leaving out the runs
+/// before the first train and after the last (its later note).
 final class LineHoursTests: XCTestCase {
     private static let line = TestLine(tiles: 9, row: 1)
     private static let main = LineID(rawValue: 1)
@@ -112,13 +113,9 @@ final class LineHoursTests: XCTestCase {
 
     // MARK: - A real timetable
 
-    /// A line with runs goes by its timetable, so it shows the first run's
-    /// departure and the last's, past midnight the next day, and a line
-    /// without runs shows none.
-    func testALineWithATimetableShowsItsFirstAndLastTrain() throws {
-        var world = try Self.makeLineWorld()
-        XCTAssertNil(world.line(id: Self.main)?.timetableHours)
-        XCTAssertNil(world.line(id: Self.main)?.timetableHoursText(in: .english))
+    /// Runs at 12:00, 05:12 and 00:20 the next day.
+    private static func makeTimetableWorld() throws -> GameWorld {
+        var world = try makeLineWorld()
         func run(from: Int, to: Int, leaving start: Int64) -> LineRun {
             LineRun(from: from, to: to, times: (0..<4).map { leg in
                 let at = start + Int64(leg) * 300
@@ -130,13 +127,72 @@ final class LineHoursTests: XCTestCase {
             run(from: 3, to: 0, leaving: 5 * 3_600 + 12 * 60),
             run(from: 0, to: 3, leaving: 24 * 3_600 + 20 * 60),
         ])
-        let line = try XCTUnwrap(world.line(id: Self.main))
+        return world
+    }
+
+    /// A line with runs shows the first run's departure and the last's,
+    /// past midnight the next day, and a line without runs shows none.
+    func testALineWithATimetableShowsItsFirstAndLastTrain() throws {
+        XCTAssertNil(try Self.makeLineWorld().line(id: Self.main)?.timetableHours)
+        XCTAssertNil(try Self.makeLineWorld().line(id: Self.main)?.timetableHoursText(in: .english))
+        let line = try XCTUnwrap(try Self.makeTimetableWorld().line(id: Self.main))
+        XCTAssertEqual(line.runStarts, [18_720, 43_200, 87_600])
         XCTAssertEqual(line.timetableHours?.first, 312)
         XCTAssertEqual(line.timetableHours?.last, 1460)
+        XCTAssertEqual(line.timetableFirstTrainText, "05:12")
+        XCTAssertEqual(line.timetableLastTrainText(in: .english), "00:20 next day")
         XCTAssertEqual(
             line.timetableHoursText(in: .english),
-            "Runs its real timetable: first train 05:12, last train 00:20 next day. Its times are not changed here."
+            "Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times."
         )
-        XCTAssertEqual(line.timetableHoursText(in: .traditionalChinese), "照真實時刻表行駛：首班車 05:12、末班車 翌日 00:20。時刻不能在這裡改。")
+        // The whole timetable cannot reach further.
+        XCTAssertNil(line.runHoursMovingFirst(by: -1))
+        XCTAssertNil(line.runHoursMovingLast(by: 1))
+    }
+
+    /// Each move takes the first or last train one run on, leaving out the
+    /// runs past it through GameCore's run hours; the runs it keeps keep
+    /// their times, and the whole timetable comes back in one tap.
+    func testTheSessionLeavesOutTheEarliestAndLatestRuns() async throws {
+        try await MainActor.run {
+            var expected = try Self.makeTimetableWorld()
+            let session = GameSession(world: expected, language: .english)
+
+            session.moveSelectedLineFirstRun(by: 1)
+            try expected.setLineRunHours(Self.main, to: LineRunHours(first: 43_200, last: 87_600))
+            XCTAssertEqual(session.world, expected)
+            XCTAssertEqual(session.message, StatusMessage(kind: .success, text: "Main's first train now leaves at 12:00."))
+            let line = try XCTUnwrap(session.world.line(id: Self.main))
+            XCTAssertEqual(line.runsLeftOut.earlier, 1)
+            XCTAssertEqual(line.runsLeftOut.later, 0)
+            XCTAssertEqual(
+                line.timetableHoursText(in: .english),
+                "Leaves out 1 of its real timetable's trains: 1 before the first train and 0 after the last. The others keep their times."
+            )
+            XCTAssertEqual(line.timetableHoursText(in: .traditionalChinese), "真實時刻表有 1 班不開：首班車之前 1 班、末班車之後 0 班。其他班次時刻不變。")
+            // Its runs keep their times.
+            XCTAssertEqual(line.runs, try Self.makeTimetableWorld().line(id: Self.main)?.runs)
+
+            session.moveSelectedLineLastRun(by: -1)
+            try expected.setLineRunHours(Self.main, to: LineRunHours(first: 43_200, last: 43_200))
+            XCTAssertEqual(session.world, expected)
+            XCTAssertEqual(session.message?.text, "Main's last train now leaves at 12:00.")
+            // The last train cannot go before the first.
+            session.moveSelectedLineLastRun(by: -1)
+            session.moveSelectedLineFirstRun(by: 1)
+            XCTAssertEqual(session.world, expected)
+
+            session.sendSelectedLineWholeTimetable()
+            try expected.setLineRunHours(Self.main, to: nil)
+            XCTAssertEqual(session.world, expected)
+            XCTAssertEqual(session.message?.text, "Main runs its whole timetable again.")
+
+            // Moved back to the timetable's own first train, it sends every
+            // run, as before.
+            session.moveSelectedLineFirstRun(by: 1)
+            session.moveSelectedLineFirstRun(by: -1)
+            XCTAssertNil(session.world.line(id: Self.main)?.runHours)
+            XCTAssertEqual(session.world, expected)
+        }
     }
 }

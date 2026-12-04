@@ -15,6 +15,32 @@
 // waits for it, and is dropped for the day when it is late by more than
 // ``LineRun/latestDispatch``.
 
+/// Which of a line's runs it sends out (decision 1150, later): those whose
+/// first departure, in seconds of their service day, is from `first` to
+/// `last`. With it a player leaves out a real timetable's earliest and
+/// latest trains; every run it keeps leaves at its own times.
+public struct LineRunHours: Hashable, Sendable, Codable {
+    public let first: Int64
+    public let last: Int64
+
+    public init(first: Int64, last: Int64) {
+        self.first = first
+        self.last = last
+    }
+
+    /// From second 0 to the last, before the second midnight
+    /// (``LineRun/latestSecond``).
+    var isValid: Bool {
+        0 <= first && first <= last && last < LineRun.latestSecond
+    }
+
+    /// Whether `run` sets off within the hours.
+    public func contains(_ run: LineRun) -> Bool {
+        let departure = run.times[0].departure
+        return first <= departure && departure <= last
+    }
+}
+
 /// One call of a run: when the train arrives and leaves, in seconds of
 /// the run's service day (0 its midnight; a call after the next midnight
 /// is past 86,400).
@@ -178,6 +204,12 @@ extension ServiceLine {
         !runs.isEmpty
     }
 
+    /// Whether the line sends `run` out (decision 1150, later): within its
+    /// ``runHours``, or always when it has none.
+    public func sends(_ run: LineRun) -> Bool {
+        runHours?.contains(run) ?? true
+    }
+
     /// Whether `runs` can be this line's: each a run of it (see
     /// ``LineRun/isValid(stopCount:ring:)``), on a line that has no
     /// patterns and calls at no station twice. Since decision 535 a ring
@@ -317,7 +349,7 @@ extension ServiceLine {
         guard hasRuns else { return [] }
         let today = GameTime.floorDivide(now.seconds, GameTime.secondsPerDay)
         var due: [(run: Int, day: Int64, start: Int64)] = []
-        for (index, run) in runs.enumerated() {
+        for (index, run) in runs.enumerated() where sends(run) {
             for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (runDays[index] ?? -1) < day && run.fits(onDay: day) {
                 let start = run.start(onDay: day)
                 if start - LineRun.earliestDispatch <= now.seconds, now.seconds <= start + LineRun.latestDispatch {
@@ -337,7 +369,7 @@ extension ServiceLine {
         guard hasRuns else { return nil }
         let today = GameTime.floorDivide(now.seconds, GameTime.secondsPerDay)
         var soonest: Int64?
-        for (index, run) in runs.enumerated() {
+        for (index, run) in runs.enumerated() where sends(run) {
             for day in (today - 2)...(today + 8) where day >= 0 && run.runs(onDay: day) && (runDays[index] ?? -1) < day && run.fits(onDay: day) {
                 let start = run.start(onDay: day)
                 for edge in [start - LineRun.earliestDispatch, start + LineRun.latestDispatch + 1] where edge > now.seconds {
