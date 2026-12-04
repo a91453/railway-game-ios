@@ -1,2 +1,0 @@
-en: A built line's first and last train can now be moved in Lines, ten minutes at a time.
-zh: 路線建好後，也能在「路線」裡調首班車和末班車，每次 10 分鐘。
