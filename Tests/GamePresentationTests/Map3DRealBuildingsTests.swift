@@ -338,4 +338,80 @@ final class Map3DRealBuildingsTests: XCTestCase {
         XCTAssertTrue(none.addRealBuildings([area], frame: frame, clearOf: standing).isEmpty)
         XCTAssertTrue(none.nearMeshes.isEmpty && none.meshes.isEmpty)
     }
+
+    // MARK: - Roofs (decision 1136, ROOF-VARIETY)
+
+    /// A rooftop room over the whole roof: 14 triangles under one slope or
+    /// two, inside the roof's box but for the sheet's eaves, no higher
+    /// than its walls and the sheet's rise.
+    func testARooftopRoomCoversTheRoofInFourteenTriangles() {
+        let top = Map3DPoint(0, 12, 0), length: Float = 14, width: Float = 6
+        var forms = Set<Bool>()
+        for seed in 0..<40 {
+            let r = { (salt: Int32) in map3DRandom(Int32(seed), 7, salt: salt) }
+            forms.insert(r(1105) < Map3DTaiwanRoofs.gableShare)
+            var mesh = Map3DMesh()
+            Map3DScene.Builder.addRooftopRoom(&mesh, top: top, along: Map3DPoint(0, 0, -1), length: length, width: width, r: r)
+            XCTAssertEqual(mesh.triangleCount, 14, "seed \(seed)")
+            let highest = top.y + Map3DTaiwanRoofs.roomHeight.low + Map3DTaiwanRoofs.roomHeight.more + Map3DTaiwanRoofs.sheetRise
+            for vertex in mesh.vertices {
+                XCTAssertGreaterThanOrEqual(vertex.y, top.y - 0.5, "seed \(seed)")
+                XCTAssertLessThanOrEqual(vertex.y, highest + 0.001, "seed \(seed)")
+                XCTAssertLessThanOrEqual(abs(vertex.x), width / 2 + 0.31, "seed \(seed)")
+                XCTAssertLessThanOrEqual(abs(vertex.z), length / 2 + 0.31, "seed \(seed)")
+            }
+            // Every face wound to face the way it is lit.
+            for at in stride(from: 0, to: mesh.indices.count, by: 3) {
+                let a = mesh.vertices[Int(mesh.indices[at])], b = mesh.vertices[Int(mesh.indices[at + 1])], c = mesh.vertices[Int(mesh.indices[at + 2])]
+                XCTAssertGreaterThan((b.position - a.position).cross(c.position - a.position).dot(Map3DPoint(a.nx, a.ny, a.nz)), 0)
+            }
+        }
+        XCTAssertEqual(forms, [true, false], "both one slope and two")
+    }
+
+    /// On a Taiwanese map, some houses' roofs carry a room over the whole
+    /// of them (near and afar), and some low houses' are pitched, with
+    /// nothing standing on them.
+    func testTaiwaneseRoofsShowTheirOutline() {
+        let world = GameWorld.newGame()
+        func house(_ index: Int, storeys: Int, length: Float, width: Float, far: Bool = false) -> (mesh: Map3DMesh, eaves: Float) {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+            builder.target = far ? .far : .near
+            let corner = Map3DPoint(Float(index % 20) * 53, 0, Float(index / 20) * 41)
+            let ring = [Map3DPoint(0, 0, 0), Map3DPoint(width, 0, 0), Map3DPoint(width, 0, length), Map3DPoint(0, 0, length)].map { $0 + corner }
+            let eaves = Float(storeys) * 3.2
+            builder.addRealBuilding([[ring]], ground: 0, height: eaves, storeys: storeys, kind: .house)
+            return ((far ? builder.farMeshes : builder.nearMeshes).values.reduce(into: Map3DMesh()) { $0.append($1) }, eaves)
+        }
+        // A 透天 of three floors, 6 m by 14 m: what stands over its roof
+        // reaching from end to end is a room over the whole of it.
+        var whole = 0, farWhole = 0
+        for index in 0..<300 {
+            let (mesh, eaves) = house(index, storeys: 3, length: 14, width: 6)
+            let raised = mesh.vertices.filter { $0.y > eaves + 2 }.map(\.z)
+            guard let low = raised.min(), let high = raised.max(), high - low > 14 * 0.8 else { continue }
+            whole += 1
+            let (far, _) = house(index, storeys: 3, length: 14, width: 6, far: true)
+            let afar = far.vertices.filter { $0.y > eaves + 2 }.map(\.z)
+            if let low = afar.min(), let high = afar.max(), high - low > 14 * 0.8 { farWhole += 1 }
+        }
+        // Decision 764's blue tenth and half of decision 235's quarter.
+        XCTAssertGreaterThan(whole, 30, "\(whole) of 300")
+        XCTAssertLessThan(whole, 105, "\(whole) of 300")
+        XCTAssertEqual(farWhole, whole, "the same rooms afar")
+        // A house of one floor, 6 m by 10 m: its ridge 1.5 m over its
+        // eaves on decision 764's red tiles and dark sheet steel (three
+        // in ten), and nothing standing on it.
+        var pitched = 0
+        for index in 0..<300 {
+            let (mesh, eaves) = house(index, storeys: 1, length: 10, width: 6)
+            let ridge = eaves + 3 * Map3DNordic.pitch
+            let over = mesh.vertices.filter { $0.y > eaves + 0.01 }
+            guard over.contains(where: { abs($0.y - ridge) < 0.001 }) else { continue }
+            pitched += 1
+            XCTAssertTrue(over.allSatisfy { $0.y <= ridge + 0.001 }, "nothing over a pitched roof")
+        }
+        XCTAssertGreaterThan(pitched, 50, "\(pitched) of 300")
+        XCTAssertLessThan(pitched, 140, "\(pitched) of 300")
+    }
 }

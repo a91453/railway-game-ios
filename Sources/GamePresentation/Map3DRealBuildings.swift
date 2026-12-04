@@ -361,8 +361,21 @@ extension Map3DScene.Builder {
         // Decision 802: a northern map's roofs under snow, and a Finnish
         // house's pitched.
         if look.snow, !snowedRoof { roof = Map3DSnowGround.roof(roof) }
-        let pitched = look.buildings.pitchesLowRoofs && !canopy && !hipped
-            && Self.isPitched(kind, storeys: storeys, area: area, single: polygons.count == 1 && polygons[0].count == 1, box: box)
+        // Decision 1136: on a Taiwanese map, a low house's red tiles, or a
+        // house of one floor's dark sheet steel, pitched; decision 764's
+        // blue sheet-steel room over the whole roof standing on it, the
+        // roof under it concrete (and half decision 235's rooms on a
+        // house's roof over the whole of it, below).
+        let taiwanRoofs = clutter && !canopy && !hipped && !oceanPark
+        let taiwanPitched = taiwanRoofs && Self.isPitched(kind, storeys: storeys, area: area, single: single, box: box)
+            && (roof == Map3DTaiwanRoofs.tile || (storeys == 1 && roof == Map3DTaiwanRoofs.sheet))
+        let roomFits = taiwanRoofs && !taiwanPitched
+            && Map3DTaiwanRoofs.roomCovers(kind: kind, storeys: storeys, single: single, fill: area / max(1, box.length * box.width),
+                                           box: (box.length, box.width))
+        let roomed = roomFits && roof == Map3DTaiwanRoofs.wholeRoom
+        if roomed { roof = Map3DPalette.roof }
+        let pitched = taiwanPitched || look.buildings.pitchesLowRoofs && !canopy && !hipped
+            && Self.isPitched(kind, storeys: storeys, area: area, single: single, box: box)
         if pitched {
             roofPaint = nil
         } else if nordic, snowedRoof {
@@ -481,10 +494,19 @@ extension Map3DScene.Builder {
             // Only on a house's roof, not a long terrace's or a hall's.
             // Decision 802: and only where roofs have them.
             guard clutter, box.length > 4, box.width > 3.2, box.length < 30, box.width < 16 else { return }
+            // Decision 1136: the room over the whole roof, near and afar.
+            if roomed {
+                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, r: r)
+                return
+            }
             let spot = top - box.along * (box.length / 4)
             if r(6) < 0.55 {
                 let tank = r(7) < 0.5 ? Map3DPalette.tankBlue : Map3DPalette.tankSteel
                 mesh.addBox(base: spot, forward: box.along, length: 1.6, width: 1.6, height: 2.2, top: tank, side: tank)
+            } else if r(6) < 0.8, roomFits, r(12) < Map3DTaiwanRoofs.wholeShare {
+                // Decision 1136: half the sheet-steel rooms a house's roof
+                // fits over the whole of it.
+                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, r: r)
             } else if r(6) < 0.8 {
                 let tin = Self.pick(Map3DPalette.tinRoofs, r(11))
                 let length = box.length / 2 - 0.4, width = box.width - 0.8
@@ -569,7 +591,7 @@ extension Map3DScene.Builder {
             let house = kind == .shophouse || kind == .house || (kind == .flats && storeys <= 6)
             switch kind {
             case _ where house:
-                if !far { addClutter(&mesh, top: top) }
+                if !far, !pitched { addClutter(&mesh, top: top) }
             case .flats, .office, .civic:
                 if !far {
                     Self.addRoofPlant(&mesh, on: top, forward: box.along, length: box.length * 0.8, width: box.width * 0.8, r: r, salt: 30)
@@ -599,7 +621,7 @@ extension Map3DScene.Builder {
             }
             farSizing = nil
         }
-        if far, !hipped, !hongKong, kind == .shophouse || kind == .house || (kind == .flats && storeys <= 6) {
+        if far, !hipped, !hongKong, !pitched, kind == .shophouse || kind == .house || (kind == .flats && storeys <= 6) {
             mesh(at: centre) { addClutter(&$0, top: Map3DPoint(box.centre.x, ground + eaves, box.centre.z)) }
         }
         // Decision 817: near, what stands out of a tower's walls.
@@ -620,8 +642,10 @@ extension Map3DScene.Builder {
             }
             let small = box.length > 4 && box.width > 3.2 && box.length < 30 && box.width < 16
             let cluttered = (kind == .shophouse || kind == .house || (kind == .flats && storeys <= 6)) && small && r(6) < 0.8
+            // Decision 1136: none on a pitched roof or under a room over
+            // the whole of it.
             addRealFacade(outline, centre: centre, ground: ground, height: height, storeys: storeys, kind: kind, wall: wall, street: street,
-                          rooms: !cluttered && look.buildings.hasArcades, r: r)
+                          rooms: !cluttered && !pitched && !roomed && look.buildings.hasArcades, r: r)
         }
         // Decision 232: the shadow round its foot, wider under a taller
         // one (none under a canopy, whose box is mostly open ground).
