@@ -47,7 +47,7 @@ final class RealLineBundleTests: XCTestCase {
         let taiwan = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .simple)
         checkEveryLineIsSoldOnce(taiwan)
         XCTAssertEqual(bundles(of: taiwan).filter { $0.count > 1 }, [["tra:LIUJIA", "tra:NEIWAN"], ["ntdlrt:V", "ntdlrt:VB"]])
-        XCTAssertEqual(taiwan.realLineBundles.count, 14, "16 lines, two pairs")
+        XCTAssertEqual(taiwan.realLineBundles.count, 15, "17 lines, two pairs")
 
         let hongKong = try HongKongMapTests.hongKong()
         checkEveryLineIsSoldOnce(hongKong)

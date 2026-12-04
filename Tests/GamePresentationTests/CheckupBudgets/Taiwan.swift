@@ -68,6 +68,9 @@ extension TimetableCheckupBudgets {
     /// 19:35). The 9 left are three other places (the decision's §5).
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
         "thsr_sched:THSR realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 1149: the Alishan Forest Railway, its trains turning
+        // back at its three zigzags; one run late under a new game's rules.
+        "afr:AFR_ALISHAN simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),

@@ -18,6 +18,10 @@ enum TimetableCheckupWorlds {
         if id == ThsrSaleTests.id {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 25, balance: Money(1_000_000_000_000))
         }
+        // Decision 1149: the Alishan Forest Railway, 71 km up the mountain.
+        if id == AlishanSaleTests.id {
+            return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 22, balance: Money(1_000_000_000_000))
+        }
         if id == RealBranchLine.yilanLine {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 23, balance: Money(1_000_000_000_000))
         }
