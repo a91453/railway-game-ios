@@ -86,6 +86,26 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1147: the Nippo Line, Kokura to Oita and on to
+                // Miyazaki Airport, run by its limited expresses
+                // (`MapPacks/fukuoka/jrkyushu.json`).
+                DataSourceCredit(
+                    id: "nippoLine",
+                    title: language.text("Nippo Line", "日豐本線"),
+                    detail: language.text(
+                        "JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.",
+                        "JR九州日豐本線小倉到大分，再到宮崎機場，車站有中文、英文與日文站名。列車是音速號、日輪號與日向號，照 JR九州特急的時刻表行駛。"
+                    ),
+                    notice: language.text(
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與九州旅客鐵道、日本政府沒有任何關係。"
+                    ),
+                    links: [
+                        landNumericalRailwayData(in: language),
+                        ccByLicense,
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // Decision 1029: the Sanyo Shinkansen, Hakata to Kokura; decision
                 // 1120, on to Shin-Iwakuni
                 // (`MapPacks/fukuoka/sanyoshinkansen.json`).

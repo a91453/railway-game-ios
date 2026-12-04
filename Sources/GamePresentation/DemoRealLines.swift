@@ -123,6 +123,9 @@ public struct DemoRealLines: Sendable {
         // Decision 1144: the Hohi Line's four, the ASO BOY!'s (its Kyushu
         // Odan Limited Express runs two to four).
         case "jrkyushu|HH": 4
+        // Decision 1147: the Nichirin's four south of Oita (the Sonic's
+        // six north of it, the system's).
+        case "jrkyushu|NS": 4
         default: cars(ofSystem: system)
         }
     }

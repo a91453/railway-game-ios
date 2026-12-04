@@ -46,6 +46,11 @@ extension Map3DRealTrains {
                 return Formation(key: Map3DKyushuKiha185.key, cars: Map3DKyushuKiha185.cars,
                                  runs: Dictionary(uniqueKeysWithValues: hohiAsoboyRuns.map { ($0, asoboy) }))
             }
+            // Decision 1147: the Nippo Line south of Oita, the Nichirin's
+            // 787 series, four cars; north of it (decision 1152) the
+            // Sonic's 885, its other runs the 883, the Relay Kamome's below.
+            if id == "NS" { return Formation(key: Map3DKyushu787.key, cars: 4) }
+            if id == "NP" { return Formation(key: Map3DKyushu885.key, cars: 6, alternate: Map3DKyushu883.key) }
             return Formation(key: Map3DKyushu885.key, cars: Map3DKyushu885.cars, alternate: Map3DKyushu787.key)
         case "sanyoshinkansen":
             // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars,
