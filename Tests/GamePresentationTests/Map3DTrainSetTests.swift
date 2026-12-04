@@ -108,12 +108,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 1122: the studio's Danhai and Ankeng half trains
                     // (revision-4), 2,530 to 2,826 near and 1,080 to 1,186 far.
                     : Self.newTaipeiLRT.contains(set.key) ? 1_000...2_900
-                    // Decision 1132: the studio's CAF Urbos 3 half trains, 3,370
-                    // to 3,386 near and 1,604 to 1,644 far.
-                    : ["klrtCAF", "klrtCAFFar"].contains(set.key) ? 1_500...3_500
-                    // Decision 496: the Kaohsiung Citadis's half trains, near and far
-                    // (#1506's Citadis 7,104 far).
-                    : Self.lightRails.contains(set.key) ? 7_000...25_200
+                    // Decision 1132: the studio's Kaohsiung half trains, 3,070 to
+                    // 3,386 near and 1,260 to 1,644 far.
+                    : Self.lightRails.contains(set.key) ? 1_200...3_500
                     : name == set.headName && ["R100CK", "R100CKFar"].contains(set.key) ? 100...15_000
                     // Decision 541: the Blue Train's two R100s, 14,636 near and
                     // 6,932 far; decision 1130: the studio's coaches 3,692 to
