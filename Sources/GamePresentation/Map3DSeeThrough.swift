@@ -167,13 +167,25 @@ public struct Map3DSeeThrough: Equatable, Sendable {
     /// (`Map3DSeeThroughCars` in `Map3DShaders.metal`): ``most`` rows of
     /// a car's middle on its rails, then how many cars, ``radius``,
     /// ``opacity`` and ``clearance``, then ``beside`` and ``bodyMiddle``.
-    public var floats: [Float] {
+    public var floats: [Float] { floats(samples: 4) }
+
+    /// Map3D phone performance, step 4 (2026-12-03): the floats for a view
+    /// taking `samples` a pixel. Alpha to coverage can only show a share
+    /// of a pixel's samples, so with two the building in the cone keeps
+    /// one of them (half), not a quarter that the GPU would round to none
+    /// or one; with four (and with one, Battery Saver's, as it always was)
+    /// ``opacity``.
+    public static func shaderOpacity(samples: Int) -> Float {
+        samples >= 2 ? max(opacity, 1 / Float(samples)) : opacity
+    }
+
+    public func floats(samples: Int) -> [Float] {
         var rows: [Float] = []
         for index in 0..<Self.most {
             let car = index < cars.count ? cars[index] : .zero
             rows += [car.x, car.y, car.z, 0]
         }
-        return rows + [Float(cars.count), Self.radius, Self.opacity, Self.clearance, Self.beside, Self.bodyMiddle, 0, 0]
+        return rows + [Float(cars.count), Self.radius, Self.shaderOpacity(samples: samples), Self.clearance, Self.beside, Self.bodyMiddle, 0, 0]
     }
 
     static func smoothstep(_ low: Float, _ high: Float, _ x: Float) -> Float {
