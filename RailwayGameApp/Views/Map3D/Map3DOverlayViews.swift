@@ -1051,6 +1051,27 @@ struct Map3DBuildBar: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .glassBackground(in: Capsule())
+            } else if session.networkStart != nil, session.networkEnd != nil {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(verbatim: language.text("Calculating track…", "計算軌道中…"))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
+                    Button {
+                        session.clearNetworkDraft()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption2.weight(.bold))
+                            .frame(width: 24, height: 24)
+                            .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("map3D.buildBar.cancel")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .glassBackground(in: Capsule())
             } else if session.networkStart != nil {
                 HStack(spacing: 8) {
                     Text(verbatim: language.text("Tap destination on the 3D map", "在 3D 地圖點選終點"))

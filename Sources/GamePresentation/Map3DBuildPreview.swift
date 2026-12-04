@@ -331,6 +331,112 @@ public enum Map3DBuildPreview {
         return .merging([ring, platformMesh])
     }
 
+    // MARK: - Instant 0ms bridge for newly built tracks & platforms
+
+    /// Playable 3D (Step 2): immediately draws any newly built track edges or
+    /// platforms in `world` that are not yet baked into `renderedWorld`, so
+    /// confirming track/station construction in 3D gives 0 ms visual feedback
+    /// while `Map3DSceneCache` incrementally rebuilds the full 3D chunks.
+    public static func pendingBuilt(
+        in world: GameWorld,
+        comparedTo renderedWorld: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground
+    ) -> Mesh {
+        let renderedEdges = Set(renderedWorld.network.edges.map(\.id))
+        let renderedPlatforms = Set(renderedWorld.network.platforms)
+        let newEdges = world.network.edges.filter { !renderedEdges.contains($0.id) }
+        let newPlatforms = world.network.platforms.filter { !renderedPlatforms.contains($0) }
+        guard !newEdges.isEmpty || !newPlatforms.isEmpty else { return .empty }
+
+        var meshes: [Mesh] = []
+        meshes.reserveCapacity(newEdges.count + newPlatforms.count)
+
+        for edge in newEdges {
+            guard let coords = world.trackGeometry(of: edge.id)?.points, coords.count >= 2 else { continue }
+            meshes.append(trackRibbon(
+                coordinates: coords,
+                width: singleTrackWidth,
+                isValid: true,
+                space: space,
+                ground: ground,
+                drawsPiers: true,
+                style: .justBuilt
+            ))
+        }
+
+        let metre = Float(WorldCoordinate.unitsPerMetre)
+        for platform in newPlatforms {
+            guard let geometry = world.trackGeometry(of: platform.edge) else { continue }
+            let samples = max(4, min(16, Int((platform.end - platform.start) / (12 * WorldCoordinate.unitsPerMetre)) + 2))
+            var pts: [Map3DPoint] = []
+            pts.reserveCapacity(samples)
+            for i in 0..<samples {
+                let frac = Double(i) / Double(samples - 1)
+                let dist = platform.start + Int64((Double(platform.end - platform.start) * frac).rounded())
+                let loc = geometry.location(at: dist).position
+                let flat = space.point(WorldCoordinate(x: loc.x, y: loc.y))
+                let y = Float(loc.z) / metre + Map3DScene.railLift + 0.35
+                pts.append(Map3DPoint(flat.x, y, flat.z))
+            }
+            let (leftPts, rightPts) = offsetPolyline(pts, halfWidth: 4.6)
+            var visTri: [Map3DVertex] = []
+            var occTri: [Map3DVertex] = []
+            var visLine: [Map3DVertex] = []
+            var occLine: [Map3DVertex] = []
+            let deckVis = rgba(0x78C8DC, alpha: 185)
+            let deckOcc = rgba(0x78C8DC, alpha: 60)
+            let lineVis = rgba(0xD8F8FF, alpha: 245)
+            let lineOcc = rgba(0xD8F8FF, alpha: 96)
+            let canopyH: Float = 3.8
+            for i in 0..<(pts.count - 1) {
+                let l0 = leftPts[i], l1 = leftPts[i + 1]
+                let r0 = rightPts[i], r1 = rightPts[i + 1]
+                appendQuad(l0, r0, r1, l1, color: deckVis, into: &visTri)
+                appendQuad(l0, r0, r1, l1, color: deckOcc, into: &occTri)
+                let lt0 = Map3DPoint(l0.x, l0.y + canopyH, l0.z)
+                let lt1 = Map3DPoint(l1.x, l1.y + canopyH, l1.z)
+                let rt0 = Map3DPoint(r0.x, r0.y + canopyH, r0.z)
+                let rt1 = Map3DPoint(r1.x, r1.y + canopyH, r1.z)
+                appendLine(l0, l1, color: lineVis, into: &visLine)
+                appendLine(r0, r1, color: lineVis, into: &visLine)
+                appendLine(lt0, lt1, color: lineVis, into: &visLine)
+                appendLine(rt0, rt1, color: lineVis, into: &visLine)
+                appendLine(l0, l1, color: lineOcc, into: &occLine)
+                appendLine(r0, r1, color: lineOcc, into: &occLine)
+            }
+            meshes.append(Mesh(
+                visibleTriangles: visTri,
+                occludedTriangles: occTri,
+                visibleLines: visLine,
+                occludedLines: occLine
+            ))
+        }
+
+        return .merging(meshes)
+    }
+
+    /// Lightweight connecting guide shown during the single frame while
+    /// `GameSession.networkPreview` finishes planning a newly picked pair of ends.
+    public static func pendingGuide(
+        from start: WorldCoordinate,
+        to end: WorldCoordinate,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground
+    ) -> Mesh {
+        let a = trackBeacon(at: start, space: space, ground: ground, isValid: true)
+        let b = trackBeacon(at: end, space: space, ground: ground, isValid: true)
+        let ribbon = trackRibbon(
+            coordinates: [start, end],
+            width: singleTrackWidth * 0.75,
+            isValid: true,
+            space: space,
+            ground: ground,
+            drawsPiers: false
+        )
+        return .merging([ribbon, a, b])
+    }
+
     // MARK: - 3D track start beacon & ghost track ribbon
 
     /// Glowing 3D ground halo and vertical beacon marking the first tapped end
@@ -457,13 +563,19 @@ public enum Map3DBuildPreview {
         return .merging(meshes)
     }
 
+    private enum RibbonStyle {
+        case ghost
+        case justBuilt
+    }
+
     private static func trackRibbon(
         coordinates: [WorldCoordinate],
         width: Float,
         isValid: Bool,
         space: Map3DPick.Space,
         ground: Map3DPick.Ground,
-        drawsPiers: Bool
+        drawsPiers: Bool,
+        style: RibbonStyle = .ghost
     ) -> Mesh {
         let metre = Float(WorldCoordinate.unitsPerMetre)
         let pts: [Map3DPoint] = coordinates.map { coord in
@@ -479,9 +591,9 @@ public enum Map3DBuildPreview {
         var visLine: [Map3DVertex] = []
         var occLine: [Map3DVertex] = []
 
-        let fillHex: UInt32 = isValid ? 0x2CE6A8 : 0xFF4D3D
-        let lineHex: UInt32 = isValid ? 0x7EFFE0 : 0xFF8A7A
-        let pierHex: UInt32 = isValid ? 0x4FD1FF : 0xFF6B57
+        let fillHex: UInt32 = style == .justBuilt ? 0x6BBED0 : (isValid ? 0x2CE6A8 : 0xFF4D3D)
+        let lineHex: UInt32 = style == .justBuilt ? 0xE2FAFF : (isValid ? 0x7EFFE0 : 0xFF8A7A)
+        let pierHex: UInt32 = style == .justBuilt ? 0xA8C4D0 : (isValid ? 0x4FD1FF : 0xFF6B57)
 
         var distanceAccum: Float = 0
         var nextSleeper: Float = sleeperSpacingMetres * 0.5
@@ -499,8 +611,10 @@ public enum Map3DBuildPreview {
             let isTunnel = midY < gY - 1.5
             let isElevated = midY > gY + 2.5
 
-            // Boost see-through alpha for underground tunnels so their path reads clearly.
-            let triVisColor = rgba(fillHex, alpha: isTunnel ? 86 : 124)
+            // Boost see-through alpha for underground tunnels so their path reads clearly;
+            // newly built edges render firmer so they read as solid immediately while 3D chunks bake.
+            let baseVisAlpha: UInt32 = style == .justBuilt ? (isTunnel ? 96 : 196) : (isTunnel ? 86 : 124)
+            let triVisColor = rgba(fillHex, alpha: baseVisAlpha)
             let triOccColor = rgba(fillHex, alpha: isTunnel ? 96 : 44)
             let lineVisColor = rgba(lineHex, alpha: 245)
             let lineOccColor = rgba(lineHex, alpha: isTunnel ? 168 : 96)

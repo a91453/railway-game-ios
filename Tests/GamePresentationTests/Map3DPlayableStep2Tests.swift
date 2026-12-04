@@ -209,4 +209,34 @@ final class Map3DPlayableStep2Tests: XCTestCase {
         let invalidMesh = Map3DBuildPreview.trackPreview(invalidPreview, space: flatSpace(), ground: flatGround())
         XCTAssertNotEqual(validMesh.visibleTriangles.first?.color, invalidMesh.visibleTriangles.first?.color)
     }
+
+    func testPendingBuiltRendersNewlyAddedEdgesUntilSceneCatchesUp() throws {
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let builtWorld = try newGameLine(through: [towns[0], towns[1]])
+        let emptyWorld = GameWorld(
+            bounds: builtWorld.bounds,
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts)
+        )
+
+        // When renderedWorld is already up to date, pendingBuilt should be empty.
+        let caughtUp = Map3DBuildPreview.pendingBuilt(
+            in: builtWorld,
+            comparedTo: builtWorld,
+            space: flatSpace(),
+            ground: flatGround()
+        )
+        XCTAssertTrue(caughtUp.isEmpty)
+
+        // When builtWorld has newly laid edges/platforms not yet in renderedWorld,
+        // pendingBuilt produces immediate 3D track & platform geometry.
+        let pending = Map3DBuildPreview.pendingBuilt(
+            in: builtWorld,
+            comparedTo: emptyWorld,
+            space: flatSpace(),
+            ground: flatGround()
+        )
+        XCTAssertFalse(pending.isEmpty)
+        XCTAssertGreaterThan(pending.visibleTriangles.count, 0)
+        XCTAssertGreaterThan(pending.visibleLines.count, 0)
+    }
 }

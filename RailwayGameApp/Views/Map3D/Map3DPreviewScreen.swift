@@ -904,76 +904,91 @@ struct Map3DPreviewScreen: View {
 
     /// Playable 3D (Step 2): computes the active 3D construction preview mesh
     /// (ghost track ribbon + elevation piers, station placement catchment ring
-    /// + ghost platform slab, or selected-station coverage ring).
+    /// + ghost platform slab, selected-station coverage ring, plus instant 0 ms
+    /// visuals for newly built track/platforms while 3D chunks rebuild).
     private func activeBuildPreview(ambient: AmbientScreen?) -> Map3DBuildPreview.Mesh? {
         guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
               !session.isFollowingVehicle, session.manualDrivePhase == nil,
-              let scene else {
+              let built else {
             return nil
         }
+        let scene = built.scene
         let world = session.map3DWorld
         let space = Map3DPick.Space(scene: scene)
         let ground = Map3DPick.ground(of: scene, world: world)
+
+        var layers: [Map3DBuildPreview.Mesh] = []
+
+        // 0 ms bridge for newly built tracks/platforms not yet baked into `built.scene`.
+        let pending = Map3DBuildPreview.pendingBuilt(
+            in: world,
+            comparedTo: built.source.world,
+            space: space,
+            ground: ground
+        )
+        if !pending.isEmpty {
+            layers.append(pending)
+        }
+
+        func anchorCoordinate(_ anchor: NetworkAnchor) -> WorldCoordinate? {
+            switch anchor {
+            case .node(let nodeID):
+                return world.network.node(nodeID)?.position
+            case .track(let edgePoint):
+                return world.trackGeometry(of: edgePoint.edge)?.location(at: edgePoint.distance).position
+            case .point(let plan):
+                let flat = space.point(WorldCoordinate(x: plan.x, y: plan.y))
+                let groundUnits = Int64((ground(flat.x, flat.z) * Float(WorldCoordinate.unitsPerMetre)).rounded())
+                return WorldCoordinate(x: plan.x, y: plan.y, z: groundUnits + session.networkHeight)
+            }
+        }
 
         if let quickBuildTool {
             switch quickBuildTool {
             case .track:
                 if let preview = session.networkPreview {
-                    return Map3DBuildPreview.trackPreview(
+                    layers.append(Map3DBuildPreview.trackPreview(
                         preview,
                         space: space,
                         ground: ground,
                         isDouble: session.networkBuildsDouble
-                    )
-                }
-                if let startAnchor = session.networkStart {
-                    let startCoord: WorldCoordinate? = switch startAnchor {
-                    case .node(let nodeID):
-                        world.network.node(nodeID)?.position
-                    case .track(let edgePoint):
-                        world.trackGeometry(of: edgePoint.edge)?.location(at: edgePoint.distance).position
-                    case .point(let plan):
-                        {
-                            let flat = space.point(WorldCoordinate(x: plan.x, y: plan.y))
-                            let groundUnits = Int64((ground(flat.x, flat.z) * Float(WorldCoordinate.unitsPerMetre)).rounded())
-                            return WorldCoordinate(x: plan.x, y: plan.y, z: groundUnits + session.networkHeight)
-                        }()
-                    }
-                    if let startCoord {
-                        return Map3DBuildPreview.trackBeacon(at: startCoord, space: space, ground: ground)
+                    ))
+                } else if let startAnchor = session.networkStart, let startCoord = anchorCoordinate(startAnchor) {
+                    if let endAnchor = session.networkEnd, let endCoord = anchorCoordinate(endAnchor) {
+                        layers.append(Map3DBuildPreview.pendingGuide(from: startCoord, to: endCoord, space: space, ground: ground))
+                    } else {
+                        layers.append(Map3DBuildPreview.trackBeacon(at: startCoord, space: space, ground: ground))
                     }
                 }
-                return nil
             case .station:
-                guard let stretch = session.networkPlatformStretch,
-                      let site = session.platformSitePlanPoint else {
-                    return nil
+                if let stretch = session.networkPlatformStretch,
+                   let site = session.platformSitePlanPoint {
+                    let canBuild = session.networkStationLayoutPreview?.problem == nil
+                    layers.append(Map3DBuildPreview.stationPlacement(
+                        stretch: stretch,
+                        site: site,
+                        in: world,
+                        space: space,
+                        ground: ground,
+                        canBuild: canBuild
+                    ))
                 }
-                let canBuild = session.networkStationLayoutPreview?.problem == nil
-                return Map3DBuildPreview.stationPlacement(
-                    stretch: stretch,
-                    site: site,
-                    in: world,
-                    space: space,
-                    ground: ground,
-                    canBuild: canBuild
-                )
             }
-        }
-
-        // Outside build mode: softly show the walking catchment ring of a
-        // tapped station so players can gauge coverage right in 3D.
-        if let selectedID = stationTag.station,
-           selectedID == session.selectedStationID,
-           let station = world.station(id: selectedID) {
-            return Map3DBuildPreview.catchmentRing(
+        } else if let selectedID = stationTag.station,
+                  selectedID == session.selectedStationID,
+                  let station = world.station(id: selectedID) {
+            // Outside build mode: softly show the walking catchment ring of a
+            // tapped station so players can gauge coverage right in 3D.
+            layers.append(Map3DBuildPreview.catchmentRing(
                 around: station.location,
                 space: space,
                 ground: ground,
                 style: .selectedStation
-            )
+            ))
         }
-        return nil
+
+        let merged = Map3DBuildPreview.Mesh.merging(layers)
+        return merged.isEmpty ? nil : merged
     }
 
     private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
