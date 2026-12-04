@@ -95,10 +95,10 @@ public struct TrainLivery: Hashable, Sendable {
     /// reference's garage model `shanlan`, with a deeper rice-field green
     /// for its line and front (this project's).
     public static let shanLan = TrainLivery(body: 0xD4E48B, stripe: 0x7FA845, cab: 0x5E8C3A, nose: .flat)
-    /// The Ming-Ri (decision 286, later): black and orange, the reference's
-    /// garage models `mingricoach` (its `body` and `accent`) and `mingri`
-    /// (the locomotive's orange, its front on the map).
-    public static let mingRi = TrainLivery(body: 0x292F31, stripe: 0xD1773D, cab: 0xD57638, nose: .flat)
+    /// The Ming-Ri (decision 286, later): charcoal and orange; decision
+    /// 1137: the colours of photographs of BCK10607 (#972's research), and
+    /// the E500's orange for its front on the map.
+    public static let mingRi = TrainLivery(body: 0x3A3D45, stripe: 0xE57128, cab: 0xEB7332, nose: .flat)
     /// The Formosa Star (decision 286, later, third): its coaches' pastel
     /// pink with a deeper pink line and front (this project's, after the
     /// character wraps of its Sanrio years; the E500's orange front would

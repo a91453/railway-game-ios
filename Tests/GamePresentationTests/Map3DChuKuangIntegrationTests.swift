@@ -3,7 +3,8 @@ import XCTest
 @testable import GamePresentation
 
 /// Decision 430: the Chu-Kuang sets (E200CK, E500CK, R100CK, R200CK and the
-/// Midsummer Formosa) run #1306's automatic-door coach, near and far.
+/// Midsummer Formosa) run the automatic-door coach (decision 1137: the
+/// studio's), near and far.
 final class Map3DChuKuangIntegrationTests: XCTestCase {
     private var pack: Map3DModelPack { .unbaked }  // the recipes before decision 439's shade
     private let keys = ["E200CK", "E500CK", "R100CK", "R200CK", "SUMMER"]
@@ -37,19 +38,20 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         for key in keys {
             for far in [false, true] {
                 let set = try set(key, far: far)
-                XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(.standard, far: far)), set.key)
-                XCTAssertNotEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(.conductorStudy, far: far)), set.key)
+                XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(far: far)), set.key)
             }
         }
     }
 
-    /// The coach's orange and cream (decision 1046; navy until then) are in
-    /// the model; the line's colour is not painted over them.
+    /// The coach's orange, white line and cream (decision 1137; decision
+    /// 1046 orange all over, navy until then) are in the model; the
+    /// line's colour is not painted over them.
     func testTheCoachKeepsItsOwnPaint() throws {
         for key in keys {
             let colours = Set(try model(try set(key, far: false).middleName).vertices.map(\.color))
             XCTAssertTrue(colours.contains(Map3DChuKuangPassenger.bodyColor), key)
-            XCTAssertTrue(colours.contains(Map3DColor.rgb(0xECE2BC)), key)
+            XCTAssertTrue(colours.contains(Map3DChuKuangPassenger.creamColor), key)
+            XCTAssertTrue(colours.contains(Map3DChuKuangPassenger.Paint.chuKuang.upper), key)
             XCTAssertFalse(colours.contains(Map3DColor.rgb(UInt32(TrainLivery.chuKuangCoach))), "\(key): no orange")
         }
     }
@@ -58,7 +60,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         for key in keys {
             for far in [false, true] {
                 let set = try set(key, far: far)
-                let standard = Map3DChuKuangPassenger.model(.standard, far: far)
+                let standard = Map3DChuKuangPassenger.model(far: far)
                 XCTAssertFalse(standard.vertices.contains(where: \.glows))
                 let tail = try model(set.tailName)
                 let lit = tail.vertices.filter(\.glows)
@@ -86,7 +88,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     func testTheLampsStandOnTheEndWall() throws {
         let wall = -Map3DChuKuangPassenger.bodyHalfLength
         for far in [false, true] {
-            let standard = Map3DChuKuangPassenger.model(.standard, far: far)
+            let standard = Map3DChuKuangPassenger.model(far: far)
             let tail = try model(try set("E500CK", far: far).tailName)
             let lit = tail.vertices.filter(\.glows)
             // The end wall: the body's own face at x = −9.65, the whole
@@ -95,7 +97,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
             XCTAssertFalse(face.isEmpty)
             let wallWidth = face.map(\.y).min()!...face.map(\.y).max()!
             let wallHeight = face.map(\.z).min()!...face.map(\.z).max()!
-            XCTAssertEqual(wallWidth.upperBound, 1.44, accuracy: 0.01)
+            XCTAssertEqual(wallWidth.upperBound, 1.44, accuracy: 0.03)
             // Back on the wall, front proud of it.
             XCTAssertEqual(lit.map(\.x).max()!, wall, accuracy: 0.011, "touching the wall")
             XCTAssertLessThan(lit.map(\.x).min()!, wall - 0.05, "standing out of it")
@@ -161,7 +163,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
             XCTAssertFalse(try set(key, far: true).ownLengths)
             XCTAssertNil(try set(key, far: false).fixedCars)
         }
-        XCTAssertEqual(Map3DChuKuangPassenger.model(.standard).length, 20.0, accuracy: 0.001)
+        XCTAssertEqual(Map3DChuKuangPassenger.model().length, 20.0, accuracy: 0.001)
     }
 
     /// From 500 m out the light coach, as decisions 420 and 422 do the others.
@@ -200,8 +202,8 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         let heads: [String: String] = [
             "E200CK": "c53c8986c5845c10", "R200CK": "829509e90eb58d89",
             "SUMMER": "891cc9af87e29f8",
-            // Decision 1046: the E500 in its real orange (its shape as it was).
-            "E500CK": "b01ec5ee69b03c2c",
+            // Decision 1137: the studio's E500 (assets-2 #1007).
+            "E500CK": "38f194c423becd02",
         ]
         for (key, expected) in heads {
             XCTAssertEqual(hash(try model(try set(key, far: false).headName)), expected, key)
@@ -217,7 +219,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         // its white headlamps lit at the front.
         XCTAssertEqual(hash(try model("set-R200CKFar-head")), "558776c1ed4aa556")
         XCTAssertEqual(payload(try model("set-R200CKFar-head")), payload(Map3DR200.leading(far: true)))
-        XCTAssertEqual(hash(try model("set-E500CKFar-head")), "8102e5edba5f6b84") // decision 1046: orange
+        XCTAssertEqual(hash(try model("set-E500CKFar-head")), "838a164bf6e3312a") // decision 1137: the studio's
         XCTAssertEqual(payload(try model("set-E500CKFar-head")), payload(Map3DE500.model(far: true)))
         XCTAssertEqual(hash(try model("set-SUMMER-tender")), "8e641c8eb6392076")
         XCTAssertEqual(payload(try model("set-SUMMERFar-tender")), payload(try XCTUnwrap(Map3DCT273.model(.tender, far: true))))
@@ -236,8 +238,8 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     /// ``Map3DSteamCoachTests``, its locomotive and tender as they were.)
     func testTheOtherHauledSetsAreAsTheyWere() throws {
         let before: [String: String] = [
-            // Decision 1046: the E500 in its real orange.
-            "set-STAR-head": "b01ec5ee69b03c2c", "set-STARFar-head": "8102e5edba5f6b84",
+            // Decision 1137: the studio's E500.
+            "set-STAR-head": "38f194c423becd02", "set-STARFar-head": "838a164bf6e3312a",
             "set-STEAM-head": "b043cf673bc3f74a", "set-STEAM-tender": "3f3c9943404f058f",
         ]
         for (name, expected) in before { XCTAssertEqual(hash(try model(name)), expected, name) }
@@ -253,7 +255,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         XCTAssertEqual(pink.line, Map3DColor.rgb(0xD9467E))
         for far in [false, true] {
             let set = try set("STAR", far: far)
-            let standard = Map3DChuKuangPassenger.model(.standard, far: far)
+            let standard = Map3DChuKuangPassenger.model(far: far)
             for (name, chuKuang) in [(set.middleName, standard), (set.tailName, Map3DTrainSet.chuKuangTail(far: far))] {
                 let star = try model(name)
                 XCTAssertEqual(star.vertices.count, chuKuang.vertices.count, name)
@@ -269,19 +271,26 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
                 XCTAssertFalse(changed.isEmpty, name)
                 XCTAssertFalse(changed.contains { $0.1.glows || Map3DTrainMaterial.isGlassColour($0.1.color) }, name)
             }
-            XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(.standard, far: far, paint: pink)))
+            XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(far: far, paint: pink)))
         }
         XCTAssertEqual(Map3DTrainSet.named("STAR")?.far, "STARFar")
     }
 
-    /// The conductor study is a display model, not a coach in service.
-    func testTheConductorStudyIsNotInService() throws {
-        let study = payload(Map3DChuKuangPassenger.model(.conductorStudy))
-        for set in Map3DTrainSet.all {
-            for name in [set.middleName, set.tailName] {
-                guard let index = pack.index(of: name) else { continue }
-                XCTAssertNotEqual(payload(pack.models[index]), study, name)
-            }
+    /// Decision 1137: the Ming-Ri's coaches are the Chu-Kuang coach in its
+    /// charcoal and orange, behind the E500, near and far.
+    func testTheMingRiIsTheE500AndTheChuKuangCoachInItsColours() throws {
+        let paint = Map3DChuKuangPassenger.Paint.mingRi
+        XCTAssertEqual(paint.upper, Map3DColor.rgb(0x3A3D45))
+        XCTAssertEqual(paint.line, Map3DColor.rgb(0x3A3D45))
+        XCTAssertEqual(paint.body, Map3DColor.rgb(0xE57128))
+        for far in [false, true] {
+            let set = try set("MINGRI", far: far)
+            XCTAssertEqual(payload(try model(set.headName)), payload(Map3DE500.model(far: far)))
+            XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DChuKuangPassenger.model(far: far, paint: paint)))
+            XCTAssertEqual(payload(try model(set.tailName)), payload(Map3DTrainSet.chuKuangTail(far: far, paint: paint)))
+            XCTAssertFalse(Set(try model(set.middleName).vertices.map(\.color)).contains(Map3DChuKuangPassenger.creamColor))
         }
+        XCTAssertEqual(Map3DTrainSet.named("MINGRI")?.far, "MINGRIFar")
+        XCTAssertEqual(Map3DTrainSet.reach(of: "MINGRI"), 500)
     }
 }

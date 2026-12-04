@@ -83,7 +83,6 @@ final class Map3DModelTests: XCTestCase {
             Map3DC381.Unit.allCases.count,
             Map3DTaichungGreen.Role.allCases.count * 2,
             Map3DKaohsiung.Unit.allCases.count * 2,
-            Map3DE200MingriStyle.Role.allCases.count * 2,
             // Decision 1132: the studio's whole Kaohsiung light rail trains, near and far.
             2 * 2,
             // R100 two liveries x2, Breezy Blue four roles x2; R200 near/far;
