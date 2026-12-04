@@ -54,6 +54,14 @@ DEBUG-160 §3.4 寫「每晚 full lane `47185686249` 綠」，**看錯了 run**�
 
 這段期間的每晚完整 `ci.yml` 只有 `47180495751`，DEBUG-160 §4.1 已經量過（分片 726～1,323 秒，沒有超過約 1,500 秒，不搬類別）。今晚（12-05 01:37 台灣排程，實際約 03:00 起跑）的每晚完整跑出來後，秒數補在這一節的後記；健檢與這份都不動 `swift-shards.sh`（會讓 PR 跑全部 19 個 job）。
 
+### 4.1 後記（12-05 台灣清晨，CIOPT-26）
+
+- 今晚的每晚排程到 05:12（台灣）還沒開始跑（GitHub 排程常晚一兩個小時），改用 12-04 16:04 UTC 手動起的完整 `ci.yml` `47371837462`（`main` `0e176ed9f`，161 之後的 `main`，不是發版的 commit）。
+- 13 個 campaign 加 2 個 rest 的工作時間：campaigns 583（-5）～1,117 秒（-3），**rest-2 1,439 秒（24.0 分，最長；測試本身 1,294 秒）**、rest-1 1,080 秒（測試 872 秒）。rest 照權重分得很平（1,894 對 1,893），但 `NippoLineTests`（#3123 日豐本線整日）216 秒、沒有權重（算 1），全落在 rest-2。
+- 另一個警告：`RealRailwayTracingTests` 在 campaigns-9 跑 125 秒，權重 19（DEBUG-160 就看到 108 秒）。
+- 這次改（這張 PR 的 `swift-shards.sh`）：`NippoLineTests` 搬到最輕的 campaigns-5（約 13.3 分），權重 216；`KagoshimaTramTests` 48、`SanyoShinkansenOldMapTests` 53 補權重，`Map3DKyushuLandmarksTests` 40 → 63、`RealRailwayTracingTests` 19 → 125。照這些權重重分那次的 rest，約 856 與 1,095 秒。`swift-shards-selftest.sh` 本機過（VERIFIED，雲端 Linux）；分片劃分的檢查在 PR 的 CI。
+- 同一次的 `Self-test the shard script` 紅在「`testNippoLine` 不在每晚 timetable-checkup 的任何一組」，`main` 已由 `804718df` 修好（`e39eb4f61` 的 push run 綠）。
+
 ## 5. 留給下一個
 
 - 161 的 full lane（§3.5）：Mac 本機的結果；§3.3 那支以外有紅的，照 HANDOFF §1.2 查。
