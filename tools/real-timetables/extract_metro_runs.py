@@ -217,12 +217,70 @@ LINES = [
     # Decision 400 (10j-3): the Sanying Line, its trains standing overnight
     # at stations between brought in after the last train there.
     ("sanying", "LB", None, None),
+    # Decision 1149 (ZIGZAG-REVERSE): the Alishan Forest Railway's main
+    # line from Chiayi to Alishan, made of two of `afr.json`'s lines
+    # (`COMPOSED`), its trains from `afr-schedule.json` (`AFR_SCHEDULE`).
+    ("afr", "AFR_ALISHAN", None, None),
 ]
+# Decision 1149: a line made of others of `<system>.json`, each from the
+# station the one before ends at: the Alishan Forest Railway's main line
+# (Chiayi to Shenmu) and its Shenmu Line on to Alishan, the way the
+# Alishan-bound trains (5 and 8) run.
+COMPOSED = {"AFR_ALISHAN": ("AFR_MAIN", "AFR_SHENMU")}
+# Decision 1149: the systems whose trains are read from the reference
+# website's whole timetable (`<file>`: each train's stops with their
+# arrival and departure and whether it stops), not a TDX `_times` file.
+# The Alishan Forest Railway's: TDX's and the forestry agency's, as the
+# website's `afr_schedule_dense.json` gathered them (its `source_notes`).
+AFR_SCHEDULE = {"afr": "afr-schedule.json"}
+# Decision 1149: the stations where a line's trains reverse (a zigzag
+# switchback, the Alishan main line's three), called at even by a train
+# the timetable has passing them: the game turns a train round only where
+# it calls (decision 63). Each such stop is `REVERSE_STOP` seconds either
+# side of the second the timetable passes it.
+REVERSING_AT = {"afr:AFR_ALISHAN": ("第一分道", "第二分道", "神木")}
+REVERSE_STOP = 30
 # The metros' systems: their trains a day has no more runs for leave for
 # where they stand overnight as soon as they are in (`balanced`'s
 # `prompt="spare"`), not after the last train out, as their evening
 # brings trains in faster than it sends them out.
 METROS = {"trtc", "tymc", "krtc", "tmrt", "sanying"}
+
+
+def composed_names(network, line_id):
+    """The stations of `line_id` in `network` (`<system>.json`), or of the
+    lines `COMPOSED` makes it of, joined where each begins."""
+    lines = {l["id"]: l for l in network["lines"]}
+    names = []
+    for part in COMPOSED.get(line_id, (line_id,)):
+        stations = [s["name"] for s in lines[part]["stations"]]
+        if names:
+            if stations[0] != names[-1]:
+                raise SystemExit(f"{line_id}: {part} does not begin where the line before ends")
+            stations = stations[1:]
+        names += stations
+    return names
+
+
+def scheduled_trains(path, names, reversing):
+    """Decision 1149: the trains of a whole timetable (`AFR_SCHEDULE`) that
+    run on the line of stations `names` and call at two or more of them,
+    each cut to its stops on the line, every weekday's. A station in
+    `reversing` a train passes becomes a call (`REVERSE_STOP`)."""
+    timetable = json.load(open(path, encoding="utf-8"))
+    out, days = [], {}
+    for train in timetable["trains"]:
+        stops = [dict(s) for s in train["stops"] if s["name"] in names]
+        if sum(1 for s in stops if s["stop"]) < 2:
+            continue
+        for stop in stops[1:-1]:
+            if not stop["stop"] and stop["name"] in reversing:
+                stop["stop"] = True
+                stop["arrSec"] -= REVERSE_STOP
+                stop["depSec"] += REVERSE_STOP
+        days[len(out)] = set(range(7))
+        out.append({"train": train["train"], "typeName": train["typeName"], "stops": stops})
+    return out, days
 
 
 def branch_tool():
@@ -540,10 +598,14 @@ def main(folder, out):
     }
     for system, line_id, after_station, after in LINES:
         network = json.load(open(os.path.join(folder, f"{system}.json"), encoding="utf-8"))
-        names = [s["name"] for s in next(l for l in network["lines"] if l["id"] == line_id)["stations"]]
-        timetable = json.load(open(os.path.join(folder, f"{system}_times.json"), encoding="utf-8"))["lines"][line_id]
+        names = composed_names(network, line_id)
         metro = system in METROS
         game_id = f"{system}:{line_id}"
+        if system in AFR_SCHEDULE:
+            found, days = scheduled_trains(os.path.join(folder, AFR_SCHEDULE[system]), names, REVERSING_AT.get(game_id, ()))
+            timetable = None
+        else:
+            timetable = json.load(open(os.path.join(folder, f"{system}_times.json"), encoding="utf-8"))["lines"][line_id]
         if game_id in RINGS:
             line, problem = ring_line(timetable, names)
             if problem:
@@ -554,7 +616,8 @@ def main(folder, out):
                   f"({ways['inner']} inner, {ways['outer']} outer), {line['overnight'][names[0]]} trainsets, all in the depot overnight")
             result["lines"].append({"id": game_id, "network": line_id, **line})
             continue
-        found, days = trains(timetable, names, "捷運" if metro else "輕軌", passing=f"{system}:{line_id}" in PASSING_LINES)
+        if timetable is not None:
+            found, days = trains(timetable, names, "捷運" if metro else "輕軌", passing=f"{system}:{line_id}" in PASSING_LINES)
         passed = {t["train"]: [s["name"] for s in t["stops"] if not s["stop"]] for t in found}
         stops = names[names.index(after_station):] if after_station else names
         label = game_id + (f" after {system}:{after}" if after else "")

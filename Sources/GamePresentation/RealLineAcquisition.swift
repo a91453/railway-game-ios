@@ -80,7 +80,17 @@ public struct RealBranchLine: Hashable, Sendable {
 
     /// The app's files a site system's lines are in (`trtc.json` for
     /// `mrt`).
-    static func dataSystem(of system: String) -> String { system == "mrt" ? "trtc" : system }
+    /// Decision 1149: the Alishan Forest Railway's, `afr_sched` on the
+    /// site, in `afr.json`.
+    static func dataSystem(of system: String) -> String { system == "mrt" ? "trtc" : system == afr ? "afr" : system }
+
+    /// Decision 1149: the site's system of the Alishan Forest Railway.
+    public static let afr = "afr_sched"
+
+    /// Decision 1149: whether it is the Alishan Forest Railway's, a
+    /// mountain line climbing past the game's grade, its trains mountain
+    /// trains (decision 515), turning back at its zigzags.
+    var isForestRailway: Bool { system == Self.afr }
 
     /// Whether it is a light rail or a metro rather than a TRA branch line.
     var isUrban: Bool { system != Self.tra }
@@ -707,7 +717,12 @@ public struct RealBranchLine: Hashable, Sendable {
     /// HIGH-SPEED-PROFILE (decision 1045): the Sanyo Shinkansen at its
     /// real 15‰, where a line within it fits the ground the game reads
     /// (``risingGrades``).
-    var rulingGrade: Double { isTaoyuanAirport ? 0.038 : system == "sanyoshinkansen" ? 0.015 : RealWorldDemo.rulingGrade }
+    /// Decision 1149: the Alishan Forest Railway's 66 in 1000, its real
+    /// 62.5 and the drawing's corners cut, under mountain track's 70
+    /// (decision 515).
+    var rulingGrade: Double {
+        isForestRailway ? 0.066 : isTaoyuanAirport ? 0.038 : system == "sanyoshinkansen" ? 0.015 : RealWorldDemo.rulingGrade
+    }
 
     /// Decision 1045: the grades its track is tried at in turn: its
     /// ``rulingGrade``, then the demo's 2.5 % where that is gentler and no
@@ -730,7 +745,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// APM on the Wenhu Line (decision 535); `nil` (the game's first) on a
     /// branch line.
     var trainType: TrainType? {
-        switch tier {
+        // Decision 1149: mountain trains on the Alishan Forest Railway.
+        if isForestRailway { return .alishan }
+        return switch tier {
         case .branch: nil
         case .lightRail: .c
         // SHINKANSEN-SALE (decision 975): high-speed sets on the Kyushu
@@ -761,6 +778,9 @@ public struct RealBranchLine: Hashable, Sendable {
         // Zuoying, the real day's trains (`extract_thsr_runs.py`), with a
         // depot past each end, as the Kyushu Shinkansen is sold (decision 975).
         ("thsr_sched", "THSR", "Taiwan High Speed Rail", "台灣高鐵", nil, .metro, false),
+        // ZIGZAG-REVERSE (decision 1149): the Alishan Forest Railway, Chiayi
+        // to Alishan, its trains turning back at its three zigzags.
+        (RealBranchLine.afr, "AFR_ALISHAN", "Alishan Forest Railway", "阿里山林鐵", nil, .branch, false),
     ]
 
     public func name(in language: DisplayLanguage) -> String {
@@ -817,7 +837,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Xiaobitan), its one train shuttling it. `metro_runs.json` gives
     /// each end one track (`extract_metro_runs.py`'s `SINGLE_TRACK`).
     /// Decision 1144: and the Hohi Line, single track all its way.
-    static let singleTrackUrban: Set<String> = ["trtc:G_XBT", "jrkyushu:HH"]
+    /// Decision 1149: and the Alishan Forest Railway.
+    static let singleTrackUrban: Set<String> = ["trtc:G_XBT", "jrkyushu:HH", "afr:AFR_ALISHAN"]
 }
 
 /// How a line's stations are laid (decision 315; decision 400 for the
@@ -984,6 +1005,10 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         /// short bridges); `nil` where all are ``structure`` (and in the
         /// logs of before). Read through ``structure(ofEdge:)``.
         public var structures: [TrackStructure]? = nil
+        /// ZIGZAG-REVERSE (decision 1149): whether it is mountain track
+        /// (decision 515), steeper than other track may be; `nil` for
+        /// not (and in the logs of before).
+        public var mountain: Bool? = nil
     }
 
     /// SHALUN-ONE-ISLAND: a line whose trains run on the track of the
@@ -2224,6 +2249,11 @@ extension RealLineLaying {
         // Decision 535 (continued, KLRT): a ring is laid round, with no ends.
         if line.isRing {
             return ringOffer(for: line, runs: runs, points: points, raising: raising, depot: depot, railways: railways, frame: frame)
+        }
+        // Decision 1149 (ZIGZAG-REVERSE): a line that climbs by zigzags
+        // is laid leg by leg, each zigzag's station on its tail.
+        if let zigzags = line.zigzags {
+            return zigzagOffer(for: line, zigzags: zigzags, runs: runs, points: points, railways: railways, frame: frame)
         }
         // The real line's way from the junction to the terminal, run on
         // straight past each end (Checheng stands 81 m past the end of
@@ -3763,13 +3793,16 @@ extension RealLineLaying {
                 }
                 if piece.together {
                     edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
-                        TrackEdgePlan(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), gauge: TrackGauge.ofRealLine(acquisition.realLine))
+                        TrackEdgePlan(
+                            from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), mountain: piece.mountain == true,
+                            gauge: TrackGauge.ofRealLine(acquisition.realLine)
+                        )
                     }))
                 } else {
                     var built: [TrackEdgeID] = []
                     for (index, curve) in piece.curves.enumerated() {
                         built.append(try world.buildTrackEdge(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index),
-                                                             gauge: TrackGauge.ofRealLine(acquisition.realLine)))
+                                                             mountain: piece.mountain == true, gauge: TrackGauge.ofRealLine(acquisition.realLine)))
                     }
                     edges.append(built)
                 }

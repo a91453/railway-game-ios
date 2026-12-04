@@ -174,7 +174,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         FileHandle.standardError.write(Data(text.utf8))
         // Decision 993: the High Speed Rail is on sale only under the
         // realistic rules (block sections), so not in this simple list.
-        XCTAssertEqual(taiwan.count, 16, "without the High Speed Rail (decision 993), with the Yilan Line (decision 1093)")
+        XCTAssertEqual(taiwan.count, 17, "without the High Speed Rail (decision 993), with the Yilan Line (decision 1093) and the Alishan Forest Railway (decision 1149)")
         XCTAssertFalse(taiwan.contains(RealBranchLine.taiwanHighSpeedRail))
         let realisticTaiwan = Set(try Self.wholeTaiwan(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticTaiwan.subtracting(taiwan), [RealBranchLine.taiwanHighSpeedRail], "the High Speed Rail under the realistic rules")
