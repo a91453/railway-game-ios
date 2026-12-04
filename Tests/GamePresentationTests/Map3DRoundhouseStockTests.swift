@@ -30,7 +30,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .kaohsiungMainStation: ((5883, "b836f2a68da26235"), (2065, "86b76b7d4699aa7b")),
         .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),
         .shinKongLifeTower: ((2413, "1ef60c5af94aa660"), (1217, "8a127e71d49e2b93")),
-        .changhuaRoundhouse: ((5250, "fadc157420c522a7"), (2182, "d93e2aafa104e915")),
+        .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
         .greatHarborBridge: ((1190, "24d63acf20f009b9"), (466, "953685369d06f14f")),
         .kaohsiungMusicCenter: ((5584, "3161343a74054c98"), (1784, "d2a0e0f7cd4c47ac")),
         .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),

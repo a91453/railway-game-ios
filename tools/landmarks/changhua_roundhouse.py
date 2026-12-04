@@ -23,7 +23,8 @@ roof that slopes down to the back wall. This tool
   photograph). Each stall is the old middle stall mapped corner to corner
   onto it, its heights the old ones times ``HEIGHT``; the low roof in front
   of the clerestory is ``LOW_ROOF`` metres deep (the front photograph:
-  the smokejacks just behind the cornice, the clerestory seen over them);
+  the smokejacks just behind the cornice, the clerestory seen over them),
+  its piers narrowed to the photograph's (``slim``);
 - stands a smokejack with a cap on every stall (the photographs: twelve,
   numbered), up to ``STACK_TOP``;
 - adds the east and west wings (the outline's two annexes), the stall
@@ -115,8 +116,28 @@ EAST_END, WEST_END = 55.64, 157.50
 # piers' backs (31.22), the clerestory's face (34.8).
 OLD_FACE, OLD_RECESS, OLD_CLERESTORY = 29.6, 31.22, 34.8
 # The low roof between the cornice and the clerestory, 2.6 m in the old
-# model (the first review: 8 m hid the clerestory behind the smokejacks).
-LOW_ROOF = 4.5
+# model (the first review: 8 m hid the clerestory behind the smokejacks;
+# the second: at 4.5 m the cornice still hid it from the turntable, where
+# the front photograph sees a dark band of windows between the stacks).
+# The smokejacks' caps reach 2.68 m behind the doorways.
+LOW_ROOF = 3.0
+# The piers: the old ones, across a bay, 0 to 0.104 of it on each side
+# at their faces (old x 4.7 to 5.97 at y 30) and to 0.11 at their backs,
+# are a fifth of a bay, 0.84 to 0.96 m here; the front photograph's are
+# 13 to 15% of a bay (the second review: 0.55 to 0.65 m). Each half pier
+# is narrowed round the pier's middle by PIER_SCALE (`slim`), at the
+# front, easing back to the old width between the piers' backs and the
+# clerestory (old `t`, set in `build`).
+PIER, PIER_SCALE = 0.11, 0.673
+PIER_T = [0.0, 0.0]
+# The clerestory's face (old units, above the low roof, 14.31): its old
+# sashes are drawn dark (the second review: the front photograph reads a
+# dark band of windows between the smokejacks) with light glazing bars
+# over them: upright ones every 1.5 (74 cm) and a sill and a transom.
+CLERESTORY_SILL = 14.31 - 0.05
+CLERESTORY_X, CLERESTORY_Z = 6.2, (14.31, 17.09)
+CLERESTORY_BARS = tuple(-6.0 + 1.5 * k for k in range(9))
+CLERESTORY_RAILS = (14.55, 15.75)
 # The smokejacks, one to a stall, numbered on the real ones: STACK_AT
 # metres behind the doorways' line, up to 10.28 m (decision 581's survey).
 STACK_AT, STACK_R, STACK_TOP = 2.0, 0.45, 10.28
@@ -211,6 +232,7 @@ def build(old_dir):
     rin = [((face[i] - t_face * rout[i]) / (1 - t_face), (face[i + 1] - t_face * rout[i]) / (1 - t_face)) for i in range(bays)]
     t_recess = bm.bay_coords(bm.old_point(0, OLD_RECESS, 0, 90), 90)[1]
     t_clerestory = bm.bay_coords(bm.old_point(0, OLD_CLERESTORY, 0, 90), 90)[1]
+    PIER_T[:] = [t_recess + 0.005, t_clerestory - 0.005]
 
     def chord(b, i):
         """How far from the middle, at bearing `b`, bay `i`'s inner wall
@@ -255,7 +277,7 @@ def build(old_dir):
         while s < 0 and i < bays - 1:
             i, centre = i + 1, centre - bm.OLD_BAY
             s, t, z = bm.bay_coords(p, centre)
-        s = min(max(s, 0.0), 1.0)
+        s = slim(min(max(s, 0.0), 1.0), t)
         b = edges[i + 1] + s * (edges[i] - edges[i + 1])
         return bm.at(f, b, radius(b, i, warp(t, i))) + (z * HEIGHT,)
 
@@ -281,6 +303,11 @@ def build(old_dir):
                     continue
                 if is_far and c in ("glass", "frame"):
                     c = "glass"  # far off a window is its dark panes
+                if c == "frame" and min(p[1] for p in pts) > CLERESTORY_SILL:
+                    # the clerestory's sashes: dark panes (the front
+                    # photograph: a dark band between the smokejacks), their
+                    # bars drawn over them below
+                    c = "glass"
                 if c == "roof":
                     # white over stalls 5 to 8 behind the clerestory, by
                     # the stall it lies over (an old roof panel reaches
@@ -338,6 +365,16 @@ def build(old_dir):
                             a0, a1 = x0 + k * w + BAND_BAR, x0 + (k + 1) * w - BAND_BAR
                             mesh.quad("glass", *[place(bm.old_point(x, bm.FRONT_Y - PANE_OUT_OLD, z, centre), i, centre)
                                                  for x, z in ((a0, z0), (a1, z0), (a1, z1), (a0, z1))])
+            if not is_far:
+                # the clerestory's glazing bars over its dark panes
+                for x in CLERESTORY_BARS:
+                    mesh.quad("frame", *[place(bm.old_point(x + dx, OLD_CLERESTORY - FRAME_OUT, z, centre), i, centre)
+                                         for dx, z in ((-BAND_BAR, CLERESTORY_Z[0]), (BAND_BAR, CLERESTORY_Z[0]),
+                                                       (BAND_BAR, CLERESTORY_Z[1]), (-BAND_BAR, CLERESTORY_Z[1]))])
+                for z in CLERESTORY_RAILS:
+                    mesh.quad("frame", *[place(bm.old_point(x, OLD_CLERESTORY - FRAME_OUT, z + dz, centre), i, centre)
+                                         for x, dz in ((-CLERESTORY_X, -BAND_BAR), (CLERESTORY_X, -BAND_BAR),
+                                                       (CLERESTORY_X, BAND_BAR), (-CLERESTORY_X, BAND_BAR))])
             if white and not is_far:
                 vents.append(bm.at(f, b, VENT_AT))
         # The addition behind stalls 5 to 8: from the old back wall to the
@@ -346,9 +383,22 @@ def build(old_dir):
         top_z = bm.OLD_ROOF_BACK * HEIGHT + WHITE_LIFT
         for i in deep:
             lo, hi = edges[i], edges[i + 1]
-            arc_in = [bm.at(f, lo + k * (hi - lo) / 4, rout[i]) for k in range(5)]
-            arc_out = [bm.at(f, lo + k * (hi - lo) / 4, reach[i]) for k in range(5)]
-            for k in range(4):
+            # its front on the old roof's back edge, corner for corner:
+            # that edge is the old outer wall's chords, a little inside
+            # the arc at `rout` (a front of its own left slits of ground)
+            seam = {}
+            for t in mesh.parts["whiteRoof"]:
+                for p in t:
+                    b = bm.bearing(f, p)
+                    if abs(math.dist(f, p[:2]) - rout[i]) < 0.05 and abs(p[2] - top_z) < 0.01 and lo - 1e-3 <= b <= hi + 1e-3:
+                        seam[round(b, 4)] = p[:2]
+            for b in (lo, hi):
+                if not any(abs(k - b) < 1e-3 for k in seam):
+                    seam[b] = bm.at(f, b, rout[i])
+            arcs = sorted(seam)
+            arc_in = [seam[b] for b in arcs]
+            arc_out = [bm.at(f, b, reach[i]) for b in arcs]
+            for k in range(len(arcs) - 1):
                 mesh.facing("whiteRoof", True, (*arc_in[k], top_z), (*arc_in[k + 1], top_z), (*arc_out[k + 1], top_z), (*arc_out[k], top_z))
                 a, c = arc_out[k], arc_out[k + 1]
                 outward_quad(mesh, "wall", f, (*a, 0), (*c, 0), (*c, top_z), (*a, top_z))
@@ -361,7 +411,8 @@ def build(old_dir):
             for s0, s1 in ((0.14, 0.42), (0.58, 0.86)):
                 b0, b1 = lo + s0 * (hi - lo), lo + s1 * (hi - lo)
                 p0, p1 = bm.at(f, b0, reach[i] + PANE_OUT), bm.at(f, b1, reach[i] + PANE_OUT)
-                outward_quad(mesh, "frame", f, (*p0, BACK_WINDOWS[0]), (*p1, BACK_WINDOWS[0]), (*p1, BACK_WINDOWS[1]), (*p0, BACK_WINDOWS[1]))
+                outward_quad(mesh, "glass" if is_far else "frame", f, (*p0, BACK_WINDOWS[0]), (*p1, BACK_WINDOWS[0]),
+                             (*p1, BACK_WINDOWS[1]), (*p0, BACK_WINDOWS[1]))
                 if not is_far:
                     for c0, c1 in ((0.08, 0.46), (0.54, 0.92)):
                         for z0, z1 in BACK_PANES:
@@ -467,6 +518,22 @@ def build(old_dir):
     facts = dict(focus=f, bounds=bounds, tracks=tracks, face=face, rout=list(reversed(rout)),
                  door=[door_line((edges[i] + edges[i + 1]) / 2, i) for i in reversed(range(bays))])
     return near, far, facts
+
+
+def slim(s, t):
+    """An old bay's `s` at `t` with its half piers narrowed round the
+    piers' middles: at the front (to the piers' backs, ``PIER_T``) each
+    side's 0..PIER (a half pier and its back's corner) squeezed by
+    PIER_SCALE and the doorway stretched to fill, so the haunches and the
+    band of sashes, which reach to the piers, follow them; easing back to
+    the old `s` by the clerestory (the stalls' insides, their columns and
+    the brackets on them, keep theirs)."""
+    if s > 0.5:
+        return 1 - slim(1 - s, t)
+    narrow = PIER * PIER_SCALE
+    new = s * PIER_SCALE if s <= PIER else narrow + (s - PIER) * (0.5 - narrow) / (0.5 - PIER)
+    w = min(max((PIER_T[1] - t) / (PIER_T[1] - PIER_T[0]), 0.0), 1.0)
+    return s + w * (new - s)
 
 
 def roof_at(tris, x, y):
