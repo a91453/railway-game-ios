@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark miyazaki-takachiho-bridge-west: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "miyazaki-takachiho-bridge-west" : {
+      "hash" : "8d0cf10b747a582e",
+      "triangles" : 2580
+    },
+    "miyazaki-takachiho-bridge-west-far" : {
+      "hash" : "8f337cdc16edf755",
+      "triangles" : 1052
+    }
+  }
+}

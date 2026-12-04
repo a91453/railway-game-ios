@@ -265,6 +265,58 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(forest.map(\.y).max()) - XCTUnwrap(near.map(\.y).min()), 14, "its forest over its foot")
     }
 
+    /// Decision 1141: Usa Jingū's upper shrine stands on the Ōita end of
+    /// Fukuoka's map, its gate (the lattice windows, `patinaGreen`, only
+    /// on its front) south of its halls toward 173.1°, as the halls'
+    /// fronts face in OSM, 12.4 m to its ridge ends over the ground.
+    func testOitaUsaJinguFacesSouth() throws {
+        let shrine = Map3DOitaUsaJingu.registration
+        XCTAssertEqual(shrine.map, "fukuoka")
+        XCTAssertEqual(shrine.sink, 2.0)
+        XCTAssertEqual(shrine.model(full: true).indices.count / 3, 5460)
+        XCTAssertEqual(shrine.model(full: false).indices.count / 3, 2372)
+        var (builder, frame, _, _) = try scene(round: shrine)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(shrine.id))
+        let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 25 }
+        let ridges = near.filter { $0.color == Map3DPalette.trackInsulator }
+        let halls = (x: ridges.map(\.x).reduce(0, +) / Float(ridges.count), z: ridges.map(\.z).reduce(0, +) / Float(ridges.count))
+        let windows = near.filter { $0.color == Map3DPalette.patinaGreen }
+        let gate = (x: windows.map(\.x).reduce(0, +) / Float(windows.count), z: windows.map(\.z).reduce(0, +) / Float(windows.count))
+        XCTAssertGreaterThan(hypot(gate.x - halls.x, gate.z - halls.z), 8, "its gate before its halls")
+        // The scene's z runs south.
+        let bearing = (atan2(gate.x - halls.x, halls.z - gate.z) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        XCTAssertEqual(bearing, 173.1, accuracy: 10, "its gate toward the south")
+        XCTAssertEqual(try XCTUnwrap(ridges.map(\.y).max()) - XCTUnwrap(near.map(\.y).min()), 14.44, accuracy: 0.5, "its gate's ridge ends over its foot")
+    }
+
+    /// Decision 1141: the Takachiho Bridge's two halves meet over the
+    /// gorge on the Miyazaki end of Fukuoka's map: their trusses one line
+    /// along 330.5° (no wider than the bridge across it), 314.3 m from the
+    /// first truss to the last, the rails' heads at ``railLevel`` and the
+    /// piers' feet ``railHeight`` below.
+    func testMiyazakiTakachihoBridgeSpansTheGorge() throws {
+        let bridge = Map3DMiyazakiTakachihoBridge.self
+        XCTAssertEqual(bridge.east.model(full: true).indices.count / 3 + bridge.west.model(full: true).indices.count / 3, 4896)
+        XCTAssertEqual(bridge.east.model(full: false).indices.count / 3 + bridge.west.model(full: false).indices.count / 3, 1912)
+        var (builder, frame, _, _) = try scene(round: bridge.east)
+        let built = builder.addHongKongLandmarks(frame: frame)
+        XCTAssertTrue(built.contains(bridge.east.id) && built.contains(bridge.west.id))
+        // The scene's z runs south; its middle 88.44 m toward 330.5° of
+        // the east half's.
+        let axis = (x: sin(330.5 * Float.pi / 180), z: -cos(330.5 * Float.pi / 180))
+        let middle = (x: 88.44 * axis.x, z: 88.44 * axis.z)
+        let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x - middle.x, $0.z - middle.z) < 200 }
+        let trusses = near.filter { $0.color == Map3DPalette.mtrRoofSilver }
+        let along = trusses.map { ($0.x - middle.x) * axis.x + ($0.z - middle.z) * axis.z }
+        let across = trusses.map { ($0.x - middle.x) * axis.z - ($0.z - middle.z) * axis.x }
+        XCTAssertEqual(try XCTUnwrap(along.max()) - XCTUnwrap(along.min()), 314.3, accuracy: 1, "its trusses end to end")
+        XCTAssertLessThan(try XCTUnwrap(across.map(abs).max()), 3.5, "along 330.5°")
+        let rails = near.filter { $0.color == Map3DPalette.stone }
+        XCTAssertEqual(try XCTUnwrap(rails.map(\.y).max()), bridge.railLevel, accuracy: 0.5, "its rails' heads")
+        let piers = near.filter { $0.color == Map3DPalette.concrete }
+        XCTAssertEqual(try XCTUnwrap(piers.map(\.y).min()), bridge.railLevel - bridge.railHeight, accuracy: 0.5, "its piers' feet")
+    }
+
     /// Decision 1141: Beppu Tower stands on the Ōita end of Fukuoka's map,
     /// 100 m from its base's foot to its lightning rod, its base's south
     /// face, the one with apricot panels at its two ends (`washing[4]`, on

@@ -176,5 +176,8 @@ extension Map3DLandmarkRegistry {
         Map3DMiyazakiKencho.registration,
         Map3DMiyazakiAoshimaShrine.registration,
         Map3DOitaBeppuTower.registration,
+        Map3DOitaUsaJingu.registration,
+        Map3DMiyazakiTakachihoBridge.east,
+        Map3DMiyazakiTakachihoBridge.west,
     ]
 }
