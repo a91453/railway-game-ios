@@ -697,6 +697,12 @@ struct LinesPanel: View {
                     .accessibilityIdentifier("line.summary.report")
                 LineTrendStrip(report: report, language: session.language)
             }
+            // Decision 1139: on the page's first section, each leg no train
+            // can drive, why and what to do, and "Show me", which closes the
+            // panel on the place.
+            ForEach(memo.blockRows(line.id, of: session)) { row in
+                lineBlockRow(row)
+            }
         }
     }
 
@@ -3271,6 +3277,43 @@ private extension View {
 /// (``LineLossFix``), asked before it is made; one the balance does not
 /// pay for is off, and says so.
 extension LinesPanel {
+    /// Decision 1139: a leg no train can drive, why and what to do, and
+    /// "Show me": the panel closes and the map frames the place.
+    fileprivate func lineBlockRow(_ row: LineBlockRow) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: row.title)
+                        .fontWeight(.semibold)
+                    Text(verbatim: row.reason)
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.warning)
+            }
+            .font(.footnote)
+            if row.region != nil {
+                Button {
+                    session.showLineBlock(row)
+                    screen.panel = nil
+                } label: {
+                    Label {
+                        Text(verbatim: session.lineBlockShowTitle)
+                    } icon: {
+                        Image(systemName: "scope")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityIdentifier("line.block.show.\(row.id)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("line.block.\(row.id)")
+    }
+
     /// The selected line's rename and code alerts and its train diagram,
     /// on the page that shows its sections (decision 481); `active` false
     /// leaves them to the other page.

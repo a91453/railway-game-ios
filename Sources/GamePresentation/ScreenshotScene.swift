@@ -21,6 +21,12 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     /// has depots too, but takes minutes to build on a test runner.
     case depots
 
+    /// Decision 1139: the demo map with Line 1 run on to Harbour, a station
+    /// beyond East on a stretch of track of its own that nothing joins:
+    /// the line's page says which leg no train can drive, why, and "Show
+    /// me". For the screenshot review of the pull request that said so.
+    case brokenLine
+
     /// Decision 514: the demo map on its second morning with zones in each
     /// outlook the zoning layer marks: by the demo's stations, which grew
     /// last night, schools (which the city builds) and the use the city
@@ -429,6 +435,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         switch self {
         case .freight: Self.freightWorld(in: language)
         case .depots: Self.depotsWorld(in: language)
+        case .brokenLine: Self.brokenLineWorld(in: language)
         case .zoning: Self.zoningWorld(in: language)
         case .punctuality: Self.punctualityWorld(in: language)
         case .termLoans: Self.termLoansWorld(in: language)
@@ -1434,6 +1441,32 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
             try world.setLineDepots(line1.id, to: [westDepot])
         } catch {
             preconditionFailure("The depots screenshot scene no longer builds: \(error)")
+        }
+        world.setSpeed(.normal)
+        world.setSpeed(.paused)
+        return world
+    }
+
+    // MARK: - A line that cannot run (decision 1139)
+
+    private static func brokenLineWorld(in language: DisplayLanguage) -> GameWorld {
+        var world = DemoWorld.make(in: language)
+        do throws(GameError) {
+            guard let line1 = world.lines.first, let eastID = line1.stops.last, let east = world.station(id: eastID)?.point
+            else { throw .unknownLine(LineID(rawValue: 1)) }
+            // Beyond the demo's outer ring (13 steps from Central; East
+            // stands 9 out), a stretch of track nothing joins.
+            let step: Int64 = 1_024
+            let from = try world.buildTrackNode(at: WorldCoordinate(x: east.x + 8 * step, y: east.y))
+            let to = try world.buildTrackNode(at: WorldCoordinate(x: east.x + 12 * step, y: east.y))
+            let edge = try world.buildTrackEdge(from: from, to: to)
+            let harbour = try world.buildStation(
+                named: language.text("Harbour", "港口"), at: PlanPoint(x: east.x + 10 * step, y: east.y + step)
+            ).id
+            try world.addTrackPlatform(harbour, on: edge, from: step, to: 3 * step)
+            try world.setLineStops(line1.id, to: line1.stops + [harbour])
+        } catch {
+            preconditionFailure("The broken line screenshot scene no longer builds: \(error)")
         }
         world.setSpeed(.normal)
         world.setSpeed(.paused)

@@ -62,17 +62,30 @@ extension GameWorld {
     /// search a leg and berth, and a round trip of each run.
     public func lineDrivenParts(_ id: LineID, pattern: Int? = nil) -> LineDrivenParts? {
         guard let line = line(id: id), let service = line.service(pattern) else { return nil }
+        return drivenParts(of: line, service: service).parts
+    }
+
+    /// ``lineDrivenParts(_:pattern:)`` of `line`'s service `service`, and,
+    /// for each broken leg a train came to the leg's first call by (decision
+    /// 1139), where it stood there: the end of the legs it drove before.
+    /// A leg no train came to (none of the call's berths drives it) has
+    /// none.
+    func drivenParts(of line: ServiceLine, service: Int) -> (parts: LineDrivenParts, arrivals: [LineDrivenParts.Leg: TrainPlacement]) {
         if let whole = journey(of: line, service: service) {
-            return LineDrivenParts(journeys: [whole], broken: [])
+            return (LineDrivenParts(journeys: [whole], broken: []), [:])
         }
         let routes = line.routes(ofService: service)
         let calls = line.isRing ? line.ringCalls(.inner) : line.calls(ofService: service)
-        guard calls.count >= 2 else { return LineDrivenParts(journeys: [], broken: []) }
+        guard calls.count >= 2 else { return (LineDrivenParts(journeys: [], broken: []), [:]) }
         var journeys: [LineJourney] = []
         var broken: [LineDrivenParts.Leg] = []
-        func breaks(_ from: Int, _ to: Int) {
+        var arrivals: [LineDrivenParts.Leg: TrainPlacement] = [:]
+        func breaks(_ from: Int, _ to: Int, arriving arrival: TrainPlacement? = nil) {
             let leg = LineDrivenParts.Leg(from: from, to: to)
-            if !broken.contains(leg) { broken.append(leg) }
+            if !broken.contains(leg) {
+                broken.append(leg)
+                if let arrival { arrivals[leg] = arrival }
+            }
         }
         var first = 0
         while first < calls.count - 1 {
@@ -89,7 +102,7 @@ extension GameWorld {
                 continue
             }
             let reached = first + out.legs.count
-            if reached < calls.count - 1 { breaks(calls[reached], calls[reached + 1]) }
+            if reached < calls.count - 1 { breaks(calls[reached], calls[reached + 1], arriving: out.end) }
             if !line.isRing, let roundTrip = roundTrip(of: line, calling: Array(calls[first...reached]), routes: routes) {
                 journeys.append(roundTrip)
             } else {
@@ -97,12 +110,14 @@ extension GameWorld {
                 if !line.isRing {
                     let back = driveOut(line, calling: Array(calls[first...reached].reversed()), from: turnedRound(out.end), routes: routes)
                     if !back.legs.isEmpty { journeys.append(oneWay(back, of: line)) }
-                    if first + back.legs.count < reached { breaks(calls[reached - back.legs.count], calls[reached - back.legs.count - 1]) }
+                    if first + back.legs.count < reached {
+                        breaks(calls[reached - back.legs.count], calls[reached - back.legs.count - 1], arriving: back.end)
+                    }
                 }
             }
             first = reached
         }
-        return LineDrivenParts(journeys: journeys, broken: broken)
+        return (LineDrivenParts(journeys: journeys, broken: broken), arrivals)
     }
 
     /// Legs a train drives one after another from `start` (see

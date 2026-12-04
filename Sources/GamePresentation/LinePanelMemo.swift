@@ -51,6 +51,7 @@ public final class LinePanelMemo {
     private var routeChoices: [Leg: [LineRoutePreference]] = [:]
     private var routeLegs: [Leg: RouteLeg] = [:]
     private var journeyText: String??
+    private var blockRows: [LineBlockRow] = []
     private var trackCountTexts: [String]?
     private var coverageTexts: [ServiceLevel: String?] = [:]
     private var staffingPlans: [Staffing: LineStaffingPlan?] = [:]
@@ -86,6 +87,7 @@ public final class LinePanelMemo {
         routeChoices = [:]
         routeLegs = [:]
         journeyText = nil
+        blockRows = []
         trackCountTexts = nil
         coverageTexts = [:]
         staffingPlans = [:]
@@ -178,9 +180,17 @@ public final class LinePanelMemo {
     public func journeyText(_ id: LineID, of session: GameSession) -> String? {
         keep(id, of: session)
         if let kept = journeyText { return kept }
-        let text = session.world.lineJourneyText(id, in: session.language)
-        journeyText = .some(text)
-        return text
+        let texts = session.world.lineJourneyTexts(id, in: session.language)
+        journeyText = .some(texts.text)
+        blockRows = texts.blocks
+        return texts.text
+    }
+
+    /// Decision 1139: ``GameWorld/lineBlockRows(_:in:)``, worked out with
+    /// ``journeyText(_:of:)``.
+    public func blockRows(_ id: LineID, of session: GameSession) -> [LineBlockRow] {
+        _ = journeyText(id, of: session)
+        return blockRows
     }
 
     /// ``GameWorld/lineTrackCountTexts(_:in:)``.
@@ -315,6 +325,7 @@ public final class LinePanelMemo {
     struct Prepared: Sendable {
         let summaries: [LineServiceSummary]
         let journeyText: String?
+        let blockRows: [LineBlockRow]
         let trackCountTexts: [String]
         let coverageTexts: [ServiceLevel: String?]
         let capacityWarning: String?
@@ -325,7 +336,7 @@ public final class LinePanelMemo {
 
         init(world: GameWorld, line id: LineID, headway: Int64?, language: DisplayLanguage) {
             summaries = world.lineServiceSummaries(id, in: language)
-            journeyText = world.lineJourneyText(id, in: language)
+            (journeyText, blockRows) = world.lineJourneyTexts(id, in: language)
             trackCountTexts = world.lineTrackCountTexts(id, in: language)
             coverageTexts = Dictionary(uniqueKeysWithValues: ServiceLevel.allCases.map { ($0, world.lineCoverageText(id, at: $0, in: language)) })
             capacityWarning = world.lineCapacityWarning(id, in: language)
@@ -360,7 +371,10 @@ public final class LinePanelMemo {
         guard session.commandRevision == revision, session.language == language else { return }
         keep(id, of: session)
         if summaries == nil { summaries = worked.summaries }
-        if journeyText == nil { journeyText = .some(worked.journeyText) }
+        if journeyText == nil {
+            journeyText = .some(worked.journeyText)
+            blockRows = worked.blockRows
+        }
         if trackCountTexts == nil { trackCountTexts = worked.trackCountTexts }
         for (level, text) in worked.coverageTexts where coverageTexts[level] == nil { coverageTexts[level] = .some(text) }
         if capacityWarning == nil { capacityWarning = .some(worked.capacityWarning) }

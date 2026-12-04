@@ -469,6 +469,7 @@ No tourists come to this map, so a temple, a night market or a railway museum wo
 No track joins these stations yet	これらの駅を結ぶ線路がまだありません
 No track joins these stations yet.	これらの駅を結ぶ線路がまだありません。
 No track joins these stations. Tap Clear in Lines, then pick two on your track.	これらの駅をつなぐ線路がありません。「路線」の「クリア」をタップし、線路上の2駅を選んでください。
+No track joins {0} and {1}: lay track between them.	{0}と{1}を結ぶ線路がありません：2駅の間に線路を敷いてください。
 No track within 400 m of {0} yet. Lay track there first, then tap {1} again.	{0}から400 m以内にまだ線路がありません。先に線路を敷いてから、もう一度{1}をタップしてください。
 No track yet	線路なし
 No track yet. Tap Lay, then where it starts and where it ends, then ✓.	まだ線路がありません。「敷く」をタップし、起点と終点をタップしてから✓を押してください。
@@ -490,8 +491,8 @@ No trains on {0}	{0}に列車なし
 No trains ran on this day.	この日に走った列車はありません。
 No trains run until the morning. Runs the game at top speed until just before the first one leaves.	朝まで列車は走りません。始発の直前まで最高速度でゲームを進めます。
 No two stations of a real line are in view here.	ここには同じ実在路線の駅が2つ以上表示されていません。
-No way for trains on {0}: check that the track into and out of these stations joins up.	列車が{0}を通れません：これらの駅に出入りする線路がつながっているか確認してください。
-No way for trains on {0}: check that the track into and out of these stations joins up. The map shows the rest of the line.	列車が{0}を通れません：これらの駅に出入りする線路がつながっているか確認してください。地図には残りの区間を表示しています。
+No way for trains on {0}.	列車が{0}を通れません。
+No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通れません。地図には残りの区間を表示しています。
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
 No whole day run yet.	まだ丸1日運行していません。
 No year has closed yet.	まだ締めた年度がありません。
