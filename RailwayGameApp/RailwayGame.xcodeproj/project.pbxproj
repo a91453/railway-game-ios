@@ -210,6 +210,7 @@
 		A1359F5DB8CC5D7464326976 /* Map3DTrainFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68F4584863C556480BEEDE8 /* Map3DTrainFeed.swift */; };
 		A25288EF35439864404F191E /* taiwan_landcover.dat in Resources */ = {isa = PBXBuildFile; fileRef = F104E3ABF4FB1175A1038A45 /* taiwan_landcover.dat */; };
 		A2BFEF656FC4D11FDE388C6D /* FinanceCompositionChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCC33070865431E53CA5C950 /* FinanceCompositionChart.swift */; };
+		A2FE1C71554C2C3D5C055757 /* afr-schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = FFF46631D7A8C8F62528147C /* afr-schedule.json */; };
 		A3960BFF1A41CEBA47C4ADE1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C0B07BD9AF82071392AB20 /* SettingsView.swift */; };
 		A3C9D6B6FECF2BBDAD9C372A /* station_transfers.json in Resources */ = {isa = PBXBuildFile; fileRef = F04BA3646C6BDB8801CF770B /* station_transfers.json */; };
 		A46A996AC7AD764908BEE31C /* ntdlrt_ridership.json in Resources */ = {isa = PBXBuildFile; fileRef = 0FD517F96914B0874A416907 /* ntdlrt_ridership.json */; };
@@ -669,6 +670,7 @@
 		FEC1E505164102E63F407C64 /* MapQuickLayerStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapQuickLayerStrip.swift; sourceTree = "<group>"; };
 		FEDA7DF225E5D74A01C5779A /* real_buses_Chiayi.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_Chiayi.json; sourceTree = "<group>"; };
 		FFC0DA778E9B720DF0A4177A /* MonthlyReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyReport.swift; sourceTree = "<group>"; };
+		FFF46631D7A8C8F62528147C /* afr-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "afr-schedule.json"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -771,6 +773,7 @@
 		4129AFF36D68297713804A78 /* RealRailways */ = {
 			isa = PBXGroup;
 			children = (
+				FFF46631D7A8C8F62528147C /* afr-schedule.json */,
 				52815B08C6FE03A12ABC22D5 /* afr.json */,
 				A0EC41B721D0D2D757CD6EF0 /* krtc_ridership.json */,
 				A1B80E3285C9871A9D98DECB /* krtc_times.json */,
@@ -1271,6 +1274,7 @@
 				68C5B44129E827A4E417FB63 /* MapLibre-iOS-LICENSE.md in Resources */,
 				D9A96F6DD6A7A5B69078119E /* NotoSans-OFL.txt in Resources */,
 				9108B7149F1546CA165D177A /* PrivacyInfo.xcprivacy in Resources */,
+				A2FE1C71554C2C3D5C055757 /* afr-schedule.json in Resources */,
 				1E9DD55C059CAB8D682CA656 /* afr.json in Resources */,
 				4DAC945C946CD6E54FCDFE63 /* build-done.wav in Resources */,
 				010E12EE6CB22C3D103E9907 /* chime-local-motif.wav in Resources */,
