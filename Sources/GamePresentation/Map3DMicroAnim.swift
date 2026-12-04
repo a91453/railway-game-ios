@@ -47,6 +47,17 @@ public enum Map3DMicroAnim {
             case .reduced, .full: return true
             }
         }
+
+        /// Remaining per-frame budget after an earlier micro-animation emitter
+        /// consumes `usage`, so chained emitters share the same frame ceiling.
+        public func remaining(after usage: FrameUsage) -> Budget {
+            Budget(
+                mode: mode,
+                maxActiveParts: max(0, maxActiveParts - max(0, usage.activeParts)),
+                maxTriangles: max(0, maxTriangles - max(0, usage.activeTriangles)),
+                reachScale: reachScale
+            )
+        }
     }
 
     /// Accounting summary returned by ``Map3DTurningRides/add(to:pack:eye:second:budget:reach:)``.

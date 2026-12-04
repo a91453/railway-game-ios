@@ -188,6 +188,9 @@ final class Map3DMetalView: MTKView {
     /// Decision 617: whether the glows round the lights are drawn
     /// (``Map3DGlow/draws(quality:lowPower:heat:tier:overBudget:)``).
     private var drawsGlows = false
+    /// Phase 4b: rigid-body micro-animation guardrail budget, evaluated
+    /// alongside ``drawsGlows`` in ``applyQuality()``.
+    private(set) var microAnimBudget: Map3DMicroAnim.Budget = .off
     /// Decision 259: how much street life the device draws now; PERF_3D_RAIN:
     /// and how many rain streaks fall (``Map3DRain/streakCount(_:)``).
     private var streetDetail: Map3DStreetDetail {
@@ -203,7 +206,11 @@ final class Map3DMetalView: MTKView {
     }
     /// Decision 352: with Reduce Motion the screens hold one picture;
     /// decision 356: and the water's ripples stand still.
-    var reduceMotion = false
+    var reduceMotion = false {
+        didSet {
+            if reduceMotion != oldValue { applyQuality() }
+        }
+    }
     /// Decision 230: the train models, and a buffer of each one's vertices;
     /// decision 608: the pack without its vertices, which are only in the
     /// buffers (``Map3DUploadedModels``, shared by every 3D view).
@@ -976,6 +983,9 @@ final class Map3DMetalView: MTKView {
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)
         drawsGlows = Map3DGlow.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier,
                                      overBudget: load.level.drawing.fewerPixels)
+        microAnimBudget = Map3DMicroAnim.budget(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier,
+                                                overBudget: load.level.drawing.fewerPixels,
+                                                reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
         if facades != drawsFacades {
             drawsFacades = facades
             if !facades { releaseFacades() }

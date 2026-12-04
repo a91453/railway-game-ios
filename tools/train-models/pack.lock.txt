@@ -108,6 +108,8 @@ fi-signal-red-amber
 fi-walk-dark
 fi-walk-stop
 fi-walk-walk
+freight-gantry-trolley
+freight-gantry-trolley-far
 green-commuter-formation
 green-commuter-leading
 green-commuter-trailing

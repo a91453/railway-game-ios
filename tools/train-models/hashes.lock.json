@@ -4860,6 +4860,14 @@
     "tra-45dr1000-far" : {
       "hash" : "234c48d0244bb9ff",
       "triangles" : 1964
+    },
+    "freight-gantry-trolley" : {
+      "hash" : "db6024cc1d627e38",
+      "triangles" : 60
+    },
+    "freight-gantry-trolley-far" : {
+      "hash" : "68a381055e1ee252",
+      "triangles" : 24
     }
   }
 }

@@ -30,6 +30,17 @@ enum Map3DCrossingGate {
 
     /// The boom's pivot on the post, in the post's space.
     static let pivot = Map3DPoint(0.14, -0.27, 1)
+    /// Phase 4b: exact left and right red warning lamp lens centres on ``post``
+    /// in post space (+x across street, +y facing traffic slightly proud of the
+    /// lens at y = 0.21, +z up).
+    static let leftLamp = Map3DPoint(-0.215, 0.27, 2.75)
+    static let rightLamp = Map3DPoint(0.215, 0.27, 2.75)
+
+    /// World position of the gate post's left or right warning lamp.
+    static func lampPosition(at foot: Map3DPoint, reach: Map3DPoint, facing: Map3DPoint, left: Bool) -> Map3DPoint {
+        let local = left ? leftLamp : rightLamp
+        return foot + reach * local.x + facing * local.y + Map3DPoint(0, local.z, 0)
+    }
 
     static func model(_ name: String) -> Map3DModelPack.Model? {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
@@ -158,18 +169,26 @@ enum Map3DCrossingBooms {
         max(3, crossing.kind.width(ramp: false))
     }
 
+    /// How far down `crossing`'s booms are and whether its warning bells /
+    /// alternating red lamps are active for `heads`: the most closed and OR of
+    /// `bells` across every train on its track.
+    static func crossingState(_ crossing: Map3DLevelCrossing, heads: [Map3DTrains.Head]) -> (closed: Float, bells: Bool) {
+        heads.reduce((closed: Float(0), bells: false)) { acc, head in
+            guard let middle = head.middle, abs(middle.y - crossing.point.y - Map3DScene.railLift) < height || abs(middle.y - crossing.point.y) < height,
+                  let way = Map3DPoint(head.forward.x, 0, head.forward.z).normalized,
+                  abs(way.dot(crossing.trackWay)) >= along else { return acc }
+            let offset = Map3DPoint(middle.x - crossing.point.x, 0, middle.z - crossing.point.z)
+            let side = abs(offset.x * way.z - offset.z * way.x)
+            guard side <= crossing.spread / 2 + beside else { return acc }
+            let s = Map3DCrossingCycle.state(centre: offset.dot(way), length: head.length, speed: head.speed)
+            return (max(acc.closed, s.closed), acc.bells || s.bells)
+        }
+    }
+
     /// How far down `crossing`'s booms are for `heads`: the most any
     /// train on its track puts them.
     static func closed(_ crossing: Map3DLevelCrossing, heads: [Map3DTrains.Head]) -> Float {
-        heads.reduce(0) { most, head in
-            guard let middle = head.middle, abs(middle.y - crossing.point.y - Map3DScene.railLift) < height || abs(middle.y - crossing.point.y) < height,
-                  let way = Map3DPoint(head.forward.x, 0, head.forward.z).normalized,
-                  abs(way.dot(crossing.trackWay)) >= along else { return most }
-            let offset = Map3DPoint(middle.x - crossing.point.x, 0, middle.z - crossing.point.z)
-            let side = abs(offset.x * way.z - offset.z * way.x)
-            guard side <= crossing.spread / 2 + beside else { return most }
-            return max(most, Map3DCrossingCycle.state(centre: offset.dot(way), length: head.length, speed: head.speed).closed)
-        }
+        crossingState(crossing, heads: heads).closed
     }
 
     /// The booms of `crossings` within ``reach`` of `eye` as `heads` put
@@ -187,5 +206,75 @@ enum Map3DCrossingBooms {
             }
         }
         return placed
+    }
+
+    /// Phase 4b: emits budget-governed level crossing booms and 1 Hz alternating
+    /// red warning lamp glows (`frame.lamps`) when a train triggers `bells`.
+    /// Under `.off` (Reduce Motion / critical heat) booms hold their raised rest
+    /// pose and lamps do not flash; under `.railwayOnly` and higher they animate
+    /// within the per-frame part and triangle budget (nearest crossings first).
+    @discardableResult
+    static func add(
+        to frame: inout Map3DTrains.Frame,
+        crossings: [Map3DLevelCrossing],
+        pack: Map3DModelPack,
+        eye: Map3DPoint,
+        second: Double,
+        lit: Bool,
+        budget: Map3DMicroAnim.Budget
+    ) -> Map3DMicroAnim.FrameUsage {
+        var usage = Map3DMicroAnim.FrameUsage()
+        guard !crossings.isEmpty, let model = pack.index(of: Map3DCrossingGate.boomName), pack.models[model].maximum.x > 0 else {
+            return usage
+        }
+        let own = pack.models[model].maximum.x
+        let boomTris = pack.models[model].triangleCount
+        let allowsMotion = budget.allowsMotion(of: .railwayFunctional)
+        let animReach = Map3DTurningPart.Category.railwayFunctional.animReach * max(budget.reachScale, 0)
+        // 1 Hz full cycle (0.5 s left, 0.5 s right), authentic to TRA crossings.
+        let leftOn = (Int(floor(second * 2)) & 1) == 0
+        let nearby = crossings.enumerated().compactMap { index, crossing -> (index: Int, distance: Float, crossing: Map3DLevelCrossing)? in
+            let distance = (crossing.point - eye).length
+            guard distance < reach + crossing.rampEnd else {
+                usage.culledParts += crossing.gateFeet.count
+                return nil
+            }
+            return (index, distance, crossing)
+        }.sorted { a, b in
+            a.distance != b.distance ? a.distance < b.distance : a.index < b.index
+        }
+        for entry in nearby {
+            let crossing = entry.crossing
+            let parts = crossing.gateFeet.count
+            let assemblyTris = parts * boomTris
+            let inAnimRange = entry.distance < animReach + crossing.rampEnd
+            let state = allowsMotion && inAnimRange ? crossingState(crossing, heads: frame.heads) : (closed: Float(0), bells: false)
+            let isMoving = state.closed > 0 || state.bells
+            let canAnimate = allowsMotion && inAnimRange && (!isMoving || (
+                usage.activeParts + parts <= budget.maxActiveParts
+                && usage.activeTriangles + assemblyTris <= budget.maxTriangles
+            ))
+            let closed: Float = canAnimate ? state.closed : 0
+            let bells: Bool = canAnimate && state.bells
+            if canAnimate && isMoving {
+                usage.activeParts += parts
+                usage.activeTriangles += assemblyTris
+            } else {
+                usage.staticParts += parts
+            }
+            let stretch = boomLength(crossing) / own
+            for (end, foot) in crossing.gateFeet {
+                let reachWay = crossing.across * end
+                let facingWay = crossing.along * end
+                let transform = Map3DCrossingGate.boomTransform(at: foot, reach: reachWay, facing: facingWay, closed: closed, stretch: stretch)
+                frame.instances.append(Map3DInstance(model: model, transform: transform, stripe: (0, 0, 0)))
+                usage.instancesAdded += 1
+                if bells, lit, entry.distance < Map3DGlow.reach {
+                    let centre = Map3DCrossingGate.lampPosition(at: foot, reach: reachWay, facing: facingWay, left: leftOn)
+                    frame.lamps.append(Map3DGlow.Spot(centre: centre, radius: 0.85, red: 1.0, green: 0.16, blue: 0.12, strength: 1.0))
+                }
+            }
+        }
+        return usage
     }
 }

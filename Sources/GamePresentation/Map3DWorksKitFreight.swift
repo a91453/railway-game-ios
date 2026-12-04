@@ -58,19 +58,7 @@ extension StationKitBuilder {
             gable(0,4,0,10,6,0.75,Map3DPalette.canopy)
             box(0,0.15,-2,8,2,0.75,concrete)
         case .gantryCrane:
-            for z: Float in [-3,3] {
-                box(0,0,z,8,0.18,0.12,Map3DPalette.railTop)
-                for x: Float in [-2.6,2.6] { worksWheel(x,0.24,z,radius:0.22,width:0.18,rail:true) }
-                box(0,0.40,z,6.4,0.50,0.28,steel)
-                for x: Float in [-2.5,2.5] { beam(Map3DPoint(x,0.68,z),Map3DPoint(x*0.72,5.8,z),0.20,yellow) }
-            }
-            for x: Float in [-1.8,1.8] { box(x,5.8,0,0.35,6.8,0.5,yellow) }
-            for z: Float in [-2.8,2.8] { beam(Map3DPoint(-1.8,5.5,z),Map3DPoint(1.8,5.5,z),0.1,steel) }
-            box(0,6.15,-0.7,3.7,0.8,0.20,steel)
-            for x: Float in [-1.2,1.2] { worksTube(Map3DPoint(x,6.0,-0.7),Map3DPoint(x,3.3,-0.7),0.025,Self.ink,sides:6) }
-            box(0,3.15,-0.7,3.0,1.1,0.22,yellow)
-            box(-1.8,4.15,2.6,1.4,1.5,0.15,steel)
-            worksCab(-1.8,4.3,2.6,length:1.2,width:1.15,height:1.3)
+            worksGantryCrane(includeTrolley: true)
         case .cableReel:
             for x: Float in [-0.55,0.55] { box(x,0,0,0.2,1.65,0.16,Self.worksWood) }
             worksTube(Map3DPoint(0,0.90,-0.40),Map3DPoint(0,0.90,0.40),0.67,Self.ink,sides:20)
@@ -102,5 +90,27 @@ extension StationKitBuilder {
             }
         default: break
         }
+    }
+
+    /// Builds the gantry crane frame; when `includeTrolley` is `false` (used by
+    /// ``Map3DFreightYard`` container yards), the sliding trolley, hoist cables,
+    /// and yellow spreader are emitted dynamically by ``Map3DTracksideMicroAnim``.
+    mutating func worksGantryCrane(includeTrolley: Bool) {
+        let steel = Self.steel, yellow = Self.worksYellow
+        for z: Float in [-3, 3] {
+            box(0, 0, z, 8, 0.18, 0.12, Map3DPalette.railTop)
+            for x: Float in [-2.6, 2.6] { worksWheel(x, 0.24, z, radius: 0.22, width: 0.18, rail: true) }
+            box(0, 0.40, z, 6.4, 0.50, 0.28, steel)
+            for x: Float in [-2.5, 2.5] { beam(Map3DPoint(x, 0.68, z), Map3DPoint(x * 0.72, 5.8, z), 0.20, yellow) }
+        }
+        for x: Float in [-1.8, 1.8] { box(x, 5.8, 0, 0.35, 6.8, 0.5, yellow) }
+        for z: Float in [-2.8, 2.8] { beam(Map3DPoint(-1.8, 5.5, z), Map3DPoint(1.8, 5.5, z), 0.1, steel) }
+        if includeTrolley {
+            box(0, 6.15, -0.7, 3.7, 0.8, 0.20, steel)
+            for x: Float in [-1.2, 1.2] { worksTube(Map3DPoint(x, 6.0, -0.7), Map3DPoint(x, 3.3, -0.7), 0.025, Self.ink, sides: 6) }
+            box(0, 3.15, -0.7, 3.0, 1.1, 0.22, yellow)
+        }
+        box(-1.8, 4.15, 2.6, 1.4, 1.5, 0.15, steel)
+        worksCab(-1.8, 4.3, 2.6, length: 1.2, width: 1.15, height: 1.3)
     }
 }

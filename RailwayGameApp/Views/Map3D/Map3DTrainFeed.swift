@@ -213,9 +213,10 @@ final class Map3DTrainFeed {
     }
 
     /// The trains seen from `eye`, `ringed` with its ring (decision 334),
-    /// their far models and boxes from `reach` (decision 417).
+    /// their far models and boxes from `reach` (decision 417), and rigid-body
+    /// micro-animations governed by `microAnim` (Phase 4b).
     func frame(in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint, target: Map3DPoint? = nil, ringed: TrainID?,
-               reach: Map3DModelReach, lit: Bool = true) -> Map3DTrains.Frame {
+               reach: Map3DModelReach, lit: Bool = true, microAnim: Map3DMicroAnim.Budget = .off) -> Map3DTrains.Frame {
         let now = Date().timeIntervalSinceReferenceDate
         let progress = motion.isMoving ? motion.progress(at: now) : 1
         // Decision 686: the train driven by hand where the player has
@@ -228,7 +229,7 @@ final class Map3DTrainFeed {
         }
         var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
                                       ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
-                                      paints: paints)
+                                      paints: paints, second: now, lit: lit, microAnim: microAnim)
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
         // Decision 339: and the real timetables' trains, on their own track.
@@ -298,11 +299,24 @@ final class Map3DTrainFeed {
             scene.oceanParkCableway.add(to: &frame, pack: models, eye: eye, second: UIAccessibility.isReduceMotionEnabled ? 0 : now,
                                         reach: reach.farModel)
         }
-        // Decision 1110: and the landmarks' rides turning, by the clock;
-        // still with Reduce Motion on.
+        // Decision 1110 & Phase 4b: landmarks' turning rides and trackside
+        // rigid-body micro-animations sharing the frame's Map3DMicroAnim budget.
+        var microBudget = microAnim
         if let models, !scene.turningRides.isEmpty {
-            scene.turningRides.add(to: &frame, pack: models, eye: eye, second: now, still: UIAccessibility.isReduceMotionEnabled,
-                                   reach: reach.farModel)
+            let usage = scene.turningRides.add(to: &frame, pack: models, eye: eye, second: now, budget: microBudget, reach: reach.farModel)
+            microBudget = microBudget.remaining(after: usage)
+        }
+        if let models, !scene.freightYards.isEmpty {
+            Map3DTracksideMicroAnim.addFreightCranes(
+                scene.freightYards,
+                to: &frame,
+                pack: models,
+                eye: eye,
+                second: now,
+                lit: lit,
+                budget: microBudget,
+                reach: reach.farModel
+            )
         }
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.

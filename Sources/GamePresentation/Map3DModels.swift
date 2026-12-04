@@ -313,6 +313,9 @@ public struct Map3DModelPack: Sendable {
         // Decision 1109: Ocean Park's cable car's cabins and towers, after
         // them and before the route bus.
         groups.append { Map3DOceanParkCableway.drawn }
+        // Phase 4b: trackside rigid-body micro-animation parts (freight gantry
+        // crane trolley near/far), before the route bus.
+        groups.append { Map3DTracksideMicroAnim.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model
         // before them moves.
         groups.append { [Map3DLowFloorBus.routeModel()] }
