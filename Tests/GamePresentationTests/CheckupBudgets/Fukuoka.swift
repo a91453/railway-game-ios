@@ -41,13 +41,16 @@ extension TimetableCheckupBudgets {
         // rules (no block sections) every run is sent with 0 deadlocks,
         // Hakozaki is 0 late, and Kuko has 3–8 peak late runs (+6 min peak
         // gap, down from 13–44 late / +7–+10 min).
-        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 6),
+        // Decision 1129 (FUKUOKA-PLAIN-LATE-40): with the home signal's
+        // reach a third of a short leg, under simple rules too every run is
+        // on time (0 late, +5–+6 min peak gap).
+        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 5),
         "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 8, lateOutOfDepot: 0, peakGapMinutes: 6),
+        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 6),
         "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 6),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 5),
         "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
         // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
