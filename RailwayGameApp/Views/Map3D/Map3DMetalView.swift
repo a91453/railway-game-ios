@@ -250,6 +250,33 @@ final class Map3DMetalView: MTKView {
         }
     }
     private var wireframeBuffers: (visible: MTLBuffer, occluded: MTLBuffer, vertexCount: Int)?
+    /// Playable 3D (Step 2): translucent 3D track-laying ghost ribbon and
+    /// terrain-draped station catchment radius ring; `nil` draws nothing.
+    var buildPreview: Map3DBuildPreview.Mesh? {
+        didSet {
+            guard buildPreview != oldValue else { return }
+            guard let mesh = buildPreview, !mesh.isEmpty else {
+                buildPreviewBuffers = nil
+                return
+            }
+            let visTri = mesh.visibleTriangles.isEmpty ? nil : makeBuffer(mesh.visibleTriangles)
+            let occTri = mesh.occludedTriangles.isEmpty ? nil : makeBuffer(mesh.occludedTriangles)
+            let visLine = mesh.visibleLines.isEmpty ? nil : makeBuffer(mesh.visibleLines)
+            let occLine = mesh.occludedLines.isEmpty ? nil : makeBuffer(mesh.occludedLines)
+            buildPreviewBuffers = (
+                visTri, mesh.visibleTriangles.count,
+                occTri, mesh.occludedTriangles.count,
+                visLine, mesh.visibleLines.count,
+                occLine, mesh.occludedLines.count
+            )
+        }
+    }
+    private var buildPreviewBuffers: (
+        visibleTri: MTLBuffer?, visibleTriCount: Int,
+        occludedTri: MTLBuffer?, occludedTriCount: Int,
+        visibleLine: MTLBuffer?, visibleLineCount: Int,
+        occludedLine: MTLBuffer?, occludedLineCount: Int
+    )?
     /// Decision 429: the signals' three models in `models`, and the game
     /// clock their lights follow (`nil`: as they stand, the main road
     /// green).
@@ -1921,6 +1948,38 @@ final class Map3DMetalView: MTKView {
             encoder.setVertexBuffer(wireframe.visible, offset: 0, index: 0)
             encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: wireframe.vertexCount)
             drawCalls += 2
+        }
+        // Playable 3D (Step 2): 3D station catchment radius ring and 3D ghost
+        // track preview (translucent ribbons + crisp outlines + elevation piers).
+        if following == nil, let xrayDrawing, let preview = buildPreviewBuffers {
+            encoder.setRenderPipelineState(xrayDrawing.pipeline)
+            encoder.setCullMode(.none)
+            if let occTri = preview.occludedTri, preview.occludedTriCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.occludedTriCount)
+                drawCalls += 1
+                triangles += preview.occludedTriCount / 3
+            }
+            if let visTri = preview.visibleTri, preview.visibleTriCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.visibleTriCount)
+                drawCalls += 1
+                triangles += preview.visibleTriCount / 3
+            }
+            if let occLine = preview.occludedLine, preview.occludedLineCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.occludedLineCount)
+                drawCalls += 1
+            }
+            if let visLine = preview.visibleLine, preview.visibleLineCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.visibleLineCount)
+                drawCalls += 1
+            }
         }
         // Decision 617: last, the glows round the lights, added: the
         // models' over the instances they were drawn with, the trains'

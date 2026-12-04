@@ -95,6 +95,8 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
     /// a tapped building, landmark, station or track-laying demolition preview.
     let buildingWireframe: Map3DBuildingWireframe.Mesh?
+    /// Playable 3D (Step 2): 3D track-laying ghost and station catchment ring.
+    var buildPreview: Map3DBuildPreview.Mesh? = nil
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
@@ -206,6 +208,7 @@ struct Map3DView: UIViewRepresentable {
                 view.xray = xrayFor == nil ? nil : built.map { Map3DXRay(scene: $0.scene, snapshot: $0.source.snapshot) }
             }
             view.buildingWireframe = follow == nil ? buildingWireframe : nil
+            view.buildPreview = follow == nil ? buildPreview : nil
             feed.followedFerry = followedFerry
             if let id = followedTrain, follow?.view == .station, let scene {
                 follow?.lookout = Map3DFollow.lookout(of: id, in: world, scene: scene)
