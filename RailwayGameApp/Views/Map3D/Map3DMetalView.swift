@@ -1355,14 +1355,16 @@ final class Map3DMetalView: MTKView {
         } else {
             lookoutWasBuilt = true
         }
+        // Decision 1160: no speed feel with Reduce Motion.
+        let stillCamera = reduceMotion || UIAccessibility.isReduceMotionEnabled
         let elapsed = lastFollowStep.map { now - $0 } ?? 0
         lastFollowStep = now
         if let flight = flying?.flight {
-            let goal = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true)
+            let goal = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
             camera = flight.camera(toward: goal, at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
-            camera = following.camera(following: pose, from: camera, elapsed: elapsed)
+            camera = following.camera(following: pose, from: camera, elapsed: elapsed, reduceMotion: stillCamera)
         }
     }
 

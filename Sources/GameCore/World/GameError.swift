@@ -332,6 +332,10 @@ public enum GameError: Error, Hashable, Sendable {
     case depotBlocksLine(LineID)
     /// A depot has no shops (decision 222): the depot.
     case stationIsDepot(StationID)
+    /// A signal station takes no passengers (decision 1153): it has no
+    /// shops, expansion or transfers, its operation mode stays closed, and
+    /// it is no depot. The station.
+    case stationIsSignal(StationID)
     /// A station with shops cannot become a depot (decision 222): the
     /// station, whose shops are demolished first.
     case stationHasCommerce(StationID)

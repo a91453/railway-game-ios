@@ -657,11 +657,13 @@ Trains keep their speed through curves, every train costs the same, and there is
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
 Trains on time	定刻率
+Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
 Trains run nearly empty	列車がほぼ空
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
 Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。
+Trains stop here only to change direction or wait for another train. No one boards or alights.	列車はここで向きを変えるか、対向列車を待つためだけに停まります。乗り降りする人はいません。
 Trains stop only at the first platform at {0} again, or another when it is taken.	{0}では再び最初のホームにのみ停車し、使用中なら別のホームに停まります。
 Trains stop only at these, taking the first free one in order; when all are taken they wait.	列車はここだけに停まり、順に空いた番線を使います。すべて埋まっていれば待ちます。
 Trains too big	列車が大きすぎる

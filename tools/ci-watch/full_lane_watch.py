@@ -10,6 +10,14 @@ times in a row and nobody was told: its result shows only on the Actions
 page. full-lane-watch.yml runs this when an iOS App Build run of main
 completes.
 
+GitHub starts no workflow_run for a run github-actions[bot] started, and
+ios-full-lane.yml starts the full lane with the workflow's own token, so
+every nightly full lane (and one ios-full-lane.yml started by hand) went
+unwatched: no comment after 2026-11-25, though the full lanes of 11-26,
+11-27, 12-01 and 12-03 were red (DEBUG-161). full-lane-watch.yml also runs
+this every morning with --bot-hours 24: the newest such full lane that
+finished in the last 24 hours, if any, is told about as --run would.
+
 A comment is posted only when the news changes, so a red streak with the
 same failing jobs is one comment, not one a run:
 - red after a green run (or after none): "turned red";
@@ -34,11 +42,13 @@ start claude.yml when they mention it, and job names come from the workflow.
 Python 3 standard library only:
     python3 -I tools/ci-watch/full_lane_watch.py --run <id>             # post when there is news
     python3 -I tools/ci-watch/full_lane_watch.py --run <id> --dry-run   # print, post nothing
+    python3 -I tools/ci-watch/full_lane_watch.py --bot-hours 24         # the bot's newest full lane
     python3 -I tools/ci-watch/full_lane_watch.py --selftest
 Environment: GITHUB_REPOSITORY (owner/name), GH_TOKEN (not needed for
 --dry-run on a public repository), ISSUE (default 2878).
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -48,6 +58,7 @@ import urllib.request
 API = "https://api.github.com"
 HAND = "UI tests by hand"
 FULL_LANE_EVENTS = ("workflow_dispatch", "schedule")
+BOT = "github-actions[bot]"
 STREAK = 10
 
 
@@ -98,6 +109,19 @@ def is_full_lane(run):
         and run.get("event") in FULL_LANE_EVENTS
         and not (run.get("display_title") or "").startswith(HAND)
     )
+
+
+def bot_full_lane(runs, now, hours):
+    """The newest full lane of main that github-actions[bot] started and
+    that finished green or red in the `hours` before `now` (an aware
+    datetime), which no workflow_run told about; `None` when there is none."""
+    since = now - datetime.timedelta(hours=hours)
+    def finished(r):
+        return datetime.datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00"))
+    found = [r for r in runs if is_full_lane(r) and (r.get("actor") or {}).get("login") == BOT
+             and r.get("status") == "completed" and r.get("conclusion") in ("success", "failure")
+             and since <= finished(r) < now]
+    return max(found, key=lambda r: r["created_at"]) if found else None
 
 
 def failed_jobs(jobs):
@@ -188,16 +212,25 @@ def red_streak(earlier):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="main 的 full lane 紅了、換了紅的 job、綠回來時在工作登記（#2878）留言。")
     parser.add_argument("--run", type=int, help="ios-build.yml 的 run id")
+    parser.add_argument("--bot-hours", type=int, help="不給 --run 時：最近這幾小時內結束、github-actions[bot] 起的最新一次 full lane")
     parser.add_argument("--dry-run", action="store_true", help="只印出留言，不送出")
     parser.add_argument("--selftest", action="store_true")
     options = parser.parse_args(argv)
     if options.selftest:
         return selftest()
-    if not options.run:
-        parser.error("--run is required")
+    if not options.run and not options.bot_hours:
+        parser.error("--run or --bot-hours is required")
     repository = os.environ.get("GITHUB_REPOSITORY", "a91453/railway-game-ios")
     token = os.environ.get("GH_TOKEN")
     issue = int(os.environ.get("ISSUE", "2878"))
+    if not options.run:
+        listed = api(f"/repos/{repository}/actions/workflows/ios-build.yml/runs?branch=main&status=completed&per_page=50", token)["workflow_runs"]
+        found = bot_full_lane(listed, datetime.datetime.now(datetime.timezone.utc), options.bot_hours)
+        if found is None:
+            print(f"No full lane of main that {BOT} started finished in the last {options.bot_hours} hours; nothing to say.")
+            return 0
+        options.run = found["id"]
+        print(f"Run {options.run}: the newest full lane {BOT} started, finished in the last {options.bot_hours} hours.")
 
     run = api(f"/repos/{repository}/actions/runs/{options.run}", token)
     if not is_full_lane(run):
@@ -317,6 +350,20 @@ def selftest():
     # A re-run of an older full lane says nothing once a newer one finished.
     assert [r["id"] for r in newer_full_lanes([green, red, hand, nightly, newest], red)] == [7, 8]
     assert newer_full_lanes([green, red, run(10, "cancelled", "2026-10-20T18:00:00Z")], red) == []
+
+    # The morning look: the bot's newest full lane of the last day only.
+    def by(r, login, updated):
+        return dict(r, actor={"login": login}, updated_at=updated)
+    now = datetime.datetime(2026, 12, 4, 21, 47, tzinfo=datetime.timezone.utc)
+    night = by(run(11, "failure", "2026-12-03T19:30:00Z"), BOT, "2026-12-03T22:00:00Z")
+    later = by(run(12, "success", "2026-12-04T09:00:00Z"), BOT, "2026-12-04T10:40:00Z")
+    person = by(run(13, "failure", "2026-12-04T12:00:00Z"), "a91453", "2026-12-04T13:40:00Z")
+    old = by(run(14, "failure", "2026-12-03T10:00:00Z"), BOT, "2026-12-03T11:40:00Z")
+    gone = by(run(15, "cancelled", "2026-12-04T11:00:00Z"), BOT, "2026-12-04T11:10:00Z")
+    hand_bot = by(hand, BOT, "2026-12-04T12:00:00Z")
+    assert bot_full_lane([night, later, person, old, gone, hand_bot], now, 24) is later
+    assert bot_full_lane([night, person, old], now, 24) is night
+    assert bot_full_lane([person, old, gone], now, 24) is None
 
     assert failed_jobs([{"name": "b", "conclusion": "failure"}, {"name": "a", "conclusion": "timed_out"},
                         {"name": "c", "conclusion": "success"}, {"name": "d", "conclusion": "skipped"}]) == ["a", "b"]

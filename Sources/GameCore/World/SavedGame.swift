@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 120
+    public static let currentVersion = 122
 
     public let world: GameWorld
 
@@ -333,6 +333,10 @@ extension SavedGame: Codable {
         // its first train to its last (`"runHours"`, decision 1150's later
         // note). An earlier save's lines send every run, as they did:
         // nothing to turn.
+        // Version 120 to 122 (121 is reserved in the work registry for
+        // FREIGHT-EXPORT): a station can be a signal station
+        // (`"signal": true`, decision 1153). A station of an earlier save
+        // is none: nothing to turn.
         self.world = world
     }
 

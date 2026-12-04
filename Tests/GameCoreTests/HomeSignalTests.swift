@@ -319,6 +319,96 @@ final class HomeSignalTests: XCTestCase {
         XCTAssertEqual(batched, single)
     }
 
+    /// Decision 1156: on a line with a run that passes a station
+    /// (``GameWorld/runsPassStations(on:)``) the same deadhead train keeps
+    /// its claim of the depot throat from wherever it is, as before
+    /// decision 1071: the scene of the test above with a stop between P
+    /// and Z that the line's one run passes.
+    func testOnALineWithRunsThatPassStationsADeadheadIntoADepotKeepsTheThroat() throws {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 1_024_000, height: 16_384), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
+            clock: GameClock(now: GameTime(minutes: 595), speed: .normal)
+        )
+        let p = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
+        let p2 = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 9_216))
+        let m = try world.buildTrackNode(at: WorldCoordinate(x: 33_024, y: 8_192))
+        let j = try world.buildTrackNode(at: WorldCoordinate(x: 577_024, y: 8_192))
+        let z = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 8_192))
+        let d = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 9_216))
+        let zb = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 12_288))
+        let y = try world.buildTrackNode(at: WorldCoordinate(x: 545_024, y: 4_096))
+        try world.buildTrackEdge(from: p, to: m)    // e1 (P platform 1)
+        try world.buildTrackEdge(from: p2, to: m)   // e2 (P platform 2)
+        try world.buildTrackEdge(from: m, to: j)    // e3 (8.5 km plain line)
+        try world.buildTrackEdge(from: j, to: z)    // e4 (Z)
+        try world.buildTrackEdge(from: j, to: d)    // e5 (Depot D)
+        try world.buildTrackEdge(from: zb, to: j)   // e6 (Zb)
+        try world.buildTrackEdge(from: j, to: y)    // e7 (Y)
+        let pStation = try world.buildStation(named: "P", at: PlanPoint(x: 4_096, y: 8_704)).id
+        let zStation = try world.buildStation(named: "Z", at: PlanPoint(x: 605_000, y: 6_144)).id
+        let dStation = try world.buildStation(named: "D", at: PlanPoint(x: 605_000, y: 10_240)).id
+        let zbStation = try world.buildStation(named: "Zb", at: PlanPoint(x: 605_000, y: 14_336)).id
+        let yStation = try world.buildStation(named: "Y", at: PlanPoint(x: 548_000, y: 2_048)).id
+        let midStation = try world.buildStation(named: "Mid", at: PlanPoint(x: 300_000, y: 6_144)).id
+        try world.addTrackPlatform(midStation, on: .edge(3), from: 260_000, to: 268_192)
+        try world.setStationDepot(dStation, to: true)
+        try world.addTrackPlatform(pStation, on: .edge(1), from: 2_048, to: 10_240)
+        try world.addTrackPlatform(pStation, on: .edge(2), from: 2_048, to: 10_240)
+        try world.addTrackPlatform(zbStation, on: .edge(6), from: 2_048, to: 10_240)
+        for (station, edge) in [(zStation, 4), (dStation, 5), (yStation, 7)] {
+            let length = try XCTUnwrap(world.trackEdge(.edge(edge))?.length)
+            try world.addTrackPlatform(station, on: .edge(edge), from: length - 10_240, to: length - 2_048)
+        }
+        let lineA = try world.createLine(named: "A", stops: [pStation, midStation, zStation]).id
+        let lineB = try world.createLine(named: "B", stops: [zbStation, yStation]).id
+        try world.setLineDepots(lineA, to: [dStation])
+        // Only one run from P at 10:00, so the second train at P goes deadhead into depot D behind it.
+        try world.setLineRuns(lineA, to: [LineRun(from: 0, to: 2, times: [at(600), at(608)], passes: [1])])
+        try world.setLineRuns(lineB, to: [LineRun(from: 0, to: 1, times: [at(602), at(605)])])
+        func train(_ name: String, on edge: Int, line: LineID) throws -> TrainID {
+            let id = try world.purchaseTrain(named: name).id
+            try world.setTrainCars(id, to: 2)
+            try world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(edge), direction: .forward), offset: 10_240))
+            try world.setTrainContinuation(id, along: [], stoppingAt: 10_240)
+            try world.setTrainMovementRate(id, to: 4_096)
+            try world.assignTrain(id, to: line)
+            return id
+        }
+        let a1 = try train("A1", on: 1, line: lineA)
+        let dead = try train("Dead", on: 2, line: lineA)
+        // Unassign dead until A1 is already travelling on e3 so dead follows A1
+        // into depot D rather than leaving ahead of A1 at minute 595.
+        try world.unassignTrain(dead)
+        let b = try train("B", on: 6, line: lineB)
+        try world.setTrafficControl(true)
+        world.setBlockSections(false)
+        // Run to 10:01 (minute 601): A1 has left P and is travelling along e3.
+        try world.advance(ticks: 6)
+        try world.assignTrain(dead, to: lineA)
+
+        var single = world, batched = world
+        var deadAtD: GameTime?, sawDeadWholeClaim = false
+        for _ in 601..<621 {
+            try single.advance(ticks: 1)
+            if deadAtD == nil, single.stationsStoppedAt(by: dead).contains(dStation) { deadAtD = single.clock.now }
+            if let td = single.train(id: dead), td.isDeadheading, case .travellingToStop? = td.execution,
+               let auth = single.authority(of: td),
+               single.routeLength(of: td) > GameWorld.homeReach + GameWorld.throatReach {
+                let claim = single.claimCover(of: td, auth) { single.envelopeCover(of: td) }
+                XCTAssertTrue(claim?.contains(.node(j)) == true, "on a line with a passing run the deadhead claims depot throat J from far off")
+                sawDeadWholeClaim = true
+            }
+        }
+        XCTAssertTrue(sawDeadWholeClaim, "deadhead followed A1 far from J")
+        XCTAssertTrue(single.runsPassStations(on: try XCTUnwrap(single.train(id: dead))))
+        XCTAssertFalse(single.runsPassStations(on: try XCTUnwrap(single.train(id: b))))
+        XCTAssertTrue(single.stationsStoppedAt(by: a1).contains(zStation))
+        XCTAssertNotNil(deadAtD, "Dead reached depot D")
+        XCTAssertEqual(WorldInvariants.violations(in: single), [])
+        try batched.advance(ticks: 20)
+        XCTAssertEqual(batched, single)
+    }
+
     /// The same, a minute at a time and at once.
     func testABatchMatchesMinutes() throws {
         let scene = try makeScene()

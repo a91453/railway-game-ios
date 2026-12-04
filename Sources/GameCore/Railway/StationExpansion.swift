@@ -137,6 +137,7 @@ extension GameWorld {
     ///
     /// - Throws, in this order: ``GameError/unknownStation(_:)``,
     ///   ``GameError/stationIsDepot(_:)``,
+    ///   ``GameError/stationIsSignal(_:)`` (decision 1153),
     ///   ``GameError/stationExpansionMaxedOut``,
     ///   ``GameError/stationTooQuietToExpand(needed:)``,
     ///   ``GameError/stationNotFullToExpand``,
@@ -144,6 +145,7 @@ extension GameWorld {
     public mutating func expandStation(at id: StationID) throws(GameError) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard !stations[index].isDepot else { throw .stationIsDepot(id) }
+        guard !stations[index].isSignal else { throw .stationIsSignal(id) }
         let next: StationExpansion
         if let expansion = stations[index].expansion {
             guard let after = expansion.next else { throw .stationExpansionMaxedOut }

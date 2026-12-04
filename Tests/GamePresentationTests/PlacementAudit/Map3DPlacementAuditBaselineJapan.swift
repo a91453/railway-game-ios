@@ -24,6 +24,14 @@
 /// its 23 street stops (R1) come in too: R1 15 → 39 (Kumamoto's tram 16),
 /// D2 12 → 17, D3 2 → 1, D4 8 → 7, D5 22 → 42, D6 9 → 13, D7 5 → 11,
 /// D9 22 → 23, D10 12 → 7, D11 209 → 208.
+///
+/// HEALTH-161 (2026-12-04): the first whole audit since the Kagoshima
+/// tram went on sale (decision 1119, #3051), in a job of its own
+/// (ci.yml's `Placement audit (japan)`, run 47312788100, 17 minutes): its
+/// 15 street stops come in, R1 39 → 54 (Kumamoto's tram 16, Nagasaki's
+/// 23, Kagoshima's 15: いづろ通 to 純心學園前), and D4 7 → 8 (博多站 3).
+/// Counted as they stand, as Nagasaki's were; the trams' street stops
+/// standing off the ground is PLACEMENT-R1-TRAM-STOPS, to be scored.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram, as before.
@@ -45,14 +53,14 @@ extension Map3DPlacementAuditBaseline {
     )
 
     static let wholeJapan = CountryCounts(
-        r1: 39,
+        r1: 54,
         r2: 0,
         r3: 0,
         r4: 1,
         d1: 2,
         d2: 17,
         d3: 1,
-        d4: 7,
+        d4: 8,
         d5: 42,
         d6: 13,
         d7: 11,

@@ -380,7 +380,7 @@ extension Map3DScene.Builder {
     /// an English name; none where the two are the same.
     static func boardSecondNames(_ world: GameWorld, _ railways: RealRailways, _ frame: RealWorldFrame) -> [StationID: String] {
         var names: [StationID: String] = [:]
-        for station in world.stations where !station.isDepot {
+        for station in world.stations where !station.isDepot && !station.isSignal {
             let at = frame.coordinate(worldX: Double(station.location.x), worldY: Double(station.location.y))
             let real = railways.stations(named: station.name, near: RealRailways.Coordinate(latitude: at.latitude, longitude: at.longitude))
             guard let first = real.first(where: { $0.english != nil }) ?? real.first else { continue }
@@ -400,7 +400,7 @@ extension Map3DScene.Builder {
     static func boardSigns(_ world: GameWorld, _ railways: RealRailways, _ frame: RealWorldFrame) -> [StationID: Map3DBoardSign] {
         typealias Props = Map3DPlatformProps
         var signs: [StationID: Map3DBoardSign] = [:]
-        for station in world.stations where !station.isDepot {
+        for station in world.stations where !station.isDepot && !station.isSignal {
             let at = frame.coordinate(worldX: Double(station.location.x), worldY: Double(station.location.y))
             let real = railways.stations(named: station.name, near: RealRailways.Coordinate(latitude: at.latitude, longitude: at.longitude))
             var sign = Map3DBoardSign()
