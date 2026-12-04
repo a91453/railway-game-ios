@@ -103,6 +103,20 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .smallSouthGate: 335
         }
     }
+    /// Decision 1162: the colour of the yard it lays round its foot, level
+    /// on the highest drawn ground under it (the Changhua Roundhouse's
+    /// gravel: its stalls' floor a centimetre over its foot and its
+    /// tracks' bed were under the map's ground on its uphill side), or
+    /// `nil` to stand on the lowest ground at its body's corners.
+    var yard: UInt32? {
+        self == .changhuaRoundhouse ? Map3DPalette.ballast : nil
+    }
+
+    /// Decision 1162: how far under its model's foot a ``yard``'s top is,
+    /// so the stalls' floor a centimetre over that foot is not drawn in
+    /// the same plane.
+    static let yardUnder: Float = 0.03
+
     /// Half the length and width of the ground it clears of the city
     /// (`compose_play.py`), and of its body, which the player's track must
     /// keep clear of (the podium and canopy; the station's eaves and
@@ -2473,12 +2487,18 @@ extension Map3DScene.Builder {
             let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
             guard isClearOfTrack(body) else { continue }
             let clearing = LandmarkMesh.corners(landmark.clearing, origin: centre, rotation: landmark.rotation)
-            let ground = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            var ground = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            // Decision 1162: a yard on the highest ground under its foot.
+            let yard = landmark.yard.flatMap { colour in self.yard(under: landmark.model(full: true), colour: colour, centre: centre,
+                                                                   rotation: landmark.rotation) }
+            if let yard { ground = yard.ground }
             let saved = target
             var shape = Map3DMesh()
             for (level, full) in [(Target.near, true), (.far, false)] {
                 target = level
-                let mesh = landmark.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
+                var model = landmark.model(full: full)
+                if let yard { model.addPlinth(yard.ring, top: yard.top, bottom: yard.bottom, colour: yard.colour) }
+                let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
                 if full { shape = mesh }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 self.mesh(at: centre) { $0.append(mesh) }
@@ -2496,6 +2516,26 @@ extension Map3DScene.Builder {
                 ? cells(under: clearing).intersection(cells(under: shape, margin: Map3DTaipeiLandmark.shapeMargin)) : cells(under: clearing)
         }
         return built
+    }
+
+    /// Decision 1162: where a landmark that lays a yard of `colour` round
+    /// its foot (``Map3DTaipeiLandmark/yard``) stands, its model `model`
+    /// with its middle on `centre` turned `rotation` degrees: its foot on
+    /// the highest drawn ground under the convex hull of its foot, and
+    /// that hull a base capped ``Map3DTaipeiLandmark/yardUnder`` under its
+    /// foot (under a stall floor a centimetre over it) down to
+    /// ``LandmarkMesh/plinthTuck`` under the lowest ground. `nil` where it
+    /// has no foot.
+    mutating func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float)
+        -> (ground: Float, ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)? {
+        guard let foot = model.footOutline() else { return nil }
+        let r = rotation * .pi / 180, c = cos(r), s = sin(r)
+        let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { p in
+            drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+        }
+        guard let high = heights.max(), let low = heights.min() else { return nil }
+        let top = foot.z - Map3DTaipeiLandmark.yardUnder
+        return (high - foot.z, foot.ring, top, top - (high - low) - LandmarkMesh.plinthTuck, colour)
     }
 
     /// Whether no track comes within 4 m of the rectangle `outline` (its
