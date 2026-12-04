@@ -522,7 +522,7 @@
           {
             "program": 46,
             "name": "concert harp",
-            "volume": 87,
+            "volume": 82,
             "pan": 74,
             "looseness": 6
           },
@@ -536,14 +536,14 @@
           {
             "program": 49,
             "name": "slow strings lo",
-            "volume": 78,
+            "volume": 58,
             "pan": 58,
             "looseness": 10
           },
           {
             "program": 49,
             "name": "slow strings hi",
-            "volume": 64,
+            "volume": 50,
             "pan": 70,
             "looseness": 10
           }
