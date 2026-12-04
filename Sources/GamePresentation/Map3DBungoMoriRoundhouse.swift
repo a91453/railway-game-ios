@@ -24,7 +24,7 @@ enum Map3DBungoMoriRoundhouse {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-bungo-mori-roundhouse", map: "fukuoka",
         // The middle of the box round the fan and its turntable.
-        latitude: 33.2810911, longitude: 131.1584664,
+        latitude: 33.281095, longitude: 131.158469,
         // The ground under the fan falls 1.4 m (GSI 5 m DEM): the model
         // stands on a 1.1 m skirt of its own, its floor on the ground at
         // its middle.
@@ -34,5 +34,5 @@ enum Map3DBungoMoriRoundhouse {
         // The fan (12 open stalls, 1,921 m² against OpenStreetMap's
         // 1,928 m²) and the flush turntable pit north-west of it, the
         // smokejacks' caps 11.8 m over the skirt's foot.
-        size: (71.34, 60.58, 11.8))
+        size: (70.85, 61.45, 11.8))
 }

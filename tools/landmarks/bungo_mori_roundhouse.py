@@ -34,7 +34,8 @@ This tool
 
 The colours are Bungo-Mori's, not the old model's green roof and cream
 walls: dark sooted concrete, a lighter glass band, a grey roof, the girder's
-red oxide, a gravel pit (Wikimedia Commons photographs, CC BY-SA, listed in the decision).
+red oxide, a grey pit floor and gravel tracks (Wikimedia Commons
+photographs, CC BY-SA, listed in the decision).
 
     python3 -I tools/landmarks/bungo_mori_roundhouse.py \\
         --old ~/SwiftRailMac/assets/models --out /tmp/bm
@@ -129,12 +130,15 @@ SMOKEJACKS, STUMPS = (0, 2, 3), (1,)
 STACK_Y = 32.2  # where across an old bay (out from the middle) they stand
 STACK_R, STACK_UP, STUMP_UP = 0.5, 2.3, 0.8
 CAP_R, CAP = 0.7, 0.25
-# The turntable: the GSI aerial photograph (2026) shows the bridge at
-# rest along 108 / 288 degrees (measured on its red deck, to a degree or
-# two), its pit's floor light grey with a dark running rail, its coping
+# The turntable: the GSI aerial photograph (z18) shows the bridge at
+# rest along 115 / 295 degrees (the long axis of its red deck's pixels,
+# 114 to 118 by how far round it they are taken; the second review read
+# 115 to 116 between its ends), its cabin, a dark dot, at the east end
+# by the stalls, the lead out to the north-west along the bridge; the
+# pit's floor grey with a dark running rail, its coping
 # flush with the grass. The pit is 20 m across (OpenStreetMap, way
 # 332691979), the bridge 18.5 m (Agency for Cultural Affairs, 登録有形文化財 258522).
-GIRDER_BEARING = 108.0
+GIRDER_BEARING = 115.0  # the bridge's axis; its cabin at this end
 TURNTABLE_R = 9.25
 RIM = 0.75
 COPING = 0.12  # the coping's top over the ground
@@ -366,8 +370,16 @@ def build(old_dir):
             front = [at(f, lo, rin[i]), at(f, hi, rin[i + 1])]
             mesh.facing("opening", True, (*front[0], FLOOR), (*front[1], FLOOR), (*inside[1], FLOOR), (*inside[0], FLOOR))
             if not is_far:
+                # On the dark wall's own straight line (a chord: the
+                # radius at the stall's middle is shorter), just in front.
+                wx, wy = inside[1][0] - inside[0][0], inside[1][1] - inside[0][1]
+                wl = math.hypot(wx, wy)
+                nx, ny = wy / wl, -wx / wl
+                mx, my = (inside[0][0] + inside[1][0]) / 2, (inside[0][1] + inside[1][1]) / 2
+                if nx * (f[0] - mx) + ny * (f[1] - my) < 0:
+                    nx, ny = -nx, -ny
                 for s0, s1 in ((0.12, 0.44), (0.56, 0.88)):
-                    pane = [at(f, b, radius(b, i, INSIDE) - PANE_OUT) for b in (lo + s0 * (hi - lo), lo + s1 * (hi - lo))]
+                    pane = [(inside[0][0] + s * wx + nx * PANE_OUT, inside[0][1] + s * wy + ny * PANE_OUT) for s in (s0, s1)]
                     mesh.quad("glass", (*pane[0], 1.0), (*pane[1], 1.0), (*pane[1], top - 0.4), (*pane[0], top - 0.4))
                 # The roof's vents (the GSI aerial photograph: small hoods,
                 # here one to a stall, a little darker than the roof).
@@ -412,7 +424,8 @@ def build(old_dir):
         b = (edges[i] + edges[i + 1]) / 2
         track(near, f, b, TURNTABLE_R + RIM + TRACK_GAP, chord(b, i) - TRACK_GAP)
     track(near, f, (GIRDER_BEARING + 180) % 360, TURNTABLE_R + RIM + TRACK_GAP, TURNTABLE_R + RIM + LEAD)
-    turntable(near, far, f, GIRDER_BEARING, old_dir)
+    # The old bridge's cabin is at the end its bearing points away from.
+    turntable(near, far, f, (GIRDER_BEARING + 180) % 360, old_dir)
     # The plinth: the ground under the outline falls 1.4 m (GSI 5 m DEM,
     # its mean 1.1 m over its lowest), so everything stands on a dark
     # skirt that far deep, which the ground buries where it is higher.
@@ -481,7 +494,7 @@ def facing_out(mesh, mat, tri, b, outward):
     """A triangle in an upright plane along bearing `b`, wound to face the
     side `outward` (+1 the larger bearings, -1 the smaller)."""
     d = (math.sin(math.radians(b)), math.cos(math.radians(b)))
-    n = (-d[1] * outward, d[0] * outward)  # towards the larger bearings when outward is +1
+    n = (d[1] * outward, -d[0] * outward)  # towards the larger bearings when outward is +1
     a, b_, c = tri
     u = [b_[k] - a[k] for k in range(3)]
     v = [c[k] - a[k] for k in range(3)]
@@ -495,7 +508,7 @@ def end_windows(mesh, f, b, inner, r_out, outward):
     `outward`; `inner(b)` the inner wall's radius there."""
     r_in = inner(b)
     d = (math.sin(math.radians(b)), math.cos(math.radians(b)))
-    n = (-d[1] * outward, d[0] * outward)
+    n = (d[1] * outward, -d[0] * outward)
     out = (n[0] * PANE_OUT, n[1] * PANE_OUT)
     depth = r_out - r_in
     for z0, z1 in END_WINDOW_ROWS:
