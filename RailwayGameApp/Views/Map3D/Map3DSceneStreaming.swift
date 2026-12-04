@@ -658,7 +658,11 @@ final class Map3DChunkStreamer {
         // props sorted, its floats, its buffers) where it was built, not on
         // the main thread, which only swaps it in.
         let maker = view?.chunkMaker
-        Task.detached(priority: .utility) { [weak self] in
+        // HSR 10× fix: elevate to `.userInitiated` (P-cores) when keeping up
+        // with a fast-moving train or running a catch-up block; keep idle/slow
+        // panning cool on `.utility` E-cores.
+        let priority: TaskPriority = window.isUrgent ? .userInitiated : .utility
+        Task.detached(priority: priority) { [weak self] in
             let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead)
             let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
             await self?.finished(ready, keys: build, generation: generation)
@@ -683,7 +687,7 @@ final class Map3DChunkStreamer {
         // Decision 714: as far as the window builds for the camera, so
         // what is let go is not built again at once.
         let drop = window.shed(farFrom: view.camera.target, radius: Map3DStreaming.sight(of: view.camera),
-                               seeing: overBudget ? view.camera : nil)
+                               seeing: overBudget ? view.camera : nil, ahead: ahead?())
         self.window = window
         if !drop.isEmpty { view.remove(drop) }
     }

@@ -301,6 +301,10 @@ final class Map3DMetalView: MTKView {
     var onStats: (@MainActor (Stats) -> Void)?
     /// Decision 358: the camera each frame, once it has moved, and when.
     var onCamera: (@MainActor (Map3DCamera, CFTimeInterval) -> Void)?
+    /// Forward horizontal heading (scene x, z) of the currently followed
+    /// vehicle, including player trains, so `Map3DChunkStreamer` prefetches
+    /// the forward corridor even while paused, accelerating, or curving.
+    private(set) var followedForward: SIMD2<Float>?
     /// Decision 711: memory runs short (the system's warning, or little
     /// left to the app): the chunks out of the camera's reach are let go.
     var onMemoryShort: (@MainActor () -> Void)?
@@ -1219,6 +1223,7 @@ final class Map3DMetalView: MTKView {
             return
         }
         guard var following else {
+            followedForward = nil
             // Decision 714: free, the target stays over the map.
             if flying == nil, let ground { camera = camera.held(over: ground) }
             return
@@ -1251,6 +1256,7 @@ final class Map3DMetalView: MTKView {
             guard let head = heads.first(where: { $0.train == train }) else { return }
             pose = head.pose
         }
+        followedForward = SIMD2(pose.forward.x, pose.forward.z)
         // Decision 578: no jump to a platform with nothing built round it.
         if following.view == .station, let lookout = following.lookout {
             let built = lookoutBuilt?(lookout.eye) ?? true

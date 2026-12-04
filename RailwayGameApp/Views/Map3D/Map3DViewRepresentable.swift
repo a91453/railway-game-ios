@@ -316,9 +316,12 @@ struct Map3DView: UIViewRepresentable {
             case .realTrain(let id)?: found = feed.realTrainPose(id, in: scene)
             // Decision 702: or aircraft.
             case .aircraft(let id)?: found = feed.aircraftPose(id, in: scene)
-            case .train?, .bus?, nil: found = nil
+            case .train?, .bus?:
+                return view?.followedForward
+            case nil:
+                found = nil
             }
-            guard let pose = found else { return nil }
+            guard let pose = found else { return view?.followedForward }
             return SIMD2(pose.forward.x, pose.forward.z)
         }
         if first, let start {
