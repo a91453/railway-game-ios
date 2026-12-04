@@ -85,10 +85,11 @@ struct Map3DPreviewScreen: View {
     /// or station highlighted with a 3D wireframe and compact info card.
     @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
-    /// Playable 3D (Step 1): world-anchored 3D alert bubbles and an isolated
-    /// screen state so management sheets open right over 3D without kicking
-    /// the player back to the 2D map.
+    /// Playable 3D (Step 1): world-anchored 3D alert bubbles, floating bus-stop
+    /// pins, and an isolated screen state so management sheets open right over
+    /// 3D without kicking the player back to the 2D map.
     @State private var alertBubbles = Map3DAlertBubblesState()
+    @State private var busStopMarks = Map3DBusStopMarkState()
     @State private var map3DScreen = GameScreenState()
     /// Decision 403 (續二): the photo of the 3D map just taken, to share.
     @State private var photo = Map3DPhotoState()
@@ -142,7 +143,7 @@ struct Map3DPreviewScreen: View {
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
-                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, showsUnderground: showsUnderground,
+                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, busStopMarks: busStopMarks, showsUnderground: showsUnderground,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
                       buildingWireframe: activeBuilding?.wireframe,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
@@ -163,12 +164,14 @@ struct Map3DPreviewScreen: View {
                 trainLabels: trainLabels,
                 airportMarks: airportMarks,
                 alertBubbles: alertBubbles,
+                busStopMarks: busStopMarks,
                 stationTag: stationTag,
                 edgeLabels: edgeLabels,
                 activeBuilding: activeBuilding,
                 onTapTrain: followTappedTrain,
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
+                onSelectBusStop: selectBusStopPin,
                 onOpenStation: openStationIn3D,
                 onEditBusRoute: { routeID in
                     buildingCard = nil
@@ -331,15 +334,19 @@ struct Map3DPreviewScreen: View {
         // once the scene is up to stand it on.
         .onChange(of: sceneVersion) { _, _ in
             refreshAlertAnchors()
+            refreshBusStopAnchors()
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
             stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)),
                             seenBy: camera)
         }
-        // Playable 3D (Step 1): keep 3D alert anchors synced with session alerts.
+        // Playable 3D (Step 1): keep 3D alert anchors & player bus-stop pins synced.
         .onChange(of: session.mapBubbles, initial: true) { _, _ in
             refreshAlertAnchors()
+        }
+        .onChange(of: session.map3DWorld.busRoutes, initial: true) { _, _ in
+            refreshBusStopAnchors()
         }
         // Playable 3D (Step 1): if a management sheet invoked a 2D build tool
         // (e.g. build track or move bus stops), hand off to Build so
@@ -944,6 +951,7 @@ struct Map3DPreviewScreen: View {
                 in: session.map3DWorld,
                 scene: scene,
                 placeNames: session.placeNames,
+                busRoads: session.busRoads,
                 realBuses: session.realBuses,
                 language: language
             )
@@ -988,6 +996,46 @@ struct Map3DPreviewScreen: View {
         if let camera = cameraLink.camera {
             alertBubbles.place(seenBy: camera)
         }
+    }
+
+    private func refreshBusStopAnchors() {
+        guard let scene, openStation != nil else {
+            busStopMarks.set([])
+            return
+        }
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
+        let anchors = Map3DBusStopProjection.anchors(
+            in: session.map3DWorld,
+            space: space,
+            ground: ground,
+            busRoads: session.busRoads,
+            realBuses: session.realBuses,
+            language: DisplayLanguage.app
+        )
+        busStopMarks.set(anchors)
+        if let camera = cameraLink.camera {
+            busStopMarks.place(seenBy: camera)
+        }
+    }
+
+    private func selectBusStopPin(_ anchor: Map3DBusStopProjection.Anchor) {
+        guard let scene,
+              let route = session.map3DWorld.busRoute(id: anchor.routeID) else { return }
+        tappedAircraftCard = nil
+        session.clearSelection()
+        stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
+        buildingCard = Map3DBuildingInspector.inspectPlayerBusStop(
+            route: route,
+            at: anchor.stopPoint,
+            in: session.map3DWorld,
+            space: space,
+            ground: ground,
+            realBuses: session.realBuses,
+            language: DisplayLanguage.app
+        )
     }
 
     private func respondToAlertIn3D(_ alert: MapAlert) {
@@ -1263,12 +1311,14 @@ private struct Map3DOverlaysStack: View {
     let trainLabels: Map3DTrainLabelState
     let airportMarks: Map3DAirportMarkState
     let alertBubbles: Map3DAlertBubblesState
+    let busStopMarks: Map3DBusStopMarkState
     let stationTag: Map3DStationTagState
     let edgeLabels: Map3DCompassEdgeLabelsState
     let activeBuilding: Map3DBuildingCard?
     let onTapTrain: (TrainID) -> Void
     let onOpenAirports: () -> Void
     let onSelectAlert: (MapAlert) -> Void
+    let onSelectBusStop: (Map3DBusStopProjection.Anchor) -> Void
     let onOpenStation: (_ rename: Bool) -> Void
     let onEditBusRoute: (BusRouteID) -> Void
     let onOpenLinkedStation: (StationID) -> Void
@@ -1292,6 +1342,15 @@ private struct Map3DOverlaysStack: View {
                     open: canOpenAirports ? onOpenAirports : nil
                 )
                 .ignoresSafeArea()
+            }
+            if !ambientActive, !screenshotClean, !photoModeOpen,
+               canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
+                Map3DBusStopMarksView(
+                    state: busStopMarks,
+                    world: session.map3DWorld,
+                    language: language,
+                    onSelect: onSelectBusStop
+                )
             }
             if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
                 Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)

@@ -575,12 +575,81 @@ public enum Map3DBuildingInspector {
         Map3DFinlandStreet.Unit.shelter.rawValue,
     ].compactMap { Map3DModelCatalog.standard.index(of: $0) })
 
+    /// Playable 3D (Step 1): builds a 3D wireframe and info card for a specific
+    /// player bus route stop (used by both 3D road taps and floating 3D bus-stop pins).
+    public static func inspectPlayerBusStop(
+        route: BusRoute,
+        at stopPoint: PlanPoint,
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        realBuses: RealBusLibrary? = nil,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard {
+        let frame = RealWorldFrame(world: world)
+        let pt = space.point(WorldCoordinate(x: stopPoint.x, y: stopPoint.y))
+        let y = ground(pt.x, pt.z)
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(centerX: pt.x, centerZ: pt.z, width: 4.4, depth: 4.4)
+        let wireframe = Map3DBuildingWireframe.build(footprint: footprint, ground: y, height: 3.2, style: .selection)
+        let routeName = BusRouteText.name(route.id, city: route.station == nil, in: language)
+        let realName = frame.flatMap { realBuses?.stops(around: stopPoint, frame: $0, within: 80).nearest(to: stopPoint, within: 80)?.name }
+        let title = realName ?? routeName
+        let metrics: String
+        if let headway = route.headway {
+            metrics = language.text(
+                "\(routeName) · every \(headway) min · \(BusRouteText.buses(route.buses))",
+                "\(routeName) · 每 \(headway) 分 · \(route.buses) 輛車"
+            )
+        } else {
+            metrics = language.text("\(routeName) · no buses", "\(routeName) · 停駛中")
+        }
+        let linkedStation = route.station ?? route.transfer?.station
+        let subtitle: String
+        if let stationID = linkedStation, let station = world.station(id: stationID) {
+            subtitle = language.text("Transfer: \(station.name)", "轉乘：\(station.name)")
+        } else {
+            subtitle = language.text("\(BusRouteText.stops(route.stops.count))", "共 \(route.stops.count) 個站牌")
+        }
+        return Map3DBuildingCard(
+            id: "bus-route-\(route.id.rawValue)-\(stopPoint.x)-\(stopPoint.y)",
+            title: title,
+            category: .transport,
+            categoryLabel: language.text("Bus Stop", "公車站牌"),
+            floors: 1,
+            floorsEstimated: false,
+            heightMetres: 3.2,
+            metricsText: metrics,
+            subtitle: subtitle,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(pt.x, y + 3.2, pt.z),
+            wireframe: wireframe,
+            busRouteID: route.id,
+            linkedStationID: linkedStation
+        )
+    }
+
+    /// Resolves road-snapped stop points for a player bus route when `busRoads`
+    /// is available, falling back cleanly to each cell's middle.
+    public static func stopPoints(for route: BusRoute, in world: GameWorld, busRoads: BusRoads? = nil) -> [PlanPoint] {
+        if let busRoads {
+            let stationPoint = route.station.flatMap { world.station(id: $0)?.location }
+            let way = busRoads.way(ofSaved: route.stops, station: stationPoint)
+            let snapped = stationPoint == nil ? way.stops : Array(way.stops.dropLast())
+            if snapped.count == route.stops.count {
+                return snapped
+            }
+        }
+        return route.stops.map(\.middle)
+    }
+
     /// Playable 3D (Step 1): resolves a 3D tap on a player bus route stop,
     /// a real-world bus stop, or a 3D roadside bus stop pole / shelter.
     public static func inspectBusStop(
         at hit: Map3DPick.Hit,
         in world: GameWorld,
         scene: Map3DScene,
+        busRoads: BusRoads? = nil,
         realBuses: RealBusLibrary? = nil,
         language: DisplayLanguage
     ) -> Map3DBuildingCard? {
@@ -589,13 +658,12 @@ public enum Map3DBuildingInspector {
         let frame = RealWorldFrame(world: world)
         let metre = Double(WorldCoordinate.unitsPerMetre)
 
-        // 1. Player's own bus route stops (within 30 m of the stop cell).
+        // 1. Player's own bus route stops (within 30 m of the stop kerb or cell).
         let playerReach = 30.0 * metre
         let playerReachSq = playerReach * playerReach
         var bestPlayer: (route: BusRoute, stop: PlanPoint, distSq: Double)?
         for route in world.busRoutes {
-            for cell in route.stops {
-                let stopPoint = cell.middle
+            for stopPoint in stopPoints(for: route, in: world, busRoads: busRoads) {
                 let dx = Double(hit.plan.x - stopPoint.x)
                 let dy = Double(hit.plan.y - stopPoint.y)
                 let dSq = dx * dx + dy * dy
@@ -605,46 +673,14 @@ public enum Map3DBuildingInspector {
             }
         }
         if let best = bestPlayer {
-            let route = best.route
-            let pt = space.point(WorldCoordinate(x: best.stop.x, y: best.stop.y))
-            let y = ground(pt.x, pt.z)
-            let footprint = Map3DBuildingWireframe.rectangleFootprint(centerX: pt.x, centerZ: pt.z, width: 4.4, depth: 4.4)
-            let wireframe = Map3DBuildingWireframe.build(footprint: footprint, ground: y, height: 3.2, style: .selection)
-            let routeName = BusRouteText.name(route.id, city: route.station == nil, in: language)
-            let realName = frame.flatMap { realBuses?.stops(around: best.stop, frame: $0, within: 80).nearest(to: best.stop, within: 80)?.name }
-            let title = realName ?? routeName
-            let metrics: String
-            if let headway = route.headway {
-                metrics = language.text(
-                    "\(routeName) · every \(headway) min · \(BusRouteText.buses(route.buses))",
-                    "\(routeName) · 每 \(headway) 分 · \(route.buses) 輛車"
-                )
-            } else {
-                metrics = language.text("\(routeName) · no buses", "\(routeName) · 停駛中")
-            }
-            let linkedStation = route.station ?? route.transfer?.station
-            let subtitle: String
-            if let stationID = linkedStation, let station = world.station(id: stationID) {
-                subtitle = language.text("Transfer: \(station.name)", "轉乘：\(station.name)")
-            } else {
-                subtitle = language.text("\(BusRouteText.stops(route.stops.count))", "共 \(route.stops.count) 個站牌")
-            }
-            return Map3DBuildingCard(
-                id: "bus-route-\(route.id.rawValue)-\(best.stop.x)-\(best.stop.y)",
-                title: title,
-                category: .transport,
-                categoryLabel: language.text("Bus Stop", "公車站牌"),
-                floors: 1,
-                floorsEstimated: false,
-                heightMetres: 3.2,
-                metricsText: metrics,
-                subtitle: subtitle,
-                demolitionNotice: nil,
-                isDemolitionPreview: false,
-                anchor: Map3DPoint(pt.x, y + 3.2, pt.z),
-                wireframe: wireframe,
-                busRouteID: route.id,
-                linkedStationID: linkedStation
+            return inspectPlayerBusStop(
+                route: best.route,
+                at: best.stop,
+                in: world,
+                space: space,
+                ground: ground,
+                realBuses: realBuses,
+                language: language
             )
         }
 
@@ -753,11 +789,12 @@ public enum Map3DBuildingInspector {
         in world: GameWorld,
         scene: Map3DScene,
         placeNames: PlaceNames?,
+        busRoads: BusRoads? = nil,
         realBuses: RealBusLibrary? = nil,
         language: DisplayLanguage
     ) -> Map3DBuildingCard? {
         // 0. Bus stops (player bus route stops, real bus stops, or 3D roadside stop poles).
-        if let busStop = inspectBusStop(at: hit, in: world, scene: scene, realBuses: realBuses, language: language) {
+        if let busStop = inspectBusStop(at: hit, in: world, scene: scene, busRoads: busRoads, realBuses: realBuses, language: language) {
             return busStop
         }
 
@@ -888,5 +925,156 @@ public enum Map3DBuildingInspector {
         }
 
         return nil
+    }
+}
+
+/// Playable 3D (Step 1): projects the player's own bus route stops into 3D
+/// screen space as crisp floating pins so players can spot and tap bus stops
+/// without poking blindly on roads.
+public enum Map3DBusStopProjection {
+    /// A player bus stop anchored in 3D world space.
+    public struct Anchor: Equatable, Sendable, Identifiable {
+        public let id: String
+        public let routeID: BusRouteID
+        public let stopPoint: PlanPoint
+        public let label: String
+        public let lineID: LineID?
+        public let position: Map3DPoint
+
+        public init(
+            id: String,
+            routeID: BusRouteID,
+            stopPoint: PlanPoint,
+            label: String,
+            lineID: LineID?,
+            position: Map3DPoint
+        ) {
+            self.id = id
+            self.routeID = routeID
+            self.stopPoint = stopPoint
+            self.label = label
+            self.lineID = lineID
+            self.position = position
+        }
+    }
+
+    /// One projected bus stop pin ready for SwiftUI layout.
+    public struct Placed: Equatable, Sendable, Identifiable {
+        public let anchor: Anchor
+        public let x: Float
+        public let y: Float
+        /// Shows the stop's short name beside the bus icon when close up.
+        public let named: Bool
+
+        public var id: String { anchor.id }
+
+        public init(anchor: Anchor, x: Float, y: Float, named: Bool) {
+            self.anchor = anchor
+            self.x = x
+            self.y = y
+            self.named = named
+        }
+    }
+
+    /// How high above the road surface a bus stop pin floats, metres.
+    public static let liftMetres: Float = 8
+    /// Maximum distance from the camera eye for bus stop pins to appear, metres.
+    public static let maxDistanceMetres: Float = 2_400
+    /// Distance within which the pin expands to include its stop name, metres.
+    public static let namedWithinMetres: Float = 650
+    /// Maximum simultaneous pins shown on screen to keep the view uncluttered.
+    public static let maxVisible = 18
+    /// Minimum screen-space separation (points) between two bus stop pins.
+    public static let minSeparationPoints: Float = 22
+
+    /// Builds 3D anchors for all stops of the player's bus routes in `world`.
+    public static func anchors(
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        busRoads: BusRoads? = nil,
+        realBuses: RealBusLibrary? = nil,
+        language: DisplayLanguage
+    ) -> [Anchor] {
+        guard !world.busRoutes.isEmpty else { return [] }
+        let frame = RealWorldFrame(world: world)
+        var result: [Anchor] = []
+        for route in world.busRoutes {
+            let lineID = route.station.flatMap { world.lines(callingAt: $0).first?.id }
+            let points = Map3DBuildingInspector.stopPoints(for: route, in: world, busRoads: busRoads)
+            let fallbackName = BusRouteText.name(route.id, city: route.station == nil, in: language)
+            for (index, stopPoint) in points.enumerated() {
+                let flat = space.point(WorldCoordinate(x: stopPoint.x, y: stopPoint.y))
+                let y = ground(flat.x, flat.z) + liftMetres
+                let realName = frame.flatMap {
+                    realBuses?.stops(around: stopPoint, frame: $0, within: 80).nearest(to: stopPoint, within: 80)?.name
+                }
+                let label = realName ?? "\(fallbackName) #\(index + 1)"
+                result.append(Anchor(
+                    id: "bus-\(route.id.rawValue)-\(index)",
+                    routeID: route.id,
+                    stopPoint: stopPoint,
+                    label: label,
+                    lineID: lineID,
+                    position: Map3DPoint(flat.x, y, flat.z)
+                ))
+            }
+        }
+        return result
+    }
+
+    /// Projects `anchors` through `camera`, culling distant/off-screen stops and
+    /// deduplicating overlapping pins so shared kerb stops never stack.
+    public static func layout(
+        anchors: [Anchor],
+        camera: Map3DCamera,
+        clearTop: Float = 76,
+        clearBottom: Float = 76,
+        clearLeading: Float = 16,
+        clearTrailing: Float = 16,
+        maxDistance: Float = maxDistanceMetres,
+        namedWithin: Float = namedWithinMetres,
+        limit: Int = maxVisible
+    ) -> [Placed] {
+        guard !anchors.isEmpty, camera.viewport.width > 0, camera.viewport.height > 0 else {
+            return []
+        }
+        let matrix = camera.viewProjection
+        let eye = camera.eye
+        let minX = clearLeading
+        let maxX = camera.viewport.width - clearTrailing
+        let minY = clearTop
+        let maxY = camera.viewport.height - clearBottom
+
+        var candidates: [(anchor: Anchor, x: Float, y: Float, dist: Float)] = []
+        for anchor in anchors {
+            let dist = (anchor.position - eye).length
+            guard dist <= maxDistance,
+                  let pt = camera.screenPoint(of: anchor.position, through: matrix),
+                  pt.x >= minX, pt.x <= maxX, pt.y >= minY, pt.y <= maxY
+            else { continue }
+            candidates.append((anchor, pt.x.rounded(), pt.y.rounded(), dist))
+        }
+        candidates.sort { $0.dist < $1.dist }
+
+        let sepSq = minSeparationPoints * minSeparationPoints
+        var placed: [Placed] = []
+        placed.reserveCapacity(min(limit, candidates.count))
+        for item in candidates {
+            guard placed.count < limit else { break }
+            let overlaps = placed.contains { existing in
+                let dx = existing.x - item.x
+                let dy = existing.y - item.y
+                return dx * dx + dy * dy < sepSq
+            }
+            if overlaps { continue }
+            placed.append(Placed(
+                anchor: item.anchor,
+                x: item.x,
+                y: item.y,
+                named: item.dist < namedWithin
+            ))
+        }
+        return placed
     }
 }

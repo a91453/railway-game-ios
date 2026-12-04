@@ -885,3 +885,101 @@ struct Map3DManageDock: View {
         }
     }
 }
+
+/// Playable 3D (Step 1): projects the player's bus route stops into 3D screen
+/// space each camera frame using off-frame coalescing so bus stops stay clearly
+/// visible and tappable from above.
+@MainActor
+@Observable
+final class Map3DBusStopMarkState {
+    private(set) var marks: [Map3DBusStopProjection.Placed] = []
+    @ObservationIgnored private var anchors: [Map3DBusStopProjection.Anchor] = []
+    @ObservationIgnored private var pending: [Map3DBusStopProjection.Placed] = []
+    @ObservationIgnored private var isPlacing = false
+    @ObservationIgnored var safeAreaInsets = EdgeInsets()
+
+    func set(_ anchors: [Map3DBusStopProjection.Anchor]) {
+        self.anchors = anchors
+        if anchors.isEmpty {
+            pending = []
+            if !marks.isEmpty { marks = [] }
+        }
+    }
+
+    func place(seenBy camera: Map3DCamera) {
+        let next = Map3DBusStopProjection.layout(
+            anchors: anchors,
+            camera: camera,
+            clearTop: Float(safeAreaInsets.top) + 96,
+            clearBottom: Float(safeAreaInsets.bottom) + 76,
+            clearLeading: Float(safeAreaInsets.leading) + 18,
+            clearTrailing: Float(safeAreaInsets.trailing) + 18
+        )
+        pending = next
+        guard next != marks, !isPlacing else { return }
+        isPlacing = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            isPlacing = false
+            if pending != marks { marks = pending }
+        }
+    }
+}
+
+/// Playable 3D (Step 1): floating bus-stop pins over the player's bus stops so
+/// they can be spotted at a glance and tapped directly without blind road taps.
+struct Map3DBusStopMarksView: View {
+    let state: Map3DBusStopMarkState
+    let world: GameWorld
+    let language: DisplayLanguage
+    let onSelect: (Map3DBusStopProjection.Anchor) -> Void
+
+    var body: some View {
+        ZStack {
+            Map3DTrainLabelsLayout {
+                ForEach(state.marks) { placed in
+                    let tint = placed.anchor.lineID.map {
+                        Palette.lineColor($0, custom: world.line(id: $0)?.color)
+                    } ?? Theme.accent
+                    Button {
+                        onSelect(placed.anchor)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "bus.fill")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Theme.panel)
+                                .frame(width: 18, height: 18)
+                                .background(tint, in: Circle())
+                                .accessibilityHidden(true)
+                            if placed.named {
+                                Text(verbatim: placed.anchor.label)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .frame(maxWidth: 110, alignment: .leading)
+                            }
+                        }
+                        .padding(.leading, 3)
+                        .padding(.trailing, placed.named ? 7 : 3)
+                        .frame(minHeight: 24)
+                        .background(Theme.panel, in: Capsule())
+                        .overlay(Capsule().strokeBorder(tint, lineWidth: 1.5))
+                        .background(Capsule().fill(Color.black.opacity(0.16)).offset(y: 1.5))
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 32)))
+                    .accessibilityLabel(Text(verbatim: "\(language.text("Bus stop", "公車站牌")) \(placed.anchor.label)"))
+                    .accessibilityHint(Text(verbatim: language.text("Inspects this bus stop in 3D.", "在 3D 查看此公車站牌。")))
+                    .accessibilityIdentifier("map3D.busStop.\(placed.anchor.id)")
+                    .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(placed.x), y: CGFloat(placed.y)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
+        }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+            state.safeAreaInsets = insets
+        }
+    }
+}

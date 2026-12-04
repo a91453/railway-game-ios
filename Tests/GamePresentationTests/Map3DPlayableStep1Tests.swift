@@ -242,4 +242,44 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertEqual(card.busRouteID, route.id)
         XCTAssertEqual(card.categoryLabel, "公車站牌")
     }
+
+    func testBusStopProjectionShowsNamesCloseAndDeduplicatesOverlap() throws {
+        let cell = Land.cellLength
+        var world = GameWorld(
+            bounds: try WorldBounds(width: 32 * cell, height: 16 * cell),
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts)
+        )
+        world.enableRoads()
+        world.setUnlimitedFunds(true)
+        let stopA = CellPosition(row: 6, column: 6)
+        let stopB = CellPosition(row: 6, column: 9)
+        try world.setRoads(
+            [stopA, CellPosition(row: 6, column: 7), CellPosition(row: 6, column: 8), stopB],
+            in: [LandBlock(row: 0, column: 0)]
+        )
+        try world.createBusRoute(to: nil, stops: [stopA, stopB], legMetres: [192], service: .every(minutes: 10), buses: 1)
+        let scene = Map3DScene(world: world, focus: (x: Double(stopA.middle.x), y: Double(stopA.middle.y)))
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: world)
+        let anchors = Map3DBusStopProjection.anchors(in: world, space: space, ground: ground, language: .traditionalChinese)
+        XCTAssertEqual(anchors.count, 2)
+
+        let closeCam = Map3DCamera(target: anchors[0].position, distance: 300, heading: 0, viewport: (800, 400))
+        let closePlaced = Map3DBusStopProjection.layout(anchors: anchors, camera: closeCam)
+        XCTAssertFalse(closePlaced.isEmpty)
+        XCTAssertTrue(closePlaced.allSatisfy(\.named), "Bus stops closer than namedWithinMetres should show names")
+
+        let mediumCam = Map3DCamera(target: anchors[0].position, distance: 1_200, heading: 0, viewport: (800, 400))
+        let mediumPlaced = Map3DBusStopProjection.layout(anchors: anchors, camera: mediumCam)
+        XCTAssertFalse(mediumPlaced.isEmpty)
+        XCTAssertTrue(mediumPlaced.allSatisfy { !$0.named }, "Bus stops at medium range should show compact icons")
+
+        let farCam = Map3DCamera(target: anchors[0].position, distance: 4_000, heading: 0, viewport: (800, 400))
+        let farPlaced = Map3DBusStopProjection.layout(anchors: anchors, camera: farCam)
+        XCTAssertTrue(farPlaced.isEmpty, "Bus stops beyond maxDistanceMetres should cull cleanly")
+
+        // Duplicate anchors at the exact same spot should collapse to one pin.
+        let duplicatePlaced = Map3DBusStopProjection.layout(anchors: [anchors[0], anchors[0]], camera: closeCam)
+        XCTAssertEqual(duplicatePlaced.count, 1)
+    }
 }
