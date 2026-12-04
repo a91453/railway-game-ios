@@ -660,8 +660,8 @@ PACK_FILES = (f"{SYSTEM}.json", f"{SYSTEM}_times.json")
 # Decision 1119: the Kagoshima City Tram's Routes 1 and 2
 # (`build_kagoshima_tram.py`), whose note in the files the systems share is
 # named with its system (`NOTE_BY_SYSTEM`): its line ids are Nagasaki's.
-LINE_ORDER = ("KS", "NK", "RK", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
-LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ",
+LINE_ORDER = ("KS", "NK", "RK", "HH", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
+LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ", "HH": " Hohi Line: ",
               "SY": " Sanyo Shinkansen: ", "KS2": " Kyushu Shinkansen south of Kumamoto: ",
               "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: ",
               "kagoshimatram:1": " Kagoshima City Tram: "}
@@ -706,6 +706,10 @@ def merge(staged, pack, retire_ids=()):
     own = LINE_ID if system == SYSTEM else added_ids[0]
     if os.path.exists(os.path.join(pack, system_file)):
         theirs, their_times = read(pack, system_file), read(pack, times_file)
+        # Decision 1144: a note with no line's mark is the first line's
+        # (the Relay Kamome's when the Hohi Line joins `jrkyushu`), kept.
+        if system != SYSTEM and theirs["lines"]:
+            own = theirs["lines"][0]["id"]
     else:
         theirs = dict(ours, lines=[], source_notes="")
         their_times = dict(read(staged, times_file), lines={}, source_notes="")

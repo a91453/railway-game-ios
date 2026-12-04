@@ -778,6 +778,7 @@ public struct RealBranchLine: Hashable, Sendable {
         "kyushushinkansen|KS": "九州新幹線",
         "kyushushinkansen|NK": "西九州新幹線",
         "jrkyushu|RK": "リレーかもめ",
+        "jrkyushu|HH": "豊肥本線",
         "kumamotocity|A": "熊本市電A系統",
         "kumamotocity|B": "熊本市電B系統",
         "nagasakitram|1": "長崎電気軌道1号系統",
@@ -815,7 +816,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// (OSM: one track from Qizhang to Xiaobitan, one platform track at
     /// Xiaobitan), its one train shuttling it. `metro_runs.json` gives
     /// each end one track (`extract_metro_runs.py`'s `SINGLE_TRACK`).
-    static let singleTrackUrban: Set<String> = ["trtc:G_XBT"]
+    /// Decision 1144: and the Hohi Line, single track all its way.
+    static let singleTrackUrban: Set<String> = ["trtc:G_XBT", "jrkyushu:HH"]
 }
 
 /// How a line's stations are laid (decision 315; decision 400 for the

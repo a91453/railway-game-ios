@@ -76,7 +76,7 @@ final class RealLineBundleTests: XCTestCase {
         // meets the Kuko Line at Hakata, by itself.
         let fukuoka = try FukuokaRailwaysTests.fukuoka()
         checkEveryLineIsSoldOnce(fukuoka)
-        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"]])
+        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["jrkyushu:HH"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"]])
     }
 
     func testABundleIsNamedAfterItsFirstLine() throws {

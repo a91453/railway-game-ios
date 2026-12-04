@@ -488,6 +488,7 @@ High-speed rail	高速鉄道
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+Hohi Line	豊肥本線
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
 Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
 Hold train	列車を止める
@@ -618,6 +619,7 @@ Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却さ
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
+JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本

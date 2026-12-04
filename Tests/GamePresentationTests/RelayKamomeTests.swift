@@ -29,7 +29,8 @@ final class RelayKamomeTests: XCTestCase {
         XCTAssertFalse(lines.isEmpty)
         XCTAssertTrue(lines.allSatisfy { $0.system.id == "jrkyushu" })
         let stations = railways.stations.filter { $0.system.id == "jrkyushu" }
-        XCTAssertEqual(stations.map(\.chinese).sorted(), Self.stops.sorted())
+        // Decision 1144: the Hohi Line's nine besides.
+        XCTAssertEqual(stations.map(\.chinese).sorted(), (Self.stops + HohiLineTests.stops).sorted())
         XCTAssertEqual(stations.first { $0.chinese == "武雄溫泉" }?.english, "Takeo-Onsen")
         XCTAssertEqual(stations.first { $0.chinese == "新鳥栖" }?.english, "Shin-Tosu")
         XCTAssertEqual(OverseasMap.map(ofSystem: "jrkyushu"), .fukuoka)

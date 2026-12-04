@@ -114,12 +114,19 @@ def main(folder):
                                                 f"{SHINKANSEN}:KS": ("熊本", "川內", "鹿兒島中央")})
     # Decision 1120: the Sanyo Shinkansen's Hikari, Sakura and Nozomi pass
     # the stations they do not stop at.
-    tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS", "sanyoshinkansen:SY"}
+    tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS", "sanyoshinkansen:SY", f"{CONVENTIONAL}:HH"}
     tool.COUNT_GAME_DWELL = True
     tool.RECOVERY = {"橋本": 180, "熊本": 300, "鹿兒島中央": 300}
     # Decision 975 / 995 / 1082: Hakata 2 own tracks (+4 Sanyo = 6 total via
     # realLoops), Kumamoto 4 (2面4線), Shin-Minamata 3 (2面3線), Kagoshima-Chuo 4 (2面4線).
-    tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4}}
+    # Decision 1144: the Hohi Line is single track (`RealBranchLine.singleTrackUrban`),
+    # its limited expresses passing Seta and Namino, where they meet; every
+    # station has a loop as the real ones do (two tracks or more), but Aso,
+    # whose loop has not been used to pass since 1982, and Shin-Suizenji, a
+    # halt the timetable study could not find a loop at.
+    tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4},
+                            f"{CONVENTIONAL}:HH": {s: 2 for s in ("熊本", "肥後大津", "瀨田", "立野", "宮地", "波野",
+                                                                  "豐後荻", "豐後竹田", "緒方", "三重町", "大分")}}
     out = os.path.join(folder, "metro_runs.json")
     tool.main(folder, out)
     # Decision 1067 (HAKOZAKI-THROUGH): the Hakozaki Line's through service

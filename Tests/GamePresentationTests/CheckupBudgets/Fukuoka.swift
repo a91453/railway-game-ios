@@ -67,6 +67,9 @@ extension TimetableCheckupBudgets {
         // Decision 1028: the Relay Kamome bought alone (2026-11-27: all 0).
         "fukuoka jrkyushu:RK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka jrkyushu:RK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        // Decision 1144: the Hohi Line bought alone from a game begun round Kumamoto (2026-12-04: all 0).
+        "fukuoka jrkyushu:HH simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "fukuoka jrkyushu:HH realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1029: the Sanyo Shinkansen, on sale under the realistic
         // rules only; decision 1032 / 1082: bought after the unified Kyushu
         // Shinkansen, whose Hakata platforms it stops at, played together.

@@ -57,6 +57,10 @@ extension Map3DScene {
     /// only past Zhuzhong, where the Liujia Line's wires end.
     static let dieselBranches = ["平溪線", "深澳線", "集集線", "內灣線"]
     static let neiwanWiresEnd = "竹中"
+    /// Decision 1144: JR Kyushu's Hohi Line is wired from Kumamoto only as
+    /// far as Higo-Ozu; beyond it diesel railcars run over Aso to Oita.
+    static let hohiLine = "jrkyushu|HH"
+    static let hohiWiresEnd = "肥後大津"
 }
 
 extension Map3DScene.Builder {
@@ -146,10 +150,20 @@ extension Map3DScene.Builder {
             let at = frame.worldPosition(latitude: c.latitude, longitude: c.longitude)
             return point(x: at.x, y: at.y, height: 0)
         }
-        func station(_ name: String) -> Map3DPoint? {
-            railways.stations(named: name, near: nil).first { $0.system.id == "tra_sched" }.map { scene($0.coordinate) }
+        func station(_ name: String, of system: String = "tra_sched") -> Map3DPoint? {
+            railways.stations(named: name, near: nil).first { $0.system.id == system }.map { scene($0.coordinate) }
         }
         let zhuzhong = station(Map3DScene.neiwanWiresEnd), hsinchu = station("新竹")
+        let ozu = station(Map3DScene.hohiWiresEnd, of: "jrkyushu"), kumamoto = station("熊本", of: "jrkyushu")
+        /// The line split at the point nearest `end`, the piece towards
+        /// `wiredFrom` wired.
+        func split(_ points: [Map3DPoint], at end: Map3DPoint, wiredFrom: Map3DPoint) {
+            guard let first = points.first, let last = points.last else { return }
+            let cut = points.indices.min { (points[$0] - end).length < (points[$1] - end).length } ?? 0
+            let fromStart = (first - wiredFrom).length < (last - wiredFrom).length
+            state.overhead.realLines.append((Array(points[...cut]), fromStart))
+            state.overhead.realLines.append((Array(points[cut...]), !fromStart))
+        }
         // Decision 876: the lines' boxes on the map, the scene's builds'
         // own: a line whose box is clear of the reach has no point in it,
         // and is not read point by point.
@@ -162,16 +176,17 @@ extension Map3DScene.Builder {
             else { continue }
             let points = line.points.map(scene)
             let wired = Map3DScene.wiredSystems.contains(line.system.id)
+            if wired, line.lineKey == Map3DScene.hohiLine, let ozu, let kumamoto {
+                split(points, at: ozu, wiredFrom: kumamoto)
+                continue
+            }
             guard wired, let branch = Map3DScene.dieselBranches.first(where: { line.name.hasPrefix($0) }) else {
                 state.overhead.realLines.append((points, wired))
                 continue
             }
             // The Neiwan Line is wired from Hsinchu as far as Zhuzhong.
-            if branch == "內灣線", let zhuzhong, let hsinchu, let first = points.first, let last = points.last {
-                let cut = points.indices.min { (points[$0] - zhuzhong).length < (points[$1] - zhuzhong).length } ?? 0
-                let fromHsinchu = (first - hsinchu).length < (last - hsinchu).length
-                state.overhead.realLines.append((Array(points[...cut]), fromHsinchu))
-                state.overhead.realLines.append((Array(points[cut...]), !fromHsinchu))
+            if branch == "內灣線", let zhuzhong, let hsinchu {
+                split(points, at: zhuzhong, wiredFrom: hsinchu)
             } else {
                 state.overhead.realLines.append((points, false))
             }
