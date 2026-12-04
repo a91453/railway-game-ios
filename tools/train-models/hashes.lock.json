@@ -2094,8 +2094,8 @@
       "triangles" : 38
     },
     "refresh-e200" : {
-      "hash" : "b70c15ec622b7459",
-      "triangles" : 5296
+      "hash" : "5cd5e25a6e7233d1",
+      "triangles" : 4894
     },
     "sanying-a" : {
       "hash" : "2d13807c6e799891",
@@ -2298,8 +2298,8 @@
       "triangles" : 3988
     },
     "set-E200CK-head" : {
-      "hash" : "cbbd13948e03daa3",
-      "triangles" : 5296
+      "hash" : "400f38e913a726a6",
+      "triangles" : 4894
     },
     "set-E200CK-tail" : {
       "hash" : "33464fd541ab63f8",
@@ -2310,8 +2310,8 @@
       "triangles" : 1260
     },
     "set-E200CKFar-head" : {
-      "hash" : "13baef01972515e6",
-      "triangles" : 1132
+      "hash" : "7a3ce9ff62b1b5e6",
+      "triangles" : 1218
     },
     "set-E200CKFar-tail" : {
       "hash" : "bda00bcf1beb3fec",
