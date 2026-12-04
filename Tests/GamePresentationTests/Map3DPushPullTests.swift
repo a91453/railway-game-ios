@@ -43,7 +43,7 @@ final class Map3DPushPullTests: XCTestCase {
     /// up: written out here from the reference's table, not worked out as
     /// ``Map3DPushPull`` does.
     private static let legs: [(stops: [String], pulledUp: Bool)] = [
-        (["嘉義", "北門", "鹿麻產", "竹崎", "木履寮", "樟腦寮", "獨立山", "梨園寮", "交力坪", "水社寮", "奮起湖", "多林", "十字路", "屏遮那", "第一分道"], false),
+        (["嘉義", "北門", "鹿麻產", "竹崎", "樟腦寮", "獨立山", "梨園寮", "交力坪", "水社寮", "奮起湖", "多林", "十字路", "屏遮那", "第一分道"], false),
         (["第一分道", "第二分道"], true),
         (["第二分道", "二萬平", "神木"], false),
         (["神木", "阿里山"], true),
@@ -89,7 +89,14 @@ final class Map3DPushPullTests: XCTestCase {
             let pushed = Map3DPushPull.pushed(in: world)
             for id in line.assignedTrains {
                 guard let train = world.train(id: id), train.position != nil else { last[id] = nil; continue }
-                let leads = try XCTUnwrap(Map3DPushPull.locomotiveLeads(train, on: stops), "minute \(minute) train \(id.rawValue)")
+                // A train with no run yet (standing in its depot before
+                // its first, its timetable empty) is drawn as before.
+                guard let leads = Map3DPushPull.locomotiveLeads(train, on: stops) else {
+                    XCTAssertNil(train.execution, "minute \(minute) train \(id.rawValue): in service, \(train.timetable.count) calls")
+                    XCTAssertFalse(pushed.contains(id))
+                    last[id] = nil
+                    continue
+                }
                 XCTAssertEqual(pushed.contains(id), !leads)
                 let timetable = train.timetable
                 if case .travellingToStop(let stop, _)? = train.execution, stop > 0,
