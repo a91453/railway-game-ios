@@ -24,10 +24,11 @@ Where each part comes from:
 - **Stations and their Japanese names**: N02 (2025 edition, CC BY 4.0),
   九州旅客鉄道's stations of 豊肥線 the limited expresses call at
   (`STATIONS`, the Kyushu Ōdan Limited Express's and the ASO BOY!'s stops,
-  railway-assets-private-2 `duet-ultra-1129/results/OITA-MIYAZAKI-LINES-2026-12.md`
-  §4-1), each the middle of N02's platform line. The stations only the
-  local trains call at are left out, as the Relay Kamome's are. The codes
-  `HH01`–`HH09` are this project's.
+  railway-assets-private-2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`
+  §A1) and the two loops where they meet between them (Seta and Namino,
+  §A5), each the middle of N02's platform line. The other stations only
+  the local trains call at are left out, as the Relay Kamome's are. The
+  codes `HH01`–`HH13` are this project's.
 - **Track, tunnels and viaducts**: OpenStreetMap (osmtoday.com's Kyushu
   extract, read whole): the `railway=rail` ways of the line's
   infrastructure relation (`RELATION`, JR豊肥本線), joined and walked as
@@ -40,12 +41,13 @@ Where each part comes from:
 - **The colour**: this project's (`COLOUR`, Aso's volcanic brown):
   OpenStreetMap's relations of the line carry none.
 - **Times**: JR Kyushu publishes no open timetable. The day is the
-  limited expresses' as the owner's study lists them (`TRIPS`: the Kyushu
-  Ōdan Limited Express's three round trips, Kumamoto to Ōita, and the ASO
-  BOY!'s two, Kumamoto to Miyaji), their times of day estimated, every
-  train calling at every station on its way; the seconds between stations
-  come from the distance and the line's 95 km/h. `jrkyushu_times.json`
-  says it is an estimate.
+  limited expresses of the 2026-03-14 timetable as the owner's timetable
+  study lists them, to the minute (`TRIPS`: the Kyushu Ōdan Limited
+  Express's three round trips, Kumamoto to Ōita, and the ASO BOY!'s two,
+  Kumamoto to Miyaji), each passing Seta and Namino but where it waits
+  there for a train the other way; the line's local trains are not run.
+  The segments' `run` seconds are the line's own estimate from the
+  distance and its 95 km/h, as before.
 - **Gauge**: 1,067 mm; wired (20 kV 60 Hz) only from Kumamoto to
   Higo-Ōzu, the rest unwired (diesel railcars), written on the line as a
   record; the game lays the line at the gauge `TrackGauge.ofRealLine`
@@ -78,12 +80,15 @@ COLOUR = "#9C5B34"
 # Takeo-Onsen's track 10 (`build_relay_kamome.TAKEO_TRACK`).
 SIDINGS_KEPT = {24461012}
 # Kumamoto to Ōita in the line's order: (N02's line, N02's name, the
-# game's Chinese name, the English name).
+# game's Chinese name, the English name). The stations the limited
+# expresses call at, and the two loops where they meet between them
+# (Seta and Namino, which they pass: `PASSED`; the timetable study, §A5).
 STATIONS = [
     ("豊肥線", "熊本", "熊本", "Kumamoto"), ("豊肥線", "新水前寺", "新水前寺", "Shin-Suizenji"),
-    ("豊肥線", "肥後大津", "肥後大津", "Higo-Ozu"), ("豊肥線", "立野", "立野", "Tateno"),
-    ("豊肥線", "阿蘇", "阿蘇", "Aso"), ("豊肥線", "宮地", "宮地", "Miyaji"),
-    ("豊肥線", "豊後竹田", "豐後竹田", "Bungo-Taketa"), ("豊肥線", "三重町", "三重町", "Mie-machi"),
+    ("豊肥線", "肥後大津", "肥後大津", "Higo-Ozu"), ("豊肥線", "瀬田", "瀨田", "Seta"),
+    ("豊肥線", "立野", "立野", "Tateno"), ("豊肥線", "阿蘇", "阿蘇", "Aso"), ("豊肥線", "宮地", "宮地", "Miyaji"),
+    ("豊肥線", "波野", "波野", "Namino"), ("豊肥線", "豊後荻", "豐後荻", "Bungo-Ogi"), ("豊肥線", "豊後竹田", "豐後竹田", "Bungo-Taketa"),
+    ("豊肥線", "緒方", "緒方", "Ogata"), ("豊肥線", "三重町", "三重町", "Mie-machi"),
     ("豊肥線", "大分", "大分", "Oita"),
 ]
 EXTENT = fk.EXTENT
@@ -101,21 +106,50 @@ DWELL = 60
 # to pass: Kumamoto to Ōita comes to about three hours with the stops, as
 # the real Kyushu Ōdan Limited Express takes (2 h 55 to 3 h 20).
 TOP_SPEED, RATE, SLACK = 95 / 3.6, 0.45, 1.7
-# The day's trains (the owner's study, §4-1, 2026-03-14 timetable): each
-# the station it starts at, the second of the day it leaves, and the
-# station it ends at. The times of day are this project's estimate (the
-# study has only the Ōdan 5's 15:23 from Kumamoto) until the study's
-# timetable question comes back.
-H, M = 3600, 60
+# The day's trains: the 2026-03-14 timetable's limited expresses, as the
+# owner's timetable study (assets-2 `duet-ultra-1129/results/
+# HOHI-NIPPO-TIMETABLE-2026-12.md` §A1 and its CSV, decision 1144) lists
+# them: each train's name and, at every station it calls at, the time it
+# leaves (at its last, the time it arrives). The Kyushu Ōdan Limited
+# Express (jr-group.jp's table, checked against Yahoo! Transit's station
+# boards) runs three round trips Kumamoto to Ōita, the 5 on to Beppu and
+# the 2 from Beppu, both off the line; the ASO BOY! (JR Kyushu's own page)
+# two Kumamoto to Miyaji. The Kawasemi Yamasemi runs only on the ASO BOY!'s
+# days off and on particular days (its 71 and 72), so it is not in the day.
+# Where two meet between the stations they call at, the one the timetable
+# gives the slower run waits at the loop between (`PASSED`) and so calls
+# there, its doors shut (運転停車), leaving a minute after the other passes:
+# the ASO BOY! 1 at Seta for the Ōdan 2, the Ōdan 3 at Namino for the
+# Ōdan 4, the Ōdan 6 at Namino for the Ōdan 5 (this project's, from the
+# times either side; the study, §A5, has the loops but not which train
+# waits). The others meet at stations both call at (Miyaji, Tateno).
 TRIPS = [
-    # Kyushu Ōdan Limited Express 1, 3, 5 (Kumamoto to Ōita; the 5 runs on
-    # to Beppu, off the line) and 2, 4, 6 (Ōita to Kumamoto).
-    ("熊本", 8 * H + 15 * M, "大分"), ("熊本", 11 * H + 40 * M, "大分"), ("熊本", 15 * H + 23 * M, "大分"),
-    ("大分", 8 * H + 0 * M, "熊本"), ("大分", 12 * H + 10 * M, "熊本"), ("大分", 16 * H + 30 * M, "熊本"),
-    # ASO BOY! (Kumamoto to Miyaji and back, twice; since 2026-03-14 it
-    # no longer runs on into Ōita Prefecture).
-    ("熊本", 9 * H + 20 * M, "宮地"), ("宮地", 11 * H + 35 * M, "熊本"),
-    ("熊本", 13 * H + 40 * M, "宮地"), ("宮地", 15 * H + 55 * M, "熊本"),
+    ("九州横断特急1", [("熊本", "8:25"), ("新水前寺", "8:34"), ("肥後大津", "9:09"), ("立野", "9:30"), ("阿蘇", "9:56"),
+                  ("宮地", "10:08"), ("豊後荻", "10:33"), ("豊後竹田", "10:48"), ("緒方", "11:01"), ("三重町", "11:13"),
+                  ("大分", "11:49")]),
+    ("九州横断特急3", [("熊本", "11:51"), ("新水前寺", "11:58"), ("肥後大津", "12:24"), ("立野", "12:48"), ("阿蘇", "13:18"),
+                  ("宮地", "13:24"), ("波野", "13:40"), ("豊後荻", "13:53"), ("豊後竹田", "14:07"), ("緒方", "14:19"), ("三重町", "14:32"),
+                  ("大分", "15:07")]),
+    ("九州横断特急5", [("熊本", "15:23"), ("新水前寺", "15:32"), ("肥後大津", "16:03"), ("立野", "16:21"), ("阿蘇", "16:48"),
+                  ("宮地", "16:54"), ("豊後荻", "17:18"), ("豊後竹田", "17:32"), ("緒方", "17:44"), ("三重町", "17:56"),
+                  ("大分", "18:30")]),
+    ("九州横断特急2", [("大分", "8:07"), ("三重町", "8:51"), ("緒方", "9:02"), ("豊後竹田", "9:17"), ("豊後荻", "9:32"),
+                  ("宮地", "10:01"), ("阿蘇", "10:08"), ("立野", "10:35"), ("肥後大津", "10:48"), ("新水前寺", "11:08"),
+                  ("熊本", "11:21")]),
+    ("九州横断特急4", [("大分", "12:09"), ("三重町", "12:45"), ("緒方", "12:57"), ("豊後竹田", "13:12"), ("豊後荻", "13:28"),
+                  ("宮地", "13:51"), ("阿蘇", "13:57"), ("立野", "14:22"), ("肥後大津", "14:33"), ("新水前寺", "14:58"),
+                  ("熊本", "15:05")]),
+    ("九州横断特急6", [("大分", "15:32"), ("三重町", "16:07"), ("緒方", "16:19"), ("豊後竹田", "16:35"), ("豊後荻", "16:50"),
+                  ("波野", "17:06"), ("宮地", "17:20"), ("阿蘇", "17:25"), ("立野", "17:57"), ("肥後大津", "18:14"), ("新水前寺", "18:41"),
+                  ("熊本", "18:48")]),
+    ("あそぼーい！1", [("熊本", "9:57"), ("新水前寺", "10:04"), ("肥後大津", "10:32"), ("瀬田", "10:42"), ("立野", "10:56"), ("阿蘇", "11:27"),
+                  ("宮地", "11:32")]),
+    ("あそぼーい！3", [("熊本", "13:36"), ("新水前寺", "13:43"), ("肥後大津", "14:06"), ("立野", "14:35"), ("阿蘇", "15:06"),
+                  ("宮地", "15:11")]),
+    ("あそぼーい！2", [("宮地", "12:02"), ("阿蘇", "12:12"), ("立野", "12:42"), ("肥後大津", "12:54"), ("新水前寺", "13:13"),
+                  ("熊本", "13:20")]),
+    ("あそぼーい！4", [("宮地", "15:48"), ("阿蘇", "15:56"), ("立野", "16:26"), ("肥後大津", "16:39"), ("新水前寺", "17:00"),
+                  ("熊本", "17:08")]),
 ]
 # Tateno: the real trains climb by a switchback, reversing at Tateno's
 # platform and again at the dead end above it. The game's trains do not
@@ -197,41 +231,44 @@ def set_up():
 
 def trips_of(line):
     """The day's trips (`TRIPS`): each a list of station index and the
-    second of the day it leaves (the last, arrives), calling at every
-    station on its way."""
-    stations = line["stations"]
-    index = {s["name"]: n for n, s in enumerate(stations)}
-    runs = [run_seconds(b["d"] - a["d"]) + DWELL for a, b in zip(stations, stations[1:])]
+    second of the day it leaves (the last, arrives)."""
+    index = {s["name"]: n for n, s in enumerate(line["stations"])}
+    chinese = {s[1]: s[2] for s in STATIONS}
     out = []
-    for start, t, end in TRIPS:
-        a, b = index[start], index[end]
-        step = 1 if b > a else -1
-        trip = [a, t]
-        n = a
-        while n != b:
-            t += runs[min(n, n + step)]
-            n += step
-            trip += [n, t]
+    for _, calls in TRIPS:
+        trip = []
+        for station, time in calls:
+            hours, minutes = time.split(":")
+            trip += [index[chinese[station]], int(hours) * 3600 + int(minutes) * 60]
         out.append(trip)
     return sorted(out, key=lambda trip: trip[1])
 
 
+# The loops where the limited expresses meet between the stations they
+# call at, which they otherwise pass: every trip is an express (`kinds`
+# `2`) that passes the stations of the line it does not list.
+PASSED = ("瀬田", "波野")
+
+
 NOTE = ("Stations and their Japanese names: " + fk.MLIT_CREDIT + ". Tracks, tunnels and viaducts: © OpenStreetMap "
-        "contributors, ODbL 1.0. Chinese and English names, the colour and times: this project's. JR Kyushu publishes "
-        "no open timetable, so the day is the limited expresses the owner's study lists at estimated times of day, "
-        "every train calling at every station on its way, not the operator's timetable.")
+        "contributors, ODbL 1.0. Chinese and English names and the colour: this project's. Times: the limited "
+        "expresses of JR Kyushu's 2026-03-14 timetable, to the minute, as the owner's timetable study lists them "
+        "(the ASO BOY! from JR Kyushu's page, the Kyushu Odan Limited Express from jr-group.jp checked against "
+        "Yahoo! Transit's station boards); the line's local trains are not run.")
 
 
 def times_of(line):
     trips = trips_of(line)
     return trips, {
-        "system": SYSTEM.upper(), "estimated": True,
-        "source_notes": "No open timetable (JR Kyushu publishes no GTFS and its timetable pages may not be reused): "
-                        "the day is the Kyushu Odan Limited Express's three round trips (Kumamoto to Oita) and the "
-                        "ASO BOY!'s two (Kumamoto to Miyaji) as the owner's study lists them, at estimated times of "
-                        "day, every train calling at every station on its way, and times between stations worked "
-                        "out from the distance and the line's 95 km/h; not the operator's timetable.",
-        "lines": {line["id"]: {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}},
+        "system": SYSTEM.upper(), "estimated": False,
+        "source_notes": "JR Kyushu's 2026-03-14 timetable, weekdays, its limited expresses only: the Kyushu Odan "
+                        "Limited Express's three round trips (Kumamoto to Oita; the 5 runs on to Beppu and the 2 "
+                        "comes from Beppu, off the line) and the ASO BOY!'s two (Kumamoto to Miyaji), the time each "
+                        "leaves every station it calls at, as the owner's timetable study (2026-12-04) lists them: "
+                        "the ASO BOY! from JR Kyushu's own page, the Kyushu Odan from jr-group.jp checked against "
+                        "Yahoo! Transit's station boards. The line's local trains are not run.",
+        "lines": {line["id"]: {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips},
+                               "kinds": {"每日": "2" * len(trips)}}},
     }
 
 

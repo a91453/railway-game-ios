@@ -6,16 +6,20 @@ import XCTest
 /// Decision 1144 (HOHI-LINE): JR Kyushu's Hohi Line from Kumamoto over Aso
 /// to Oita, the second conventional JR line on Japan's map, in the
 /// Relay Kamome's system (`jrkyushu`) but sold by itself: single track,
-/// wired only from Kumamoto to Higo-Ozu, run by the ASO BOY!. Its day's
+/// wired only from Kumamoto to Higo-Ozu, run by the ASO BOY! to JR
+/// Kyushu's timetable of its limited expresses. Its day's
 /// lateness is the checkup's (`TimetableCheckupAllBoughtTests.testHohiLine`).
 @MainActor
 final class HohiLineTests: XCTestCase {
     static let id = "jrkyushu:HH"
-    static let stops = ["熊本", "新水前寺", "肥後大津", "立野", "阿蘇", "宮地", "豐後竹田", "三重町", "大分"]
+    static let stops = ["熊本", "新水前寺", "肥後大津", "瀨田", "立野", "阿蘇", "宮地", "波野", "豐後荻", "豐後竹田", "緒方", "三重町", "大分"]
+    /// The loops where the limited expresses meet, which none calls at.
+    static let passed: Set = ["瀨田", "波野"]
 
-    /// Its nine stations with their English names, on 1,067 mm track; the
-    /// Kyushu Odan Express three times each way from end to end, the ASO
-    /// BOY! twice each way from Kumamoto to Miyaji.
+    /// Its thirteen stations with their English names, on 1,067 mm track;
+    /// the Kyushu Odan Express three times each way from end to end, the
+    /// ASO BOY! twice each way from Kumamoto to Miyaji, at the timetable's
+    /// times, every train passing Seta and Namino.
     func testThePackHasTheLine() throws {
         XCTAssertEqual(FukuokaRailwaysTests.open.issues, [])
         let railways = try FukuokaRailwaysTests.railways()
@@ -27,6 +31,7 @@ final class HohiLineTests: XCTestCase {
         XCTAssertEqual(stations.first { $0.chinese == "豐後竹田" }?.english, "Bungo-Taketa")
         XCTAssertEqual(stations.first { $0.chinese == "豐後竹田" }?.japanese, "豊後竹田")
         XCTAssertEqual(stations.first { $0.chinese == "肥後大津" }?.english, "Higo-Ozu")
+        XCTAssertEqual(stations.first { $0.chinese == "波野" }?.english, "Namino")
 
         let runs = try XCTUnwrap(railways.metroRuns[Self.id])
         XCTAssertEqual(runs.stops, Self.stops)
@@ -37,6 +42,15 @@ final class HohiLineTests: XCTestCase {
         let miyaji = real.filter { [$0.calls.first?.station, $0.calls.last?.station].contains("宮地") }
         XCTAssertEqual(miyaji.count, 4, "the ASO BOY!, two each way")
         XCTAssertTrue(miyaji.allSatisfy { [$0.calls.first?.station, $0.calls.last?.station].contains("熊本") })
+        // Every train passes Seta and Namino but where it waits there for
+        // one the other way: the ASO BOY! 1, the Odan 3 and the Odan 6.
+        XCTAssertTrue(real.allSatisfy { Set($0.passes).isSubset(of: Self.passed) })
+        let waits = real.flatMap { run in run.calls.map(\.station).filter { Self.passed.contains($0) && !run.passes.contains($0) } }
+        XCTAssertEqual(waits.sorted(), ["波野", "波野", "瀨田"])
+        // The Kyushu Odan 1 leaves Kumamoto at 8:25 and reaches Oita at
+        // 11:49 (the 2026-03-14 timetable).
+        let first = try XCTUnwrap(whole.first { $0.calls.first?.station == "熊本" && $0.calls.first?.departure == 8 * 3600 + 25 * 60 })
+        XCTAssertEqual(first.calls.last?.arrival, 11 * 3600 + 49 * 60)
 
         XCTAssertEqual(TrackGauge.ofRealLine(Self.id), .cape)
         XCTAssertTrue(RealBranchLine.singleTrackUrban.contains(Self.id))
@@ -46,7 +60,7 @@ final class HohiLineTests: XCTestCase {
     }
 
     /// Bought alone from a new game begun round Kumamoto: sets of four cars on 1,067 mm
-    /// track, its nine stations, and a whole day with every train sent and
+    /// track, its thirteen stations, and a whole day with every train sent and
     /// none in a deadlock.
     func testTheLineIsBoughtAloneAndRunsItsDay() throws {
         let session = try FukuokaRailwaysTests.fukuoka(start: 2, balance: RelayKamomeTests.everyLine)

@@ -260,7 +260,7 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 # 從 N02 與 OSM 重做暫存資料夾。
 python3 -I tools/fukuoka-map/build_hohi_line.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
   /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/hohi-line
-# 只重排一天的班次（改了 TRIPS 時，例如 Duet 查回 2026 年的實際時刻）。
+# 只重排一天的班次（改了 TRIPS 時）。
 python3 -I tools/fukuoka-map/build_hohi_line.py times tools/fukuoka-map/hohi-line
 # 併進地圖包，再排進 metro_runs.json。
 python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/hohi-line RailwayGameApp/Resources/MapPacks/fukuoka
@@ -269,14 +269,18 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 每次讀了什麼、量到多少寫在 `hohi_line_sources.json`。
 
-- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 147.57 km（營業キロ 148.0 km），隧道 9.0 km、高架與橋 5.6 km。
+- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 148.32 km（營業キロ 148.0 km；含立野兩個迴圈），隧道 9.0 km、高架與橋 5.6 km。
   三重町西邊的正線（way 24461012）在 OSM 標成 `service=siding`，特地收進來（`SIDINGS_KEPT`），不然中間斷 718 m。
 - **範圍**：用地圖現在的範圍（`fk.EXTENT`，東到 132.25°）；九州新幹線那份舊範圍東界 131.33°，豐後竹田、大分在外面。
   決策 1115 以前開的日本地圖存檔不賣這條線（`HohiLineTests.testAnOldMapIsNotOfferedTheLine`）。
-- **車站**：N02 的熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後竹田、三重町、大分（特急停的站，代碼 `HH01`–`HH09` 是本專案的）。
+- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的。
+  - 特急停的 11 站：熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後荻、豊後竹田、緒方、三重町、大分。
+  - 特急交會的待避站瀬田、波野（`PASSED`）。
 - **立野的之字形折返**：見決策 1144。
-- **班次是估計**：九州横断特急每向 3 班熊本—大分、ASO BOY! 每向 2 班熊本—宮地（`TRIPS`），站間照距離與 95 km/h 算，熊本到大分 178 分 45 秒。
-  Duet 題目 14 查回 2026 年的實際時刻後改 `TRIPS` 重排。
+- **班次**：2026-03-14 改正的平日特急，照 Duet 的時刻研究（素材庫 -2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`）到分：
+  - 九州横断特急每向 3 班熊本—大分，ASO BOY! 每向 2 班熊本—宮地（`TRIPS`）。
+  - 瀬田、波野是通過的待避站；ASO BOY! 1、橫斷 3、橫斷 6 在那裡運轉停車等對向車（決策 1144）。
+  - 普通車不開。
 - **顏色** `#9C5B34`：本專案的（阿蘇火山土的褐色），OSM 沒有線色。
 - **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
 - **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
