@@ -1,0 +1,1211 @@
+{
+  "schemaVersion": 77,
+  "description": "Fare classes and load limits (decision 1138) on the track and stations of economy.json: nodes a (512, 1536) to g (6656, 1536), 1024 units apart, Alpha, Beta and Gamma with a platform either side of b, d and f, the line Main calling at all three all day. Express is bought and set to the type EMU3000 (fare class 1.55, load limit 1.0), then placed at Alpha. Alpha is residential with 24000 daily trips, Beta and Gamma offices with 12000 each, so Alpha's trips are shared 12000 and 12000, and the fare is the network's flat 1500 (no fare rules set, so the rules' own demand factor does not apply). With no train on the line Alpha to Gamma has its whole 12000 a day. With Express assigned the line's fare class is 1550 and the reference's fare curve keeps 725 in a thousand at 1.55 times the baseline: 12000 x 725 / 1000 = 8700. A second train, Local, of no type (fare class 1.0), is bought and assigned without being placed: the line's class is the mean, (1550 + 1000) / 2 = 1275, and the curve between its entries for 1.25 (895) and 1.30 (868), half way, is (895 x 25 + 868 x 25) / 50 = 881 rounded down: 12000 x 881 / 1000 = 10572. A company that keeps no books (free) has the whole 12000 again. Back under management the clock runs 30 minutes: only Express runs, an EMU3000 of one car that takes its 45 seats and no more (9 departures, 405 seats), and each rider who boards it pays 1500 x 1.55 = 2325 (in hundredths of a dollar), each boarding group rounded half up to whole dollars together: groups of 3 (6975, 7000), 1 (2325, 2300), 4 (9300), 9 and 9 (20925 each, 20900 each), 3 (7000), 4 and 4 (9300 each), 1 (2300), 3 and 3 (7000 each), 9 and 9 (20900 each), 62 riders and 144100; at class 1 the same 62 would have paid 93000. The hourly shares are the day's trips by the same weights as before. The final state is GameCore's.",
+  "initialState": {
+    "worldWidth": 8192,
+    "worldHeight": 4096,
+    "balance": 6000000,
+    "costs": {
+      "track": 3000,
+      "station": 150000,
+      "train": 600000
+    },
+    "gameMinutes": 1380,
+    "speed": "normal"
+  },
+  "steps": [
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 512,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 1536,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 2560,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 3584,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 4608,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 5632,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 6656,
+        "y": 1536,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 1,
+        "to": 2,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 2,
+        "to": 3,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 3,
+        "to": 4,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 4,
+        "to": 5,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 5,
+        "to": 6,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 6,
+        "to": 7,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "Alpha",
+        "point": {
+          "x": 1536,
+          "y": 512
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "Beta",
+        "point": {
+          "x": 3584,
+          "y": 512
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "Gamma",
+        "point": {
+          "x": 5632,
+          "y": 512
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 1,
+        "start": 512,
+        "end": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 2,
+        "start": 0,
+        "end": 512
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 3,
+        "start": 512,
+        "end": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 4,
+        "start": 0,
+        "end": 512
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 3,
+        "edge": 5,
+        "start": 512,
+        "end": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 3,
+        "edge": 6,
+        "start": 0,
+        "end": 512
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "purchaseTrain",
+        "name": "Express"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainType",
+        "train": 1,
+        "trainType": "EMU3000"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "placeTrain",
+        "train": 1,
+        "position": {
+          "type": "edge",
+          "edge": 1,
+          "direction": "forward",
+          "offset": 1024
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainMovementRate",
+        "train": 1,
+        "rate": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "createLine",
+        "name": "Main",
+        "stops": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setLinePerformance",
+        "line": 1,
+        "performance": {
+          "acceleration": 250,
+          "braking": 250,
+          "topSpeed": 1
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineServiceWindow",
+        "line": 1,
+        "window": {
+          "type": "allDay"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineTrainsInService",
+        "line": 1,
+        "trains": {
+          "peak": 1,
+          "offPeak": 1,
+          "low": 1
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setStationDemand",
+        "station": 1,
+        "demand": {
+          "kind": "residential",
+          "dailyTrips": 24000
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setStationDemand",
+        "station": 2,
+        "demand": {
+          "kind": "office",
+          "dailyTrips": 12000
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setStationDemand",
+        "station": 3,
+        "demand": {
+          "kind": "office",
+          "dailyTrips": 12000
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setEconomyMode",
+        "mode": "management"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "demand",
+        "from": 1,
+        "to": 3
+      },
+      "expect": {
+        "daily": 12000,
+        "hourly": [
+          45,
+          45,
+          45,
+          45,
+          45,
+          46,
+          411,
+          1330,
+          2052,
+          1330,
+          457,
+          380,
+          375,
+          383,
+          392,
+          401,
+          669,
+          669,
+          802,
+          669,
+          446,
+          455,
+          464,
+          44
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "assignTrain",
+        "train": 1,
+        "line": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "tripFare",
+        "from": 1,
+        "to": 3
+      },
+      "expect": {
+        "found": true,
+        "fare": 1500
+      }
+    },
+    {
+      "observe": {
+        "type": "demand",
+        "from": 1,
+        "to": 3
+      },
+      "expect": {
+        "daily": 8700,
+        "hourly": [
+          32,
+          32,
+          32,
+          32,
+          32,
+          34,
+          298,
+          965,
+          1488,
+          965,
+          331,
+          275,
+          272,
+          278,
+          285,
+          291,
+          485,
+          485,
+          582,
+          485,
+          323,
+          330,
+          336,
+          32
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "purchaseTrain",
+        "name": "Local"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "assignTrain",
+        "train": 2,
+        "line": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "demand",
+        "from": 1,
+        "to": 3
+      },
+      "expect": {
+        "daily": 10572,
+        "hourly": [
+          39,
+          39,
+          39,
+          39,
+          39,
+          41,
+          362,
+          1172,
+          1808,
+          1172,
+          403,
+          335,
+          331,
+          338,
+          346,
+          354,
+          589,
+          589,
+          707,
+          589,
+          393,
+          401,
+          408,
+          39
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "setEconomyMode",
+        "mode": "free"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "demand",
+        "from": 1,
+        "to": 3
+      },
+      "expect": {
+        "daily": 12000,
+        "hourly": [
+          45,
+          45,
+          45,
+          45,
+          45,
+          46,
+          411,
+          1330,
+          2052,
+          1330,
+          457,
+          380,
+          375,
+          383,
+          392,
+          401,
+          669,
+          669,
+          802,
+          669,
+          446,
+          455,
+          464,
+          44
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "setEconomyMode",
+        "mode": "management"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 30
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "riders",
+        "train": 1
+      },
+      "expect": {
+        "riders": [
+          {
+            "count": 9,
+            "destination": 2,
+            "origin": 1
+          },
+          {
+            "count": 9,
+            "destination": 3,
+            "origin": 1
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "accounts"
+      },
+      "expect": {
+        "accounts": {
+          "days": [],
+          "fareRules": null,
+          "ledger": [],
+          "mode": "management",
+          "openedAt": 1380,
+          "pending": {
+            "departures": 9,
+            "fareRevenue": 144100,
+            "fareTrips": 62,
+            "passengers": 80,
+            "seats": 405,
+            "trainDistance": 18432
+          }
+        }
+      }
+    }
+  ],
+  "expectedFinalState": {
+    "accounts": {
+      "days": [],
+      "fareRules": null,
+      "ledger": [],
+      "mode": "management",
+      "openedAt": 1380,
+      "pending": {
+        "departures": 9,
+        "fareRevenue": 144100,
+        "fareTrips": 62,
+        "passengers": 80,
+        "seats": 405,
+        "trainDistance": 18432
+      }
+    },
+    "balance": 4332000,
+    "gameMinutes": 1410,
+    "lines": [
+      {
+        "id": 1,
+        "lastDispatch": 1408,
+        "name": "Main",
+        "patterns": [],
+        "performance": {
+          "acceleration": 250,
+          "braking": 250,
+          "topSpeed": 1
+        },
+        "stops": [
+          1,
+          2,
+          3
+        ],
+        "targetHeadways": {
+          "low": null,
+          "offPeak": null,
+          "peak": null
+        },
+        "trains": [
+          1,
+          2
+        ],
+        "trainsInService": {
+          "low": 1,
+          "offPeak": 1,
+          "peak": 1
+        },
+        "window": {
+          "type": "allDay"
+        }
+      }
+    ],
+    "network": {
+      "edges": [
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 1,
+          "id": 1,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 2
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 2,
+          "id": 2,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 3
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 3,
+          "id": 3,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 4
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 4,
+          "id": 4,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 5
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 5,
+          "id": 5,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 6
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 6,
+          "id": 6,
+          "length": 1024,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 7
+        }
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "x": 512,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 2,
+          "x": 1536,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 3,
+          "x": 2560,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 4,
+          "x": 3584,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 5,
+          "x": 4608,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 6,
+          "x": 5632,
+          "y": 1536,
+          "z": 0
+        },
+        {
+          "id": 7,
+          "x": 6656,
+          "y": 1536,
+          "z": 0
+        }
+      ],
+      "platforms": [
+        {
+          "edge": 1,
+          "end": 1024,
+          "start": 512,
+          "station": 1
+        },
+        {
+          "edge": 2,
+          "end": 512,
+          "start": 0,
+          "station": 1
+        },
+        {
+          "edge": 3,
+          "end": 1024,
+          "start": 512,
+          "station": 2
+        },
+        {
+          "edge": 4,
+          "end": 512,
+          "start": 0,
+          "station": 2
+        },
+        {
+          "edge": 5,
+          "end": 1024,
+          "start": 512,
+          "station": 3
+        },
+        {
+          "edge": 6,
+          "end": 512,
+          "start": 0,
+          "station": 3
+        }
+      ]
+    },
+    "passengers": [
+      {
+        "abandoned": 0,
+        "arrived": 18,
+        "demand": {
+          "dailyTrips": 24000,
+          "kind": "residential"
+        },
+        "overflowed": 0,
+        "refused": 0,
+        "released": 38,
+        "station": 1,
+        "waiting": [
+          {
+            "count": 1,
+            "destination": 2,
+            "direction": "outbound",
+            "line": 1,
+            "since": 1409
+          },
+          {
+            "count": 1,
+            "destination": 3,
+            "direction": "outbound",
+            "line": 1,
+            "since": 1409
+          }
+        ]
+      },
+      {
+        "abandoned": 0,
+        "arrived": 13,
+        "demand": {
+          "dailyTrips": 12000,
+          "kind": "office"
+        },
+        "overflowed": 0,
+        "refused": 0,
+        "released": 19,
+        "station": 2,
+        "waiting": [
+          {
+            "count": 1,
+            "destination": 3,
+            "direction": "outbound",
+            "line": 1,
+            "since": 1398
+          },
+          {
+            "count": 1,
+            "destination": 3,
+            "direction": "outbound",
+            "line": 1,
+            "since": 1402
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1405
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1407
+          },
+          {
+            "count": 1,
+            "destination": 3,
+            "direction": "outbound",
+            "line": 1,
+            "since": 1407
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1409
+          }
+        ]
+      },
+      {
+        "abandoned": 0,
+        "arrived": 13,
+        "demand": {
+          "dailyTrips": 12000,
+          "kind": "office"
+        },
+        "overflowed": 0,
+        "refused": 0,
+        "released": 19,
+        "station": 3,
+        "waiting": [
+          {
+            "count": 1,
+            "destination": 2,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1402
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1403
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1405
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1407
+          },
+          {
+            "count": 1,
+            "destination": 2,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1407
+          },
+          {
+            "count": 1,
+            "destination": 1,
+            "direction": "inbound",
+            "line": 1,
+            "since": 1409
+          }
+        ]
+      }
+    ],
+    "riders": [
+      {
+        "groups": [
+          {
+            "count": 9,
+            "destination": 2,
+            "origin": 1
+          },
+          {
+            "count": 9,
+            "destination": 3,
+            "origin": 1
+          }
+        ],
+        "train": 1
+      }
+    ],
+    "serviceDay": [
+      {
+        "level": "low",
+        "start": 0
+      },
+      {
+        "level": "peak",
+        "start": 420
+      },
+      {
+        "level": "offPeak",
+        "start": 600
+      },
+      {
+        "level": "peak",
+        "start": 960
+      },
+      {
+        "level": "offPeak",
+        "start": 1200
+      },
+      {
+        "level": "low",
+        "start": 1260
+      }
+    ],
+    "speed": "normal",
+    "stations": [
+      {
+        "id": 1,
+        "name": "Alpha",
+        "point": {
+          "x": 1536,
+          "y": 512
+        }
+      },
+      {
+        "id": 2,
+        "name": "Beta",
+        "point": {
+          "x": 3584,
+          "y": 512
+        }
+      },
+      {
+        "id": 3,
+        "name": "Gamma",
+        "point": {
+          "x": 5632,
+          "y": 512
+        }
+      }
+    ],
+    "trafficControl": false,
+    "trains": [
+      {
+        "cars": 1,
+        "execution": {
+          "cycle": 0,
+          "stop": 1,
+          "type": "travelling"
+        },
+        "id": 1,
+        "movement": {
+          "cursor": 0,
+          "edges": [],
+          "rate": 1024
+        },
+        "name": "Express",
+        "position": {
+          "direction": "forward",
+          "edge": 3,
+          "offset": 307,
+          "type": "edge"
+        },
+        "repeat": {
+          "type": "once"
+        },
+        "reservation": [],
+        "times": {
+          "arrival": 84480,
+          "departure": 84522,
+          "run": {
+            "length": 2048,
+            "seconds": 120,
+            "start": 84522
+          }
+        },
+        "timetable": [
+          {
+            "arrival": 1408,
+            "departureSeconds": 84522,
+            "reverse": false,
+            "station": 1
+          },
+          {
+            "arrivalSeconds": 84642,
+            "departureSeconds": 84702,
+            "reverse": false,
+            "station": 2
+          },
+          {
+            "arrivalSeconds": 84822,
+            "departureSeconds": 84942,
+            "reverse": true,
+            "station": 3
+          },
+          {
+            "arrivalSeconds": 85062,
+            "departureSeconds": 85122,
+            "reverse": false,
+            "station": 2
+          },
+          {
+            "arrivalSeconds": 85242,
+            "departureSeconds": 85242,
+            "reverse": true,
+            "station": 1
+          }
+        ],
+        "trailEdges": []
+      },
+      {
+        "cars": 1,
+        "execution": {
+          "type": "inactive"
+        },
+        "id": 2,
+        "movement": {
+          "cursor": 0,
+          "edges": [],
+          "rate": 0
+        },
+        "name": "Local",
+        "position": {
+          "type": "unplaced"
+        },
+        "repeat": {
+          "type": "once"
+        },
+        "reservation": [],
+        "timetable": [],
+        "trailEdges": []
+      }
+    ]
+  }
+}

@@ -2401,6 +2401,8 @@ public struct GameWorld: Equatable, Sendable {
                 acquireAsset(.cars, owner: owner, cars: cars - 1, cost: price - pricing.firstCar)
             }
         }
+        // Decision 1138: with the type, its fare class and load limit
+        // (``Train/type``).
         trains[index].type = type
         // Decision 227: the new type's cars, at its length in a world with
         // real car lengths. The train is off the track, so no body moves.

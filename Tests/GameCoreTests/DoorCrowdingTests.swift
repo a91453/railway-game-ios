@@ -351,6 +351,12 @@ final class DoorCrowdingTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["saveVersion"] as? Int, 44)
         let world = try JSONDecoder().decode(SavedGame.self, from: data).world
+        // Decision 1138: the fixture's EMU3000 is of before fare classes,
+        // and keeps the fare itself and 1.1 times its rating; the one this
+        // build buys has its type's. The fixture is as it was written.
+        let bought = try XCTUnwrap(made.trains.firstIndex { $0.id == express.id })
+        XCTAssertEqual([made.trains[bought].fareClass, made.trains[bought].loadLimit], [1_550, 1_000])
+        made.keepTrainsAsBeforeFareClasses()
         XCTAssertEqual(world, made)
         XCTAssertTrue(world.doorCrowding)
         XCTAssertEqual(world.train(id: express.id)?.type, .emu3000)

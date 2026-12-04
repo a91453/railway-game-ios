@@ -236,6 +236,14 @@ final class MountainTrackTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["saveVersion"] as? Int, 77)
         let loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
+        // Decision 1138: the fixture's Alishan train is of before fare
+        // classes, and keeps the fare itself and 1.1 times its rating; the
+        // one this build buys has its type's. The fixture is as it was
+        // written.
+        let bought = try XCTUnwrap(made.trains.firstIndex { $0.id == train })
+        XCTAssertEqual([made.trains[bought].fareClass, made.trains[bought].loadLimit], [2_000, 1_000])
+        made.trains[bought].fareClass = Train.standardFareClass
+        made.trains[bought].loadLimit = Train.legacyLoadLimit(of: .alishan)
         XCTAssertEqual(loaded, made)
         XCTAssertEqual(loaded.network.edge(climb)?.mountain, true)
         XCTAssertEqual(loaded.network.edge(climb)?.speedLimits.map(\.speed), [20])

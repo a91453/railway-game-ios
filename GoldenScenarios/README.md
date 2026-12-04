@@ -1044,3 +1044,10 @@ fixture 一個位元組都沒動。執行器（`Tests/GameCoreTests/GoldenScenar
 - `passenger-patience.json`（新）：`station-demand.json` 的 Home（1）與 Office（2），兩站相距 4,096 單位（64 m），線 1 Main（Home、Office）沒有車，每天各一趟；打開乘客的耐心。Home 往 Office 的那一位照 `station-demand.json` 在 08:59（第 539 分）放出。這是一般行程（不出地圖、沒有高鐵、不到 20 km），等 40 分：09:38（578）等了 39 分還在；09:39（579）等滿 40 分，在那一分放出乘客之前離開，算在 Home 的 `gaveUp` 1（不是 `abandoned`），released 1 = waiting 0 + gaveUp 1。Office 那一位 18 點才放出。餘額 6,000 − 兩站各 3,000 = 0。
 - 每個值都是照規則手算的。差分模型沒有這條規則，所以這份 fixture 只在 GameCore 上跑。
 - 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。
+
+## 決策 1138：車種票價等級與滿載上限（schema 不變，77）
+
+- 沒有新指令、新觀察、新欄位：列車的票價等級與滿載上限跟著 `setTrainType` 走，golden 的最終狀態不寫它們，所以既有 golden 一個字節都不變（它們的車是通用列車、捷運車或高鐵，等級 1、上限照舊）。
+- `fare-class.json`（新）：`economy.json` 的軌道、三站與 Main，一列 `EMU3000`（等級 1.55、上限 1.0）。Alpha→Gamma 每天 12000；指派後路線等級 1550，票價曲線留下 725‰，8700；再指派一列通用列車，路線等級 1275，留下 881‰，10572；自由模式回到 12000。之後 30 分鐘，62 人上車，每人 1500 × 1.55 = 2325，每批合起來四捨五入到整元，共 144100；9 次發車 405 個位子（一節 45，不超載）。逐批的算式在檔案的 `description` 與 `docs/decisions/1138.md` §7。
+- 每個觀察值都是照規則手算的；最終狀態是 GameCore 的。差分模型沒有這條規則，所以這份 fixture 只在 GameCore 上跑。
+- 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。

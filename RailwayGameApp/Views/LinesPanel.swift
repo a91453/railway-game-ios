@@ -1975,6 +1975,15 @@ struct LinesPanel: View {
                     .foregroundStyle(Theme.textSecondary)
                     .monospacedDigit()
             }
+            // Decision 1138: what its trains' riders pay and how full the
+            // trains get, when either is not the ordinary.
+            if let fares = session.world.lineFareClassText(line.id, in: session.language) {
+                Label(fares, systemImage: "ticket")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("line.fareClass")
+            }
             // Stage C2: single or double track between its stops (Stage S1),
             // an advanced detail (decision 196, later); folded, what the
             // line has set among them in one line.

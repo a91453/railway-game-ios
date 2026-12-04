@@ -240,6 +240,16 @@ extension GameWorld {
 
     // MARK: - Accrual
 
+    /// `amount` at `fareClass` thousandths (decision 1138), rounded half
+    /// up, and no more than the hour holds (``maximumHourly``): the whole
+    /// and the rest are multiplied apart, so no product overflows for any
+    /// class a train may have.
+    static func classed(_ amount: Int64, fareClass: Int64) -> Int64 {
+        guard fareClass != Train.standardFareClass else { return amount }
+        let capped = min(max(0, amount), maximumHourly)
+        return capped / 1_000 * fareClass + (capped % 1_000 * fareClass + 500) / 1_000
+    }
+
     /// `count` passengers from `origin` to `destination` boarded: they pay
     /// the fare now, in whole dollars (`Math.round(count × fare)`). The
     /// hour's fares and counts stop at ``maximumHourly``, the most a save
@@ -247,13 +257,17 @@ extension GameWorld {
     /// reaches it with about a thousand boarders, far beyond any real fare.
     /// Returns what was added to the hour's fares (decision 179 shares it
     /// among the lines).
+    ///
+    /// Decision 1138: at `fareClass` thousandths of the fare, the class of
+    /// the train they boarded (``Train/fareClass``), the group's fares
+    /// rounded to whole dollars together as before.
     @discardableResult
     mutating func chargeFares(_ count: Int64, from origin: StationID, to destination: StationID, highSpeed: Bool = false,
-                              stateTrack: Bool = false) -> Money {
+                              stateTrack: Bool = false, fareClass: Int64 = Train.standardFareClass) -> Money {
         guard accounts.mode == .management, count > 0,
               let fare = tripFare(from: origin, to: destination, highSpeed: highSpeed, stateTrack: stateTrack) else { return .zero }
         let before = accounts.pending.fareRevenue
-        let fares = before.amount + Self.wholeDollars(count * fare.amount).amount
+        let fares = before.amount + Self.wholeDollars(Self.classed(count * fare.amount, fareClass: fareClass)).amount
         accounts.pending.fareRevenue = Money(min(fares, Self.maximumHourly / 100 * 100))
         accounts.pending.fareTrips = min(accounts.pending.fareTrips + count, Self.maximumHourly)
         return accounts.pending.fareRevenue - before

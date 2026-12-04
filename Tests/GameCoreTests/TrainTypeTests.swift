@@ -101,7 +101,12 @@ final class TrainTypeTests: XCTestCase {
         train.type = .emu3000
         train.cars = 12
         XCTAssertEqual(train.ratedCapacity, 540)
-        XCTAssertEqual(train.capacity, 594)
+        // Decision 1138: all reserved, it takes its seats; one saved
+        // before took 1.1 times them.
+        XCTAssertEqual(train.capacity, 540)
+        var old = train
+        old.loadLimit = Train.legacyLoadLimit(of: .emu3000)
+        XCTAssertEqual(old.capacity, 594)
         XCTAssertEqual(train.passengersPerSecond, 48)
         XCTAssertEqual(train.exchangeSeconds(100), 3)
         XCTAssertLessThanOrEqual(train.capacity, Int64(train.cars) * Train.capacityPerCar, "A riding group in a save still fits")

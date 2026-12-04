@@ -359,8 +359,9 @@ extension GameWorld {
         // dollars (G1c; the reference's fare trips of a boarding plan).
         var tripFare = Money.zero
         for payers in paying.keys.sorted() {
+            // Decision 1138: at the class of the train they board.
             let fare = chargeFares(paying[payers]!, from: passengers[record].station, to: payers.destination, highSpeed: payers.highSpeed,
-                                   stateTrack: payers.stateTrack)
+                                   stateTrack: payers.stateTrack, fareClass: train.fareClass)
             if let weights = shares[payers] { tripFare = tripFare + shareFare(fare, among: Self.merged(weights), crediting: boardingLine) }
         }
         // Decision 223: the train's trip takes its line's share.

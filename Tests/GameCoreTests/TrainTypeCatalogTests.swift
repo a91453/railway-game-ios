@@ -119,7 +119,13 @@ final class TrainTypeCatalogTests: XCTestCase {
                 train.cars = cars
                 let rated = pin.capacity * Int64(cars)
                 XCTAssertEqual(train.ratedCapacity, rated, "\(pin.code) × \(cars)")
-                XCTAssertEqual(train.capacity, pin.overloads ? (rated * 11 + 5) / 10 : rated, "\(pin.code) × \(cars)")
+                // Decision 1138: a train takes its type's load limit; one
+                // saved before it what it took, 1.1 times its rating or,
+                // for a type that never overloaded, its rating.
+                XCTAssertEqual(train.capacity, (rated * type.loadLimit + 500) / 1_000, "\(pin.code) × \(cars)")
+                var old = train
+                old.loadLimit = Train.legacyLoadLimit(of: type)
+                XCTAssertEqual(old.capacity, pin.overloads ? (rated * 11 + 5) / 10 : rated, "\(pin.code) × \(cars)")
                 XCTAssertEqual(train.passengersPerSecond, ServiceDwell.passengersPerDoorPerSecond * pin.doors * Int64(cars), "\(pin.code) × \(cars)")
                 XCTAssertEqual(RollingStock.price(of: type, cars: cars), Self.ntd(pin.first + pin.car * Int64(cars - 1)), "\(pin.code) × \(cars)")
                 XCTAssertEqual(RollingStock.weight(of: type, cars: cars), pin.permille * Int64(cars), "\(pin.code) × \(cars)")

@@ -24,6 +24,13 @@ import GameCore
 //   the trains it would have, so that "now" is the figure the line's card
 //   shows and what the model gets wrong of the line is in both and cancels.
 //
+// Decision 1138: a train's riders pay its fare class times the fare, and a
+// line of dearer trains keeps fewer of its pairs' riders
+// (``GameWorld/fareClassKeep(_:)``). The plan's riders are those the trains
+// the line has now keep, so the estimate takes them at the class of the
+// trains it would have over the class of those it has, and its fares at
+// that class.
+//
 // The references have no such estimate to port: `Ci/`'s line form only
 // prices the trains (`estimateLineFormTrainCost`, and its display is
 // removed), and its ridership estimate (`hsrRidershipEstimateSoldTickets`)
@@ -211,6 +218,8 @@ struct LineFleet: Equatable {
     /// The passengers each takes at most, added up.
     var room: Int64 = 0
     var trains: Int64 = 0
+    /// Each train's fare class (decision 1138), added up.
+    var fareClass: Int64 = 0
     /// Trips each way in each hour of the day, in thousandths.
     var hourlyTrips: [Int64] = Array(repeating: 0, count: 24)
 
@@ -218,7 +227,24 @@ struct LineFleet: Equatable {
         weight += count * (economics ? RollingStock.weight(of: type, cars: cars) : 1_000)
         distancePermille += count * (economics ? RollingStock.pricing(of: type).operatingPermille : 1_000)
         room += count * TrainPurchaseModel.room(of: type, cars: cars)
+        fareClass += count * Train.fareClass(of: type)
         trains += count
+    }
+
+    /// A train the line has, with the room and the fare class it has: one
+    /// saved before decision 1138 keeps those it had.
+    mutating func add(_ train: Train, economics: Bool) {
+        weight += economics ? RollingStock.weight(of: train.type, cars: train.cars) : 1_000
+        distancePermille += economics ? RollingStock.pricing(of: train.type).operatingPermille : 1_000
+        room += train.capacity
+        fareClass += train.fareClass
+        trains += 1
+    }
+
+    /// The trains' mean fare class, in thousandths: the fare itself with
+    /// no train.
+    var meanFareClass: Int64 {
+        trains > 0 ? (fareClass * 2 + trains) / (trains * 2) : Train.standardFareClass
     }
 }
 
@@ -251,11 +277,12 @@ enum TrainPurchaseModel {
         abs(day - model) * 100 <= model * 15
     }
 
-    /// The passengers a train of `type` with `cars` cars takes at most
-    /// (``Train/capacity``).
+    /// The passengers a train of `type` with `cars` cars bought now takes
+    /// at most (``Train/capacity``, at its type's load limit, decision
+    /// 1138).
     static func room(of type: TrainType?, cars: Int) -> Int64 {
         let rated = Int64(max(1, cars)) * (type?.ratedCapacityPerCar ?? Train.ratedCapacityPerCar)
-        return type?.overloads ?? true ? (rated * 11 + 5) / 10 : rated
+        return Train.capacity(rated: rated, loadLimit: Train.loadLimit(of: type))
     }
 
     /// Of the riders who want the line's fullest stretch each hour, those
@@ -307,7 +334,7 @@ extension GameWorld {
         // The trains it has, and those it would have.
         var before = LineFleet()
         for train in line.assignedTrains.compactMap({ self.train(id: $0) }) {
-            before.add(type: train.type, cars: train.cars, economics: economics)
+            before.add(train, economics: economics)
         }
         var after = before
         after.add(type: type, cars: cars, economics: economics, count: Int64(buying))
@@ -346,8 +373,13 @@ extension GameWorld {
         let plan = plannedPassengerLegFlows()
         let flows = plan?.filter { $0.line == id } ?? []
         let planned = !flows.isEmpty
+        // Decision 1138: the plan's riders are those the trains it has
+        // keep; the trains it would have keep theirs.
+        let keepNow = Self.fareClassKeep(before.meanFareClass)
+        let keepThen = Self.fareClassKeep(after.meanFareClass)
         let modelBefore = lineDay(line, journey: journey, fleet: before, flows: flows, openMinutes: open)
-        let modelAfter = lineDay(line, journey: journey, fleet: after, flows: flows, openMinutes: open)
+        let modelAfter = lineDay(line, journey: journey, fleet: after, flows: flows, openMinutes: open,
+                                 demand: keepNow > 0 ? Double(keepThen) / Double(keepNow) : 1)
 
         // Now: the line's own days, or the model's.
         let today = FinanceHistory.floorDay(clock.now)
@@ -398,7 +430,11 @@ extension GameWorld {
 
     /// A day of `line` with `fleet`: what the company's rates make its
     /// running cost, and the fares of the plan's riders it has room for.
-    func lineDay(_ line: ServiceLine, journey: LineJourney, fleet: LineFleet, flows: [PassengerLegFlow], openMinutes: Int64) -> LineDayModel {
+    /// `demand` is how many of the plan's riders set out with this fleet's
+    /// fare class for each that does now, and each pays the fleet's mean
+    /// class times the fare (decision 1138).
+    func lineDay(_ line: ServiceLine, journey: LineJourney, fleet: LineFleet, flows: [PassengerLegFlow], openMinutes: Int64,
+                 demand: Double = 1) -> LineDayModel {
         var day = LineDayModel()
         let unitsPerKilometre = Double(1_000 * WorldCoordinate.unitsPerMetre)
         let out = journey.legs.prefix(journey.legs.count / 2)
@@ -431,11 +467,11 @@ extension GameWorld {
             let way = from < to ? 0 : 1
             for hour in 0..<24 where flow.hourly[hour] > 0 {
                 for stretch in min(from, to)..<max(from, to) {
-                    loads[way][hour * stretches + stretch] += flow.hourly[hour]
+                    loads[way][hour * stretches + stretch] += Int64((Double(flow.hourly[hour]) * demand).rounded())
                 }
             }
             let fare = tripFare(from: flow.from, to: flow.to, highSpeed: line.isHighSpeed)
-            legs.append((way, flow.hourly.reduce(0, +), Double(fare?.amount ?? 0) / 100))
+            legs.append((way, flow.hourly.reduce(0, +), Double(fare?.amount ?? 0) / 100 * Double(fleet.meanFareClass) / 1_000))
         }
         let room = fleet.room / fleet.trains
         let offered = fleet.hourlyTrips.map { $0 * room / 1_000 }
@@ -447,7 +483,7 @@ extension GameWorld {
             if let peak = carried.peakLoad { day.peakLoadPermille = max(day.peakLoadPermille ?? 0, peak) }
         }
         for leg in legs {
-            let riders = Double(leg.riders) * share[leg.way] / 1_000
+            let riders = Double(leg.riders) * demand * share[leg.way] / 1_000
             day.riders += riders
             day.fares += riders * leg.fare
         }

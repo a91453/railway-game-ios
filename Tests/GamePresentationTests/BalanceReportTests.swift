@@ -443,6 +443,70 @@ final class BalanceReportTests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// Decision 1138's choice of train: one train of each type, with two
+    /// and with four cars, `BALANCE_REPORT` days each, on a busy line (the
+    /// first two towns, seed 1, 5.4 km, where every train fills) and on a
+    /// quiet one (the first line, 448 m, four cars): the riders who paid,
+    /// the fares, the operating profit and the fullest the train got, a
+    /// day, over the days after the first (which starts with no one
+    /// waiting). No type should be the best on both lines.
+    func testEachTrainTypeOnALineBetweenTwoTowns() throws {
+        let days = try requestedDays()
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        // Platforms for four cars of the longest type, 22 m.
+        let built = try LineBuilder.line(through: [towns[0], towns[1]], in: .newGame(), carLength: 22 * WorldCoordinate.unitsPerMetre)
+        let types: [TrainType?] = [nil, .a, .emu800, .dr1000, .e500ChuKuang, .dr3100, .emu3000, .taroko, .haiFeng, .mingRi]
+        func measure(_ start: GameWorld, _ type: TrainType?, _ cars: Int) throws -> String {
+            var world = start
+            let train = try XCTUnwrap(world.trains.first)
+            Self.applyRealisticOperationSwitch(&world)
+            try world.advance(ticks: 1 + 1_440)
+            var riders: Int64 = 0, fares: Int64 = 0, profit: Int64 = 0, fullest: Int64 = 0
+            for _ in 1..<max(2, days) {
+                for _ in 0..<1_440 {
+                    try world.advance(ticks: 1)
+                    fullest = max(fullest, world.riderCount(of: train.id))
+                }
+                let report = world.financeReport(.day).previous
+                fares += report.fareRevenue.amount
+                profit += report.operatingProfit.amount
+                riders += world.accounts.days.first { $0.day == report.index }?.fareTrips ?? 0
+            }
+            let counted = Int64(max(1, days - 1))
+            let room = try XCTUnwrap(world.train(id: train.id)).capacity
+            return "| \(type?.rawValue ?? "standard") | \(cars) | \(room) | \(riders / counted) | \(dollars(fares / counted)) | "
+                + "\(dollars(profit / counted)) | \(fullest * 100 / room)% | \(dollars(world.economy.balance.amount)) |"
+        }
+        let header = [
+            "",
+            "| Type | Cars | Room | Paying riders a day | Fares a day | Operating profit a day | Fullest | Balance |",
+            "| --- | --: | --: | --: | --: | --: | --: | --: |",
+        ]
+        var lines = ["### Each train type on a line between two towns, \(days) days"] + header
+        for cars in [2, 4] {
+            for type in types {
+                var world = built
+                let train = try XCTUnwrap(world.trains.first)
+                let position = try XCTUnwrap(train.position)
+                try world.unplaceTrain(train.id)
+                try world.setTrainType(train.id, to: type)
+                if let performance = type?.performance { try world.setTrainPerformance(train.id, to: performance) }
+                try world.setTrainCars(train.id, to: cars)
+                try world.placeTrain(train.id, at: position)
+                if case .onEdge(_, let offset) = position { try world.setTrainContinuation(train.id, along: [], stoppingAt: offset) }
+                try world.setTrainMovementRate(train.id, to: 512)
+                lines.append(try measure(world, type, cars))
+            }
+        }
+        lines += ["", "### Each train type on the first line (448 m), \(days) days"] + header
+        for type in types {
+            var world = try firstLine(type: type)
+            if let performance = type?.performance { try world.setTrainPerformance(try XCTUnwrap(world.trains.first).id, to: performance) }
+            lines.append(try measure(world, type, 4))
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
     /// Decision 286, later: the Ming-Ri's whole star against the Hai-Feng's
     /// half, beside a sight of 2, 3, 4 and 4.5 stars, with the E500
     /// Chu-Kuang (the Ming-Ri's locomotive, no star) as the line without a

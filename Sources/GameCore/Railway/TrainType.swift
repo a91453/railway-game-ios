@@ -135,10 +135,20 @@ public struct TrainType: RawRepresentable, Hashable, Codable, CaseIterable, Send
     /// Passengers a car is rated for (`TRAIN_TYPES[type].ppc`).
     public var ratedCapacityPerCar: Int64 { TrainTypeCatalog.builtIn[row].ratedCapacityPerCar }
 
-    /// Whether a train of this type takes up to 1.1 times what it is rated
-    /// for (`METRO_TRAIN_OPERATIONAL_LOAD_FACTOR`): every type but the
-    /// high-speed set, which never overloads (decision 168).
+    /// Whether a train of this type took up to 1.1 times what it is rated
+    /// for before decision 1138 (`METRO_TRAIN_OPERATIONAL_LOAD_FACTOR`):
+    /// every type but the high-speed set, which never overloads (decision
+    /// 168). A train saved before decision 1138 still does; one bought
+    /// since takes its type's ``loadLimit``.
     public var overloads: Bool { TrainTypeCatalog.builtIn[row].overloads }
+
+    /// What a rider who boards a train of this type pays, in thousandths
+    /// of the trip's fare (decision 1138).
+    public var fareClass: Int64 { TrainTypeCatalog.builtIn[row].fareClass }
+
+    /// How many passengers a train of this type takes at most, in
+    /// thousandths of what it is rated for (decision 1138).
+    public var loadLimit: Int64 { TrainTypeCatalog.builtIn[row].loadLimit }
 
     /// Doors on a car's platform side (gap: the reference has no doors).
     public var doorsPerCar: Int64 { TrainTypeCatalog.builtIn[row].doorsPerCar }
@@ -224,13 +234,49 @@ extension Train {
     }
 
     /// How many passengers the train takes at most (G1b): its rated capacity
-    /// × 1.1, rounded half up (the reference's
-    /// `round(rated × METRO_TRAIN_OPERATIONAL_LOAD_FACTOR)`). For a train
-    /// without a type, its cars × 352, as before types. A high-speed set
-    /// takes no more than it is rated for (decision 168).
+    /// × its ``loadLimit``, rounded half up. At the reference's 1.1
+    /// (`round(rated × METRO_TRAIN_OPERATIONAL_LOAD_FACTOR)`), as a train
+    /// without a type has it, its cars × 352, as before types. A high-speed
+    /// set takes no more than it is rated for (decision 168), and since
+    /// decision 1138 each type has its own limit.
     public var capacity: Int64 {
-        guard type?.overloads ?? true else { return ratedCapacity }
-        return (ratedCapacity * 11 + 5) / 10
+        Self.capacity(rated: ratedCapacity, loadLimit: loadLimit)
+    }
+
+    /// `rated` passengers at `loadLimit` thousandths, rounded half up.
+    public static func capacity(rated: Int64, loadLimit: Int64) -> Int64 {
+        (rated * loadLimit + 500) / 1_000
+    }
+
+    /// A train's fare class until it is of a type with another (decision
+    /// 1138): the trip's fare.
+    public static let standardFareClass: Int64 = 1_000
+    /// The fare classes a train may have: a tenth of the fare to ten times.
+    public static let fareClasses: ClosedRange<Int64> = 100...10_000
+    /// The load limits a train may have: what it is rated for to twice.
+    public static let loadLimits: ClosedRange<Int64> = 1_000...2_000
+
+    /// The load limit before decision 1138: 1.1 times the rating
+    /// (`METRO_TRAIN_OPERATIONAL_LOAD_FACTOR`), or the rating for a type
+    /// that never overloaded (the high-speed set, decision 168).
+    public static func legacyLoadLimit(overloads: Bool) -> Int64 {
+        overloads ? 1_100 : 1_000
+    }
+
+    /// The load limit a train of `type` (`nil`: the standard car) had
+    /// before decision 1138, and a train saved before it keeps.
+    public static func legacyLoadLimit(of type: TrainType?) -> Int64 {
+        legacyLoadLimit(overloads: type?.overloads ?? true)
+    }
+
+    /// The fare class and load limit a train of `type` (`nil`: the
+    /// standard car) is bought with (decision 1138).
+    public static func fareClass(of type: TrainType?) -> Int64 {
+        type?.fareClass ?? standardFareClass
+    }
+
+    public static func loadLimit(of type: TrainType?) -> Int64 {
+        type?.loadLimit ?? legacyLoadLimit(of: nil)
     }
 
     /// How many passengers get off, or on, in a second: through every door

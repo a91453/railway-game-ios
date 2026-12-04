@@ -147,6 +147,18 @@
 //   130 a middle car, an eight-car set's 1,024 over 8, so 128 a car. Three
 //   doors a side, as the model has. Its prices are this project's (gap):
 //   the EMU800's, a commuter EMU's.
+// - The fare classes and load limits (decision 1138, which says where each
+//   number comes from): what a rider of the type pays against the network's
+//   fare, and how full a train of it gets against its rating, both in
+//   thousandths. The Taiwan Railway's fares by the kilometre before 2025
+//   were NT$1.46 on a local train, 1.75 on a Chu-Kuang and 2.27 on a
+//   Tze-Chiang: 1.20 and 1.55 times the local's. The all-reserved expresses
+//   (the EMU3000, the Taroko, the Puyuma) sell no standing tickets and the
+//   sightseeing and mountain trains sell seats, so they take what they are
+//   rated for; the commuter trains of the railway (the EMU800, the Keikyu
+//   New 1000, the DR1000) crowd to half as much again. The reference's
+//   types keep its 1.1 and the network's fare, and the high-speed set its
+//   own fares (decisions 168 and 325).
 // - The families (metro, railway, high speed, special) are decision 224's
 //   catalogue of types; a high-speed set is the type whose family is high
 //   speed.
@@ -180,11 +192,21 @@ public struct TrainTypeSpec: Hashable, Sendable {
     public let ratedCapacityPerCar: Int64
     /// Doors on a car's platform side.
     public let doorsPerCar: Int64
-    /// Whether a train of the type takes up to 1.1 times what it is rated
-    /// for (`METRO_TRAIN_OPERATIONAL_LOAD_FACTOR`).
+    /// Whether a train of the type took up to 1.1 times what it is rated
+    /// for before decision 1138 (`METRO_TRAIN_OPERATIONAL_LOAD_FACTOR`),
+    /// as a train saved before it still does; ``loadLimit`` since.
     public let overloads: Bool
     /// How a train of the type runs, when the type has its own way.
     public let performance: TrainPerformance?
+    /// What a rider who boards a train of the type pays, in thousandths of
+    /// the trip's fare (decision 1138): 1,000 for a metro or commuter
+    /// train, more for an express or a sightseeing train.
+    public let fareClass: Int64
+    /// How many passengers a train of the type takes at most, in
+    /// thousandths of what it is rated for (decision 1138): 1,000 for a
+    /// train that sells only its seats, 1,100 the reference's, more for a
+    /// commuter train.
+    public let loadLimit: Int64
     /// What it costs to buy and to run (decision 180).
     public let pricing: RollingStockPricing
     /// How far apart its cars stand, centre to centre, in world units, in a
@@ -215,7 +237,8 @@ public struct TrainTypeSpec: Hashable, Sendable {
     init(
         code: String, family: TrainFamily, offer: TrainTypeOffer, capacity: Int64, doors: Int64, overloads: Bool,
         performance: TrainPerformance?, firstDollars: Int64, carDollars: Int64, operatingPermille: Int64, carMetres: (Int64, Int64),
-        sightseeingStars: Int = 0, climbsMountains: Bool = false, trackSystem: TrackSystem = .conventional, gauge: TrainGauge? = nil
+        sightseeingStars: Int = 0, climbsMountains: Bool = false, trackSystem: TrackSystem = .conventional, gauge: TrainGauge? = nil,
+        fareClass: Int64 = Train.standardFareClass, loadLimit: Int64? = nil
     ) {
         self.code = code
         self.family = family
@@ -230,6 +253,8 @@ public struct TrainTypeSpec: Hashable, Sendable {
         self.climbsMountains = climbsMountains
         self.trackSystem = trackSystem
         self.gauge = gauge
+        self.fareClass = fareClass
+        self.loadLimit = loadLimit ?? Train.legacyLoadLimit(overloads: overloads)
     }
 
     /// `metres.tenths` metres in world units (64 a metre), to the nearest.
@@ -272,79 +297,99 @@ public enum TrainTypeCatalog {
               gauge: .shinkansen),
         .init(code: "EMU3000", family: .railway, offer: .added, capacity: 45, doors: 2, overloads: true,
               performance: .emu3000, firstDollars: 780_000, carDollars: 165_000, operatingPermille: 1_200, carMetres: (20, 3),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550, loadLimit: 1_000),
         // Decision 252.
         .init(code: "EMU100", family: .railway, offer: .added, capacity: 45, doors: 1, overloads: true,
               performance: .emu100, firstDollars: 600_000, carDollars: 135_000, operatingPermille: 1_100, carMetres: (20, 1),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550),
         .init(code: "E200CK", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .e200ChuKuang, firstDollars: 660_000, carDollars: 105_000, operatingPermille: 1_300, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_200),
         .init(code: "E500CK", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .e500ChuKuang, firstDollars: 900_000, carDollars: 105_000, operatingPermille: 1_200, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_200),
         .init(code: "R100CK", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .r100ChuKuang, firstDollars: 480_000, carDollars: 105_000, operatingPermille: 1_500, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_200),
         .init(code: "R200CK", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .r200ChuKuang, firstDollars: 840_000, carDollars: 105_000, operatingPermille: 1_400, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_200),
         .init(code: "HAIFENG", family: .railway, offer: .added, capacity: 44, doors: 3, overloads: true,
               performance: .haiFeng, firstDollars: 720_000, carDollars: 150_000, operatingPermille: 1_300, carMetres: (20, 3),
-              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape,
+             fareClass: 1_800, loadLimit: 1_000),
         // Decision 286.
         .init(code: "BLUE", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .r100ChuKuang, firstDollars: 780_000, carDollars: 135_000, operatingPermille: 1_500, carMetres: (20, 0),
-              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape,
+             fareClass: 1_800, loadLimit: 1_000),
         // Decision 286, later: the Hai-Feng's numbers.
         .init(code: "SHANLAN", family: .railway, offer: .added, capacity: 44, doors: 3, overloads: true,
               performance: .haiFeng, firstDollars: 720_000, carDollars: 150_000, operatingPermille: 1_300, carMetres: (20, 3),
-              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerSightseeingTrain, gauge: .cape,
+             fareClass: 1_800, loadLimit: 1_000),
         // Decision 286, later: the E500 Chu-Kuang's prices and more.
         .init(code: "MINGRI", family: .railway, offer: .added, capacity: 26, doors: 2, overloads: true,
               performance: .mingRi, firstDollars: 1_200_000, carDollars: 165_000, operatingPermille: 1_400, carMetres: (20, 0),
-              sightseeingStars: Tourism.starsPerLuxuryTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerLuxuryTrain, gauge: .cape,
+             fareClass: 2_500, loadLimit: 1_000),
         // Decision 286, later (third): halfway between the E500 Chu-Kuang
         // and the Ming-Ri.
         .init(code: "STAR", family: .railway, offer: .added, capacity: 29, doors: 2, overloads: true,
               performance: .formosaStar, firstDollars: 1_125_000, carDollars: 135_000, operatingPermille: 1_300, carMetres: (20, 0),
-              sightseeingStars: Tourism.starsPerRoundIslandTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerRoundIslandTrain, gauge: .cape,
+             fareClass: 2_000, loadLimit: 1_000),
         // Decision 286, later (fourth): the CT273 and six Chu-Kuang coaches.
         .init(code: "SUMMER", family: .railway, offer: .added, capacity: 50, doors: 2, overloads: true,
               performance: .midsummerFormosa, firstDollars: 1_050_000, carDollars: 105_000, operatingPermille: 1_650, carMetres: (20, 0),
-              sightseeingStars: Tourism.starsPerSteamTrain, gauge: .cape),
+              sightseeingStars: Tourism.starsPerSteamTrain, gauge: .cape,
+             fareClass: 2_000, loadLimit: 1_000),
         // Decision 515: the Alishan Forest Railway's diesel and its coaches.
         .init(code: "ALISHAN", family: .railway, offer: .added, capacity: 40, doors: 2, overloads: true,
               performance: .forestRailway, firstDollars: 540_000, carDollars: 90_000, operatingPermille: 1_500, carMetres: (13, 0),
-              climbsMountains: true, gauge: .forest),
+              climbsMountains: true, gauge: .forest,
+             fareClass: 2_000, loadLimit: 1_000),
         // Decision 961: the seven real models that had a performance and
         // no type, each a type with its own performance (where each number
         // comes from is in `docs/decisions/961.md`).
         .init(code: "TAROKO", family: .railway, offer: .added, capacity: 47, doors: 1, overloads: true,
               performance: .tiltingTaroko, firstDollars: 840_000, carDollars: 180_000, operatingPermille: 1_300, carMetres: (21, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550, loadLimit: 1_000),
         .init(code: "PUYUMA", family: .railway, offer: .added, capacity: 47, doors: 1, overloads: true,
               performance: .tiltingPuyuma, firstDollars: 840_000, carDollars: 180_000, operatingPermille: 1_300, carMetres: (20, 7),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550, loadLimit: 1_000),
         .init(code: "EMU800", family: .railway, offer: .added, capacity: 150, doors: 3, overloads: true,
               performance: .emu800, firstDollars: 540_000, carDollars: 120_000, operatingPermille: 1_000, carMetres: (20, 3),
-              gauge: .cape),
+              gauge: .cape,
+             loadLimit: 1_500),
         .init(code: "PUSHPULL", family: .railway, offer: .added, capacity: 52, doors: 2, overloads: true,
               performance: .pushPull, firstDollars: 1_050_000, carDollars: 120_000, operatingPermille: 1_300, carMetres: (20, 3),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550),
         .init(code: "DR3100", family: .railway, offer: .added, capacity: 52, doors: 2, overloads: true,
               performance: .dieselExpress, firstDollars: 600_000, carDollars: 135_000, operatingPermille: 1_500, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             fareClass: 1_550),
         .init(code: "DR1000", family: .railway, offer: .added, capacity: 120, doors: 2, overloads: true,
               performance: .dieselRailcar, firstDollars: 300_000, carDollars: 120_000, operatingPermille: 1_400, carMetres: (20, 0),
-              gauge: .cape),
+              gauge: .cape,
+             loadLimit: 1_500),
         .init(code: "C381", family: .metro, offer: .added, capacity: 310, doors: 4, overloads: true,
               performance: .metroC381, firstDollars: 450_000, carDollars: 120_000, operatingPermille: 1_000, carMetres: (22, 0),
               gauge: .standard),
         // Decision 986: the Keikyu New 1000, at its real 18 m.
         .init(code: "KEIKYU1000", family: .railway, offer: .added, capacity: 128, doors: 3, overloads: true,
               performance: .keikyuNew1000, firstDollars: 540_000, carDollars: 120_000, operatingPermille: 1_000, carMetres: (18, 0),
-              gauge: .standard),
+              gauge: .standard,
+             loadLimit: 1_500),
     ]
 
     /// Each code's row. Building it traps on a code listed twice.

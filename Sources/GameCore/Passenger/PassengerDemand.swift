@@ -497,18 +497,21 @@ extension GameWorld {
         let shares = Self.apportion(trips(of: demand, at: origin), by: reached.map { farWeight($0.weight, from: origin, to: $0.destination) })
         let typhoons = typhoonMultipliers()
         let rivals = network ? coachRivals() : [:]
+        // Decision 1138: fewer set out on a line of dearer trains.
+        let classKeeps = fareClassKeeps()
         return zip(reached, shares).map { reached, trips in
             // ``keptTrips(_:from:to:typhoons:)``, the fare's step apart.
             let left = distancedTrips(Self.typhoonTrips(trips, from: origin, to: reached.destination, multipliers: typhoons),
                                       from: origin, to: reached.destination)
-            var trips = faredTrips(left, from: origin, to: reached.destination)
+            var trips = Self.fareClassKept(faredTrips(left, from: origin, to: reached.destination), on: reached.trip.line, keeps: classKeeps)
             let tooExpensive = left - trips
             var switched: Int64 = 0
             var byCoach: Int64 = 0
             // Decision 168: the pair's intercity trips, kept by the minutes
             // of the way as its others are.
             var between = network ? destinations[reached.destination].map {
-                intercityTrips(from: origin, demand, to: reached.destination, $0, typhoons: typhoons)
+                Self.fareClassKept(intercityTrips(from: origin, demand, to: reached.destination, $0, typhoons: typhoons),
+                                   on: reached.trip.line, keeps: classKeeps)
             } ?? 0 : 0
             let route = fastest[reached.destination]
             if let minutes = route?.totalMinutes {
@@ -724,6 +727,8 @@ extension GameWorld {
         /// Each train's capacity and the service day set a path's daily
         /// capacity (see ``PassengerCrowding``).
         let trainCapacities: [Int64]
+        /// Decision 1138: each train's fare class sets its line's demand.
+        let trainFareClasses: [Int64]
         let serviceDay: ServiceDay
         let levels: [ServiceLevel?]
         let records: [StationID]
@@ -782,7 +787,7 @@ extension GameWorld {
         return PassengerPlanKey(
             lines: planned, stations: stations, network: network, trafficControl: isTrafficControlEnabled,
             trains: trains.map(\.id), trainLengths: trains.map(\.length),
-            trainCapacities: trains.map(\.capacity), serviceDay: serviceDay,
+            trainCapacities: trains.map(\.capacity), trainFareClasses: trains.map(\.fareClass), serviceDay: serviceDay,
             levels: serviceLevels(at: clock.now),
             records: passengers.map(\.station), demands: passengers.map(\.demand),
             economyMode: accounts.mode, fareRules: accounts.fareRules, fareBaseline: accounts.fareBaseline,
@@ -839,6 +844,8 @@ extension GameWorld {
         // Decision 533: and the riders of the company's schools and hospitals.
         let tourists = passengerExtraFlows(onDay: dayIndex(of: clock.now)) { trip(from: $0, to: $1) != nil }
         let drawingStations = Set(drawing.map(\.station))
+        // Decision 1138: fewer set out on a line of dearer trains.
+        let classKeeps = fareClassKeeps()
         var flows: [PassengerPlan.Flow] = []
         var hourly: [Int64] = []
         for record in passengers {
@@ -850,7 +857,8 @@ extension GameWorld {
             let reached = candidates.compactMap { other in trip(from: record.station, to: other.station).map { (other, $0) } }
             let shares = Self.apportion(trips(of: origin, at: record.station), by: reached.map { farWeight(pull[$0.0.station] ?? 0, from: record.station, to: $0.0.station) })
             for ((destination, trip), shared) in zip(reached, shares) {
-                let trips = keptTrips(shared, from: record.station, to: destination.station, typhoons: typhoons)
+                let trips = Self.fareClassKept(keptTrips(shared, from: record.station, to: destination.station, typhoons: typhoons),
+                                               on: trip.line, keeps: classKeeps)
                 let extra = tourists.trips(from: record.station, to: destination.station)
                 guard trips + extra > 0 else { continue }
                 flows.append(PassengerPlan.Flow(origin: record.station,
@@ -895,6 +903,8 @@ extension GameWorld {
         }
         let drawingStations = Set(drawing.map(\.station))
         let rivals = coachRivals()
+        // Decision 1138: fewer set out on a line of dearer trains.
+        let classKeeps = fareClassKeeps()
         struct Draft {
             let origin: StationID
             let record: Int
@@ -933,11 +943,17 @@ extension GameWorld {
             }
             let shares = Self.apportion(trips(of: origin, at: record.station), by: reached.map { farWeight(pull[$0.0.station] ?? 0, from: record.station, to: $0.0.station) })
             for ((destination, options, journeys), shared) in zip(reached, shares) {
-                let fared = keptTrips(shared, from: record.station, to: destination.station, typhoons: typhoons)
+                // Decision 1138: the line the best way rides first, whose
+                // train the pair's riders pay on.
+                let boards = journeys[0].leg.line
+                let fared = Self.fareClassKept(keptTrips(shared, from: record.station, to: destination.station, typhoons: typhoons),
+                                               on: boards, keeps: classKeeps)
                 let minutes = options.map(\.route.totalMinutes).min()!
                 // Decision 168: the pair's intercity trips, kept by the
                 // minutes of the way like its ordinary ones.
-                let intercity = intercityTrips(from: record.station, origin, to: destination.station, destination.demand!, typhoons: typhoons)
+                let intercity = Self.fareClassKept(
+                    intercityTrips(from: record.station, origin, to: destination.station, destination.demand!, typhoons: typhoons),
+                    on: boards, keeps: classKeeps)
                 // Decision 332: then some of the ordinary trips take a
                 // scooter or a car instead.
                 var ordinary = modeShiftKept(PassengerCrowding.decayed(fared, minutes: minutes),

@@ -213,6 +213,9 @@ struct GoldenScenario: Decodable {
                  .command(.sellPlacedBuilding, _), .observe(.buildingSale, _),
                  .command(.setZone, _), .observe(.zone, _), .command(.setWater, _), .observe(.water, _), .command(.setSteep, _), .observe(.steep, _),
                  .command(.setGround, _), .observe(.groundHeight, _), .command(.mapGround, _),
+                 // Decision 1138: nor train types, with their fare classes
+                 // and load limits (fare-class.json has no other such step).
+                 .command(.setTrainType, _),
                  .command(.buildTrackEdge(_, _, _, _, .automatic), _): true
             default: false
             }
