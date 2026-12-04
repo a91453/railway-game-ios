@@ -102,9 +102,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
-                    // Decision 1122: the studio's Danhai and Ankeng half trains,
-                    // 2,844 to 3,072 near and some 1,300 far.
-                    : Self.newTaipeiLRT.contains(set.key) ? 1_200...3_300
+                    // Decision 1122: the studio's Danhai and Ankeng half trains
+                    // (revision-4), 2,530 to 2,826 near and 1,080 to 1,186 far.
+                    : Self.newTaipeiLRT.contains(set.key) ? 1_000...2_900
                     // Decision 496: the Kaohsiung light rails' half trains, near and far
                     // (#1506's Citadis 7,104 far).
                     : Self.lightRails.contains(set.key) ? 7_000...25_200
