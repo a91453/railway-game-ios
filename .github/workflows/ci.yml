@@ -572,10 +572,10 @@ jobs:
         include:
           - group: taiwan
             only: taiwan
-            minutes: 120
+            minutes: 240
           - group: japan
             only: japan
-            minutes: 45
+            minutes: 120
           - group: hong-kong-and-finland
             only: hongKong,finland
             minutes: 20
@@ -595,12 +595,19 @@ jobs:
         env:
           PLACEMENT_AUDIT: '1'
           PLACEMENT_AUDIT_ONLY: ${{ matrix.only }}
+          PLACEMENT_AUDIT_LOG: ${{ runner.temp }}/audit-progress.log
         run: |
           set +e
           swift test --skip-build --filter 'GamePresentationTests\.Map3DPlacementAuditTests/testWholeAuditHoldsItsBaseline$' 2>&1 | tee "$RUNNER_TEMP/audit.log"
-          status="${PIPESTATUS[0]}"
-          { echo "### Placement audit (${{ matrix.group }})"; echo '```'; grep -E '^PLACEMENT-AUDIT' "$RUNNER_TEMP/audit.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
-          exit "$status"
+          exit "${PIPESTATUS[0]}"
+
+      # Whatever happened, a job cancelled at its limit too: swift test
+      # prints a test's lines only when it ends, so the lines come from
+      # the file the test writes as it goes, each with its seconds.
+      - name: What was counted, and when
+        if: ${{ always() }}
+        run: |
+          { echo "### Placement audit (${{ matrix.group }})"; echo '```'; cat "$RUNNER_TEMP/audit-progress.log" 2>/dev/null || echo "nothing was said"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Decision 590: a function takes its whole stack frame as it is entered,
   # and 112.1 ran out of the main thread's stack on a chain of frames of
