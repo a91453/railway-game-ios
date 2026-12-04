@@ -90,6 +90,7 @@ enum Map3DTrainOwnGlassList {
         "set-SUMMER-tail", // Decision 1137.
         "set-SUMMERFar-car", // Decision 1137.
         "set-SUMMERFar-tail", // Decision 1137.
+        "set-emu3000", // Decision 1140: the studio's EMU3000, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -135,6 +136,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DE1000.model(far: far), Map3DPPPassenger.model(.ppt1000, far: far)] }, // Decision 1131: the E1000 and PPT1000.
         { far in Map3DR100.Livery.allCases.map { Map3DR100.model(livery: $0, far: far) } }, // Decision 1131: the R100.
         { far in [Map3DE500.model(far: far), Map3DChuKuangPassenger.model(far: far)] }, // Decision 1137: the E500 and the Chu-Kuang coach.
+        { far in Map3DEMU3000.Unit.allCases.map { Map3DEMU3000.model($0, far: far) } }, // Decision 1140: the EMU3000.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -172,5 +174,6 @@ enum Map3DTrainOwnGlassList {
         "trtc-wenhu-val256-",
         "tra-breezy-blue-coach-rotating-seat",
         "pp-ppt1000",
+        "emu3000-", // Decision 1140: the EMU3000's dark is its black face, frames and hardware.
     ]
 }
