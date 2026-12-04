@@ -586,10 +586,15 @@ public enum Map3DBuildPreview {
         guard pts.count >= 2 else { return .empty }
 
         let (leftPts, rightPts) = offsetPolyline(pts, halfWidth: width * 0.5)
+        let segCount = pts.count - 1
         var visTri: [Map3DVertex] = []
         var occTri: [Map3DVertex] = []
         var visLine: [Map3DVertex] = []
         var occLine: [Map3DVertex] = []
+        visTri.reserveCapacity(segCount * 6)
+        occTri.reserveCapacity(segCount * 6)
+        visLine.reserveCapacity(segCount * 8)
+        occLine.reserveCapacity(segCount * 8)
 
         let fillHex: UInt32 = style == .justBuilt ? 0x6BBED0 : (isValid ? 0x2CE6A8 : 0xFF4D3D)
         let lineHex: UInt32 = style == .justBuilt ? 0xE2FAFF : (isValid ? 0x7EFFE0 : 0xFF8A7A)

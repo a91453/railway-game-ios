@@ -139,8 +139,9 @@ struct Map3DPreviewScreen: View {
         let driver = self.driver
         let driving = session.manualDrivePhase
         let ambient = ambientScreen?.ambient
-        let activeBuilding = activeBuildingCard(language: language, ambient: ambient)
+        let activeBuilding = activeBuildingState(language: language, ambient: ambient)
         let activePreview = activeBuildPreview(ambient: ambient)
+        let effectiveShowsUnderground = showsUnderground || (quickBuildTool == .track && session.networkHeight < 0)
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
@@ -148,10 +149,12 @@ struct Map3DPreviewScreen: View {
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
-                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: showsUnderground,
+                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
-                      buildingWireframe: activeBuilding?.wireframe,
-                      buildPreview: activePreview,
+                      buildingWireframe: activeBuilding.card?.wireframe,
+                      buildingWireframeRevision: activeBuilding.revision,
+                      buildPreview: activePreview.mesh,
+                      buildPreviewRevision: activePreview.revision,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
@@ -174,7 +177,7 @@ struct Map3DPreviewScreen: View {
                 transitMarks: transitMarks,
                 stationTag: stationTag,
                 edgeLabels: edgeLabels,
-                activeBuilding: activeBuilding,
+                activeBuilding: activeBuilding.card,
                 onTapTrain: followTappedTrain,
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
@@ -886,38 +889,85 @@ struct Map3DPreviewScreen: View {
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): active building highlight —
     /// track-laying demolition preview takes priority over a tapped building,
     /// and hides during vehicle follow, manual drive, ambient or photo mode.
-    private func activeBuildingCard(language: DisplayLanguage, ambient: AmbientScreen?) -> Map3DBuildingCard? {
+    /// Cached across 600× clock ticks with a monotonic revision so Metal never
+    /// deep-compares wireframe vertex arrays per tick.
+    private func activeBuildingState(language: DisplayLanguage, ambient: AmbientScreen?) -> (card: Map3DBuildingCard?, revision: UInt64) {
         guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
               !session.isFollowingVehicle, session.manualDrivePhase == nil else {
-            return nil
+            return (nil, 0)
         }
         if let scene, let preview = session.networkPreview, !preview.cleared.isEmpty {
-            return Map3DBuildingInspector.demolitionPreview(
+            let key = Map3DBuildPreviewCache.DemolitionKey(
+                sceneVersion: sceneVersion,
+                clearedIDs: preview.cleared.map(\.id),
+                costAmount: preview.costParts?.demolition.amount,
+                language: language
+            )
+            if let cached = buildPreviewCache.demolitionCard(for: key) {
+                return cached
+            }
+            let card = Map3DBuildingInspector.demolitionPreview(
                 cleared: preview.cleared,
                 cost: preview.costParts?.demolition,
                 in: session.map3DWorld,
                 scene: scene,
                 language: language
             )
+            return buildPreviewCache.storeDemolitionCard(card, for: key)
         }
-        return buildingCard
+        return buildPreviewCache.tappedBuildingCard(buildingCard)
     }
 
     /// Playable 3D (Step 2): memoized 3D construction preview mesh keyed by
-    /// non-tick state so 600× clock ticks never re-sample terrain or reallocate
-    /// vertex arrays on the main thread.
-    private func activeBuildPreview(ambient: AmbientScreen?) -> Map3DBuildPreview.Mesh? {
+    /// O(1) non-tick scalar fields with a monotonic revision so 600× clock
+    /// ticks never re-sample terrain or compare vertex arrays on the main thread.
+    private func activeBuildPreview(ambient: AmbientScreen?) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
         guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
               !session.isFollowingVehicle, session.manualDrivePhase == nil,
               let built else {
-            return nil
+            return (nil, 0)
         }
         let world = session.map3DWorld
+        let networkStart = quickBuildTool == .track ? session.networkStart : nil
+        let networkEnd = quickBuildTool == .track ? session.networkEnd : nil
         let networkPreview = quickBuildTool == .track ? session.networkPreview : nil
         let platformStretch = quickBuildTool == .station ? session.networkPlatformStretch : nil
         let platformSite = quickBuildTool == .station ? session.platformSitePlanPoint : nil
         let canBuildStation = quickBuildTool == .station ? (session.networkStationLayoutPreview?.problem == nil) : true
         let selectedStation = quickBuildTool == nil && stationTag.station == session.selectedStationID ? stationTag.station : nil
+
+        // While adjusting track height or double-track on an existing (start, end)
+        // pair, keep the last ghost ribbon during the 1-frame async draft gap so
+        // rapid +/− height taps never churn pendingGuide GPU buffers twice per tap.
+        if quickBuildTool == .track,
+           networkPreview == nil,
+           let networkStart,
+           let networkEnd,
+           let held = buildPreviewCache.heldPreview(
+               sceneVersion: sceneVersion,
+               worldEdgeCount: world.network.edges.count,
+               worldPlatformCount: world.network.platforms.count,
+               start: networkStart,
+               end: networkEnd
+           ) {
+            return held
+        }
+
+        let previewFingerprint = networkPreview.map {
+            Map3DBuildPreviewCache.PreviewFingerprint(
+                length: $0.length,
+                startHeight: $0.startHeight,
+                endHeight: $0.endHeight,
+                costAmount: $0.cost?.amount,
+                hasProblem: $0.problem != nil,
+                pointCount: $0.points.count,
+                firstPoint: $0.points.first,
+                lastPoint: $0.points.last,
+                crossoverCount: $0.crossovers.count,
+                unbuiltCount: $0.unbuilt.count,
+                tracedDouble: $0.tracedDouble
+            )
+        }
 
         let key = Map3DBuildPreviewCache.Key(
             sceneVersion: sceneVersion,
@@ -926,9 +976,9 @@ struct Map3DPreviewScreen: View {
             worldEdgeCount: world.network.edges.count,
             worldPlatformCount: world.network.platforms.count,
             quickBuildTool: quickBuildTool,
-            networkStart: quickBuildTool == .track ? session.networkStart : nil,
-            networkEnd: quickBuildTool == .track ? session.networkEnd : nil,
-            networkPreview: networkPreview,
+            networkStart: networkStart,
+            networkEnd: networkEnd,
+            previewFingerprint: previewFingerprint,
             networkBuildsDouble: session.networkBuildsDouble,
             networkHeight: session.networkHeight,
             platformEdge: platformStretch?.edge,
@@ -982,8 +1032,8 @@ struct Map3DPreviewScreen: View {
                         ground: ground,
                         isDouble: session.networkBuildsDouble
                     ))
-                } else if let startAnchor = session.networkStart, let startCoord = anchorCoordinate(startAnchor) {
-                    if let endAnchor = session.networkEnd, let endCoord = anchorCoordinate(endAnchor) {
+                } else if let startAnchor = networkStart, let startCoord = anchorCoordinate(startAnchor) {
+                    if let endAnchor = networkEnd, let endCoord = anchorCoordinate(endAnchor) {
                         layers.append(Map3DBuildPreview.pendingGuide(from: startCoord, to: endCoord, space: space, ground: ground))
                     } else {
                         layers.append(Map3DBuildPreview.trackBeacon(at: startCoord, space: space, ground: ground))
@@ -1012,8 +1062,7 @@ struct Map3DPreviewScreen: View {
 
         let merged = Map3DBuildPreview.Mesh.merging(layers)
         let result = merged.isEmpty ? nil : merged
-        buildPreviewCache.store(result, for: key)
-        return result
+        return buildPreviewCache.store(result, for: key, hasResolvedTrackPreview: networkPreview != nil)
     }
 
     private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
@@ -1833,10 +1882,24 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
 }
 
 /// Playable 3D (Step 2): non-observable main-actor memo cache for the active
-/// 3D build preview mesh so game clock ticks never re-sample terrain or rebuild
-/// catchment/ghost vertex arrays while placing stations or laying track.
+/// 3D build preview mesh and demolition wireframe, issuing monotonic revisions
+/// so 600× clock ticks never re-sample terrain or compare vertex arrays.
 @MainActor
 private final class Map3DBuildPreviewCache {
+    struct PreviewFingerprint: Equatable {
+        let length: Int64
+        let startHeight: Int64
+        let endHeight: Int64
+        let costAmount: Int64?
+        let hasProblem: Bool
+        let pointCount: Int
+        let firstPoint: WorldCoordinate?
+        let lastPoint: WorldCoordinate?
+        let crossoverCount: Int
+        let unbuiltCount: Int
+        let tracedDouble: Bool?
+    }
+
     struct Key: Equatable {
         let sceneVersion: Int
         let renderedEdgeCount: Int
@@ -1846,7 +1909,7 @@ private final class Map3DBuildPreviewCache {
         let quickBuildTool: Map3DQuickBuildTool?
         let networkStart: NetworkAnchor?
         let networkEnd: NetworkAnchor?
-        let networkPreview: NetworkPreview?
+        let previewFingerprint: PreviewFingerprint?
         let networkBuildsDouble: Bool
         let networkHeight: Int64
         let platformEdge: TrackEdgeID?
@@ -1857,17 +1920,99 @@ private final class Map3DBuildPreviewCache {
         let selectedStation: StationID?
     }
 
-    private var lastKey: Key?
-    private var lastMesh: Map3DBuildPreview.Mesh?
-
-    func mesh(for key: Key) -> Map3DBuildPreview.Mesh?? {
-        guard key == lastKey else { return nil }
-        return .some(lastMesh)
+    struct DemolitionKey: Equatable {
+        let sceneVersion: Int
+        let clearedIDs: [PlacedBuildingID]
+        let costAmount: Int64?
+        let language: DisplayLanguage
     }
 
-    func store(_ mesh: Map3DBuildPreview.Mesh?, for key: Key) {
+    private var lastKey: Key?
+    private var lastMesh: Map3DBuildPreview.Mesh?
+    private var lastRevision: UInt64 = 0
+    private var nextRevision: UInt64 = 1
+    private var lastResolvedTrackKey: (sceneVersion: Int, worldEdgeCount: Int, worldPlatformCount: Int, start: NetworkAnchor, end: NetworkAnchor)?
+
+    private var lastDemolitionKey: DemolitionKey?
+    private var lastDemolitionCard: Map3DBuildingCard?
+    private var lastDemolitionRevision: UInt64 = 0
+    private var lastTappedCardID: String?
+    private var lastTappedCardRevision: UInt64 = 0
+    private var nextWireframeRevision: UInt64 = 1
+
+    func heldPreview(
+        sceneVersion: Int,
+        worldEdgeCount: Int,
+        worldPlatformCount: Int,
+        start: NetworkAnchor,
+        end: NetworkAnchor
+    ) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)? {
+        guard let held = lastResolvedTrackKey,
+              held.sceneVersion == sceneVersion,
+              held.worldEdgeCount == worldEdgeCount,
+              held.worldPlatformCount == worldPlatformCount,
+              held.start == start,
+              held.end == end,
+              lastMesh != nil else {
+            return nil
+        }
+        return (lastMesh, lastRevision)
+    }
+
+    func mesh(for key: Key) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)? {
+        guard key == lastKey else { return nil }
+        return (lastMesh, lastRevision)
+    }
+
+    func store(_ mesh: Map3DBuildPreview.Mesh?, for key: Key, hasResolvedTrackPreview: Bool) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
         lastKey = key
         lastMesh = mesh
+        if mesh == nil {
+            lastRevision = 0
+        } else {
+            lastRevision = nextRevision
+            nextRevision &+= 1
+            if nextRevision == 0 { nextRevision = 1 }
+        }
+        if hasResolvedTrackPreview, let start = key.networkStart, let end = key.networkEnd {
+            lastResolvedTrackKey = (key.sceneVersion, key.worldEdgeCount, key.worldPlatformCount, start, end)
+        } else {
+            lastResolvedTrackKey = nil
+        }
+        return (lastMesh, lastRevision)
+    }
+
+    func demolitionCard(for key: DemolitionKey) -> (card: Map3DBuildingCard?, revision: UInt64)? {
+        guard key == lastDemolitionKey else { return nil }
+        return (lastDemolitionCard, lastDemolitionRevision)
+    }
+
+    func storeDemolitionCard(_ card: Map3DBuildingCard?, for key: DemolitionKey) -> (card: Map3DBuildingCard?, revision: UInt64) {
+        lastDemolitionKey = key
+        lastDemolitionCard = card
+        if card?.wireframe == nil {
+            lastDemolitionRevision = 0
+        } else {
+            lastDemolitionRevision = nextWireframeRevision
+            nextWireframeRevision &+= 1
+            if nextWireframeRevision == 0 { nextWireframeRevision = 1 }
+        }
+        return (lastDemolitionCard, lastDemolitionRevision)
+    }
+
+    func tappedBuildingCard(_ card: Map3DBuildingCard?) -> (card: Map3DBuildingCard?, revision: UInt64) {
+        guard let card else {
+            lastTappedCardID = nil
+            lastTappedCardRevision = 0
+            return (nil, 0)
+        }
+        if lastTappedCardID != card.id {
+            lastTappedCardID = card.id
+            lastTappedCardRevision = nextWireframeRevision
+            nextWireframeRevision &+= 1
+            if nextWireframeRevision == 0 { nextWireframeRevision = 1 }
+        }
+        return (card, lastTappedCardRevision)
     }
 }
 
