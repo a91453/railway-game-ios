@@ -208,7 +208,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // 2, sold together (they share Kagoshima-ekimae to Takamibaba and
         // Kōrimoto), which `testKagoshimaTram` plays together.
         XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
-                                 "jrkyushu:HH", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
+                                 "jrkyushu:HH", "jrkyushu:NP", "jrkyushu:NS", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
                                  "kagoshimatram:1", "kagoshimatram:2"])
         let realisticFukuoka = Set(try Self.fukuoka(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticFukuoka.subtracting(fukuoka), ["sanyoshinkansen:SY"], "the Sanyo Shinkansen under the realistic rules")
@@ -381,6 +381,20 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
             try check(name, {
                 let session = try Self.fukuoka(rules: rules, start: 2)
                 try Self.buyTogether(["jrkyushu:HH"], in: session)
+                return session.world
+            }())
+        }
+    }
+
+    /// Decision 1147: the Nippo Line's two lines, bought together from a
+    /// new game begun round Oita.
+    func testNippoLine() throws {
+        try full()
+        for (label, rules) in Self.rules {
+            let name = "fukuoka jrkyushu:NP+NS \(label)"
+            try check(name, {
+                let session = try Self.fukuoka(rules: rules, start: NippoLineTests.oita)
+                try Self.buyTogether([NippoLineTests.north, NippoLineTests.south], in: session)
                 return session.world
             }())
         }

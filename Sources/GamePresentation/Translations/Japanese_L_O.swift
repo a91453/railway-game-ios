@@ -397,6 +397,9 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
+Nippo Line	日豊本線
+Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
+Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません

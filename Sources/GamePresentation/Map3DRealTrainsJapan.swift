@@ -40,6 +40,10 @@ extension Map3DRealTrains {
             // train of the line the game has (its Kyushu Odan Limited
             // Express's KiHa 185 is not yet made).
             if id == "HH" { return Formation(key: Map3DKyushuAsoboy.key, cars: 4) }
+            // Decision 1147: the Nippo Line south of Oita, the Nichirin's
+            // 787 series, four cars (its 883 series is not yet made); north
+            // of it the Sonic's 885 and 787, the Relay Kamome's below.
+            if id == "NS" { return Formation(key: Map3DKyushu787.key, cars: 4) }
             return Formation(key: Map3DKyushu885.key, cars: Map3DKyushu885.cars, alternate: Map3DKyushu787.key)
         case "sanyoshinkansen":
             // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars,
