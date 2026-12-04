@@ -569,6 +569,9 @@ Small city	小都市
 Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
+Sold outside	域外販売収入
+Sold outside (hourly)	域外販売（毎時）
+Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）。
 Sold {0} for {1}.	{0}を{1}で売却しました。
 Sold {0} to the city for {1}. {2}.	{0}を{1}で都市に売却しました。{2}。
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
@@ -723,6 +726,9 @@ Stops you on the mark. At most half the bonus.	停止位置に止めます。ボ
 Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.	電停・電停名・電停間の所要分・始発と終電・運転間隔：長崎電気軌道の路線案内を、ゲーム用に加工。線路と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは長崎電気軌道とは関係ありません。
 Stops, their names and the timetable: Kagoshima City Transportation Bureau’s route map and timetables at each stop (鹿児島市交通局), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kagoshima City Transportation Bureau.	電停、電停名と時刻表：鹿児島市交通局の路線図と電停ごとの時刻表、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは鹿児島市交通局とは関係ありません。
 Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.	電停、電停名と時刻表：熊本市交通局のGTFSデータ、CC BY 2.1 JP、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは熊本市交通局とは関係ありません。
+Storage rent	保管料
+Storage rent (daily)	保管料（日次）
+Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。

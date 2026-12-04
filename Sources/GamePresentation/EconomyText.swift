@@ -265,6 +265,8 @@ extension LedgerEntry.Kind {
         case .annualLandTax: language.text("Land tax (annual)", "地價稅（年度）")
         case .dailyStationUpkeep: language.text("Platform upkeep (daily)", "月台維持費（日結）")
         case .dailyLineFee: language.text("High-speed line upkeep (daily)", "高鐵維護費（日結）")
+        case .hourlyExport: language.text("Sold outside (hourly)", "外銷收入（小時）")
+        case .dailyStorage: language.text("Storage rent (daily)", "倉租（日結）")
         }
     }
 }
@@ -311,6 +313,8 @@ extension LedgerItem {
         case .houseTax: language.text("House tax", "房屋稅")
         case .stationUpkeep: language.text("Platform upkeep", "月台維持費")
         case .lineFee: language.text("High-speed line upkeep", "高鐵維護費")
+        case .exportRevenue: language.text("Sold outside", "外銷收入")
+        case .storageRent: language.text("Storage rent", "倉租")
         }
     }
 }

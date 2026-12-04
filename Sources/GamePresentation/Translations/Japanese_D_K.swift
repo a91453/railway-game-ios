@@ -598,6 +598,7 @@ Island airport	離島の空港
 Island airport up close	離島空港を間近で
 Island platform	島式ホーム
 It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
+It calls at an outside connection's yard: cargo let off there also sells for {0} a ton; the outside buys {1} t more today.	外部接続駅の貨物ヤードに停車します：そこで降ろした貨物は1 tあたり{0}でも売れます。域外は今日あと{1} t買い取ります。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
@@ -612,6 +613,7 @@ Its platforms go, and its lines no longer call there; a line left with too few s
 Its regulars along the line	沿線の常連客
 Its regulars along the line, about {0} a day	沿線の常連客（1日約{0}人）
 Its station shapes were the starting point for the elevated stations of the Tamsui-Xinyi Line, and the heights of the elevated roads follow its Taipei edition.	淡水信義線の高架駅の形はその駅モデルをもとにし、高架道路の高さはその台北版に合わせています。
+Its stations pay {0} a day in storage rent for building materials nobody is using.	沿線の駅で使われていない建材に、1日{0}の保管料がかかっています。
 Its stations, rope and cabins go. Nothing is refunded.	駅・索道・ゴンドラがなくなります。返金はありません。
 Its stops come down and its buses go. Nothing is refunded.	停留所は撤去され、バスもなくなります。返金はありません。
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分

@@ -542,6 +542,8 @@ Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
 Career goal	経営目標
 Cargo Load	積載率
+Cargo let off at the yard of an outside connection is also sold outside, up to {0} t a day.	外部接続駅の貨物ヤードで降ろした貨物は域外にも販売されます（1日最大{0} t）。
+Cargo that trains bring here is sold outside: {0} a ton on top of its fare. Cargo from another outside connection is not bought.	列車がこの駅に運んだ貨物は域外に販売されます：運賃とは別に1 tあたり{0}。ほかの外部接続駅から運んだ貨物は買い取られません。
 Carry freight between two freight yards.	2つの貨物ヤードの間で貨物を運びます。
 Carry {0} riders in a day to buy one more tile.	もう1区画買うには、1日に{0}人を運んでください。
 Carrying {0} t of {1} t on {2} train{3}.	列車{2}本で{0} t／{1} tを輸送中。

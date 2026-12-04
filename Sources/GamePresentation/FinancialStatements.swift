@@ -98,7 +98,15 @@ extension FinanceSummary {
             row(language.text("Building upkeep, land tax and demolition", "建物維護、土地資產稅與拆除")) { out($0.propertyCost) },
         ] : []
         // Decision 155: freight, only where it brought something in.
-        let freight = hasFreight(previous: previous) ? [row(LedgerItem.freightRevenue.displayName(in: language), \.freightRevenue)] : []
+        let freight = (hasFreight(previous: previous) ? [row(LedgerItem.freightRevenue.displayName(in: language), \.freightRevenue)] : [])
+            // Decision 1151: the part of it that cargo sold for outside.
+            + (has(\.exportRevenue, previous: previous) ? [
+                row(language.text("Of which sold outside", "其中外銷收入"), \.exportRevenue, .note),
+            ] : [])
+        // Decision 1151: the part of the upkeep that is storage rent.
+        let storage = has(\.storageRent, previous: previous) ? [
+            row(language.text("Of which storage rent", "其中倉租"), { out($0.storageRent) }, .note),
+        ] : []
         // Decision 130: buildings sold, what they brought in less their
         // book value, the gain or loss realized; only where there were any.
         let sales = hasSales(previous: previous) ? [
@@ -121,6 +129,7 @@ extension FinanceSummary {
         ] + businessTax + freight + [
             row(LedgerItem.operatingCost.displayName(in: language)) { out($0.operatingCost) },
             row(LedgerItem.maintenanceCost.displayName(in: language)) { out($0.maintenanceCost) },
+        ] + storage + [
             row(language.text("Energy", "能源費用")) { out($0.energyCost) },
             row(language.text("Staff", "員工費用")) { out($0.staffCost) },
         ] + property + [
@@ -218,6 +227,12 @@ extension FinanceSummary {
     /// Whether this period or `previous` brought freight in (decision 155).
     private func hasFreight(previous: FinanceSummary?) -> Bool {
         [self, previous].contains { $0.map { $0.freightRevenue != .zero } ?? false }
+    }
+
+    /// Whether this period or `previous` had any of `value` (decision
+    /// 1151: cargo sold outside, storage rent).
+    private func has(_ value: KeyPath<FinanceSummary, Money>, previous: FinanceSummary?) -> Bool {
+        [self, previous].contains { $0.map { $0[keyPath: value] != .zero } ?? false }
     }
 
     /// Whether this period or `previous` paid tax (decision 131).

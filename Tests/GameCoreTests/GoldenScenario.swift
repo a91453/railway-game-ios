@@ -5058,6 +5058,12 @@ struct FreightSummary: Codable, Equatable {
     /// Schema 60 (decision 158): the stations short of materials at the
     /// last midnight; left out when none was.
     var lastShort: [Int]?
+    /// Decision 1151: the hour's sales outside, the tons sold today and in
+    /// all; each left out while 0, so a fixture that sells nothing reads
+    /// as before.
+    var pendingExport: Int64?
+    var exportedToday: Int64?
+    var exported: Int64?
 
     init(_ state: FreightState) {
         facilities = state.facilities.map {
@@ -5077,6 +5083,9 @@ struct FreightSummary: Codable, Equatable {
         materialsLost = nonzero(state.materialsLost)
         lastShort = state.lastShort.isEmpty ? nil : state.lastShort.map(\.rawValue)
         pendingRevenue = state.pendingRevenue.amount
+        pendingExport = nonzero(state.pendingExport.amount)
+        exportedToday = nonzero(state.exportedToday)
+        exported = nonzero(state.exported)
         produced = state.produced
         delivered = state.delivered
         spilled = state.spilled

@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 119
+    public static let currentVersion = 121
 
     public let world: GameWorld
 
@@ -329,6 +329,14 @@ extension SavedGame: Codable {
         // an earlier save holds neither and reads as it ran: the fare
         // itself, and 1.1 times its rating (the high-speed set its
         // rating), so no line's fares or loads jump: nothing to turn.
+        // Version 120 to 121: cargo can be sold outside and building
+        // materials stored pay rent (decision 1151): freight can hold
+        // `"pendingExport"`, `"exportedToday"` and `"exported"`, a day
+        // `"exportRevenue"` and `"storageRent"`, and the ledger the rows
+        // `hourlyExport` and `dailyStorage`. An earlier save has none of
+        // them: it sold nothing, and its first rent is that of the first
+        // midnight after it is opened, so its books do not jump: nothing
+        // to turn.
         self.world = world
     }
 

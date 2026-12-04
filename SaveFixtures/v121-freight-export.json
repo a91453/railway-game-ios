@@ -1,0 +1,1130 @@
+{
+  "saveVersion" : 121,
+  "world" : {
+    "accounts" : {
+      "assets" : [
+        {
+          "acquired" : 0,
+          "cost" : 5000,
+          "days" : 1,
+          "depreciation" : 1,
+          "kind" : "train",
+          "owner" : 1
+        }
+      ],
+      "capitalDays" : [
+        {
+          "capitalSpending" : 30005000,
+          "day" : 0,
+          "depreciation" : 1
+        }
+      ],
+      "days" : [
+        {
+          "day" : 0,
+          "energyCost" : 677100,
+          "exportRevenue" : 9600000,
+          "fareRevenue" : 0,
+          "freightRevenue" : 201224800,
+          "maintenanceCost" : 8431400,
+          "operatingCost" : 24044600,
+          "staffCost" : 516000,
+          "storageRent" : 3400000,
+          "taxCost" : 68777800
+        },
+        {
+          "day" : 1,
+          "energyCost" : 0,
+          "exportRevenue" : 9600000,
+          "fareRevenue" : 0,
+          "freightRevenue" : 105412400,
+          "maintenanceCost" : 2515800,
+          "operatingCost" : 12022800,
+          "staffCost" : 0
+        }
+      ],
+      "entries" : [
+        {
+          "amount" : 6418100,
+          "breakdown" : [
+            {
+              "amount" : 6418100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 54000
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 54000
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 57600
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 57600
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 61200
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 61200
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 64800
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 64800
+        },
+        {
+          "amount" : 6405000,
+          "breakdown" : [
+            {
+              "amount" : 6405000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 68400
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 68400
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 72000
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 72000
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 75600
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 75600
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 79200
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 79200
+        },
+        {
+          "amount" : 6405000,
+          "breakdown" : [
+            {
+              "amount" : 6405000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 82800
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 82800
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 86400
+        },
+        {
+          "amount" : -3400000,
+          "breakdown" : [
+            {
+              "amount" : -3400000,
+              "item" : "storageRent"
+            }
+          ],
+          "kind" : "dailyStorage",
+          "time" : 86400
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 86400
+        },
+        {
+          "amount" : -677100,
+          "breakdown" : [
+            {
+              "amount" : -569100,
+              "item" : "routeEnergy"
+            },
+            {
+              "amount" : -108000,
+              "item" : "trainEnergy"
+            }
+          ],
+          "kind" : "dailyEnergy",
+          "time" : 86340
+        },
+        {
+          "amount" : -516000,
+          "breakdown" : [
+            {
+              "amount" : -372000,
+              "item" : "stationStaff"
+            },
+            {
+              "amount" : -144000,
+              "item" : "trainStaff"
+            }
+          ],
+          "kind" : "dailyStaff",
+          "time" : 86340
+        },
+        {
+          "amount" : -68777800,
+          "breakdown" : [
+            {
+              "amount" : -68777800,
+              "item" : "incomeTax"
+            }
+          ],
+          "kind" : "dailyTax",
+          "time" : 86340
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 90000
+        },
+        {
+          "amount" : 7680000,
+          "breakdown" : [
+            {
+              "amount" : 7680000,
+              "item" : "exportRevenue"
+            }
+          ],
+          "kind" : "hourlyExport",
+          "time" : 90000
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 90000
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 93600
+        },
+        {
+          "amount" : 1920000,
+          "breakdown" : [
+            {
+              "amount" : 1920000,
+              "item" : "exportRevenue"
+            }
+          ],
+          "kind" : "hourlyExport",
+          "time" : 93600
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 93600
+        },
+        {
+          "amount" : 6418100,
+          "breakdown" : [
+            {
+              "amount" : 6418100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 97200
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 97200
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 100800
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 100800
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 104400
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 104400
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 108000
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 108000
+        },
+        {
+          "amount" : 6405000,
+          "breakdown" : [
+            {
+              "amount" : 6405000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 111600
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 111600
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 115200
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 115200
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 118800
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 118800
+        },
+        {
+          "amount" : 8505000,
+          "breakdown" : [
+            {
+              "amount" : 8505000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 122400
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 122400
+        },
+        {
+          "amount" : 6405000,
+          "breakdown" : [
+            {
+              "amount" : 6405000,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 126000
+        },
+        {
+          "amount" : -1289400,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -1068000,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -221400,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 126000
+        },
+        {
+          "amount" : 8518100,
+          "breakdown" : [
+            {
+              "amount" : 8518100,
+              "item" : "freightRevenue"
+            }
+          ],
+          "kind" : "hourlyFreight",
+          "time" : 129600
+        },
+        {
+          "amount" : -1133700,
+          "breakdown" : [
+            {
+              "amount" : 0,
+              "item" : "fareRevenue"
+            },
+            {
+              "amount" : -935800,
+              "item" : "operatingCost"
+            },
+            {
+              "amount" : -197900,
+              "item" : "maintenanceCost"
+            }
+          ],
+          "crowding" : {
+            "crowdedStations" : 0,
+            "fullTrains" : 0,
+            "maxLoad" : 0,
+            "maxWaiting" : 0
+          },
+          "kind" : "hourlyNet",
+          "time" : 129600
+        }
+      ],
+      "mode" : "management",
+      "openedAt" : 129600,
+      "pending" : {
+        "departures" : 4,
+        "fareRevenue" : 0,
+        "fareTrips" : 0,
+        "passengers" : 0,
+        "seats" : 5120,
+        "trainDistance" : 2227712
+      }
+    },
+    "bounds" : {
+      "height" : 200000,
+      "width" : 1000000
+    },
+    "clock" : {
+      "now" : 131400,
+      "resumeSpeed" : "normal",
+      "speed" : "normal"
+    },
+    "economy" : {
+      "balance" : 1000159590000,
+      "costs" : {
+        "station" : 1000,
+        "track" : 100,
+        "train" : 5000
+      }
+    },
+    "freight" : {
+      "buildingMaterials" : true,
+      "delivered" : 22228,
+      "exported" : 1600,
+      "exportedToday" : 800,
+      "facilities" : [
+        {
+          "accrual" : 8000,
+          "product" : "materials",
+          "station" : 1,
+          "stock" : 1680
+        },
+        {
+          "accrual" : 8000,
+          "product" : "materials",
+          "station" : 2
+        }
+      ],
+      "materials" : [
+        {
+          "byTrain" : 4508,
+          "station" : 1,
+          "tons" : 4628
+        },
+        {
+          "byTrain" : 5000,
+          "station" : 2,
+          "tons" : 5000
+        }
+      ],
+      "materialsLost" : 16640,
+      "materialsReceived" : 24828,
+      "materialsSupplied" : 1440,
+      "pendingRevenue" : 4305000,
+      "produced" : 31141,
+      "spilled" : 7233
+    },
+    "land" : [
+      {
+        "column" : 97,
+        "jobs" : [
+          40000
+        ],
+        "residents" : [
+          0
+        ],
+        "row" : 24,
+        "use" : "industrial"
+      }
+    ],
+    "lines" : [
+      {
+        "freight" : true,
+        "id" : 1,
+        "lastDispatch" : 130560,
+        "name" : "Goods",
+        "stops" : [
+          1,
+          2
+        ],
+        "trains" : [
+          1
+        ],
+        "trainsInService" : {
+          "low" : 1,
+          "offPeak" : 1,
+          "peak" : 1
+        },
+        "window" : "allDay"
+      }
+    ],
+    "network" : {
+      "edges" : [
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 1,
+          "id" : 1,
+          "to" : 2
+        }
+      ],
+      "nextEdgeID" : 2,
+      "nextNodeID" : 3,
+      "nodes" : [
+        {
+          "id" : 1,
+          "x" : 400000,
+          "y" : 100000,
+          "z" : 0
+        },
+        {
+          "id" : 2,
+          "x" : 960000,
+          "y" : 100000,
+          "z" : 0
+        }
+      ],
+      "platforms" : [
+        {
+          "edge" : 1,
+          "end" : 8192,
+          "start" : 0,
+          "station" : 1
+        },
+        {
+          "edge" : 1,
+          "end" : 560000,
+          "start" : 551808,
+          "station" : 2
+        }
+      ]
+    },
+    "nextLineID" : 2,
+    "nextStationID" : 3,
+    "nextTrainID" : 2,
+    "outsideConnections" : true,
+    "stations" : [
+      {
+        "id" : 1,
+        "name" : "Inland",
+        "point" : {
+          "x" : 400000,
+          "y" : 100000
+        }
+      },
+      {
+        "id" : 2,
+        "name" : "Edge",
+        "point" : {
+          "x" : 960000,
+          "y" : 100000
+        }
+      }
+    ],
+    "trains" : [
+      {
+        "cars" : 4,
+        "execution" : {
+          "phase" : "travelling",
+          "stop" : 2
+        },
+        "id" : 1,
+        "movement" : {
+          "cursor" : 0,
+          "rate" : 1024
+        },
+        "name" : "T",
+        "position" : {
+          "onEdge" : {
+            "direction" : "backward",
+            "edge" : 1,
+            "offset" : 557777
+          }
+        },
+        "times" : {
+          "arrival" : 130946,
+          "departure" : 131066,
+          "run" : {
+            "length" : 556928,
+            "seconds" : 344,
+            "start" : 131066
+          }
+        },
+        "timetable" : [
+          {
+            "arrival" : 130560,
+            "departure" : 130602,
+            "station" : 1
+          },
+          {
+            "arrival" : 130946,
+            "departure" : 131066,
+            "reverse" : true,
+            "station" : 2
+          },
+          {
+            "arrival" : 131410,
+            "departure" : 131410,
+            "reverse" : true,
+            "station" : 1
+          }
+        ]
+      }
+    ]
+  }
+}

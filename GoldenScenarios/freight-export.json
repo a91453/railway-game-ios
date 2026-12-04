@@ -1,0 +1,942 @@
+{
+  "description": "Selling outside (decision 1151; schema unchanged, 77), 32 steps. A world 200000 by 200000 units, so the 64000 units by each edge are outside-connection ground and the middle is not. Inland (100000, 100000) and Edge (20000, 100000), 80000 units (1250 m) apart, on three track edges of 8192, 63616 and 8192 units with a platform on the first and the last. 96000 industrial jobs on Inland's cell (row 24, column 24) make 2000 t an hour, a full yard each hour. A managed company, freight on, a yard at each station (15,000,000 cents each), the freight line Goods between them all day and one train of four cars (160 t) at Inland. The clock starts at 21:00 (minute 1260). A load of 160 t over 1250 m is 200 t-km at 1500 cents: 300,000 cents. Hour 1 (to 22:00), outside connections off: 8 loads reach Edge, 8 x 300,000 = 2,400,000 in the hour's hourlyFreight row; nothing is sold, and Edge's yard has nothing to send back. Then outside connections are turned on: Edge lies 20000 units from the west edge, so it is one, and its port makes 200 t a day (8 t, 8 t, 9 t and 8 t at 22:00, 23:00, 0:00 and 1:00). Hour 2 (to 23:00): 7 loads reach Edge, 1120 t; the outside buys the first 800 t at 12,000 cents a ton, 9,600,000 in the hour's hourlyExport row, and the rest is only carried; the fares are 7 x 300,000 and 15,000 for the port's 8 t carried back to Inland (8 x 1.25 x 1500), 2,115,000. Hour 3 (to midnight): 8 loads and 8 t back, 2,415,000, and no sales: the day's 800 t are sold. At midnight the outside buys anew. Hour 4 (to 1:00): 7 loads, the first 800 t sold for 9,600,000 again, and 9 t back for 16,875 cents, rounded half up to whole dollars 16,900: 2,116,900. Cargo loaded at Edge, an outside connection, would not be bought at another; here it goes to Inland, which is none. The final state, a minute past 1:00: 4825 t delivered (1280 + 1128 + 1288 + 1129), 1600 t of them sold in all and 800 t today; 10033 t made (5 hours of 2000 t at Inland, 33 t at Edge) = 1840 + 8 waiting + 160 on board + 4825 delivered + 3200 spilled. The fares and the sales are worked out by hand; the running costs, the train's place and the balance are GameCore's.",
+  "expectedFinalState": {
+    "accounts": {
+      "days": [
+        {
+          "day": 0,
+          "energyCost": 182100,
+          "fareRevenue": 0,
+          "maintenanceCost": 165100,
+          "operatingCost": 1725500,
+          "staffCost": 516000
+        },
+        {
+          "day": 1,
+          "energyCost": 0,
+          "fareRevenue": 0,
+          "maintenanceCost": 55100,
+          "operatingCost": 575500,
+          "staffCost": 0
+        }
+      ],
+      "fareRules": null,
+      "ledger": [
+        {
+          "amount": 2400000,
+          "breakdown": [
+            {
+              "amount": 2400000,
+              "item": "freightRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyFreight",
+          "time": 1320
+        },
+        {
+          "amount": -629400,
+          "breakdown": [
+            {
+              "amount": 0,
+              "item": "fareRevenue"
+            },
+            {
+              "amount": -574500,
+              "item": "operatingCost"
+            },
+            {
+              "amount": -54900,
+              "item": "maintenanceCost"
+            }
+          ],
+          "crowding": {
+            "crowdedStations": 0,
+            "fullTrains": 0,
+            "maxLoad": 0,
+            "maxWaiting": 0
+          },
+          "kind": "hourlyNet",
+          "time": 1320
+        },
+        {
+          "amount": 2115000,
+          "breakdown": [
+            {
+              "amount": 2115000,
+              "item": "freightRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyFreight",
+          "time": 1380
+        },
+        {
+          "amount": 9600000,
+          "breakdown": [
+            {
+              "amount": 9600000,
+              "item": "exportRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyExport",
+          "time": 1380
+        },
+        {
+          "amount": -630600,
+          "breakdown": [
+            {
+              "amount": 0,
+              "item": "fareRevenue"
+            },
+            {
+              "amount": -575500,
+              "item": "operatingCost"
+            },
+            {
+              "amount": -55100,
+              "item": "maintenanceCost"
+            }
+          ],
+          "crowding": {
+            "crowdedStations": 0,
+            "fullTrains": 0,
+            "maxLoad": 0,
+            "maxWaiting": 0
+          },
+          "kind": "hourlyNet",
+          "time": 1380
+        },
+        {
+          "amount": 2415000,
+          "breakdown": [
+            {
+              "amount": 2415000,
+              "item": "freightRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyFreight",
+          "time": 1440
+        },
+        {
+          "amount": -630600,
+          "breakdown": [
+            {
+              "amount": 0,
+              "item": "fareRevenue"
+            },
+            {
+              "amount": -575500,
+              "item": "operatingCost"
+            },
+            {
+              "amount": -55100,
+              "item": "maintenanceCost"
+            }
+          ],
+          "crowding": {
+            "crowdedStations": 0,
+            "fullTrains": 0,
+            "maxLoad": 0,
+            "maxWaiting": 0
+          },
+          "kind": "hourlyNet",
+          "time": 1440
+        },
+        {
+          "amount": -182100,
+          "breakdown": [
+            {
+              "amount": -74100,
+              "item": "routeEnergy"
+            },
+            {
+              "amount": -108000,
+              "item": "trainEnergy"
+            }
+          ],
+          "crowding": null,
+          "kind": "dailyEnergy",
+          "time": 1439
+        },
+        {
+          "amount": -516000,
+          "breakdown": [
+            {
+              "amount": -372000,
+              "item": "stationStaff"
+            },
+            {
+              "amount": -144000,
+              "item": "trainStaff"
+            }
+          ],
+          "crowding": null,
+          "kind": "dailyStaff",
+          "time": 1439
+        },
+        {
+          "amount": 2116900,
+          "breakdown": [
+            {
+              "amount": 2116900,
+              "item": "freightRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyFreight",
+          "time": 1500
+        },
+        {
+          "amount": 9600000,
+          "breakdown": [
+            {
+              "amount": 9600000,
+              "item": "exportRevenue"
+            }
+          ],
+          "crowding": null,
+          "kind": "hourlyExport",
+          "time": 1500
+        },
+        {
+          "amount": -630600,
+          "breakdown": [
+            {
+              "amount": 0,
+              "item": "fareRevenue"
+            },
+            {
+              "amount": -575500,
+              "item": "operatingCost"
+            },
+            {
+              "amount": -55100,
+              "item": "maintenanceCost"
+            }
+          ],
+          "crowding": {
+            "crowdedStations": 0,
+            "fullTrains": 0,
+            "maxLoad": 0,
+            "maxWaiting": 0
+          },
+          "kind": "hourlyNet",
+          "time": 1500
+        }
+      ],
+      "mode": "management",
+      "openedAt": 1500,
+      "pending": {
+        "departures": 1,
+        "fareRevenue": 0,
+        "fareTrips": 0,
+        "passengers": 0,
+        "seats": 1280,
+        "trainDistance": 76928
+      }
+    },
+    "balance": 294982900,
+    "freight": {
+      "delivered": 4825,
+      "exported": 1600,
+      "exportedToday": 800,
+      "facilities": [
+        {
+          "station": 1,
+          "stock": 1840
+        },
+        {
+          "station": 2,
+          "stock": 8
+        }
+      ],
+      "loads": [
+        {
+          "groups": [
+            {
+              "origin": 1,
+              "tons": 160
+            }
+          ],
+          "train": 1
+        }
+      ],
+      "lost": 0,
+      "pendingRevenue": 0,
+      "produced": 10033,
+      "spilled": 3200
+    },
+    "gameMinutes": 1501,
+    "land": {
+      "cells": 1,
+      "jobs": 96000,
+      "residents": 0
+    },
+    "lines": [
+      {
+        "freight": true,
+        "id": 1,
+        "lastDispatch": 1500,
+        "name": "Goods",
+        "patterns": [],
+        "stops": [
+          1,
+          2
+        ],
+        "targetHeadways": {
+          "low": null,
+          "offPeak": null,
+          "peak": null
+        },
+        "trains": [
+          1
+        ],
+        "trainsInService": {
+          "low": 1,
+          "offPeak": 1,
+          "peak": 1
+        },
+        "window": {
+          "type": "allDay"
+        }
+      }
+    ],
+    "network": {
+      "edges": [
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 1,
+          "id": 1,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 2
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 2,
+          "id": 2,
+          "length": 63616,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 3
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 3,
+          "id": 3,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 4
+        }
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "x": 100000,
+          "y": 100000,
+          "z": 0
+        },
+        {
+          "id": 2,
+          "x": 91808,
+          "y": 100000,
+          "z": 0
+        },
+        {
+          "id": 3,
+          "x": 28192,
+          "y": 100000,
+          "z": 0
+        },
+        {
+          "id": 4,
+          "x": 20000,
+          "y": 100000,
+          "z": 0
+        }
+      ],
+      "platforms": [
+        {
+          "edge": 1,
+          "end": 8192,
+          "start": 0,
+          "station": 1
+        },
+        {
+          "edge": 3,
+          "end": 8192,
+          "start": 0,
+          "station": 2
+        }
+      ]
+    },
+    "outsideConnections": true,
+    "passengers": [],
+    "riders": [],
+    "serviceDay": [
+      {
+        "level": "low",
+        "start": 0
+      },
+      {
+        "level": "peak",
+        "start": 420
+      },
+      {
+        "level": "offPeak",
+        "start": 600
+      },
+      {
+        "level": "peak",
+        "start": 960
+      },
+      {
+        "level": "offPeak",
+        "start": 1200
+      },
+      {
+        "level": "low",
+        "start": 1260
+      }
+    ],
+    "speed": "normal",
+    "stations": [
+      {
+        "id": 1,
+        "name": "Inland",
+        "point": {
+          "x": 100000,
+          "y": 100000
+        }
+      },
+      {
+        "id": 2,
+        "name": "Edge",
+        "point": {
+          "x": 20000,
+          "y": 100000
+        }
+      }
+    ],
+    "trafficControl": false,
+    "trains": [
+      {
+        "cars": 4,
+        "execution": {
+          "cycle": 0,
+          "stop": 1,
+          "type": "travelling"
+        },
+        "id": 1,
+        "movement": {
+          "cursor": 0,
+          "edges": [
+            2,
+            3
+          ],
+          "rate": 1024
+        },
+        "name": "Freight 1",
+        "position": {
+          "direction": "forward",
+          "edge": 1,
+          "offset": 7392,
+          "type": "edge"
+        },
+        "repeat": {
+          "type": "once"
+        },
+        "reservation": [],
+        "times": {
+          "arrival": 90000,
+          "departure": 90042,
+          "run": {
+            "length": 76928,
+            "seconds": 97,
+            "start": 90042
+          }
+        },
+        "timetable": [
+          {
+            "arrival": 1500,
+            "departureSeconds": 90042,
+            "reverse": false,
+            "station": 1
+          },
+          {
+            "arrivalSeconds": 90139,
+            "departureSeconds": 90259,
+            "reverse": true,
+            "station": 2
+          },
+          {
+            "arrivalSeconds": 90356,
+            "departureSeconds": 90356,
+            "reverse": true,
+            "station": 1
+          }
+        ],
+        "trailEdges": []
+      }
+    ]
+  },
+  "initialState": {
+    "balance": 300000000,
+    "costs": {
+      "station": 3000,
+      "track": 300,
+      "train": 15000
+    },
+    "gameMinutes": 1260,
+    "speed": "paused",
+    "worldHeight": 200000,
+    "worldWidth": 200000
+  },
+  "schemaVersion": 77,
+  "steps": [
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 100000,
+        "y": 100000,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 91808,
+        "y": 100000,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 28192,
+        "y": 100000,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 20000,
+        "y": 100000,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "curve": {
+          "type": "straight"
+        },
+        "from": 1,
+        "to": 2,
+        "type": "buildTrackEdge"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "curve": {
+          "type": "straight"
+        },
+        "from": 2,
+        "to": 3,
+        "type": "buildTrackEdge"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "curve": {
+          "type": "straight"
+        },
+        "from": 3,
+        "to": 4,
+        "type": "buildTrackEdge"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "name": "Inland",
+        "point": {
+          "x": 100000,
+          "y": 100000
+        },
+        "type": "buildStationAt"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "name": "Edge",
+        "point": {
+          "x": 20000,
+          "y": 100000
+        },
+        "type": "buildStationAt"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "edge": 1,
+        "end": 8192,
+        "start": 0,
+        "station": 1,
+        "type": "addTrackPlatform"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "edge": 3,
+        "end": 8192,
+        "start": 0,
+        "station": 2,
+        "type": "addTrackPlatform"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "cells": [
+          {
+            "column": 24,
+            "jobs": 96000,
+            "residents": 0,
+            "row": 24,
+            "use": "industrial"
+          }
+        ],
+        "type": "setLand"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "mode": "management",
+        "type": "setEconomyMode"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "enableFreight"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "station": 1,
+        "type": "buildFreightFacility"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "station": 2,
+        "type": "buildFreightFacility"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "name": "Goods",
+        "stops": [
+          1,
+          2
+        ],
+        "type": "createLine"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "line": 1,
+        "type": "setLineServiceWindow",
+        "window": {
+          "type": "allDay"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "enabled": true,
+        "line": 1,
+        "type": "setLineFreight"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "line": 1,
+        "trains": {
+          "low": 1,
+          "offPeak": 1,
+          "peak": 1
+        },
+        "type": "setLineTrainsInService"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "name": "Freight 1",
+        "type": "purchaseTrain"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "cars": 4,
+        "train": 1,
+        "type": "setTrainCars"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "position": {
+          "direction": "forward",
+          "edge": 1,
+          "offset": 8192,
+          "type": "edge"
+        },
+        "train": 1,
+        "type": "placeTrain"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "rate": 1024,
+        "train": 1,
+        "type": "setTrainMovementRate"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "line": 1,
+        "train": 1,
+        "type": "assignTrain"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "speed": "normal",
+        "type": "setSpeed"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "ticks": 60,
+        "type": "advance"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "expect": {
+        "accounts": {
+          "days": [],
+          "fareRules": null,
+          "ledger": [],
+          "mode": "management",
+          "openedAt": 1260,
+          "pending": {
+            "departures": 15,
+            "fareRevenue": 0,
+            "fareTrips": 0,
+            "passengers": 0,
+            "seats": 19200,
+            "trainDistance": 1148800
+          }
+        }
+      },
+      "observe": {
+        "type": "accounts"
+      }
+    },
+    {
+      "command": {
+        "enabled": true,
+        "type": "setOutsideConnections"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "ticks": 60,
+        "type": "advance"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "expect": {
+        "accounts": {
+          "days": [
+            {
+              "day": 0,
+              "energyCost": 0,
+              "fareRevenue": 0,
+              "maintenanceCost": 54900,
+              "operatingCost": 574500,
+              "staffCost": 0
+            }
+          ],
+          "fareRules": null,
+          "ledger": [
+            {
+              "amount": 2400000,
+              "breakdown": [
+                {
+                  "amount": 2400000,
+                  "item": "freightRevenue"
+                }
+              ],
+              "crowding": null,
+              "kind": "hourlyFreight",
+              "time": 1320
+            },
+            {
+              "amount": -629400,
+              "breakdown": [
+                {
+                  "amount": 0,
+                  "item": "fareRevenue"
+                },
+                {
+                  "amount": -574500,
+                  "item": "operatingCost"
+                },
+                {
+                  "amount": -54900,
+                  "item": "maintenanceCost"
+                }
+              ],
+              "crowding": {
+                "crowdedStations": 0,
+                "fullTrains": 0,
+                "maxLoad": 0,
+                "maxWaiting": 0
+              },
+              "kind": "hourlyNet",
+              "time": 1320
+            }
+          ],
+          "mode": "management",
+          "openedAt": 1320,
+          "pending": {
+            "departures": 15,
+            "fareRevenue": 0,
+            "fareTrips": 0,
+            "passengers": 0,
+            "seats": 19200,
+            "trainDistance": 1153920
+          }
+        }
+      },
+      "observe": {
+        "type": "accounts"
+      }
+    },
+    {
+      "command": {
+        "ticks": 121,
+        "type": "advance"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    }
+  ]
+}
