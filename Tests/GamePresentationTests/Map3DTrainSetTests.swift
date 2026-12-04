@@ -118,8 +118,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // 3,932 near, 1,580 to 1,676 far.
                     : ["BLUE", "BLUEFar"].contains(set.key) ? 1_500...15_000
                     // Decision 825: the E200 drawn from photographs, 5,784
-                    // near (5,296 since decision 1143) and 1,132 far.
-                    : name == set.headName && set.key == "E200CK" ? 5_000...6_000
+                    // near (5,296 since decision 1143) and 1,132 far; decision
+                    // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218.
+                    : name == set.headName && set.key == "E200CK" ? 4_800...6_000
                     : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
                     // Decision 1130: the studio's R200, 3,836 near and 1,724 far.
                     : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 1_700...3_900

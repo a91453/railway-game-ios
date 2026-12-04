@@ -200,8 +200,9 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     /// own, the E500's light model where it has.
     func testTheLocomotivesAreUnchanged() throws {
         let heads: [String: String] = [
-            // Decision 1143: the E200 less its hidden faces.
-            "E200CK": "f7fcc929483d31b6", "R200CK": "829509e90eb58d89",
+            // Decision 1143: the E200 less its hidden faces; decision 1146:
+            // its corners and roof rounded.
+            "E200CK": "543b3b76083133af", "R200CK": "829509e90eb58d89",
             "SUMMER": "891cc9af87e29f8",
             // Decision 1137: the studio's E500 (assets-2 #1007).
             "E500CK": "38f194c423becd02",

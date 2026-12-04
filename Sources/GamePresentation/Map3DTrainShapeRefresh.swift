@@ -71,10 +71,13 @@ extension StationKitBuilder {
             box(x,0.72,0,1.2,gauge,0.35,Self.steel)
             for side: Float in [-1,1] {
                 let outer=side*(gauge/2+0.22)
-                box(x,0.48,outer,axles.last!-axles.first!+0.74,0.16,0.23,Self.steel)
+                // Decision 1146: the cast side frame black and as deep as
+                // the photographs' (0.28–0.76 m), over the wheels' middle,
+                // so the wheels no longer read as six bare discs; the hub
+                // caps it now covers are gone.
+                box(x,0.28,outer,axles.last!-axles.first!+0.74,0.16,0.48,Map3DPalette.dark)
                 for dx in axles {
                     box(x+dx,0.36,outer,0.37,0.19,0.28,Self.ink)
-                    civicTube(Map3DPoint(x+dx,contactHeight,outer),Map3DPoint(x+dx,contactHeight,outer+side*0.035),radius:radius*0.43,color:Self.steel,sides:12)
                     // Decision 1143: the springs' feet are inside the side frame.
                     for coil: Float in [-0.3,0.3] { standingCylinder(x+dx+coil,0.58,outer,radius:0.10,height:0.23,color:Self.ink,sides:8) }
                 }
@@ -125,18 +128,35 @@ extension StationKitBuilder {
         // The side's bands (photographs): orange to 2.50 m, a thin ivory and
         // a thin orange line, the ivory up to the roof's grey flat.
         let lowerTop: Float = 2.50, lineBottom: Float = 2.57, lineTop: Float = 2.64
-        let profile: [(Float,Float)] = [(floor,-w),(lowerTop,-w),(lineBottom,-w),(lineTop,-w),(eave,-w),(top,-1.14),
-                                        (top,1.14),(eave,w),(lineTop,w),(lineBottom,w),(lowerTop,w),(floor,w)]
-        let bands = [paint.lower,paint.upper,paint.line,paint.upper,paint.upper,paint.roof,
-                     paint.upper,paint.upper,paint.line,paint.upper,paint.lower,black]
-        // The cab roof raked back 0.18 m over the windscreens.
-        let rings = [-half,-half+0.42,half-0.42,half].map { x in
-            profile.map { h,z in Map3DPoint(x.sign == .minus ? x + (h>eave ? 0.18:0) : x - (h>eave ? 0.18:0),h,z) }
+        // Decision 1146: the roof meets the sides in a curve (photographs:
+        // E227, E237), three facets of a quarter ellipse from the eave to
+        // the grey flat, not one chamfer.
+        let roofHalf: Float = 1.00
+        let arc: [(Float,Float)] = [30,60].map { (d: Float) in
+            let a=d*Float.pi/180
+            return (eave+(top-eave)*sinf(a),roofHalf+(w-roofHalf)*cosf(a))
+        }
+        let profile: [(Float,Float)] = [(floor,-w),(lowerTop,-w),(lineBottom,-w),(lineTop,-w),(eave,-w),
+                                        (arc[0].0,-arc[0].1),(arc[1].0,-arc[1].1),(top,-roofHalf),
+                                        (top,roofHalf),(arc[1].0,arc[1].1),(arc[0].0,arc[0].1),
+                                        (eave,w),(lineTop,w),(lineBottom,w),(lowerTop,w),(floor,w)]
+        let bands = [paint.lower,paint.upper,paint.line,paint.upper,paint.upper,paint.upper,paint.upper,paint.roof,
+                     paint.upper,paint.upper,paint.upper,paint.upper,paint.line,paint.upper,paint.lower,black]
+        // Decision 1146: the cab's four upright corners rounded (radius
+        // 0.25 m, two facets), the face flat between them, and the face
+        // above the eave raked back 0.18 m at the roof as before.
+        let corner: Float = 0.25, faceHalf = w-corner
+        let diagonal = corner*(1-sinf(Float.pi/4))
+        func rake(_ h: Float) -> Float { max(0,h-eave)*0.18/(top-eave) }
+        let sections: [(end: Float, back: Float, inset: Float)] = [(-1,0,corner),(-1,diagonal,diagonal),(-1,corner,0),
+                                                                    (1,corner,0),(1,diagonal,diagonal),(1,0,corner)]
+        let rings = sections.map { section in
+            profile.map { h,z in Map3DPoint(section.end*(half-max(section.back,rake(h))),h,z.sign == .minus ? max(z,-(w-section.inset)) : min(z,w-section.inset)) }
         }
         let inside = Map3DPoint(0,2.5,0)
-        for k in 0..<3 { for i in profile.indices {
+        for k in 0..<rings.count-1 { for i in profile.indices {
             let j=(i+1)%profile.count
-            face([rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i]],inside:inside,color:bands[i])
+            refreshFacet([rings[k][i],rings[k][j],rings[k+1][j],rings[k+1][i]],inside:inside,color:bands[i])
         } }
         for s: Float in [-1,1] {
             let x=s*half
@@ -145,13 +165,13 @@ extension StationKitBuilder {
             let vTopCorner: Float = 2.50, vBottomCorner: Float = 2.30, vTopMiddle: Float = 1.92, vBottomMiddle: Float = 1.70
             for side: Float in [-1,1] {
                 func p(_ z: Float,_ h: Float) -> Map3DPoint { Map3DPoint(x,h,side*z) }
-                face([p(0,floor),p(w,floor),p(w,vBottomCorner),p(0,vBottomMiddle)],inside:inside,color:paint.lower)
-                face([p(0,vBottomMiddle),p(w,vBottomCorner),p(w,vTopCorner),p(0,vTopMiddle)],inside:inside,color:paint.chevron)
-                face([p(0,vTopMiddle),p(w,vTopCorner),p(w,lineTop),p(0,lineTop)],inside:inside,color:paint.lower)
-                face([p(0,lineTop),p(w,lineTop),p(w,eave),p(0,eave)],inside:inside,color:paint.upper)
+                face([p(0,floor),p(faceHalf,floor),p(faceHalf,vBottomCorner),p(0,vBottomMiddle)],inside:inside,color:paint.lower)
+                face([p(0,vBottomMiddle),p(faceHalf,vBottomCorner),p(faceHalf,vTopCorner),p(0,vTopMiddle)],inside:inside,color:paint.chevron)
+                face([p(0,vTopMiddle),p(faceHalf,vTopCorner),p(faceHalf,lineTop),p(0,lineTop)],inside:inside,color:paint.lower)
+                face([p(0,lineTop),p(faceHalf,lineTop),p(faceHalf,eave),p(0,eave)],inside:inside,color:paint.upper)
             }
-            let r=s<0 ? 0:3
-            face([rings[r][4],rings[r][5],rings[r][6],rings[r][7]],inside:inside,color:paint.upper)
+            let r=s<0 ? 0:rings.count-1
+            refreshFacet(profile.indices.filter { profile[$0].0>=eave }.map { rings[r][$0] },inside:inside,color:paint.upper)
             // Two windscreens, each in a black rubber frame, raked with the
             // roof above the eave.
             func raked(_ outline: [(Float,Float)],proud: Float,thickness: Float,color: UInt32) {
@@ -168,13 +188,15 @@ extension StationKitBuilder {
                     refreshPanel(q,thickness:thickness,color:color)
                 }
             }
-            for z: Float in [-0.68,0.68] {
+            // Decision 1146: narrower by 0.14 m, inside the flat between
+            // the rounded corners.
+            for z: Float in [-0.63,0.63] {
                 if far {
-                    raked([(z-0.62,2.93),(z+0.62,2.93),(z+0.62,3.64),(z-0.62,3.64)],proud:0.012,thickness:0.012,color:black)
-                    raked([(z-0.58,2.96),(z+0.58,2.96),(z+0.58,3.61),(z-0.58,3.61)],proud:0.026,thickness:0.025,color:refreshGlass)
+                    raked([(z-0.55,2.93),(z+0.55,2.93),(z+0.55,3.64),(z-0.55,3.64)],proud:0.012,thickness:0.012,color:black)
+                    raked([(z-0.51,2.96),(z+0.51,2.96),(z+0.51,3.61),(z-0.51,3.61)],proud:0.026,thickness:0.025,color:refreshGlass)
                 } else {
-                    raked(refreshRoundedOutline(x:z,y:3.285,width:1.26,height:0.75,radius:0.11),proud:0.012,thickness:0.012,color:black)
-                    raked(refreshRoundedOutline(x:z,y:3.285,width:1.16,height:0.65,radius:0.075),proud:0.026,thickness:0.025,color:refreshGlass)
+                    raked(refreshRoundedOutline(x:z,y:3.285,width:1.12,height:0.75,radius:0.11),proud:0.012,thickness:0.012,color:black)
+                    raked(refreshRoundedOutline(x:z,y:3.285,width:1.02,height:0.65,radius:0.075),proud:0.026,thickness:0.025,color:refreshGlass)
                 }
             }
             // The headlamps' housing on the cab roof and its twin lamps.
@@ -183,10 +205,11 @@ extension StationKitBuilder {
                 civicTube(Map3DPoint(x-s*0.01,3.79,z),Map3DPoint(x+s*0.035,3.79,z),radius:0.095,color:Map3DPalette.tunnelLamp,sides:far ? 8:12)
             }
             // The number plates under the windscreens.
-            for z: Float in [-0.68,0.68] { box(x+s*0.015,2.30,z,0.03,0.46,0.17,black) }
+            for z: Float in [-0.63,0.63] { box(x+s*0.015,2.30,z,0.03,0.46,0.17,black) }
             // The pilot: black, its face striped yellow in a V like the
             // body's, the coupler in the middle.
-            let pilotBottom: Float = 0.45, pilotTop: Float = 1.11, pilotHalf: Float = 1.30
+            // Decision 1146: as wide as the photographs' pilot, nearly the body's.
+            let pilotBottom: Float = 0.45, pilotTop: Float = 1.11, pilotHalf: Float = 1.40
             box(x+s*0.0,pilotBottom,0,0.11,2*pilotHalf,pilotTop-pilotBottom,black)
             let front=x+s*0.067, period: Float = 0.28, slope: Float = 1.0
             for side: Float in [-1,1] {
@@ -213,9 +236,9 @@ extension StationKitBuilder {
             if !far {
                 // Marker lamps at the face's top corners, and the round
                 // lamp housings low at its corners.
-                for z: Float in [-1.22,1.22] {
-                    civicTube(Map3DPoint(x,3.62,z),Map3DPoint(x+s*0.03,3.62,z),radius:0.06,color:Self.steel,sides:8)
-                    civicTube(Map3DPoint(x,1.42,z*0.95),Map3DPoint(x+s*0.04,1.42,z*0.95),radius:0.10,color:black,sides:8)
+                for z: Float in [-1.08,1.08] {
+                    civicTube(Map3DPoint(x-s*rake(3.62),3.62,z),Map3DPoint(x-s*rake(3.62)+s*0.03,3.62,z),radius:0.06,color:Self.steel,sides:8)
+                    civicTube(Map3DPoint(x,1.42,z),Map3DPoint(x+s*0.04,1.42,z),radius:0.10,color:black,sides:8)
                 }
             }
             // The cab doors' seams and windows, the cab's side windows.
@@ -230,7 +253,9 @@ extension StationKitBuilder {
                 box(dx+s*0.65,2.73,side*(w+0.018),0.84,0.012,0.59,refreshGlass)
             }
         }
-        box(0,0.99,0,16.8,2.65,0.14,black)
+        // Decision 1146: the underframe's black sole bar as wide as the
+        // body, a dark line under the orange as in the photographs.
+        box(0,0.99,0,16.8,2*w,0.14,black)
         if far {
             // Two bogies, three axles each, plain.
             for x: Float in [-5.1,5.1] {
@@ -249,18 +274,21 @@ extension StationKitBuilder {
             }
             box(1.72,top,0,3.85,1.88,0.14,Self.steel)
             box(1.72,top+0.14,0,3.58,1.55,0.23,paint.roof)
+            refreshGrille(top: top,color:black)
             return
         }
         refreshRunning([-5.1,5.1],axles:[-1.5,0,1.5],radius:0.51,gauge:1.067)
         for s: Float in [-1,1] {
             // Panel seams down each side, the orange body otherwise smooth.
-            for x: Float in [-5.9,0,5.9] { boxAgainst(x,1.35,s*(w+0.006),0.025,0.012,2.0,Map3DColor.shaded(paint.lower,0.7),wall:-s) }
+            // Decision 1146: five, the hatches' seams (photographs), not three.
+            for x: Float in [-5.9,-2.95,0,2.95,5.9] { boxAgainst(x,1.35,s*(w+0.006),0.025,0.012,2.0,Map3DColor.shaded(paint.lower,0.7),wall:-s) }
         }
         for x: Float in [-4.8,4.8] { refreshPanto(x,roof:top,singleArm:true) }
         // E201 source study: asymmetric roof equipment, rebuilt in simple solids.
         // Its source mesh/texture is not copied and its dimensions are not used.
         box(1.72,top,0,3.85,1.88,0.14,Self.steel)
         box(1.72,top+0.14,0,3.58,1.55,0.23,paint.roof)
+        refreshGrille(top: top,color:black)
         for side: Float in [-1,1] { for i in 0..<3 {
             box(0.55+Float(i)*1.14,4.11,side*0.786,1.00,0.025,0.14,black)
             // Decision 1143: each slat less the face against the frame.
@@ -287,6 +315,29 @@ extension StationKitBuilder {
             for j in 0..<4 { cylinder(x,4.00+Float(j)*0.085,0,radius:0.20,height:0.035,color:Self.steel,sides:10) }
         }
         beam(Map3DPoint(-4.8,4.17,0.43),Map3DPoint(4.8,4.17,0.43),0.04,black)
+    }
+    /// Decision 1146: the black radiator grille on the roof housing's top
+    /// (photographs: E227), 1.5 cm over it so the two never flicker.
+    private mutating func refreshGrille(top: Float,color: UInt32) {
+        let h=top+0.385
+        mesh.addQuad(Map3DPoint(0.22,h,-0.62),Map3DPoint(0.22,h,0.62),Map3DPoint(3.22,h,0.62),Map3DPoint(3.22,h,-0.62),color:color)
+    }
+    /// Decision 1146: ``face(_:inside:color:)`` less the corners that repeat
+    /// or lie on a straight line between their neighbours (where a rounded
+    /// corner's section meets the raked face), so no facet is degenerate.
+    private mutating func refreshFacet(_ points: [Map3DPoint],inside: Map3DPoint,color: UInt32) {
+        var kept=points
+        var changed=true
+        while changed && kept.count>=3 {
+            changed=false
+            for i in kept.indices {
+                let a=kept[(i+kept.count-1)%kept.count],b=kept[i],c=kept[(i+1)%kept.count]
+                let n=(b-a).cross(c-b)
+                if n.dot(n)<1e-10 { kept.remove(at:i);changed=true;break }
+            }
+        }
+        guard kept.count>=3 else { return }
+        face(kept,inside:inside,color:color)
     }
     /// Twelve-vertex rounded rectangle, shared only by this Codex recipe.
     private func refreshRoundedOutline(x: Float,y: Float,width: Float,height: Float,radius: Float)->[(Float,Float)] {
