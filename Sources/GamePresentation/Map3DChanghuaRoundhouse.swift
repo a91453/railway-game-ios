@@ -16,9 +16,9 @@ enum Map3DChanghuaRoundhouse {
     /// green, whiteRoof: all existing ``Map3DPalette`` slots (the tool's
     /// `MATERIALS`).
     static let palette: [UInt32] = [
-        Map3DPalette.hallWalls[4],
+        Map3DPalette.hallWalls[1],
         Map3DPalette.dark,
-        Map3DPalette.concrete,
+        Map3DPalette.steel,
         Map3DPalette.paneSky,
         Map3DPalette.slateRoofTile,
         Map3DPalette.ballast,
@@ -26,7 +26,7 @@ enum Map3DChanghuaRoundhouse {
         Map3DPalette.timber,
         Map3DPalette.terracottaTile,
         Map3DPalette.patinaGreen,
-        Map3DPalette.paved,
+        Map3DPalette.hallWalls[0],
     ]
 
     /// The model in full close by, or its far model; empty if it does not

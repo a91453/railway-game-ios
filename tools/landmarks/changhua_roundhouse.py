@@ -22,8 +22,8 @@ roof that slopes down to the back wall. This tool
   reach 6 m further back; their roof is the white one of the aerial
   photograph). Each stall is the old middle stall mapped corner to corner
   onto it, its heights the old ones times ``HEIGHT``; the low roof in front
-  of the clerestory is widened to ``LOW_ROOF`` metres (the aerial
-  photograph: the ring of smokejacks on it);
+  of the clerestory is ``LOW_ROOF`` metres deep (the front photograph:
+  the smokejacks just behind the cornice, the clerestory seen over them);
 - stands a smokejack with a cap on every stall (the photographs: twelve,
   numbered), up to ``STACK_TOP``;
 - adds the east and west wings (the outline's two annexes), the stall
@@ -75,9 +75,9 @@ METRES = (110759.57586307148, 101712.67166308117)  # per degree north and east t
 
 MATERIALS = ["wall", "opening", "roof", "frame", "glass", "gravel", "rail", "timber", "edge", "green", "whiteRoof"]
 kit.COLOURS.update({
-    "wall": 0xEBD099,      # Map3DPalette.hallWalls' ochre: the walls, piers and smokejacks
+    "wall": 0xBBB2A9,      # Map3DPalette.hallWalls' warm grey: the weathered walls, piers and smokejacks
     "opening": 0x2B2F36,   # dark: the stalls' insides
-    "roof": 0xCFCBC2,      # concrete: the low roof and the old roofs
+    "roof": 0x8A9099,      # steel: the low roof and the old roofs, dark grey (aerial photograph)
     "frame": 0x7A93A6,     # paneSky: the blue-grey steel sashes
     "glass": 0x4F5660,     # slateRoofTile: the panes
     "gravel": 0x7E786D,    # ballast: the tracks' bed
@@ -85,7 +85,7 @@ kit.COLOURS.update({
     "timber": 0x9A7657,    # timber: the walkway and the sleepers
     "edge": 0xB56A4C,      # terracottaTile: the walkway's orange edge
     "green": 0x6D8E82,     # patinaGreen: the wings' green dado
-    "whiteRoof": 0xE4E3DF, # paved: stalls 5-8's white roof (aerial photograph)
+    "whiteRoof": 0xDADCDD, # hallWalls' white: stalls 5-8's white roof (aerial photograph)
 })
 
 # The old model's texture colours, each standing for one of the materials.
@@ -114,21 +114,22 @@ EAST_END, WEST_END = 55.64, 157.50
 # piers' faces and the cornice's front (29.6), the window recess and the
 # piers' backs (31.22), the clerestory's face (34.8).
 OLD_FACE, OLD_RECESS, OLD_CLERESTORY = 29.6, 31.22, 34.8
-# The low roof between the cornice and the clerestory: some 8 m deep at
-# Changhua (the aerial photograph), 2.6 m in the old model.
-LOW_ROOF = 8.0
-# The smokejacks, one to a stall, numbered on the real ones: on the low
-# roof's middle, up to 10.28 m (decision 581's survey).
-STACK_AT, STACK_R, STACK_TOP = 0.5, 0.45, 10.28
+# The low roof between the cornice and the clerestory, 2.6 m in the old
+# model (the first review: 8 m hid the clerestory behind the smokejacks).
+LOW_ROOF = 4.5
+# The smokejacks, one to a stall, numbered on the real ones: STACK_AT
+# metres behind the doorways' line, up to 10.28 m (decision 581's survey).
+STACK_AT, STACK_R, STACK_TOP = 2.0, 0.45, 10.28
 CAP_R, CAP = 0.68, 0.32
 # The stalls whose roof is the white one (the aerial photograph): 5 to 8.
 WHITE_STALLS = (5, 6, 7, 8)
 WHITE_LIFT = 0.06  # the white roof over the grey where they meet at a pier
 # The band of sashes over a doorway, in the old bay's plan (x across, z
 # up): on the fascia (old y 30), between the piers (old x 4.7).
-BAND_X, BAND_Z = 4.45, (10.95, 13.05)
-BAND_SASHES, BAND_COLUMNS = ((-4.3, -0.12), (0.12, 4.3)), 4
-BAND_ROWS = ((11.1, 11.95), (12.1, 12.9))
+BAND_X, BAND_Z = 4.65, (10.85, 13.15)
+BAND_SASHES, BAND_COLUMNS = ((-4.55, -0.05), (0.05, 4.55)), 4
+BAND_ROWS = ((11.0, 11.95), (12.05, 13.0))
+BAND_BAR = 0.07  # half a glazing bar, old units
 FRAME_OUT, PANE_OUT_OLD = 0.15, 0.3  # old units in front of the fascia (7 and 15 cm)
 # The white roof's vents: on each stall's middle, this far from the
 # turntable's middle (the aerial photograph).
@@ -279,7 +280,7 @@ def build(old_dir):
                 if is_far and bm.tri_area(pts) < TINY:
                     continue
                 if is_far and c in ("glass", "frame"):
-                    c = "frame"
+                    c = "glass"  # far off a window is its dark panes
                 if c == "roof":
                     # white over stalls 5 to 8 behind the clerestory, by
                     # the stall it lies over (an old roof panel reaches
@@ -315,7 +316,7 @@ def build(old_dir):
                     mesh.quad("frame", (*pane[0], 1.0), (*pane[1], 1.0), (*pane[1], top - 0.4), (*pane[0], top - 0.4))
             # The smokejack: a round stack with a cap, on the low roof.
             b = (lo + hi) / 2
-            x, y = bm.at(f, b, door_line(b, i) + STACK_AT * LOW_ROOF)
+            x, y = bm.at(f, b, door_line(b, i) + STACK_AT)
             z = bm.OLD_ROOF_INNER * HEIGHT
             sides = 6 if is_far else 10
             mesh.cylinder(x, y, STACK_R, z - 0.05, STACK_TOP - CAP, "wall", sides=sides)
@@ -328,13 +329,13 @@ def build(old_dir):
             # of four panes by two).
             frame = [place(bm.old_point(x, bm.FRONT_Y - FRAME_OUT, z, centre), i, centre) for x, z in
                      ((-BAND_X, BAND_Z[0]), (BAND_X, BAND_Z[0]), (BAND_X, BAND_Z[1]), (-BAND_X, BAND_Z[1]))]
-            mesh.quad("frame", *frame)
+            mesh.quad("glass" if is_far else "frame", *frame)
             if not is_far:
                 for x0, x1 in BAND_SASHES:
                     w = (x1 - x0) / BAND_COLUMNS
                     for k in range(BAND_COLUMNS):
                         for z0, z1 in BAND_ROWS:
-                            a0, a1 = x0 + k * w + 0.12, x0 + (k + 1) * w - 0.12
+                            a0, a1 = x0 + k * w + BAND_BAR, x0 + (k + 1) * w - BAND_BAR
                             mesh.quad("glass", *[place(bm.old_point(x, bm.FRONT_Y - PANE_OUT_OLD, z, centre), i, centre)
                                                  for x, z in ((a0, z0), (a1, z0), (a1, z1), (a0, z1))])
             if white and not is_far:
@@ -526,6 +527,15 @@ def slab(mesh, f, angles, r0, r1, z0, z1, mat, open_inner=False, open_outer=Fals
     mesh.quad(mat, *[(*p, z1) for p in ring])
 
 
+def drop_slivers(mesh):
+    """Leaves out the triangles two of whose corners fall on the same
+    centimetre, which `glb_to_swift.py` would drop."""
+    for mat, tris in mesh.parts.items():
+        def key(p):
+            return tuple(round(v * 100) for v in p)
+        mesh.parts[mat] = [t for t in tris if len({key(p) for p in t}) == 3]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--old", required=True, help="the earlier version's assets/models folder (or a copy of its GLB)")
@@ -537,8 +547,9 @@ def main():
         missing = set(mesh.parts) - set(MATERIALS)
         if missing:
             raise SystemExit(f"{name}: materials {missing} not in {MATERIALS}")
+        drop_slivers(mesh)
         kit.write_glb(os.path.join(args.out, name + ".glb"), mesh)
-    lo, hi = near.bounds()
+    lo, hi = near.bounds()  # (after drop_slivers)
     print(json.dumps({
         "size": [round(hi[k] - lo[k], 2) for k in range(3)], "bounds": [[round(v, 2) for v in lo], [round(v, 2) for v in hi]],
         "near": near.count(), "far": far.count(),

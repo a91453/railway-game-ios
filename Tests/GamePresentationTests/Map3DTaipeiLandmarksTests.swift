@@ -526,7 +526,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// track.
     func testChanghuaRoundhouse() throws {
         let roundhouse = Map3DTaipeiLandmark.changhuaRoundhouse
-        let wall = Map3DPalette.hallWalls[4], roof = Map3DPalette.concrete, whiteRoof = Map3DPalette.paved
+        let wall = Map3DPalette.hallWalls[1], roof = Map3DPalette.steel, whiteRoof = Map3DPalette.hallWalls[0]
         let focus = LandmarkMesh.roundhouseFocus
         for model in [roundhouse.model(full: true), roundhouse.model(full: false)] {
             let zs = model.vertices.map(\.z)
@@ -559,7 +559,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                        (roundhouse.model(full: true).indices.count + Map3DRoundhouseStock.model(full: true).indices.count) / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
                        (roundhouse.model(full: false).indices.count + Map3DRoundhouseStock.model(full: false).indices.count) / 3)
-        XCTAssertTrue(builder.keptColours.contains(Map3DPalette.paved))
+        XCTAssertTrue(builder.keptColours.contains(Map3DPalette.hallWalls[0]))
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
