@@ -50,6 +50,8 @@ DEBUG-160 §3.4 寫「每晚 full lane `47185686249` 綠」，**看錯了 run**�
 
 161 是 Chien 12-04 說「先發」、沒等 full lane 就從 `1b26e0336` 發的（#2878 的【解凍】）。Mac 本機正在跑 full lane（三台 Simulator），結果由「推進 162 規劃」串回報；**這裡沿用那次，不在雲端重跑**。預期會紅在 §3.3 那支（測試的修正在這張 PR，`main` 之後的 full lane 才有）。結果出來補在這一節的後記。
 
+**後記（12-05 05:17 台灣）**：Mac 那次結果**不可靠**，04:15 已停掉並放鎖。拿到鎖時 `main` 已是 `2cdcf344b`（161＋#3124），不是 `1b26e0336`；機器滿載（load 37，五個 Fable 加三台 Simulator）。lessons 有 4 支逾時 10 分；second 紅 HUDAlignment、LineDraftSummary、RealWorldMap 等 5 支；build job 跑到第 69 支時紅 LoadChart、MapInteraction 平台放置、TrainRosterArrange 兩支，大多是「Timed out evaluating UI query」。§3.3 的 Feature284 沒有單獨紅出來（lessons 逾時重啟時跳過了）。對照 CI 12-03 `main` 的 full lane 只紅 Feature284 與 lessons 雙線一支，這些多半是負載造成。下一步（Mac 串）：負載低時只單跑這約 13 支；目前沒有證據要撤外測。之後每晚的 full lane 由 `full-lane-watch.yml` 的 05:47 排程回報（§3.4）。
+
 ## 4. CIOPT-26
 
 這段期間的每晚完整 `ci.yml` 只有 `47180495751`，DEBUG-160 §4.1 已經量過（分片 726～1,323 秒，沒有超過約 1,500 秒，不搬類別）。今晚（12-05 01:37 台灣排程，實際約 03:00 起跑）的每晚完整跑出來後，秒數補在這一節的後記；健檢與這份都不動 `swift-shards.sh`（會讓 PR 跑全部 19 個 job）。
