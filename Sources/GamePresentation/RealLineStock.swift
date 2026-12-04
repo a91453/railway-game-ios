@@ -91,6 +91,10 @@ public enum RealLineStock {
         case Map3DKyushu787.key: language.text("Series 787", "787 系")
         // Decision 1144: the Hohi Line's.
         case Map3DKyushuAsoboy.key: language.text("ASO BOY!", "ASO BOY!")
+        // Decision 1152: the Hohi and Nippo lines' local trains.
+        case Map3DKyushu815.key: language.text("Series 815", "815 系")
+        // Decision 1152: the Sonic's older fleet.
+        case Map3DKyushu883.key: language.text("Series 883", "883 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

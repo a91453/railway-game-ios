@@ -58,6 +58,8 @@ enum Map3DTrainOwnGlassList {
         "set-dieselRailcar", // Decision 1099: the 45DR1000, near and far.
         "set-emu900", // Decision 1106: the EMU900's middle cars, near and far.
         "set-emu800", // Decision 1106: the studio's EMU800, near and far.
+        "set-kyushu815", // Decision 1152: the 815 series, near and far.
+        "set-kyushu883", // Decision 1152: the 883 series, near and far.
         "set-emu700", // Decision 1106: the studio's EMU700, near and far.
         "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
@@ -137,6 +139,8 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DR100.Livery.allCases.map { Map3DR100.model(livery: $0, far: far) } }, // Decision 1131: the R100.
         { far in [Map3DE500.model(far: far), Map3DChuKuangPassenger.model(far: far)] }, // Decision 1137: the E500 and the Chu-Kuang coach.
         { far in Map3DEMU3000.Unit.allCases.map { Map3DEMU3000.model($0, far: far) } }, // Decision 1140: the EMU3000.
+        { far in Map3DKyushu815.Unit.allCases.map { Map3DKyushu815.model($0, far: far) } }, // Decision 1152: the 815 series.
+        { far in Map3DKyushu883.Unit.allCases.map { Map3DKyushu883.model($0, far: far) } }, // Decision 1152: the 883 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -175,5 +179,7 @@ enum Map3DTrainOwnGlassList {
         "tra-breezy-blue-coach-rotating-seat",
         "pp-ppt1000",
         "emu3000-", // Decision 1140: the EMU3000's dark is its black face, frames and hardware.
+        "kyushu-815-", // Decision 1152: the 815's dark is its mask, gangways, bogies and floor.
+        "kyushu-883-", // Decision 1152: the 883's dark is its frames, brow, bogies and floor.
     ]
 }
