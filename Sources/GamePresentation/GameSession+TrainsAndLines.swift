@@ -626,6 +626,31 @@ extension GameSession {
         }
     }
 
+    /// Moves the selected line's first train by `minutes` (decision 1150),
+    /// by the line confirmation card's rules
+    /// (``ServiceWindow/movingOpen(by:)``). Nothing for a line that runs
+    /// all day, or when it cannot move further.
+    public func moveSelectedLineFirstTrain(by minutes: Int) {
+        guard let line = requireSelectedLine() else { return }
+        let moved = line.window.movingOpen(by: minutes)
+        guard moved != line.window, let first = moved.firstTrainText else { return }
+        perform(.setLineWindow(line.id, moved)) { _, _, _ in
+            language.text("\(line.name)'s first train now leaves at \(first).", "\(line.name) 首班車改為 \(first)。")
+        }
+    }
+
+    /// Moves the selected line's last train by `minutes` (decision 1150),
+    /// by the card's rules (``ServiceWindow/movingClose(by:)``). Nothing
+    /// for a line that runs all day, or when it cannot move further.
+    public func moveSelectedLineLastTrain(by minutes: Int) {
+        guard let line = requireSelectedLine() else { return }
+        let moved = line.window.movingClose(by: minutes)
+        guard moved != line.window, let last = moved.lastTrainText(in: language) else { return }
+        perform(.setLineWindow(line.id, moved)) { _, _, _ in
+            language.text("\(line.name)'s last train now leaves at \(last).", "\(line.name) 末班車改為 \(last)。")
+        }
+    }
+
     /// Makes the selected line a ring, its trains going on from its last
     /// stop back to the first, half of them each way round (decision 49),
     /// or a line that turns round at its ends again. A ring runs its trains

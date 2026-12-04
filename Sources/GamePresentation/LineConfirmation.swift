@@ -107,7 +107,7 @@ public struct LineConfirmation: Equatable, Sendable {
     /// `open` moved by `minutes`, kept in the day and an hour before `close`.
     public func movingOpen(by minutes: Int) -> LineConfirmation {
         var moved = self
-        moved.open = min(max(0, open + minutes), min(1439, close - Self.shortestDay))
+        moved.open = Self.movedOpen(open, close: close, by: minutes)
         return moved
     }
 
@@ -115,8 +115,20 @@ public struct LineConfirmation: Equatable, Sendable {
     /// than 06:00 the next morning (``ServiceWindow/latestClose``).
     public func movingClose(by minutes: Int) -> LineConfirmation {
         var moved = self
-        moved.close = min(max(open + Self.shortestDay, close + minutes), ServiceWindow.latestClose)
+        moved.close = Self.movedClose(close, open: open, by: minutes)
         return moved
+    }
+
+    /// The rule of ``movingOpen(by:)``, shared with a built line's hours
+    /// (decision 1150, ``ServiceWindow/movingOpen(by:)``).
+    static func movedOpen(_ open: Int, close: Int, by minutes: Int) -> Int {
+        min(max(0, open + minutes), min(1439, close - shortestDay))
+    }
+
+    /// The rule of ``movingClose(by:)``, shared with a built line's hours
+    /// (decision 1150, ``ServiceWindow/movingClose(by:)``).
+    static func movedClose(_ close: Int, open: Int, by minutes: Int) -> Int {
+        min(max(open + shortestDay, close + minutes), ServiceWindow.latestClose)
     }
 
     /// The trains at `level` set to `count`, kept from one to ``maximumTrains``.
@@ -390,14 +402,13 @@ extension GameSession {
                 headway: LineConfirmation.headway(roundTrip: journey.roundTripMinutes, trains: trains)
             )
         }
-        let close = clockText(minuteOfDay: card.close == 1440 ? 0 : card.close)
         let preview = LineConfirmationPreview(
             figures: figures.joined(separator: " · "),
             direction: stops.first == stops.last
                 ? language.text("Round trip, back through the first stop", "來回，經過起點兩次")
                 : language.text("Round trip", "來回"),
             firstTrain: clockText(minuteOfDay: card.open),
-            lastTrain: card.close == 1440 ? "24:00" : card.close > 1440 ? language.text("\(close) next day", "翌日 \(close)") : close,
+            lastTrain: lastTrainText(close: card.close, in: language),
             rows: rows,
             trainsToBuy: found.plan.trains,
             cost: priced.cost,

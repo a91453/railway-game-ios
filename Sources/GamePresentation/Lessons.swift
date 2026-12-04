@@ -264,8 +264,8 @@ extension Lesson {
     static let sixth = later(
         6, titles: ("Line Details", "路線的細節"),
         stories: (
-            "A line can run all day or from 06:00 to 24:00, every few minutes or fewer, and some trains can skip stops. All three are set in Lines.",
-            "路線可以全天營運或只開 06:00–24:00，班距隨你定，也能讓部分列車跳過某些站。這三件事都在「路線」裡設定。"
+            "A line can run all day or between a first and last train you set, every few minutes or fewer, and some trains can skip stops. All three are set in Lines.",
+            "路線可以全天營運，或自訂首班車、末班車；班距隨你定，也能讓部分列車跳過某些站。這三件事都在「路線」裡設定。"
         ),
         goals: { _, _, _ in [.dailyRiders(Lesson.laterRiders)] }, days: (3, 4, 6), unlocks: [.lineDetails],
         guide: sixthGuide
@@ -604,8 +604,8 @@ extension Lesson {
             panel: .lines,
             title: ("Change when your line runs", "改路線的營運時間"),
             body: (
-                "Run All Day runs trains all night; 06:00–24:00 rests them and costs less.",
-                "「全天營運」整夜有車；06:00–24:00 夜裡停駛，比較省。"
+                "Run All Day runs all night; off, set the first and last train. Resting costs less.",
+                "「全天營運」整夜有車；關掉可調首末班車，夜裡停駛較省。"
             )
         ),
         TutorialStep(
@@ -705,8 +705,8 @@ extension Lesson {
             panel: .lines,
             title: ("Rest the trains at night", "讓列車夜裡休息"),
             body: (
-                "Tap Run 06:00–24:00 Instead: after the last train, they go to the depot.",
-                "按「改為 06:00–24:00 營運」，收班後列車就回機廠。"
+                "Turn off Run All Day: after the last train, they go to the depot.",
+                "關掉「全天營運」，收班後列車就回機廠。"
             )
         ),
     ] + steps(["time.play"])
