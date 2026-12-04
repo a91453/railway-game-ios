@@ -228,9 +228,10 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
         XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kagoshimatram:1", "kagoshimatram:2"],
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["jrkyushu:NP", "jrkyushu:NS"],
+                                                ["kagoshimatram:1", "kagoshimatram:2"],
                                                 ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"]],
-                       "testFukuokaLines, testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
+                       "testFukuokaLines, testNippoLine (decision 1147), testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
     }
 
     // MARK: - The whole days
