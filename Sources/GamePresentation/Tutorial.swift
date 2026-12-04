@@ -97,7 +97,8 @@ public enum TutorialTarget: String, CaseIterable, Hashable, Sendable {
     case headwayChange = "line.headway.change"
     /// The lines panel's Advanced switch (decision 196), for lesson 6.
     case advancedSwitch = "lines.advanced"
-    /// The selected line's Run All Day, or Run 06:00–24:00 Instead.
+    /// The selected line's Run All Day switch (decision 1150: with its
+    /// first and last train under it).
     case serviceHours = "line.window"
     /// The Add of the lines panel's stopping pattern, under Advanced.
     case addPattern = "line.pattern.add"
