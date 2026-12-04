@@ -54,7 +54,7 @@ extension Map3DScene {
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
-         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = []) {
+         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
@@ -289,7 +289,16 @@ extension Map3DScene {
         // without the other. What stands in the full city alone (the
         // temples, the kits' scenes, the forests' trees) is laid in the
         // first pass, which also works out the cells both keep clear.
-        for target in [Builder.Target.near, .far] {
+        // When `farBuildingsOnly` is set (fast high-speed rescue), skip the
+        // expensive `.near` extrusion pass and run only `.far` instanced boxes
+        // on real OSM footprints so the city skyline stays populated without
+        // waiting for heavy `baseMap` or near polygon extrusions.
+        if farBuildingsOnly, let worldFrame, let tiles = footprintTiles {
+            footprints = Map3DFootprints(tiles: tiles, frame: worldFrame, region: builder.region)
+            builder.state.lowRise.lowRise = Map3DLowRise(tiles: tiles, frame: worldFrame)
+        }
+        let targets: [Builder.Target] = farBuildingsOnly ? [.far] : [.near, .far]
+        for target in targets {
             let full = target == .near
             builder.target = target
             if !full {
@@ -320,8 +329,8 @@ extension Map3DScene {
                 let commerce = builder.addStationCommerce(clearOf: standing)
                 standing.formUnion(commerce)
                 scenes.formUnion(commerce)
-                builder.mark("station commerce")
                 builder.target = .near
+                builder.mark("station commerce")
                 // Decision 331: the park kit's scenes in the real parks, on
                 // no station, real building, temple or commercial scene; no
                 // city lot on them.
@@ -345,7 +354,7 @@ extension Map3DScene {
             }
             if let footprints {
                 let cells = builder.addFootprints(footprints, clearOf: clearOfReal, takenBy: beforeFootprints)
-                if full { standing.formUnion(cells) }
+                if full || farBuildingsOnly { standing.formUnion(cells) }
             }
             builder.mark("real buildings (footprints)")
             if full {
@@ -355,6 +364,9 @@ extension Map3DScene {
                 thinlyBuilt = builder.thinlyBuilt(but: scenes.union(taken.whole).union(turntable))
                 cityTaken = taken.whole.union(standing).union(turntable)
             } else {
+                if farBuildingsOnly {
+                    cityTaken = taken.whole.union(standing).union(turntable)
+                }
                 // After the footprints here, as before: no scene has both,
                 // and what each layer added (decision 709) stays as it was.
                 addAirportBuildings()

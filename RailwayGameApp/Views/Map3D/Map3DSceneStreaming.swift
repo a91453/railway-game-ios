@@ -588,13 +588,14 @@ struct Map3DChunkSource: Sendable {
         Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline,
                           baseMap: skeletonOnly ? nil : baseMap,
                           cityTiles: skeletonOnly ? [] : cityTiles,
-                          footprints: skeletonOnly ? nil : footprints,
+                          footprints: footprints,
                           heights: heights, landCover: landCover, lineBands: lineBands,
                           railways: skeletonOnly ? nil : railways,
                           temples: skeletonOnly ? nil : temples,
                           noBuild: skeletonOnly ? nil : noBuild,
                           water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead,
-                          facades: (facadesOverride ?? facades) && !skeletonOnly, vintageEdges: vintageEdges)
+                          facades: (facadesOverride ?? facades) && !skeletonOnly, vintageEdges: vintageEdges,
+                          farBuildingsOnly: skeletonOnly)
     }
 }
 
