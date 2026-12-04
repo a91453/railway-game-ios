@@ -96,9 +96,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
                     // 3,036 the others near, 1,384 to 1,952 far.
                     : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
-                    // Decision 905: the studio's Puyuma, 8,162 a cab and 4,796
-                    // to 5,056 the others near, 2,316 to 3,644 far (revision-4 roof).
-                    : ["puyuma", "puyumaFar"].contains(set.key) ? 2_300...8_200
+                    // Decision 905: the studio's Puyuma (its revision-5, fewer
+                    // triangles), 5,064 a cab and 3,020 to 3,216 the others
+                    // near, 1,312 to 2,498 far.
+                    : ["puyuma", "puyumaFar"].contains(set.key) ? 1_300...5_100
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
@@ -110,15 +111,15 @@ final class Map3DTrainSetTests: XCTestCase {
                     : Self.lightRails.contains(set.key) ? 7_000...25_200
                     : name == set.headName && ["R100CK", "R100CKFar"].contains(set.key) ? 100...15_000
                     // Decision 541: the Blue Train's two R100s, 14,636 near and
-                    // 6,932 far; #1671's coaches 13,194 to 13,278 near, 5,370
-                    // to 5,478 far.
-                    : ["BLUE", "BLUEFar"].contains(set.key) ? 5_000...15_000
+                    // 6,932 far; decision 1130: the studio's coaches 3,692 to
+                    // 3,932 near, 1,580 to 1,676 far.
+                    : ["BLUE", "BLUEFar"].contains(set.key) ? 1_500...15_000
                     // Decision 825: the E200 drawn from photographs, 5,784
                     // near and 1,132 far.
                     : name == set.headName && set.key == "E200CK" ? 5_000...6_000
                     : name == set.headName && ["E200CKFar", "MINGRIFar"].contains(set.key) ? 1_000...1_300
-                    // Decision 529: #1589's R200, 12,702 near and 5,098 far.
-                    : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 5_000...12_800
+                    // Decision 1130: the studio's R200, 3,836 near and 1,724 far.
+                    : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 1_700...3_900
                     // Decision 554: #1539's EMC and EM, 8,076 near and 3,420 far.
                     : Self.tourism.contains(set.key) && [set.headName, set.tailName].contains(name) ? 3_400...8_100
                     // Decision 531: the DL-38 drawn from photographs, 7,712 near and 2,316 far.

@@ -227,7 +227,7 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
     /// EPs, the light version the studio's far car.
     func testTheNearAndLightUnitsAreAsTheyWere() {
         let em = (3_640, "a8779798b82c9098"), ep = (4_208, "32c279729f235325")
-        let emFar = (1_396, "cd77a64cf926e019"), epFar = (1_672, "fc38cb737fde59e1")
+        let emFar = (1_396, "cd77a64cf926e019"), epFar = (1_704, "7f1125a0597c4673")
         let near: [Map3DEMU900.Role: (Int, String)] = [
             .ed: (7_045, "f01b77ab100f8917"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
         ]
