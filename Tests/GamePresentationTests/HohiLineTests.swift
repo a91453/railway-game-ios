@@ -147,9 +147,46 @@ final class HohiLineTests: XCTestCase {
         XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 10, "every run of the day sent")
     }
 
-    /// Whether the track `edge` is on leads, one way or the other, to a
-    /// dead end without passing a turnout that leads away from it: a
-    /// switchback's tail, its loop's two ends on it.
+    /// On request (`TATENO_PLAN=<file>`): the track laid within 2.5 km of
+    /// Tateno, each edge's centre line sampled every 10 m with its height
+    /// and what carries it, and the stations' platforms, as JSON, for the
+    /// plan the pull request shows (decision 1161).
+    func testWritesTheSwitchbacksPlan() throws {
+        guard let file = ProcessInfo.processInfo.environment["TATENO_PLAN"] else { throw XCTSkip("Set TATENO_PLAN=<file>.") }
+        let session = try FukuokaRailwaysTests.fukuoka(start: 2, balance: RelayKamomeTests.everyLine)
+        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let world = session.world
+        let tateno = try XCTUnwrap(world.stations.first { $0.name == "立野" })
+        let reach = Int64(2_500) * WorldCoordinate.unitsPerMetre
+        func near(_ point: PlanPoint) -> Bool { abs(point.x - tateno.location.x) < reach && abs(point.y - tateno.location.y) < reach }
+        var edges: [[String: Any]] = []
+        for edge in world.network.edges {
+            guard let geometry = world.trackGeometry(of: edge.id), near(geometry.location(at: 0).position.plan) else { continue }
+            let step = 10 * WorldCoordinate.unitsPerMetre
+            let at = Array(stride(from: Int64(0), to: geometry.length, by: Int(step))) + [geometry.length]
+            edges.append([
+                "id": edge.id.networkNumber ?? -1, "structure": edge.structure.rawValue,
+                "points": at.map { distance -> [Int64] in
+                    let position = geometry.location(at: distance).position
+                    return [position.x - tateno.location.x, position.y - tateno.location.y, position.z]
+                },
+            ])
+        }
+        let platforms = world.stations.filter { near($0.location) }.flatMap { station in
+            world.network.platforms(of: station.id).compactMap { platform -> [String: Any]? in
+                guard let geometry = world.trackGeometry(of: platform.edge) else { return nil }
+                let a = geometry.location(at: platform.start).position, b = geometry.location(at: platform.end).position
+                return ["station": station.name, "signal": station.isSignal,
+                        "from": [a.x - tateno.location.x, a.y - tateno.location.y], "to": [b.x - tateno.location.x, b.y - tateno.location.y]]
+            }
+        }
+        let data = try JSONSerialization.data(withJSONObject: ["unitsPerMetre": WorldCoordinate.unitsPerMetre, "edges": edges, "platforms": platforms])
+        try data.write(to: URL(fileURLWithPath: file))
+    }
+
+    /// Whether the track `edge` is on leads, within some forty nodes, to a
+    /// dead end: a switchback's tail, its loop's two ends on it.
     static func endsInADeadEnd(_ edge: TrackEdgeID, in network: RailwayNetwork) -> Bool {
         var degree: [TrackNodeID: Int] = [:]
         for edge in network.edges {
@@ -157,9 +194,6 @@ final class HohiLineTests: XCTestCase {
             degree[edge.to, default: 0] += 1
         }
         guard let start = network.edge(edge) else { return false }
-        // Out from the edge through the nodes of the tail and its loop,
-        // not through the turnout the legs leave by: a node of three edges
-        // one of which was not reached from the tail's side.
         var seen: Set<TrackEdgeID> = [edge]
         var queue = [start.from, start.to]
         var visited: Set<TrackNodeID> = []

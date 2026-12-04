@@ -2611,6 +2611,7 @@ extension RealLineLaying {
         let path: WorldPath
         let folds: [RealWorldDemo.TrackPlan.Fold]
         let foldedStops: [Int: Double]
+        let besideFolds: [ClosedRange<Double>]
         if let zigzags = line.zigzags, zigzags.lines.isEmpty {
             let turning = runs.stops.indices.filter { zigzags.stops.contains(runs.stops[$0]) && $0 > 0 && $0 < runs.stops.count - 1 }
             let stood: [(point: WorldVector, reach: Double)] = turning.map { index in
@@ -2618,16 +2619,18 @@ extension RealLineLaying {
                 let deepest = endSides(index, name: name, loops: loops).prefix(max(0, loops)).map(\.1).max() ?? 1
                 return (points[index], loops > 0 ? layouts[index].reach(level: deepest) : halves[index] + RealWorldDemo.platformMargin)
             }
-            guard !double, joined == nil, let way = Self.folded(unfolded, at: stood, offset: layout.loopOffset, ramp: layout.ramp(level: 1)) else {
+            guard !double, joined == nil, let way = Self.folded(unfolded, at: stood, offset: layout.loopOffset + Self.foldSpacing, ramp: layout.ramp(level: 1)) else {
                 return refused("The real line's track could not be followed here.", "這裡沒辦法沿著真實鐵路鋪軌。")
             }
             path = way.path
             folds = way.folds
             foldedStops = Dictionary(uniqueKeysWithValues: zip(turning, way.stops))
+            besideFolds = way.beside
         } else {
             path = unfolded
             folds = []
             foldedStops = [:]
+            besideFolds = []
         }
         // GRADE-CROSSING-SHALUN: where its first track crosses the other
         // line's on the flat.
@@ -2741,7 +2744,12 @@ extension RealLineLaying {
         // Each station level, its loops' stretch with it. On a double track
         // a station between the ends has the second track's platform too,
         // and a loop only on the other side.
-        var forced = [0, path.length] + (crossing.map { [$0.along] } ?? []) + folds.flatMap { [$0.turnout, $0.tail, $0.onward] }
+        var forced = [0, path.length] + (crossing.map { [$0.along] } ?? [])
+        // Decision 1161: a node at each switchback's turnout, at its tail's
+        // end, and where the way is back at the turnout.
+        for fold in folds {
+            forced += [fold.turnout, fold.tail, fold.onward]
+        }
         // GRADE-CROSSING-SHALUN: at the crossed track's height where it
         // crosses it.
         var levels: [TrackRise.Level] = crossing.map { [TrackRise.Level($0.along...$0.along, at: Double($0.at.z))] } ?? []
@@ -3110,7 +3118,7 @@ extension RealLineLaying {
         func mainPlan(rise: TrackRise) -> (plan: RealWorldDemo.TrackPlan, shortBridges: [ClosedRange<Double>]) {
             let shortBridges = RealLineAcquisition.shortBridges(carried, length: path.length, forced: forced, keepOut: zones, rise: rise)
             let plan = RealWorldDemo.TrackPlan(
-                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b },
+                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b } + besideFolds,
                 start: joined.map { ($0.node.plan, $0.way) }, rise: rise, structure: .automatic, folds: folds
             )
             return (plan, shortBridges)
