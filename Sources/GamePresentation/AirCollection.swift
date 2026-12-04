@@ -57,17 +57,18 @@ public enum AirCollection {
     /// regional airports and Rovaniemi); single-aisle jets fly the regional
     /// international flights of every international airport (Taiwan, Hong
     /// Kong, Fukuoka, Kyushu, Kagoshima, Rovaniemi; decision 1115: Yamaguchi
-    /// Ube's and Iwakuni's flights to Tokyo) and the busiest island
+    /// Ube's and Iwakuni's flights to Tokyo; decision 1128: Oita's and
+    /// Miyazaki's) and the busiest island
     /// flights (Kinmen, Magong); twin-aisle jets fly from Taoyuan, daily
     /// from Songshan and Kaohsiung, and from major overseas hubs (Hong Kong,
-    /// Fukuoka, Kagoshima).
+    /// Fukuoka, Kagoshima; decision 1128: Miyazaki's flights to Tokyo).
     static let airportKeys: [Kind: Set<String>] = [
         .commuter19: ["khh", "ttt", "mzg", "cmj", "wot", "kyd", "gni", "axj", "iki"],
         .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk",
-                      "fuk", "kmj", "axj", "ngs", "iki", "koj", "rvn"],
+                      "fuk", "kmj", "axj", "ngs", "iki", "koj", "oit", "kmi", "rvn"],
         .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
-                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "rvn"],
-        .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj"],
+                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn"],
+        .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj", "kmi"],
     ]
 
     /// Overseas airfields whose map packs hold runways and flights even

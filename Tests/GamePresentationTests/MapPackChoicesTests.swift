@@ -87,10 +87,13 @@ final class MapPackChoicesTests: XCTestCase {
         let named = Set(OverseasMap.packPlaces.map(\.folder))
         XCTAssertTrue(folders.allSatisfy(named.contains), "\(folders.filter { !named.contains($0) }) has no name")
         let places = OverseasMap.fukuoka.mapPackPlaces(in: zh)
-        XCTAssertTrue(places?.hasPrefix("含九州（福岡、佐賀、長崎、熊本、鹿兒島）") == true, places ?? "nil")
+        XCTAssertTrue(places?.hasPrefix("含九州（福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎）、本州（山口）") == true, places ?? "nil")
         XCTAssertTrue(places?.hasSuffix("，一起下載、一起刪除。") == true, places ?? "nil")
-        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Kyushu (Fukuoka, Saga, Nagasaki, Kumamoto") == true)
-        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.hasPrefix("九州（福岡、佐賀、長崎、熊本、鹿児島）") == true)
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Kyushu (Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita and Miyazaki) and Honshu (Yamaguchi)") == true)
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.hasPrefix("九州（福岡、佐賀、長崎、熊本、鹿児島、大分、宮崎）、本州（山口）") == true)
+        // Decision 1128: Oita and Miyazaki, after Yamaguchi's part, are
+        // still listed with Kyushu's.
+        XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-miyazaki" }?.region.chinese, "九州")
         // Yamaguchi, once its part is in, is on Honshu: 本州 (the island, as
         // Kyushu is; not 中國, which reads as China).
         XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-yamaguchi" }?.region.chinese, "本州")

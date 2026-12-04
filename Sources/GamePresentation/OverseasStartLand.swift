@@ -103,6 +103,10 @@ extension OverseasMap {
         ("fukuoka-kumamoto", kyushu, ("Kumamoto", "熊本", "熊本")),
         ("fukuoka-kagoshima", kyushu, ("Kagoshima", "鹿兒島", "鹿児島")),
         ("fukuoka-yamaguchi", honshu, ("Yamaguchi", "山口", "山口")),
+        // Decision 1128 (OITA-MIYAZAKI-PACK): Kyushu's last two, after
+        // Yamaguchi's so the list keeps the order the parts were added in.
+        ("fukuoka-oita", kyushu, ("Oita", "大分", "大分")),
+        ("fukuoka-miyazaki", kyushu, ("Miyazaki", "宮崎", "宮崎")),
     ]
 
     /// What the row of its whole map says (``buysLand``); `nil` for a map
@@ -114,8 +118,8 @@ extension OverseasMap {
             "整個香港，約 63 × 45 公里，一開始全部開放、不用買地。不計成就與排名。"
         )
         case .fukuoka: language.text(
-            "The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
-            "日本整張地圖，福岡、佐賀、長崎、熊本、鹿兒島、山口六縣，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
+            "The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
+            "日本整張地圖，福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
         )
         case .rovaniemi: nil
         }

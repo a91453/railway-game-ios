@@ -1,0 +1,10 @@
+{
+  "assetPackID": "mappack-fukuoka-oita",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "fileSelectors": [
+    { "directory": "MapPacks/fukuoka-oita" }
+  ],
+  "platforms": ["iOS"]
+}

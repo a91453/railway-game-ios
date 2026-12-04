@@ -244,6 +244,22 @@ public enum AirportCatalog {
         Place(key: "iwk", chinese: "岩國錦帶橋機場", english: "Iwakuni Kintaikyo Airport",
               latitude: 34.15879, longitude: 132.23491, yearlyPassengers: 543_964, yearlyFlights: 4_372, firstHour: 7, lastHour: 22,
               isAbroad: true),
+        // Decision 1128 (OITA-MIYAZAKI-PACK): Oita's and Miyazaki's, in the
+        // map since decisions 1115 and 1070 but outside its prefectures
+        // until now, from the same survey. Oita (1,940,837 passengers,
+        // 11,493 landings in 2025), on the Kunisaki Peninsula, is open
+        // 07:30 to 22:30 (its operating rules, 大分空港供用規程), taken
+        // outward to the hour as Kumamoto's; OpenStreetMap draws no
+        // terminal there, so its place is the bank counter inside it
+        // (node 11597924491). Miyazaki (3,354,099 passengers, 22,230
+        // landings), on the coast south of the city, is open 07:30 to
+        // 21:30 (宮崎空港供用規程); terminal OpenStreetMap way 171972290.
+        Place(key: "oit", chinese: "大分機場", english: "Oita Airport",
+              latitude: 33.47708, longitude: 131.73247, yearlyPassengers: 1_940_837, yearlyFlights: 22_986, firstHour: 7, lastHour: 23,
+              isAbroad: true),
+        Place(key: "kmi", chinese: "宮崎機場", english: "Miyazaki Airport",
+              latitude: 31.873001, longitude: 131.441457, yearlyPassengers: 3_354_099, yearlyFlights: 44_460, firstHour: 7, lastHour: 22,
+              isAbroad: true),
     ]
 
     /// Where `place`'s flights go: its main destinations in its order,

@@ -45,6 +45,16 @@ it: name the file, and only it is cut and its entries written.
     git checkout -- RailwayGameApp/Resources/MapPacks/fukuoka/pack.json
     python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf \\
         RailwayGameApp/Resources/MapPacks buildings.pmtiles
+
+New parts with the map's box and its tiles as they are (decision 1128:
+Oita and Miyazaki, inside the box since decisions 1070 and 1115):
+`--recut` puts the parts already cut back together, tile for tile (no
+tile is in two parts), and cuts them again along `PARTS`, writing every
+part's entries in `pack.json`, the parts and the starts; nothing else of
+the pack changes.
+
+    python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf \\
+        RailwayGameApp/Resources/MapPacks --recut
 """
 import gzip
 import hashlib
@@ -72,6 +82,12 @@ PARTS = (
     # moved to take in its mainland (its border from Chugoku's extract,
     # so the borders are read from Kyushu's and Chugoku's merged).
     ('fukuoka-yamaguchi', '山口県'),
+    # Decision 1128 (OITA-MIYAZAKI-PACK): Oita and Miyazaki Prefectures,
+    # inside the map's box since decisions 1070 and 1115, their tiles
+    # until then in the nearest prefecture's part, now in parts of their
+    # own (`--recut`: the box and the tiles stay as they were).
+    ('fukuoka-oita', '大分県'),
+    ('fukuoka-miyazaki', '宮崎県'),
 )
 FILES = ('basemap.pmtiles', 'buildings.pmtiles')
 # The cells the parts are looked up in, in degrees, and how far the
@@ -216,14 +232,20 @@ class Lookup:
 def cut(path, lookup, folders):
     """Writes the tiles of `path` to the part each belongs to (`folders`,
     one file each, the first in place of `path`); [(bytes, tiles)]."""
-    (compression, tile_type, min_zoom, max_zoom), metadata, tiles = read_pmtiles(path)
+    header, metadata, tiles = read_pmtiles(path)
+    return cut_tiles(os.path.basename(path), header, metadata, tiles, lookup, folders)
+
+
+def cut_tiles(name, header, metadata, tiles, lookup, folders):
+    """Writes `tiles` {tile id: bytes} as `name` in each of `folders`, the
+    tiles of each the ones whose middle its part holds; [(bytes, tiles)]."""
+    compression, tile_type, min_zoom, max_zoom = header
     shares = [[] for _ in folders]
     for tile_id, blob in tiles.items():
         z, x, y = zxy(tile_id)
         west, north = corner(z, x, y)
         east, south = corner(z, x + 1, y + 1)
         shares[lookup.part((west + east) / 2, (north + south) / 2)].append((tile_id, blob))
-    name = os.path.basename(path)
     written = []
     for folder, share in zip(folders, shares):
         os.makedirs(folder, exist_ok=True)
@@ -242,6 +264,45 @@ def cut(path, lookup, folders):
     return written
 
 
+def recut(extract, packs, manifest, manifest_path):
+    """The parts `manifest` lists put back together and cut again along
+    `PARTS` (decision 1128); the report `main` gives."""
+    import build_fukuoka_rail
+    own = os.path.join(packs, PARTS[0][0])
+    before = [PARTS[0][0]] + list(manifest['parts'])
+    lookup = Lookup(borders(extract), build_fukuoka_rail.EXTENT)
+    folders = [os.path.join(packs, folder) for folder, _ in PARTS]
+    report = {}
+    for name in FILES:
+        header, metadata, tiles = read_pmtiles(os.path.join(own, name))
+        for folder in before[1:]:
+            other, _, more = read_pmtiles(os.path.join(packs, folder, name))
+            if other != header:
+                sys.exit(f'{folder}/{name}: not cut from the same map as {PARTS[0][0]}/{name}')
+            twice = tiles.keys() & more.keys()
+            if twice:
+                sys.exit(f'{folder}/{name}: {len(twice)} tiles in two parts')
+            tiles.update(more)
+        print(f'{name}: {len(tiles)} tiles in {len(before)} parts')
+        template = manifest['files'][name]
+        written = cut_tiles(name, header, metadata, tiles, lookup, folders)
+        for (folder, prefecture), (size, count) in zip(PARTS, written):
+            key = name if folder == PARTS[0][0] else f'{folder}/{name}'
+            sources = {k: v for k, v in template['sources'].items() if not k.startswith('the tiles whose middle')}
+            sources[f'the tiles whose middle {prefecture} holds, or is nearest '
+                    '(tools/fukuoka-map/split_prefectures.py)'] = 'OpenStreetMap'
+            manifest['files'][key] = {'bytes': size, 'sources': sources}
+            report[key] = {'bytes': size, 'tiles': count, 'sha256': sha256(os.path.join(packs, folder, name))}
+            print(f'{key}: {count} tiles, {size / 1e6:.1f} MB')
+    manifest['starts'] = build_fukuoka_rail.STARTS
+    manifest['files'] = dict(sorted(manifest['files'].items()))
+    manifest['bytes'] = sum(entry['bytes'] for entry in manifest['files'].values())
+    manifest['parts'] = {folder: prefecture for folder, prefecture in PARTS[1:]}
+    with open(manifest_path, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, separators=(',', ':'))
+    return report
+
+
 def sha256(path):
     with open(path, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
@@ -253,6 +314,10 @@ def main(extract, packs, only=None):
     manifest_path = os.path.join(own, 'pack.json')
     with open(manifest_path, encoding='utf-8') as f:
         manifest = json.load(f)
+    if only == '--recut':
+        if not any('/' in name for name in manifest['files']):
+            sys.exit(f'{manifest_path}: --recut cuts again parts cut already')
+        return recut(extract, packs, manifest, manifest_path)
     if only:
         if only not in FILES or not any('/' in name for name in manifest['files']):
             sys.exit(f'{manifest_path}: {only} is cut again only into parts cut already (and is one of {", ".join(FILES)})')

@@ -614,6 +614,51 @@ public enum AttractionCatalog {
         Spot("jp127", "岩國城", "Iwakuni Castle", .landmark, 250, 34.17525, 132.17427),
         // Way 1431643583, Onto, the town's bath.
         Spot("jp128", "長門湯本溫泉", "Nagato-Yumoto Onsen", .hotSpring, 250, 34.32884, 131.17197),
+        // Decision 1128 (OITA-MIYAZAKI-PACK): Oita Prefecture's and Miyazaki
+        // Prefecture's sights, after Yamaguchi's so the sights before them
+        // keep their numbers. All <= 350 stars so Japan's alerted sights
+        // stay three.
+        // Way 1359597112, the Hells of Beppu tour (Kannawa).
+        Spot("jp129", "別府地獄巡禮", "Hells of Beppu", .hotSpring, 350, 33.31575, 131.46986),
+        // Way 162781794, Kinrinko Lake in Yufuin.
+        Spot("jp130", "由布院溫泉金鱗湖", "Yufuin Onsen and Lake Kinrin", .hotSpring, 350, 33.26675, 131.36903),
+        // Node 9359546305, by the upper shrine.
+        Spot("jp131", "宇佐神宮", "Usa Jingu", .temple, 300, 33.52618, 131.37530),
+        // Way 753075842, the Stone Buddhas' park.
+        Spot("jp132", "臼杵石佛", "Usuki Stone Buddhas", .temple, 250, 33.09069, 131.76390),
+        // Node 5603129029.
+        Spot("jp133", "九重夢大吊橋", "Kokonoe Yume Suspension Bridge", .mountain, 300, 33.17418, 131.22707),
+        // Node 6363970565, Ao-no-Domon in the Yabakei gorge.
+        Spot("jp134", "耶馬溪青之洞門", "Yabakei and Ao-no-Domon", .mountain, 250, 33.49933, 131.17260),
+        // Node 745200320, the falls.
+        Spot("jp135", "原尻瀑布", "Harajiri Falls", .mountain, 250, 32.96438, 131.45117),
+        // No OpenStreetMap object; the street's middle from the research
+        // file (OITA-MIYAZAKI-LINES §9-1).
+        Spot("jp136", "豐後高田昭和之町", "Bungotakada Showa Town", .town, 250, 33.55789, 131.43860),
+        // Node 2460191723.
+        Spot("jp137", "岡城跡", "Oka Castle Ruins", .landmark, 250, 32.96920, 131.40782),
+        // Node 7041677485.
+        Spot("jp138", "高崎山自然動物園", "Takasakiyama Monkey Park", .mountain, 300, 33.25826, 131.53279),
+        // Node 4563512590, the viewpoint over the Manai Falls.
+        Spot("jp139", "高千穗峽", "Takachiho Gorge", .mountain, 350, 32.70179, 131.30094),
+        // Node 5087204138, the west shrine.
+        Spot("jp140", "天岩戶神社", "Amanoiwato Shrine", .temple, 250, 32.73450, 131.35069),
+        // Way 486892124.
+        Spot("jp141", "青島神社", "Aoshima Shrine", .coast, 350, 31.80441, 131.47527),
+        // Way 1312406391.
+        Spot("jp142", "鵜戶神宮", "Udo Jingu", .temple, 300, 31.64953, 131.46633),
+        // Way 1416305326.
+        Spot("jp143", "日南太陽花園", "Sun Messe Nichinan", .coast, 250, 31.66281, 131.46065),
+        // Way 644311594, the castle town.
+        Spot("jp144", "飫肥城下町", "Obi Castle Town", .town, 300, 31.62604, 131.35347),
+        // Node 6337163474, the cape.
+        Spot("jp145", "都井岬", "Cape Toi", .coast, 250, 31.36701, 131.34177),
+        // Node 14278620701, the plateau's footbath and shop.
+        Spot("jp146", "蝦野高原", "Ebino Plateau", .mountain, 250, 31.94583, 130.84282),
+        // Way 472070461, the first group of mounds.
+        Spot("jp147", "西都原古墳群", "Saitobaru Burial Mounds", .museum, 250, 32.11382, 131.39407),
+        // Way 287809086, the main building of 1932.
+        Spot("jp148", "宮崎縣廳", "Miyazaki Prefectural Office", .landmark, 250, 31.91106, 131.42385),
     ]
 
     /// Decision 894: every country's table, Taiwan's first.
