@@ -503,6 +503,15 @@ jobs:
           - group: branch-lines-and-rovaniemi
             test: testTaiwanBranchLines|testRovaniemiLines|testRovaniemiEachLineAndBoth|testTaiwanLinesSharingAStation|testFukuokaLines
             rules: ""
+          # HEALTH-161: Kyushu's other lines, each bought as its test says
+          # (the Shinkansen lines, the Relay Kamome, the Hohi Line and the
+          # trams of Kumamoto, Nagasaki and Kagoshima). They were written
+          # with their lines and never listed here, so no night played
+          # them and their budgets went stale; swift-shards-selftest.sh
+          # now fails when a whole-day checkup test is in no group.
+          - group: kyushu
+            test: testFukuokaShinkansen|testNishiKyushuShinkansen|testRelayKamome|testHohiLine|testKumamotoTram|testNagasakiTram|testKagoshimaTram|testSanyoShinkansen
+            rules: ""
     steps:
       - uses: actions/checkout@v5
 
@@ -531,19 +540,45 @@ jobs:
 
   # PLACEMENT-AUDIT (phase 0 of the road and rail placement repair plan):
   # the whole placement audit, every line on sale in each country bought,
-  # the road audit's 21 regions and every station's platforms, counted
+  # the road audit's regions and every station's platforms, counted
   # against Map3DPlacementAuditBaseline.whole (Map3DPlacementAuditTests;
-  # PLACEMENT_AUDIT=1). Nightly and by hand only: some 35 minutes of debug
-  # GamePresentation, too long for a pull request, which runs the sample
-  # (two regions a country) with the other GamePresentation tests. The
-  # gate does not wait for it; a red job here turns the nightly run red.
+  # PLACEMENT_AUDIT=1). Nightly and by hand only: too long for a pull
+  # request, which runs the sample (two regions a country) with the other
+  # GamePresentation tests. The gate does not wait for it; a red job here
+  # turns the nightly run red.
+  # HEALTH-161: a job a group of countries (PLACEMENT_AUDIT_ONLY), not one
+  # job for all four. In one job Taiwan took 65 of the 84 minutes on
+  # 2026-11-29 and 12-01, and with the Yilan Line on sale the nights of
+  # 12-02 and 12-03 were cancelled at the 90-minute limit with nothing
+  # counted, swift test printing a test's lines only when it ends.
+  # Measured apart on 2026-12-04 (run 47312788100, main 8849ec0): Taiwan
+  # 5,006 s (83 minutes; the job 86), Japan 1,038 s (the job 19 minutes),
+  # Hong Kong 115 s and Finland 31 s (the job 5 minutes): 103 minutes of
+  # counting, which no one job of 90 held. Each limit is its job's time
+  # and about half again (Taiwan 120, Japan 45, the other two 20), so a
+  # country that grows turns its own job red, not the others'. Why
+  # Taiwan's one game takes 83 minutes is PLACEMENT-AUDIT-TAIWAN-SLOW,
+  # not looked at here.
   placement-audit:
-    name: Placement audit (whole)
+    name: Placement audit (${{ matrix.group }})
     needs: [changes, swift-build]
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.minutes }}
     container: swift:6.4-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: taiwan
+            only: taiwan
+            minutes: 120
+          - group: japan
+            only: japan
+            minutes: 45
+          - group: hong-kong-and-finland
+            only: hongKong,finland
+            minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -559,11 +594,12 @@ jobs:
       - name: Count what is laid wrong
         env:
           PLACEMENT_AUDIT: '1'
+          PLACEMENT_AUDIT_ONLY: ${{ matrix.only }}
         run: |
           set +e
           swift test --skip-build --filter 'GamePresentationTests\.Map3DPlacementAuditTests/testWholeAuditHoldsItsBaseline$' 2>&1 | tee "$RUNNER_TEMP/audit.log"
           status="${PIPESTATUS[0]}"
-          { echo "### Placement audit (whole)"; echo '```'; grep -E '^PLACEMENT-AUDIT' "$RUNNER_TEMP/audit.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          { echo "### Placement audit (${{ matrix.group }})"; echo '```'; grep -E '^PLACEMENT-AUDIT' "$RUNNER_TEMP/audit.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
 
   # Decision 590: a function takes its whole stack frame as it is entered,
