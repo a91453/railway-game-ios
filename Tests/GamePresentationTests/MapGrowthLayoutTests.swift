@@ -62,8 +62,8 @@ final class MapGrowthLayoutTests: XCTestCase {
         XCTAssertEqual(ground.anchor, prefectures.anchor)
         XCTAssertEqual(ground.bounds, prefectures.bounds)
         XCTAssertNil(ground.layout.anchorBounds)
-        XCTAssertEqual(ground.layout.starts.map(\.name), ["福岡", "佐賀", "熊本", "長崎", "鹿兒島", "下關"])
-        XCTAssertEqual(ground.layout.starts.map(\.englishName), ["Fukuoka", "Saga", "Kumamoto", "Nagasaki", "Kagoshima", "Shimonoseki"])
+        XCTAssertEqual(ground.layout.starts.map(\.name), ["福岡", "佐賀", "熊本", "長崎", "鹿兒島", "下關", "大分", "宮崎"])
+        XCTAssertEqual(ground.layout.starts.map(\.englishName), ["Fukuoka", "Saga", "Kumamoto", "Nagasaki", "Kagoshima", "Shimonoseki", "Oita", "Miyazaki"])
         let old = try XCTUnwrap(ground.layout.older.first)
         XCTAssertEqual(ground.layout.older.count, 4)
         XCTAssertEqual(old, MapPack.Layout(extent: older, earlier: [fukuoka, kumamoto]))
@@ -309,6 +309,8 @@ final class MapGrowthLayoutTests: XCTestCase {
             ("Hakata", 33.5897, 130.4207), ("Saga", 33.2643, 130.2975), ("Kumamoto", 32.7898, 130.6886),
             ("Nagasaki", 32.7528, 129.8691), ("Kagoshima-Chuo", 31.5838, 130.5414),
             ("Shimonoseki", 33.9497, 130.9220),
+            // Decision 1128.
+            ("Oita", 33.2328, 131.6065), ("Miyazaki", 31.9156, 131.4321),
         ]
         var steps: [Int64] = []
         for (index, station) in stations.enumerated() {

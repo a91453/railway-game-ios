@@ -1,0 +1,10 @@
+{
+  "assetPackID": "mappack-fukuoka-miyazaki",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "fileSelectors": [
+    { "directory": "MapPacks/fukuoka-miyazaki" }
+  ],
+  "platforms": ["iOS"]
+}

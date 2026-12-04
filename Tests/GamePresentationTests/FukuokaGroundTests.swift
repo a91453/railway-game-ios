@@ -165,6 +165,29 @@ final class FukuokaGroundTests: XCTestCase {
         }
     }
 
+    /// Decision 1128: Oita and Miyazaki Prefectures, in the map since
+    /// decisions 1070 and 1115, are whole on it. Nakadake of the Kuju
+    /// mountains (1,791 m) is Kyushu's mainland's highest, Mount Sobo
+    /// (1,756 m) is on their border; the towns by the stations are low
+    /// and dry, and Beppu Bay and the Hyuga-nada are sea.
+    func testTheGroundReachesOitaAndMiyazaki() throws {
+        let (heights, water) = try ground()
+        XCTAssertEqual(top(heights, 33.08636, 131.24914), 1791, accuracy: 60, "Nakadake")
+        XCTAssertEqual(top(heights, 32.82833, 131.34722), 1756, accuracy: 60, "Mount Sobo")
+        for (name, latitude, longitude, range) in [
+            ("Oita Station", 33.2328, 131.6065, 0.0...30.0), ("Beppu Station", 33.2795, 131.5003, 0...40),
+            ("Nobeoka Station", 32.5878, 131.6650, 0...30), ("Miyazaki Station", 31.9156, 131.4321, 0...30),
+            ("Miyakonojo Station", 31.7228, 131.0658, 100...200), ("Yufuin Station", 33.2655, 131.3557, 400...500),
+        ] {
+            XCTAssertFalse(water.isWater(latitude: latitude, longitude: longitude), name)
+            XCTAssertTrue(range.contains(heights.height(latitude: latitude, longitude: longitude)), "\(name): \(heights.height(latitude: latitude, longitude: longitude))")
+        }
+        for (name, latitude, longitude) in [("Beppu Bay", 33.3000, 131.6000), ("Hyuga-nada", 32.2000, 131.7000)] {
+            XCTAssertTrue(water.isWater(latitude: latitude, longitude: longitude), name)
+            XCTAssertEqual(heights.height(latitude: latitude, longitude: longitude), 0, name)
+        }
+    }
+
     /// The ground across the edges the map had (33.52°N and 130.48°E) has
     /// no step: the heights either side of each, 60 m apart, differ by
     /// what a slope does, nowhere by a wall.

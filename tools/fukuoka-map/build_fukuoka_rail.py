@@ -182,6 +182,12 @@ STARTS = [
     {"name": "長崎", "english": "Nagasaki", "latitude": 32.75, "longitude": 129.88},
     {"name": "鹿兒島", "english": "Kagoshima", "latitude": 31.59, "longitude": 130.55},
     {"name": "下關", "english": "Shimonoseki", "latitude": 33.955, "longitude": 130.93},
+    # Decision 1128 (OITA-MIYAZAKI-PACK): Oita and Miyazaki Prefectures, in
+    # the box since decisions 1070 and 1115, parts and starts of their own
+    # (the middle of Oita City by Oita Station, and of Miyazaki City between
+    # Miyazaki Station and the prefectural office); the box stays as it is.
+    {"name": "大分", "english": "Oita", "latitude": 33.235, "longitude": 131.61},
+    {"name": "宮崎", "english": "Miyazaki", "latitude": 31.915, "longitude": 131.425},
 ]
 OLDER = [{
     "extent": {"north": 33.72, "south": 32.09, "west": 130.29, "east": 131.33},

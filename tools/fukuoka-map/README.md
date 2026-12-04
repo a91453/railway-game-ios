@@ -128,6 +128,22 @@ swift test --skip-build --filter FukuokaRailwaysTests
 `buildings` 這步這次 15 GB 記憶體不夠（被 OOM 停掉），加了 16 GB 置換檔才跑完。
 細節在 `docs/decisions/1115.md` §3、§4。
 
+## 大分、宮崎（決策 1128，2026-12-04）
+
+範圍不動（兩縣早在決策 1070、1115 的範圍裡），地面一步都不重跑：`split_prefectures.py --recut` 把切好的六包拼回整張、
+照八縣縣界重切，大分是第七包 `fukuoka-oita`、宮崎是第八包 `fukuoka-miyazaki`，`pack.json` 的 `starts` 多大分、宮崎。
+
+```sh
+curl -L -o /tmp/fk/osm/kyushu.pbf https://osmtoday.com/asia/japan/kyushu.pbf
+curl -L -o /tmp/fk/osm/chugoku.pbf https://osmtoday.com/asia/japan/chugoku.pbf
+osmium merge /tmp/fk/osm/kyushu.pbf /tmp/fk/osm/chugoku.pbf -o /tmp/fk/osm/merged.pbf
+osmium tags-filter -o /tmp/fk/osm/admin4.pbf /tmp/fk/osm/merged.pbf r/admin_level=4
+python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf RailwayGameApp/Resources/MapPacks --recut   # 約 20 秒
+```
+
+整包 209.6 MB 不變（福岡 71.9、佐賀 19.5、熊本 24.3、長崎 18.5、鹿兒島 21.8、山口 23.4、大分 15.9、宮崎 14.4 MB）；佐賀、長崎兩包一個位元組都沒變，
+其他四包只把大分、宮崎的圖磚交出去。細節在 `docs/decisions/1128.md` §2。
+
 ## 建物補齊（決策 1001，2026-11-26）
 
 OSM 在北九州（八幡、戶畑、門司、若松）、飯塚、直方、田川、宗像、古賀一帶建物很少，空地多到看得出來。
