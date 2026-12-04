@@ -168,10 +168,11 @@ final class Map3DPlacementAuditTests: XCTestCase {
         try Self.check(Self.sample, baseline: Map3DPlacementAuditBaseline.sample, name: "sample")
     }
 
-    /// Nightly and by hand (`PLACEMENT_AUDIT=1`, some 35 minutes of debug
-    /// GamePresentation, 24 of them Taiwan's): ``whole`` against
+    /// Nightly and by hand (`PLACEMENT_AUDIT=1`; on Linux Taiwan alone
+    /// took 65 minutes on 2026-12-01): ``whole`` against
     /// ``Map3DPlacementAuditBaseline/whole``; `PLACEMENT_AUDIT_ONLY=<country>`
-    /// (`taiwan`, `hongKong`, `japan`, `finland`) one country.
+    /// (`taiwan`, `hongKong`, `japan`, `finland`) one country, or several
+    /// with commas between, as ci.yml's placement-audit jobs ask.
     func testWholeAuditHoldsItsBaseline() throws {
         guard ProcessInfo.processInfo.environment["PLACEMENT_AUDIT"] != nil else { throw XCTSkip("PLACEMENT_AUDIT=1 runs the whole audit") }
         try Self.check(Self.whole, baseline: Map3DPlacementAuditBaseline.whole, name: "whole")
@@ -180,9 +181,11 @@ final class Map3DPlacementAuditTests: XCTestCase {
     static func check(_ scope: Scope, baseline: [String: [Country: Int]], name: String,
                       file: StaticString = #filePath, line: UInt = #line) throws {
         var counts: [String: [Country: Int]] = [:]
-        // `PLACEMENT_AUDIT_ONLY=japan` counts one country (and holds only it).
-        let only = ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_ONLY"].flatMap(Country.init(rawValue:))
-        let countries = only.map { [$0] } ?? Country.allCases
+        // `PLACEMENT_AUDIT_ONLY=japan` counts one country (and holds only
+        // it); `hongKong,finland` those two (ci.yml's placement-audit jobs).
+        let only = (ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_ONLY"] ?? "").split(separator: ",")
+            .compactMap { Country(rawValue: String($0)) }
+        let countries = only.isEmpty ? Country.allCases : only
         for country in countries {
             let started = Date()
             let found = try count(country, scope: scope)

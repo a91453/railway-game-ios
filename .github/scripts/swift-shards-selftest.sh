@@ -256,6 +256,63 @@ else
   failures=$((failures + 1))
 fi
 
+# HEALTH-161: every whole-day timetable checkup test (one that begins with
+# `try full()`) is named in a group of ci.yml's timetable-checkup matrix.
+# Eight of Kyushu's were written with their lines and listed in none, so
+# no night played them (testKumamotoTram's world was over its budget on
+# main and nothing said so).
+tests_dir="$(cd "$(dirname "$script")/../../Tests/GamePresentationTests" && pwd)"
+# The tests of `$@` (Swift files) whose first statement is `try full()`.
+whole_day_tests() {
+  awk '/^    func test[A-Za-z0-9_]*\(\) throws \{$/ { name = $2; sub(/\(.*/, "", name); next }
+       name != "" { if ($0 ~ /^        try full\(\)$/) print name; name = "" }' "$@"
+}
+# The tests ci.yml's timetable-checkup groups name, one a line.
+listed_tests() {
+  awk '/^  timetable-checkup:/ { on = 1; next } on && /^  [a-z]/ { on = 0 } on && /^            test: / { print $2 }' "$1" | tr '|' '\n'
+}
+# Says FAIL for each test of `$1` (a ci.yml) missing among those of the
+# Swift files after it; ok when none is.
+checkup_groups() {
+  local yml="$1" listed test missing=""
+  shift
+  listed=" $(listed_tests "$yml" | tr '\n' ' ')"
+  for test in $(whole_day_tests "$@"); do
+    [[ "$listed" == *" $test "* ]] || missing+=" $test"
+  done
+  if [[ -z "$missing" && "$listed" != " " ]]; then
+    echo "ok   says  every whole-day timetable checkup test is in a group of ci.yml's timetable-checkup matrix"
+  else
+    echo "FAIL in no group of ci.yml's timetable-checkup matrix (add each to a group's test: line):${missing:- none listed at all}"
+    return 1
+  fi
+}
+checkup_groups "$ci_yml" "$tests_dir/TimetableCheckupTests.swift" "$tests_dir/TimetableCheckupAllBoughtTests.swift" || failures=$((failures + 1))
+# And the check can fail: a test in no group is named.
+cat >"$work/checkup.swift" <<'SWIFT'
+    func testListed() throws {
+        try full()
+    }
+
+    func testForgotten() throws {
+        try full()
+    }
+
+    func testNotAWholeDay() throws {
+        try other()
+    }
+SWIFT
+printf '  timetable-checkup:\n          - group: one\n            test: testOther|testListed\n  next-job:\n            test: testForgotten\n' >"$work/checkup.yml"
+if out="$(checkup_groups "$work/checkup.yml" "$work/checkup.swift")"; then
+  echo "FAIL a whole-day checkup test in no group must fail the check: $out"
+  failures=$((failures + 1))
+elif [[ "$out" == *": testForgotten" ]]; then
+  echo "ok   says  a whole-day checkup test in no group is named"
+else
+  echo "FAIL the check must name testForgotten and only it: $out"
+  failures=$((failures + 1))
+fi
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"
