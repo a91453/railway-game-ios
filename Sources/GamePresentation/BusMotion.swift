@@ -80,9 +80,9 @@ public struct BusMotion: Hashable, Sendable {
         guard let headway = route.headway else { return nil }
         self.route = route.id
         legs = route.legMetres.map(Double.init)
-        // As GameCore times a ride: 18 km/h with its stops.
+        // As GameCore times a ride: the route's vehicle speed with its stops.
         let metres = legs.reduce(0, +)
-        oneWay = metres * 3_600 / Double(BusRoute.metresPerHour)
+        oneWay = metres * 3_600 / Double(route.vehicle.metresPerHour)
         let between = Double(max(legs.count - 1, 0))
         dwell = between > 0 ? min(Self.longestDwell, 0.3 * oneWay / between) : 0
         let moving = oneWay - dwell * between
