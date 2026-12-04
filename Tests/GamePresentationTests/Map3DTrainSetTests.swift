@@ -74,14 +74,16 @@ final class Map3DTrainSetTests: XCTestCase {
                     // EMU3000 dedicated near detail (<500m), measured geometry budget;
                     // far models keep the generic ceiling, tested separately at 500m.
                     : name == set.headName && ["E500CK", "MINGRI", "STAR", "pushPull", "pushPullE1000"].contains(set.key) ? 4_000...10_000
-                    : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 6_000...8_500
+                    // Decision 1131: the studio's PPT1000, 3,132 near.
+                    : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_100...3_200
                     : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 6_000...9_200:4_000...6_100)
                     // Decision 1106: the studio's EMU800 near units, 3,584 a cab and 2,720 to 3,436 the others;
                     // #1312's EMU500, 4,500 a cab (and the EM) and 2,800 to 2,950 the others.
                     : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 3_584...3_584 : 2_720...3_436)
-                    // Decision 904: the studio's cab, 7,045; decision 1106: its
-                    // middle cars, 3,640 the EM and 4,208 the EP.
-                    : set.key == "emu900" ? ([set.headName, set.tailName].contains(name) ? 7_000...7_100 : 3_640...4_208)
+                    // Decision 904: the studio's cab, 4,682 (its later note,
+                    // revision-3); decision 1106: its middle cars, 3,640 the
+                    // EM and 4,208 the EP.
+                    : set.key == "emu900" ? ([set.headName, set.tailName].contains(name) ? 4_682...4_682 : 3_640...4_208)
                     // Decision 1106: the studio's EMU700, 4,506 a cab and 3,652 to 4,192 the others near, its far cab 1,996.
                     : set.key == "emu700" ? ([set.headName, set.tailName].contains(name) ? 4_506...4_506 : 3_652...4_192)
                     : set.key == "emu700Far" && [set.headName, set.tailName].contains(name) ? 1_996...1_996

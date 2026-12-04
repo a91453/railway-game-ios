@@ -27,8 +27,8 @@ final class Map3DEMU900Tests: XCTestCase {
             if light {XCTAssertLessThan(m.triangleCount*2,Map3DEMU900.model(role).triangleCount)}
             if !far && !light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 11506:5400)}
             XCTAssertEqual(role.hasPantograph,role == .epCompressor || role == .epAccessible)
-            // Decision 904: the studio cab's wheel flanges reach 25 mm under the rail's top.
-            XCTAssertEqual(m.minimum.z,role == .ed && !light ? -0.025 : 0,accuracy:0.00001)
+            // Decision 904's later note: the reduced cab (revision-3) stands on the rail's top like the other cars.
+            XCTAssertEqual(m.minimum.z,0,accuracy:0.00001)
             XCTAssertEqual(m.vertices.count,r.vertices.count)
             for (a,b) in zip(m.vertices,r.vertices) {
                 XCTAssertEqual(a.x,-b.x);XCTAssertEqual(a.y,-b.y);XCTAssertEqual(a.z,b.z)
@@ -59,8 +59,8 @@ final class Map3DEMU900Tests: XCTestCase {
     /// Full-vertex pins protect the delivered near/far/light payload during later integration.
     func testDeliveredNearFarAndLightPayloadPins() {
         let expected: [String: String] = [
-            "emu900-ed": "f01b77ab100f8917",
-            "emu900-ed-light": "ada921d6864f5e7e",
+            "emu900-ed": "7d0d7a1da2ec9a40",
+            "emu900-ed-light": "16005d86c3898ce5",
             "emu900-emToilet": "a8779798b82c9098",
             "emu900-emToilet-light": "cd77a64cf926e019",
             "emu900-emSIV": "a8779798b82c9098",
@@ -71,7 +71,7 @@ final class Map3DEMU900Tests: XCTestCase {
             "emu900-epCompressor-light": "7f1125a0597c4673",
             "emu900-epAccessible": "32c279729f235325",
             "emu900-epAccessible-light": "7f1125a0597c4673",
-            "emu900-ed-far": "1104e197da3d19f8",
+            "emu900-ed-far": "16005d86c3898ce5",
             "emu900-emToilet-far": "cd77a64cf926e019",
             "emu900-emSIV-far": "cd77a64cf926e019",
             "emu900-emCrew-far": "cd77a64cf926e019",

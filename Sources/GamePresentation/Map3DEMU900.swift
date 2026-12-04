@@ -35,9 +35,10 @@ public enum Map3DEMU900 {
     public static func model(_ role: Role, reversed: Bool = false, far: Bool = false, light: Bool = false) -> Map3DModelPack.Model {
         let m: Map3DModelPack.Model
         // Decision 1106: every car the studio's, near and far; the `light`
-        // units are the studio's far cars but for the ED, whose `light`
-        // is still #1339's (decision 904).
-        if role != .ed || !light, let studio = studioCar(role, far: far || light, named: id(role, reversed: reversed, far: far, light: light)) {
+        // units are the studio's far cars, the ED's too since its
+        // revision-3 (decision 904's later note: 2,178 triangles, fewer
+        // than #1339's 2,188).
+        if let studio = studioCar(role, far: far || light, named: id(role, reversed: reversed, far: far, light: light)) {
             m = studio
         } else {
             var b = E900Builder(role:role,far:far || light,light:light); b.build()
@@ -58,6 +59,7 @@ public enum Map3DEMU900 {
     /// The studio's mesh `role` is drawn with (``encoded``): decision 904's
     /// driving car (ED), its cab at +x (`a91453/railway-assets-private-2`
     /// `game-art-previews/docs/art/tra-emu900-face-2026-11/revision-2`, #217;
+    /// since decision 904's later note its reduced revision-3, #1006;
     /// lessons in `docs/studio/lessons/tra-emu900-face.md`), and decision
     /// 1106's middle cars (`tra-emu900-mid-2026-12/revision-2`, reviewed
     /// twice; lessons in `docs/studio/lessons/tra-emu900-mid.md`): the EM900
