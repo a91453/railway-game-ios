@@ -145,7 +145,7 @@ COPING = 0.12  # the coping's top over the ground
 PIT_FLOOR = 0.06  # the pit's floor, drawn just above the map's ground (it is not dug)
 RAIL_RING = (8.75, 9.0)  # the running rail's ring
 RAIL_RING_Z = 0.12
-TRACK_W, TRACK_Z, LEAD = 1.6, 0.02, 14.0  # the tracks to the stalls (gravel), the lead's length
+TRACK_W, TRACK_Z, LEAD = 1.6, 0.05, 14.0  # the tracks to the stalls (gravel, 5 cm over the grass yard the game lays under them), the lead's length
 TRACK_GAP = 0.6  # the tracks stop short of the coping and the stalls (they are drawn on the ground)
 OLD_ROOF_TOP, OLD_ROOF_BACK = 17.09, 15.63  # the old main roof at the clerestory and at the outer wall
 ROOF_FROM = (35.5 - OLD_IN) / (OLD_OUT - OLD_IN)  # where the main roof starts, behind the clerestory
@@ -155,8 +155,6 @@ END_WINDOWS, END_WINDOW_WIDTH = 5, 2.4
 END_WINDOW_ROWS = ((1.3, 3.1), (4.0, 5.6))
 PANE_OUT = 0.07  # a pane over its frame or wall (landmark_check's 5 cm)
 RAIL_LIFT = 0.07
-PLINTH = 1.1  # the skirt under it all, and the registration's `sink`
-PLINTH_OUT = 0.08  # how far the skirt stands proud of the walls
 # The front over the openings, in the old bay's plan (x across, y out
 # from the middle, z up): the old one (a fascia, a cornice, a low flat
 # roof and a clerestory set 2.6 back) is replaced by one upright wall up
@@ -426,9 +424,14 @@ def build(old_dir):
     track(near, f, (GIRDER_BEARING + 180) % 360, TURNTABLE_R + RIM + TRACK_GAP, TURNTABLE_R + RIM + LEAD)
     # The old bridge's cabin is at the end its bearing points away from.
     turntable(near, far, f, (GIRDER_BEARING + 180) % 360, old_dir)
-    # The plinth: the ground under the outline falls 1.4 m (GSI 5 m DEM,
-    # its mean 1.1 m over its lowest), so everything stands on a dark
-    # skirt that far deep, which the ground buries where it is higher.
+    # No skirt of its own (decision 1162): the game stands it on the
+    # highest drawn ground under its foot and lays its yard, a base of
+    # grass (the GSI aerial photograph: gravel tracks in grass) capped
+    # level under the stalls, the pit and the tracks, down to the lowest
+    # (LANDMARK-PLINTH, the registration's `plinth`). Decision
+    # 1135's 1.1 m skirt with the floor on the ground at the middle left
+    # the yard, the pit and the stalls' floor under the map's ground on
+    # its uphill side (the map's 64 m ground rises 0.6-0.8 m over it there).
     outline = []
     for k in range(bays - 1, -1, -1):  # the back wall, anticlockwise from above
         for q in range(4):
@@ -436,17 +439,7 @@ def build(old_dir):
             outline.append(at(f, edges[k + 1] + s * (edges[k] - edges[k + 1]), rout[k + 1] + s * (rout[k] - rout[k + 1])))
     outline.append(at(f, edges[0], rout[0]))
     outline += [at(f, edges[k], rin[k]) for k in range(bays + 1)]  # the front, chord by chord
-    pit = [(f[0] + (TURNTABLE_R + RIM) * math.cos(2 * math.pi * k / 24), f[1] + (TURNTABLE_R + RIM) * math.sin(2 * math.pi * k / 24))
-           for k in range(24)]
     area = (abs(shoelace(outline)), abs(shoelace(ring)))
-    outline = outset(outline, PLINTH_OUT)
-    lifted = []
-    for mesh, step in ((near, 1), (far, 2)):
-        mesh = mesh.moved(0, 0, PLINTH)
-        mesh.prism(outline, 0, PLINTH, "wall")
-        mesh.prism(pit[::step], 0, PLINTH, "gravel")
-        lifted.append(mesh)
-    near, far = lifted
     middle = (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring))
     return near, far, (lat0, lon0, mn, me), middle, dict(focus=f, stall=stall, span=span, rin=(min(rin), max(rin)),
                                                          rout=(min(rout), max(rout)), width=math.dist(at(f, edges[1], rin[1]), at(f, edges[2], rin[2])), area=area)
@@ -454,23 +447,6 @@ def build(old_dir):
 
 def shoelace(ring):
     return sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:] + ring[:1])) / 2
-
-
-def outset(ring, d):
-    """An anticlockwise ring moved `d` outwards (mitred corners)."""
-    n = len(ring)
-    out = []
-    for i in range(n):
-        a, b, c = ring[i - 1], ring[i], ring[(i + 1) % n]
-        normals = []
-        for p, q in ((a, b), (b, c)):
-            ex, ey = q[0] - p[0], q[1] - p[1]
-            length = math.hypot(ex, ey)
-            normals.append((ey / length, -ex / length))
-        mx, my = normals[0][0] + normals[1][0], normals[0][1] + normals[1][1]
-        k = d / max(0.2, (mx * normals[0][0] + my * normals[0][1]))
-        out.append((b[0] + mx * k, b[1] + my * k))
-    return out
 
 
 def old_point(x, y, z, centre):

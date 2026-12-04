@@ -865,7 +865,26 @@ struct StationPanel: View {
     /// How the station is run (Phase 5F, the reference's `operationMode`):
     /// normal, flow control or closed, through
     /// `GameSession.setSelectedStationOperationMode(_:)`.
+    @ViewBuilder
     private func operationSection(_ station: Station) -> some View {
+        if let signal = session.world.station(id: station.id)?.signalNote(in: session.language) {
+            // Decision 1153: a signal station takes no passengers.
+            Section {
+                LabeledContent {
+                    Text(verbatim: signal.title)
+                } label: {
+                    Text(verbatim: session.language.text("Operation", "營運狀態"))
+                }
+                .accessibilityIdentifier("station.signal")
+            } footer: {
+                Text(verbatim: signal.detail)
+            }
+        } else {
+            modeSection(station)
+        }
+    }
+
+    private func modeSection(_ station: Station) -> some View {
         let mode = session.world.station(id: station.id)?.operationMode ?? .normalFlow
         return Section {
             Picker(selection: Binding(

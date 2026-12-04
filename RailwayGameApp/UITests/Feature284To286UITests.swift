@@ -70,8 +70,11 @@ final class Feature284To286UITests: XCTestCase {
         checkCatalogType("藍皮解憂號", choice: "購買")
 
         // Once it runs, Choose this closes the showroom and retains the
-        // selected type.
-        openCatalog(catalog)
+        // selected type. A line with trains has no staffing section, so
+        // the showroom is the refit's (DEBUG-161: since #3053 the full
+        // lane, run 47185714975, looked for line.staff.catalog here and
+        // never found it).
+        openCatalog(app.buttons["line.refit.catalog"])
         showCatalogType("海風號")
         checkCatalogType("海風號", choice: "選這款")
     }

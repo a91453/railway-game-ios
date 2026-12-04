@@ -115,9 +115,11 @@ final class Map3DFollowPortalLightingTests: XCTestCase {
         )
         for view in [Map3DFollow.View.cab, .window, .side] {
             let f = Map3DFollow(train: trainID, view: view)
+            // Decision 1160: the side view's speed feel is off here, so
+            // only the lead is compared.
             XCTAssertEqual(
-                f.camera(following: pose, from: start, elapsed: 1 / 60),
-                f.camera(following: stillPose, from: start, elapsed: 1 / 60),
+                f.camera(following: pose, from: start, elapsed: 1 / 60, reduceMotion: true),
+                f.camera(following: stillPose, from: start, elapsed: 1 / 60, reduceMotion: true),
                 "\(view) view must not apply trailing lead"
             )
         }

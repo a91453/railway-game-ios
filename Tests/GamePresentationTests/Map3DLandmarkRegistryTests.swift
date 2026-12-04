@@ -171,6 +171,10 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Miyazaki's five (the prefectural office, Aoshima Shrine, Beppu
     /// Tower, Usa Jingū's upper shrine and the Takachiho Bridge's two
     /// halves) took the Japan map's to 33.33 MB.
+    /// Decision 1155: counted as the GPU holds them since #3116 (Track 4a),
+    /// each vertex packed to 32 bytes (``Map3DPackedVertex``); the indices
+    /// still at 4 bytes, as a chunk of more than 65,535 vertices keeps
+    /// (one of fewer takes 2). The Japan map's came to 28.26 MB.
     /// Decision 1110: the square is 8.192 km (half a map tile) and holds
     /// 100,000 triangles. A chunk is drawn in full only within the
     /// camera's detail reach of its target or of the ground under its eye
@@ -189,7 +193,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             let near = landmark.model(full: true), far = landmark.model(full: false)
             let metresEast = 111_320 * cos(landmark.latitude * .pi / 180)
             placed[landmark.map, default: []].append((landmark.longitude * metresEast, landmark.latitude * 110_574, near.indices.count / 3))
-            bytes[landmark.map, default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DVertex>.stride
+            bytes[landmark.map, default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
                 + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
         }
         // Decision 1033: the truss bridges, laid span by span, count in
@@ -199,7 +203,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             placed["taiwan", default: []].append((line.longitude * metresEast, line.latitude * 110_574, bridge.nearTriangles))
             for piece in bridge.pieces {
                 let near = bridge.model(piece.model, full: true), far = bridge.model(piece.model, full: false)
-                bytes["taiwan", default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DVertex>.stride
+                bytes["taiwan", default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
                     + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
             }
         }

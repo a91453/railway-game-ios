@@ -235,15 +235,16 @@ public enum Map3DDepotFacilities {
     }()
 
     /// Where the Changhua Roundhouse's turntable stands, and the middle of
-    /// the roundhouse it serves. The private reference's tw3d pack
-    /// (`Railway/tw3d-reference-clean/source/js/cities/changhua/landmarks/catalog.json`,
-    /// `changhua-roundhouse`) found its pit as the largest clear disc
-    /// inside the hull of OpenStreetMap's outline of the roundhouse (way
-    /// 220285047, ODbL) and outside it: 5.3 m east and 22.3 m south of the
-    /// roundhouse's middle. Its bridge lies towards that middle, along the
-    /// middle stall.
-    public static let roundhouse = (latitude: 24.0858858, longitude: 120.5400988)
-    public static let turntablePlace = (latitude: 24.0858858 - 22.3 / 110_759, longitude: 120.5400988 + 5.3 / 101_684)
+    /// the roundhouse it serves (``Map3DTaipeiLandmark/changhuaRoundhouse``'s
+    /// origin, the middle of OpenStreetMap's box round way 220285047).
+    /// Decision 1154: the pit stands on OpenStreetMap's turntable (way
+    /// 220285048, ODbL), 6.64 m east and 32.91 m south of that middle, the
+    /// focus the stalls and their tracks radiate from
+    /// (``LandmarkMesh/roundhouseFocus``); decision 441 had found it 22.3 m
+    /// south, as the largest clear disc in the outline's hull. Its bridge
+    /// lies towards that middle, along stall 6's track.
+    public static let roundhouse = (latitude: 24.0858608, longitude: 120.5401168)
+    public static let turntablePlace = (latitude: 24.0858608 - 32.91 / 110_759.58, longitude: 120.5401168 + 6.64 / 101_712.67)
 
     /// Decision 785: which of the depot yard kit's systems a depot's shed
     /// is built for, from the types of the trains its lines keep there:
@@ -642,13 +643,25 @@ extension Map3DScene.Builder {
         let size = 2 * Map3DDepotFacilities.pitRadius
         let outline = Map3DMesh.footprint(centre: centre, forward: forward, length: size, width: size)
         guard isClearOfTrack(outline) else { return [] }
-        let foot = Map3DPoint(centre.x, outline.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0, centre.z)
+        // Decision 1162: on the highest ground under its pit, as the
+        // roundhouse's yard (``Map3DTaipeiLandmark/yard``), on a gravel
+        // pad capped just under its rim down past the lowest: on the
+        // lowest, the pit's floor 3 cm over it was under the ground on its
+        // uphill side.
+        let heights = Map3DDepotFacilities.samples(outline, step: 2).map { drawnGround(x: $0.x, z: $0.z) }
+        let high = heights.max() ?? 0, low = heights.min() ?? 0
+        let foot = Map3DPoint(centre.x, high, centre.z)
+        let pad = Map3DPoint(centre.x, low - LandmarkMesh.plinthTuck, centre.z)
         let saved = target
         defer { target = saved }
-        target = .near
-        mesh(at: foot) { $0.append(Map3DDepotFacilities.turntable, at: foot, forward: forward) }
-        target = .far
-        mesh(at: foot) { $0.append(Map3DDepotFacilities.turntableFar, at: foot, forward: forward) }
+        for (level, model) in [(Target.near, Map3DDepotFacilities.turntable), (.far, Map3DDepotFacilities.turntableFar)] {
+            target = level
+            mesh(at: foot) { mesh in
+                mesh.append(model, at: foot, forward: forward)
+                mesh.addBox(base: pad, forward: forward, length: size, width: size,
+                            height: high - Map3DTaipeiLandmark.yardUnder - pad.y, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
+            }
+        }
         return cells(under: outline)
     }
 }

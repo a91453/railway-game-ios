@@ -45,6 +45,13 @@ final class AlishanSaleTests: XCTestCase {
         let turned = Set(journey.intermediateTurnbacks.compactMap { world.station(id: built.stops[journey.legs[$0].from])?.name })
         XCTAssertEqual(journey.intermediateTurnbacks.count, 2 * Self.zigzags.count, "up and down")
         XCTAssertEqual(turned, Set(Self.zigzags))
+
+        // Decision 1153: Dijiu Fendao and Dier Fendao are signal stations,
+        // closed to passengers; Shenmu and the rest are not.
+        let signals = world.stations.filter(\.isSignal)
+        XCTAssertEqual(Set(signals.map(\.name)), ["第一分道", "第二分道"])
+        XCTAssertTrue(signals.allSatisfy { $0.operationMode == .closed && built.stops.contains($0.id) })
+        XCTAssertEqual(world.stations.filter { $0.operationMode == .closed }.count, 2)
     }
 
     /// A whole day: every run sent, none in a deadlock.

@@ -39,10 +39,13 @@ extension Map3DScene.Builder {
         let kinds = trackKinds(of: snapshot)
         // Height plan, phase 3: whose viaduct a raised platform rests on.
         let fastTrack = highSpeedTrack()
+        // Decision 1153: a signal station's track has no platform, as no
+        // one boards there: the train stops by the track's end.
+        let signals = Set(world.stations.filter(\.isSignal).map(\.id))
         for (index, platform) in platforms.enumerated() {
             guard platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
             let line = platform.points.map { point($0) + Self.lifted }
-            if through.contains(index) {
+            if through.contains(index) || signals.contains(platform.platform.station) {
                 state.platforms.platformLines.append(line) // Decision 263: no street over it.
                 continue
             }

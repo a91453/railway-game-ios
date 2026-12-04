@@ -1,0 +1,132 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1162: the map's ground is not drawn over a landmark's floor.
+/// The two roundhouses' yards stand level on the highest drawn ground
+/// under them (Bungo-Mori's stalls, pit and tracks were up to 0.8 m
+/// under it, Changhua's stalls' floor 0.26 m); and a landmark added from
+/// now on (a model brought into the game) whose ground rises half a metre
+/// or more over its floor turns this red until it is fixed or written
+/// into ``sunkByDesign`` with its reason.
+final class Map3DLandmarkGroundTests: XCTestCase {
+    /// How far the ground may rise over a floor before it counts as drawn
+    /// over it (the placement audit's half metre).
+    static let sunk: Float = 0.5
+    /// The steps the ground is read at (1 m) against those the rules read
+    /// it at (2 m).
+    static let between: Float = 0.05
+
+    /// The landmarks (no station) whose drawn ground rises half a metre or
+    /// more over their floor, as measured on 2026-12-04 with the
+    /// roundhouses fixed: a bridge, whose ends stand in the banks; a
+    /// building set into its hillside (decision 913's `sink`), its floor
+    /// on the ground at its middle; a landmark on a base as tall as it
+    /// may be (LANDMARK-PLINTH-B2, ``Map3DPlacementAuditLandmarksTests/stillSunk``);
+    /// and Taipei's landmarks on the lowest ground at their corners. A
+    /// landmark leaves this list when it is fixed; none joins it without
+    /// its reason.
+    static let sunkByDesign: Set<String> = Set([
+        // Bridges: their ends stand in the banks.
+        "yamaguchi-kanmon-bridge-shimonoseki", "yamaguchi-kanmon-bridge-moji", "jp-bridges-tenmon", "rovaniemi-candle-bridge",
+        "yamaguchi-kintai-bridge", "tw-bitan-bridge", "nagasaki-meganebashi", "jp-bridges-tsujun", "tw-guandu-bridge",
+        "tw-pengwan-bridge", "jp-dazaifu-taiko-bridge", "miyazaki-takachiho-bridge-east", "miyazaki-takachiho-bridge-west",
+        "nagasaki-dejima-omotemon",
+        // Set into their hillside (`sink`), the floor on the ground at the middle.
+        "hk-ocean-park-theatre", "nagasaki-oura-church", "nagasaki-inasa-observatory", "yamaguchi-akama-shrine", "hk-peak-tower",
+        "nagasaki-glover-house", "tw-wenwu-main-hall", "tw-wenwu-rear-hall", "tw-wenwu-front-hall", "oita-usa-jingu",
+        "nagasaki-peace-fountain", "yamaguchi-rurikoji-pagoda", "nagasaki-peace-statue", "miyazaki-aoshima-shrine",
+        "hk-ocean-park-arctic-blast", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-castle-grounds",
+        "tw-dragon-tiger-pagodas",
+        // Taipei's landmarks (decision 370), on the lowest ground at their body's corners.
+        "grandHotel", "kaohsiungMainStation", "kaohsiungMusicCenter", "chiangKaiShekMemorialHall", "taipei101",
+        "taipeiMainStation", "ximenRedHouse", "cijinFerryTerminal",
+    ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
+
+    /// The registered landmarks (no station) and how far the drawn ground
+    /// under their foot rises over their floor: their foot, or for one
+    /// set into a hillside its `sink` over that.
+    static func registeredOver() throws -> [(id: String, over: Float)] {
+        try Map3DPlacementAuditLandmarksTests.standings.get().map { ($0.landmark.id, $0.sunk - max($0.landmark.sink, 0)) }
+    }
+
+    /// Taipei's landmarks (decision 370): how far the drawn ground under
+    /// their foot rises over it.
+    static func taipeiOver() throws -> [(id: String, over: Float)] {
+        try Map3DTaipeiLandmark.allCases.map { landmark in
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                            longitude: landmark.longitude, half: 400)
+            let body = LandmarkMesh.corners(landmark.body, origin: .zero, rotation: landmark.rotation)
+            var ground = body.map { builder.drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            let model = landmark.model(full: true)
+            if let colour = landmark.yard, let yard = builder.yard(under: model, colour: colour, centre: .zero, rotation: landmark.rotation) {
+                ground = yard.ground
+            }
+            let mesh = model.placed(origin: .zero, ground: ground, rotation: landmark.rotation)
+            let foot = try XCTUnwrap(mesh.vertices.map(\.y).min(), "\(landmark)")
+            let high = mesh.vertices.filter { $0.y <= foot + 0.5 }.map { builder.drawnGround(x: $0.x, z: $0.z) }.max() ?? foot
+            return ("\(landmark)", high - foot)
+        }
+    }
+
+    /// Bungo-Mori: on the highest ground under its foot (1 m apart), its
+    /// grass yard capped under its stalls, pit and tracks and reaching
+    /// under the lowest.
+    func testBungoMoriRoundhouseIsNotUnderTheGround() throws {
+        let landmark = try XCTUnwrap(Map3DLandmarkRegistry.registration("jp-bungo-mori-roundhouse"))
+        let standing = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.standings.get().first { $0.landmark.id == landmark.id })
+        XCTAssertEqual(landmark.sink, 0)
+        XCTAssertEqual(landmark.plinth, Map3DPalette.cover(.grass))
+        XCTAssertTrue(standing.based)
+        XCTAssertLessThan(standing.sunk, Self.between, "the ground over its floor")
+        XCTAssertGreaterThan(standing.shown, 0.5, "the measure: its ground falls across it")
+        XCTAssertGreaterThanOrEqual(standing.tucked, LandmarkMesh.plinthTuck - Self.between)
+        // Its floor, the pit's and the tracks over its foot, where the
+        // yard's cap is: none in its plane.
+        let heights: [Float] = landmark.model(full: true).vertices.map(\.z)
+        let floors = heights.filter { (z: Float) -> Bool in z > 0.001 && z < 0.3 }
+        XCTAssertGreaterThanOrEqual(floors.min() ?? 1, 0.049, "the lowest floor over the yard's cap")
+    }
+
+    /// Changhua: its yard on the highest ground under it, its stalls'
+    /// floor (a centimetre over its foot) over the yard's cap; its
+    /// turntable on the highest ground under its pit.
+    func testChanghuaRoundhouseIsNotUnderTheGround() throws {
+        let over = try XCTUnwrap(Self.taipeiOver().first { $0.id == "changhuaRoundhouse" })
+        XCTAssertLessThan(over.over, Self.between)
+        XCTAssertEqual(Map3DTaipeiLandmark.changhuaRoundhouse.yard, Map3DPalette.ballast)
+        let landmark = Map3DTaipeiLandmark.changhuaRoundhouse
+        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                        longitude: landmark.longitude, half: 400)
+        let yard = try XCTUnwrap(builder.yard(under: landmark.model(full: true), colour: Map3DPalette.ballast, centre: .zero, rotation: 0))
+        XCTAssertLessThan(yard.top, 0.01, "its cap under the stalls' floor")
+        XCTAssertLessThan(yard.bottom, yard.top - LandmarkMesh.plinthTuck + 0.001)
+
+        let place = Map3DDepotFacilities.turntablePlace
+        var (table, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: place.latitude, longitude: place.longitude, half: 300)
+        XCTAssertFalse(table.addRoundhouseTurntable(frame: frame).isEmpty)
+        let r = Map3DDepotFacilities.pitRadius - 1
+        var high = -Float.infinity
+        for x in stride(from: -r, through: r, by: 1) {
+            for z in stride(from: -r, through: r, by: 1) where x * x + z * z <= r * r { high = max(high, table.drawnGround(x: x, z: z)) }
+        }
+        // The pit's floor, 3 cm over its foot, over all of the ground.
+        let floors = table.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DDepotFacilities.dark }.map(\.position.y)
+        XCTAssertGreaterThan(try XCTUnwrap(floors.min()), high, "the pit's floor over the ground")
+    }
+
+    /// Every other landmark whose ground rises half a metre over its floor
+    /// is one written down: a model brought into the game (decision 1162:
+    /// the owner, 2026-12-04, 「下次接入3d要看地形」) is not left under the
+    /// map's ground unnoticed.
+    func testNoNewLandmarkIsUnderTheGround() throws {
+        let measured = try Self.registeredOver() + Self.taipeiOver()
+        XCTAssertGreaterThan(measured.count, 100)
+        let sunk = measured.filter { $0.over >= Self.sunk }
+        for (id, over) in sunk where !Self.sunkByDesign.contains(id) {
+            XCTFail("\(id): the map's ground \(over) m over its floor; stand it on the highest ground with a base (`plinth`), or write it into sunkByDesign with its reason")
+        }
+        print("LANDMARK-GROUND \(measured.count) landmarks, \(sunk.count) with the ground half a metre or more over their floor")
+    }
+}

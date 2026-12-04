@@ -476,7 +476,7 @@ extension FreightState: Codable {
         materialsUsed = try container.decodeIfPresent(Int64.self, forKey: .materialsUsed) ?? 0
         materialsLost = try container.decodeIfPresent(Int64.self, forKey: .materialsLost) ?? 0
         lastShort = try container.decodeIfPresent([StationID].self, forKey: .lastShort) ?? []
-        // Decision 1151 (save version 121): selling outside.
+        // Decision 1151 (save version 123): selling outside.
         pendingExport = try container.decodeIfPresent(Money.self, forKey: .pendingExport) ?? .zero
         exportedToday = try container.decodeIfPresent(Int64.self, forKey: .exportedToday) ?? 0
         exported = try container.decodeIfPresent(Int64.self, forKey: .exported) ?? 0

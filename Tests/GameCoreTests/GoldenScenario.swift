@@ -1230,6 +1230,8 @@ extension StepOutcome: Codable {
         // Schema 74: station commerce (decision 222).
         case "stationIsDepot":
             self = try .rejected(.stationIsDepot(container.decodeStation(forKey: .station)))
+        case "stationIsSignal":
+            self = try .rejected(.stationIsSignal(container.decodeStation(forKey: .station)))
         case "stationHasCommerce":
             self = try .rejected(.stationHasCommerce(container.decodeStation(forKey: .station)))
         case "stationCommerceMaxedOut":
@@ -1702,6 +1704,9 @@ extension StepOutcome: Codable {
         // Decision 222: station commerce.
         case .rejected(.stationIsDepot(let id)):
             try container.encode("stationIsDepot", forKey: .result)
+            try container.encode(id.rawValue, forKey: .station)
+        case .rejected(.stationIsSignal(let id)):
+            try container.encode("stationIsSignal", forKey: .result)
             try container.encode(id.rawValue, forKey: .station)
         case .rejected(.stationHasCommerce(let id)):
             try container.encode("stationHasCommerce", forKey: .result)
