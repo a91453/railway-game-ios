@@ -2933,6 +2933,7 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 133: runs name stops by index, so new stops end them.
         lines[index].runs = []
         lines[index].runDays = []
+        lines[index].runHours = nil
         abandonUnservedPassengers()
         // Decision 168: the stations of a high-speed line draw intercity
         // trips.
@@ -3036,6 +3037,9 @@ public struct GameWorld: Equatable, Sendable {
         }
         lines[index].runs = runs
         lines[index].runDays = Array(repeating: nil, count: runs.count)
+        // Decision 1150, later: a line's run hours stay with new runs of
+        // it (a timetable laid again) while they keep one of them.
+        if let hours = lines[index].runHours, !runs.contains(where: hours.contains) { lines[index].runHours = nil }
         let updated = lines[index]
         let order = updated.routeOrder(service: 0)
         lines[index].routePreferences = updated.routePreferences.filter { updated.isValidRoute($0, order: order) }
@@ -3121,6 +3125,7 @@ public struct GameWorld: Equatable, Sendable {
         copy.keepsRight = original.keepsRight
         copy.runs = original.runs
         copy.runDays = Array(repeating: nil, count: original.runs.count)
+        copy.runHours = original.runHours
         nextLineID = nextID
         lines.append(copy)
         passengerPlan = PassengerPlanCache()
@@ -3257,6 +3262,27 @@ public struct GameWorld: Equatable, Sendable {
         let index = try lineIndex(of: id)
         guard window.isValid else { throw .invalidServiceWindow }
         lines[index].window = window
+        abandonUnservedPassengers()
+    }
+
+    /// Decision 1150, later: sends only the runs of line `id` that set off
+    /// within `hours` (``LineRunHours``), or every run for `nil`. A run
+    /// left out is not sent; the others keep their times.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownLine(_:)``;
+    ///   ``GameError/invalidLineRuns`` for hours on a line without runs;
+    ///   ``GameError/invalidServiceWindow`` for hours that are not valid
+    ///   or keep none of its runs.
+    public mutating func setLineRunHours(_ id: LineID, to hours: LineRunHours?) throws(GameError) {
+        let index = try lineIndex(of: id)
+        guard let hours else {
+            lines[index].runHours = nil
+            abandonUnservedPassengers()
+            return
+        }
+        guard lines[index].hasRuns else { throw .invalidLineRuns }
+        guard hours.isValid, lines[index].runs.contains(where: hours.contains) else { throw .invalidServiceWindow }
+        lines[index].runHours = hours
         abandonUnservedPassengers()
     }
 

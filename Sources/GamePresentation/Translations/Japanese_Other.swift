@@ -445,6 +445,7 @@ extension TranslationTable {
 {0} runs all day.	{0}は終日運行します。
 {0} runs as built again: {1}.	{0}を元の性能に戻しました：{1}。
 {0} runs from 06:00 to midnight.	{0}は06:00から24:00まで運行します。
+{0} runs its whole timetable again.	{0}は全ダイヤでの運行に戻りました。
 {0} runs on this road. Change the route first.	{0}がこの道路を走っています。先に経路を変更してください。
 {0} runs {1} min earlier.	{0}の時刻を{1}分早めました。
 {0} runs {1} min later.	{0}の時刻を{1}分遅らせました。

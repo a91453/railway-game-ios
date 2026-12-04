@@ -347,7 +347,8 @@ extension TrainDiagram {
         let firstDay = max(0, from / day - 1), lastDay = max(0, to / day)
         guard lastDay >= firstDay else { return [] }
         var trips: [Trip] = []
-        for (index, run) in line.runs.enumerated() {
+        // Decision 1150, later: a run the player left out is not drawn.
+        for (index, run) in line.runs.enumerated() where line.sends(run) {
             let sent = line.runDays.indices.contains(index) ? line.runDays[index] : nil
             for date in firstDay...lastDay {
                 guard run.days & (1 << StationDemand.weekday(ofDay: date)) != 0, (sent ?? -1) < date else { continue }
