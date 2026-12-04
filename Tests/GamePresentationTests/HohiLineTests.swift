@@ -198,7 +198,9 @@ final class HohiLineTests: XCTestCase {
         var queue = [start.from, start.to]
         var visited: Set<TrackNodeID> = []
         var ends = 0
-        while let node = queue.popLast() {
+        // Nearest first, so the search does not wander off down the line.
+        while !queue.isEmpty {
+            let node = queue.removeFirst()
             guard visited.insert(node).inserted else { continue }
             if degree[node] == 1 { ends += 1 }
             guard visited.count < 40 else { return ends > 0 }

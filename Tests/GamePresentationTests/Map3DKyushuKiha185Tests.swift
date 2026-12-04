@@ -109,7 +109,8 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
 
     /// The Hohi Line's Kyushu Odan runs are drawn as the KiHa 185's two
     /// cars, and only the ASO BOY!'s own runs (those that turn at Miyaji,
-    /// the timetable's seventh station) as its four: the run numbers
+    /// the timetable's eighth station, the switchback counted, decision
+    /// 1161) as its four: the run numbers
     /// ``Map3DRealTrains/hohiAsoboyRuns`` names are those of the bundled
     /// timetable.
     func testTheHohiLineRunsTheKiha185AndTheAsoboyOnItsOwnRuns() throws {
@@ -124,7 +125,7 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
         let sets = try XCTUnwrap(hohi["sets"] as? [String: [[Int]]])
         XCTAssertEqual(sets.count, 1)
         let runs = try XCTUnwrap(sets.values.first)
-        let miyaji = 6
+        let miyaji = 7
         let asoboy = Set(runs.indices.filter { [runs[$0].first, runs[$0][runs[$0].count - 2]].contains(miyaji) })
         XCTAssertEqual(asoboy, Map3DRealTrains.hohiAsoboyRuns)
 
