@@ -94,6 +94,15 @@ extension GameWorld {
         passengerPlan = PassengerPlanCache()
     }
 
+    /// Turns refined weekend & Friday-evening demand curves and rural POI
+    /// single-point attraction compensation on or off. Free.
+    public mutating func setRefinedWeekendDemand(_ enabled: Bool) {
+        guard enabled != refinedWeekendDemand else { return }
+        refinedWeekendDemand = enabled
+        if landDemand { refreshLandDemand() }
+        passengerPlan = PassengerPlanCache()
+    }
+
     /// Turns tidal demand on or off (decision 319): with it, a home's
     /// trips leave in the morning and come back in the evening and a
     /// workplace's the other way round, far more strongly than the
@@ -559,15 +568,21 @@ extension GameWorld {
     /// ``StationDemand/tidalDayShape``, a weekend or holiday their kinds'
     /// hours and ``StationDemand/tidalWeekendShape``.
     static func hourly(_ trips: Int64, from origin: StationDemand, to destination: StationDemand,
-                       weekend: Bool = false, tidal: Bool = false) -> [Int64] {
+                       weekend: Bool = false, tidal: Bool = false,
+                       weekday: Int? = nil, holiday: Bool = false, refined: Bool = false) -> [Int64] {
         let tide = tidal && !weekend
         let departures = origin.departureShape(tidal: tide)
         let arrivals = destination.arrivalShape(tidal: tide)
-        let day = switch (tidal, weekend) {
-        case (false, false): StationDemand.dayShape
-        case (false, true): StationDemand.weekendShape
-        case (true, false): StationDemand.tidalDayShape
-        case (true, true): StationDemand.tidalWeekendShape
+        let day: [Int64]
+        if refined, let weekday {
+            day = StationDemand.dayCurve(weekday: weekday, tidal: tidal, holiday: holiday, refined: true)
+        } else {
+            day = switch (tidal, weekend) {
+            case (false, false): StationDemand.dayShape
+            case (false, true): StationDemand.weekendShape
+            case (true, false): StationDemand.tidalDayShape
+            case (true, true): StationDemand.tidalWeekendShape
+            }
         }
         let weights = (0..<24).map { day[$0] * departures[$0] * arrivals[$0] }
         return apportion(trips, by: weights)
@@ -596,7 +611,13 @@ extension GameWorld {
             waves.append((wave, opens - 30))
             rest -= wave
         }
-        var hours = Self.hourly(rest, from: from, to: to, weekend: weekend, tidal: tidalDemand)
+        let today = dayIndex(of: clock.now)
+        let weekday = weeklyDemand ? StationDemand.weekday(ofDay: today) : nil
+        let isHoliday = weeklyDemand && holiday(onDay: today) != nil
+        var hours = Self.hourly(
+            rest, from: from, to: to, weekend: weekend, tidal: tidalDemand,
+            weekday: weekday, holiday: isHoliday, refined: refinedWeekendDemand
+        )
         // An hour's trips are released most at its start, or with tidal
         // demand at its middle (see ``releasePassengers(at:_:)``): a wave
         // on the hour goes into one hour, one on the half hour half into

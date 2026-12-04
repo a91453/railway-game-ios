@@ -55,6 +55,10 @@ public struct GameWorld: Equatable, Sendable {
     /// deficit subsidies into the company ledger. Off in older saves; turned on
     /// in new games.
     public internal(set) var busSubsidies: Bool = false
+    /// Whether Friday evening extension, Saturday/Sunday split demand curves,
+    /// and rural single-POI attraction compensation are enabled. Off in older
+    /// saves; turned on in new games.
+    public internal(set) var refinedWeekendDemand: Bool = false
     /// Whether demand keeps the tide (decision 319): homes' trips leave in
     /// the morning and come back in the evening, workplaces' the other way
     /// round, and the night is all but empty. Off in a new world and in
@@ -3635,7 +3639,7 @@ extension GameWorld {
 extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
-        case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
+        case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, refinedWeekendDemand, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
         case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
@@ -3713,6 +3717,7 @@ extension GameWorld: Codable {
             ? try container.decode(PassengerRoutingMode.self, forKey: .passengerRoutingMode) : .direct
         weeklyDemand = container.contains(.weeklyDemand) ? try container.decode(Bool.self, forKey: .weeklyDemand) : false
         busSubsidies = container.contains(.busSubsidies) ? try container.decode(Bool.self, forKey: .busSubsidies) : false
+        refinedWeekendDemand = container.contains(.refinedWeekendDemand) ? try container.decode(Bool.self, forKey: .refinedWeekendDemand) : false
         tidalDemand = try container.decodeIfPresent(Bool.self, forKey: .tidalDemand) ?? false
         passengerPatience = try container.decodeIfPresent(Bool.self, forKey: .passengerPatience) ?? false
         annualTaxes = try container.decodeIfPresent(Bool.self, forKey: .annualTaxes) ?? false
@@ -3933,6 +3938,9 @@ extension GameWorld: Codable {
         }
         if busSubsidies {
             try container.encode(busSubsidies, forKey: .busSubsidies)
+        }
+        if refinedWeekendDemand {
+            try container.encode(refinedWeekendDemand, forKey: .refinedWeekendDemand)
         }
         if tidalDemand {
             try container.encode(tidalDemand, forKey: .tidalDemand)

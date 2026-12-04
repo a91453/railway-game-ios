@@ -77,6 +77,8 @@ extension GameWorld {
             world.setWeeklyDemand(true)
             // Rural and rail-feeder bus routes receive daily deficit subsidies.
             world.setBusSubsidies(true)
+            // Friday evening extension, Saturday/Sunday curves & rural POI bonus.
+            world.setRefinedWeekendDemand(true)
             // Item 4: exhibitions and crowd surges raise a station's demand
             // for some days, announced days ahead.
             world.setDemandEvents(seed: eventSeed)

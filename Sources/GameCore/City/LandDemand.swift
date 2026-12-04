@@ -107,6 +107,18 @@ public enum LandDemand {
             residents + officeJobs + shopJobs + civicJobs + leisureJobs
         }
 
+        /// Single-point destination bonus trips for rural catchments (`people < 600`)
+        /// that contain a standalone civic, scenic/leisure, or market POI. Scales
+        /// smoothly to 0 as catchment reaches 600 so urban stations are unaffected.
+        public var ruralPOIBonus: Int64 {
+            let threshold: Int64 = 600
+            guard people > 0, people < threshold else { return 0 }
+            let poiJobs = shopJobs + civicJobs + leisureJobs
+            guard poiJobs > 0 else { return 0 }
+            let taper = threshold - people
+            return min(120, (poiJobs * taper + threshold / 2) / threshold)
+        }
+
         /// The ridership it makes: ``tripsPerHundred`` for every 100
         /// residents and jobs, rounded half up, at most
         /// ``StationDemand/maximumDailyTrips``, of the kind most of it is
@@ -304,6 +316,17 @@ extension GameWorld {
         var changed = false
         for station in stations {
             var demand = shares[station.id]?.demand
+            if refinedWeekendDemand, let share = shares[station.id], let base = demand {
+                let bonus = share.ruralPOIBonus
+                if bonus > 0 {
+                    demand = StationDemand(
+                        kind: base.kind,
+                        dailyTrips: min(StationDemand.maximumDailyTrips, base.dailyTrips + bonus),
+                        hinterland: base.hinterland,
+                        homeShare: base.homeShare
+                    )
+                }
+            }
             // Decision 319: with tidal demand the share also says how much
             // a home the station is.
             let home = tidalDemand ? shares[station.id]?.homeShare : nil

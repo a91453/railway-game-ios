@@ -228,6 +228,75 @@ public struct StationDemand: Hashable, Sendable {
         1840, 2005, 2035, 1995, 1935, 1720, 1305, 1195, 1355, 1465, 1190, 550,
     ]
 
+    /// Friday extended-evening curve (refined weekly demand): identical to
+    /// ``dayShape`` through 18:00, with stronger evening dining, shopping and
+    /// night-out traffic from 19:00 through 23:00.
+    public static let fridayShape: [Int64] = [
+        100, 100, 100, 100, 100, 100, 720, 1500, 1800, 1500, 800, 820,
+        840, 860, 880, 900, 1500, 1500, 1800, 1725, 1300, 1380, 1300, 180,
+    ]
+
+    /// Friday extended-evening tidal curve: identical to ``tidalDayShape``
+    /// through 18:00, extending evening leisure and late returns into 19:00–23:00.
+    public static let tidalFridayShape: [Int64] = [
+        200, 10, 10, 10, 10, 10, 450, 1500, 1800, 1500, 1200, 1200,
+        1200, 1200, 1200, 1200, 1500, 1500, 1800, 1725, 1300, 1380, 1300, 585,
+    ]
+
+    /// Saturday curve (refined weekly demand): Asian retail, dining and night
+    /// markets stay vibrant from late morning through late evening.
+    public static let saturdayShape: [Int64] = [
+        80, 75, 80, 75, 70, 40, 220, 430, 760, 1380, 1320, 1580,
+        1460, 1580, 1620, 1380, 1520, 1240, 1620, 1700, 1280, 1320, 1480, 240,
+    ]
+
+    /// Saturday tidal curve: late morning ramp, full Asian afternoon retail and
+    /// lively evening peak through 22:00–23:00.
+    public static let tidalSaturdayShape: [Int64] = [
+        200, 10, 10, 10, 10, 10, 260, 410, 600, 880, 1380, 1840,
+        1920, 2080, 2120, 2080, 2020, 1820, 1460, 1420, 1580, 1650, 1380, 680,
+    ]
+
+    /// Sunday curve (refined weekly demand): strong daytime family/retail
+    /// outings (10:00–17:00) with a softer, earlier evening wind-down before Monday.
+    public static let sundayShape: [Int64] = [
+        70, 70, 75, 70, 70, 35, 200, 390, 700, 1320, 1280, 1550,
+        1420, 1520, 1540, 1280, 1360, 1040, 1320, 1280, 820, 780, 920, 110,
+    ]
+
+    /// Sunday tidal curve: daytime outing and shopping peak, winding down
+    /// ~20% earlier in late evening than Saturday.
+    public static let tidalSundayShape: [Int64] = [
+        140, 10, 10, 10, 10, 10, 240, 390, 560, 830, 1320, 1780,
+        1860, 2020, 2040, 1980, 1880, 1640, 1180, 1020, 1080, 1100, 880, 380,
+    ]
+
+    /// Hourly day curve for `weekday` (0 Sunday ... 6 Saturday), `tidal`,
+    /// `holiday`, and `refined` (Friday evening extension + Saturday/Sunday split).
+    /// When `refined` is false, matches legacy ``dayShape`` / ``weekendShape``
+    /// and ``tidalDayShape`` / ``tidalWeekendShape`` bit-for-bit.
+    public static func dayCurve(weekday: Int, tidal: Bool, holiday: Bool, refined: Bool) -> [Int64] {
+        let isWeekendDay = weekday == 0 || weekday == 6 || holiday
+        guard refined else {
+            return switch (tidal, isWeekendDay) {
+            case (false, false): dayShape
+            case (false, true): weekendShape
+            case (true, false): tidalDayShape
+            case (true, true): tidalWeekendShape
+            }
+        }
+        if holiday || weekday == 6 {
+            return tidal ? tidalSaturdayShape : saturdayShape
+        }
+        if weekday == 0 {
+            return tidal ? tidalSundayShape : sundayShape
+        }
+        if weekday == 5 {
+            return tidal ? tidalFridayShape : fridayShape
+        }
+        return tidal ? tidalDayShape : dayShape
+    }
+
     /// Each weekday's share of a week's trips, in thousandths of a day's,
     /// Sunday first: the reference's `METRO_WEEKDAY_FACTORS`
     /// (0.84, 1.04, 1.02, 1.02, 1.04, 1.12, 0.92), which add up to a week of
