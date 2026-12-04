@@ -20,6 +20,10 @@ extension Map3DPalette {
     public static let chuKuangNavy = Map3DColor.rgb(0x262C57)
     /// The E500's orange (photographs of E519 and E554).
     public static let e500Orange = Map3DColor.rgb(0xEB7332)
+    /// Decision 1137: the E500's roof panels, the grey-blue row along its
+    /// roof (the studio's, from photographs of E501; the nearest earlier
+    /// colour, `steel`, is ΔE 9.8 away).
+    public static let e500Roof = Map3DColor.rgb(0x8E94B5)
     /// The push-pull Tze-Chiang's orange: the E1000's nose and the coaches'
     /// window band (photographs of E1029 at Xizhi).
     public static let pushPullOrange = Map3DColor.rgb(0xF06A2A)

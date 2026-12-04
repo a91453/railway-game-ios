@@ -171,8 +171,8 @@ public struct Map3DTrainSet: Sendable {
             breezyBlue(),
             breezyBlue(far: true),
             // Decision 286, later: the Ming-Ri's black coaches with their
-            // orange line; decision 483: as #1480's E200 and Chu-Kuang
-            // coaches in the Ming-Ri's black and orange, near and far.
+            // orange line; decision 1137: behind an E500, the Chu-Kuang
+            // coach in the Ming-Ri's charcoal and orange, near and far.
             mingRi(),
             mingRi(far: true),
             // Decision 286, later (third): the Formosa Star's pink coaches
@@ -1024,17 +1024,14 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 483: the Ming-Ri as #1480's study, the E200CK's units
-    /// (#1201's E200, its front lamps lit, and #1306's automatic-door
-    /// coaches) painted in ``TrainLivery/mingRi``'s black and orange
-    /// (``Map3DE200MingriStyle``), laid as the E200CK (no own lengths), the
-    /// last coach's end lit red. `far`: the light coaches and, decision 825,
-    /// the E200's light version.
+    /// Decision 1137: the Ming-Ri as it runs since 2025, an orange E500
+    /// (no longer decision 483's and 825's E200 in the Ming-Ri's colours,
+    /// which never hauled it) and the Chu-Kuang coach it was rebuilt from
+    /// in ``TrainLivery/mingRi``'s charcoal and orange
+    /// (``Map3DChuKuangPassenger/Paint/mingRi``), laid as the E500CK, the
+    /// last coach's end lit red. `far`: their light versions.
     static func mingRi(far: Bool = false) -> Map3DTrainSet {
-        Map3DTrainSet(key: far ? "MINGRIFar" : "MINGRI", far: far ? nil : "MINGRIFar", reachesCouplers: true) {
-            Cars(head: Map3DE200MingriStyle.model(.head, far: far), middle: Map3DE200MingriStyle.model(.car, far: far),
-                 tail: Map3DE200MingriStyle.model(.tail, far: far), single: nil)
-        }
+        e500Hauled("MINGRI", far: far, coach: mingRiCoach)
     }
 
     /// Decision 483: the Kaohsiung Metro's Siemens train (#1454's third
@@ -1400,9 +1397,9 @@ public struct Map3DTrainSet: Sendable {
     struct Coach {
         var style: Map3DTrainStyle
         var tint: UInt32
-        /// Decision 430: #1306's automatic-door coach
-        /// (``Map3DChuKuangPassenger``) in place of the scene kit's, its
-        /// navy and cream baked into the model, so `style` and `tint`
+        /// Decision 430: the automatic-door coach
+        /// (``Map3DChuKuangPassenger``, decision 1137: the studio's) in
+        /// place of the scene kit's, its paint baked into the model, so `style` and `tint`
         /// paint nothing, and its light model from 500 m out.
         var chuKuang = false
         /// Decision 953: the Chu-Kuang coach's paint, when `chuKuang`.
@@ -1418,7 +1415,7 @@ public struct Map3DTrainSet: Sendable {
         var hasFar: Bool { chuKuang || steam }
 
         func middle(named name: String, far: Bool) -> Map3DModelPack.Model {
-            if chuKuang { return Map3DChuKuangPassenger.model(.standard, far: far, paint: paint) }
+            if chuKuang { return Map3DChuKuangPassenger.model(far: far, paint: paint) }
             if steam, let coach = Map3DSteamCoach.model(.middle, far: far) { return coach }
             return Map3DTrainSet.baked(SceneKitCab.coach(style: style, named: name), tint: tint)
         }
@@ -1446,6 +1443,15 @@ public struct Map3DTrainSet: Sendable {
         star.chuKuang = true
         star.paint = .formosaStar
         return star
+    }()
+
+    /// Decision 1137: the Ming-Ri's coach, the Chu-Kuang coach it was
+    /// rebuilt from in its charcoal and orange.
+    static let mingRiCoach: Coach = {
+        var mingRi = coach(TrainLivery.mingRi)
+        mingRi.chuKuang = true
+        mingRi.paint = .mingRi
+        return mingRi
     }()
 
     static func coach(_ livery: TrainLivery, band: ClosedRange<Float> = 0.5...0.86) -> Coach {
@@ -1480,10 +1486,10 @@ public struct Map3DTrainSet: Sendable {
     /// Decision 430: the last Chu-Kuang coach, the standard coach and two
     /// red lamps lit on its back end wall, one each side of the gangway: their
     /// backs on the wall, 0.1 m proud of it, 0.9 to 1.1 m from the middle
-    /// and 1.45 m up, where the wall is bare navy. The lamps are not part of
-    /// the coach's recipe (#1306), so are added to its vertices.
+    /// and 1.45 m up, where the wall is bare body colour. The lamps are not
+    /// part of the coach's model, so are added to its vertices.
     static func chuKuangTail(far: Bool, paint: Map3DChuKuangPassenger.Paint = .chuKuang) -> Map3DModelPack.Model {
-        let coach = Map3DChuKuangPassenger.model(.standard, far: far, paint: paint)
+        let coach = Map3DChuKuangPassenger.model(far: far, paint: paint)
         var builder = StationKitBuilder()
         let wall = -Map3DChuKuangPassenger.bodyHalfLength
         for z: Float in [-1, 1] {

@@ -37,7 +37,6 @@ Map3DContainerWagon.swift 9A4A36
 Map3DContainerWagon.swift C08A3A
 Map3DContainerWagon.swift C6C9C5
 Map3DContainerWagon.swift C9A23A
-Map3DE200MingriStyle.swift ECE2BC
 Map3DEMU700.swift 344B80
 Map3DEMU700.swift 78828C
 Map3DEMU700.swift A54E56
