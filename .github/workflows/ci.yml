@@ -548,12 +548,17 @@ jobs:
   # turns the nightly run red.
   # HEALTH-161: a job a group of countries (PLACEMENT_AUDIT_ONLY), not one
   # job for all four. In one job Taiwan took 65 of the 84 minutes on
-  # 2026-11-29 and 12-01 (Japan 17, Hong Kong 2, Finland half a minute),
-  # and with the lines put on sale since, the nights of 12-02 and 12-03
-  # were cancelled at the 90-minute limit with nothing counted, swift test
-  # printing a test's lines only when it ends. Apart, a slow country does
-  # not take the others' counts with it, and each job's time is its own
-  # country's.
+  # 2026-11-29 and 12-01, and with the Yilan Line on sale the nights of
+  # 12-02 and 12-03 were cancelled at the 90-minute limit with nothing
+  # counted, swift test printing a test's lines only when it ends.
+  # Measured apart on 2026-12-04 (run 47312788100, main 8849ec0): Taiwan
+  # 5,006 s (83 minutes; the job 86), Japan 1,038 s (the job 19 minutes),
+  # Hong Kong 115 s and Finland 31 s (the job 5 minutes): 103 minutes of
+  # counting, which no one job of 90 held. Each limit is its job's time
+  # and about half again (Taiwan 120, Japan 45, the other two 20), so a
+  # country that grows turns its own job red, not the others'. Why
+  # Taiwan's one game takes 83 minutes is PLACEMENT-AUDIT-TAIWAN-SLOW,
+  # not looked at here.
   placement-audit:
     name: Placement audit (${{ matrix.group }})
     needs: [changes, swift-build]
@@ -567,13 +572,13 @@ jobs:
         include:
           - group: taiwan
             only: taiwan
-            minutes: 150
+            minutes: 120
           - group: japan
             only: japan
-            minutes: 60
+            minutes: 45
           - group: hong-kong-and-finland
             only: hongKong,finland
-            minutes: 30
+            minutes: 20
     steps:
       - uses: actions/checkout@v5
 

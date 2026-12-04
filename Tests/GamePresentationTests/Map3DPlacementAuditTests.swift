@@ -169,7 +169,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
     }
 
     /// Nightly and by hand (`PLACEMENT_AUDIT=1`; on Linux Taiwan alone
-    /// took 65 minutes on 2026-12-01): ``whole`` against
+    /// took 83 minutes on 2026-12-04, Japan 17): ``whole`` against
     /// ``Map3DPlacementAuditBaseline/whole``; `PLACEMENT_AUDIT_ONLY=<country>`
     /// (`taiwan`, `hongKong`, `japan`, `finland`) one country, or several
     /// with commas between, as ci.yml's placement-audit jobs ask.
