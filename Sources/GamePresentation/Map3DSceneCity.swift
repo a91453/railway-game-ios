@@ -155,7 +155,7 @@ extension Map3DScene.Builder {
             case .industrial:
                 addFactory(base: base, side: side, seed: seed)
             case .civic:
-                addCivic(base: base, side: side, density: lot.density, seed: seed)
+                addCivic(base: base, side: side, density: lot.density, seed: seed, front: templeFront(column: lot.column, row: lot.row)?.forward)
             default:
                 addLeisure(base: base, side: side, seed: seed, front: templeFront(column: lot.column, row: lot.row))
             }
