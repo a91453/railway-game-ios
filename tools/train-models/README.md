@@ -108,7 +108,7 @@ python3 tools/train-models/deliver.py OUT DELIVERY.json /assets/game-art-preview
 
 高雄紅／橘線現役西門子 studies 專用編組與幾何反例：[tools/kaohsiung](../kaohsiung/README.md)。
 
-高雄輕軌 CAF／Citadis 兩款獨立五段 studies 的關節、懸浮段、玻璃、走行與獨立 Swift 組裝驗收：[tools/kaohsiung-light-rail](../kaohsiung-light-rail/README.md)。沿用共用匯出／GLB／渲染／交付，未更動舊車幾何或營運映射。
+高雄輕軌 CAF Urbos 3：決策 1132 起是本地工作室的整列模型（`Map3DKaohsiungCAF`，`railway-assets-private-2` `klrt-caf-citadis-2026-12/revision-2/`）。Citadis 305 仍是兩款獨立五段 studies 的程式模組（關節、懸浮段、玻璃、走行與獨立 Swift 組裝驗收：[tools/kaohsiung-light-rail](../kaohsiung-light-rail/README.md)），等工作室修好遠景再換（決策 1132）。
 
 新北安坑／淡海輕軌：決策 1122 起是本地工作室的整列模型（`Map3DDanhaiLRT`／`Map3DAnkengLRT`，`railway-assets-private-2` `ntpc-lrt-danhai-ankeng-2026-12/revision-2/`）；舊的五模組配方與 `tools/new-taipei-lrt/` 已移除（見 git 歷史）。
 文湖線 VAL256／370：決策 1123 起是本地工作室的模型（`Map3DWenhuVAL256`／`Map3DWenhuAPM256`，`Map3DWenhuTrains.swift`，`railway-assets-private-2` 的 revision-2）；舊配方與 `tools/wenhu/` 已移除（見 git 歷史）。

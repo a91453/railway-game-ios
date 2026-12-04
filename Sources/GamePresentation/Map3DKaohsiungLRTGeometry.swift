@@ -1,6 +1,7 @@
 import Foundation
 
-// Dimension-free geometry operations, used only by the two new KLRT studies.
+// Dimension-free geometry operations, used only by the KLRT Citadis study
+// (decision 1132: the CAF is the studio's whole train).
 // No vehicle profile, door layout, equipment position or livery lives here.
 struct KLRTGeometry {
     var b = StationKitBuilder()

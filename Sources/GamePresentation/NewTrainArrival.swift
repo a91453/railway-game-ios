@@ -118,7 +118,7 @@ public enum NewTrainArrivals {
         model(Map3DTrainSet.taoyuanAirport2000Key, "Airport MRT Type 2000", "機場捷運 2000 型", colours(0xC4C9CD, 0x7E4E9C, 0x30363D), nil),
         model("kaohsiung", "Kaohsiung MRT train", "高雄捷運列車", colours(0xC9CCCE, 0x45D3C0, 0x30363D), nil),
         model("taichungGreen", "Taichung MRT Green Line train", "台中捷運綠線列車", colours(0xE3E6E7, 0x7CC058, 0x30363D), nil),
-        model("klrtCAF", "Kaohsiung light rail (CAF)", "高雄輕軌（CAF）", colours(0xE3E6E7, 0x7CC058, 0x30363D), nil),
+        model("klrtCAF", "Kaohsiung light rail (CAF)", "高雄輕軌（CAF）", colours(0xE3E6E7, 0x3D6F5E, 0x30363D), nil),
         model("klrtCitadis", "Kaohsiung light rail (Citadis)", "高雄輕軌（Citadis）", colours(0xE3E6E7, 0x7CC058, 0x30363D), nil),
         model("dieselRailcar", "DR1000 railcar", "DR1000 柴油客車", colours(0xBBBDB9, 0xE77448, 0xE9BB3B), nil),
         model("ALISHAN", "Alishan Forest Railway train", "阿里山林鐵列車", colours(0xB83230, 0xE9E1CF, 0x1E4A3E), nil),
