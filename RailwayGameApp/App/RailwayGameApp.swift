@@ -334,6 +334,13 @@ struct RailwayGameApp: App {
                             if session.buyForScreenshot(real) { break }
                             try? await Task.sleep(for: .milliseconds(500))
                         }
+                        // Decision 1159: `-screenshot-follow-zigzag
+                        // <stop>,in` or `<stop>,out`: a train followed
+                        // into or out of that zigzag instead.
+                        if let asked = DebugLaunch.value(of: "-screenshot-follow-zigzag")?.split(separator: ","), asked.count == 2 {
+                            _ = await session.followAtZigzagForScreenshot(on: real, stop: String(asked[0]), leaving: asked[1] == "out")
+                            return
+                        }
                         await session.runForScreenshot(until: 7 * 3_600 + 40 * 60)
                         if let train = session.screenshotTrainMidway(on: real) {
                             session.selectTrain(train)

@@ -154,6 +154,14 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     /// request that put it on sale.
     case klrt
 
+    /// Decision 1159: the same empty map, four times as wide, round the
+    /// Alishan Forest Railway, for `-screenshot-buy-real afr:AFR_ALISHAN`
+    /// with `-screenshot-follow-zigzag`: a train followed into and out of
+    /// a zigzag (``GameSession/followAtZigzagForScreenshot(on:stop:leaving:)``),
+    /// its locomotive at the same end both times. For the screenshot
+    /// review of the pull request that keeps it there.
+    case alishanZigzag
+
     /// Decision 605 (continued): the same empty map, four times as wide,
     /// round Chang Gung Memorial Hospital station at 02:00, for
     /// `-screenshot-buy-real-before tymc:A` to buy the Taoyuan Airport MRT
@@ -375,6 +383,8 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         case .klrt: (22.6281, 120.3036)
         // Chang Gung Memorial Hospital station, as the bundled tymc.json.
         case .tymcRebuild: (25.06053, 121.37073)
+        // Between Chiayi and Alishan, both within the map.
+        case .alishanZigzag: (23.50, 120.62)
         // Its far station, 400 m east and 300 m north of Taipei Main
         // Station (a metre at the anchor's latitude, as RealWorldFrame).
         case .platformStop: (25.0478 + 0.0026949, 121.5170 + 0.0039662)
@@ -457,6 +467,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         case .xiaobitan, .klrt: Self.realLineWorld(at: self, in: language)
         // The line runs 50 km; the map opens at 02:00, its last trains in.
         case .tymcRebuild: Self.realLineWorld(at: self, side: 1 << 22, ticks: 12, in: language)
+        case .alishanZigzag: Self.realLineWorld(at: self, side: 1 << 22, in: language, towns: false)
         case .exteriorTaichung, .exteriorHsinchu, .exteriorBanqiao, .exteriorTaoyuanHSR, .exteriorTaichungHSR, .exteriorZuoying,
              .exteriorKeelung, .exteriorChiayi, .exteriorTainan, .exteriorBeimen, .exteriorFenqihu, .exteriorAlishan,
              .exteriorWushulin, .exteriorXihu, .exteriorQiaotou:
@@ -1675,6 +1686,57 @@ extension GameSession {
             world = ran
             return ""
         }
+    }
+
+    /// Decision 1159: the game run on until a train of the bought real
+    /// line `id` is some way short of its stop named `name` on its way
+    /// in (`leaving` false) or has left it by as much (`leaving` true), at
+    /// most a day; that train then picked and followed, the game paused.
+    /// For the screenshots of a train into and out of a zigzag. `nil` when
+    /// none came.
+    public func followAtZigzagForScreenshot(on id: String, stop name: String, leaving: Bool) async -> TrainID? {
+        guard let line = world.acquisition(of: id)?.line.flatMap({ world.line(id: $0) }),
+              let station = line.stops.first(where: { world.station(id: $0)?.name == name }), let there = world.station(id: station)?.location
+        else { return nil }
+        let start = world
+        let trains = line.assignedTrains
+        let near = 60.0 * Double(WorldCoordinate.unitsPerMetre)...160.0 * Double(WorldCoordinate.unitsPerMetre)
+        let found = await Task.detached(priority: .userInitiated) { () -> (GameWorld, TrainID?) in
+            var world = start
+            let day = world.clock.now.seconds + GameTime.secondsPerDay
+            while world.clock.now.seconds < day {
+                // A minute a tick until a train is on its way to the stop
+                // or stands at it, then a second a tick.
+                var close = false
+                for id in trains {
+                    guard let train = world.train(id: id), let execution = train.execution else { continue }
+                    let stop = execution.stop
+                    let calls = [stop, stop - 1].filter(train.timetable.indices.contains)
+                    guard calls.contains(where: { train.timetable[$0].station == station }) else { continue }
+                    close = true
+                    guard case .travellingToStop = execution, train.timetable.indices.contains(leaving ? stop - 1 : stop),
+                          train.timetable[leaving ? stop - 1 : stop].station == station,
+                          let head = train.position.flatMap({ world.location(of: $0) }) else { continue }
+                    if near.contains((WorldVector(head.position.plan) - WorldVector(there)).length) {
+                        world.setSpeed(.paused)
+                        return (world, id)
+                    }
+                }
+                world.setSpeed(close ? .x10 : .normal)
+                do throws(GameError) { try world.advance(ticks: 1) } catch { break }
+            }
+            world.setSpeed(.paused)
+            return (world, nil)
+        }.value
+        _ = perform { (world: inout GameWorld) throws(GameError) in
+            world = found.0
+            return ""
+        }
+        if let train = found.1 {
+            selectTrain(train)
+            toggleFollowTrain(train)
+        }
+        return found.1
     }
 
     /// Decision 704 (later): the game run on, a second a tick, until a
