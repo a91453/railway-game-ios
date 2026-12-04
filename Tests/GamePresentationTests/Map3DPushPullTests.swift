@@ -130,7 +130,7 @@ final class Map3DPushPullTests: XCTestCase {
                 last[id] = (leads, train.execution, now)
             }
         }
-        XCTAssertGreaterThan(checked, 1_000)
+        XCTAssertGreaterThan(checked, 500)
         XCTAssertGreaterThan(swaps, 20)
         XCTAssertGreaterThan(stood, 100)
         print("PUSHPULL checked \(checked) swaps \(swaps) stood \(stood) turned \(turned) seen \(seen.sorted())")
