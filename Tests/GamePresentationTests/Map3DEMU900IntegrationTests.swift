@@ -127,8 +127,9 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
             XCTAssertTrue(head.allSatisfy { $0.x > 4 && $0.color == Map3DTrainStyle.headlamp }, "\(key) head")
             XCTAssertFalse(tail.isEmpty, key)
             XCTAssertTrue(tail.allSatisfy { $0.x < -4 && $0.color == Map3DPalette.lantern }, "\(key) tail")
-            // Decision 904: the studio cab near has more headlamp faces than tail lamp faces.
-            if key == "emu900Far" { XCTAssertEqual(head.count, tail.count, key) }
+            // Decision 904: the studio cab has more headlamp faces than tail
+            // lamp faces, near and (since its later note) far.
+            XCTAssertGreaterThan(head.count, tail.count, key)
             // The model's own lenses, lit in place: no lamp boxes added.
             XCTAssertEqual(laid[0].vertices.count, Map3DEMU900.model(.ed, light: key == "emu900Far").vertices.count, key)
             for index in 1...8 { XCTAssertTrue(lit(laid[index]).isEmpty, "\(key) car \(index + 1)") }
@@ -211,7 +212,7 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
             let far = pack.models[try XCTUnwrap(pack.index(of: "set-emu900Far-\(unit)"), unit)]
             XCTAssertLessThan(far.triangleCount * 2, near.triangleCount, unit)
         }
-        // The cab cars are still #1339's (decision 904).
+        // The cab cars are the studio's revision-3 (decision 904's later note).
         XCTAssertLessThanOrEqual(pack.models[try XCTUnwrap(pack.index(of: "set-emu900Far-head"))].triangleCount, 2_467)
         let ten = try cars("emu900Far", 10).reduce(0) { $0 + $1.triangleCount }
         XCTAssertLessThanOrEqual(ten, 2 * 2_467 + 8 * 1_592)
@@ -221,18 +222,18 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
     /// `Map3DModelPackLockTests.hash`: `export.swift`'s FNV-1a.
     private func hash(_ model: Map3DModelPack.Model) -> String { Map3DModelPackLockTests.hash(model) }
 
-    /// The EMU900's cab is #1339's ED (decision 904's studio face, its light
-    /// version still the recipe's); decision 1106: the middle cars are the
+    /// The EMU900's cab is decision 904's studio ED (its later note: the
+    /// reduced revision-3, its far car the light version); decision 1106: the middle cars are the
     /// studio's, one EM body for the three EMs and one EP body for the two
     /// EPs, the light version the studio's far car.
     func testTheNearAndLightUnitsAreAsTheyWere() {
         let em = (3_640, "a8779798b82c9098"), ep = (4_208, "32c279729f235325")
         let emFar = (1_396, "cd77a64cf926e019"), epFar = (1_704, "7f1125a0597c4673")
         let near: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (7_045, "f01b77ab100f8917"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
+            .ed: (4_682, "7d0d7a1da2ec9a40"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
         ]
         let light: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (2_188, "ada921d6864f5e7e"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
+            .ed: (2_178, "16005d86c3898ce5"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
         ]
         for role in Map3DEMU900.Role.allCases {
             XCTAssertEqual(Map3DEMU900.model(role).triangleCount, near[role]?.0, "\(role)")

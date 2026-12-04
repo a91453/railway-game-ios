@@ -121,7 +121,8 @@ final class Map3DPPIntegrationTests: XCTestCase {
             let set = try XCTUnwrap(Map3DTrainSet.named(key))
             XCTAssertTrue(set.ownLengths)
             XCTAssertEqual(set.far, far ? nil : "pushPullE1000Far")
-            XCTAssertEqual(payload(try model(set.headName)), payload(Map3DE1000.model(far: far)))
+            // Decision 1131: the studio's E1000, its headlamps lit at the front.
+            XCTAssertEqual(payload(try model(set.headName)), payload(Map3DTRADiesel.litEnds(Map3DE1000.model(far: far), front: true, back: false)))
             XCTAssertEqual(payload(try model(set.middleName)), payload(Map3DPPPassenger.model(.ppt1000, far: far)))
             XCTAssertNil(pack.index(of: set.tailName), "the last power car is the head turned around")
             for count in [1, 2, 3, 12] {

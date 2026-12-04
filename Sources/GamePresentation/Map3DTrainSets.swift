@@ -636,7 +636,9 @@ public struct Map3DTrainSet: Sendable {
         var key: String { self == .e500 ? "pushPull" : "pushPullE1000" }
 
         func model(far: Bool) -> Map3DModelPack.Model {
-            self == .e500 ? Map3DE500.model(far: far) : Map3DE1000.model(far: far)
+            // Decision 1131: the studio's E1000 draws its lamps unlit; its
+            // front headlamps lit, as the DR3100's (decision 1099).
+            self == .e500 ? Map3DE500.model(far: far) : Map3DTRADiesel.litEnds(Map3DE1000.model(far: far), front: true, back: false)
         }
     }
 
@@ -921,11 +923,10 @@ public struct Map3DTrainSet: Sendable {
             func part(_ role: Map3DEMU900.Role, reversed: Bool = false) -> Map3DModelPack.Model {
                 Map3DEMU900.model(role, reversed: reversed, light: far)
             }
-            // Decision 904: near, the studio's cab with its own lamps; the
-            // light units' cab is still #1339's.
+            // Decision 904: the studio's cab with its own lamps, near and
+            // (since its later note, revision-3) the light units' too.
             func cab(front: Bool) -> Map3DModelPack.Model {
-                let model = part(.ed, reversed: !front)
-                return far ? lit(model, front: front) : Map3DEMU900.litCab(model, front: front)
+                Map3DEMU900.litCab(part(.ed, reversed: !front), front: front)
             }
             return Cars(head: cab(front: true), middle: part(.emToilet), tail: cab(front: false),
                         single: nil, pantograph: part(.epCompressor), centre: part(.emSIV), middleBack: part(.emToilet, reversed: true),

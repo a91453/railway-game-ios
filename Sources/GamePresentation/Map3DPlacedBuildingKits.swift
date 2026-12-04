@@ -181,19 +181,27 @@ extension Map3DScene.Builder {
             boxes = []
             for part in parts {
                 builder.add(part.model, at: Map3DPoint(part.x, part.lift, part.right), angle: part.angle)
-                guard part.model.maximum.z > 2.5 else { continue }
-                // The model's footprint turned as `add` turns it.
-                let c = cosf(part.angle), s = sinf(part.angle)
-                let corners = [(part.model.minimum.x, part.model.minimum.y), (part.model.maximum.x, part.model.minimum.y),
-                               (part.model.maximum.x, part.model.maximum.y), (part.model.minimum.x, part.model.maximum.y)]
-                    .map { (x: c * $0.0 + s * $0.1, z: s * $0.0 - c * $0.1) }
-                let low = (x: corners.map(\.x).min()!, z: corners.map(\.z).min()!), high = (x: corners.map(\.x).max()!, z: corners.map(\.z).max()!)
-                boxes.append((centre: Map3DPoint(part.x + (low.x + high.x) / 2, part.lift, part.right + (low.z + high.z) / 2),
-                               length: high.x - low.x, width: high.z - low.z, height: part.model.maximum.z))
+                guard let box = Self.box(round: part.model, x: part.x, right: part.right, lift: part.lift, angle: part.angle) else { continue }
+                boxes.append(box)
             }
             mesh = builder.mesh
             self.pad = pad
             self.recolours = recolours
+        }
+
+        /// The box round `model` laid as `init` lays a part (`x` ahead,
+        /// `right`, `lift` up, turned `angle`), if it is taller than 2.5 m.
+        static func box(round model: Map3DModelPack.Model, x: Float, right: Float, lift: Float, angle: Float)
+            -> (centre: Map3DPoint, length: Float, width: Float, height: Float)? {
+            guard model.maximum.z > 2.5 else { return nil }
+            // The model's footprint turned as `add` turns it.
+            let c = cosf(angle), s = sinf(angle)
+            let corners = [(model.minimum.x, model.minimum.y), (model.maximum.x, model.minimum.y),
+                           (model.maximum.x, model.maximum.y), (model.minimum.x, model.maximum.y)]
+                .map { (x: c * $0.0 + s * $0.1, z: s * $0.0 - c * $0.1) }
+            let low = (x: corners.map(\.x).min()!, z: corners.map(\.z).min()!), high = (x: corners.map(\.x).max()!, z: corners.map(\.z).max()!)
+            return (centre: Map3DPoint(x + (low.x + high.x) / 2, lift, right + (low.z + high.z) / 2),
+                    length: high.x - low.x, width: high.z - low.z, height: model.maximum.z)
         }
 
         /// Decision 398's sequel: a studio model alone on its plot, its

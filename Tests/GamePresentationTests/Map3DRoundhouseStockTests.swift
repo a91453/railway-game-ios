@@ -148,8 +148,8 @@ final class Map3DRoundhouseStockTests: XCTestCase {
 
     /// Triangles (decision 368): the four close by and far off.
     func testTheTriangles() {
-        XCTAssertEqual(Map3DRoundhouseStock.model(full: true).indices.count / 3, 2 * 7_318 + 2 * 3_836)
-        XCTAssertEqual(Map3DRoundhouseStock.model(full: false).indices.count / 3, 2 * 3_466 + 2 * 1_724)
+        XCTAssertEqual(Map3DRoundhouseStock.model(full: true).indices.count / 3, 2 * 4_772 + 2 * 3_836)
+        XCTAssertEqual(Map3DRoundhouseStock.model(full: false).indices.count / 3, 2 * 2_332 + 2 * 1_724)
     }
 
     /// A new game at the roundhouse builds it with its locomotives, close
