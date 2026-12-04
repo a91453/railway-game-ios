@@ -489,24 +489,37 @@ public struct Map3DMesh: Sendable {
                                  normals: [Map3DPoint]? = nil) {
         precondition(normals == nil || normals?.count == points.count)
         let layer = paint.map { $0.layer } ?? Map3DVertex.plain
+        vertices.reserveCapacity(vertices.count + triangles.count)
+        indices.reserveCapacity(indices.count + triangles.count)
         var index = 0
         while index + 2 < triangles.count {
-            var turn = [triangles[index], triangles[index + 1], triangles[index + 2]]
+            let i0 = triangles[index]
+            var i1 = triangles[index + 1]
+            var i2 = triangles[index + 2]
             index += 3
-            let a = points[turn[0]], b = points[turn[1]], c = points[turn[2]]
+            let a = points[i0]
+            var b = points[i1]
+            var c = points[i2]
             guard var normal = (b - a).cross(c - a).normalized else { continue }
             if normal.y < 0 {
-                turn.swapAt(1, 2)
+                swap(&i1, &i2)
+                swap(&b, &c)
                 normal = normal * -1
             }
-            let corners = turn.map { points[$0] }
-            let texture = paint?.coordinates(corners, normal: normal)
             let base = UInt32(vertices.count)
-            for (at, corner) in corners.enumerated() {
-                let place: (u: Float, v: Float) = texture?[at] ?? (0, 0)
-                vertices.append(Map3DVertex(corner, normal: normals?[turn[at]] ?? normal, color: color, u: place.u, v: place.v, layer: layer))
+            if let paint {
+                let texture = paint.coordinates([a, b, c], normal: normal)
+                vertices.append(Map3DVertex(a, normal: normals?[i0] ?? normal, color: color, u: texture[0].u, v: texture[0].v, layer: layer))
+                vertices.append(Map3DVertex(b, normal: normals?[i1] ?? normal, color: color, u: texture[1].u, v: texture[1].v, layer: layer))
+                vertices.append(Map3DVertex(c, normal: normals?[i2] ?? normal, color: color, u: texture[2].u, v: texture[2].v, layer: layer))
+            } else {
+                vertices.append(Map3DVertex(a, normal: normals?[i0] ?? normal, color: color, u: 0, v: 0, layer: layer))
+                vertices.append(Map3DVertex(b, normal: normals?[i1] ?? normal, color: color, u: 0, v: 0, layer: layer))
+                vertices.append(Map3DVertex(c, normal: normals?[i2] ?? normal, color: color, u: 0, v: 0, layer: layer))
             }
-            indices += [base, base + 1, base + 2]
+            indices.append(base)
+            indices.append(base + 1)
+            indices.append(base + 2)
         }
     }
 

@@ -359,12 +359,21 @@ extension Map3DScene.Builder {
         for row in gridCell(lowZ, origin: originY)...gridCell(highZ, origin: originY) {
             let top = max(gridLine(row, origin: originY), bounds.minZ), bottom = min(gridLine(row + 1, origin: originY), bounds.maxZ)
             guard top < bottom else { continue }
-            let bandRings = Self.clipRings(area.rings, by: [{ $0.z - top }, { bottom - $0.z }])
-            guard bandRings.first?.isEmpty == false else { continue }
-            for column in gridCell(lowX, origin: originX)...gridCell(highX, origin: originX) {
+            let bandRings = Self.clipRingsZ(area.rings, minZ: top, maxZ: bottom)
+            guard let bandOuter = bandRings.first, !bandOuter.isEmpty else { continue }
+            // Tighten column scan to this row band's actual X extent so
+            // diagonal rivers, coastlines, and forests skip empty cells.
+            var bandMinX = Double.infinity, bandMaxX = -Double.infinity
+            for p in bandOuter {
+                if p.x < bandMinX { bandMinX = p.x }
+                if p.x > bandMaxX { bandMaxX = p.x }
+            }
+            let colLowX = max(bandMinX, lowX), colHighX = min(bandMaxX, highX)
+            guard colLowX < colHighX else { continue }
+            for column in gridCell(colLowX, origin: originX)...gridCell(colHighX, origin: originX) {
                 let left = max(gridLine(column, origin: originX), bounds.minX), right = min(gridLine(column + 1, origin: originX), bounds.maxX)
                 guard left < right else { continue }
-                let cellRings = Self.clipRings(bandRings, by: [{ $0.x - left }, { right - $0.x }])
+                let cellRings = Self.clipRingsX(bandRings, minX: left, maxX: right)
                 guard cellRings.first?.isEmpty == false else { continue }
                 // The cell's two triangles: from its north-west corner to
                 // its south-east one, as addGround() splits it.
@@ -372,19 +381,27 @@ extension Map3DScene.Builder {
                 var covered = 0.0
                 let mine = byCell[Map3DScene.ChunkKey(column: column, row: row)] ?? []
                 for side in [1.0, -1.0] {
-                    let diagonal: (Map3DBaseMap.Point) -> Double = { side * (($0.z - northZ) - ($0.x - westX)) }
-                    let half = Self.clipRings(cellRings, by: [diagonal])
+                    let half = Self.clipRingsDiagonal(cellRings, westX: westX, northZ: northZ, side: side)
                     guard let outline = half.first, outline.count >= 3 else { continue }
                     var points: [Map3DPoint] = []
                     var triangles: [Int] = []
                     if half.count == 1 {
                         // No hole reaches this half: its outline,
-                        // triangulated.
+                        // triangulated. Fast-path 3-vertex triangles and
+                        // convex 4-vertex quads (95%+ of interior cells) to
+                        // avoid Earcut node-list allocations.
                         let net = abs(Self.area(outline))
                         guard net > 0.5 else { continue }
-                        triangles = Earcut.triangulate([outline.map { (x: $0.x, y: $0.z) }])
-                        guard !triangles.isEmpty else { continue }
+                        if outline.count == 3 {
+                            triangles = [0, 1, 2]
+                        } else if outline.count == 4, Self.isConvexQuad(outline) {
+                            triangles = [0, 1, 2, 0, 2, 3]
+                        } else {
+                            triangles = Earcut.triangulate([outline.map { (x: $0.x, y: $0.z) }])
+                            guard !triangles.isEmpty else { continue }
+                        }
                         covered += net
+                        points.reserveCapacity(outline.count)
                         for point in outline {
                             let x = Float(point.x), z = Float(point.z)
                             points.append(Map3DPoint(x, drawnGround(x: x, z: z) + lift, z))
@@ -393,18 +410,15 @@ extension Map3DScene.Builder {
                         // Decision 822: where a hole reaches, each of the
                         // area's triangles cut to this half of the cell, a
                         // convex cut.
-                        let keeps: [(Map3DBaseMap.Point) -> Double] = [
-                            { $0.z - top }, { bottom - $0.z }, { $0.x - left }, { right - $0.x },
-                            diagonal,
-                        ]
                         var pieces: [[Map3DBaseMap.Point]] = []
                         var net = 0.0
                         for first in mine {
-                            var piece = (0..<3).map { corners[whole[first + $0]] }
-                            for keep in keeps {
-                                piece = Self.clip(piece, keep)
-                                if piece.count < 3 { break }
-                            }
+                            var piece = [corners[whole[first]], corners[whole[first + 1]], corners[whole[first + 2]]]
+                            piece = Self.clipZ(piece, minZ: top, maxZ: bottom)
+                            if piece.count < 3 { continue }
+                            piece = Self.clipX(piece, minX: left, maxX: right)
+                            if piece.count < 3 { continue }
+                            piece = Self.clipDiagonal(piece, westX: westX, northZ: northZ, side: side)
                             guard piece.count >= 3 else { continue }
                             let size = abs(Self.area(piece))
                             guard size > 1e-4 else { continue }
@@ -456,6 +470,176 @@ extension Map3DScene.Builder {
                 }
             }
         }
+    }
+
+    static func clipRingsZ(_ rings: [[Map3DBaseMap.Point]], minZ: Double, maxZ: Double) -> [[Map3DBaseMap.Point]] {
+        var result: [[Map3DBaseMap.Point]] = []
+        result.reserveCapacity(rings.count)
+        for (index, ring) in rings.enumerated() {
+            let clipped = clipZ(ring, minZ: minZ, maxZ: maxZ)
+            if clipped.count < 3 || abs(area(clipped)) < 0.01 {
+                if index == 0 { return [] }
+                continue
+            }
+            result.append(clipped)
+        }
+        return result
+    }
+
+    static func clipRingsX(_ rings: [[Map3DBaseMap.Point]], minX: Double, maxX: Double) -> [[Map3DBaseMap.Point]] {
+        var result: [[Map3DBaseMap.Point]] = []
+        result.reserveCapacity(rings.count)
+        for (index, ring) in rings.enumerated() {
+            let clipped = clipX(ring, minX: minX, maxX: maxX)
+            if clipped.count < 3 || abs(area(clipped)) < 0.01 {
+                if index == 0 { return [] }
+                continue
+            }
+            result.append(clipped)
+        }
+        return result
+    }
+
+    static func clipRingsDiagonal(_ rings: [[Map3DBaseMap.Point]], westX: Double, northZ: Double, side: Double) -> [[Map3DBaseMap.Point]] {
+        var result: [[Map3DBaseMap.Point]] = []
+        result.reserveCapacity(rings.count)
+        for (index, ring) in rings.enumerated() {
+            let clipped = clipDiagonal(ring, westX: westX, northZ: northZ, side: side)
+            if clipped.count < 3 || abs(area(clipped)) < 0.01 {
+                if index == 0 { return [] }
+                continue
+            }
+            result.append(clipped)
+        }
+        return result
+    }
+
+    static func clipZ(_ ring: [Map3DBaseMap.Point], minZ: Double, maxZ: Double) -> [Map3DBaseMap.Point] {
+        guard !ring.isEmpty else { return [] }
+        var rMin = Double.infinity, rMax = -Double.infinity
+        for p in ring {
+            if p.z < rMin { rMin = p.z }
+            if p.z > rMax { rMax = p.z }
+        }
+        if rMax <= minZ || rMin >= maxZ { return [] }
+        if rMin >= minZ && rMax <= maxZ { return ring }
+        var cur = ring
+        if rMin < minZ {
+            guard var prev = cur.last else { return [] }
+            var out: [Map3DBaseMap.Point] = []
+            out.reserveCapacity(cur.count + 4)
+            var prevSide = prev.z - minZ
+            for p in cur {
+                let s = p.z - minZ
+                if (s >= 0) != (prevSide >= 0) {
+                    let t = prevSide / (prevSide - s)
+                    out.append(Map3DBaseMap.Point(x: prev.x + (p.x - prev.x) * t, z: minZ))
+                }
+                if s >= 0 { out.append(p) }
+                prev = p; prevSide = s
+            }
+            cur = out
+            if cur.count < 3 { return [] }
+        }
+        if rMax > maxZ {
+            guard var prev = cur.last else { return [] }
+            var out: [Map3DBaseMap.Point] = []
+            out.reserveCapacity(cur.count + 4)
+            var prevSide = maxZ - prev.z
+            for p in cur {
+                let s = maxZ - p.z
+                if (s >= 0) != (prevSide >= 0) {
+                    let t = prevSide / (prevSide - s)
+                    out.append(Map3DBaseMap.Point(x: prev.x + (p.x - prev.x) * t, z: maxZ))
+                }
+                if s >= 0 { out.append(p) }
+                prev = p; prevSide = s
+            }
+            cur = out
+        }
+        return cur
+    }
+
+    static func clipX(_ ring: [Map3DBaseMap.Point], minX: Double, maxX: Double) -> [Map3DBaseMap.Point] {
+        guard !ring.isEmpty else { return [] }
+        var rMin = Double.infinity, rMax = -Double.infinity
+        for p in ring {
+            if p.x < rMin { rMin = p.x }
+            if p.x > rMax { rMax = p.x }
+        }
+        if rMax <= minX || rMin >= maxX { return [] }
+        if rMin >= minX && rMax <= maxX { return ring }
+        var cur = ring
+        if rMin < minX {
+            guard var prev = cur.last else { return [] }
+            var out: [Map3DBaseMap.Point] = []
+            out.reserveCapacity(cur.count + 4)
+            var prevSide = prev.x - minX
+            for p in cur {
+                let s = p.x - minX
+                if (s >= 0) != (prevSide >= 0) {
+                    let t = prevSide / (prevSide - s)
+                    out.append(Map3DBaseMap.Point(x: minX, z: prev.z + (p.z - prev.z) * t))
+                }
+                if s >= 0 { out.append(p) }
+                prev = p; prevSide = s
+            }
+            cur = out
+            if cur.count < 3 { return [] }
+        }
+        if rMax > maxX {
+            guard var prev = cur.last else { return [] }
+            var out: [Map3DBaseMap.Point] = []
+            out.reserveCapacity(cur.count + 4)
+            var prevSide = maxX - prev.x
+            for p in cur {
+                let s = maxX - p.x
+                if (s >= 0) != (prevSide >= 0) {
+                    let t = prevSide / (prevSide - s)
+                    out.append(Map3DBaseMap.Point(x: maxX, z: prev.z + (p.z - prev.z) * t))
+                }
+                if s >= 0 { out.append(p) }
+                prev = p; prevSide = s
+            }
+            cur = out
+        }
+        return cur
+    }
+
+    static func clipDiagonal(_ ring: [Map3DBaseMap.Point], westX: Double, northZ: Double, side: Double) -> [Map3DBaseMap.Point] {
+        guard var prev = ring.last else { return [] }
+        var allIn = true, allOut = true
+        for p in ring {
+            let s = side * ((p.z - northZ) - (p.x - westX))
+            if s < 0 { allIn = false } else { allOut = false }
+            if !allIn && !allOut { break }
+        }
+        if allIn { return ring }
+        if allOut { return [] }
+        var out: [Map3DBaseMap.Point] = []
+        out.reserveCapacity(ring.count + 4)
+        var prevSide = side * ((prev.z - northZ) - (prev.x - westX))
+        for p in ring {
+            let s = side * ((p.z - northZ) - (p.x - westX))
+            if (s >= 0) != (prevSide >= 0) {
+                let t = prevSide / (prevSide - s)
+                out.append(Map3DBaseMap.Point(x: prev.x + (p.x - prev.x) * t, z: prev.z + (p.z - prev.z) * t))
+            }
+            if s >= 0 { out.append(p) }
+            prev = p; prevSide = s
+        }
+        return out
+    }
+
+    static func isConvexQuad(_ q: [Map3DBaseMap.Point]) -> Bool {
+        let p0 = q[0], p1 = q[1], p2 = q[2], p3 = q[3]
+        let c0 = (p1.x - p0.x) * (p2.z - p1.z) - (p1.z - p0.z) * (p2.x - p1.x)
+        let c1 = (p2.x - p1.x) * (p3.z - p2.z) - (p2.z - p1.z) * (p3.x - p2.x)
+        let c2 = (p3.x - p2.x) * (p0.z - p3.z) - (p3.z - p2.z) * (p0.x - p3.x)
+        let c3 = (p0.x - p3.x) * (p1.z - p0.z) - (p0.z - p3.z) * (p1.x - p0.x)
+        let pos = (c0 > -1e-9 && c1 > -1e-9 && c2 > -1e-9 && c3 > -1e-9)
+        let neg = (c0 < 1e-9 && c1 < 1e-9 && c2 < 1e-9 && c3 < 1e-9)
+        return pos || neg
     }
 
     /// `rings` cut by each half-plane of `keeps` in turn (Sutherland and

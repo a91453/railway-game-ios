@@ -415,9 +415,10 @@ public struct Map3DStreaming: Sendable {
     /// HSRPACE (decision 861): the most blocks built at once: a second
     /// only while the target is within ``hurry`` of what it holds.
     public static let builders = 2
-    /// Dense-city emergency concurrency: allows a 3rd block in flight only
-    /// when a missing chunk is within ``emergencyDistance`` ahead while moving.
-    public static let emergencyBuilders = 3
+    /// Dense-city concurrency cap: never exceed 2 concurrent full builders on
+    /// mobile (2 P-cores on Apple Silicon) so background streaming never
+    /// starves the 60 fps main thread or triggers thermal throttling.
+    public static let emergencyBuilders = 2
     /// HSRPACE (decision 861) + dense-city tune: how near the target the
     /// soonest missing chunk must be to launch a second builder (5.4 s ahead
     /// at 300 km/h × 10×, giving dense urban blocks extra headroom).
@@ -572,16 +573,22 @@ public struct Map3DStreaming: Sendable {
             // Zero-void rescue: at high speed (>= urgentSpeed), if any chunk
             // within `emergencyCoarseDistance` (1.5 km, < 1.8 s at 10× HSR) is
             // still not `built` — even if stuck inside a slow 4–5 s dense-city
-            // full block and all full builders are busy — fire 1 dedicated fast
-            // 3×3 coarse-first rescue block (~0.25 s) so the cab never flies
-            // into blank fog.
+            // full block — fire 1 dedicated fast 3×3 coarse-first rescue block
+            // so the cab never flies into blank fog. Inspect `plan.build` plus
+            // in-flight non-coarse keys directly to avoid a second full grid scan
+            // on the main thread.
             if speed >= Map3DStreaming.urgentSpeed, inFlight.filter(\.coarseOnly).isEmpty {
-                let imminent = grid.wanted(target: target, velocity: velocity).filter { key in
-                    guard !built.contains(key), !coarseUnderway.contains(key) else { return false }
-                    guard let soon = grid.wantedIn(key, target: target, velocity: velocity) else { return false }
-                    return soon <= Map3DStreaming.emergencyCoarseDistance
+                var imminentWithSoon: [(key: Key, soon: Float)] = []
+                var seen = Set<Key>()
+                let candidates = plan.build + inFlight.filter { !$0.coarseOnly }.flatMap(\.keys)
+                for key in candidates where seen.insert(key).inserted {
+                    guard !built.contains(key), !coarseUnderway.contains(key) else { continue }
+                    guard let soon = grid.wantedIn(key, target: target, velocity: velocity),
+                          soon <= Map3DStreaming.emergencyCoarseDistance else { continue }
+                    imminentWithSoon.append((key, soon))
                 }
-                if !imminent.isEmpty {
+                if !imminentWithSoon.isEmpty {
+                    let imminent = imminentWithSoon.sorted { ($0.soon, $0.key) < ($1.soon, $1.key) }.map(\.key)
                     let rescue = Map3DStreaming.block(of: imminent, filling: [], side: Map3DStreaming.urgentBlockSide)
                     inFlight.append((rescue, around, wayEnd, true))
                     buildingAround = around

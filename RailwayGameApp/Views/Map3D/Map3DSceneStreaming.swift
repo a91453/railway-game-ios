@@ -608,6 +608,10 @@ final class Map3DChunkStreamer {
     private var source: Map3DChunkSource?
     private var trackCover = Map3DTrackCover()
     private var generation = 0
+    /// Number of active `.userInitiated` (P-core) chunk builds so sustained
+    /// full-block streaming never takes more than 1 P-core (leaving the other
+    /// P-core free for 60 fps main-thread rendering & avoiding thermal spikes).
+    private var highPriorityInFlight = 0
     /// MEM3D (decision 749 續): when the chunks off the screen were last
     /// let go for the budget, so it is tried at most four times a second.
     private var shedAt: CFTimeInterval = -.infinity
@@ -703,18 +707,23 @@ final class Map3DChunkStreamer {
         // props sorted, its floats, its buffers) where it was built, not on
         // the main thread, which only swaps it in.
         let maker = view?.chunkMaker
-        // HSR 10× fix: elevate to `.userInitiated` (P-cores) when keeping up
-        // with a fast-moving train or running a catch-up block; keep idle/slow
-        // panning cool on `.utility` E-cores.
-        let priority: TaskPriority = window.isUrgent ? .userInitiated : .utility
+        // HSR 10× fix: keep at most 1 sustained `.userInitiated` builder on
+        // P-core #2 (leaving P-core #1 free for the 60 fps main thread and
+        // preventing thermal throttling); any 2nd concurrent builder runs on
+        // the cool E-cores (`.utility`). Tiny `coarseOnly` rescue blocks (~0.15 s)
+        // may always use `.userInitiated` to prevent blank fog.
+        let useHighPriority = coarseOnly || (window.isUrgent && highPriorityInFlight == 0)
+        if useHighPriority { highPriorityInFlight += 1 }
+        let priority: TaskPriority = useHighPriority ? .userInitiated : .utility
         Task.detached(priority: priority) { [weak self] in
             let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades)
             let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
-            await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly)
+            await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
         }
     }
 
-    private func finished(_ ready: Map3DReadyChunks, keys: [Map3DStreaming.Key], generation: Int, coarseOnly: Bool) {
+    private func finished(_ ready: Map3DReadyChunks, keys: [Map3DStreaming.Key], generation: Int, coarseOnly: Bool, usedHighPriority: Bool) {
+        if usedHighPriority { highPriorityInFlight = max(0, highPriorityInFlight - 1) }
         let alreadyFull: Set<Map3DStreaming.Key> = coarseOnly
             ? Set(keys.filter { window?.built.contains($0) == true && window?.coarse.contains($0) == false })
             : []
