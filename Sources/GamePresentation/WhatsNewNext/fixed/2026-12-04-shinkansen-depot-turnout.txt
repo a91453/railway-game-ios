@@ -1,2 +1,0 @@
-en: Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.
-zh: 寫實規則下，遠方的直達車不再擋住前方機廠的出庫車，九州新幹線、高鐵與宜蘭線的班次更準點。

@@ -13,12 +13,22 @@ name: Full lane watch
 # API and the tool from main, and writes one issue comment. The comment is
 # github-actions[bot]'s, which claude.yml does not answer, and it never
 # holds an at sign.
+#
+# GitHub starts no workflow_run for a run github-actions[bot] started, which
+# is every full lane ios-full-lane.yml starts (nightly or by hand): none was
+# watched from 2026-11-25 to 12-04, four red ones among them (DEBUG-161). So
+# this also runs every morning, 05:47 Taiwan time (the nightly full lane
+# starts at 02:17 and takes about two hours), and tells about the newest
+# full lane the bot started that finished in the last 24 hours.
 
 on:
   workflow_run:
     workflows: [iOS App Build]
     types: [completed]
     branches: [main]
+  schedule:
+    - cron: "47 21 * * *"
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -29,9 +39,10 @@ jobs:
   watch:
     name: Tell the work registry about main's full lane
     if: >-
+      github.event_name != 'workflow_run' || (
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule')
+      (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule'))
     runs-on: ubuntu-24.04
     # The failed jobs' logs of up to ten red runs, some 2.6 MB each.
     timeout-minutes: 10
@@ -48,4 +59,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ISSUE: "2878"
-        run: python3 -I tools/ci-watch/full_lane_watch.py --run "$RUN_ID"
+        run: |
+          if [[ -n "$RUN_ID" ]]; then
+            python3 -I tools/ci-watch/full_lane_watch.py --run "$RUN_ID"
+          else
+            python3 -I tools/ci-watch/full_lane_watch.py --bot-hours 24
+          fi

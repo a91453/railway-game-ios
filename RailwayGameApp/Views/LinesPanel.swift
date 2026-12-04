@@ -1781,21 +1781,41 @@ struct LinesPanel: View {
     }
 
     /// Decision 1150: when the line runs, its first and last train moved
-    /// ten minutes at a time as on the new line's card, or the real
-    /// timetable's, which is not changed here.
+    /// ten minutes at a time as on the new line's card, or, on a line with
+    /// a real timetable, one run at a time (its later note).
     @ViewBuilder
     private func hoursRows(_ line: ServiceLine) -> some View {
         let language = session.language
         if let timetable = line.timetableHoursText(in: language) {
-            Label {
+            VStack(alignment: .leading, spacing: 4) {
+                // Decision 1150, later: a run at a time, the runs before
+                // the first train and after the last left out.
+                if let first = line.timetableFirstTrainText, let last = line.timetableLastTrainText(in: language) {
+                    hoursStepper(
+                        title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
+                        earlier: line.runHoursMovingFirst(by: -1) != nil,
+                        later: line.runHoursMovingFirst(by: 1) != nil, step: 1
+                    ) { session.moveSelectedLineFirstRun(by: $0) }
+                    hoursStepper(
+                        title: language.text("Last train", "末班車"), time: last, id: "line.hours.last",
+                        earlier: line.runHoursMovingLast(by: -1) != nil,
+                        later: line.runHoursMovingLast(by: 1) != nil, step: 1
+                    ) { session.moveSelectedLineLastRun(by: $0) }
+                }
                 Text(verbatim: timetable)
-            } icon: {
-                Image(systemName: "clock")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("line.hours.timetable")
+                if line.runHours != nil {
+                    Button {
+                        session.sendSelectedLineWholeTimetable()
+                    } label: {
+                        Text(verbatim: language.text("Run the Whole Timetable", "恢復完整時刻表"))
+                    }
+                    .accessibilityIdentifier("line.hours.whole")
+                }
             }
-            .font(.caption)
-            .foregroundStyle(Theme.textSecondary)
-            .monospacedDigit()
-            .accessibilityIdentifier("line.hours.timetable")
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(isOn: Binding(
@@ -1812,12 +1832,14 @@ struct LinesPanel: View {
                     hoursStepper(
                         title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
                         earlier: line.window.movingOpen(by: -LineConfirmation.minuteStep) != line.window,
-                        later: line.window.movingOpen(by: LineConfirmation.minuteStep) != line.window
+                        later: line.window.movingOpen(by: LineConfirmation.minuteStep) != line.window,
+                        step: LineConfirmation.minuteStep
                     ) { session.moveSelectedLineFirstTrain(by: $0) }
                     hoursStepper(
                         title: language.text("Last train", "末班車"), time: last, id: "line.hours.last",
                         earlier: line.window.movingClose(by: -LineConfirmation.minuteStep) != line.window,
-                        later: line.window.movingClose(by: LineConfirmation.minuteStep) != line.window
+                        later: line.window.movingClose(by: LineConfirmation.minuteStep) != line.window,
+                        step: LineConfirmation.minuteStep
                     ) { session.moveSelectedLineLastTrain(by: $0) }
                 }
                 Text(verbatim: line.window == .allDay
@@ -1831,12 +1853,12 @@ struct LinesPanel: View {
         }
     }
 
-    /// One of the line's hours, ten minutes back or on with the stepper;
-    /// a side that cannot move further is off.
+    /// One of the line's hours, `step` (ten minutes, or one run) back or
+    /// on with the stepper; a side that cannot move further is off.
     private func hoursStepper(title: String, time: String, id: String, earlier: Bool, later: Bool,
-                              move: @escaping (Int) -> Void) -> some View {
-        let increment: (() -> Void)? = later ? { move(LineConfirmation.minuteStep) } : nil
-        let decrement: (() -> Void)? = earlier ? { move(-LineConfirmation.minuteStep) } : nil
+                              step: Int, move: @escaping (Int) -> Void) -> some View {
+        let increment: (() -> Void)? = later ? { move(step) } : nil
+        let decrement: (() -> Void)? = earlier ? { move(-step) } : nil
         return Stepper(onIncrement: increment, onDecrement: decrement) {
             HStack {
                 Text(verbatim: title)

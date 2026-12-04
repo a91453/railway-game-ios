@@ -1,2 +1,0 @@
-en: When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.
-zh: 路線有一段列車開不過去時，路線頁會說原因與怎麼修，按「帶我去看」直接到卡住的地方。

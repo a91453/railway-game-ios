@@ -39,6 +39,114 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 161: Oita and Miyazaki, playable 3D map, Alishan Forest Railway, fare classes, Hohi and Nippo lines, JR Kyushu 815/883/KiHa 185, Mizuho/Sakura through, Kyushu and Yamaguchi landmarks, Saigo statue, TRA and KLRT models, Yilan expresses, line hours, blocked-line reasons, window side, city kit and roofs, crossings and cranes, snow music; map pack update, depot turnout, Fukuoka/Kumamoto, HSR blank, older iPhones, HSBC.
+        Entry(
+            id: "2026-12-04-161",
+            items: [
+                Line(
+                    english: "The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.",
+                    chinese: "日本地圖加入大分、宮崎兩縣，九州到齊：可從大分、宮崎開局，新增兩座機場與別府、高千穗峽、青島等 20 個景點。"
+                ),
+                Line(
+                    english: "You can now run your railway from the 3D map: tap a train to follow it, and lay track, place stations, build the city and open Lines and Finances without going back to the flat map.",
+                    chinese: "3D 地圖可以直接經營：點列車就跟車，鋪軌、設站、造鎮、路線與財務都不用切回平面地圖。"
+                ),
+                Line(
+                    english: "The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.",
+                    chinese: "台灣地圖可以買阿里山林鐵，第一分道、第二分道、神木三處之字形照真實位置倒車折返。"
+                ),
+                Line(
+                    english: "Each train model now has its own fare and room: commuter trains crowd in more riders at the ordinary fare, expresses and sightseeing trains charge more for fewer seats. The showroom card and the line page show both; trains you already own run as before.",
+                    chinese: "每款車有自己的票價與滿載上限：通勤車擠得多、票價照舊，對號與觀光列車票貴人少。型錄與路線頁看得到；已有的車照舊。"
+                ),
+                Line(
+                    english: "The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.",
+                    chinese: "日本地圖可以買豐肥本線（熊本經阿蘇到大分），九州橫斷特急由紅色キハ185 行駛，也有 ASO BOY!。"
+                ),
+                Line(
+                    english: "The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.",
+                    chinese: "日本地圖可以買日豐本線（小倉到大分，再到宮崎機場），由音速號、日輪號與日向號行駛。"
+                ),
+                Line(
+                    english: "The train showcase has three more JR Kyushu trains: the 815 series local train, the blue 883 series Sonic and the red KiHa 185.",
+                    chinese: "列車展示多三款 JR 九州車：815 系、883 系音速號與紅色キハ185。"
+                ),
+                Line(
+                    english: "The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through Hakata to Kokura, no longer stopping short at Kumamoto.",
+                    chinese: "瑞穗與櫻花照真實時刻從鹿兒島中央經博多開到小倉，不再只開到熊本。"
+                ),
+                Line(
+                    english: "On the Japan map, Beppu Tower, the upper shrine of Usa Jingū, Miyazaki's Prefectural Office, Aoshima Shrine, the Takachiho Bridge and the Bungo-Mori roundhouse now stand.",
+                    chinese: "日本地圖多了別府塔、宇佐神宮上宮、宮崎縣廳本館、青島神社、高千穗鐵橋與豐後森機關庫。"
+                ),
+                Line(
+                    english: "On the Japan map, Yamaguchi now has Kintai Bridge, the Rurikō-ji pagoda, the Kanmon Bridge, Kaikyo Yume Tower and Akama Shrine's sea gate with komainu and stone lanterns at its steps.",
+                    chinese: "日本地圖的山口多了錦帶橋、瑠璃光寺五重塔、關門橋、海峽夢塔，和石階下有狛犬與石燈籠的赤間神宮水天門。"
+                ),
+                Line(
+                    english: "On the Japan map, Kagoshima now has the statue of Saigō Takamori at the foot of Shiroyama.",
+                    chinese: "日本地圖的鹿兒島多了城山腳下的西鄉隆盛銅像。"
+                ),
+                Line(
+                    english: "The E500 locomotive and the Chu-Kuang coaches look like the real ones, cream above and orange below, and the Ming-Ri sightseeing train is now hauled by an E500 in its charcoal and orange.",
+                    chinese: "E500 電力機車與莒光號客車照實車重畫（上米色、下橘紅）；鳴日號改由 E500 牽引，客車換成深炭灰配橘。"
+                ),
+                Line(
+                    english: "The EMU3000, the push-pull Tze-Chiang's E1000, the R100 and R200, the Breezy Blue and the Kaohsiung light rail's two trains look like the real ones, and the E200's cab has rounded corners.",
+                    chinese: "EMU3000、E1000、R100、R200、藍皮解憂號與高雄輕軌兩款電車照實車重畫，E200 車頭改圓角。"
+                ),
+                Line(
+                    english: "On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, Puyuma, Taroko, push-pull and DR3100 Tze-Chiang, and the Chu-Kuang. Local trains are as before.",
+                    chinese: "宜蘭線的對號列車改用各自的車：EMU3000、普悠瑪、太魯閣、推拉式與柴聯自強、莒光；區間車照舊。"
+                ),
+                Line(
+                    english: "A built line's first and last train can now be moved in Lines, ten minutes at a time.",
+                    chinese: "路線建好後，也能在「路線」裡調首班車和末班車，每次 10 分鐘。"
+                ),
+                Line(
+                    english: "When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.",
+                    chinese: "路線有一段列車開不過去時，路線頁會說原因與怎麼修，按「帶我去看」直接到卡住的地方。"
+                ),
+                Line(
+                    english: "Following a train, tap Window again to look out of the other side.",
+                    chinese: "跟隨列車時，車窗視角再點一次「車窗」就換看另一側。"
+                ),
+                Line(
+                    english: "Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.",
+                    chinese: "城市的學校、診所、消防隊與貨場換成細緻建築；台灣城鎮的屋頂有了頂樓加蓋與斜屋頂。"
+                ),
+                Line(
+                    english: "Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.",
+                    chinese: "平交道警示燈會閃、貨場門式吊車會動；芬蘭雪國的背景音樂重寫和聲，更好聽。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "A map whose new version is out now updates by itself, and Settings shows an Update button for it.",
+                    chinese: "地圖有新版時會自己更新，設定裡也多了「更新」按鈕。"
+                ),
+                Line(
+                    english: "Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.",
+                    chinese: "寫實規則下，遠方的直達車不再擋住前方機廠的出庫車，九州新幹線、高鐵與宜蘭線的班次更準點。"
+                ),
+                Line(
+                    english: "The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.",
+                    chinese: "福岡地下鐵空港線、箱崎線不再在終點前排隊誤點；熊本市電早上回車庫不再卡住。"
+                ),
+                Line(
+                    english: "Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.",
+                    chinese: "高鐵 10 倍速跟車時前方不再一片空白；3D 地圖新載入的街區會慢慢浮現，不再突然跳出。"
+                ),
+                Line(
+                    english: "On older iPhones the 3D map runs more smoothly and uses less battery.",
+                    chinese: "較舊的 iPhone 上，3D 地圖更順也更省電。"
+                ),
+                Line(
+                    english: "Hong Kong's HSBC Main Building has a touched-up model.",
+                    chinese: "香港滙豐總行大廈換上修整版的模型。"
+                ),
+            ]
+        ),
         // 160: Kagoshima tram, Kyushu trams and sightseeing trains, Nagasaki landmarks, Yamaguchi, Sanyo Shinkansen to Shin-Iwakuni, Ocean Park rides, Taipei light rail/MRT models, Japan map on demand; launch crash, catalog purchase, garage card, Yilan evening, landmark night windows, Puyuma roof.
         Entry(
             id: "2026-12-03-160",

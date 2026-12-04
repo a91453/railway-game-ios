@@ -38,8 +38,19 @@ extension Map3DRealTrains {
             // Taroko).
             // Decision 1144: the Hohi Line's ASO BOY!, four cars, the one
             // train of the line the game has (its Kyushu Odan Limited
-            // Express's KiHa 185 is not yet made).
-            if id == "HH" { return Formation(key: Map3DKyushuAsoboy.key, cars: 4) }
+            // Express's KiHa 185 is not yet made). Decision 1152
+            // (continued): the Kyushu Odan's KiHa 185, two cars, and the
+            // ASO BOY! only on its own runs (``hohiAsoboyRuns``).
+            if id == "HH" {
+                let asoboy = Formation(key: Map3DKyushuAsoboy.key, cars: 4)
+                return Formation(key: Map3DKyushuKiha185.key, cars: Map3DKyushuKiha185.cars,
+                                 runs: Dictionary(uniqueKeysWithValues: hohiAsoboyRuns.map { ($0, asoboy) }))
+            }
+            // Decision 1147: the Nippo Line south of Oita, the Nichirin's
+            // 787 series, four cars; north of it (decision 1152) the
+            // Sonic's 885, its other runs the 883, the Relay Kamome's below.
+            if id == "NS" { return Formation(key: Map3DKyushu787.key, cars: 4) }
+            if id == "NP" { return Formation(key: Map3DKyushu885.key, cars: 6, alternate: Map3DKyushu883.key) }
             return Formation(key: Map3DKyushu885.key, cars: Map3DKyushu885.cars, alternate: Map3DKyushu787.key)
         case "sanyoshinkansen":
             // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars,
@@ -70,4 +81,11 @@ extension Map3DRealTrains {
             return nil
         }
     }
+
+    /// Decision 1152 (continued): the Hohi Line's ASO BOY! runs, by their
+    /// number in its day (`tools/fukuoka-map/build_hohi_line.py` `TRIPS`,
+    /// sorted by when they set off): its two round trips between Kumamoto
+    /// and Miyaji, among the Kyushu Odan's three between Kumamoto and
+    /// Oita.
+    static let hohiAsoboyRuns: Set<Int> = [2, 4, 6, 9]
 }

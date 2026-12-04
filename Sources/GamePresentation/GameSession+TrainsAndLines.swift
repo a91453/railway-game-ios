@@ -651,6 +651,40 @@ extension GameSession {
         }
     }
 
+    /// Decision 1150, later: moves the first train the selected line with
+    /// runs sends `steps` runs later (earlier for fewer than 0), leaving
+    /// out the runs before it. Nothing when it cannot move further.
+    public func moveSelectedLineFirstRun(by steps: Int) {
+        guard let line = requireSelectedLine(), let change = line.runHoursMovingFirst(by: steps) else { return }
+        setSelectedLineRunHours(change.hours, of: line, first: true)
+    }
+
+    /// Decision 1150, later: moves the last train the selected line with
+    /// runs sends `steps` runs later, leaving out the runs after it.
+    public func moveSelectedLineLastRun(by steps: Int) {
+        guard let line = requireSelectedLine(), let change = line.runHoursMovingLast(by: steps) else { return }
+        setSelectedLineRunHours(change.hours, of: line, first: false)
+    }
+
+    /// Decision 1150, later: the selected line sends every run of its
+    /// timetable again.
+    public func sendSelectedLineWholeTimetable() {
+        guard let line = requireSelectedLine(), line.runHours != nil else { return }
+        perform(.setLineRunHours(line.id, nil)) { _, _, _ in
+            language.text("\(line.name) runs its whole timetable again.", "\(line.name) 恢復完整時刻表。")
+        }
+    }
+
+    private func setSelectedLineRunHours(_ hours: LineRunHours?, of line: ServiceLine, first: Bool) {
+        perform(.setLineRunHours(line.id, hours)) { _, _, world in
+            let changed = world.line(id: line.id)
+            let time = (first ? changed?.timetableFirstTrainText : changed?.timetableLastTrainText(in: language)) ?? ""
+            return first
+                ? language.text("\(line.name)'s first train now leaves at \(time).", "\(line.name) 首班車改為 \(time)。")
+                : language.text("\(line.name)'s last train now leaves at \(time).", "\(line.name) 末班車改為 \(time)。")
+        }
+    }
+
     /// Makes the selected line a ring, its trains going on from its last
     /// stop back to the first, half of them each way round (decision 49),
     /// or a line that turns round at its ends again. A ring runs its trains

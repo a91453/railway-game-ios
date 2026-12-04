@@ -269,14 +269,16 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 每次讀了什麼、量到多少寫在 `hohi_line_sources.json`。
 
-- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 148.32 km（營業キロ 148.0 km；含立野兩個迴圈），隧道 9.0 km、高架與橋 5.6 km。
+- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 147.57 km（營業キロ 148.0 km；立野照 OSM 的 Z 字，進出立野站各算一次），隧道 9.0 km、高架與橋 5.6 km。
   三重町西邊的正線（way 24461012）在 OSM 標成 `service=siding`，特地收進來（`SIDINGS_KEPT`），不然中間斷 718 m。
 - **範圍**：用地圖現在的範圍（`fk.EXTENT`，東到 132.25°）；九州新幹線那份舊範圍東界 131.33°，豐後竹田、大分在外面。
   決策 1115 以前開的日本地圖存檔不賣這條線（`HohiLineTests.testAnOldMapIsNotOfferedTheLine`）。
-- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的。
+- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的；另有立野上方的折返線一個停點（`SWITCHBACK`，代碼 `HH05S`，名字是本專案取的，不是車站）。
   - 特急停的 11 站：熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後荻、豊後竹田、緒方、三重町、大分。
   - 特急交會的待避站瀬田、波野（`PASSED`）。
-- **立野的之字形折返**：見決策 1144。
+- **立野的之字形折返**（決策 1161，取代決策 1144 的兩個迴圈）：線形照 OSM，在立野站與西邊約 925 m 的折返線各折返一次（`REVERSAL`，工具會檢查正好兩處）。
+  折返線是線上的一個停點「立野折返線」，遊戲收購時做成號誌站（決策 1153，`RealBranchLine.zigzags`）；每班車在那裡停 30 秒換向（`REVERSE_STOP`）。
+  上行從立野開車時刻加站間運轉時間推，下行從阿蘇開車時刻推（早到立野等交會）。
 - **班次**：2026-03-14 改正的平日特急，照 Duet 的時刻研究（素材庫 -2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`）到分：
   - 九州横断特急每向 3 班熊本—大分，ASO BOY! 每向 2 班熊本—宮地（`TRIPS`）。
   - 瀬田、波野是通過的待避站；ASO BOY! 1、橫斷 3、橫斷 6 在那裡運轉停車等對向車（決策 1144）。
@@ -284,6 +286,35 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **顏色** `#9C5B34`：本專案的（阿蘇火山土的褐色），OSM 沒有線色。
 - **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
 - **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
+
+## 日豐本線（小倉—大分—宮崎機場，決策 1147）
+
+日豊本線放在 `tools/fukuoka-map/nippo-line/`，已併進地圖包：`jrkyushu` 系統的兩條線，1,067 mm 窄軌、全線電化，在收購清單一起賣：
+
+- `NP` 小倉—大分，複線，12 站，量到 131.90 km（營業キロ 132.9 km）。真實的立石—中山香、杵築—日出兩段單線也鋪成複線。
+- `NS` 大分—宮崎機場（經日南線南宮崎—田吉、宮崎空港線），單線，18 個特急停車站加 12 個交會用的待避站，量到 213.20 km（營業キロ 213.0 km）。
+
+指令都在 repo 根目錄跑：
+
+```sh
+# 從 jr-group.jp 的兩張時刻表（原樣存下的 HTML）讀一天的特急。
+python3 -I tools/fukuoka-map/build_nippo_line.py trips sonic.html nichirin.html
+# 從 N02 與 OSM 重做暫存資料夾（交會與運轉停車也在這裡算）。
+python3 -I tools/fukuoka-map/build_nippo_line.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
+  /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/nippo-line
+# 併進地圖包，再排進 metro_runs.json。
+python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/nippo-line RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/MapPacks/fukuoka
+```
+
+每次讀了什麼、量到多少、哪班在哪裡等，寫在 `nippo_line_sources.json`。
+
+- **線形**：OSM 日豊本線、日南線、宮崎空港線的 infrastructure relation（1867554、1867645、6106353）的正線，加上 relation 漏掉、名字是「JR日豊線」的幾段。
+- **班次**：2026-03-14 改正的平日特急，照 jr-group.jp 的表到分（`nippo_trips.json`，和 Duet 研究 711 筆逐筆對過）：北段音速號等 68 班、南段日輪號、日向號等 35 班；直通車在大分拆兩班；♦ 臨時停車當通過；普通車不開。
+- **交會**：南段每兩班對向車要在兩班都停的同一站交會，各自在對向開車前 30 秒以上已經進站（遊戲照時刻把每站的進站排在開車前一分鐘）。沒有的，在交會點附近能交會的站，通過的那班停下、先到的那班等對向進站（`meetings`），只要照線的跑行時間晚不到 90 秒就趕得上下一站；一天 56 次停在待避站、39 次在特急停車站停久一點，多半一分鐘，最長 5.5 分。4 對（在起點開車的車遇上要進同一站的對向車）找不到這樣的站，由遊戲讓起點那班等對向進站。
+- **股數**：南段每站 2 股、大分 3 股（`extract_fukuoka_runs.py`）；延岡 6 股，站表寫在 `RealBranchLine.realLoops`。佐伯、延岡等線中間有車收班過夜的站，收班的車停另一向或外側的月台（`RealLineLaying.standingAlternates`）。
+- **顏色**：北段 `#2E6DB4`、南段 `#D9381E`，本專案的。
+- **節數**：北段 6 節（885 系、單號車 787 系），南段 4 節（787 系）；883 系做好再換。
 
 ## 山陽新幹線（博多—新岩國，決策 1029、1120）
 

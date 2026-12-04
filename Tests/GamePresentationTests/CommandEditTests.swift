@@ -129,7 +129,8 @@ final class CommandEditTests: XCTestCase {
             .renameLine(line, name: "Main"), .setLineColor(line, LineColor(rgb: 0x3366CC)), .setLineColor(line, nil),
             .setLineCode(line, LineCode("BL")), .setLineCode(line, nil),
             .setLineStops(line, [station]), .reverseLineStops(line), .setLineRoutes(line, [], pattern: nil),
-            .setLineWindow(line, .allDay), .setLineRing(line, true), .setLineTrains(line, TrainsInService(peak: 3, offPeak: 2, low: 1), pattern: 0),
+            .setLineWindow(line, .allDay), .setLineRunHours(line, LineRunHours(first: 3_600, last: 7_200)), .setLineRunHours(line, nil),
+            .setLineRing(line, true), .setLineTrains(line, TrainsInService(peak: 3, offPeak: 2, low: 1), pattern: 0),
             .setLineTargets(line, TargetHeadways(peak: 10), pattern: nil), .addLinePattern(line, calls: [0, 3]), .removeLinePattern(line, index: 0),
             .setLinePerformance(line, .standard), .setLineFreight(line, true),
             .placeBuilding(PlacedBuildingKind.allCases[0], at: PlanPoint(x: 900, y: 1_200)), .sellBuilding(PlacedBuildingID(rawValue: 2)),
@@ -145,7 +146,7 @@ final class CommandEditTests: XCTestCase {
         let entries = edits.enumerated().map { CommandLog.Entry(time: Int64($0.offset), action: .command(.edit($0.element))) }
         let data = try JSONEncoder().encode(entries)
         XCTAssertEqual(try JSONDecoder().decode([CommandLog.Entry].self, from: data), entries)
-        XCTAssertEqual(Set(edits.map(\.name)).count, edits.count - 12, "each kind, twelve of them twice")
+        XCTAssertEqual(Set(edits.map(\.name)).count, edits.count - 13, "each kind, thirteen of them twice")
         XCTAssertEqual(PlayerCommand.edit(.reverseTrain(train)).name, "reverseTrain")
 
         // A zone this build does not know: read back as not recorded.

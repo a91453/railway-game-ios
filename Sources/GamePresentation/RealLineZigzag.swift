@@ -19,6 +19,10 @@ extension RealBranchLine {
     /// where it is laid along more than one, and its stops where its
     /// trains turn back at a zigzag.
     struct Zigzags: Sendable {
+        /// The real lines it is laid along, end to end, as mountain track
+        /// (``RealLineLaying/zigzagOffer(for:zigzags:runs:points:railways:frame:)``);
+        /// none (decision 1161) for a line laid as every other is, its way
+        /// only folded at its switchbacks (``RealLineLaying/folded(_:at:offset:ramp:)``).
         let lines: [String]
         let stops: Set<String>
         /// Decision 1153: those of ``stops`` that are signal stations, where
@@ -41,6 +45,10 @@ extension RealBranchLine {
                                   // Decision 1159: the locomotive at the Chiayi end, pushing up the
                                   // first leg (`afr-push-pull-0913.md`).
                                   foot: "嘉義"),
+        // Decision 1161 (TATENO-ZIGZAG): the Hohi Line's switchback at
+        // Tateno, its trains reversing at Tateno's platforms and again in
+        // the dead end above them, which is no station.
+        "jrkyushu:HH": Zigzags(lines: [], stops: ["立野", "立野折返線"], signals: ["立野折返線"]),
     ]
 
     /// Decision 1149: its zigzags, if it is laid with them.
@@ -559,3 +567,144 @@ extension RealLineLaying {
         }
     }
 }
+
+// Decision 1161 (TATENO-ZIGZAG): a line laid as every other real line is
+// (``RealLineLaying/offer(for:raising:depot:clearingTrack:besideThrough:whereItStood:joining:)``:
+// its real short bridges, its taut heights, its stations' loops, its
+// depot), whose trains reverse at a switchback on the way: the Hohi Line
+// at Tateno. Its way stays one path, measured along from end to end, so
+// everything the purchase works out along it stands as it did; at each
+// switchback the path is folded: on from the turnout into a straight
+// dead-end tail with the stop's station, back to the turnout over a
+// stretch no track is laid on (``RealWorldDemo/TrackPlan/Fold``), and out
+// again the way the train came, moving off the leg it came in on as a
+// passing loop does until the real line's own next leg is clear of it.
+
+extension RealLineLaying {
+    /// Decision 1161: how far short of the drawing's corner a switchback's
+    /// turnout stands: past where smoothing rounds the corner off.
+    static let foldLead = 20 * RealLineAcquisition.metre
+    /// Decision 1161: how far back from a switchback's turnout the next
+    /// leg may run beside the one before, until the real line's two legs
+    /// are a track's spacing apart: Tateno's lower two part at under a
+    /// degree and are 5 m apart some 340 m on.
+    static let foldBeside = 600 * RealLineAcquisition.metre
+    /// Decision 1161: how much further off the leg before than a passing
+    /// loop lies the next leg runs beside it: a loop is beside its track
+    /// for a platform's length, these two for some 250 m at Tateno, each
+    /// fitted to its own path (``RealWorldDemo/closeTolerance``).
+    static let foldSpacing = 2 * RealLineAcquisition.metre
+    /// Decision 1161: how far on past where the legs part both are still
+    /// fitted as closely as beside each other.
+    static let foldClose = 100 * RealLineAcquisition.metre
+
+    /// A way folded at its switchbacks: the path, its folds, and where
+    /// along it each switchback's stop stands, on its tail.
+    struct FoldedWay {
+        let path: WorldPath
+        let folds: [RealWorldDemo.TrackPlan.Fold]
+        let stops: [Double]
+        /// The stretches either side of each turnout where the two legs
+        /// run beside each other, to be fitted closely.
+        let beside: [ClosedRange<Double>]
+    }
+
+    /// Decision 1161: `path`, which turns back on itself at each of
+    /// `stops` (a switchback where the stop at `point` stands, the drawing
+    /// turning ``zigzagTurn`` or more within ``zigzagSearch`` of it),
+    /// folded there. Each tail runs straight on from its turnout far
+    /// enough for the stop's tracks (`reach` either side of its middle,
+    /// ``zigzagClear`` past the turnout) and ``zigzagRunOn`` beyond; the
+    /// leg out leaves the turnout back along the leg in, `offset` to the
+    /// side the real one lies on over `ramp`, and follows the real one
+    /// from where that is `offset` away. `nil` where the drawing does not
+    /// turn back at a stop, or its legs never part.
+    static func folded(_ path: WorldPath, at stops: [(point: WorldVector, reach: Double)], offset: Double, ramp: Double) -> FoldedWay? {
+        let metre = RealLineAcquisition.metre, step = 5 * metre
+        func turn(at distance: Double) -> Double {
+            let here = path.point(at: distance)
+            return (here - path.point(at: distance - zigzagReach)).angle(to: path.point(at: distance + zigzagReach) - here)
+        }
+        var points: [WorldVector] = []
+        var tails: [(tail: WorldVector, length: Double, reach: Double, beside: Double)] = []
+        var from = 0.0
+        for stop in stops {
+            // The corner: where the drawing turns most near the stop.
+            let near = path.nearest(stop.point).along
+            let low = max(from + zigzagReach, zigzagReach, near - zigzagSearch), high = min(path.length - zigzagReach, near + zigzagSearch)
+            guard low < high else { return nil }
+            // Where a way turns straight back, every point within the
+            // chord of the tip turns as much: the middle of those.
+            var turns: [(along: Double, turn: Double)] = []
+            var at = low
+            while at <= high {
+                turns.append((at, turn(at: at)))
+                at += 2 * metre
+            }
+            let sharpest = turns.map(\.turn).max() ?? 0
+            let tips = turns.filter { $0.turn >= sharpest - 0.02 }
+            guard sharpest >= zigzagTurn, let first = tips.first, let last = tips.last else { return nil }
+            let corner = (along: (first.along + last.along) / 2, turn: sharpest)
+            let turnoutAt = corner.along - foldLead
+            guard turnoutAt - zigzagReach > from else { return nil }
+            let turnout = path.point(at: turnoutAt)
+            let wayIn = (turnout - path.point(at: turnoutAt - zigzagReach)).unit
+            let length = zigzagClear + 2 * stop.reach + zigzagRunOn
+            let tail = turnout + wayIn * length
+
+            // The leg out, from the turnout back beside the leg in: which
+            // side of it the real one lies on, and how far off.
+            let out = WorldPath(path.points(from: corner.along, to: min(path.length, corner.along + foldLead + foldBeside + 200 * metre)))
+            func across(_ back: Double) -> (base: WorldVector, normal: WorldVector, off: Double, along: Double) {
+                let base = path.point(at: turnoutAt - back), normal = path.tangent(at: turnoutAt - back).normal
+                let nearest = out.nearest(base)
+                return (base, normal, (out.point(at: nearest.along) - base).dot(normal), nearest.along)
+            }
+            let reachBack = min(foldBeside, turnoutAt - from - zigzagReach)
+            guard reachBack > ramp else { return nil }
+            var side = 1.0
+            var back = 2 * WorldPath.tangentReach
+            while back <= reachBack {
+                let off = across(back).off
+                if abs(off) > metre {
+                    side = off > 0 ? 1 : -1
+                    break
+                }
+                back += step
+            }
+            var leg: [WorldVector] = []
+            var joins: Double?
+            var beside = 0.0
+            back = step
+            while back <= reachBack {
+                let here = across(back), off = max(0, here.off * side)
+                if back >= ramp, off >= offset {
+                    joins = corner.along + here.along
+                    beside = back
+                    break
+                }
+                let t = min(1, back / ramp), eased = t * t * (3 - 2 * t)
+                leg.append(here.base + here.normal * (side * eased * max(offset, off)))
+                back += step
+            }
+            guard let joins else { return nil }
+            points += path.points(from: from, to: turnoutAt) + [tail, turnout] + leg
+            tails.append((tail, length, stop.reach, beside + foldClose))
+            from = joins
+        }
+        points += path.points(from: from, to: path.length)
+        let folded = WorldPath(points)
+        var folds: [RealWorldDemo.TrackPlan.Fold] = []
+        var stations: [Double] = []
+        var beside: [ClosedRange<Double>] = []
+        for (tail, length, reach, close) in tails {
+            guard let index = folded.points.firstIndex(of: tail), index > 0, index < folded.points.count - 1 else { return nil }
+            let at = folded.distances[index]
+            folds.append(RealWorldDemo.TrackPlan.Fold(turnout: at - length, tail: at, onward: folded.distances[index + 1]))
+            stations.append(at - length + zigzagClear + reach)
+            beside += [max(0, at - length - close)...(at - length), folded.distances[index + 1]...min(folded.length, folded.distances[index + 1] + close)]
+        }
+        return FoldedWay(path: folded, folds: folds, stops: stations, beside: beside)
+    }
+}
+

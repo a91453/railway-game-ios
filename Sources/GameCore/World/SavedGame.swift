@@ -329,8 +329,12 @@ extension SavedGame: Codable {
         // an earlier save holds neither and reads as it ran: the fare
         // itself, and 1.1 times its rating (the high-speed set its
         // rating), so no line's fares or loads jump: nothing to turn.
-        // Version 119 to 122 (120 and 121 are reserved in the work
-        // registry for other work): a station can be a signal station
+        // Version 119 to 120: a line with runs can send only those from
+        // its first train to its last (`"runHours"`, decision 1150's later
+        // note). An earlier save's lines send every run, as they did:
+        // nothing to turn.
+        // Version 120 to 122 (121 is reserved in the work registry for
+        // FREIGHT-EXPORT): a station can be a signal station
         // (`"signal": true`, decision 1153). A station of an earlier save
         // is none: nothing to turn.
         self.world = world

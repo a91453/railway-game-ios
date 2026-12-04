@@ -1,0 +1,143 @@
+import Foundation
+import XCTest
+@testable import GamePresentation
+
+/// Decision 1152 (continued): JR Kyushu's KiHa 185 series, the Kyushu Odan
+/// Limited Express's diesel railcars, the owner's old car rebuilt by the
+/// local studio, and the Hohi Line's trains drawn as it but for the ASO
+/// BOY!'s own runs.
+final class Map3DKyushuKiha185Tests: XCTestCase {
+    func testTheCarDecodesAtTheRealSize() throws {
+        for far in [false, true] {
+            let model = try XCTUnwrap(Map3DKyushuKiha185.model(far: far), "far \(far)")
+            XCTAssertEqual(model.length, Map3DKyushuKiha185.pitch, accuracy: 0.01)
+            XCTAssertEqual(model.maximum.y - model.minimum.y, 2.912, accuracy: 0.01, "2.912 m wide")
+            XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01)
+            XCTAssertEqual(model.maximum.z, 4.01, accuracy: 0.01, "the air conditioners and the exhaust 4.01 m up")
+            XCTAssertTrue(Map3DKyushuKiha185.registration.triangles.contains(model.triangleCount))
+            XCTAssertTrue(Map3DKyushuKiha185.registration.length.contains(model.length))
+        }
+    }
+
+    /// Decision 420: the far car has fewer than half the near car's
+    /// triangles.
+    func testTheFarCarIsLessThanHalf() throws {
+        let near = try XCTUnwrap(Map3DKyushuKiha185.model()).triangleCount
+        let far = try XCTUnwrap(Map3DKyushuKiha185.model(far: true)).triangleCount
+        XCTAssertLessThan(2 * far, near)
+    }
+
+    /// The wheels stand on the 1,067 mm gauge, and only the dark running
+    /// gear reaches the rail.
+    func testTheWheelsStandOnTheNarrowGauge() throws {
+        let low = try XCTUnwrap(Map3DKyushuKiha185.model()).vertices.filter { $0.z < 0.05 }
+        XCTAssertFalse(low.isEmpty)
+        XCTAssertTrue(low.allSatisfy { $0.color == Map3DPalette.dark }, "only the wheels reach the rail")
+        let widest = low.map { abs($0.y) }.max() ?? 0
+        XCTAssertGreaterThan(widest, 1.067 / 2)
+        XCTAssertLessThan(widest, 1.067 / 2 + 0.15)
+    }
+
+    /// Only the palette's colours: the red body and doors, the dark roof,
+    /// and the cab's lamps on its face at +x.
+    func testTheColoursAreThePalettes() throws {
+        let colours = Set(Map3DKyushuKiha185.meshPalette)
+        for far in [false, true] {
+            let model = try XCTUnwrap(Map3DKyushuKiha185.model(far: far))
+            let used = Set(model.vertices.map(\.color))
+            XCTAssertTrue(used.isSubset(of: colours), "far \(far)")
+            for colour in [Map3DPalette.mtrRed, Map3DPalette.dark, Map3DTrainStyle.glass, Map3DTrainStyle.headlamp, Map3DPalette.lantern] {
+                XCTAssertTrue(used.contains(colour), "far \(far): \(colour)")
+            }
+            let lamps = model.vertices.filter { $0.color == Map3DTrainStyle.headlamp || $0.color == Map3DPalette.lantern }
+            XCTAssertTrue(lamps.allSatisfy { $0.x > 9 }, "far \(far)")
+        }
+    }
+
+    /// Each door is the run of triangles the studio's tool wrote as its
+    /// node, all of them inside its outline on its own wall, and no other
+    /// triangle on that wall is.
+    func testEachDoorIsAPieceOfItsOwn() throws {
+        for far in [false, true] {
+            let name = "far \(far)"
+            let vertices = try XCTUnwrap(Map3DKyushuKiha185.model(far: far)).vertices
+            let doors = Map3DKyushuKiha185.doors(far: far)
+            XCTAssertEqual(doors.count, 4, name)
+            var taken = Set<Int>()
+            for door in doors {
+                let run = door.triangles(side: door.side)
+                XCTAssertFalse(run.isEmpty, name)
+                for triangle in run {
+                    taken.insert(triangle)
+                    for corner in vertices[3 * triangle ..< 3 * triangle + 3] {
+                        XCTAssertTrue(door.contains(Map3DPoint(corner.x, corner.y, corner.z)),
+                                      "\(name): triangle \(triangle) is outside its door")
+                    }
+                }
+            }
+            XCTAssertEqual(taken.count, doors.map { $0.triangles(side: $0.side).count }.reduce(0, +), "\(name): no triangle in two doors")
+            XCTAssertEqual(taken.max().map { $0 + 1 }, vertices.count / 3, "\(name): the doors are the mesh's last triangles")
+            for triangle in 0 ..< vertices.count / 3 where !taken.contains(triangle) {
+                let corners = vertices[3 * triangle ..< 3 * triangle + 3].map { Map3DPoint($0.x, $0.y, $0.z) }
+                XCTAssertFalse(doors.contains { door in corners.allSatisfy { door.contains($0) } },
+                               "\(name): wall triangle \(triangle) lies in a door")
+            }
+        }
+    }
+
+    /// The set is always the two cars back to back, the one car leading
+    /// and turned round at the back, its white lamps lit at the front and
+    /// the red ones at the back.
+    func testTheSetIsTwoCarsBackToBack() throws {
+        for far in [false, true] {
+            let set = Map3DTrainSet.kyushuKiha185(far: far)
+            XCTAssertEqual(set.fixedCars, 2)
+            XCTAssertEqual(set.far, far ? nil : "kyushuKiha185Far")
+            let cars = set.build()
+            XCTAssertNil(cars.middle)
+            let head = cars.head, tail = try XCTUnwrap(cars.tail)
+            let headGlow = head.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertFalse(headGlow.isEmpty)
+            XCTAssertTrue(headGlow.allSatisfy { $0.color == Map3DTrainStyle.headlamp && $0.x > 9 })
+            let tailGlow = tail.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertFalse(tailGlow.isEmpty)
+            XCTAssertTrue(tailGlow.allSatisfy { $0.color == Map3DPalette.lantern && $0.x < -9 }, "the back car's cab faces back")
+        }
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushuKiha185.key, in: .english), "KiHa 185 series")
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushuKiha185.key, in: .traditionalChinese), "キハ185 系")
+    }
+
+    /// The Hohi Line's Kyushu Odan runs are drawn as the KiHa 185's two
+    /// cars, and only the ASO BOY!'s own runs (those that turn at Miyaji,
+    /// the timetable's eighth station, the switchback counted, decision
+    /// 1161) as its four: the run numbers
+    /// ``Map3DRealTrains/hohiAsoboyRuns`` names are those of the bundled
+    /// timetable.
+    func testTheHohiLineRunsTheKiha185AndTheAsoboyOnItsOwnRuns() throws {
+        let line = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "jrkyushu", id: "HH", name: ""))
+        XCTAssertEqual(line.key, Map3DKyushuKiha185.key)
+        XCTAssertEqual(line.cars, 2)
+
+        let url = Map3DRealTrainsTests.resources.appendingPathComponent("MapPacks/fukuoka/jrkyushu_times.json")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let lines = try XCTUnwrap(json["lines"] as? [String: Any])
+        let hohi = try XCTUnwrap(lines["HH"] as? [String: Any])
+        let sets = try XCTUnwrap(hohi["sets"] as? [String: [[Int]]])
+        XCTAssertEqual(sets.count, 1)
+        let runs = try XCTUnwrap(sets.values.first)
+        let miyaji = 7
+        let asoboy = Set(runs.indices.filter { [runs[$0].first, runs[$0][runs[$0].count - 2]].contains(miyaji) })
+        XCTAssertEqual(asoboy, Map3DRealTrains.hohiAsoboyRuns)
+
+        for number in runs.indices {
+            let drawn = Map3DRealTrains.formation(of: line, system: "jrkyushu", place: "每日#E\(number)")
+            XCTAssertEqual(drawn, asoboy.contains(number) ? .init(key: Map3DKyushuAsoboy.key, cars: 4)
+                                                          : .init(key: Map3DKyushuKiha185.key, cars: 2), "run \(number)")
+            let dayBefore = Map3DRealTrains.formation(of: line, system: "jrkyushu", place: "-每日#E\(number)")
+            XCTAssertEqual(dayBefore.key, drawn.key, "run \(number) of the day before")
+        }
+        // The Relay Kamome keeps its two fleets.
+        let relay = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "jrkyushu", id: "RK", name: ""))
+        XCTAssertTrue(relay.runs.isEmpty)
+    }
+}
