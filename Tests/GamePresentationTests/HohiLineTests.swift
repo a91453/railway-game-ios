@@ -13,11 +13,17 @@ import XCTest
 @MainActor
 final class HohiLineTests: XCTestCase {
     static let id = "jrkyushu:HH"
-    static let stops = ["熊本", "新水前寺", "肥後大津", "瀨田", "立野", "阿蘇", "宮地", "波野", "豐後荻", "豐後竹田", "緒方", "三重町", "大分"]
+    static let stops = ["熊本", "新水前寺", "肥後大津", "瀨田", "立野", "立野折返線", "阿蘇", "宮地", "波野", "豐後荻", "豐後竹田", "緒方", "三重町", "大分"]
+    /// Decision 1161 (TATENO-ZIGZAG): the switchback's two stops, Tateno's
+    /// station and the dead end above it, where every train reverses; the
+    /// dead end is no station, only a stop of the line.
+    static let switchback = ["立野", "立野折返線"]
+    static let signal = "立野折返線"
     /// The loops where the limited expresses meet, which none calls at.
     static let passed: Set = ["瀨田", "波野"]
 
-    /// Its thirteen stations with their English names, on 1,067 mm track;
+    /// Its thirteen stations with their English names and the dead end
+    /// above Tateno, on 1,067 mm track;
     /// the Kyushu Odan Express three times each way from end to end, the
     /// ASO BOY! twice each way from Kumamoto to Miyaji, at the timetable's
     /// times, every train passing Seta and Namino.
@@ -39,6 +45,17 @@ final class HohiLineTests: XCTestCase {
         let real = runs.runs.filter { !$0.positioning }
         XCTAssertEqual(real.count, 10)
         let whole = real.filter { $0.calls.count == Self.stops.count }
+        // Decision 1161: every train calls at the dead end above Tateno,
+        // between Tateno and Aso, to reverse; none has passengers there.
+        XCTAssertTrue(real.allSatisfy { run in
+            let calls = run.calls.map(\.station)
+            guard let at = calls.firstIndex(of: Self.signal), at > 0, at < calls.count - 1 else { return false }
+            return Set([calls[at - 1], calls[at + 1]]) == ["立野", "阿蘇"] && !run.passes.contains(Self.signal)
+        })
+        XCTAssertEqual(runs.tracks[Self.signal], 1)
+        XCTAssertEqual(stations.first { $0.chinese == Self.signal }?.english, "Tateno Switchback")
+        XCTAssertEqual(RealBranchLine.zigzags[Self.id]?.stops, Set(Self.switchback))
+        XCTAssertEqual(RealBranchLine.zigzags[Self.id]?.signals, [Self.signal])
         XCTAssertEqual(whole.count, 6, "the Kyushu Odan Express, three each way")
         let miyaji = real.filter { [$0.calls.first?.station, $0.calls.last?.station].contains("宮地") }
         XCTAssertEqual(miyaji.count, 4, "the ASO BOY!, two each way")
@@ -61,8 +78,9 @@ final class HohiLineTests: XCTestCase {
     }
 
     /// Bought alone from a new game begun round Kumamoto: sets of four cars on 1,067 mm
-    /// track, its thirteen stations, and a whole day with every train sent and
-    /// none in a deadlock.
+    /// track, its thirteen stations and the signal station above Tateno, its
+    /// trains reversing at both (decision 1161), and a whole day with every
+    /// train sent and none in a deadlock.
     func testTheLineIsBoughtAloneAndRunsItsDay() throws {
         let session = try FukuokaRailwaysTests.fukuoka(start: 2, balance: RelayKamomeTests.everyLine)
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.map(\.id) == [Self.id] }, "sold by itself")
@@ -86,7 +104,32 @@ final class HohiLineTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(world.train(id: id)).cars, 4)
         }
         let track = Set(try XCTUnwrap(bought.track))
-        XCTAssertEqual(Set(world.network.edges.filter { track.contains($0.id) }.map(\.gauge)), [.cape])
+        let edges = world.network.edges.filter { track.contains($0.id) }
+        XCTAssertEqual(Set(edges.map(\.gauge)), [.cape])
+
+        // Decision 1161: the switchback. The dead end above Tateno is a
+        // signal station, closed to passengers; the line's trains turn
+        // back there and at Tateno, up the line and down it; nothing else
+        // of the general purchase is lost: no mountain track, the real
+        // line's short bridges, a loop at Tateno.
+        let signals = world.stations.filter(\.isSignal)
+        XCTAssertEqual(signals.map(\.name), [Self.signal])
+        XCTAssertTrue(signals.allSatisfy { $0.operationMode == .closed && line.stops.contains($0.id) })
+        let journey = try XCTUnwrap(world.lineJourney(line.id))
+        let turned = journey.intermediateTurnbacks.compactMap { world.station(id: line.stops[journey.legs[$0].from])?.name }
+        XCTAssertEqual(turned.sorted(), (Self.switchback + Self.switchback).sorted(), "each once up the line and once down it")
+        XCTAssertFalse(edges.contains(where: \.mountain))
+        XCTAssertTrue(edges.contains { $0.structure == .bridge }, "the real line's short bridges")
+        let main = try XCTUnwrap(acquisition.pieces.first)
+        XCTAssertEqual(main.folds?.count, 2)
+        for name in Self.switchback {
+            let station = try XCTUnwrap(world.stations.first { $0.name == name })
+            XCTAssertEqual(world.network.platforms(of: station.id).count, name == Self.signal ? 1 : 2, name)
+            // Each of its tracks ends past it: no way leads on.
+            for platform in world.network.platforms(of: station.id) {
+                XCTAssertTrue(Self.endsInADeadEnd(platform.edge, in: world.network), name)
+            }
+        }
 
         var played = world
         var stuck = 0
@@ -102,6 +145,34 @@ final class HohiLineTests: XCTestCase {
         XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key])
         let after = try XCTUnwrap(played.line(id: line.id))
         XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 10, "every run of the day sent")
+    }
+
+    /// Whether the track `edge` is on leads, one way or the other, to a
+    /// dead end without passing a turnout that leads away from it: a
+    /// switchback's tail, its loop's two ends on it.
+    static func endsInADeadEnd(_ edge: TrackEdgeID, in network: RailwayNetwork) -> Bool {
+        var degree: [TrackNodeID: Int] = [:]
+        for edge in network.edges {
+            degree[edge.from, default: 0] += 1
+            degree[edge.to, default: 0] += 1
+        }
+        guard let start = network.edge(edge) else { return false }
+        // Out from the edge through the nodes of the tail and its loop,
+        // not through the turnout the legs leave by: a node of three edges
+        // one of which was not reached from the tail's side.
+        var seen: Set<TrackEdgeID> = [edge]
+        var queue = [start.from, start.to]
+        var visited: Set<TrackNodeID> = []
+        var ends = 0
+        while let node = queue.popLast() {
+            guard visited.insert(node).inserted else { continue }
+            if degree[node] == 1 { ends += 1 }
+            guard visited.count < 40 else { return ends > 0 }
+            for next in network.edges where (next.from == node || next.to == node) && seen.insert(next.id).inserted {
+                queue.append(next.from == node ? next.to : next.from)
+            }
+        }
+        return ends > 0
     }
 
     /// A game on the map laid before decision 1115, whose east edge is at
