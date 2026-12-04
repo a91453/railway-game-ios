@@ -1074,35 +1074,9 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 496: a real light rail's five-module train, `modules`
-    /// front to back placed at `centres` as its assembly has them
-    /// (`tools/kaohsiung-light-rail/assembly-*.json`; since decision 1132
-    /// only the Citadis), the last turned round,
-    /// cut at its middle into the light metro's two cars as
-    /// ``articulated(_:formation:cuts:lamps:)`` cuts the five-section LRT,
-    /// the ends' lamp lenses lit (``litLenses(_:front:)``). `far`: the
-    /// modules' light versions, a set of `key` + `Far`.
-    ///
-    /// Decision 985: laid at its halves' own lengths, the whole train its
-    /// real 33 to 34 m, a real line's and the player's alike, not each
-    /// half stretched to a car of 20 m (``Map3DRealTrains/carPitch``),
-    /// the train 40 m.
-    static func fiveModuleLRT(_ key: String, far: Bool, centres: [Float],
-                              modules: @escaping @Sendable () -> [Map3DModelPack.Model]) -> Map3DTrainSet {
-        Map3DTrainSet(key: far ? key + "Far" : key, ownLengths: true, fixedCars: 2, far: far ? nil : key + "Far") {
-            var builder = StationKitBuilder()
-            for (index, module) in modules().enumerated() {
-                builder.add(module, at: Map3DPoint(centres[index], 0, 0), angle: index == centres.count - 1 ? .pi : 0)
-            }
-            let cars = articulated(key, formation: .flat(named: key, from: builder.mesh), cuts: [0], lamps: nil).build()
-            return Cars(head: litLenses(cars.head, front: true), middle: nil,
-                        tail: cars.tail.map { litLenses($0, front: false) }, single: nil)
-        }
-    }
-
     /// Decision 1122: a real light rail's train, the local studio's whole
     /// five-module model (``Map3DDanhaiLRT``, ``Map3DAnkengLRT``; decision
-    /// 1132: ``Map3DKaohsiungCAF``), cut at x 0
+    /// 1132: ``Map3DKaohsiungCAF``, ``Map3DKaohsiungCitadis``), cut at x 0
     /// into its two halves as ``articulated(_:formation:cuts:lamps:)`` cuts
     /// any LRT, each half at its own length (decision 985): the whole train
     /// its real 33 to 34 m, a real line's and the player's alike. Lamps as
@@ -1136,16 +1110,11 @@ public struct Map3DTrainSet: Sendable {
         studioLRT(Map3DKaohsiungCAF.key, far: far) { Map3DKaohsiungCAF.model(far: far) }
     }
 
-    /// Decision 496: its second, Alstom's Citadis 305 (#1506's
-    /// ``Map3DKaohsiungCitadis``), M1 SC1 NP SC2 M2. Decision 1132: it
-    /// stays drawn until the studio's far front half is under half its
-    /// near one (decision 420; revision-2's 1,562 of 3,086).
+    /// Decision 496: its second, Alstom's Citadis 305; decision 1132: the
+    /// studio's (``Map3DKaohsiungCitadis``).
     static func kaohsiungCitadis(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("klrtCitadis", far: far, centres: [12.775, 5.325, 0, -5.325, -12.775]) {
-            Map3DKaohsiungCitadis.Unit.allCases.map { Map3DKaohsiungCitadis.model($0, far: far) }
-        }
+        studioLRT(Map3DKaohsiungCitadis.key, far: far) { Map3DKaohsiungCitadis.model(far: far) }
     }
-
 
     /// Decision 558: a Wenhu line train: pairs of an A car and a B car,
     /// A-B-A-B (four cars, the line's), none turned round: the A car's +x

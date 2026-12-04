@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark yamaguchi-kintai-bridge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "yamaguchi-kintai-bridge" : {
+      "hash" : "cb3c39a185fc2516",
+      "triangles" : 4112
+    },
+    "yamaguchi-kintai-bridge-far" : {
+      "hash" : "b7a7831a2d338312",
+      "triangles" : 1732
+    }
+  }
+}

@@ -301,6 +301,10 @@ final class Map3DSceneCache {
     private var region: WorldRegion?
     /// Decision 517 續 (PR 3b): the point it is built round.
     private var builtFocus: (x: Double, y: Double)?
+    /// Playable 3D (Step 2): the build number currently displayed by the live
+    /// 3D view, so chained background rebuilds pre-upload the cumulative diff
+    /// from that exact build off the main thread instead of stalling the UI.
+    var lastShownBuild: Int?
     private var memoryWarning: NSObjectProtocol?
 
     private init() {
@@ -324,6 +328,7 @@ final class Map3DSceneCache {
         building = nil
         region = nil
         builtFocus = nil
+        lastShownBuild = nil
     }
 
     private func finished(_ number: Int) {
@@ -340,10 +345,10 @@ final class Map3DSceneCache {
     }
 
     func scene(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) async -> Map3DBuiltScene {
-        await task(for: session, focus: focus, palette: palette).value
+        await task(for: session, focus: focus, palette: palette, prebuildBuffers: true).value
     }
 
-    private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Task<Map3DBuiltScene, Never> {
+    private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool = false) -> Task<Map3DBuiltScene, Never> {
         let vintageLines = session.vintageLineIDs
         let key = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette, vintageLines: vintageLines)
         if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: session.map3DWorld) {
@@ -401,7 +406,13 @@ final class Map3DSceneCache {
         // Decision 699: and its airports' airfields.
         let airfields = BaseMapFiles.airfields
         let facades = key.facades
-        let task = Task.detached(priority: .userInitiated) {
+        // Playable 3D (Step 2): incremental track/station rebuilds run at
+        // `.utility` priority and pre-build Metal chunk buffers off the main
+        // thread so laying elevated/tunnel ramps or stations never stalls 3D
+        // camera panning or UI input while `pendingBuilt` bridges at 0 ms.
+        let priority: TaskPriority = partOf != nil ? .utility : .userInitiated
+        let maker = prebuildBuffers ? MTLCreateSystemDefaultDevice().map(Map3DChunkMaker.init(device:)) : nil
+        let task = Task.detached(priority: priority) {
             let seconds = { (duration: Duration) in Double(duration.components.seconds) + Double(duration.components.attoseconds) * 1e-18 }
             let vintageEdges = Map3DVintageLineAccessories.vintageEdges(in: world, lines: vintageLines)
             // Decision 517 續 (PR 3b): the scene before, once built, with
@@ -417,12 +428,28 @@ final class Map3DSceneCache {
                                                                                         to: source.snapshot, world),
                                                       in: old.scene, map: WorldRegion(bounds: world.bounds))
                     let scene = source.scene(rebuilding: keys, of: old.scene)
+                    var history = old.rebuiltFrom.mapValues { $0.union(keys) }
+                    if let oldNumber = old.buildNumber {
+                        history[oldNumber] = keys
+                    }
+                    if history.count > 16 {
+                        let recent = history.keys.sorted(by: >).prefix(16)
+                        history = Dictionary(uniqueKeysWithValues: recent.compactMap { id in history[id].map { (id, $0) } })
+                    }
+                    let shownBuild = await MainActor.run { Map3DSceneCache.shared.lastShownBuild }
+                    let uploadKeys = (shownBuild.flatMap { history[$0] } ?? keys).union(keys)
+                    let readyRebuilt: (keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks)? = maker.map { maker in
+                        let matching = scene.chunks.filter { uploadKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+                        return (keys: uploadKeys, ready: maker.make(matching))
+                    }
                     let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                         why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
                         triangles: scene.triangleCount, readSeconds: seconds(read - started), buildSeconds: seconds(clock.now - read),
                         wall: Date().timeIntervalSince1970, rebuiltChunks: keys.count))
                     return Map3DBuiltScene(scene: scene, source: source, buildNumber: number,
-                                           rebuilt: old.buildNumber.map { (from: $0, keys: keys) })
+                                           rebuilt: old.buildNumber.map { (from: $0, keys: keys) },
+                                           rebuiltFrom: history,
+                                           readyRebuilt: readyRebuilt)
                 }
             }
             let clock = ContinuousClock()
@@ -445,11 +472,12 @@ final class Map3DSceneCache {
                                           facades: facades, vintageEdges: vintageEdges)
             let read = clock.now
             let scene = source.scene(focus: centre)
+            let readyAll = maker?.make(scene.chunks)
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
                 triangles: scene.triangleCount, readSeconds: seconds(read - started), buildSeconds: seconds(clock.now - read),
                 wall: Date().timeIntervalSince1970, slowest: scene.slowestSteps(3)))
-            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number)
+            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number, readyAll: readyAll)
         }
         self.key = key
         game = session
@@ -476,6 +504,14 @@ struct Map3DBuiltScene: Sendable {
     /// Decision 517 續 (PR 3b): built from the scene of build `from` with
     /// only its chunks at `keys` built again; `nil` when built whole.
     var rebuilt: (from: Int, keys: Set<Map3DStreaming.Key>)?
+    /// Playable 3D (Step 2): cumulative chunk diff from recent ancestor builds
+    /// in this incremental chain so rapid multi-segment track builds still
+    /// swap incrementally instead of falling back to full scene upload.
+    var rebuiltFrom: [Int: Set<Map3DStreaming.Key>] = [:]
+    /// Pre-uploaded Metal buffers for incremental `rebuiltFrom` keys.
+    var readyRebuilt: (keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks)? = nil
+    /// Pre-uploaded Metal buffers for a full scene rebuild.
+    var readyAll: Map3DReadyChunks? = nil
 }
 
 /// Decision 358: what a scene is built from, read once (the files) and

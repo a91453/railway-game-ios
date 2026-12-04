@@ -199,7 +199,12 @@ float map3dSunSeen(float3 world, float3 normal, constant Map3DUniforms &uniforms
     if (edge >= 1.0 || at.z <= 0.0 || at.z >= 1.0) { return 1.0; }
     constexpr sampler s(coord::normalized, filter::linear, address::clamp_to_edge, compare_func::less_equal);
     float2 uv = float2(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5);
-    float texel = uniforms.sunShadow.y, depth = at.z - uniforms.sunShadow.w;
+    float texel = abs(uniforms.sunShadow.y), depth = at.z - uniforms.sunShadow.w;
+    float fade = strength * (1.0 - smoothstep(0.85, 1.0, edge));
+    // Map3D phone performance, step 5 (2026-12-03): a negative texel is
+    // Automatic over its budget (Map3DSunShadow.loweredTaps): one compare,
+    // the sampler's own two-by-two, a harder edge.
+    if (uniforms.sunShadow.y < 0.0) { return mix(1.0, sunShadow.sample_compare(s, uv, depth), fade); }
     // Tent PCF, four bilinear compares weighted to a 3x3 tent (Castano,
     // The Witness; after ImmersiveMap's shadowWindowVisibility in
     // Render/Shaders/Shared/RenderUniforms.h, MIT, Copyright (c) 2025-2026
@@ -217,7 +222,7 @@ float map3dSunSeen(float3 world, float3 normal, constant Map3DUniforms &uniforms
     seen += w0.x * w1.y * sunShadow.sample_compare(s, baseUV + float2(o0.x, o1.y) * texel, depth);
     seen += w1.x * w1.y * sunShadow.sample_compare(s, baseUV + float2(o1.x, o1.y) * texel, depth);
     seen *= 1.0 / 16.0;
-    return mix(1.0, seen, strength * (1.0 - smoothstep(0.85, 1.0, edge)));
+    return mix(1.0, seen, fade);
 }
 
 // Decision 721: the night. As the city's lights come on (shade.y) the
@@ -372,18 +377,21 @@ constant float3 windowWarm = {1.0, 0.784, 0.420};
 constant float3 nightWindowsFar = {0.25, 0.7, 1.4};
 
 // Decision 721: how much of the street lights' light reaches `at` on a
-// road: the nearest pools of the nine squares round it.
+// road: the nearest pools of the nine squares round it. Map3D phone
+// performance, step 5 (2026-12-03): exp falls as the distance grows, so the
+// brightest pool is the nearest lamp's: the nine squared distances, their
+// least, and one exp, not nine (the same light).
 float map3dRoadPool(float2 at) {
     float2 g = at / roadPoolCell, cell = floor(g);
-    float best = 0.0;
+    float nearest = 1.0e30;
     for (int i = -1; i <= 1; i++) {
         for (int j = -1; j <= 1; j++) {
             float2 c = cell + float2(float(i), float(j));
-            float d = length(g - (c + float2(hash12(c + 3.1), hash12(c + 7.7)))) * roadPoolCell;
-            best = max(best, exp(-d * d / roadPool.z));
+            float2 off = g - (c + float2(hash12(c + 3.1), hash12(c + 7.7)));
+            nearest = min(nearest, dot(off, off));
         }
     }
-    return roadPool.x + roadPool.y * best;
+    return roadPool.x + roadPool.y * exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z);
 }
 
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors

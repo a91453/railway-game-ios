@@ -85,12 +85,16 @@ struct Map3DPreviewScreen: View {
     /// or station highlighted with a 3D wireframe and compact info card.
     @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
-    /// Playable 3D (Step 1): world-anchored 3D alert bubbles, floating bus-stop
-    /// pins, and an isolated screen state so management sheets open right over
-    /// 3D without kicking the player back to the 2D map.
+    /// Playable 3D (Steps 1 & 2): world-anchored 3D alert bubbles, unified
+    /// performance-capped transit stop pins, an isolated screen state, and
+    /// tick-memoized 3D build preview geometry.
     @State private var alertBubbles = Map3DAlertBubblesState()
-    @State private var busStopMarks = Map3DBusStopMarkState()
+    @State private var transitMarks = Map3DTransitMarkState()
     @State private var map3DScreen = GameScreenState()
+    @State private var buildPreviewCache = Map3DBuildPreviewCache()
+    /// Playable 3D (Step 2): active in-3D quick construction tool (track laying
+    /// or station placement) running directly over the 3D scene without leaving it.
+    @State private var quickBuildTool: Map3DQuickBuildTool? = nil
     /// Decision 403 (續二): the photo of the 3D map just taken, to share.
     @State private var photo = Map3DPhotoState()
     /// Decision 987 (PHOTO-MODE): the photo mode while it is open.
@@ -135,7 +139,9 @@ struct Map3DPreviewScreen: View {
         let driver = self.driver
         let driving = session.manualDrivePhase
         let ambient = ambientScreen?.ambient
-        let activeBuilding = activeBuildingCard(language: language, ambient: ambient)
+        let activeBuilding = activeBuildingState(language: language, ambient: ambient)
+        let activePreview = activeBuildPreview(ambient: ambient)
+        let effectiveShowsUnderground = showsUnderground || (quickBuildTool == .track && session.networkHeight < 0)
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
@@ -143,9 +149,12 @@ struct Map3DPreviewScreen: View {
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
-                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, busStopMarks: busStopMarks, showsUnderground: showsUnderground,
+                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
-                      buildingWireframe: activeBuilding?.wireframe,
+                      buildingWireframe: activeBuilding.card?.wireframe,
+                      buildingWireframeRevision: activeBuilding.revision,
+                      buildPreview: activePreview.mesh,
+                      buildPreviewRevision: activePreview.revision,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       onStats: { stats = $0 })
                 .ignoresSafeArea()
@@ -158,20 +167,21 @@ struct Map3DPreviewScreen: View {
                 screenshotClean: Self.screenshotClean,
                 driving: driving != nil,
                 canManageIn3D: openStation != nil,
+                isQuickBuilding: quickBuildTool != nil,
                 canOpenAirports: openAirports != nil,
                 builtReady: built != nil,
                 modelsReady: modelsReady,
                 trainLabels: trainLabels,
                 airportMarks: airportMarks,
                 alertBubbles: alertBubbles,
-                busStopMarks: busStopMarks,
+                transitMarks: transitMarks,
                 stationTag: stationTag,
                 edgeLabels: edgeLabels,
-                activeBuilding: activeBuilding,
+                activeBuilding: activeBuilding.card,
                 onTapTrain: followTappedTrain,
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
-                onSelectBusStop: selectBusStopPin,
+                onSelectTransitMark: selectTransitMark,
                 onOpenStation: openStationIn3D,
                 onEditBusRoute: { routeID in
                     buildingCard = nil
@@ -218,6 +228,7 @@ struct Map3DPreviewScreen: View {
                     screenshotClean: Self.screenshotClean,
                     canManageIn3D: openStation != nil,
                     handedOver: handedOver != nil,
+                    quickBuildTool: quickBuildTool,
                     discoveryTour: discoveryTour,
                     cameraSpots: cameraSpots,
                     followView: $followView,
@@ -232,6 +243,8 @@ struct Map3DPreviewScreen: View {
                         }
                     },
                     closeTour: { discoveryTour = nil },
+                    startQuickBuild: enterQuickBuild,
+                    closeQuickBuild: exitQuickBuild,
                     openLines: { map3DScreen.panel = .lines },
                     openEconomy: {
                         map3DScreen.economyFocus = nil
@@ -242,6 +255,7 @@ struct Map3DPreviewScreen: View {
             // Decision 388: on the 2D map's lines (``HUDMargins``), not the
             // 16 points of a plain padding, so nothing jumps between them.
             .padding(CGFloat(HUDMargins.edge))
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: quickBuildTool)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followedTrain?.id)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.busFollowBar != nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.cabinFollowBar != nil)
@@ -334,25 +348,35 @@ struct Map3DPreviewScreen: View {
         // once the scene is up to stand it on.
         .onChange(of: sceneVersion) { _, _ in
             refreshAlertAnchors()
-            refreshBusStopAnchors()
+            refreshTransitAnchors()
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
             stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)),
                             seenBy: camera)
         }
-        // Playable 3D (Step 1): keep 3D alert anchors & player bus-stop pins synced.
+        // Playable 3D (Steps 1 & 2): keep 3D alert anchors & unified transit stop pins synced.
         .onChange(of: session.mapBubbles, initial: true) { _, _ in
             refreshAlertAnchors()
         }
-        .onChange(of: session.map3DWorld.busRoutes, initial: true) { _, _ in
-            refreshBusStopAnchors()
+        .onChange(of: transitAnchorsKey, initial: true) { _, _ in
+            refreshTransitAnchors()
         }
-        // Playable 3D (Step 1): if a management sheet invoked a 2D build tool
-        // (e.g. build track or move bus stops), hand off to Build so
-        // Map3DBuildReturn brings the player straight back to this 3D viewpoint.
+        // Playable 3D (Steps 1 & 2): if a management sheet invoked a 2D build
+        // tool (e.g. move bus stops -> .bus), hand off to Build so Map3DBuildReturn
+        // brings the player straight back to this 3D viewpoint. Keep in-3D quick
+        // track/station construction right here inside 3D.
         .onChange(of: session.tool) { _, newTool in
-            guard newTool != .select, let build else { return }
+            if newTool == .select {
+                if quickBuildTool != nil { quickBuildTool = nil }
+                return
+            }
+            if quickBuildTool != nil, newTool == .network,
+               session.networkMode == .build || session.networkMode == .platform {
+                return
+            }
+            quickBuildTool = nil
+            guard let build else { return }
             map3DScreen.panel = nil
             guard let scene, let camera = cameraLink.camera else { return }
             build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
@@ -439,6 +463,11 @@ struct Map3DPreviewScreen: View {
             refreshCameraSpots()
         }
         .onDisappear {
+            if quickBuildTool != nil {
+                quickBuildTool = nil
+                session.clearNetworkDraft()
+                session.selectTool(.select)
+            }
             stopSpotterTV(stopFollow: false)
             tappedAircraftCard = nil
             // Decision 987: a train the photo mode followed is let go.
@@ -527,6 +556,7 @@ struct Map3DPreviewScreen: View {
         // Decision 313: building is on the 2D map; this
         // takes the player there with the tools out.
         Button {
+            quickBuildTool = nil
             guard let scene, let camera = cameraLink.camera else { return close() }
             build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
         } label: {
@@ -859,21 +889,195 @@ struct Map3DPreviewScreen: View {
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): active building highlight —
     /// track-laying demolition preview takes priority over a tapped building,
     /// and hides during vehicle follow, manual drive, ambient or photo mode.
-    private func activeBuildingCard(language: DisplayLanguage, ambient: AmbientScreen?) -> Map3DBuildingCard? {
+    /// Cached across 600× clock ticks with a monotonic revision so Metal never
+    /// deep-compares wireframe vertex arrays per tick.
+    private func activeBuildingState(language: DisplayLanguage, ambient: AmbientScreen?) -> (card: Map3DBuildingCard?, revision: UInt64) {
         guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
               !session.isFollowingVehicle, session.manualDrivePhase == nil else {
-            return nil
+            return (nil, 0)
         }
         if let scene, let preview = session.networkPreview, !preview.cleared.isEmpty {
-            return Map3DBuildingInspector.demolitionPreview(
+            let key = Map3DBuildPreviewCache.DemolitionKey(
+                sceneVersion: sceneVersion,
+                clearedIDs: preview.cleared.map(\.id),
+                costAmount: preview.costParts?.demolition.amount,
+                language: language
+            )
+            if let cached = buildPreviewCache.demolitionCard(for: key) {
+                return cached
+            }
+            let card = Map3DBuildingInspector.demolitionPreview(
                 cleared: preview.cleared,
                 cost: preview.costParts?.demolition,
                 in: session.map3DWorld,
                 scene: scene,
                 language: language
             )
+            return buildPreviewCache.storeDemolitionCard(card, for: key)
         }
-        return buildingCard
+        return buildPreviewCache.tappedBuildingCard(buildingCard)
+    }
+
+    /// Playable 3D (Step 2): memoized 3D construction preview mesh keyed by
+    /// O(1) non-tick scalar fields with a monotonic revision so 600× clock
+    /// ticks never re-sample terrain or compare vertex arrays on the main thread.
+    private func activeBuildPreview(ambient: AmbientScreen?) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
+        guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
+              !session.isFollowingVehicle, session.manualDrivePhase == nil,
+              let built else {
+            return (nil, 0)
+        }
+        let world = session.map3DWorld
+        let networkStart = quickBuildTool == .track ? session.networkStart : nil
+        let networkEnd = quickBuildTool == .track ? session.networkEnd : nil
+        let networkPreview = quickBuildTool == .track ? session.networkPreview : nil
+        let platformStretch = quickBuildTool == .station ? session.networkPlatformStretch : nil
+        let platformSite = quickBuildTool == .station ? session.platformSitePlanPoint : nil
+        let canBuildStation = quickBuildTool == .station ? (session.networkStationLayoutPreview?.problem == nil) : true
+        let selectedStation = quickBuildTool == nil && stationTag.station == session.selectedStationID ? stationTag.station : nil
+
+        // While adjusting track height or double-track on an existing (start, end)
+        // pair, keep the last ghost ribbon during the 1-frame async draft gap so
+        // rapid +/− height taps never churn pendingGuide GPU buffers twice per tap.
+        if quickBuildTool == .track,
+           networkPreview == nil,
+           let networkStart,
+           let networkEnd,
+           let held = buildPreviewCache.heldPreview(
+               sceneVersion: sceneVersion,
+               worldEdgeCount: world.network.edges.count,
+               worldPlatformCount: world.network.platforms.count,
+               start: networkStart,
+               end: networkEnd
+           ) {
+            return held
+        }
+
+        let previewFingerprint = networkPreview.map {
+            Map3DBuildPreviewCache.PreviewFingerprint(
+                length: $0.length,
+                startHeight: $0.startHeight,
+                endHeight: $0.endHeight,
+                costAmount: $0.cost?.amount,
+                hasProblem: $0.problem != nil,
+                pointCount: $0.points.count,
+                firstPoint: $0.points.first,
+                lastPoint: $0.points.last,
+                crossoverCount: $0.crossovers.count,
+                unbuiltCount: $0.unbuilt.count,
+                tracedDouble: $0.tracedDouble
+            )
+        }
+
+        let key = Map3DBuildPreviewCache.Key(
+            sceneVersion: sceneVersion,
+            renderedEdgeCount: built.source.world.network.edges.count,
+            renderedPlatformCount: built.source.world.network.platforms.count,
+            worldEdgeCount: world.network.edges.count,
+            worldPlatformCount: world.network.platforms.count,
+            quickBuildTool: quickBuildTool,
+            networkStart: networkStart,
+            networkEnd: networkEnd,
+            previewFingerprint: previewFingerprint,
+            networkBuildsDouble: session.networkBuildsDouble,
+            networkHeight: session.networkHeight,
+            platformEdge: platformStretch?.edge,
+            platformStart: platformStretch?.start,
+            platformEnd: platformStretch?.end,
+            platformSite: platformSite,
+            canBuildStation: canBuildStation,
+            selectedStation: selectedStation
+        )
+        if let cached = buildPreviewCache.mesh(for: key) {
+            return cached
+        }
+
+        let scene = built.scene
+        let space = Map3DPick.Space(scene: scene)
+        let ground = Map3DPick.ground(of: scene, world: world)
+
+        var layers: [Map3DBuildPreview.Mesh] = []
+
+        // 0 ms bridge for newly built tracks/platforms not yet baked into `built.scene`.
+        let pending = Map3DBuildPreview.pendingBuilt(
+            in: world,
+            comparedTo: built.source.world,
+            space: space,
+            ground: ground
+        )
+        if !pending.isEmpty {
+            layers.append(pending)
+        }
+
+        func anchorCoordinate(_ anchor: NetworkAnchor) -> WorldCoordinate? {
+            switch anchor {
+            case .node(let nodeID):
+                return world.network.node(nodeID)?.position
+            case .track(let edgePoint):
+                return world.trackGeometry(of: edgePoint.edge)?.location(at: edgePoint.distance).position
+            case .point(let plan):
+                let flat = space.point(WorldCoordinate(x: plan.x, y: plan.y))
+                let groundUnits = Int64((ground(flat.x, flat.z) * Float(WorldCoordinate.unitsPerMetre)).rounded())
+                return WorldCoordinate(x: plan.x, y: plan.y, z: groundUnits + session.networkHeight)
+            }
+        }
+
+        if let quickBuildTool {
+            switch quickBuildTool {
+            case .track:
+                if let networkPreview {
+                    layers.append(Map3DBuildPreview.trackPreview(
+                        networkPreview,
+                        space: space,
+                        ground: ground,
+                        isDouble: session.networkBuildsDouble
+                    ))
+                } else if let startAnchor = networkStart, let startCoord = anchorCoordinate(startAnchor) {
+                    if let endAnchor = networkEnd, let endCoord = anchorCoordinate(endAnchor) {
+                        layers.append(Map3DBuildPreview.pendingGuide(from: startCoord, to: endCoord, space: space, ground: ground))
+                    } else {
+                        layers.append(Map3DBuildPreview.trackBeacon(at: startCoord, space: space, ground: ground))
+                    }
+                }
+            case .station:
+                if let platformStretch, let platformSite {
+                    layers.append(Map3DBuildPreview.stationPlacement(
+                        stretch: platformStretch,
+                        site: platformSite,
+                        in: world,
+                        space: space,
+                        ground: ground,
+                        canBuild: canBuildStation
+                    ))
+                }
+            }
+        } else if let selectedStation, let station = world.station(id: selectedStation) {
+            layers.append(Map3DBuildPreview.catchmentRing(
+                around: station.location,
+                space: space,
+                ground: ground,
+                style: .selectedStation
+            ))
+        }
+
+        let merged = Map3DBuildPreview.Mesh.merging(layers)
+        let result = merged.isEmpty ? nil : merged
+        return buildPreviewCache.store(result, for: key, hasResolvedTrackPreview: networkPreview != nil)
+    }
+
+    private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
+        buildingCard = nil
+        tappedAircraftCard = nil
+        stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
+        quickBuildTool = tool
+        session.selectTool(.network)
+        session.setNetworkMode(tool == .track ? .build : .platform)
+    }
+
+    private func exitQuickBuild() {
+        quickBuildTool = nil
+        session.clearNetworkDraft()
+        session.selectTool(.select)
     }
 
     /// Decision 517 續 & Decision 1080: a tap at `point` seen by `camera` does
@@ -882,6 +1086,16 @@ struct Map3DPreviewScreen: View {
     /// wireframe and compact info card; tapping empty space dismisses both.
     private func tapped(_ camera: Map3DCamera, at point: CGPoint) {
         guard let scene, !session.isFollowingVehicle else { return }
+        // Playable 3D (Step 2): in-3D quick construction routes taps directly
+        // to GameSession's network track/station placer with 3D ground picking.
+        if quickBuildTool != nil, session.tool == .network, session.tutorial == nil {
+            guard let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld) else {
+                return
+            }
+            let reach = Map3DTap.reach(at: hit.point, camera: camera)
+            session.tapNetwork(at: hit.plan, reach: reach)
+            return
+        }
         // Playable 3D (Step 1): a player train under the finger is followed
         // directly in 3D, matching buses, cable cars and ferries.
         if session.tool == .select, session.tutorial == nil,
@@ -998,14 +1212,31 @@ struct Map3DPreviewScreen: View {
         }
     }
 
-    private func refreshBusStopAnchors() {
+    private struct TransitAnchorsKey: Equatable {
+        let stationCount: Int
+        let busRoutes: [BusRoute]
+        let ferryRoutes: [FerryRoute]
+        let cableways: [Cableway]
+    }
+
+    private var transitAnchorsKey: TransitAnchorsKey {
+        let w = session.map3DWorld
+        return TransitAnchorsKey(
+            stationCount: w.stations.count,
+            busRoutes: w.busRoutes,
+            ferryRoutes: w.ferryRoutes,
+            cableways: w.cableways
+        )
+    }
+
+    private func refreshTransitAnchors() {
         guard let scene, openStation != nil else {
-            busStopMarks.set([])
+            transitMarks.set([])
             return
         }
         let space = Map3DPick.Space(scene: scene)
         let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
-        let anchors = Map3DBusStopProjection.anchors(
+        let anchors = Map3DTransitMarks.anchors(
             in: session.map3DWorld,
             space: space,
             ground: ground,
@@ -1013,29 +1244,65 @@ struct Map3DPreviewScreen: View {
             realBuses: session.realBuses,
             language: DisplayLanguage.app
         )
-        busStopMarks.set(anchors)
+        transitMarks.set(anchors)
         if let camera = cameraLink.camera {
-            busStopMarks.place(seenBy: camera)
+            transitMarks.place(seenBy: camera)
         }
     }
 
-    private func selectBusStopPin(_ anchor: Map3DBusStopProjection.Anchor) {
-        guard let scene,
-              let route = session.map3DWorld.busRoute(id: anchor.routeID) else { return }
-        tappedAircraftCard = nil
-        session.clearSelection()
-        stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
+    private func selectTransitMark(_ anchor: Map3DTransitMarks.Anchor) {
+        guard let scene else { return }
+        let world = session.map3DWorld
         let space = Map3DPick.Space(scene: scene)
-        let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
-        buildingCard = Map3DBuildingInspector.inspectPlayerBusStop(
-            route: route,
-            at: anchor.stopPoint,
-            in: session.map3DWorld,
-            space: space,
-            ground: ground,
-            realBuses: session.realBuses,
-            language: DisplayLanguage.app
-        )
+        let ground = Map3DPick.ground(of: scene, world: world)
+        let camera = cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1))
+        let language = DisplayLanguage.app
+        tappedAircraftCard = nil
+
+        switch anchor.target {
+        case .railStation(let stationID):
+            session.selectStation(stationID)
+            let tagAnchor = Map3DTap.anchor(of: stationID, in: world, space: space, ground: ground)
+            stationTag.show(stationID, at: tagAnchor, seenBy: camera)
+            buildingCard = Map3DBuildingInspector.inspectStation(stationID, in: world, scene: scene, language: language)
+        case .busStop(let routeID, let stopPoint):
+            guard let route = world.busRoute(id: routeID) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildingInspector.inspectPlayerBusStop(
+                route: route,
+                at: stopPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                realBuses: session.realBuses,
+                language: language
+            )
+        case .ferryPier(let routeID, let pierPoint):
+            guard let route = world.ferryRoutes.first(where: { $0.id == routeID }) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildPreview.inspectFerryPier(
+                route: route,
+                at: pierPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                language: language
+            )
+        case .cablewayStop(let cablewayID, let stopPoint):
+            guard let cableway = world.cableways.first(where: { $0.id == cablewayID }) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildPreview.inspectCablewayStop(
+                cableway: cableway,
+                at: stopPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                language: language
+            )
+        }
     }
 
     private func respondToAlertIn3D(_ alert: MapAlert) {
@@ -1305,20 +1572,21 @@ private struct Map3DOverlaysStack: View {
     let screenshotClean: Bool
     let driving: Bool
     let canManageIn3D: Bool
+    let isQuickBuilding: Bool
     let canOpenAirports: Bool
     let builtReady: Bool
     let modelsReady: Bool
     let trainLabels: Map3DTrainLabelState
     let airportMarks: Map3DAirportMarkState
     let alertBubbles: Map3DAlertBubblesState
-    let busStopMarks: Map3DBusStopMarkState
+    let transitMarks: Map3DTransitMarkState
     let stationTag: Map3DStationTagState
     let edgeLabels: Map3DCompassEdgeLabelsState
     let activeBuilding: Map3DBuildingCard?
     let onTapTrain: (TrainID) -> Void
     let onOpenAirports: () -> Void
     let onSelectAlert: (MapAlert) -> Void
-    let onSelectBusStop: (Map3DBusStopProjection.Anchor) -> Void
+    let onSelectTransitMark: (Map3DTransitMarks.Anchor) -> Void
     let onOpenStation: (_ rename: Bool) -> Void
     let onEditBusRoute: (BusRouteID) -> Void
     let onOpenLinkedStation: (StationID) -> Void
@@ -1344,22 +1612,22 @@ private struct Map3DOverlaysStack: View {
                 .ignoresSafeArea()
             }
             if !ambientActive, !screenshotClean, !photoModeOpen,
-               canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
-                Map3DBusStopMarksView(
-                    state: busStopMarks,
+               canManageIn3D, !isQuickBuilding, !session.isFollowingVehicle, !driving, session.tutorial == nil {
+                Map3DTransitMarksView(
+                    state: transitMarks,
                     world: session.map3DWorld,
                     language: language,
-                    onSelect: onSelectBusStop
+                    onSelect: onSelectTransitMark
                 )
             }
             if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
                 Map3DCompassEdgeLabelsOverlay(state: edgeLabels, language: language)
             }
             if !ambientActive, !screenshotClean, !photoModeOpen,
-               canManageIn3D, !session.isFollowingVehicle, !driving, session.tutorial == nil {
+               canManageIn3D, !isQuickBuilding, !session.isFollowingVehicle, !driving, session.tutorial == nil {
                 Map3DAlertBubblesView(state: alertBubbles, language: language, onSelect: onSelectAlert)
             }
-            if canManageIn3D, !ambientActive, !photoModeOpen {
+            if canManageIn3D, !isQuickBuilding, !ambientActive, !photoModeOpen {
                 Map3DStationTagView(state: stationTag, session: session, open: onOpenStation)
                     .ignoresSafeArea()
             }
@@ -1369,7 +1637,7 @@ private struct Map3DOverlaysStack: View {
                 Map3DBuildingCardOverlay(
                     card: activeBuilding,
                     language: language,
-                    bottomClearance: showsBottomDock ? 64 : 16,
+                    bottomClearance: isQuickBuilding ? 116 : (showsBottomDock ? 64 : 16),
                     onEditBusRoute: canManageIn3D ? onEditBusRoute : nil,
                     onOpenStation: canManageIn3D ? onOpenLinkedStation : nil,
                     dismiss: onDismissBuilding
@@ -1505,6 +1773,7 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     let screenshotClean: Bool
     let canManageIn3D: Bool
     let handedOver: Bool
+    let quickBuildTool: Map3DQuickBuildTool?
     let discoveryTour: RailDiscoveryTour?
     let cameraSpots: [CameraSpot]
     @Binding var followView: Map3DFollow.View
@@ -1515,6 +1784,8 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     let stepDiscoveryTour: (_ forward: Bool) -> Void
     let bookmarkCurrentSpot: (RealWorldFrame) -> Void
     let closeTour: () -> Void
+    let startQuickBuild: (Map3DQuickBuildTool) -> Void
+    let closeQuickBuild: () -> Void
     let openLines: () -> Void
     let openEconomy: () -> Void
 
@@ -1576,12 +1847,25 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                 )
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if !screenshotClean, canManageIn3D, session.tutorial == nil {
-                Map3DManageDock(
-                    language: language,
-                    openLines: openLines,
-                    openEconomy: openEconomy
-                )
-                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                if let quickBuildTool {
+                    Map3DBuildBar(
+                        session: session,
+                        language: language,
+                        activeTool: quickBuildTool,
+                        switchTool: startQuickBuild,
+                        close: closeQuickBuild
+                    )
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                } else {
+                    Map3DManageDock(
+                        language: language,
+                        startTrack: { startQuickBuild(.track) },
+                        startStation: { startQuickBuild(.station) },
+                        openLines: openLines,
+                        openEconomy: openEconomy
+                    )
+                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                }
             } else if !screenshotClean {
                 Text(verbatim: !handedOver
                      ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
@@ -1594,6 +1878,141 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                     .glassBackground(in: Capsule())
             }
         }
+    }
+}
+
+/// Playable 3D (Step 2): non-observable main-actor memo cache for the active
+/// 3D build preview mesh and demolition wireframe, issuing monotonic revisions
+/// so 600× clock ticks never re-sample terrain or compare vertex arrays.
+@MainActor
+private final class Map3DBuildPreviewCache {
+    struct PreviewFingerprint: Equatable {
+        let length: Int64
+        let startHeight: Int64
+        let endHeight: Int64
+        let costAmount: Int64?
+        let hasProblem: Bool
+        let pointCount: Int
+        let firstPoint: WorldCoordinate?
+        let lastPoint: WorldCoordinate?
+        let crossoverCount: Int
+        let unbuiltCount: Int
+        let tracedDouble: Bool?
+    }
+
+    struct Key: Equatable {
+        let sceneVersion: Int
+        let renderedEdgeCount: Int
+        let renderedPlatformCount: Int
+        let worldEdgeCount: Int
+        let worldPlatformCount: Int
+        let quickBuildTool: Map3DQuickBuildTool?
+        let networkStart: NetworkAnchor?
+        let networkEnd: NetworkAnchor?
+        let previewFingerprint: PreviewFingerprint?
+        let networkBuildsDouble: Bool
+        let networkHeight: Int64
+        let platformEdge: TrackEdgeID?
+        let platformStart: Int64?
+        let platformEnd: Int64?
+        let platformSite: PlanPoint?
+        let canBuildStation: Bool
+        let selectedStation: StationID?
+    }
+
+    struct DemolitionKey: Equatable {
+        let sceneVersion: Int
+        let clearedIDs: [PlacedBuildingID]
+        let costAmount: Int64?
+        let language: DisplayLanguage
+    }
+
+    private var lastKey: Key?
+    private var lastMesh: Map3DBuildPreview.Mesh?
+    private var lastRevision: UInt64 = 0
+    private var nextRevision: UInt64 = 1
+    private var lastResolvedTrackKey: (sceneVersion: Int, worldEdgeCount: Int, worldPlatformCount: Int, start: NetworkAnchor, end: NetworkAnchor)?
+
+    private var lastDemolitionKey: DemolitionKey?
+    private var lastDemolitionCard: Map3DBuildingCard?
+    private var lastDemolitionRevision: UInt64 = 0
+    private var lastTappedCardID: String?
+    private var lastTappedCardRevision: UInt64 = 0
+    private var nextWireframeRevision: UInt64 = 1
+
+    func heldPreview(
+        sceneVersion: Int,
+        worldEdgeCount: Int,
+        worldPlatformCount: Int,
+        start: NetworkAnchor,
+        end: NetworkAnchor
+    ) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)? {
+        guard let held = lastResolvedTrackKey,
+              held.sceneVersion == sceneVersion,
+              held.worldEdgeCount == worldEdgeCount,
+              held.worldPlatformCount == worldPlatformCount,
+              held.start == start,
+              held.end == end,
+              lastMesh != nil else {
+            return nil
+        }
+        return (lastMesh, lastRevision)
+    }
+
+    func mesh(for key: Key) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)? {
+        guard key == lastKey else { return nil }
+        return (lastMesh, lastRevision)
+    }
+
+    func store(_ mesh: Map3DBuildPreview.Mesh?, for key: Key, hasResolvedTrackPreview: Bool) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
+        lastKey = key
+        lastMesh = mesh
+        if mesh == nil {
+            lastRevision = 0
+        } else {
+            lastRevision = nextRevision
+            nextRevision &+= 1
+            if nextRevision == 0 { nextRevision = 1 }
+        }
+        if hasResolvedTrackPreview, let start = key.networkStart, let end = key.networkEnd {
+            lastResolvedTrackKey = (key.sceneVersion, key.worldEdgeCount, key.worldPlatformCount, start, end)
+        } else {
+            lastResolvedTrackKey = nil
+        }
+        return (lastMesh, lastRevision)
+    }
+
+    func demolitionCard(for key: DemolitionKey) -> (card: Map3DBuildingCard?, revision: UInt64)? {
+        guard key == lastDemolitionKey else { return nil }
+        return (lastDemolitionCard, lastDemolitionRevision)
+    }
+
+    func storeDemolitionCard(_ card: Map3DBuildingCard?, for key: DemolitionKey) -> (card: Map3DBuildingCard?, revision: UInt64) {
+        lastDemolitionKey = key
+        lastDemolitionCard = card
+        if card?.wireframe == nil {
+            lastDemolitionRevision = 0
+        } else {
+            lastDemolitionRevision = nextWireframeRevision
+            nextWireframeRevision &+= 1
+            if nextWireframeRevision == 0 { nextWireframeRevision = 1 }
+        }
+        return (lastDemolitionCard, lastDemolitionRevision)
+    }
+
+    func tappedBuildingCard(_ card: Map3DBuildingCard?) -> (card: Map3DBuildingCard?, revision: UInt64) {
+        guard let card else {
+            lastTappedCardID = nil
+            lastTappedCardRevision = 0
+            return (nil, 0)
+        }
+        if lastTappedCardID != card.id {
+            lastTappedCardID = card.id
+            lastTappedCardRevision = nextWireframeRevision
+            nextWireframeRevision &+= 1
+            if nextWireframeRevision == 0 { nextWireframeRevision = 1 }
+        }
+        return (card, lastTappedCardRevision)
     }
 }
 

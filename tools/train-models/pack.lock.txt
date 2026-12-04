@@ -843,10 +843,10 @@ set-klrtCAF-head lamps light-set-klrtCAF-head d408c860bdccb51c
 set-klrtCAF-tail lamps light-set-klrtCAF-tail c98301f17640d8f2
 set-klrtCAFFar-head lamps light-set-klrtCAFFar-head 7dd922cd55dab384
 set-klrtCAFFar-tail lamps light-set-klrtCAFFar-tail 121580d2706b5f1e
-set-klrtCitadis-head lamps light-set-klrtCitadis-head 236478935f228b04
-set-klrtCitadis-tail lamps light-set-klrtCitadis-tail 315886091c03a8f3
-set-klrtCitadisFar-head lamps light-set-klrtCitadisFar-head dc0df0c622043200
-set-klrtCitadisFar-tail lamps light-set-klrtCitadisFar-tail 354c300c9ad2688e
+set-klrtCitadis-head lamps light-set-klrtCitadis-head bf3d24cc025123d8
+set-klrtCitadis-tail lamps light-set-klrtCitadis-tail f62cc0a921cc106
+set-klrtCitadisFar-head lamps light-set-klrtCitadisFar-head 90853bb0641ebc6a
+set-klrtCitadisFar-tail lamps light-set-klrtCitadisFar-tail c48f2ac9f25b7fcc
 set-metroC341-car lamps light-set-metroC341-car df28de3f8d6375a5
 set-metroC341-centre lamps light-set-metroC341-centre df28de3f8d6375a5
 set-metroC341-head lamps light-set-metroC341-head 108aeafb783418fd

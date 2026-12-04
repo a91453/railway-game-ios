@@ -168,6 +168,9 @@ final class Map3DMetalView: MTKView {
     /// GPU, and as the 3D look in Settings has it (decision 259's street
     /// detail with it).
     private var deviceTier: Map3DDeviceTier?
+    /// Map3D phone performance, step 5: whether this GPU keeps the finest
+    /// sun shadows (``Map3DSunShadow/keepsFinest(gpuName:)``).
+    private var keepsFinestShadows = false
     /// Decision 417: the rung climbed to while the device keeps up and
     /// stepped down to while it cannot (fewer on the streets, the trains'
     /// far models nearer, fewer pixels), capped at the tier of the 3D look
@@ -208,6 +211,10 @@ final class Map3DMetalView: MTKView {
     /// Decision 617: every model's glow spots (``Map3DGlow/Table``) and
     /// the buffer holding them, made once with the models.
     private var glowSpots: (table: Map3DGlow.Table, buffer: MTLBuffer)?
+    /// Map3D phone performance, step 5: the street furniture too small to
+    /// cast a sun shadow (``Map3DSunShadow/propsCastingNone(in:)``), found
+    /// once with the models.
+    private var sunCastingNone: Set<Int> = []
     private var transparentGlass = Map3DTransparentGlass.Cache(models: [])
     /// Map3D phone performance, step 3 (2026-12-03): the street furniture
     /// of the chunks drawn in full gathered into one buffer, one draw a
@@ -236,20 +243,50 @@ final class Map3DMetalView: MTKView {
     private var xrayBuffers: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight
     /// for a tapped building, landmark, station or track-laying demolition
-    /// preview; `nil` draws nothing.
-    var buildingWireframe: Map3DBuildingWireframe.Mesh? {
-        didSet {
-            guard buildingWireframe != oldValue else { return }
-            guard let mesh = buildingWireframe, !mesh.isEmpty,
-                  let visible = makeBuffer(mesh.visibleVertices),
-                  let occluded = makeBuffer(mesh.occludedVertices) else {
-                wireframeBuffers = nil
-                return
-            }
-            wireframeBuffers = (visible, occluded, mesh.visibleVertices.count)
-        }
-    }
+    /// preview; `nil` draws nothing. Updated via ``setBuildingWireframe(_:revision:)``
+    /// so clock ticks compare a single revision integer instead of vertex arrays.
+    private var buildingWireframeRevision: UInt64 = 0
     private var wireframeBuffers: (visible: MTLBuffer, occluded: MTLBuffer, vertexCount: Int)?
+    func setBuildingWireframe(_ mesh: Map3DBuildingWireframe.Mesh?, revision: UInt64) {
+        guard revision != buildingWireframeRevision else { return }
+        buildingWireframeRevision = revision
+        guard let mesh, !mesh.isEmpty,
+              let visible = makeBuffer(mesh.visibleVertices),
+              let occluded = makeBuffer(mesh.occludedVertices) else {
+            wireframeBuffers = nil
+            return
+        }
+        wireframeBuffers = (visible, occluded, mesh.visibleVertices.count)
+    }
+    /// Playable 3D (Step 2): translucent 3D track-laying ghost ribbon and
+    /// terrain-draped station catchment radius ring; `nil` draws nothing.
+    /// Updated via ``setBuildPreview(_:revision:)`` so 600× simulation ticks
+    /// compare one integer instead of scanning thousands of vertices.
+    private var buildPreviewRevision: UInt64 = 0
+    func setBuildPreview(_ mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
+        guard revision != buildPreviewRevision else { return }
+        buildPreviewRevision = revision
+        guard let mesh, !mesh.isEmpty else {
+            buildPreviewBuffers = nil
+            return
+        }
+        let visTri = mesh.visibleTriangles.isEmpty ? nil : makeBuffer(mesh.visibleTriangles)
+        let occTri = mesh.occludedTriangles.isEmpty ? nil : makeBuffer(mesh.occludedTriangles)
+        let visLine = mesh.visibleLines.isEmpty ? nil : makeBuffer(mesh.visibleLines)
+        let occLine = mesh.occludedLines.isEmpty ? nil : makeBuffer(mesh.occludedLines)
+        buildPreviewBuffers = (
+            visTri, mesh.visibleTriangles.count,
+            occTri, mesh.occludedTriangles.count,
+            visLine, mesh.visibleLines.count,
+            occLine, mesh.occludedLines.count
+        )
+    }
+    private var buildPreviewBuffers: (
+        visibleTri: MTLBuffer?, visibleTriCount: Int,
+        occludedTri: MTLBuffer?, occludedTriCount: Int,
+        visibleLine: MTLBuffer?, visibleLineCount: Int,
+        occludedLine: MTLBuffer?, occludedLineCount: Int
+    )?
     /// Decision 429: the signals' three models in `models`, and the game
     /// clock their lights follow (`nil`: as they stand, the main road
     /// green).
@@ -677,6 +714,7 @@ final class Map3DMetalView: MTKView {
         clearDepth = 0
         preferredFramesPerSecond = 60
         deviceTier = Self.tier(of: device)
+        keepsFinestShadows = Map3DSunShadow.keepsFinest(gpuName: device.name)
         // Decision 417: memory running short steps down on any look.
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
@@ -776,8 +814,14 @@ final class Map3DMetalView: MTKView {
         let seen = chunks.filter { $0.share != .nothing && Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: matrix) }
         // Decision 709: from afar, what is too small to see casts nothing.
         let level = farLevel
+        // Map3D phone performance, step 5 (2026-12-03): nor, afar, the
+        // simplified city's things under 16 m (Map3DSunShadow.farLevel),
+        // unless the plan is fine (the highest device tier).
+        let fine = sunPlan?.fine == true
+        let sunLevel = Map3DSunShadow.farLevel(level, fine: fine)
         for chunk in seen {
             let afar = chunk.farLevels[level]
+            let sunAfar = chunk.farLevels[sunLevel]
             let count = chunk.detailed ? chunk.indexCount : afar.base
             if count > 0 {
                 encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
@@ -792,17 +836,17 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += standIn.indexCount / 3
             }
-            if !chunk.detailed, chunk.share < .ground, let far = chunk.far, afar.far > 0 {
+            if !chunk.detailed, chunk.share < .ground, let far = chunk.far, sunAfar.far > 0 {
                 encoder.setVertexBuffer(far.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: afar.far, indexType: .uint32, indexBuffer: far.indices, indexBufferOffset: 0)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: sunAfar.far, indexType: .uint32, indexBuffer: far.indices, indexBufferOffset: 0)
                 drawCalls += 1
-                triangles += afar.far / 3
+                triangles += sunAfar.far / 3
             }
         }
         // Decision 455: the simplified city's boxes, a draw a chunk.
         encoder.setRenderPipelineState(sunDrawing.boxes)
         for chunk in seen where !chunk.detailed && chunk.share < .ground {
-            let afar = chunk.farLevels[level]
+            let afar = chunk.farLevels[sunLevel]
             guard let boxes = chunk.farBoxes, afar.boxes > 0 else { continue }
             encoder.setVertexBuffer(boxes.instances, offset: 0, index: 2)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16, indexBuffer: boxIndices,
@@ -816,8 +860,11 @@ final class Map3DMetalView: MTKView {
             for chunk in seen where chunk.detailed {
                 guard let props = chunk.props else { continue }
                 // Decision 445: the pedestrian signals, small and close up,
-                // cast none.
-                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && walkModels?.places(run.model) != true {
+                // cast none. Map3D phone performance, step 5: nor the
+                // small street furniture (Map3DSunShadow.propsCastingNone), but
+                // on a fine plan.
+                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && (fine || !sunCastingNone.contains(run.model))
+                    && walkModels?.places(run.model) != true {
                     guard let vertices = models.buffers[run.model] else { continue }
                     encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                     encoder.setVertexBuffer(props.instances, offset: run.first * Self.instanceStride, index: 2)
@@ -922,7 +969,8 @@ final class Map3DMetalView: MTKView {
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
-        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels)
+        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
+                                     finest: keepsFinestShadows)
         trainMaterials = Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)
@@ -1232,6 +1280,7 @@ final class Map3DMetalView: MTKView {
         guard let device, uploaded.buffers.device === device else { return }
         let pack = uploaded.pack
         models = (pack, uploaded.buffers)
+        sunCastingNone = Map3DSunShadow.propsCastingNone(in: pack)
         glowSpots = uploaded.glowBuffer.map { (table: uploaded.glows, buffer: $0) }
         transparentGlass = uploaded.glass
         signalModels = Map3DSignalTiming.Models(pack: pack)
@@ -1240,13 +1289,19 @@ final class Map3DMetalView: MTKView {
 
     /// Draws `scene` from now on; decision 358: but for the chunks at
     /// `kept`, built ahead before it, which it does not hold whole.
-    func show(_ scene: Map3DScene, keeping kept: Set<Map3DStreaming.Key> = []) {
+    /// Playable 3D (Step 2): when `ready` was already uploaded off the main
+    /// thread (`Map3DChunkMaker`), swaps the buffers in without blocking UI.
+    func show(_ scene: Map3DScene, ready: Map3DReadyChunks? = nil, keeping kept: Set<Map3DStreaming.Key> = []) {
         sunSceneChanged = true
         openings = scene.trackCover.openings
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
-            chunks = scene.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }.compactMap(makeChunk) + old
+            if let ready {
+                chunks = ready.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) } + old
+            } else {
+                chunks = scene.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }.compactMap(makeChunk) + old
+            }
         }
     }
 
@@ -1257,6 +1312,14 @@ final class Map3DMetalView: MTKView {
     func replace(_ keys: Set<Map3DStreaming.Key>, from scene: Map3DScene) {
         openings = scene.trackCover.openings
         place(scene.chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }, at: keys.sorted())
+    }
+
+    /// Playable 3D (Step 2): same incremental replacement as ``replace(_:from:)``
+    /// using pre-uploaded ``Map3DReadyChunks`` built off the main thread so
+    /// laying long elevated/tunnel tracks or stations never stalls the UI.
+    func replace(_ keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks, openings newOpenings: [Map3DPoint]) {
+        openings = newOpenings
+        place(ready, at: keys.sorted())
     }
 
     /// Decision 358: draws `built` at `keys` (in place of what was there;
@@ -1487,6 +1550,13 @@ final class Map3DMetalView: MTKView {
             chunks[visibleAt[entry.place]].share = share
             chunks[visibleAt[entry.place]].detailed = false
         }
+        // Phase 2b: reuse nearestFirst for front-to-back opaque chunk & farBoxes
+        // submission (maximizing Early-Z / HSR / LRZ), while keeping `visible`
+        // in stable chunk order so `propBatch` retains its buffer cache hits.
+        let visibleNearest: [Chunk] = nearestFirst.compactMap { entry in
+            let chunk = visible[entry.place]
+            return chunk.share == .nothing ? nil : chunk
+        }
         if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
         trainHeads?(frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
@@ -1603,6 +1673,9 @@ final class Map3DMetalView: MTKView {
         }
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depthState)
+        // Phase 2b: Metal defaults to .clockwise; Map3D geometry (including all
+        // 5 faces of Map3DBoxInstance) is outward counter-clockwise.
+        encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.none)
         encoder.setFragmentTexture(surfaces, index: 0)
         encoder.setFragmentTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)
@@ -1656,7 +1729,7 @@ final class Map3DMetalView: MTKView {
         // ones (the depth test and alpha to coverage keep the picture
         // whatever the order).
         var seenChunks: [(chunk: Chunk, afar: Map3DFarDetail.Counts)] = []
-        for chunk in visible {
+        for chunk in visibleNearest {
             let afar = chunk.farLevels[farLevel]
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
@@ -1699,9 +1772,11 @@ final class Map3DMetalView: MTKView {
             for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
             encoder.setRenderPipelineState(pipeline)
         }
-        // Decision 455: the simplified city's boxes, a draw a chunk, the
-        // solid ones first and then those seen through.
+        // Decision 455 & Phase 2b: the simplified city's boxes, a draw a chunk,
+        // solid front-to-back then seen through; all 5 faces of Map3DBoxInstance
+        // are strictly outward CCW, so cull back faces here and restore .none.
         if !farBoxes.isEmpty {
+            encoder.setCullMode(.back)
             var seeing: Bool?
             for (instances, count, boxTriangles, seen) in farBoxes.sorted(by: { !$0.seen && $1.seen }) {
                 if seeing != seen { encoder.setRenderPipelineState(seen ? boxSeeThroughPipeline : boxPipeline) }
@@ -1712,6 +1787,7 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += boxTriangles
             }
+            encoder.setCullMode(.none)
             encoder.setRenderPipelineState(pipeline)
         }
         if let boxes = trainBoxes {
@@ -1922,6 +1998,38 @@ final class Map3DMetalView: MTKView {
             encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: wireframe.vertexCount)
             drawCalls += 2
         }
+        // Playable 3D (Step 2): 3D station catchment radius ring and 3D ghost
+        // track preview (translucent ribbons + crisp outlines + elevation piers).
+        if following == nil, let xrayDrawing, let preview = buildPreviewBuffers {
+            encoder.setRenderPipelineState(xrayDrawing.pipeline)
+            encoder.setCullMode(.none)
+            if let occTri = preview.occludedTri, preview.occludedTriCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.occludedTriCount)
+                drawCalls += 1
+                triangles += preview.occludedTriCount / 3
+            }
+            if let visTri = preview.visibleTri, preview.visibleTriCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.visibleTriCount)
+                drawCalls += 1
+                triangles += preview.visibleTriCount / 3
+            }
+            if let occLine = preview.occludedLine, preview.occludedLineCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.occludedLineCount)
+                drawCalls += 1
+            }
+            if let visLine = preview.visibleLine, preview.visibleLineCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.visibleLineCount)
+                drawCalls += 1
+            }
+        }
         // Decision 617: last, the glows round the lights, added: the
         // models' over the instances they were drawn with, the trains'
         // lamps placed this frame, the signs'.
@@ -2114,7 +2222,7 @@ final class Map3DMetalView: MTKView {
             + Map3DLighting.nightWindowRows
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
-            + Map3DSunShadow.rows(sun, lighting: shown)
+            + Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)
             + Map3DNightGlow.grade(for: shown).floats
     }
 

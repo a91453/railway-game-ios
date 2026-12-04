@@ -62,6 +62,7 @@ enum Map3DTrainOwnGlassList {
         "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
         "set-klrtCAF", // Decision 1132: the studio's Kaohsiung CAF Urbos 3, near and far.
+        "set-klrtCitadis", // Decision 1132: and its Citadis 305, near and far.
         "set-wenhuVAL256", // Decision 1123: the studio's Wenhu line VAL256, near and far.
         "set-wenhu370", // Decision 1123: and its 370 (VAL256 APM), near and far.
         "set-taoyuanAirport", // Decision 1124: the studio's Airport MRT 1000 and 2000, near and far.
@@ -126,7 +127,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DEMU800.Role.ed, .ema, .ep].map { Map3DEMU800.studioCar($0, far: far, named: Map3DEMU800.studioName($0, far: far)) } }, // Decision 1106: the EMU800.
         { far in [Map3DEMU700.Role.emc, .ep, .em].map { Map3DEMU700.studioCar($0, far: far, named: Map3DEMU700.studioName($0, far: far)) } }, // Decision 1106: the EMU700.
         { far in [Map3DDanhaiLRT.model(far: far), Map3DAnkengLRT.model(far: far)] }, // Decision 1122: the New Taipei light rails.
-        { far in [Map3DKaohsiungCAF.model(far: far)] }, // Decision 1132: the Kaohsiung CAF Urbos 3.
+        { far in [Map3DKaohsiungCAF.model(far: far), Map3DKaohsiungCitadis.model(far: far)] }, // Decision 1132: the Kaohsiung light rails.
         { far in [Map3DWenhuVAL256.model(.a, far: far), Map3DWenhuVAL256.model(.b, far: far), Map3DWenhuAPM256.model(.a, far: far), Map3DWenhuAPM256.model(.b, far: far)] }, // Decision 1123: the Wenhu line.
         { far in Map3DTaoyuanAirport.Unit.allCases.map { Map3DTaoyuanAirport.model($0, far: far) } }, // Decision 1124: the Airport MRT.
         { far in Map3DBreezyBlueCoaches.Role.allCases.map { Map3DBreezyBlueCoaches.model($0, far: far) } }, // Decision 1130: the Breezy Blue coaches.

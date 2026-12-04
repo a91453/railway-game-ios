@@ -83,9 +83,9 @@ struct Map3DView: UIViewRepresentable {
     let stationTag: Map3DStationTagState
     /// Decision 699: placed over their airports each frame.
     let airportMarks: Map3DAirportMarkState
-    /// Playable 3D (Step 1): world-anchored alert bubbles and player bus-stop pins projected each frame.
+    /// Playable 3D (Steps 1 & 2): world-anchored alert bubbles and unified transit stop pins projected each frame.
     let alertBubbles: Map3DAlertBubblesState
-    let busStopMarks: Map3DBusStopMarkState
+    let transitMarks: Map3DTransitMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
     /// Playable 3D (Step 1): whether a management sheet currently covers the
@@ -95,6 +95,10 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
     /// a tapped building, landmark, station or track-laying demolition preview.
     let buildingWireframe: Map3DBuildingWireframe.Mesh?
+    var buildingWireframeRevision: UInt64 = 0
+    /// Playable 3D (Step 2): 3D track-laying ghost and station catchment ring.
+    var buildPreview: Map3DBuildPreview.Mesh? = nil
+    var buildPreviewRevision: UInt64 = 0
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
@@ -205,7 +209,8 @@ struct Map3DView: UIViewRepresentable {
                 context.coordinator.xrayVersion = xrayFor
                 view.xray = xrayFor == nil ? nil : built.map { Map3DXRay(scene: $0.scene, snapshot: $0.source.snapshot) }
             }
-            view.buildingWireframe = follow == nil ? buildingWireframe : nil
+            view.setBuildingWireframe(follow == nil ? buildingWireframe : nil, revision: follow == nil ? buildingWireframeRevision : 0)
+            view.setBuildPreview(follow == nil ? buildPreview : nil, revision: follow == nil ? buildPreviewRevision : 0)
             feed.followedFerry = followedFerry
             if let id = followedTrain, follow?.view == .station, let scene {
                 follow?.lookout = Map3DFollow.lookout(of: id, in: world, scene: scene)
@@ -246,16 +251,28 @@ struct Map3DView: UIViewRepresentable {
         let kept = context.coordinator.streamer.kept(for: scene)
         let showing = ContinuousClock.now
         var inPart = false
-        if !first, let rebuilt = built?.rebuilt, context.coordinator.shownBuild == rebuilt.from {
-            // Decision 517 續 (PR 3b): built again from the scene shown,
-            // only where the track changed: only those chunks handed over,
-            // the rest drawn on as they are.
-            view.replace(rebuilt.keys, from: scene)
+        if !first,
+           let shown = context.coordinator.shownBuild,
+           let neededKeys = built?.rebuiltFrom[shown] ?? (built?.rebuilt?.from == shown ? built?.rebuilt?.keys : nil) {
+            // Decision 517 續 (PR 3b) & Playable 3D (Step 2): swap only the
+            // chunks touched since the last shown build, using Metal buffers
+            // pre-uploaded off the main thread whenever ready.
+            if let ready = built?.readyRebuilt, neededKeys.isSubset(of: ready.keys) {
+                let matching = neededKeys.count == ready.keys.count
+                    ? ready.ready
+                    : Map3DReadyChunks(chunks: ready.ready.chunks.filter {
+                        neededKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
+                    })
+                view.replace(neededKeys, ready: matching, openings: scene.trackCover.openings)
+            } else {
+                view.replace(neededKeys, from: scene)
+            }
             inPart = true
         } else {
-            view.show(scene, keeping: kept)
+            view.show(scene, ready: built?.readyAll, keeping: kept)
         }
         context.coordinator.shownBuild = built?.buildNumber
+        Map3DSceneCache.shared.lastShownBuild = built?.buildNumber
         // Decision 517 續 (PR 3b's measurement): how long handing it over took.
         if let number = built?.buildNumber {
             let took = ContinuousClock.now - showing
@@ -265,7 +282,7 @@ struct Map3DView: UIViewRepresentable {
         // Decision 714: the camera's target stays over the map.
         view.ground = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds)).ground
         showTrains(in: scene, on: view, context: context)
-        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, busStops = busStopMarks
+        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, transit = transitMarks
         marks.set(world.airports.map { airport in
             let flat = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
             return (airport.id, airport.title(in: DisplayLanguage.app),
@@ -276,7 +293,7 @@ struct Map3DView: UIViewRepresentable {
             tag.place(seenBy: camera)
             marks.place(seenBy: camera)
             alerts.place(seenBy: camera)
-            busStops.place(seenBy: camera)
+            transit.place(seenBy: camera)
         }
         view.streetLife = { camera, lights, budget in feed.streetLife(in: scene, camera: camera, lights: lights, budget: budget) }
         view.busPose = { id in feed.busPose(id, in: scene) }
