@@ -1158,6 +1158,11 @@ public struct Map3DInstance: Sendable {
         transform + [stripe.0, stripe.1, stripe.2, 1 + lit]
     }
 
+    /// Track 4a packed GPU instance (56 bytes, down from 80 bytes, -30%).
+    public var packed: Map3DPackedInstance {
+        Map3DPackedInstance(self)
+    }
+
     /// The box in scene space round its model of `pack` as placed, or
     /// `nil` for a model `pack` does not have.
     func bounds(in pack: Map3DModelPack) -> (min: Map3DPoint, max: Map3DPoint)? {
@@ -1185,5 +1190,58 @@ public struct Map3DInstance: Sendable {
             }
         }
         return (low, high)
+    }
+}
+
+/// Track 4a GPU instance packing: 56 bytes per model instance (down from
+/// 80 bytes, -30%). Drops the constant `(0, 0, 0, 1)` bottom row of the 4×4
+/// affine transform and packs `stripe` RGB + `lit` into RGBA8.
+/// - offset  0..47 (48 B): 4 columns × 3 floats (`3×4` affine transform)
+/// - offset 48..51 ( 4 B): `stripeRGBA` (`r8 | g8 << 8 | b8 << 16 | lit8 << 24`)
+/// - offset 52..55 ( 4 B): `flags` (`UInt32`, reserved/padding for 4-byte alignment)
+public struct Map3DPackedInstance: Hashable, Sendable {
+    public var c0x: Float
+    public var c0y: Float
+    public var c0z: Float
+    public var c1x: Float
+    public var c1y: Float
+    public var c1z: Float
+    public var c2x: Float
+    public var c2y: Float
+    public var c2z: Float
+    public var c3x: Float
+    public var c3y: Float
+    public var c3z: Float
+    public var stripeRGBA: UInt32
+    public var flags: UInt32
+
+    public init(_ instance: Map3DInstance) {
+        let t = instance.transform
+        if t.count >= 15 {
+            c0x = t[0]; c0y = t[1]; c0z = t[2]
+            c1x = t[4]; c1y = t[5]; c1z = t[6]
+            c2x = t[8]; c2y = t[9]; c2z = t[10]
+            c3x = t[12]; c3y = t[13]; c3z = t[14]
+        } else {
+            c0x = 1; c0y = 0; c0z = 0
+            c1x = 0; c1y = 1; c1z = 0
+            c2x = 0; c2y = 0; c2z = 1
+            c3x = 0; c3y = 0; c3z = 0
+        }
+        let r = UInt32(max(0, min(255, (instance.stripe.0 * 255).rounded())))
+        let g = UInt32(max(0, min(255, (instance.stripe.1 * 255).rounded())))
+        let b = UInt32(max(0, min(255, (instance.stripe.2 * 255).rounded())))
+        let a = UInt32(max(0, min(255, (instance.lit * 255).rounded())))
+        stripeRGBA = r | (g << 8) | (b << 16) | (a << 24)
+        flags = 0
+    }
+
+    public static func pack(_ instances: [Map3DInstance]) -> [Map3DPackedInstance] {
+        var out: [Map3DPackedInstance] = []
+        out.reserveCapacity(instances.count)
+        for instance in instances {
+            out.append(Map3DPackedInstance(instance))
+        }
+        return out
     }
 }

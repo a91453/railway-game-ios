@@ -117,6 +117,107 @@ public struct Map3DVertex: Hashable, Sendable {
     }
 }
 
+/// Track 4a GPU vertex packing: 32 bytes per scene chunk vertex (down from
+/// 40 bytes, -20%, power-of-2 cache-line aligned: 2 vertices per 64 B line).
+/// - offset  0 (12 B): `x, y, z` (`Float32 × 3`) — exact scene metres
+/// - offset 12 ( 4 B): `octX, octY` (`Int16 × 2`, `.short2Normalized`) — 16-bit octahedral unit normal
+/// - offset 16 ( 4 B): `color` (`UInt32`, `.uchar4Normalized`) — RGBA8
+/// - offset 20 ( 8 B): `u, v` (`Float32 × 2`, `.float2`) — exact Float32 UVs even 500 km from origin
+/// - offset 28 ( 4 B): `layer` (`Int16`, `.short`) + `pad` (`Int16`) — exact integer surface/material layer
+public struct Map3DPackedVertex: Hashable, Sendable {
+    public var x: Float
+    public var y: Float
+    public var z: Float
+    public var octX: Int16
+    public var octY: Int16
+    public var color: UInt32
+    public var u: Float
+    public var v: Float
+    public var layer: Int16
+    public var pad: Int16
+
+    public init(_ vertex: Map3DVertex) {
+        x = vertex.x
+        y = vertex.y
+        z = vertex.z
+        let oct = Self.encodeOctNormal(nx: vertex.nx, ny: vertex.ny, nz: vertex.nz)
+        octX = oct.x
+        octY = oct.y
+        color = vertex.color
+        u = vertex.u
+        v = vertex.v
+        let clampedLayer = max(-32768.0, min(32767.0, Double(vertex.layer).rounded()))
+        layer = Int16(clampedLayer)
+        pad = 0
+    }
+
+    /// Packs a chunk's vertices into 32-byte GPU vertices.
+    public static func pack(_ vertices: [Map3DVertex]) -> [Map3DPackedVertex] {
+        var out: [Map3DPackedVertex] = []
+        out.reserveCapacity(vertices.count)
+        for vertex in vertices {
+            out.append(Map3DPackedVertex(vertex))
+        }
+        return out
+    }
+
+    /// Encodes a unit normal into 16-bit signed-normalized octahedral
+    /// coordinates (`[-32767, 32767]`), matching `map3dDecodeOctNormal` in Metal.
+    public static func encodeOctNormal(nx: Float, ny: Float, nz: Float) -> (x: Int16, y: Int16) {
+        let len = (nx * nx + ny * ny + nz * nz).squareRoot()
+        guard len > 1e-6 else { return (0, 32767) }
+        let x = nx / len, y = ny / len, z = nz / len
+        let l1 = abs(x) + abs(y) + abs(z)
+        var ox = x / l1
+        var oy = y / l1
+        if z < 0 {
+            let sx: Float = ox >= 0 ? 1 : -1
+            let sy: Float = oy >= 0 ? 1 : -1
+            let fx = (1 - abs(oy)) * sx
+            let fy = (1 - abs(ox)) * sy
+            ox = fx
+            oy = fy
+        }
+        let qx = Int16(max(-32767, min(32767, (ox * 32767).rounded())))
+        let qy = Int16(max(-32767, min(32767, (oy * 32767).rounded())))
+        return (qx, qy)
+    }
+
+    /// Decodes a 16-bit octahedral normal back to a unit vector (for tests & validation).
+    public static func decodeOctNormal(x: Int16, y: Int16) -> Map3DPoint {
+        let ex = max(-1.0 as Float, Float(x) / 32767.0)
+        let ey = max(-1.0 as Float, Float(y) / 32767.0)
+        var nx = ex, ny = ey
+        let nz = 1.0 - abs(ex) - abs(ey)
+        if nz < 0 {
+            let sx: Float = nx >= 0 ? 1 : -1
+            let sy: Float = ny >= 0 ? 1 : -1
+            let fx = (1 - abs(ny)) * sx
+            let fy = (1 - abs(nx)) * sy
+            nx = fx
+            ny = fy
+        }
+        let len = (nx * nx + ny * ny + nz * nz).squareRoot()
+        guard len > 1e-6 else { return Map3DPoint(0, 1, 0) }
+        return Map3DPoint(nx / len, ny / len, nz / len)
+    }
+
+    /// Whether a mesh's index buffer fits in 16-bit unsigned indices (-50% RAM).
+    public static func canUseUInt16Indices(vertexCount: Int) -> Bool {
+        vertexCount <= Int(UInt16.max)
+    }
+
+    /// Converts 32-bit triangle indices into 16-bit indices when `vertexCount <= 65_535`.
+    public static func packUInt16Indices(_ indices: [UInt32]) -> [UInt16] {
+        var out: [UInt16] = []
+        out.reserveCapacity(indices.count)
+        for index in indices {
+            out.append(UInt16(truncatingIfNeeded: index))
+        }
+        return out
+    }
+}
+
 /// Decision 231: the textures of the 3D map, one layer each of the app's
 /// `Map3DSurfaces.png`, in this order. Each is made from the reference
 /// asset library's images, changed and mixed (the owner, 2026-10-15), and
