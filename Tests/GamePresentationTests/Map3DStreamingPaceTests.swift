@@ -337,4 +337,34 @@ final class Map3DStreamingPaceTests: XCTestCase {
         XCTAssertTrue(sawCoarseFallback, "Extreme 4.5 s dense-city lag should trigger zero-void coarse fallback")
         XCTAssertEqual(missingUnder, 0, "Zero-void fallback must keep ground & viaduct under the train on every frame")
     }
+
+    func testHeadingAdaptiveUrgentBlockShapes() {
+        let ewFull = Map3DStreaming.urgentBlockShape(for: SIMD2(833, 50), rescue: false)
+        XCTAssertEqual(ewFull.columns, 4)
+        XCTAssertEqual(ewFull.rows, 2)
+
+        let ewRescue = Map3DStreaming.urgentBlockShape(for: SIMD2(-833, 0), rescue: true)
+        XCTAssertEqual(ewRescue.columns, 3)
+        XCTAssertEqual(ewRescue.rows, 2)
+
+        let nsFull = Map3DStreaming.urgentBlockShape(for: SIMD2(100, -833), rescue: false)
+        XCTAssertEqual(nsFull.columns, 2)
+        XCTAssertEqual(nsFull.rows, 4)
+
+        let nsRescue = Map3DStreaming.urgentBlockShape(for: SIMD2(0, 833), rescue: true)
+        XCTAssertEqual(nsRescue.columns, 2)
+        XCTAssertEqual(nsRescue.rows, 3)
+
+        let diag = Map3DStreaming.urgentBlockShape(for: slant * 833, rescue: true)
+        XCTAssertEqual(diag.columns, 3)
+        XCTAssertEqual(diag.rows, 3)
+
+        // Rectangular 4×2 selector collects up to 8 chunks in a 4-col × 2-row box.
+        let gridKeys = (0..<6).flatMap { c in (0..<4).map { r in Key(column: c, row: r) } }
+        let block4x2 = Map3DStreaming.block(of: gridKeys, filling: [], columns: 4, rows: 2)
+        XCTAssertEqual(block4x2.count, 8)
+        let cols = Set(block4x2.map(\.column)), rows = Set(block4x2.map(\.row))
+        XCTAssertEqual(cols.count, 4)
+        XCTAssertEqual(rows.count, 2)
+    }
 }

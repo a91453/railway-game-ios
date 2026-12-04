@@ -322,25 +322,48 @@ public struct Map3DStreaming: Sendable {
     /// whole square: at ten times real time the window fell behind a High
     /// Speed Rail train and the ground under it was missing.
     public static func block(of wanted: [Key], filling fill: Set<Key>, side: Int = blockSide) -> [Key] {
+        block(of: wanted, filling: fill, columns: side, rows: side)
+    }
+
+    /// Rectangular block selector (`columns × rows`) holding `wanted`'s first
+    /// chunk and maximizing `fill` then `wanted`. Used for heading-adaptive
+    /// high-speed corridors (`4×2` / `3×2` along cardinal runs, `3×3` on slants).
+    public static func block(of wanted: [Key], filling fill: Set<Key>, columns: Int, rows: Int) -> [Key] {
         guard let first = wanted.first else { return [] }
-        let span = max(1, side)
+        let spanX = max(1, columns), spanY = max(1, rows)
         let soon = Set(wanted)
         let every = soon.union(fill)
         var best: (column: Int, row: Int, filled: Int, soon: Int, off: Int)?
-        for row in (first.row - span + 1)...first.row {
-            for column in (first.column - span + 1)...first.column {
+        for row in (first.row - spanY + 1)...first.row {
+            for column in (first.column - spanX + 1)...first.column {
                 var filled = 0, wantedIn = 0
-                for key in every where key.column >= column && key.column < column + span && key.row >= row && key.row < row + span {
+                for key in every where key.column >= column && key.column < column + spanX && key.row >= row && key.row < row + spanY {
                     filled += 1
                     if soon.contains(key) { wantedIn += 1 }
                 }
-                let off = abs(column + span / 2 - first.column) + abs(row + span / 2 - first.row)
+                let off = abs(column + spanX / 2 - first.column) + abs(row + spanY / 2 - first.row)
                 if let current = best, (current.filled, current.soon, -current.off) >= (filled, wantedIn, -off) { continue }
                 best = (column, row, filled, wantedIn, off)
             }
         }
         guard let best else { return [first] }
-        return every.filter { $0.column >= best.column && $0.column < best.column + span && $0.row >= best.row && $0.row < best.row + span }.sorted()
+        return every.filter { $0.column >= best.column && $0.column < best.column + spanX && $0.row >= best.row && $0.row < best.row + spanY }.sorted()
+    }
+
+    /// Heading-adaptive urgent block shape:
+    /// - Nearly E/W (`|vx| >= 2|vz|`): `4×2` (8 chunks, 2.05 km ahead) for urgent
+    ///   full catch-up, or `3×2` (6 chunks, lowest latency) for fast rescue.
+    /// - Nearly N/S (`|vz| >= 2|vx|`): `2×4` or `2×3`.
+    /// - Diagonal (~27°–63°): `3×3` (2.17 km diagonal reach with symmetric margins).
+    public static func urgentBlockShape(for velocity: SIMD2<Float>, rescue: Bool) -> (columns: Int, rows: Int) {
+        let ax = abs(velocity.x), az = abs(velocity.y)
+        if ax >= 2 * az && ax > 0 {
+            return rescue ? (3, 2) : (4, 2)
+        }
+        if az >= 2 * ax && az > 0 {
+            return rescue ? (2, 3) : (2, 4)
+        }
+        return (urgentBlockSide, urgentBlockSide)
     }
 
     /// HSRPACE (decision 861): how far down the way ahead the city is built
@@ -590,7 +613,8 @@ public struct Map3DStreaming: Sendable {
                 }
                 if !imminentWithSoon.isEmpty {
                     let imminent = imminentWithSoon.sorted { ($0.soon, $0.key) < ($1.soon, $1.key) }.map(\.key)
-                    let rescue = Map3DStreaming.block(of: imminent, filling: [], side: Map3DStreaming.urgentBlockSide)
+                    let shape = Map3DStreaming.urgentBlockShape(for: velocity, rescue: true)
+                    let rescue = Map3DStreaming.block(of: imminent, filling: [], columns: shape.columns, rows: shape.rows)
                     inFlight.append((rescue, around, wayEnd, true))
                     buildingAround = around
                     buildingAhead = wayEnd
@@ -618,12 +642,14 @@ public struct Map3DStreaming: Sendable {
             // than the first missing chunk, the coarse ones.
             let missingSoonest = plan.build.first.flatMap { grid.wantedIn($0, target: target, velocity: velocity) } ?? .infinity
             let isEmergencyMissing = speed >= Map3DStreaming.still && missingSoonest <= Map3DStreaming.emergencyDistance
-            let side = isEmergencyMissing ? Map3DStreaming.urgentBlockSide : Map3DStreaming.blockSide
+            let urgentShape = isEmergencyMissing
+                ? Map3DStreaming.urgentBlockShape(for: velocity, rescue: false)
+                : (columns: Map3DStreaming.blockSide, rows: Map3DStreaming.blockSide)
             let fill = (room && !isEmergencyMissing)
                 ? Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
                     .subtracting(built).subtracting(underway)
                 : []
-            var block = Map3DStreaming.block(of: plan.build, filling: fill, side: side)
+            var block = Map3DStreaming.block(of: plan.build, filling: fill, columns: urgentShape.columns, rows: urgentShape.rows)
             var soonest = missingSoonest
             if isEmergencyMissing && speed >= Map3DStreaming.urgentSpeed && missingSoonest <= Map3DStreaming.emergencyCoarseDistance {
                 // Zero-void safety net: missing ground is < 1.5 km ahead at
