@@ -72,8 +72,9 @@ final class Map3DAlishanTests: XCTestCase {
 
     /// The recipes are pinned: a change to a shared function shows here.
     func testTheRecipesAreUnchanged() {
-        XCTAssertEqual(hash(Map3DAlishan.locomotive()), "4878a0e42db7eb8d")
-        XCTAssertEqual(hash(Map3DAlishan.locomotive(far: true)), "393b58c158239c18")
+        // Decision 1143: the locomotive's hidden faces and the V's columns.
+        XCTAssertEqual(hash(Map3DAlishan.locomotive()), "f612e45b039715f2")
+        XCTAssertEqual(hash(Map3DAlishan.locomotive(far: true)), "63b89e827485713d")
         XCTAssertEqual(hash(Map3DAlishan.coach()), "f762c29fd7626164")
         XCTAssertEqual(hash(Map3DAlishan.coach(far: true)), "781461f90adac51a")
     }

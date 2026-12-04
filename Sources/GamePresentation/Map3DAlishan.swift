@@ -133,8 +133,13 @@ extension StationKitBuilder {
         for (n, strokes) in glyphs.enumerated() {
             let left = start + Float(n) * pitch
             for s in strokes {
-                beam(Map3DPoint(paint, bottom + s.1 * glyphHeight, reading * (left + s.0 * glyphWidth)),
-                     Map3DPoint(paint, bottom + s.3 * glyphHeight, reading * (left + s.2 * glyphWidth)), 0.018, ink)
+                // Decision 1143: each stroke is the front face of the 18 mm
+                // bar it was (the only face that showed), 2 triangles, not 12.
+                let a = Map3DPoint(paint + end * 0.009, bottom + s.1 * glyphHeight, reading * (left + s.0 * glyphWidth))
+                let b = Map3DPoint(paint + end * 0.009, bottom + s.3 * glyphHeight, reading * (left + s.2 * glyphWidth))
+                guard let along = (b - a).normalized else { continue }
+                let across = Map3DPoint(0, -along.z, along.y) * 0.009
+                face([a + across, b + across, b - across, a - across], inside: a - Map3DPoint(end, 0, 0), color: ink)
             }
         }
     }
@@ -167,7 +172,8 @@ extension StationKitBuilder {
         guard !far else { return }
         for k in 0..<slats {
             let yk = y + 0.02 + Float(k) * (height - 0.04) / Float(max(slats - 1, 1))
-            box(x, yk - 0.012, z + side * 0.016, length - 0.03, 0.012, 0.024, slat)
+            // Decision 1143: less the face inside the grille.
+            boxAgainst(x, yk - 0.012, z + side * 0.016, length - 0.03, 0.012, 0.024, slat, wall: -side)
         }
     }
 
@@ -377,7 +383,9 @@ extension StationKitBuilder {
 
         // The short hood behind the cab, its end with the white V.
         afrHood(tail, cabBack, top: shortTop, half: hoodHalf, deck: deck, band: band)
-        let columns = far ? 6 : 16, vBottom: Float = 1.40
+        // Decision 1143: the V's edges are straight either side of the
+        // middle, so one column each side draws it exactly (it was 16 and 6).
+        let columns = 2, vBottom: Float = 1.40
         for i in 0..<columns {
             let z0 = -hoodHalf + 2 * hoodHalf * Float(i) / Float(columns)
             let z1 = -hoodHalf + 2 * hoodHalf * Float(i + 1) / Float(columns)

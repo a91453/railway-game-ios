@@ -322,20 +322,20 @@
       "triangles" : 1724
     },
     "haifeng-emu500-em" : {
-      "hash" : "8c6cc4ce7e3e9b83",
-      "triangles" : 8076
+      "hash" : "6addf0f0eebcca5a",
+      "triangles" : 5660
     },
     "haifeng-emu500-em-far" : {
-      "hash" : "5b189f9628e77fd0",
-      "triangles" : 3420
+      "hash" : "b146ed83b2ff1e6d",
+      "triangles" : 2788
     },
     "haifeng-emu500-emc" : {
-      "hash" : "8c6cc4ce7e3e9b83",
-      "triangles" : 8076
+      "hash" : "6addf0f0eebcca5a",
+      "triangles" : 5660
     },
     "haifeng-emu500-emc-far" : {
-      "hash" : "5b189f9628e77fd0",
-      "triangles" : 3420
+      "hash" : "b146ed83b2ff1e6d",
+      "triangles" : 2788
     },
     "haifeng-emu500-ep" : {
       "hash" : "24496a08ee0d19b3",
@@ -354,20 +354,20 @@
       "triangles" : 1164
     },
     "shanlan-emu500-em" : {
-      "hash" : "f201595956ad1c8",
-      "triangles" : 8076
+      "hash" : "52771c5688287036",
+      "triangles" : 5660
     },
     "shanlan-emu500-em-far" : {
-      "hash" : "3d3788d99e92b637",
-      "triangles" : 3420
+      "hash" : "4f23d73710689616",
+      "triangles" : 2788
     },
     "shanlan-emu500-emc" : {
-      "hash" : "f201595956ad1c8",
-      "triangles" : 8076
+      "hash" : "52771c5688287036",
+      "triangles" : 5660
     },
     "shanlan-emu500-emc-far" : {
-      "hash" : "3d3788d99e92b637",
-      "triangles" : 3420
+      "hash" : "4f23d73710689616",
+      "triangles" : 2788
     },
     "shanlan-emu500-ep" : {
       "hash" : "c6ae452f34cf71b9",
@@ -2094,8 +2094,8 @@
       "triangles" : 38
     },
     "refresh-e200" : {
-      "hash" : "7e3469b47e1557cb",
-      "triangles" : 5784
+      "hash" : "b70c15ec622b7459",
+      "triangles" : 5296
     },
     "sanying-a" : {
       "hash" : "2d13807c6e799891",
@@ -2298,8 +2298,8 @@
       "triangles" : 3988
     },
     "set-E200CK-head" : {
-      "hash" : "975568db7942cb79",
-      "triangles" : 5784
+      "hash" : "cbbd13948e03daa3",
+      "triangles" : 5296
     },
     "set-E200CK-tail" : {
       "hash" : "33464fd541ab63f8",
@@ -3434,8 +3434,8 @@
       "triangles" : 3988
     },
     "set-ALISHAN-head" : {
-      "hash" : "4e0e837fdda05ada",
-      "triangles" : 7712
+      "hash" : "eb024c14f354bd33",
+      "triangles" : 6536
     },
     "set-ALISHAN-tail" : {
       "hash" : "b9b10edafb8878b3",
@@ -3446,8 +3446,8 @@
       "triangles" : 1372
     },
     "set-ALISHANFar-head" : {
-      "hash" : "cf2e40f9fd1ca643",
-      "triangles" : 2316
+      "hash" : "a2a7d2a4da9bde82",
+      "triangles" : 2172
     },
     "set-ALISHANFar-tail" : {
       "hash" : "7ff73b13a4a3782f",
@@ -3694,64 +3694,64 @@
       "triangles": 3132
     },
     "set-HAIFENG-head": {
-      "hash": "2c4f8bf1098c05cb",
-      "triangles": 8076
+      "hash": "1cd2b3cdc48bd6b6",
+      "triangles": 5660
     },
     "set-HAIFENG-panto": {
       "hash": "24496a08ee0d19b3",
       "triangles": 2936
     },
     "set-HAIFENG-tail": {
-      "hash": "dcf131b386d52dea",
-      "triangles": 8076
+      "hash": "870cfc8c7bd5e3f6",
+      "triangles": 5660
     },
     "set-HAIFENGFar-car": {
       "hash": "d661e1c5a5bca63a",
       "triangles": 1164
     },
     "set-HAIFENGFar-head": {
-      "hash": "59146db48b3e5afb",
-      "triangles": 3420
+      "hash": "3bf078d8cd4eb579",
+      "triangles": 2788
     },
     "set-HAIFENGFar-panto": {
       "hash": "50f2b5bce06b6d62",
       "triangles": 1116
     },
     "set-HAIFENGFar-tail": {
-      "hash": "5accbac7ed219df4",
-      "triangles": 3420
+      "hash": "3b071831a5f78517",
+      "triangles": 2788
     },
     "set-SHANLAN-car": {
       "hash": "9b6a069c2abb1579",
       "triangles": 3132
     },
     "set-SHANLAN-head": {
-      "hash": "5bb35e4a8e0b41a",
-      "triangles": 8076
+      "hash": "b785846474a0533c",
+      "triangles": 5660
     },
     "set-SHANLAN-panto": {
       "hash": "c6ae452f34cf71b9",
       "triangles": 2936
     },
     "set-SHANLAN-tail": {
-      "hash": "322ec850981f4b19",
-      "triangles": 8076
+      "hash": "1ccb7e70f2957d12",
+      "triangles": 5660
     },
     "set-SHANLANFar-car": {
       "hash": "5cf132902a378b3e",
       "triangles": 1164
     },
     "set-SHANLANFar-head": {
-      "hash": "f4e5aa265dba10f3",
-      "triangles": 3420
+      "hash": "a7533e949445f5c1",
+      "triangles": 2788
     },
     "set-SHANLANFar-panto": {
       "hash": "5b97692c47391c43",
       "triangles": 1116
     },
     "set-SHANLANFar-tail": {
-      "hash": "46fb9835a778c345",
-      "triangles": 3420
+      "hash": "fcb2df1b7e836d2a",
+      "triangles": 2788
     },
     "light-set-wenhu370-car" : {
       "hash" : "fac07805041ee95",

@@ -118,15 +118,17 @@ final class Map3DTrainSetTests: XCTestCase {
                     // 3,932 near, 1,580 to 1,676 far.
                     : ["BLUE", "BLUEFar"].contains(set.key) ? 1_500...15_000
                     // Decision 825: the E200 drawn from photographs, 5,784
-                    // near and 1,132 far.
+                    // near (5,296 since decision 1143) and 1,132 far.
                     : name == set.headName && set.key == "E200CK" ? 5_000...6_000
                     : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
                     // Decision 1130: the studio's R200, 3,836 near and 1,724 far.
                     : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 1_700...3_900
-                    // Decision 554: #1539's EMC and EM, 8,076 near and 3,420 far.
-                    : Self.tourism.contains(set.key) && [set.headName, set.tailName].contains(name) ? 3_400...8_100
-                    // Decision 531: the DL-38 drawn from photographs, 7,712 near and 2,316 far.
-                    : name == set.headName && ["ALISHAN", "ALISHANFar"].contains(set.key) ? 2_000...8_000
+                    // Decision 554: #1539's EMC and EM, 8,076 near and 3,420 far;
+                    // decision 1143: 5,660 and 2,788.
+                    : Self.tourism.contains(set.key) && [set.headName, set.tailName].contains(name) ? 2_700...5_700
+                    // Decision 531: the DL-38 drawn from photographs, 7,712 near and 2,316 far;
+                    // decision 1143: 6,536 and 2,172.
+                    : name == set.headName && ["ALISHAN", "ALISHANFar"].contains(set.key) ? 2_000...7_000
                     // Decision 1123: the studio's Wenhu line cars, 3,378 to
                     // 3,734 near and 1,516 to 1,764 far.
                     : Self.wenhu.contains(set.key) ? 1_500...3_750
