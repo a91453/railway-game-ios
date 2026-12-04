@@ -116,6 +116,43 @@ public struct Map3DFollow: Hashable, Sendable {
         }
     }
 
+    /// Decision 1142 (FOLLOW-WINDOW-SIDE): the side of a train the window
+    /// view looks out of. The player taps the window button again to look
+    /// out of the other side (the sea on one, the mountains on the other).
+    public enum WindowSide: String, CaseIterable, Hashable, Sendable {
+        case left
+        case right
+
+        /// Where the app keeps the side last chosen.
+        public static let storageKey = "map3DFollowWindowSide"
+
+        public var other: WindowSide { self == .left ? .right : .left }
+
+        /// The window button's name while the window view is chosen.
+        public func text(in language: DisplayLanguage) -> String {
+            switch self {
+            case .left: language.text("Left Window", "左車窗")
+            case .right: language.text("Right Window", "右車窗")
+            }
+        }
+
+        /// What the window button does while it is chosen, for VoiceOver.
+        public func hint(in language: DisplayLanguage) -> String {
+            switch self {
+            case .left: language.text("Looking out of the left window. Tap again for the right.", "正在看左側窗外。再點一次換右側。")
+            case .right: language.text("Looking out of the right window. Tap again for the left.", "正在看右側窗外。再點一次換左側。")
+            }
+        }
+
+        /// The drive menu's item that turns to the other side.
+        public func switchText(in language: DisplayLanguage) -> String {
+            switch self {
+            case .left: language.text("Look Out of the Right Window", "改看右車窗")
+            case .right: language.text("Look Out of the Left Window", "改看左車窗")
+            }
+        }
+    }
+
     /// Decision 403 (續): where the station view stands: on a platform of
     /// the stop the train runs to (or stands at, or has just left), at a
     /// person's eye over it.
@@ -256,6 +293,9 @@ public struct Map3DFollow: Hashable, Sendable {
         if case .aircraft(let id) = subject { id } else { nil }
     }
     public var view: View
+    /// Decision 1142 (FOLLOW-WINDOW-SIDE): which side of a train the
+    /// window view looks out of; the left by default (decision 578).
+    public var windowSide: WindowSide = .left
     /// Decision 403 (續): where the station view stands; `nil` follows
     /// from behind instead.
     public var lookout: Lookout?
@@ -588,8 +628,10 @@ public struct Map3DFollow: Hashable, Sendable {
             // Out of the left side of the train, where trains keep left.
             // Decision 583: a cabin's seat is its own (``Pose/window``).
             // Review L9-8: a bus keeps right, so its window is the right one.
+            // Decision 1142: a train's is the side the player chose.
             let forward = head.forward
-            let left = Map3DPoint(forward.z, 0, -forward.x) * (bus == nil ? 1 : -1)
+            let toLeft: Float = bus != nil ? -1 : windowSide == .left ? 1 : -1
+            let left = Map3DPoint(forward.z, 0, -forward.x) * toLeft
             let seat = head.window ?? Pose.Window(across: Self.windowEyeAcross, height: Self.windowEyeHeight, lookDown: Self.windowLookDown)
             let tilt = .pi / 2 - seat.lookDown
             next.heading = Self.heading(of: left)

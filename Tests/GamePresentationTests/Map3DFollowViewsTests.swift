@@ -338,6 +338,42 @@ final class Map3DWindowAndStationAheadTests: XCTestCase {
         XCTAssertEqual(Map3DCamera.turnFromNorth(toBus.heading - .pi / 2), 0, accuracy: 0.001, "east")
     }
 
+    /// Decision 1142 (FOLLOW-WINDOW-SIDE): a train's window looks out of
+    /// the side the player chose, the left by default; a bus keeps its
+    /// right whatever the side.
+    func testATrainsWindowLooksOutOfTheSideChosen() {
+        let pose = Map3DFollow.Pose(forward: Map3DPoint(0, 0, -1), nose: .zero, rail: .zero, middle: .zero)  // north
+        let camera = Map3DCamera(viewport: (800, 800))
+        var train = Map3DFollow(train: self.train, view: .window)
+        XCTAssertEqual(train.windowSide, .left)
+        train.windowSide = .right
+        let right = train.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true)
+        XCTAssertEqual(Map3DCamera.turnFromNorth(right.heading - .pi / 2), 0, accuracy: 0.001, "east")
+        XCTAssertEqual(right.eye.x, Map3DFollow.windowEyeAcross, accuracy: 0.01, "just outside the right side")
+        XCTAssertEqual(right.eye.y, Map3DFollow.windowEyeHeight, accuracy: 0.01)
+        XCTAssertGreaterThan(right.depthRange.near, Map3DFollow.windowEyeAcross - Map3DTrains.carWidth / 2)
+        train.windowSide = .left
+        let left = train.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true)
+        XCTAssertEqual(left.eye.x, -Map3DFollow.windowEyeAcross, accuracy: 0.01, "just outside the left side")
+        var bus = Map3DFollow(bus: BusID(route: BusRouteID(rawValue: 1), run: 0), view: .window)
+        bus.windowSide = .left
+        let toBus = bus.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true)
+        XCTAssertEqual(Map3DCamera.turnFromNorth(toBus.heading - .pi / 2), 0, accuracy: 0.001, "a bus's stays east")
+    }
+
+    /// The window button turns between the two sides and names the one it
+    /// shows; the side is kept under one key.
+    func testTheWindowSideTurnsAndNamesItself() {
+        XCTAssertEqual(Map3DFollow.WindowSide.left.other, .right)
+        XCTAssertEqual(Map3DFollow.WindowSide.right.other, .left)
+        XCTAssertEqual(Map3DFollow.WindowSide.left.text(in: .traditionalChinese), "左車窗")
+        XCTAssertEqual(Map3DFollow.WindowSide.right.text(in: .traditionalChinese), "右車窗")
+        XCTAssertEqual(Map3DFollow.WindowSide.right.text(in: .english), "Right Window")
+        XCTAssertEqual(Map3DFollow.WindowSide.left.switchText(in: .traditionalChinese), "改看右車窗")
+        XCTAssertEqual(Map3DFollow.WindowSide(rawValue: "right"), .right)
+        XCTAssertEqual(Map3DFollow.WindowSide.storageKey, "map3DFollowWindowSide")
+    }
+
     static func world(between: Int64) throws -> (GameWorld, TrainID, StationID, StationID) {
         var world = try GameWorld(
             bounds: WorldBounds(width: 1_000_000, height: 262_144),
