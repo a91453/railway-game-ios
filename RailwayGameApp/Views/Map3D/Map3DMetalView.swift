@@ -168,6 +168,9 @@ final class Map3DMetalView: MTKView {
     /// GPU, and as the 3D look in Settings has it (decision 259's street
     /// detail with it).
     private var deviceTier: Map3DDeviceTier?
+    /// Map3D phone performance, step 5: whether this GPU keeps the finest
+    /// sun shadows (``Map3DSunShadow/keepsFinest(gpuName:)``).
+    private var keepsFinestShadows = false
     /// Decision 417: the rung climbed to while the device keeps up and
     /// stepped down to while it cannot (fewer on the streets, the trains'
     /// far models nearer, fewer pixels), capped at the tier of the 3D look
@@ -681,6 +684,7 @@ final class Map3DMetalView: MTKView {
         clearDepth = 0
         preferredFramesPerSecond = 60
         deviceTier = Self.tier(of: device)
+        keepsFinestShadows = Map3DSunShadow.keepsFinest(gpuName: device.name)
         // Decision 417: memory running short steps down on any look.
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
@@ -891,7 +895,7 @@ final class Map3DMetalView: MTKView {
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
         sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
-                                     device: deviceTier)
+                                     finest: keepsFinestShadows)
         trainMaterials = Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)

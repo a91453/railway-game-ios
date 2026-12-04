@@ -23,7 +23,7 @@ public enum Map3DSunShadow {
         /// (the GPU's own two-by-two compare, a harder edge).
         public var taps = Map3DSunShadow.taps
         /// Map3D phone performance, step 5: the finest shadows, for the
-        /// highest device tier (``Map3DDeviceTier/higher``) while it is not
+        /// GPUs ``keepsFinest(gpuName:)`` names while the plan is not
         /// stepped down. The small street furniture casts its shadow too
         /// (``propsCastingNone(in:)`` is not left out), and afar the city
         /// casts from the camera's own level, not only from 16 m up
@@ -48,10 +48,11 @@ public enum Map3DSunShadow {
     /// The plan under `quality` with Low Power Mode on or off, the phone at
     /// `heat` and the GPU over its budget or not; `nil`: no sun shadows
     /// (Saving, and Automatic when it saves), only decision 232's.
-    /// On the highest `device` tier, a plan not stepped down is ``Plan/fine``.
+    /// On a GPU that keeps the `finest` shadows (``keepsFinest(gpuName:)``),
+    /// a plan not stepped down is ``Plan/fine``.
     public static func plan(_ quality: Map3DQuality, lowPower: Bool, heat: Map3DQuality.Heat, overBudget: Bool,
-                            device: Map3DDeviceTier? = nil) -> Plan? {
-        let fine = device == .higher
+                            finest: Bool = false) -> Plan? {
+        let fine = finest
         switch quality {
         case .saving, .off:
             return nil
@@ -272,6 +273,22 @@ public enum Map3DSunShadow {
             let across = max(model.maximum.x - model.minimum.x, model.maximum.y - model.minimum.y)
             return model.maximum.z - model.minimum.z <= smallHeight && across <= smallAcross
         })
+    }
+
+    /// Map3D phone performance, step 5 (the author, 2026-12-04): the GPUs
+    /// that keep the finest sun shadows, by `MTLDevice.name` ("Apple M4
+    /// GPU", "Apple A19 Pro GPU"): the M4 and later, and the A19 Pro
+    /// (iPhone 17 Pro) and later. The A19 without "Pro", the A18 Pro, the
+    /// M3 and older save them, and so does a name that says neither.
+    public static func keepsFinest(gpuName name: String) -> Bool {
+        for (prefix, from) in [("Apple M", 4), ("Apple A", 19)] where name.hasPrefix(prefix) {
+            let rest = name.dropFirst(prefix.count)
+            let digits = rest.prefix(while: \.isNumber)
+            guard let number = Int(digits) else { return false }
+            if number != from { return number > from }
+            return prefix == "Apple M" || rest.dropFirst(digits.count).hasPrefix(" Pro")
+        }
+        return false
     }
 
     public static let smallHeight: Float = 2

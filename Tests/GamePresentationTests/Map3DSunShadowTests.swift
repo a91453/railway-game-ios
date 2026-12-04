@@ -254,20 +254,28 @@ final class Map3DSunShadowTests: XCTestCase {
         XCTAssertEqual(Map3DSunShadow.farLevel(Map3DFarDetail.always), Map3DFarDetail.always)
     }
 
-    /// Map3D phone performance, step 5: the highest device tier keeps the
-    /// finest shadows (the small street furniture, and the camera's own far
-    /// level) unless it steps down; lower tiers save them.
-    func testTheHighestTierKeepsTheFinestShadows() throws {
-        for quality in [Map3DQuality.automatic, .high] {
-            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .higher)?.fine, true)
-            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .standard)?.fine, false)
-            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .lower)?.fine, false)
+    /// Map3D phone performance, step 5 (the author, 2026-12-04): only the
+    /// M4 and later and the A19 Pro and later keep the finest shadows (the
+    /// small street furniture, and the camera's own far level), and only
+    /// while the plan is not stepped down.
+    func testTheNewestGPUsKeepTheFinestShadows() throws {
+        for name in ["Apple M4 GPU", "Apple M4 Pro GPU", "Apple M5 GPU", "Apple A19 Pro GPU", "Apple A20 GPU", "Apple A20 Pro GPU"] {
+            XCTAssertTrue(Map3DSunShadow.keepsFinest(gpuName: name), name)
         }
-        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true, device: .higher)?.fine, false)
-        XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: false, heat: .critical, overBudget: false, device: .higher)?.fine, false)
+        for name in ["Apple M3 GPU", "Apple M3 Max GPU", "Apple M1", "Apple A19 GPU", "Apple A18 Pro GPU", "Apple A17 Pro GPU", "Apple A15 GPU",
+                     "Apple paravirtual device", ""] {
+            XCTAssertFalse(Map3DSunShadow.keepsFinest(gpuName: name), name)
+        }
+        for quality in [Map3DQuality.automatic, .high] {
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, finest: true)?.fine, true)
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false)?.fine, false)
+        }
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true, finest: true)?.fine, false)
+        XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: false, heat: .critical, overBudget: false, finest: true)?.fine, false)
         XCTAssertEqual(Map3DSunShadow.farLevel(0, fine: true), 0)
         let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
-        XCTAssertTrue(view.contains("device: deviceTier)"))
+        XCTAssertTrue(view.contains("finest: keepsFinestShadows)"))
+        XCTAssertTrue(view.contains("Map3DSunShadow.keepsFinest(gpuName: device.name)"))
         XCTAssertTrue(view.contains("Map3DSunShadow.farLevel(level, fine: fine)"))
     }
 }
