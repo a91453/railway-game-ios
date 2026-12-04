@@ -709,4 +709,368 @@ public enum Map3DBuildPreview {
         }
         return (left, right)
     }
+
+    // MARK: - 3D inspection cards for ferry piers & cableway stops
+
+    /// Builds a 3D wireframe and info card for a tapped 3D ferry pier pin.
+    public static func inspectFerryPier(
+        route: FerryRoute,
+        at pierPoint: PlanPoint,
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard {
+        let pt = space.point(WorldCoordinate(x: pierPoint.x, y: pierPoint.y))
+        let y = ground(pt.x, pt.z)
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(centerX: pt.x, centerZ: pt.z, width: 10, depth: 10)
+        let wireframe = Map3DBuildingWireframe.build(footprint: footprint, ground: y, height: 4.5, style: .selection)
+        let routeName = FerryText.name(route.id, in: language)
+        let headway = route.service.averageMinutes
+        let metrics = language.text(
+            "\(route.piers.count) piers · every \(headway) min · \(route.boats) boats",
+            "\(route.piers.count) 座碼頭 · 每 \(headway) 分 · \(route.boats) 艘船"
+        )
+        let linkedStation = route.transfer?.station
+        let subtitle: String? = linkedStation.flatMap { world.station(id: $0) }.map {
+            language.text("Transfer: \($0.name)", "轉乘：\($0.name)")
+        }
+        return Map3DBuildingCard(
+            id: "ferry-pier-\(route.id.rawValue)-\(pierPoint.x)-\(pierPoint.y)",
+            title: routeName,
+            category: .transport,
+            categoryLabel: language.text("Ferry Pier", "渡輪碼頭"),
+            floors: 1,
+            floorsEstimated: false,
+            heightMetres: 4.5,
+            metricsText: metrics,
+            subtitle: subtitle,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(pt.x, y + 4.5, pt.z),
+            wireframe: wireframe,
+            busRouteID: nil,
+            linkedStationID: linkedStation
+        )
+    }
+
+    /// Builds a 3D wireframe and info card for a tapped 3D cableway station pin.
+    public static func inspectCablewayStop(
+        cableway: Cableway,
+        at stopPoint: PlanPoint,
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        language: DisplayLanguage
+    ) -> Map3DBuildingCard {
+        let pt = space.point(WorldCoordinate(x: stopPoint.x, y: stopPoint.y))
+        let y = ground(pt.x, pt.z)
+        let footprint = Map3DBuildingWireframe.rectangleFootprint(centerX: pt.x, centerZ: pt.z, width: 12, depth: 12)
+        let wireframe = Map3DBuildingWireframe.build(footprint: footprint, ground: y, height: 6.5, style: .selection)
+        let name = CablewayText.name(cableway, in: language)
+        let boardingCount = cableway.stops.filter(\.boards).count
+        let kindLabel = cableway.kind == .aerial
+            ? language.text("Gondola", "空中纜車")
+            : language.text("Funicular", "登山纜車")
+        let metrics = language.text(
+            "\(kindLabel) · \(boardingCount) stations",
+            "\(kindLabel) · \(boardingCount) 座車站"
+        )
+        let linkedStation = cableway.transfer?.station
+        let subtitle: String? = linkedStation.flatMap { world.station(id: $0) }.map {
+            language.text("Transfer: \($0.name)", "轉乘：\($0.name)")
+        }
+        return Map3DBuildingCard(
+            id: "cableway-stop-\(cableway.id.rawValue)-\(stopPoint.x)-\(stopPoint.y)",
+            title: name,
+            category: .transport,
+            categoryLabel: language.text("Cableway", "纜車站"),
+            floors: 2,
+            floorsEstimated: false,
+            heightMetres: 6.5,
+            metricsText: metrics,
+            subtitle: subtitle,
+            demolitionNotice: nil,
+            isDemolitionPreview: false,
+            anchor: Map3DPoint(pt.x, y + 6.5, pt.z),
+            wireframe: wireframe,
+            busRouteID: nil,
+            linkedStationID: linkedStation
+        )
+    }
+}
+
+/// Playable 3D (Step 2): unified, performance-budgeted 3D stop pin projection
+/// covering railway stations, bus stops, ferry piers, and cableway stations.
+/// Keeps SwiftUI overlay work O(1) even on large maps by enforcing distance-tiered
+/// LOD (railway stations hide close-up where 3D platforms are unmistakable),
+/// a hard total on-screen cap, and hub screen-space deduplication.
+public enum Map3DTransitMarks {
+    /// What kind of transit stop a 3D pin represents, carrying its tap target.
+    public enum Target: Equatable, Sendable {
+        case railStation(StationID)
+        case busStop(route: BusRouteID, point: PlanPoint)
+        case ferryPier(route: FerryRouteID, point: PlanPoint)
+        case cablewayStop(cableway: CablewayID, point: PlanPoint)
+
+        /// Display priority when two stops sit on the same screen pixel (lower wins).
+        public var priority: Int {
+            switch self {
+            case .railStation: 0
+            case .ferryPier: 1
+            case .cablewayStop: 2
+            case .busStop: 3
+            }
+        }
+    }
+
+    public struct Anchor: Equatable, Sendable, Identifiable {
+        public let id: String
+        public let target: Target
+        public let label: String
+        public let lineID: LineID?
+        public let position: Map3DPoint
+
+        public init(id: String, target: Target, label: String, lineID: LineID?, position: Map3DPoint) {
+            self.id = id
+            self.target = target
+            self.label = label
+            self.lineID = lineID
+            self.position = position
+        }
+    }
+
+    public struct Placed: Equatable, Sendable, Identifiable {
+        public let anchor: Anchor
+        public let x: Float
+        public let y: Float
+        public let named: Bool
+
+        public var id: String { anchor.id }
+
+        public init(anchor: Anchor, x: Float, y: Float, named: Bool) {
+            self.anchor = anchor
+            self.x = x
+            self.y = y
+            self.named = named
+        }
+    }
+
+    /// Hard total cap on simultaneous SwiftUI transit pins on screen to guarantee
+    /// smooth frame pacing regardless of how many stops exist across the map.
+    public static let maxTotalVisible = 16
+    public static let maxRailVisible = 8
+    public static let maxBusVisible = 10
+    public static let maxFerryVisible = 6
+    public static let maxCablewayVisible = 6
+    /// Minimum screen separation (points) between any two transit pins.
+    public static let minSeparationPoints: Float = 26
+
+    /// Distance thresholds (metres from camera eye) per transit mode:
+    /// - Rail stations stay hidden close up (< 550 m) so 3D station buildings
+    ///   and platforms remain unobstructed, appearing from bird's-eye height.
+    public static let railMinDistance: Float = 550
+    public static let railNamedMaxDistance: Float = 2_400
+    public static let railMaxDistance: Float = 3_600
+
+    public static let busNamedMaxDistance: Float = 650
+    public static let busMaxDistance: Float = 1_800
+
+    public static let ferryNamedMaxDistance: Float = 1_100
+    public static let ferryMaxDistance: Float = 2_600
+
+    public static let cablewayNamedMaxDistance: Float = 1_100
+    public static let cablewayMaxDistance: Float = 2_600
+
+    /// Collects 3D world anchors for all player transit stops in `world`.
+    public static func anchors(
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        busRoads: BusRoads? = nil,
+        realBuses: RealBusLibrary? = nil,
+        language: DisplayLanguage
+    ) -> [Anchor] {
+        var result: [Anchor] = []
+        let frame = RealWorldFrame(world: world)
+
+        // 1. Railway stations (non-depot passenger stations).
+        for station in world.stations where !station.isDepot {
+            let flat = space.point(WorldCoordinate(x: station.location.x, y: station.location.y))
+            let y = ground(flat.x, flat.z) + 18
+            let lineID = world.lines(callingAt: station.id).first?.id
+            result.append(Anchor(
+                id: "rail-\(station.id.rawValue)",
+                target: .railStation(station.id),
+                label: station.name,
+                lineID: lineID,
+                position: Map3DPoint(flat.x, y, flat.z)
+            ))
+        }
+
+        // 2. Player bus route stops (road-snapped when BusRoads is available).
+        for route in world.busRoutes {
+            let lineID = route.station.flatMap { world.lines(callingAt: $0).first?.id }
+            let points = Map3DBuildingInspector.stopPoints(for: route, in: world, busRoads: busRoads)
+            let fallbackName = BusRouteText.name(route.id, city: route.station == nil, in: language)
+            for (index, stopPoint) in points.enumerated() {
+                let flat = space.point(WorldCoordinate(x: stopPoint.x, y: stopPoint.y))
+                let y = ground(flat.x, flat.z) + 8
+                let realName = frame.flatMap {
+                    realBuses?.stops(around: stopPoint, frame: $0, within: 80).nearest(to: stopPoint, within: 80)?.name
+                }
+                let label = realName ?? "\(fallbackName) #\(index + 1)"
+                result.append(Anchor(
+                    id: "bus-\(route.id.rawValue)-\(index)",
+                    target: .busStop(route: route.id, point: stopPoint),
+                    label: label,
+                    lineID: lineID,
+                    position: Map3DPoint(flat.x, y, flat.z)
+                ))
+            }
+        }
+
+        // 3. Player ferry route piers.
+        for route in world.ferryRoutes {
+            let name = FerryText.name(route.id, in: language)
+            let lineID = route.transfer.flatMap { world.lines(callingAt: $0.station).first?.id }
+            for (index, pier) in route.piers.enumerated() {
+                let point = pier.middle
+                let flat = space.point(WorldCoordinate(x: point.x, y: point.y))
+                let y = ground(flat.x, flat.z) + 11
+                let label = route.piers.count > 1 ? "\(name) #\(index + 1)" : name
+                result.append(Anchor(
+                    id: "ferry-\(route.id.rawValue)-\(index)",
+                    target: .ferryPier(route: route.id, point: point),
+                    label: label,
+                    lineID: lineID,
+                    position: Map3DPoint(flat.x, y, flat.z)
+                ))
+            }
+        }
+
+        // 4. Player cableway boarding stations (skipping non-boarding angle towers).
+        for cableway in world.cableways {
+            let name = CablewayText.name(cableway, in: language)
+            let lineID = cableway.transfer.flatMap { world.lines(callingAt: $0.station).first?.id }
+            var stationIndex = 0
+            for stop in cableway.stops where stop.boards {
+                stationIndex += 1
+                let point = stop.cell.middle
+                let flat = space.point(WorldCoordinate(x: point.x, y: point.y))
+                let y = ground(flat.x, flat.z) + 14
+                let label = "\(name) #\(stationIndex)"
+                result.append(Anchor(
+                    id: "cable-\(cableway.id.rawValue)-\(stationIndex)",
+                    target: .cablewayStop(cableway: cableway.id, point: point),
+                    label: label,
+                    lineID: lineID,
+                    position: Map3DPoint(flat.x, y, flat.z)
+                ))
+            }
+        }
+
+        return result
+    }
+
+    /// Projects `anchors` through `camera` with distance-tiered LOD, per-mode
+    /// soft caps, a hard total cap (`maxTotalVisible`), and hub deduplication.
+    public static func layout(
+        anchors: [Anchor],
+        camera: Map3DCamera,
+        clearTop: Float = 96,
+        clearBottom: Float = 76,
+        clearLeading: Float = 18,
+        clearTrailing: Float = 18,
+        totalLimit: Int = maxTotalVisible
+    ) -> [Placed] {
+        guard !anchors.isEmpty, totalLimit > 0, camera.viewport.width > 0, camera.viewport.height > 0 else {
+            return []
+        }
+        let matrix = camera.viewProjection
+        let eye = camera.eye
+        let minX = clearLeading
+        let maxX = camera.viewport.width - clearTrailing
+        let minY = clearTop
+        let maxY = camera.viewport.height - clearBottom
+
+        struct Candidate {
+            let anchor: Anchor
+            let x: Float
+            let y: Float
+            let dist: Float
+            let named: Bool
+        }
+
+        var candidates: [Candidate] = []
+        for anchor in anchors {
+            let dist = (anchor.position - eye).length
+            let named: Bool
+            switch anchor.target {
+            case .railStation:
+                guard dist >= railMinDistance, dist <= railMaxDistance else { continue }
+                named = dist <= railNamedMaxDistance
+            case .busStop:
+                guard dist <= busMaxDistance else { continue }
+                named = dist <= busNamedMaxDistance
+            case .ferryPier:
+                guard dist <= ferryMaxDistance else { continue }
+                named = dist <= ferryNamedMaxDistance
+            case .cablewayStop:
+                guard dist <= cablewayMaxDistance else { continue }
+                named = dist <= cablewayNamedMaxDistance
+            }
+            guard let pt = camera.screenPoint(of: anchor.position, through: matrix),
+                  pt.x >= minX, pt.x <= maxX, pt.y >= minY, pt.y <= maxY
+            else { continue }
+            candidates.append(Candidate(
+                anchor: anchor,
+                x: pt.x.rounded(),
+                y: pt.y.rounded(),
+                dist: dist,
+                named: named
+            ))
+        }
+
+        // Priority first for hub overlap resolution, then nearest to camera eye.
+        candidates.sort {
+            if $0.anchor.target.priority != $1.anchor.target.priority {
+                return $0.anchor.target.priority < $1.anchor.target.priority
+            }
+            return $0.dist < $1.dist
+        }
+
+        let sepSq = minSeparationPoints * minSeparationPoints
+        var railCount = 0, busCount = 0, ferryCount = 0, cableCount = 0
+        var placed: [Placed] = []
+        placed.reserveCapacity(min(totalLimit, candidates.count))
+
+        for item in candidates {
+            guard placed.count < totalLimit else { break }
+            switch item.anchor.target {
+            case .railStation:
+                guard railCount < maxRailVisible else { continue }
+            case .busStop:
+                guard busCount < maxBusVisible else { continue }
+            case .ferryPier:
+                guard ferryCount < maxFerryVisible else { continue }
+            case .cablewayStop:
+                guard cableCount < maxCablewayVisible else { continue }
+            }
+            let overlaps = placed.contains { existing in
+                let dx = existing.x - item.x
+                let dy = existing.y - item.y
+                return dx * dx + dy * dy < sepSq
+            }
+            if overlaps { continue }
+            placed.append(Placed(anchor: item.anchor, x: item.x, y: item.y, named: item.named))
+            switch item.anchor.target {
+            case .railStation: railCount += 1
+            case .busStop: busCount += 1
+            case .ferryPier: ferryCount += 1
+            case .cablewayStop: cableCount += 1
+            }
+        }
+        return placed
+    }
 }

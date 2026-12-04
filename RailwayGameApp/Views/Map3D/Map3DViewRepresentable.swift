@@ -83,9 +83,9 @@ struct Map3DView: UIViewRepresentable {
     let stationTag: Map3DStationTagState
     /// Decision 699: placed over their airports each frame.
     let airportMarks: Map3DAirportMarkState
-    /// Playable 3D (Step 1): world-anchored alert bubbles and player bus-stop pins projected each frame.
+    /// Playable 3D (Steps 1 & 2): world-anchored alert bubbles and unified transit stop pins projected each frame.
     let alertBubbles: Map3DAlertBubblesState
-    let busStopMarks: Map3DBusStopMarkState
+    let transitMarks: Map3DTransitMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
     /// Playable 3D (Step 1): whether a management sheet currently covers the
@@ -268,7 +268,7 @@ struct Map3DView: UIViewRepresentable {
         // Decision 714: the camera's target stays over the map.
         view.ground = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds)).ground
         showTrains(in: scene, on: view, context: context)
-        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, busStops = busStopMarks
+        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, transit = transitMarks
         marks.set(world.airports.map { airport in
             let flat = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
             return (airport.id, airport.title(in: DisplayLanguage.app),
@@ -279,7 +279,7 @@ struct Map3DView: UIViewRepresentable {
             tag.place(seenBy: camera)
             marks.place(seenBy: camera)
             alerts.place(seenBy: camera)
-            busStops.place(seenBy: camera)
+            transit.place(seenBy: camera)
         }
         view.streetLife = { camera, lights, budget in feed.streetLife(in: scene, camera: camera, lights: lights, budget: budget) }
         view.busPose = { id in feed.busPose(id, in: scene) }

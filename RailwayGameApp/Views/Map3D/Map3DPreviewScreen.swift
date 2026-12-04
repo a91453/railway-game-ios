@@ -85,12 +85,13 @@ struct Map3DPreviewScreen: View {
     /// or station highlighted with a 3D wireframe and compact info card.
     @State private var buildingCard: Map3DBuildingCard?
     @State private var airportMarks = Map3DAirportMarkState()
-    /// Playable 3D (Step 1): world-anchored 3D alert bubbles, floating bus-stop
-    /// pins, and an isolated screen state so management sheets open right over
-    /// 3D without kicking the player back to the 2D map.
+    /// Playable 3D (Steps 1 & 2): world-anchored 3D alert bubbles, unified
+    /// performance-capped transit stop pins, an isolated screen state, and
+    /// tick-memoized 3D build preview geometry.
     @State private var alertBubbles = Map3DAlertBubblesState()
-    @State private var busStopMarks = Map3DBusStopMarkState()
+    @State private var transitMarks = Map3DTransitMarkState()
     @State private var map3DScreen = GameScreenState()
+    @State private var buildPreviewCache = Map3DBuildPreviewCache()
     /// Playable 3D (Step 2): active in-3D quick construction tool (track laying
     /// or station placement) running directly over the 3D scene without leaving it.
     @State private var quickBuildTool: Map3DQuickBuildTool? = nil
@@ -147,7 +148,7 @@ struct Map3DPreviewScreen: View {
                       start: handedOver, openedAt: openedAt, resumes: resumes, farOut: farOut, compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink, quality: quality.drawn,
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
-                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, busStopMarks: busStopMarks, showsUnderground: showsUnderground,
+                      stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: showsUnderground,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
                       buildingWireframe: activeBuilding?.wireframe,
                       buildPreview: activePreview,
@@ -170,14 +171,14 @@ struct Map3DPreviewScreen: View {
                 trainLabels: trainLabels,
                 airportMarks: airportMarks,
                 alertBubbles: alertBubbles,
-                busStopMarks: busStopMarks,
+                transitMarks: transitMarks,
                 stationTag: stationTag,
                 edgeLabels: edgeLabels,
                 activeBuilding: activeBuilding,
                 onTapTrain: followTappedTrain,
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
-                onSelectBusStop: selectBusStopPin,
+                onSelectTransitMark: selectTransitMark,
                 onOpenStation: openStationIn3D,
                 onEditBusRoute: { routeID in
                     buildingCard = nil
@@ -344,19 +345,19 @@ struct Map3DPreviewScreen: View {
         // once the scene is up to stand it on.
         .onChange(of: sceneVersion) { _, _ in
             refreshAlertAnchors()
-            refreshBusStopAnchors()
+            refreshTransitAnchors()
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
             stationTag.show(id, at: Map3DTap.anchor(of: id, in: session.map3DWorld, space: space, ground: Map3DPick.ground(of: scene, world: session.map3DWorld)),
                             seenBy: camera)
         }
-        // Playable 3D (Step 1): keep 3D alert anchors & player bus-stop pins synced.
+        // Playable 3D (Steps 1 & 2): keep 3D alert anchors & unified transit stop pins synced.
         .onChange(of: session.mapBubbles, initial: true) { _, _ in
             refreshAlertAnchors()
         }
-        .onChange(of: session.map3DWorld.busRoutes, initial: true) { _, _ in
-            refreshBusStopAnchors()
+        .onChange(of: transitAnchorsKey, initial: true) { _, _ in
+            refreshTransitAnchors()
         }
         // Playable 3D (Steps 1 & 2): if a management sheet invoked a 2D build
         // tool (e.g. move bus stops -> .bus), hand off to Build so Map3DBuildReturn
@@ -902,18 +903,46 @@ struct Map3DPreviewScreen: View {
         return buildingCard
     }
 
-    /// Playable 3D (Step 2): computes the active 3D construction preview mesh
-    /// (ghost track ribbon + elevation piers, station placement catchment ring
-    /// + ghost platform slab, selected-station coverage ring, plus instant 0 ms
-    /// visuals for newly built track/platforms while 3D chunks rebuild).
+    /// Playable 3D (Step 2): memoized 3D construction preview mesh keyed by
+    /// non-tick state so 600× clock ticks never re-sample terrain or reallocate
+    /// vertex arrays on the main thread.
     private func activeBuildPreview(ambient: AmbientScreen?) -> Map3DBuildPreview.Mesh? {
         guard ambient == nil, !Self.screenshotClean, !photoMode.isOpen,
               !session.isFollowingVehicle, session.manualDrivePhase == nil,
               let built else {
             return nil
         }
-        let scene = built.scene
         let world = session.map3DWorld
+        let networkPreview = quickBuildTool == .track ? session.networkPreview : nil
+        let platformStretch = quickBuildTool == .station ? session.networkPlatformStretch : nil
+        let platformSite = quickBuildTool == .station ? session.platformSitePlanPoint : nil
+        let canBuildStation = quickBuildTool == .station ? (session.networkStationLayoutPreview?.problem == nil) : true
+        let selectedStation = quickBuildTool == nil && stationTag.station == session.selectedStationID ? stationTag.station : nil
+
+        let key = Map3DBuildPreviewCache.Key(
+            sceneVersion: sceneVersion,
+            renderedEdgeCount: built.source.world.network.edges.count,
+            renderedPlatformCount: built.source.world.network.platforms.count,
+            worldEdgeCount: world.network.edges.count,
+            worldPlatformCount: world.network.platforms.count,
+            quickBuildTool: quickBuildTool,
+            networkStart: quickBuildTool == .track ? session.networkStart : nil,
+            networkEnd: quickBuildTool == .track ? session.networkEnd : nil,
+            networkPreview: networkPreview,
+            networkBuildsDouble: session.networkBuildsDouble,
+            networkHeight: session.networkHeight,
+            platformEdge: platformStretch?.edge,
+            platformStart: platformStretch?.start,
+            platformEnd: platformStretch?.end,
+            platformSite: platformSite,
+            canBuildStation: canBuildStation,
+            selectedStation: selectedStation
+        )
+        if let cached = buildPreviewCache.mesh(for: key) {
+            return cached
+        }
+
+        let scene = built.scene
         let space = Map3DPick.Space(scene: scene)
         let ground = Map3DPick.ground(of: scene, world: world)
 
@@ -946,9 +975,9 @@ struct Map3DPreviewScreen: View {
         if let quickBuildTool {
             switch quickBuildTool {
             case .track:
-                if let preview = session.networkPreview {
+                if let networkPreview {
                     layers.append(Map3DBuildPreview.trackPreview(
-                        preview,
+                        networkPreview,
                         space: space,
                         ground: ground,
                         isDouble: session.networkBuildsDouble
@@ -961,24 +990,18 @@ struct Map3DPreviewScreen: View {
                     }
                 }
             case .station:
-                if let stretch = session.networkPlatformStretch,
-                   let site = session.platformSitePlanPoint {
-                    let canBuild = session.networkStationLayoutPreview?.problem == nil
+                if let platformStretch, let platformSite {
                     layers.append(Map3DBuildPreview.stationPlacement(
-                        stretch: stretch,
-                        site: site,
+                        stretch: platformStretch,
+                        site: platformSite,
                         in: world,
                         space: space,
                         ground: ground,
-                        canBuild: canBuild
+                        canBuild: canBuildStation
                     ))
                 }
             }
-        } else if let selectedID = stationTag.station,
-                  selectedID == session.selectedStationID,
-                  let station = world.station(id: selectedID) {
-            // Outside build mode: softly show the walking catchment ring of a
-            // tapped station so players can gauge coverage right in 3D.
+        } else if let selectedStation, let station = world.station(id: selectedStation) {
             layers.append(Map3DBuildPreview.catchmentRing(
                 around: station.location,
                 space: space,
@@ -988,7 +1011,9 @@ struct Map3DPreviewScreen: View {
         }
 
         let merged = Map3DBuildPreview.Mesh.merging(layers)
-        return merged.isEmpty ? nil : merged
+        let result = merged.isEmpty ? nil : merged
+        buildPreviewCache.store(result, for: key)
+        return result
     }
 
     private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
@@ -1138,14 +1163,31 @@ struct Map3DPreviewScreen: View {
         }
     }
 
-    private func refreshBusStopAnchors() {
+    private struct TransitAnchorsKey: Equatable {
+        let stationCount: Int
+        let busRoutes: [BusRoute]
+        let ferryRoutes: [FerryRoute]
+        let cableways: [Cableway]
+    }
+
+    private var transitAnchorsKey: TransitAnchorsKey {
+        let w = session.map3DWorld
+        return TransitAnchorsKey(
+            stationCount: w.stations.count,
+            busRoutes: w.busRoutes,
+            ferryRoutes: w.ferryRoutes,
+            cableways: w.cableways
+        )
+    }
+
+    private func refreshTransitAnchors() {
         guard let scene, openStation != nil else {
-            busStopMarks.set([])
+            transitMarks.set([])
             return
         }
         let space = Map3DPick.Space(scene: scene)
         let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
-        let anchors = Map3DBusStopProjection.anchors(
+        let anchors = Map3DTransitMarks.anchors(
             in: session.map3DWorld,
             space: space,
             ground: ground,
@@ -1153,29 +1195,65 @@ struct Map3DPreviewScreen: View {
             realBuses: session.realBuses,
             language: DisplayLanguage.app
         )
-        busStopMarks.set(anchors)
+        transitMarks.set(anchors)
         if let camera = cameraLink.camera {
-            busStopMarks.place(seenBy: camera)
+            transitMarks.place(seenBy: camera)
         }
     }
 
-    private func selectBusStopPin(_ anchor: Map3DBusStopProjection.Anchor) {
-        guard let scene,
-              let route = session.map3DWorld.busRoute(id: anchor.routeID) else { return }
-        tappedAircraftCard = nil
-        session.clearSelection()
-        stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
+    private func selectTransitMark(_ anchor: Map3DTransitMarks.Anchor) {
+        guard let scene else { return }
+        let world = session.map3DWorld
         let space = Map3DPick.Space(scene: scene)
-        let ground = Map3DPick.ground(of: scene, world: session.map3DWorld)
-        buildingCard = Map3DBuildingInspector.inspectPlayerBusStop(
-            route: route,
-            at: anchor.stopPoint,
-            in: session.map3DWorld,
-            space: space,
-            ground: ground,
-            realBuses: session.realBuses,
-            language: DisplayLanguage.app
-        )
+        let ground = Map3DPick.ground(of: scene, world: world)
+        let camera = cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1))
+        let language = DisplayLanguage.app
+        tappedAircraftCard = nil
+
+        switch anchor.target {
+        case .railStation(let stationID):
+            session.selectStation(stationID)
+            let tagAnchor = Map3DTap.anchor(of: stationID, in: world, space: space, ground: ground)
+            stationTag.show(stationID, at: tagAnchor, seenBy: camera)
+            buildingCard = Map3DBuildingInspector.inspectStation(stationID, in: world, scene: scene, language: language)
+        case .busStop(let routeID, let stopPoint):
+            guard let route = world.busRoute(id: routeID) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildingInspector.inspectPlayerBusStop(
+                route: route,
+                at: stopPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                realBuses: session.realBuses,
+                language: language
+            )
+        case .ferryPier(let routeID, let pierPoint):
+            guard let route = world.ferryRoutes.first(where: { $0.id == routeID }) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildPreview.inspectFerryPier(
+                route: route,
+                at: pierPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                language: language
+            )
+        case .cablewayStop(let cablewayID, let stopPoint):
+            guard let cableway = world.cableways.first(where: { $0.id == cablewayID }) else { return }
+            session.clearSelection()
+            stationTag.show(nil, at: nil, seenBy: camera)
+            buildingCard = Map3DBuildPreview.inspectCablewayStop(
+                cableway: cableway,
+                at: stopPoint,
+                in: world,
+                space: space,
+                ground: ground,
+                language: language
+            )
+        }
     }
 
     private func respondToAlertIn3D(_ alert: MapAlert) {
@@ -1452,14 +1530,14 @@ private struct Map3DOverlaysStack: View {
     let trainLabels: Map3DTrainLabelState
     let airportMarks: Map3DAirportMarkState
     let alertBubbles: Map3DAlertBubblesState
-    let busStopMarks: Map3DBusStopMarkState
+    let transitMarks: Map3DTransitMarkState
     let stationTag: Map3DStationTagState
     let edgeLabels: Map3DCompassEdgeLabelsState
     let activeBuilding: Map3DBuildingCard?
     let onTapTrain: (TrainID) -> Void
     let onOpenAirports: () -> Void
     let onSelectAlert: (MapAlert) -> Void
-    let onSelectBusStop: (Map3DBusStopProjection.Anchor) -> Void
+    let onSelectTransitMark: (Map3DTransitMarks.Anchor) -> Void
     let onOpenStation: (_ rename: Bool) -> Void
     let onEditBusRoute: (BusRouteID) -> Void
     let onOpenLinkedStation: (StationID) -> Void
@@ -1486,11 +1564,11 @@ private struct Map3DOverlaysStack: View {
             }
             if !ambientActive, !screenshotClean, !photoModeOpen,
                canManageIn3D, !isQuickBuilding, !session.isFollowingVehicle, !driving, session.tutorial == nil {
-                Map3DBusStopMarksView(
-                    state: busStopMarks,
+                Map3DTransitMarksView(
+                    state: transitMarks,
                     world: session.map3DWorld,
                     language: language,
-                    onSelect: onSelectBusStop
+                    onSelect: onSelectTransitMark
                 )
             }
             if !ambientActive, !screenshotClean, !photoModeOpen, !session.isFollowingVehicle, !driving {
@@ -1751,6 +1829,45 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                     .glassBackground(in: Capsule())
             }
         }
+    }
+}
+
+/// Playable 3D (Step 2): non-observable main-actor memo cache for the active
+/// 3D build preview mesh so game clock ticks never re-sample terrain or rebuild
+/// catchment/ghost vertex arrays while placing stations or laying track.
+@MainActor
+private final class Map3DBuildPreviewCache {
+    struct Key: Equatable {
+        let sceneVersion: Int
+        let renderedEdgeCount: Int
+        let renderedPlatformCount: Int
+        let worldEdgeCount: Int
+        let worldPlatformCount: Int
+        let quickBuildTool: Map3DQuickBuildTool?
+        let networkStart: NetworkAnchor?
+        let networkEnd: NetworkAnchor?
+        let networkPreview: NetworkPreview?
+        let networkBuildsDouble: Bool
+        let networkHeight: Int64
+        let platformEdge: TrackEdgeID?
+        let platformStart: Int64?
+        let platformEnd: Int64?
+        let platformSite: PlanPoint?
+        let canBuildStation: Bool
+        let selectedStation: StationID?
+    }
+
+    private var lastKey: Key?
+    private var lastMesh: Map3DBuildPreview.Mesh?
+
+    func mesh(for key: Key) -> Map3DBuildPreview.Mesh?? {
+        guard key == lastKey else { return nil }
+        return .some(lastMesh)
+    }
+
+    func store(_ mesh: Map3DBuildPreview.Mesh?, for key: Key) {
+        lastKey = key
+        lastMesh = mesh
     }
 }
 

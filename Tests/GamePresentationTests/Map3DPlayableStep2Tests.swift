@@ -239,4 +239,80 @@ final class Map3DPlayableStep2Tests: XCTestCase {
         XCTAssertGreaterThan(pending.visibleTriangles.count, 0)
         XCTAssertGreaterThan(pending.visibleLines.count, 0)
     }
+
+    // MARK: - Unified 3D Transit Stop Pins (Rail / Bus / Ferry / Cableway)
+
+    func testTransitMarksHideRailCloseUpAndShowAtBirdsEyeWithHardCap() {
+        let rail = Map3DTransitMarks.Anchor(
+            id: "rail-1",
+            target: .railStation(StationID(rawValue: 1)),
+            label: "台北",
+            lineID: LineID(rawValue: 1),
+            position: Map3DPoint(0, 18, 0)
+        )
+        let bus = Map3DTransitMarks.Anchor(
+            id: "bus-1",
+            target: .busStop(route: BusRouteID(rawValue: 1), point: PlanPoint(x: 0, y: 0)),
+            label: "公車 1",
+            lineID: nil,
+            position: Map3DPoint(40, 8, 0)
+        )
+        let ferry = Map3DTransitMarks.Anchor(
+            id: "ferry-1",
+            target: .ferryPier(route: FerryRouteID(rawValue: 1), point: PlanPoint(x: 0, y: 0)),
+            label: "淡水渡船頭",
+            lineID: nil,
+            position: Map3DPoint(-60, 11, 0)
+        )
+        let cable = Map3DTransitMarks.Anchor(
+            id: "cable-1",
+            target: .cablewayStop(cableway: CablewayID(rawValue: 1), point: PlanPoint(x: 0, y: 0)),
+            label: "貓空纜車 #1",
+            lineID: nil,
+            position: Map3DPoint(0, 14, 25)
+        )
+
+        // Close up (< 550 m): rail hides so 3D station building/platforms stay clear,
+        // while bus / ferry / cableway remain visible with names.
+        let closeCam = Map3DCamera(target: Map3DPoint(0, 0, 0), distance: 320, heading: 0, viewport: (800, 500))
+        let closeMarks = Map3DTransitMarks.layout(anchors: [rail, bus, ferry, cable], camera: closeCam)
+        XCTAssertFalse(closeMarks.contains { $0.id == "rail-1" }, "Rail station pin should hide close up")
+        XCTAssertTrue(closeMarks.contains { $0.id == "bus-1" && $0.named })
+        XCTAssertTrue(closeMarks.contains { $0.id == "ferry-1" && $0.named })
+        XCTAssertTrue(closeMarks.contains { $0.id == "cable-1" && $0.named })
+
+        // Bird's-eye (1,400 m): rail appears with its station name, ferry & cableway stay visible.
+        let highCam = Map3DCamera(target: Map3DPoint(0, 0, 0), distance: 1_400, heading: 0, viewport: (800, 400))
+        let highMarks = Map3DTransitMarks.layout(anchors: [rail, bus, ferry, cable], camera: highCam)
+        XCTAssertTrue(highMarks.contains { $0.id == "rail-1" && $0.named }, "Rail station pin should show name at bird's-eye range")
+
+        // Hub overlap: rail priority beats bus at the exact same 3D position.
+        let hubBus = Map3DTransitMarks.Anchor(
+            id: "bus-hub",
+            target: .busStop(route: BusRouteID(rawValue: 2), point: PlanPoint(x: 0, y: 0)),
+            label: "重疊公車",
+            lineID: nil,
+            position: rail.position
+        )
+        let hubMarks = Map3DTransitMarks.layout(anchors: [hubBus, rail], camera: highCam)
+        XCTAssertEqual(hubMarks.count, 1)
+        XCTAssertEqual(hubMarks.first?.id, "rail-1")
+
+        // Hard total performance cap: 40 spread-out stops still cap at <= maxTotalVisible (16).
+        var many: [Map3DTransitMarks.Anchor] = []
+        for i in 0..<40 {
+            let x = Float((i % 8) - 4) * 90
+            let z = Float((i / 8) - 2) * 90
+            many.append(Map3DTransitMarks.Anchor(
+                id: "many-bus-\(i)",
+                target: .busStop(route: BusRouteID(rawValue: i), point: PlanPoint(x: 0, y: 0)),
+                label: "站 \(i)",
+                lineID: nil,
+                position: Map3DPoint(x, 8, z)
+            ))
+        }
+        let capped = Map3DTransitMarks.layout(anchors: many, camera: highCam)
+        XCTAssertLessThanOrEqual(capped.count, Map3DTransitMarks.maxTotalVisible)
+        XCTAssertLessThanOrEqual(capped.count, Map3DTransitMarks.maxBusVisible)
+    }
 }
