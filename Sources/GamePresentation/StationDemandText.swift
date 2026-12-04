@@ -725,6 +725,19 @@ extension StationOperationMode {
     }
 }
 
+extension Station {
+    /// Decision 1153: what a signal station is, in the station panel in
+    /// place of its operation; `nil` for any other station.
+    public func signalNote(in language: DisplayLanguage) -> (title: String, detail: String)? {
+        guard isSignal else { return nil }
+        return (
+            language.text("Signal station", "號誌站"),
+            language.text("Trains stop here only to change direction or wait for another train. No one boards or alights.",
+                          "列車只在這裡停車換方向或等對向車，乘客不上下車。")
+        )
+    }
+}
+
 extension GameWorld {
     /// How station `id`'s town has grown (item 5): "Grown from 1,000 to
     /// 1,250 trips a day · +1.2% yesterday", or `nil` without growth there.

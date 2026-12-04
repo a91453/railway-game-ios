@@ -1855,6 +1855,7 @@ public struct GameWorld: Equatable, Sendable {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard stations[index].isDepot != isDepot else { return }
         if isDepot {
+            guard !stations[index].isSignal else { throw .stationIsSignal(id) }
             guard !lines.contains(where: { $0.stops.contains(id) }) else { throw .depotIsLineStop(id) }
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
@@ -1948,10 +1949,57 @@ public struct GameWorld: Equatable, Sendable {
     /// board stay on their train; nobody gets off at a closed station. The
     /// new mode changes the passengers released from now on.
     ///
-    /// - Throws: ``GameError/unknownStation(_:)``.
+    /// - Throws: ``GameError/unknownStation(_:)``; for a signal station
+    ///   (decision 1153), whose mode stays closed,
+    ///   ``GameError/stationIsSignal(_:)``.
     public mutating func setStationOperationMode(_ id: StationID, to mode: StationOperationMode) throws(GameError) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard stations[index].operationMode != mode else { return }
+        guard !stations[index].isSignal else { throw .stationIsSignal(id) }
+        changeOperationMode(at: index, to: mode)
+    }
+
+    /// Makes station `id` a signal station, or an ordinary station again
+    /// (decision 1153). Free. A signal station is where a line's trains
+    /// stop only to turn back (a zigzag's upper tail, decision 63's turning
+    /// back at a stop with no way on) or to wait for another, and no
+    /// passenger boards, alights, changes or arrives there: making one
+    /// closes it as ``setStationOperationMode(_:to:)`` does, and takes its
+    /// transfers away (decision 298). Lines call at it as at any stop, and
+    /// passengers on board ride on through it. Made ordinary again, it is
+    /// open.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownStation(_:)``;
+    ///   making it a signal station, ``GameError/stationIsDepot(_:)`` for a
+    ///   depot, ``GameError/stationHasCommerce(_:)`` while it has shops and
+    ///   ``GameError/stationIsExpanded(_:)`` while it is expanded.
+    public mutating func setStationSignal(_ id: StationID, to isSignal: Bool) throws(GameError) {
+        guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
+        guard stations[index].isSignal != isSignal else { return }
+        if isSignal {
+            guard !stations[index].isDepot else { throw .stationIsDepot(id) }
+            guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
+            guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
+            if stations[index].transferPoints > 0 {
+                setTransferPoints(0, at: index)
+                passengerPlan = PassengerPlanCache()
+            }
+        }
+        stations[index].isSignal = isSignal
+        let mode: StationOperationMode = isSignal ? .closed : .normalFlow
+        if stations[index].operationMode != mode {
+            changeOperationMode(at: index, to: mode)
+        } else {
+            refreshLandDemand()
+        }
+    }
+
+    /// Sets the operation mode of the station at `index`, sending away
+    /// whoever its new mode leaves unserved;
+    /// ``setStationOperationMode(_:to:)`` and ``setStationSignal(_:to:)``
+    /// check.
+    private mutating func changeOperationMode(at index: Int, to mode: StationOperationMode) {
+        let id = stations[index].id
         stations[index].operationMode = mode
         if mode == .closed {
             abandonPassengers(waitingAt: id)

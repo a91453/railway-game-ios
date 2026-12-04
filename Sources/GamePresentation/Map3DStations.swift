@@ -516,7 +516,7 @@ extension Map3DScene.Builder {
         // does: no kit canopy's columns or hung signs, no footbridge.
         state.stations.shellRoofed = roofedStations
         let tunnels = snapshot.platforms.filter { platform in
-            platform.structure == .tunnel && platform.points.count > 1
+            platform.structure == .tunnel && platform.points.count > 1 && world.station(id: platform.platform.station)?.isSignal != true
                 && platform.points.contains { contains(x: Double($0.x), y: Double($0.y)) }
         }
         var laid: [StationID: [LaidPlatform]] = [:], under: [StationID: [[Map3DPoint]]] = [:]

@@ -1043,6 +1043,10 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         public let at: PlanPoint
         public let existing: StationID?
         public let demand: StationDemand
+        /// Decision 1153: whether it is a signal station, where the line's
+        /// trains only stop to turn back (a zigzag's upper tail) and nobody
+        /// boards: `nil` for none (and in the logs of before).
+        public var signal: Bool? = nil
     }
 
     /// A platform of stop `stop`, from `at` on for `length`.
@@ -3877,7 +3881,10 @@ extension RealLineLaying {
                 stations.append(existing)
             } else {
                 let station = try world.buildStation(named: stop.name, at: stop.at)
-                if world.accounts.mode == .management, !world.landDemand {
+                if stop.signal == true {
+                    // Decision 1153: closed to passengers from the start.
+                    try world.setStationSignal(station.id, to: true)
+                } else if world.accounts.mode == .management, !world.landDemand {
                     try world.setStationDemand(station.id, to: stop.demand)
                 }
                 stations.append(station.id)

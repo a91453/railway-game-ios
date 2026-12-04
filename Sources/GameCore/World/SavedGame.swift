@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 119
+    public static let currentVersion = 122
 
     public let world: GameWorld
 
@@ -329,6 +329,10 @@ extension SavedGame: Codable {
         // an earlier save holds neither and reads as it ran: the fare
         // itself, and 1.1 times its rating (the high-speed set its
         // rating), so no line's fares or loads jump: nothing to turn.
+        // Version 119 to 122 (120 and 121 are reserved in the work
+        // registry for other work): a station can be a signal station
+        // (`"signal": true`, decision 1153). A station of an earlier save
+        // is none: nothing to turn.
         self.world = world
     }
 

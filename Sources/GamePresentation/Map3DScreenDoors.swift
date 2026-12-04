@@ -299,7 +299,7 @@ public enum Map3DScreenDoors {
         /// (a tram, a railway train) (the 3D map draws a railway platform
         /// otherwise, with no doors).
         public static func choosable(world: GameWorld, station id: StationID) -> Bool {
-            guard let station = world.station(id: id), !station.isDepot, !world.trackPlatforms(of: id).isEmpty else { return false }
+            guard let station = world.station(id: id), !station.isDepot, !station.isSignal, !world.trackPlatforms(of: id).isEmpty else { return false }
             let bought = Set(world.acquisitions.compactMap { $0.kind == .railway ? $0.line : nil })
             for line in world.lines where line.stops.contains(id) {
                 if bought.contains(line.id) { return false }

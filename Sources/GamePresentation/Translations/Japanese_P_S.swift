@@ -535,6 +535,7 @@ Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, 
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
+Signal station	信号場
 Signal {0}	信号場 {0}
 Signal: caution, reserved for {0}	信号：注意（{0}が進路確保）
 Signal: clear	信号：進行

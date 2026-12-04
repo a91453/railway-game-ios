@@ -586,6 +586,11 @@ extension GameError {
             language.text("That station is not a depot.", "這個車站不是機廠。")
         case .stationIsDepot:
             language.text("A depot has no shops and cannot be expanded.", "機廠不能開店，也不能擴建。")
+        case .stationIsSignal:
+            language.text(
+                "Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.",
+                "號誌站只讓列車停車換方向或等車：不載客，也不能開店或擴建。"
+            )
         case .stationHasCommerce:
             language.text("This station has shops: demolish them before making it a depot.", "這個車站有商業：先拆除商業，才能改成機廠。")
         case .stationCommerceMaxedOut:

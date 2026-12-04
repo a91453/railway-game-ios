@@ -21,11 +21,18 @@ extension RealBranchLine {
     struct Zigzags: Sendable {
         let lines: [String]
         let stops: Set<String>
+        /// Decision 1153: those of ``stops`` that are signal stations, where
+        /// the trains turn back and nobody boards (Tateno's upper tail).
+        var signals: Set<String> = []
     }
 
     /// Decision 1149: the lines laid with zigzags, by ``id``.
     static let zigzags: [String: Zigzags] = [
-        "afr:AFR_ALISHAN": Zigzags(lines: ["AFR_MAIN", "AFR_SHENMU"], stops: ["第一分道", "第二分道", "神木"]),
+        // Decision 1153: Dijiu Fendao and Dier Fendao are no stations for
+        // passengers, only the points where the trains turn back (every
+        // timetable passes them, `afr_schedule_dense.json`'s `"stop": false`);
+        // Shenmu is the Shenmu line's station.
+        "afr:AFR_ALISHAN": Zigzags(lines: ["AFR_MAIN", "AFR_SHENMU"], stops: ["第一分道", "第二分道", "神木"], signals: ["第一分道", "第二分道"]),
     ]
 
     /// Decision 1149: its zigzags, if it is laid with them.
@@ -478,9 +485,11 @@ extension RealLineLaying {
         let stops = runs.stops.enumerated().map { index, name in
             let at = paths[legOf[index]].point(at: stationsAt[index]).plan
             let real = railways.stations.first { $0.id == "\(line.system)|\(name)" }
+            // Decision 1153: a signal station is always the line's own.
+            let signal = zigzags.signals.contains(name)
             return RealLineAcquisition.Stop(
-                name: real?.name(in: language) ?? name, at: at, existing: sameName(index),
-                demand: GameSession.newStationDemand(at: at, in: world, population: population, places: places)
+                name: real?.name(in: language) ?? name, at: at, existing: signal ? nil : sameName(index),
+                demand: GameSession.newStationDemand(at: at, in: world, population: population, places: places), signal: signal ? true : nil
             )
         }
         let platforms = platformsAt.map {
@@ -506,7 +515,7 @@ extension RealLineLaying {
         }
         let lineRuns = runs.runs.map { $0.lineRun(stops: runs.stops) }
         let riders = (line.paysForFirstStop ? runs.stops[...] : runs.stops.dropFirst()).reduce(Int64(0)) { total, name in
-            guard let real = railways.stations.first(where: { $0.id == "\(line.system)|\(name)" }) else { return total }
+            guard !zigzags.signals.contains(name), let real = railways.stations.first(where: { $0.id == "\(line.system)|\(name)" }) else { return total }
             return total + Int64(railways.ridership?.riders(of: real, data: railways.stationData) ?? 0)
         }
         let color = zigzags.lines.first.flatMap { name in railways.lines.first { $0.lineKey == "\(line.system)|\(name)" } }
