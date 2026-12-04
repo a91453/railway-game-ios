@@ -238,6 +238,57 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertEqual(east - west, -4.6, accuracy: 1.0, "its long side at 86.3°")
     }
 
+    /// Decision 1141: Aoshima Shrine stands in the north-west of its
+    /// precinct on Fukuoka's map, its ground in the ground, and faces
+    /// 145°, down its approach to the beach: the far end of its paving
+    /// (`mtrSilver`) from its halls' copper roofs (`mtrRoofSilver`) lies
+    /// that way, some 25 m off.
+    func testMiyazakiAoshimaShrineFacesTheBeach() throws {
+        let shrine = Map3DMiyazakiAoshimaShrine.registration
+        XCTAssertEqual(shrine.map, "fukuoka")
+        XCTAssertEqual(shrine.sink, 4.5)
+        XCTAssertEqual(shrine.model(full: true).indices.count / 3, 4492)
+        XCTAssertEqual(shrine.model(full: false).indices.count / 3, 1992)
+        var (builder, frame, _, _) = try scene(round: shrine)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(shrine.id))
+        let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 40 }
+        let roofs = near.filter { $0.color == Map3DPalette.mtrRoofSilver }
+        let hall = (x: roofs.map(\.x).reduce(0, +) / Float(roofs.count), z: roofs.map(\.z).reduce(0, +) / Float(roofs.count))
+        let front = try XCTUnwrap(near.filter { $0.color == Map3DPalette.mtrSilver }.max { a, b in
+            hypot(a.x - hall.x, a.z - hall.z) < hypot(b.x - hall.x, b.z - hall.z)
+        })
+        XCTAssertGreaterThan(hypot(front.x - hall.x, front.z - hall.z), 20, "its approach")
+        // The scene's z runs south.
+        let bearing = (atan2(front.x - hall.x, hall.z - front.z) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        XCTAssertEqual(bearing, 145, accuracy: 15, "its approach toward the beach")
+        let forest = near.filter { $0.color == Map3DPalette.embankment }
+        XCTAssertGreaterThan(try XCTUnwrap(forest.map(\.y).max()) - XCTUnwrap(near.map(\.y).min()), 14, "its forest over its foot")
+    }
+
+    /// Decision 1141: Beppu Tower stands on the Ōita end of Fukuoka's map,
+    /// 100 m from its base's foot to its lightning rod, its base's south
+    /// face, the one with apricot panels at its two ends (`washing[4]`, on
+    /// the north face too), along 75° and so facing 165°, as the tower's
+    /// walls do in OSM.
+    func testOitaBeppuTowerFacesItsOutline() throws {
+        let tower = Map3DOitaBeppuTower.registration
+        XCTAssertEqual(tower.map, "fukuoka")
+        XCTAssertEqual(tower.model(full: true).indices.count / 3, 3844)
+        XCTAssertEqual(tower.model(full: false).indices.count / 3, 1764)
+        var (builder, frame, _, _) = try scene(round: tower)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(tower.id))
+        let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 15 }
+        let white = near.filter { $0.color == Map3DPalette.tileWhite }
+        XCTAssertEqual(try XCTUnwrap(white.map(\.y).max()) - XCTUnwrap(near.map(\.y).min()), 102, accuracy: 0.5, "its rod over its foot")
+        // The scene's z runs south: the south face's panels, its two
+        // ends' farthest apart, lie along 75° (so the face looks to 165°).
+        let south = near.filter { $0.color == Map3DPalette.washing[4] && $0.z > 0 }
+        let west = try XCTUnwrap(south.min { $0.x < $1.x }), east = try XCTUnwrap(south.max { $0.x < $1.x })
+        XCTAssertGreaterThan(hypot(east.x - west.x, east.z - west.z), 18, "the face's width")
+        let bearing = (atan2(east.x - west.x, west.z - east.z) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        XCTAssertEqual(bearing, 75, accuracy: 4, "its south face along 75°")
+    }
+
     /// OpenStreetMap draws Dazaifu's hall, cloister and gate as one
     /// outline 78 m by 50 m whose middle is in the courtyard, which the
     /// hall's model does not cover: it is not drawn (it counts as built),
