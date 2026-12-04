@@ -344,6 +344,7 @@ Rovaniemi’s people	ロヴァニエミの人口
 Rovaniemi’s terrain	ロヴァニエミの地形
 Rovaniemi’s weather	ロヴァニエミの天気
 Rules	ルール
+Run All Day	終日運行
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
 Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
@@ -367,6 +368,7 @@ Running empty	回送中
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
+Runs its real timetable: first train {0}, last train {1}. Its times are not changed here.	実際の時刻表どおりに運行：始発 {0}、終電 {1}。ここでは時刻を変更できません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
 Rush {0}	ラッシュ {0}
