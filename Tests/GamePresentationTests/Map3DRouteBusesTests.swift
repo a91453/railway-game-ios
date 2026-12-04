@@ -25,7 +25,7 @@ final class Map3DRouteBusesTests: XCTestCase {
         XCTAssertLessThan(far.triangleCount * 2, near.triangleCount)
         XCTAssertEqual(near.maximum.x - near.minimum.x, far.maximum.x - far.minimum.x, accuracy: 0.002)
         XCTAssertEqual(near.maximum.z - near.minimum.z, far.maximum.z - far.minimum.z, accuracy: 0.002)
-        XCTAssertTrue(near.vertices.contains { $0.layer == Map3DVertex.trainGlass })
+        XCTAssertFalse(near.vertices.contains { $0.layer == Map3DVertex.trainGlass })
         XCTAssertTrue(near.vertices.contains { $0.layer == Map3DVertex.glowing })
     }
 

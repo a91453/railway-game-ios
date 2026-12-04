@@ -97,6 +97,8 @@ public enum Map3DRouteBuses {
 
     /// Articulated trunk bus route model decoded from the studio-reviewed
     /// `Map3DArticulatedBusMesh.swift` (derived from the owner's `A1.glb`).
+    /// Road vehicles keep plain glazing (only rail cars and cableway cabins
+    /// mark `Map3DVertex.trainGlass`) and glowing lamps/destination board.
     public static func articulatedModel(far: Bool = false) -> Map3DModelPack.Model {
         let key = far ? "articulated-bus-far" : "articulated-bus-near"
         guard let text = encoded[key],
@@ -105,7 +107,7 @@ public enum Map3DRouteBuses {
                   [UInt8](data),
                   named: far ? articulatedModelName + "-far" : articulatedModelName,
                   palette: articulatedPalette,
-                  glass: articulatedGlassIndex,
+                  glass: nil,
                   lamps: articulatedLampIndices
               )
         else {
