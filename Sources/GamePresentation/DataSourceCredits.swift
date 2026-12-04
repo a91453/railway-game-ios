@@ -101,6 +101,9 @@ public enum DataSourceCredits {
         ("the developer of \(GameBrand.current.english)", "\(GameBrand.current.chinese)開發者")
     }
     static let meshyURL = "https://www.meshy.ai"
+    /// Decision 1148: the photograph the Saigō Takamori statue was
+    /// generated from (Bakkai, CC BY 3.0).
+    static let saigoStatuePhotoURL = "https://commons.wikimedia.org/wiki/File:Statue_of_Saigo_Takamori_in_Kagoshima.jpg"
     static let kenneyNatureKitURL = "https://kenney.nl/assets/nature-kit"
     static let kenneyIndustrialURL = "https://kenney.nl/assets/city-kit-industrial"
     static let kenneyCarKitURL = "https://kenney.nl/assets/car-kit"

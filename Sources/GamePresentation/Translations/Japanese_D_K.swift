@@ -402,6 +402,7 @@ Gave up	乗車をあきらめた
 General Manager	社長
 General train	汎用列車
 Generated with Meshy (meshy.ai).	Meshy（meshy.ai）で生成。
+Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakkai, under CC BY 3.0, Wikimedia Commons; rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed).	Meshy（meshy.ai）で生成。西郷隆盛銅像の写真：Bakkai、CC BY 3.0、Wikimedia Commons。Meshy のAIで3D化し、ゲームのスタジオが減面・再着色（改変あり）。
 Getting ready…	準備中…
 Give It This Line	この路線に割り当て
 Give up	あきらめる
