@@ -781,8 +781,10 @@ final class Map3DMetalView: MTKView {
         // Decision 709: from afar, what is too small to see casts nothing.
         let level = farLevel
         // Map3D phone performance, step 5 (2026-12-03): nor, afar, the
-        // simplified city's things under 16 m (Map3DSunShadow.farLevel).
-        let sunLevel = Map3DSunShadow.farLevel(level)
+        // simplified city's things under 16 m (Map3DSunShadow.farLevel),
+        // unless the plan is fine (the highest device tier).
+        let fine = sunPlan?.fine == true
+        let sunLevel = Map3DSunShadow.farLevel(level, fine: fine)
         for chunk in seen {
             let afar = chunk.farLevels[level]
             let sunAfar = chunk.farLevels[sunLevel]
@@ -825,8 +827,9 @@ final class Map3DMetalView: MTKView {
                 guard let props = chunk.props else { continue }
                 // Decision 445: the pedestrian signals, small and close up,
                 // cast none. Map3D phone performance, step 5: nor the
-                // small street furniture (Map3DSunShadow.propsCastingNone).
-                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && !sunCastingNone.contains(run.model)
+                // small street furniture (Map3DSunShadow.propsCastingNone), but
+                // on a fine plan.
+                for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && (fine || !sunCastingNone.contains(run.model))
                     && walkModels?.places(run.model) != true {
                     guard let vertices = models.buffers[run.model] else { continue }
                     encoder.setVertexBuffer(vertices, offset: 0, index: 0)
@@ -887,7 +890,8 @@ final class Map3DMetalView: MTKView {
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
-        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels)
+        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
+                                     device: deviceTier)
         trainMaterials = Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)

@@ -242,7 +242,7 @@ final class Map3DSunShadowTests: XCTestCase {
             XCTAssertFalse(none.contains(index), prop.rawValue)
         }
         let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
-        XCTAssertTrue(view.contains("!sunCastingNone.contains(run.model)"))
+        XCTAssertTrue(view.contains("(fine || !sunCastingNone.contains(run.model))"))
     }
 
     /// Map3D phone performance, step 5: afar, the sun's map casts the
@@ -252,5 +252,22 @@ final class Map3DSunShadowTests: XCTestCase {
         XCTAssertEqual(Map3DSunShadow.farFromRank, Map3DFarDetail.rank(size: 16))
         XCTAssertEqual(Map3DSunShadow.farLevel(0), Map3DSunShadow.farFromRank)
         XCTAssertEqual(Map3DSunShadow.farLevel(Map3DFarDetail.always), Map3DFarDetail.always)
+    }
+
+    /// Map3D phone performance, step 5: the highest device tier keeps the
+    /// finest shadows (the small street furniture, and the camera's own far
+    /// level) unless it steps down; lower tiers save them.
+    func testTheHighestTierKeepsTheFinestShadows() throws {
+        for quality in [Map3DQuality.automatic, .high] {
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .higher)?.fine, true)
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .standard)?.fine, false)
+            XCTAssertEqual(Map3DSunShadow.plan(quality, lowPower: false, heat: .nominal, overBudget: false, device: .lower)?.fine, false)
+        }
+        XCTAssertEqual(Map3DSunShadow.plan(.automatic, lowPower: false, heat: .nominal, overBudget: true, device: .higher)?.fine, false)
+        XCTAssertEqual(Map3DSunShadow.plan(.high, lowPower: false, heat: .critical, overBudget: false, device: .higher)?.fine, false)
+        XCTAssertEqual(Map3DSunShadow.farLevel(0, fine: true), 0)
+        let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(view.contains("device: deviceTier)"))
+        XCTAssertTrue(view.contains("Map3DSunShadow.farLevel(level, fine: fine)"))
     }
 }

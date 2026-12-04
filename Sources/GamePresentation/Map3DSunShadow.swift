@@ -22,6 +22,13 @@ public enum Map3DSunShadow {
         /// compares a lit pixel takes, ``taps`` (the tent of four) or one
         /// (the GPU's own two-by-two compare, a harder edge).
         public var taps = Map3DSunShadow.taps
+        /// Map3D phone performance, step 5: the finest shadows, for the
+        /// highest device tier (``Map3DDeviceTier/higher``) while it is not
+        /// stepped down. The small street furniture casts its shadow too
+        /// (``propsCastingNone(in:)`` is not left out), and afar the city
+        /// casts from the camera's own level, not only from 16 m up
+        /// (``farLevel(_:fine:)``).
+        public var fine = false
     }
 
     /// The compares of the tent filter (`map3dSunSeen`), and the one
@@ -41,15 +48,18 @@ public enum Map3DSunShadow {
     /// The plan under `quality` with Low Power Mode on or off, the phone at
     /// `heat` and the GPU over its budget or not; `nil`: no sun shadows
     /// (Saving, and Automatic when it saves), only decision 232's.
-    public static func plan(_ quality: Map3DQuality, lowPower: Bool, heat: Map3DQuality.Heat, overBudget: Bool) -> Plan? {
+    /// On the highest `device` tier, a plan not stepped down is ``Plan/fine``.
+    public static func plan(_ quality: Map3DQuality, lowPower: Bool, heat: Map3DQuality.Heat, overBudget: Bool,
+                            device: Map3DDeviceTier? = nil) -> Plan? {
+        let fine = device == .higher
         switch quality {
         case .saving, .off:
             return nil
         case .automatic:
             if lowPower || heat >= .serious { return nil }
-            return overBudget ? Plan(size: loweredSize, interval: loweredInterval, taps: loweredTaps) : Plan(size: size, interval: interval)
+            return overBudget ? Plan(size: loweredSize, interval: loweredInterval, taps: loweredTaps) : Plan(size: size, interval: interval, fine: fine)
         case .high:
-            return heat >= .critical ? Plan(size: loweredSize, interval: loweredInterval) : Plan(size: size, interval: interval)
+            return heat >= .critical ? Plan(size: loweredSize, interval: loweredInterval) : Plan(size: size, interval: interval, fine: fine)
         }
     }
 
@@ -274,8 +284,8 @@ public enum Map3DSunShadow {
     public static let farFromRank = Map3DFarDetail.rank(size: 16)
 
     /// The far level the sun's map draws a chunk afar at, the camera's
-    /// being `level`.
-    public static func farLevel(_ level: Int) -> Int { max(level, farFromRank) }
+    /// being `level`; a ``Plan/fine`` plan keeps the camera's.
+    public static func farLevel(_ level: Int, fine: Bool = false) -> Int { fine ? level : max(level, farFromRank) }
 
     /// The depth bias's clamp in the map's depth (`setDepthBias`).
     public static var slopeClampDepth: Float { slopeClamp / (2 * depthReach) }
