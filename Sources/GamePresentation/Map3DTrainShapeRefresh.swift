@@ -62,7 +62,8 @@ extension StationKitBuilder {
         for x in centres {
             box(x,0.49,0,axles.last! - axles.first! + 0.8,gauge+0.22,0.25,Self.ink)
             for dx in axles {
-                civicTube(Map3DPoint(x+dx,contactHeight,-gauge/2),Map3DPoint(x+dx,contactHeight,gauge/2),radius:0.075,color:Self.steel,sides:6)
+                // Decision 1143: the axle's ends are inside the wheels; no caps.
+                refreshAxle(Map3DPoint(x+dx,contactHeight,-gauge/2),Map3DPoint(x+dx,contactHeight,gauge/2),radius:0.075,color:Self.steel,sides:6)
                 for s: Float in [-1,1] {
                     civicTube(Map3DPoint(x+dx,contactHeight,s*(gauge/2-0.04)),Map3DPoint(x+dx,contactHeight,s*(gauge/2+0.15)),radius:radius,color:Map3DStreetModel.tyre,sides:12)
                 }
@@ -74,15 +75,26 @@ extension StationKitBuilder {
                 for dx in axles {
                     box(x+dx,0.36,outer,0.37,0.19,0.28,Self.ink)
                     civicTube(Map3DPoint(x+dx,contactHeight,outer),Map3DPoint(x+dx,contactHeight,outer+side*0.035),radius:radius*0.43,color:Self.steel,sides:12)
-                    for coil: Float in [-0.3,0.3] { cylinder(x+dx+coil,0.58,outer,radius:0.10,height:0.23,color:Self.ink,sides:8) }
+                    // Decision 1143: the springs' feet are inside the side frame.
+                    for coil: Float in [-0.3,0.3] { standingCylinder(x+dx+coil,0.58,outer,radius:0.10,height:0.23,color:Self.ink,sides:8) }
                 }
             }
         }
     }
+    /// Decision 1143: ``civicTube(_:_:radius:color:sides:)`` less its two
+    /// ends, for an axle whose ends are inside the wheels.
+    private mutating func refreshAxle(_ a: Map3DPoint,_ b: Map3DPoint,radius: Float,color: UInt32,sides: Int) {
+        guard let axis=(b-a).normalized,let u=axis.cross(abs(axis.y)>0.95 ? Map3DPoint(1,0,0) : .up).normalized else { return }
+        let v=axis.cross(u),inside=(a+b)*0.5
+        func ring(_ p: Map3DPoint) -> [Map3DPoint] { (0..<sides).map { i in let t=Float(i)*2*Float.pi/Float(sides);return p+u*(cosf(t)*radius)+v*(sinf(t)*radius) } }
+        let p=ring(a),q=ring(b)
+        for i in 0..<sides { let j=(i+1)%sides;face([p[i],p[j],q[j],q[i]],inside:inside,color:color) }
+    }
     private mutating func refreshPanto(_ x: Float, roof: Float, singleArm: Bool = false) {
         box(x,roof,0,1.8,1.15,0.12,Self.steel)
         for z: Float in [-0.43,0.43] {
-            cylinder(x,roof+0.12,z,radius:0.12,height:0.18,color:refreshWhite,sides:8)
+            // Decision 1143: standing on the base, no bottom.
+            standingCylinder(x,roof+0.12,z,radius:0.12,height:0.18,color:refreshWhite,sides:8)
             if singleArm {
                 let hand: Float = x>=0 ? 1:-1
                 beam(Map3DPoint(x-hand*0.45,roof+0.28,z),Map3DPoint(x+hand*0.65,roof+0.58,z),0.055,Self.ink)
@@ -210,8 +222,9 @@ extension StationKitBuilder {
             for side: Float in [-1,1] {
                 let dx=x-s*1.32, out=side*(w+0.006)
                 if !far {
-                    for edge: Float in [-0.315,0.315] { box(dx+edge,1.30,out,0.03,0.012,2.0,black) }
-                    box(dx,3.27,out,0.66,0.012,0.03,black)
+                    // Decision 1143: the seams lie on the side, no face under them.
+                    for edge: Float in [-0.315,0.315] { boxAgainst(dx+edge,1.30,out,0.03,0.012,2.0,black,wall:-side) }
+                    boxAgainst(dx,3.27,out,0.66,0.012,0.03,black,wall:-side)
                 }
                 box(dx,2.65,side*(w+0.017),0.44,0.012,0.57,refreshGlass)
                 box(dx+s*0.65,2.73,side*(w+0.018),0.84,0.012,0.59,refreshGlass)
@@ -241,7 +254,7 @@ extension StationKitBuilder {
         refreshRunning([-5.1,5.1],axles:[-1.5,0,1.5],radius:0.51,gauge:1.067)
         for s: Float in [-1,1] {
             // Panel seams down each side, the orange body otherwise smooth.
-            for x: Float in [-5.9,0,5.9] { box(x,1.35,s*(w+0.006),0.025,0.012,2.0,Map3DColor.shaded(paint.lower,0.7)) }
+            for x: Float in [-5.9,0,5.9] { boxAgainst(x,1.35,s*(w+0.006),0.025,0.012,2.0,Map3DColor.shaded(paint.lower,0.7),wall:-s) }
         }
         for x: Float in [-4.8,4.8] { refreshPanto(x,roof:top,singleArm:true) }
         // E201 source study: asymmetric roof equipment, rebuilt in simple solids.
@@ -250,25 +263,27 @@ extension StationKitBuilder {
         box(1.72,top+0.14,0,3.58,1.55,0.23,paint.roof)
         for side: Float in [-1,1] { for i in 0..<3 {
             box(0.55+Float(i)*1.14,4.11,side*0.786,1.00,0.025,0.14,black)
-            for j in 0..<4 { box(0.55+Float(i)*1.14,4.12+Float(j)*0.033,side*0.804,0.94,0.012,0.009,Self.steel) }
+            // Decision 1143: each slat less the face against the frame.
+            for j in 0..<4 { boxAgainst(0.55+Float(i)*1.14,4.12+Float(j)*0.033,side*0.804,0.94,0.012,0.009,Self.steel,wall:-side) }
         } }
         for x: Float in [-7.45,7.45] {
             box(x,top,0,0.9,1.3,0.18,paint.roof)
-            cylinder(x,4.10,0,radius:0.43,height:0.035,color:black,sides:16)
+            standingCylinder(x,4.10,0,radius:0.43,height:0.035,color:black,sides:16)
             for j in -2...2 { box(x+Float(j)*0.14,4.14,0,0.025,0.70,0.018,Self.steel) }
         }
         for lateral: Float in [-0.47,0.47] {
             box(-2.15,top,lateral,2.75,0.28,0.10,Self.steel)
-            for i in 0..<9 { cylinder(-3.2+Float(i)*0.26,4.02,lateral,radius:0.10,height:0.19,color:refreshWhite,sides:8) }
+            for i in 0..<9 { standingCylinder(-3.2+Float(i)*0.26,4.02,lateral,radius:0.10,height:0.19,color:refreshWhite,sides:8) }
         }
         for sign: Float in [-1,1] { for x: Float in [-7.15,7.15] {
             for j in 0..<3 { box(x,0.56+Float(j)*0.22,sign*1.39,0.64,0.24,0.07,Self.steel) }
             for dx: Float in [-0.30,0.30] { beam(Map3DPoint(x+dx,0.55,sign*1.4),Map3DPoint(x+dx,1.3,sign*1.4),0.045,black) }
         } }
         box(0,0.38,0,4.9,1.95,0.59,Self.steel)
-        for side: Float in [-1,1] { for j in 0..<9 { box(-2.1+Float(j)*0.52,0.52,side*0.987,0.33,0.025,0.27,black) } }
+        // Decision 1143: the tank's vents less the face inside it.
+        for side: Float in [-1,1] { for j in 0..<9 { boxAgainst(-2.1+Float(j)*0.52,0.52,side*0.987,0.33,0.025,0.27,black,wall:-side) } }
         for x: Float in [-3.45,3.45] {
-            cylinder(x,top,0,radius:0.16,height:0.43,color:refreshWhite,sides:10)
+            standingCylinder(x,top,0,radius:0.16,height:0.43,color:refreshWhite,sides:10)
             for j in 0..<4 { cylinder(x,4.00+Float(j)*0.085,0,radius:0.20,height:0.035,color:Self.steel,sides:10) }
         }
         beam(Map3DPoint(-4.8,4.17,0.43),Map3DPoint(4.8,4.17,0.43),0.04,black)

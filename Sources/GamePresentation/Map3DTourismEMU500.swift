@@ -137,8 +137,13 @@ extension StationKitBuilder {
                 let p=grid[row][col],q=grid[row][col+1],r=grid[row+1][col+1],s=grid[row+1][col]
                 for tri in [[p,q,r],[p,r,s]] {
                     // Subdivide the original plane without altering its surface.
-                    // The coarse baseline grid otherwise paints giant wedges.
-                    let count=far ? 2:4
+                    // The paint is linear in height and the vertex colours are
+                    // interpolated, so halving each edge is enough near (it
+                    // follows the paint's knees at 1.15 and 3.45 m) and the far
+                    // car keeps the grid's own triangles (decision 1143:
+                    // 4 and 2 pieces drew the same gradient in 3,000 more
+                    // triangles).
+                    let count=far ? 1:2
                     func point(_ u:Int,_ v:Int)->Map3DPoint {
                         let f=Float(u)/Float(count),g=Float(v)/Float(count)
                         return tri[0]*(1-f-g)+tri[1]*f+tri[2]*g
@@ -157,7 +162,7 @@ extension StationKitBuilder {
             } }
             var border=grid[0];border += grid.dropFirst().map{$0.last!};border += grid.last!.dropLast().reversed();border += grid.dropFirst().dropLast().reversed().map{$0[0]}
             for i in border.indices {
-                let p=border[i],q=border[(i+1)%border.count],count=far ? 2:4
+                let p=border[i],q=border[(i+1)%border.count],count=far ? 1:2
                 for j in 0..<count {
                     let pp=p*(1-Float(j)/Float(count))+q*(Float(j)/Float(count))
                     let qq=p*(1-Float(j+1)/Float(count))+q*(Float(j+1)/Float(count))

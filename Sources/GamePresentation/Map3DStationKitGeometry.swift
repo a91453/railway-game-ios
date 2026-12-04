@@ -39,6 +39,25 @@ struct StationKitBuilder {
         mesh.addQuad(Map3DPoint(x-length/2,y,z-width/2),Map3DPoint(x+length/2,y,z-width/2),
                      Map3DPoint(x+length/2,y,z+width/2),Map3DPoint(x-length/2,y,z+width/2),color:Map3DColor.shaded(color,0.7))
     }
+    /// Decision 1143: ``box(_:_:_:_:_:_:_:)`` in the same shades less its
+    /// side facing `wall` across (-1 the -z side, +1 the +z side), for a
+    /// part whose face lies against or inside another (a louvre's slat).
+    mutating func boxAgainst(_ x: Float,_ y: Float,_ z: Float,_ length: Float,_ width: Float,_ height: Float,_ color: UInt32,wall: Float) {
+        let x0=x-length/2,x1=x+length/2,z0=z-width/2,z1=z+width/2
+        let low=[Map3DPoint(x1,y,z0),Map3DPoint(x1,y,z1),Map3DPoint(x0,y,z1),Map3DPoint(x0,y,z0)]
+        let up=low.map { $0+Map3DPoint(0,height,0) }
+        mesh.addQuad(up[0],up[3],up[2],up[1],color:color)
+        // `Map3DMesh.addBox`'s sides in its order: +x, +z, -x, -z.
+        for (from,to,shade) in [(1,0,Float(0.92)),(2,1,0.80),(3,2,0.70),(0,3,0.86)] where !(wall>0 ? from==2 : from==0) {
+            mesh.addQuad(low[from],low[to],up[to],up[from],color:Map3DColor.shaded(color,shade))
+        }
+        mesh.addQuad(Map3DPoint(x0,y,z0),Map3DPoint(x1,y,z0),Map3DPoint(x1,y,z1),Map3DPoint(x0,y,z1),color:Map3DColor.shaded(color,0.7))
+    }
+    /// Decision 1143: ``cylinder(_:_:_:radius:height:color:sides:)`` less
+    /// its bottom, for one standing on a surface or inside a block.
+    mutating func standingCylinder(_ x: Float,_ y: Float,_ z: Float,radius: Float,height: Float,color: UInt32,sides: Int = 12) {
+        mesh.addCylinder(base:Map3DPoint(x,y,z),radius:radius,height:height,sides:sides,top:color,side:color)
+    }
     mutating func cylinder(_ x: Float,_ y: Float,_ z: Float,radius: Float,height: Float,color: UInt32,sides: Int = 12) {
         mesh.addCylinder(base:Map3DPoint(x,y,z),radius:radius,height:height,sides:sides,top:color,side:color)
         mesh.addFacet((0..<sides).map { i in let a=Float(i)*2*Float.pi/Float(sides);return Map3DPoint(x+cosf(a)*radius,y,z+sinf(a)*radius) },color:Map3DColor.shaded(color,0.7))
