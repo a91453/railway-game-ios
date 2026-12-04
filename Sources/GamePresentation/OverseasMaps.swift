@@ -775,6 +775,9 @@ extension RealRailways.System {
         // `COLOUR`).
         RealRailways.System(id: "jrkyushu", english: "JR Kyushu conventional lines", chinese: "JR九州在來線", lineColors: [
             "jrkyushu|RK": RealRailways.RGB(0xFAAF18),
+            // Decision 1144: the Hohi Line's, this project's (OpenStreetMap's
+            // relations of the line carry none).
+            "jrkyushu|HH": RealRailways.RGB(0x9C5B34),
         ]),
         // Decision 1029: JR West's Sanyo Shinkansen, a system of its own
         // so it is sold apart from JR Kyushu's Shinkansen it shares
@@ -878,6 +881,11 @@ extension RealBranchLine {
         // (``RealLineBundle/groups(of:)``), bought as a branch line is (a
         // limited express an hour or half an hour apart, as Rovaniemi's).
         ("jrkyushu", "RK", "Relay Kamome", "海鷗接力號", nil, .branch, false),
+        // Decision 1144 (HOHI-LINE): the Hohi Line, Kumamoto over Aso to
+        // Oita, one track with a loop at each station, its limited
+        // expresses (`build_hohi_line.py`). It shares no station with the
+        // Relay Kamome, so it is sold on its own (``RealLineBundle/groups(of:)``).
+        ("jrkyushu", "HH", "Hohi Line", "豐肥本線", nil, .branch, false),
         // Decision 1029 (SANYO-SHINKANSEN-KOKURA): the Sanyo Shinkansen,
         // Hakata to Kokura, JR West's, sold on its own (another system,
         // ``RealLineBundle/groups(of:)``) as the Kyushu Shinkansen is.

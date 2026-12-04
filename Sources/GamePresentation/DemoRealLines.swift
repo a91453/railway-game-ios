@@ -118,7 +118,13 @@ public struct DemoRealLines: Sendable {
     /// fewer. Decision 998: the Nishi-Kyushu Shinkansen's six, the real
     /// N700S Kamome sets', beside the Kyushu Shinkansen's eight.
     static func cars(ofLine key: String, system: String) -> Int {
-        key == "kyushushinkansen|NK" ? 6 : cars(ofSystem: system)
+        switch key {
+        case "kyushushinkansen|NK": 6
+        // Decision 1144: the Hohi Line's four, the ASO BOY!'s (its Kyushu
+        // Odan Limited Express runs two to four).
+        case "jrkyushu|HH": 4
+        default: cars(ofSystem: system)
+        }
     }
 
     /// The type of the trains of the line `key` of `system`, as the real

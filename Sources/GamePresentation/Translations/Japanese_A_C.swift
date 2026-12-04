@@ -148,6 +148,7 @@ A viaduct or bridge stands at most 64 m above the ground.	高架と橋は地面�
 A wharf or a marina goes on the shore, part over the water.	埠頭やマリーナは岸に、一部を水上にかけて建てます。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
+ASO BOY!	あそぼーい！
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
 About a 10-minute walk · about {0} trips a day	徒歩約10分 · 1日約{0}旅客

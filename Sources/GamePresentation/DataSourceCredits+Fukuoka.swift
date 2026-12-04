@@ -66,6 +66,26 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1144: the Hohi Line, Kumamoto to Oita, run by the
+                // Kyushu Odan Express and the ASO BOY!
+                // (`MapPacks/fukuoka/jrkyushu.json`).
+                DataSourceCredit(
+                    id: "hohiLine",
+                    title: language.text("Hohi Line", "豐肥本線"),
+                    detail: language.text(
+                        "JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its nine stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run at estimated times; it has overhead wire only from Kumamoto to Higo-Ozu.",
+                        "JR九州豐肥本線熊本經阿蘇到大分，九個車站有中文、英文與日文站名。列車是 ASO BOY!，照估計的時刻行駛；只有熊本到肥後大津有架空線。"
+                    ),
+                    notice: language.text(
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與九州旅客鐵道、日本政府沒有任何關係。"
+                    ),
+                    links: [
+                        landNumericalRailwayData(in: language),
+                        ccByLicense,
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // Decision 1029: the Sanyo Shinkansen, Hakata to Kokura; decision
                 // 1120, on to Shin-Iwakuni
                 // (`MapPacks/fukuoka/sanyoshinkansen.json`).

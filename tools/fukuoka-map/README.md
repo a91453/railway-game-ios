@@ -251,6 +251,36 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **顏色** `#FAAF18`：OSM 長崎本線 route_master 11823798 的色。
 - **節數**：6 節（885 系），沒有機廠，晚上博多 4 組、武雄溫泉 1 組。
 
+## 豐肥本線（熊本—大分，決策 1144）
+
+豊肥本線放在 `tools/fukuoka-map/hohi-line/`，已併進地圖包：`jrkyushu` 系統的第二條線（`HH`），1,067 mm 窄軌、單線，在收購清單單獨賣。
+讀法與海鷗接力號一樣，指令都在 repo 根目錄跑：
+
+```sh
+# 從 N02 與 OSM 重做暫存資料夾。
+python3 -I tools/fukuoka-map/build_hohi_line.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
+  /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/hohi-line
+# 只重排一天的班次（改了 TRIPS 時，例如 Duet 查回 2026 年的實際時刻）。
+python3 -I tools/fukuoka-map/build_hohi_line.py times tools/fukuoka-map/hohi-line
+# 併進地圖包，再排進 metro_runs.json。
+python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/hohi-line RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/MapPacks/fukuoka
+```
+
+每次讀了什麼、量到多少寫在 `hohi_line_sources.json`。
+
+- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 147.57 km（營業キロ 148.0 km），隧道 9.0 km、高架與橋 5.6 km。
+  三重町西邊的正線（way 24461012）在 OSM 標成 `service=siding`，特地收進來（`SIDINGS_KEPT`），不然中間斷 718 m。
+- **範圍**：用地圖現在的範圍（`fk.EXTENT`，東到 132.25°）；九州新幹線那份舊範圍東界 131.33°，豐後竹田、大分在外面。
+  決策 1115 以前開的日本地圖存檔不賣這條線（`HohiLineTests.testAnOldMapIsNotOfferedTheLine`）。
+- **車站**：N02 的熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後竹田、三重町、大分（特急停的站，代碼 `HH01`–`HH09` 是本專案的）。
+- **立野的之字形折返**：見決策 1144。
+- **班次是估計**：九州横断特急每向 3 班熊本—大分、ASO BOY! 每向 2 班熊本—宮地（`TRIPS`），站間照距離與 95 km/h 算，熊本到大分 178 分 45 秒。
+  Duet 題目 14 查回 2026 年的實際時刻後改 `TRIPS` 重排。
+- **顏色** `#9C5B34`：本專案的（阿蘇火山土的褐色），OSM 沒有線色。
+- **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
+- **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
+
 ## 山陽新幹線（博多—新岩國，決策 1029、1120）
 
 JR 西日本的山陽新幹線資料放在 `tools/fukuoka-map/sanyo-shinkansen/`，已併進地圖包：日本地圖的第四個系統 `sanyoshinkansen`（線 `SY`），

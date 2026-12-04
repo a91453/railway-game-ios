@@ -36,6 +36,10 @@ extension Map3DRealTrains {
             // six cars, and its odd-numbered trains the 787 series' six,
             // the line's two fleets (until they had their own models, the
             // Taroko).
+            // Decision 1144: the Hohi Line's ASO BOY!, four cars, the one
+            // train of the line the game has (its Kyushu Odan Limited
+            // Express's KiHa 185 is not yet made).
+            if id == "HH" { return Formation(key: Map3DKyushuAsoboy.key, cars: 4) }
             return Formation(key: Map3DKyushu885.key, cars: Map3DKyushu885.cars, alternate: Map3DKyushu787.key)
         case "sanyoshinkansen":
             // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars,
