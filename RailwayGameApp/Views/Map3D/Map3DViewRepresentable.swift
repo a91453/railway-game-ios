@@ -83,8 +83,15 @@ struct Map3DView: UIViewRepresentable {
     let stationTag: Map3DStationTagState
     /// Decision 699: placed over their airports each frame.
     let airportMarks: Map3DAirportMarkState
+    /// Playable 3D (Step 1): world-anchored alert bubbles and player bus-stop pins projected each frame.
+    let alertBubbles: Map3DAlertBubblesState
+    let busStopMarks: Map3DBusStopMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
+    /// Playable 3D (Step 1): whether a management sheet currently covers the
+    /// 3D map, and whether the simulation clock is paused, for frame pacing.
+    var isCoveredBySheet = false
+    var isGamePaused = false
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
     /// a tapped building, landmark, station or track-laying demolition preview.
     let buildingWireframe: Map3DBuildingWireframe.Mesh?
@@ -158,6 +165,7 @@ struct Map3DView: UIViewRepresentable {
         view.rain = rain
         view.onStats = onStats
         view.quality = quality
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         // Decision 429: the junctions' signals change with the game clock.
         // Decision 732: Hong Kong's signals on its map.
@@ -257,7 +265,7 @@ struct Map3DView: UIViewRepresentable {
         // Decision 714: the camera's target stays over the map.
         view.ground = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds)).ground
         showTrains(in: scene, on: view, context: context)
-        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks
+        let feed = feed, labels = trainLabels, tag = stationTag, marks = airportMarks, alerts = alertBubbles, busStops = busStopMarks
         marks.set(world.airports.map { airport in
             let flat = scene.point(worldX: Double(airport.point.x), worldY: Double(airport.point.y), height: 0)
             return (airport.id, airport.title(in: DisplayLanguage.app),
@@ -267,6 +275,8 @@ struct Map3DView: UIViewRepresentable {
             labels.show(feed.labels(heads: heads, camera: camera))
             tag.place(seenBy: camera)
             marks.place(seenBy: camera)
+            alerts.place(seenBy: camera)
+            busStops.place(seenBy: camera)
         }
         view.streetLife = { camera, lights, budget in feed.streetLife(in: scene, camera: camera, lights: lights, budget: budget) }
         view.busPose = { id in feed.busPose(id, in: scene) }
@@ -531,6 +541,7 @@ struct Map3DView: UIViewRepresentable {
         @objc func pan(_ recognizer: UIPanGestureRecognizer) {
             if recognizer.state == .began { stopTurningNorth() }
             guard let view else { return }
+            view.noteCameraInteraction()
             // Decision 333: following, the camera stays on the train, as
             // Mini Tokyo 3D holds its map still while it tracks one.
             guard view.following == nil else {
@@ -546,6 +557,7 @@ struct Map3DView: UIViewRepresentable {
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
             if recognizer.state == .began { stopTurningNorth() }
             guard let view else { return }
+            view.noteCameraInteraction()
             // Decision 333: following, a pinch moves the camera in or out.
             if view.following != nil {
                 view.zoomFollow(by: Float(recognizer.scale))
@@ -587,6 +599,7 @@ struct Map3DView: UIViewRepresentable {
         /// Motion leaves it as it is.
         @objc func tilt(_ recognizer: UIPanGestureRecognizer) {
             guard let view else { return }
+            view.noteCameraInteraction()
             func fingers() -> (Map3DTiltDrag.Point, Map3DTiltDrag.Point)? {
                 guard recognizer.numberOfTouches == 2 else { return nil }
                 let a = recognizer.location(ofTouch: 0, in: view), b = recognizer.location(ofTouch: 1, in: view)
@@ -631,12 +644,14 @@ struct Map3DView: UIViewRepresentable {
         /// (but the photo mode's, decision 987).
         @objc func tap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let view, view.following == nil || tapsWhileFollowing, let onTap else { return }
+            view.noteCameraInteraction()
             onTap(view.camera, recognizer.location(in: view))
         }
 
         @objc func rotate(_ recognizer: UIRotationGestureRecognizer) {
             if recognizer.state == .began { stopTurningNorth() }
             guard let view else { return }
+            view.noteCameraInteraction()
             guard view.following == nil, !leaning else {
                 recognizer.rotation = 0
                 return

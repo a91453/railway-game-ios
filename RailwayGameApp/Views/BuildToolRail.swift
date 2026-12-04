@@ -117,20 +117,45 @@ struct BuildToolButton: View {
     }
 }
 
-/// Done: back to looking at the map.
+/// Done: back to looking at the map (or back to 3D when building started there).
 struct BuildDoneButton: View {
     let session: GameSession
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
+    @Environment(\.toolColumnStyle) private var column
 
     var body: some View {
         let isActive = session.tool == .select
+        let returnsTo3D = screen?.map3DBuildReturn.waits == true
         return Button {
             UITestTrace.action("tool.select")
             session.selectTool(.select)
         } label: {
-            TabLabel(systemImage: "xmark", title: session.language.text("Done", "完成"), isActive: isActive)
+            if returnsTo3D, column?.compact == true {
+                // Compact "↩ 3D" pill mirroring the 3D view's "2D" button.
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.caption.weight(.bold))
+                    Text(verbatim: "3D")
+                        .font(.subheadline.weight(.bold))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(Theme.primary)
+                .padding(.horizontal, 6)
+                .frame(minHeight: 32)
+            } else {
+                TabLabel(
+                    systemImage: returnsTo3D ? "arrow.uturn.backward" : "xmark",
+                    title: returnsTo3D
+                        ? "3D"
+                        : session.language.text("Done", "完成"),
+                    isActive: isActive || returnsTo3D
+                )
+            }
         }
         .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
-        .accessibilityLabel(Text(verbatim: session.language.text("Done building", "完成建設")))
+        .accessibilityLabel(Text(verbatim: returnsTo3D
+            ? session.language.text("Back to 3D", "回到 3D 地圖")
+            : session.language.text("Done building", "完成建設")))
         // The Select tool's identifier: the tutorial and the UI tests choose
         // it by this name.
         .accessibilityIdentifier("tool.select")

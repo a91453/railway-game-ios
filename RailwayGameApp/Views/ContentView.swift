@@ -25,6 +25,8 @@ struct ContentView: View {
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     /// Decision 365: Off plays on the flat map only.
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
+    /// Playable 3D (Step 1): opt-in toggle to open new gameplay sessions directly in 3D.
+    @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = false
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
     /// Decision 631: the layer strip put away by the player.
     @AppStorage("mapLayerStripCollapsed") private var layerStripCollapsed = false
@@ -84,9 +86,12 @@ struct ContentView: View {
     /// Decision 313: the 3D map's Build, onto the 2D map at `plan` with
     /// the tools out; decision 517: back to `view` as building ends.
     private func build(from plan: Map3DHandoff.Plan, leaving view: Map3DBuildReturn.Viewpoint) {
-        back(to: plan)
         screen.map3DBuildReturn.leftForBuilding(from: view, in: ObjectIdentifier(session))
-        session.selectTool(.network)
+        back(to: plan)
+        // Preserve a build tool already chosen by an in-3D sheet (e.g. Move Stops -> .bus).
+        if session.tool == .select {
+            session.selectTool(.network)
+        }
     }
 
     /// Decision 269: the 3D map closes at once onto the 2D map at `plan`.
@@ -301,6 +306,7 @@ struct ContentView: View {
             .onAppear {
                 syncSecretarySettings()
                 syncCurrencySettings()
+                open3DOnStartIfEnabled()
             }
             .onChange(of: pausesForImportantEvents) { _, _ in syncSecretarySettings() }
             .onChange(of: skipsQuietNights) { _, _ in syncSecretarySettings() }
@@ -467,6 +473,7 @@ struct ContentView: View {
                 detailsChoice = nil
                 screen.stopPopTravelPlay()
                 screen = GameScreenState()
+                open3DOnStartIfEnabled()
             }
             .onDisappear {
                 screen.stopPopTravelPlay()
@@ -505,6 +512,36 @@ struct ContentView: View {
     /// sync with this session's map and the player's Settings choice.
     private func syncCurrencySettings() {
         session.applyCurrencyDisplayMode(currencyDisplayMode)
+    }
+
+    /// Playable 3D (Step 1): when the player opts into starting maps in 3D,
+    /// opens straight into the playable 3D view over the initial railway focus.
+    private func open3DOnStartIfEnabled() {
+        let args = ProcessInfo.processInfo.arguments
+        let isAutomated = args.contains(where: { $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") })
+        guard Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: startIn3D,
+            shows3D: map3DQuality.shows3D,
+            hasTutorial: session.tutorial != nil,
+            isAutomatedTest: isAutomated
+        ), !screen.showsMap3D else { return }
+        if let camera = mapCamera {
+            screen.map3DOpenedAt = Map3DHandoff.opening(
+                from: camera,
+                in: session.world,
+                station: session.selectedStationID,
+                train: session.selectedTrainID ?? session.followedTrain?.id
+            )
+        } else {
+            let region = WorldRegion(bounds: session.world.bounds)
+            let focus = session.world.stations.first.map { (x: Double($0.location.x), y: Double($0.location.y)) }
+                ?? (x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2)
+            let refMetres = Double(MapScale.referenceLength) / Double(WorldCoordinate.unitsPerMetre)
+            let referenceSize = 800.0 / Map3DHandoff.groundShownOverTarget * refMetres
+            screen.map3DOpenedAt = Map3DHandoff.Plan(x: focus.x, y: focus.y, referenceSize: referenceSize)
+        }
+        screen.map3DHandoff = nil
+        screen.showsMap3D = true
     }
 
     /// The open panel when it is one presented as a sheet; the panels
