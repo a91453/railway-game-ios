@@ -59,7 +59,7 @@ extension Map3DTrainSet {
         let key = Map3DFreightWagons.mixedKey
         return Map3DTrainSet(key: far ? key + "Far" : key, cycle: [.middle, .centre, .fourth], cycleFromFront: true,
                              ownLengths: true, far: far ? nil : key + "Far", headOf: far ? "R200CKFar" : "R200CK") {
-            Cars(head: litLenses(Map3DR200.model(far: far), front: true),
+            Cars(head: Map3DR200.leading(far: far),
                  middle: Map3DScenicFreightWagons.model(.tank, far: far),
                  tail: Map3DContainerWagon.model(.tail, far: far),
                  single: nil,

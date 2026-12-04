@@ -654,7 +654,8 @@ public struct Map3DTrainSet: Sendable {
     /// (`tools/tra-r100/formation.json`, `docs/art/tra-r100/blue-sources.json`):
     /// two blue R100s at the front, R122 its short (cab) end forward and
     /// R129 turned round, its short end toward the coaches, drawn as one
-    /// 31.6 m head unit; then #1671's restored coaches in the reported
+    /// 31.6 m head unit; then the restored coaches (decision 1130: the
+    /// studio's, in place of #1671's) in the reported
     /// role order, mixed (40TPK32200), exhibition and long-seat (35TP32850),
     /// rotating-seat (35SPK32700), and a mixed coach last. A train of
     /// another length keeps the order from the front and over again, the
@@ -680,17 +681,14 @@ public struct Map3DTrainSet: Sendable {
     }
 
     /// Decision 541: the Blue Train's last coach, a mixed one, its two red
-    /// marker lenses at the back end (the recipe's own, `0x9D413A`) lit.
+    /// tail lamps at the back end lit (decision 1130: the studio's coach,
+    /// its lenses already ``Map3DPalette/lantern``).
     static func breezyBlueTail(far: Bool) -> Map3DModelPack.Model {
         let coach = Map3DBreezyBlueCoaches.model(.mixed, far: far)
-        let marker = Map3DColor.rgb(0x9D413A)
         var vertices = coach.vertices
-        for start in stride(from: 0, to: vertices.count, by: 3) where vertices[start].color == marker {
+        for start in stride(from: 0, to: vertices.count, by: 3) where vertices[start].color == Map3DPalette.lantern {
             guard vertices[start ..< start + 3].allSatisfy({ $0.x < 0 }) else { continue }
-            for i in start ..< start + 3 {
-                vertices[i].color = Map3DPalette.lantern
-                vertices[i].layer = Map3DVertex.glowing
-            }
+            for i in start ..< start + 3 { vertices[i].layer = Map3DVertex.glowing }
         }
         return Map3DModelPack.Model(name: coach.name, vertices: vertices, minimum: coach.minimum, maximum: coach.maximum)
     }
@@ -705,7 +703,7 @@ public struct Map3DTrainSet: Sendable {
     /// coaches and pack lookups, the locomotive at its own 20.01 m, the
     /// lamps of its front cab lit (it has a cab at each end).
     static func r200Hauled(_ key: String, far: Bool = false, coach: Coach) -> Map3DTrainSet {
-        let legacy = hauled(key, head: { litLenses(Map3DR200.model(far: far), front: true) }, coach: coach, far: far)
+        let legacy = hauled(key, head: { Map3DR200.leading(far: far) }, coach: coach, far: far)
         return Map3DTrainSet(key: far ? key+"Far" : key, ownLengths: true, far: far ? nil : key+"Far", build: legacy.build)
     }
 
@@ -720,7 +718,7 @@ public struct Map3DTrainSet: Sendable {
     static func freight(far: Bool = false) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? freightKey + "Far" : freightKey, cycle: [.middle, .fourth, .centre], ownLengths: true,
                       far: far ? nil : freightKey + "Far", headOf: far ? "R200CKFar" : "R200CK") {
-            Cars(head: litLenses(Map3DR200.model(far: far), front: true),
+            Cars(head: Map3DR200.leading(far: far),
                  middle: Map3DContainerWagon.model(.forty, far: far), tail: Map3DContainerWagon.model(.tail, far: far), single: nil,
                  centre: Map3DContainerWagon.model(.fortyGreen, far: far), fourth: Map3DContainerWagon.model(.twenties, far: far))
         }

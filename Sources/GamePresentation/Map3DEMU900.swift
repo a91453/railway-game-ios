@@ -59,7 +59,7 @@ public enum Map3DEMU900 {
     /// driving car (ED), its cab at +x (`a91453/railway-assets-private-2`
     /// `game-art-previews/docs/art/tra-emu900-face-2026-11/revision-2`, #217;
     /// lessons in `docs/studio/lessons/tra-emu900-face.md`), and decision
-    /// 1106's middle cars (`tra-emu900-mid-2026-12/revision-1`, reviewed
+    /// 1106's middle cars (`tra-emu900-mid-2026-12/revision-2`, reviewed
     /// twice; lessons in `docs/studio/lessons/tra-emu900-mid.md`): the EM900
     /// for the three EMs, the EP900, its pantograph at +x, for the two EPs.
     static func studioName(_ role: Role, far: Bool) -> String {

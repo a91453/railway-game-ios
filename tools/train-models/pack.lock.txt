@@ -267,10 +267,8 @@ light-set-R100CK-tail
 light-set-R100CKFar-car
 light-set-R100CKFar-tail
 light-set-R200CK-car
-light-set-R200CK-head
 light-set-R200CK-tail
 light-set-R200CKFar-car
-light-set-R200CKFar-head
 light-set-R200CKFar-tail
 light-set-SHANLAN-car
 light-set-SHANLAN-head
@@ -625,16 +623,16 @@ set-ALISHAN-tail lamps light-set-ALISHAN-tail 2951ea3ef52e656d
 set-ALISHANFar-car lamps light-set-ALISHANFar-car df578168bd36df35
 set-ALISHANFar-head lamps - 721c9588ac72ed75
 set-ALISHANFar-tail lamps light-set-ALISHANFar-tail df578168bd36df35
-set-BLUE-car lamps light-set-BLUE-car 3f5c40cfe6655375
-set-BLUE-fourth lamps light-set-BLUE-fourth 3f5c40cfe6655375
+set-BLUE-car lamps light-set-BLUE-car cef4248c6182b075
+set-BLUE-fourth lamps light-set-BLUE-fourth cef4248c6182b075
 set-BLUE-head lamps light-set-BLUE-head f0f8562b853c29d
-set-BLUE-panto lamps light-set-BLUE-panto 3f5c40cfe6655375
-set-BLUE-tail lamps light-set-BLUE-tail 51d28323a7f820b1
-set-BLUEFar-car lamps light-set-BLUEFar-car 3f5c40cfe6655375
-set-BLUEFar-fourth lamps light-set-BLUEFar-fourth 3f5c40cfe6655375
+set-BLUE-panto lamps light-set-BLUE-panto cef4248c6182b075
+set-BLUE-tail lamps light-set-BLUE-tail cef4248c6182b075
+set-BLUEFar-car lamps light-set-BLUEFar-car da3cb890dbe6e699
+set-BLUEFar-fourth lamps light-set-BLUEFar-fourth da3cb890dbe6e699
 set-BLUEFar-head lamps light-set-BLUEFar-head 7222ea488d916161
-set-BLUEFar-panto lamps light-set-BLUEFar-panto 3f5c40cfe6655375
-set-BLUEFar-tail lamps light-set-BLUEFar-tail 51d28323a7f820b1
+set-BLUEFar-panto lamps light-set-BLUEFar-panto da3cb890dbe6e699
+set-BLUEFar-tail lamps light-set-BLUEFar-tail da3cb890dbe6e699
 set-E200CK-car lamps light-set-E200CK-car 11d2f995c7c1ed25
 set-E200CK-head lamps - acaea01801bfd60d
 set-E200CK-tail lamps light-set-E200CK-tail 69d8015de59d0bd
@@ -676,10 +674,10 @@ set-R100CKFar-car lamps light-set-R100CKFar-car 11d2f995c7c1ed25
 set-R100CKFar-head lamps - 9106474e6ed7363d
 set-R100CKFar-tail lamps light-set-R100CKFar-tail 69d8015de59d0bd
 set-R200CK-car lamps light-set-R200CK-car 11d2f995c7c1ed25
-set-R200CK-head lamps light-set-R200CK-head 5afd919c5371a81d
+set-R200CK-head lamps - 3f81e05ad82063e5
 set-R200CK-tail lamps light-set-R200CK-tail 69d8015de59d0bd
 set-R200CKFar-car lamps light-set-R200CKFar-car 11d2f995c7c1ed25
-set-R200CKFar-head lamps light-set-R200CKFar-head 41af808d82a95f11
+set-R200CKFar-head lamps - c75cee795c5bc0e1
 set-R200CKFar-tail lamps light-set-R200CKFar-tail 69d8015de59d0bd
 set-SHANLAN-car lamps light-set-SHANLAN-car a57a70a155fef955
 set-SHANLAN-head lamps light-set-SHANLAN-head e7b331b7b301d25d
@@ -889,16 +887,16 @@ set-pushPullFar-car lamps light-set-pushPullFar-car ced4ddc2a7ce4405
 set-pushPullFar-head lamps - c5464a1784a559ed
 set-puyuma-car lamps light-set-puyuma-car cbf29ce484222325
 set-puyuma-centre lamps light-set-puyuma-centre cbf29ce484222325
-set-puyuma-head lamps light-set-puyuma-head f762a22f90b27898 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.889, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-head lamps light-set-puyuma-head 422947fe0075e247 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.887, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-puyuma-panto lamps light-set-puyuma-panto cbf29ce484222325
 set-puyuma-pantoBack lamps light-set-puyuma-pantoBack cbf29ce484222325
-set-puyuma-tail lamps light-set-puyuma-tail 551bb3c14a3a0940 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.889, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-tail lamps light-set-puyuma-tail d43a18d2ddd87057 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.887, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-puyumaFar-car lamps light-set-puyumaFar-car cbf29ce484222325
 set-puyumaFar-centre lamps light-set-puyumaFar-centre cbf29ce484222325
-set-puyumaFar-head lamps light-set-puyumaFar-head f8af0fb6b25a84ea sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.648, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyumaFar-head lamps light-set-puyumaFar-head b5eb6f9cd473d35a sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.639, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-puyumaFar-panto lamps light-set-puyumaFar-panto cbf29ce484222325
 set-puyumaFar-pantoBack lamps light-set-puyumaFar-pantoBack cbf29ce484222325
-set-puyumaFar-tail lamps light-set-puyumaFar-tail fe0ea4448219aa62 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.648, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyumaFar-tail lamps light-set-puyumaFar-tail 9742dc8d3f86e52 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.639, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-redCommuter-car lamps light-set-redCommuter-car cbf29ce484222325
 set-redCommuter-head lamps light-set-redCommuter-head 89e3336873f37595
 set-redCommuter-tail lamps light-set-redCommuter-tail fe37b116c2bfa1d5

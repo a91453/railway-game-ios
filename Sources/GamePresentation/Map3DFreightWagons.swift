@@ -194,7 +194,7 @@ extension Map3DTrainSet {
         let key = Map3DFreightWagons.emptyKey
         return Map3DTrainSet(key: far ? key + "Far" : key, ownLengths: true, far: far ? nil : key + "Far",
                              headOf: far ? "R200CKFar" : "R200CK") {
-            Cars(head: litLenses(Map3DR200.model(far: far), front: true), middle: Map3DFreightWagons.model(.empty, far: far),
+            Cars(head: Map3DR200.leading(far: far), middle: Map3DFreightWagons.model(.empty, far: far),
                  tail: Map3DFreightWagons.model(.emptyTail, far: far), single: nil)
         }
     }
@@ -206,7 +206,7 @@ extension Map3DTrainSet {
         let key = Map3DFreightWagons.bulkKey
         return Map3DTrainSet(key: far ? key + "Far" : key, cycle: [.middle, .centre], ownLengths: true, far: far ? nil : key + "Far",
                              headOf: far ? "R200CKFar" : "R200CK") {
-            Cars(head: litLenses(Map3DR200.model(far: far), front: true), middle: Map3DFreightWagons.model(.stone, far: far),
+            Cars(head: Map3DR200.leading(far: far), middle: Map3DFreightWagons.model(.stone, far: far),
                  tail: Map3DFreightWagons.model(.stoneTail, far: far), single: nil,
                  centre: Map3DFreightWagons.model(.stoneGreen, far: far))
         }

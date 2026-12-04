@@ -68,15 +68,15 @@ final class Map3DEMU900Tests: XCTestCase {
             "emu900-emCrew": "a8779798b82c9098",
             "emu900-emCrew-light": "cd77a64cf926e019",
             "emu900-epCompressor": "32c279729f235325",
-            "emu900-epCompressor-light": "fc38cb737fde59e1",
+            "emu900-epCompressor-light": "7f1125a0597c4673",
             "emu900-epAccessible": "32c279729f235325",
-            "emu900-epAccessible-light": "fc38cb737fde59e1",
+            "emu900-epAccessible-light": "7f1125a0597c4673",
             "emu900-ed-far": "1104e197da3d19f8",
             "emu900-emToilet-far": "cd77a64cf926e019",
             "emu900-emSIV-far": "cd77a64cf926e019",
             "emu900-emCrew-far": "cd77a64cf926e019",
-            "emu900-epCompressor-far": "fc38cb737fde59e1",
-            "emu900-epAccessible-far": "fc38cb737fde59e1",
+            "emu900-epCompressor-far": "7f1125a0597c4673",
+            "emu900-epAccessible-far": "7f1125a0597c4673",
         ]
         for (far, light) in [(false,false),(true,false),(false,true)] {
             for role in Map3DEMU900.Role.allCases {

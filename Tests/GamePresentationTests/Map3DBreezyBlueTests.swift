@@ -11,12 +11,12 @@ final class Map3DBreezyBlueTests: XCTestCase {
             XCTAssertTrue(ids.insert(far.name).inserted)
             XCTAssertLessThanOrEqual(near.triangleCount,15_000)
             XCTAssertLessThan(far.triangleCount*2,near.triangleCount)
-            for m in [near,far] {
+            for (m,isFar) in [(near,false),(far,true)] {
                 XCTAssertEqual(m.minimum.x,-10,accuracy:0.0001)
                 XCTAssertEqual(m.maximum.x,10,accuracy:0.0001)
                 XCTAssertEqual(m.minimum.z,0,accuracy:0.0001)
                 XCTAssertEqual(m.maximum.z,role.height,accuracy:0.0001)
-                XCTAssertEqual(m.maximum.y-m.minimum.y,2.865,accuracy:0.0001)
+                XCTAssertEqual(m.maximum.y-m.minimum.y,isFar ? 2.800 : 2.864,accuracy:0.0001)
                 XCTAssertTrue(m.vertices.allSatisfy {
                     [$0.x,$0.y,$0.z,$0.nx,$0.ny,$0.nz,$0.u,$0.v,$0.layer].allSatisfy(\.isFinite)
                 })
@@ -33,7 +33,8 @@ final class Map3DBreezyBlueTests: XCTestCase {
                     for dx in Map3DBreezyBlueCoaches.axleOffsets {
                         for side:Float in [-1,1] {
                             XCTAssertTrue(m.vertices.contains {
-                                abs($0.x-centre-dx)<0.0001 && abs($0.z)<0.0001 && $0.y*side>0.49 && $0.y*side<0.69
+                                // Decision 1130: the far wheels are octagons, their tread on the rail within 0.25 m of the axle.
+                                abs($0.x-centre-dx)<(far ? 0.25 : 0.0001) && abs($0.z)<0.0001 && $0.y*side>0.46 && $0.y*side<0.69
                             },"\(m.name): each of eight wheels must reach the common rail")
                         }
                     }
@@ -55,7 +56,7 @@ final class Map3DBreezyBlueTests: XCTestCase {
         XCTAssertEqual(Map3DBreezyBlueCoaches.doorStations(.rotatingSeat),[-8.92,8.92])
         XCTAssertEqual(Map3DBreezyBlueCoaches.doorStations(.mixed),[-4.36,4.36])
         // ICF lower edge tucks in; Japanese TP/SPK lower edge remains full width.
-        XCTAssertTrue(mixed.vertices.contains {abs($0.z-1.12)<0.0001 && abs(abs($0.y)-1.29)<0.0001})
+        XCTAssertTrue(mixed.vertices.contains {abs($0.z-1.12)<0.0001 && abs(abs($0.y)-1.25)<0.0001})
         XCTAssertTrue(long.vertices.contains {abs($0.z-1.12)<0.0001 && abs(abs($0.y)-1.4)<0.0001})
         for m in [mixed,long,rotating] {
             let rooftop=m.vertices.filter {$0.z>3.80}

@@ -167,7 +167,7 @@ final class Map3DEMU700IntegrationTests: XCTestCase {
 
     private static let unitPins: [String: String] = [
         // Decision 1106: the studio's tra-emu700-2026-12 revision 1; the ET and the EM are one body.
-        "emc": "4506 aebff879290a7a26", "emc-far": "1996 5858098e818bb6b7",
+        "emc": "4506 aebff879290a7a26", "emc-far": "1996 e200bb0c6312a1d4",
         "ep": "4192 d1699b3e1acbe3ef", "ep-far": "1900 7736a8def616ff8e",
         "et": "3652 5c986c116edc42c4", "et-far": "1592 bf8f6cae490d8ba5",
         "em": "3652 5c986c116edc42c4", "em-far": "1592 bf8f6cae490d8ba5",

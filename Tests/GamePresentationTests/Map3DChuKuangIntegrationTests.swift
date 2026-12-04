@@ -191,14 +191,14 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     }
 
     /// The locomotives stay as they were (decision 529: but the R200, now
-    /// #1589's, near and far; decision 825: and the E200, drawn from
+    /// #1589's, near and far, and since decision 1130 the studio's; decision 825: and the E200, drawn from
     /// photographs, near and far; decision 930: and the Midsummer
     /// Formosa's, now the studio's CT273 and its tender, near and far):
     /// the far set has the near one's where it has no light model of its
     /// own, the E500's light model where it has.
     func testTheLocomotivesAreUnchanged() throws {
         let heads: [String: String] = [
-            "E200CK": "c53c8986c5845c10", "R200CK": "a7b06e165ca838c8",
+            "E200CK": "c53c8986c5845c10", "R200CK": "829509e90eb58d89",
             "SUMMER": "891cc9af87e29f8",
             // Decision 1046: the E500 in its real orange (its shape as it was).
             "E500CK": "b01ec5ee69b03c2c",
@@ -213,9 +213,10 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         // version of its own from 500 m out.
         XCTAssertEqual(payload(try model(try set("E200CK", far: true).headName)),
                        payload(Map3DTrainSet.lit(Map3DTrainShapeRefresh.model("refresh-e200", far: true), front: true)))
-        // Decision 529: the R200 as #1589's, near and far.
-        XCTAssertEqual(hash(try model("set-R200CKFar-head")), "85118900406cf626")
-        XCTAssertEqual(payload(try model("set-R200CKFar-head")), payload(Map3DTrainSet.litLenses(Map3DR200.model(far: true), front: true)))
+        // Decision 1130: the R200 is the studio's, near and far, with only
+        // its white headlamps lit at the front.
+        XCTAssertEqual(hash(try model("set-R200CKFar-head")), "558776c1ed4aa556")
+        XCTAssertEqual(payload(try model("set-R200CKFar-head")), payload(Map3DR200.leading(far: true)))
         XCTAssertEqual(hash(try model("set-E500CKFar-head")), "8102e5edba5f6b84") // decision 1046: orange
         XCTAssertEqual(payload(try model("set-E500CKFar-head")), payload(Map3DE500.model(far: true)))
         XCTAssertEqual(hash(try model("set-SUMMER-tender")), "8e641c8eb6392076")

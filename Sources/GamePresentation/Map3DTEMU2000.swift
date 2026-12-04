@@ -25,8 +25,9 @@ public enum Map3DTEMU2000 {
 
     /// Decision 905: the local studio's units
     /// (`a91453/railway-assets-private-2`
-    /// `game-art-previews/docs/art/tra-temu2000-fix-2026-11/revision-3`,
-    /// #225; lessons in `docs/studio/lessons/tra-temu2000-fix.md`),
+    /// `game-art-previews/docs/art/tra-temu2000-fix-2026-11/revision-5`,
+    /// #994, revision-4's cars with fewer triangles; lessons in
+    /// `docs/studio/lessons/tra-temu2000-fix.md`),
     /// written in with `tools/train-models/glb_to_swift.py`
     /// (``encoded``): `temu2000-leading`, `-tem` (both TEMA and TEMB) and
     /// `-tep`, each with its `-far` version drawn from 500 m out. The

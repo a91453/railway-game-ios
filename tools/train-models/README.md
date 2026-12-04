@@ -116,7 +116,7 @@ python3 tools/train-models/deliver.py OUT DELIVERY.json /assets/game-art-preview
 45DR1000 and DR3100: since decision 1099 the local studio's cars (`Map3DTRADiesel`, `railway-assets-private-2` `tra-diesel-dr3100-dr1000-2026-12/revision-1/`); the drawn DRC1025 study and its `tools/45dr1000/` checks were retired with it (see `docs/art/45dr1000-2026-10-29/` and git history).
 海風／山嵐 EMU500 改造雙款的配置、共同尺度及故障反例：[tools/tourism-emu500](../tourism-emu500/README.md)。保護原EMU500近遠／營運，兩款僅studies。
 
-R200 獨立完整機車 studies：[`tools/tra-r200`](../tra-r200/README.md)，不替換舊 R200CK 單駕駛室代用營運模型。
+R200：決策 1130 起是本地工作室的機車（`Map3DR200`，`railway-assets-private-2` `tra-breezy-blue-r200-2026-12/revision-1/`），藍皮解憂號三款客車也是（`Map3DBreezyBlueCoaches`）；舊 R200 配方與 `tools/tra-r200/` 已移除（見 git 歷史）。
 
 R100兩款有年代實據機車與藍皮解憂客車角色／配置研究：[tools/tra-r100](../tra-r100/README.md)。實號完整編組與BLUE營運缺口分開標示，不以靜態角色配置取代。
 
