@@ -1691,7 +1691,7 @@ extension GameSession {
     /// Decision 1159: the game run on until a train of the bought real
     /// line `id` is some way short of its stop named `name` on its way
     /// in (`leaving` false) or has left it by as much (`leaving` true), at
-    /// most a day; that train then picked and followed, the game paused.
+    /// most two days; that train then picked and followed, the game paused.
     /// For the screenshots of a train into and out of a zigzag. `nil` when
     /// none came.
     public func followAtZigzagForScreenshot(on id: String, stop name: String, leaving: Bool) async -> TrainID? {
@@ -1701,33 +1701,38 @@ extension GameSession {
         let start = world
         let trains = line.assignedTrains
         let near = 60.0 * Double(WorldCoordinate.unitsPerMetre)...160.0 * Double(WorldCoordinate.unitsPerMetre)
-        let found = await Task.detached(priority: .userInitiated) { () -> (GameWorld, TrainID?) in
-            var world = start
-            let day = world.clock.now.seconds + GameTime.secondsPerDay
-            while world.clock.now.seconds < day {
+        // On the main actor, a tick at a time: this line's ticks need more
+        // stack than a detached task's thread has.
+        var ran = start
+        var found: (GameWorld, TrainID?) = (start, nil)
+        search: do {
+            // A line bought today runs from tomorrow's first train.
+            let end = ran.clock.now.seconds + 2 * GameTime.secondsPerDay
+            while ran.clock.now.seconds < end {
                 // A minute a tick until a train is on its way to the stop
                 // or stands at it, then a second a tick.
                 var close = false
                 for id in trains {
-                    guard let train = world.train(id: id), let execution = train.execution else { continue }
+                    guard let train = ran.train(id: id), let execution = train.execution else { continue }
                     let stop = execution.stop
                     let calls = [stop, stop - 1].filter(train.timetable.indices.contains)
                     guard calls.contains(where: { train.timetable[$0].station == station }) else { continue }
                     close = true
                     guard case .travellingToStop = execution, train.timetable.indices.contains(leaving ? stop - 1 : stop),
                           train.timetable[leaving ? stop - 1 : stop].station == station,
-                          let head = train.position.flatMap({ world.location(of: $0) }) else { continue }
+                          let head = train.position.flatMap({ ran.location(of: $0) }) else { continue }
                     if near.contains((WorldVector(head.position.plan) - WorldVector(there)).length) {
-                        world.setSpeed(.paused)
-                        return (world, id)
+                        found.1 = id
+                        break search
                     }
                 }
-                world.setSpeed(close ? .x10 : .normal)
-                do throws(GameError) { try world.advance(ticks: 1) } catch { break }
+                ran.setSpeed(close ? .x10 : .normal)
+                do throws(GameError) { try ran.advance(ticks: 1) } catch { break }
+                await Task.yield()
             }
-            world.setSpeed(.paused)
-            return (world, nil)
-        }.value
+        }
+        ran.setSpeed(.paused)
+        found.0 = ran
         _ = perform { (world: inout GameWorld) throws(GameError) in
             world = found.0
             return ""

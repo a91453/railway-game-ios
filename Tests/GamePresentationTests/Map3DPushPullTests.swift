@@ -141,6 +141,21 @@ final class Map3DPushPullTests: XCTestCase {
         }
     }
 
+    /// The Debug app's screenshots: a train found just short of Dijiu
+    /// Fendao on its way in, pushed, and one just out of it, pulled.
+    func testTheScreenshotsFindATrainIntoAndOutOfTheZigzag() async throws {
+        for (leaving, pushed) in [(false, true), (true, false)] {
+            let session = try AlishanSaleTests.game()
+            XCTAssertTrue(session.buyForScreenshot(AlishanSaleTests.id), session.message?.text ?? "")
+            let started = Date()
+            let found = await session.followAtZigzagForScreenshot(on: AlishanSaleTests.id, stop: "第一分道", leaving: leaving)
+            let train = try XCTUnwrap(found, "leaving \(leaving)")
+            print("PUSHPULL shot leaving \(leaving): \(Date().timeIntervalSince(started)) s, at \(session.world.clock.now.seconds)")
+            XCTAssertEqual(Map3DPushPull.pushed(in: session.world).contains(train), pushed, "leaving \(leaving)")
+            XCTAssertEqual(session.world.clock.speed, .paused)
+        }
+    }
+
     /// A line whose foot or a zigzag the player renamed is drawn as before.
     func testARenamedLineIsLeftAlone() throws {
         let session = try AlishanSaleTests.game()
