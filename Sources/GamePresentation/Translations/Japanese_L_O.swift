@@ -723,6 +723,7 @@ Outside connection: +{0} a trip	外部接続駅：1乗車 +{0}
 Outside connection: travellers from beyond the map's edge ride from here, paying {0} more a trip.	外部接続駅：地図の外から来る旅客がここから乗り、1乗車ごとに{0}多く支払います。
 Outside connections	地図外との接続
 Outside connections and map purchase are on.	外部接続と地図購入はオンです。
+Outside these hours the trains rest, which costs less.	運行時間外は列車が休み、費用が抑えられます。
 Over a footbridge, {0} min	跨線橋経由 {0}分
 Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃園への道が開けました。
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
