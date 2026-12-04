@@ -510,7 +510,7 @@ jobs:
           # them and their budgets went stale; swift-shards-selftest.sh
           # now fails when a whole-day checkup test is in no group.
           - group: kyushu
-            test: testFukuokaShinkansen|testNishiKyushuShinkansen|testRelayKamome|testHohiLine|testKumamotoTram|testNagasakiTram|testKagoshimaTram|testSanyoShinkansen
+            test: testFukuokaShinkansen|testNishiKyushuShinkansen|testRelayKamome|testHohiLine|testNippoLine|testKumamotoTram|testNagasakiTram|testKagoshimaTram|testSanyoShinkansen
             rules: ""
     steps:
       - uses: actions/checkout@v5
