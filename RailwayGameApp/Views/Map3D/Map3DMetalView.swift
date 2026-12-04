@@ -243,20 +243,50 @@ final class Map3DMetalView: MTKView {
     private var xrayBuffers: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight
     /// for a tapped building, landmark, station or track-laying demolition
-    /// preview; `nil` draws nothing.
-    var buildingWireframe: Map3DBuildingWireframe.Mesh? {
-        didSet {
-            guard buildingWireframe != oldValue else { return }
-            guard let mesh = buildingWireframe, !mesh.isEmpty,
-                  let visible = makeBuffer(mesh.visibleVertices),
-                  let occluded = makeBuffer(mesh.occludedVertices) else {
-                wireframeBuffers = nil
-                return
-            }
-            wireframeBuffers = (visible, occluded, mesh.visibleVertices.count)
-        }
-    }
+    /// preview; `nil` draws nothing. Updated via ``setBuildingWireframe(_:revision:)``
+    /// so clock ticks compare a single revision integer instead of vertex arrays.
+    private var buildingWireframeRevision: UInt64 = 0
     private var wireframeBuffers: (visible: MTLBuffer, occluded: MTLBuffer, vertexCount: Int)?
+    func setBuildingWireframe(_ mesh: Map3DBuildingWireframe.Mesh?, revision: UInt64) {
+        guard revision != buildingWireframeRevision else { return }
+        buildingWireframeRevision = revision
+        guard let mesh, !mesh.isEmpty,
+              let visible = makeBuffer(mesh.visibleVertices),
+              let occluded = makeBuffer(mesh.occludedVertices) else {
+            wireframeBuffers = nil
+            return
+        }
+        wireframeBuffers = (visible, occluded, mesh.visibleVertices.count)
+    }
+    /// Playable 3D (Step 2): translucent 3D track-laying ghost ribbon and
+    /// terrain-draped station catchment radius ring; `nil` draws nothing.
+    /// Updated via ``setBuildPreview(_:revision:)`` so 600× simulation ticks
+    /// compare one integer instead of scanning thousands of vertices.
+    private var buildPreviewRevision: UInt64 = 0
+    func setBuildPreview(_ mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
+        guard revision != buildPreviewRevision else { return }
+        buildPreviewRevision = revision
+        guard let mesh, !mesh.isEmpty else {
+            buildPreviewBuffers = nil
+            return
+        }
+        let visTri = mesh.visibleTriangles.isEmpty ? nil : makeBuffer(mesh.visibleTriangles)
+        let occTri = mesh.occludedTriangles.isEmpty ? nil : makeBuffer(mesh.occludedTriangles)
+        let visLine = mesh.visibleLines.isEmpty ? nil : makeBuffer(mesh.visibleLines)
+        let occLine = mesh.occludedLines.isEmpty ? nil : makeBuffer(mesh.occludedLines)
+        buildPreviewBuffers = (
+            visTri, mesh.visibleTriangles.count,
+            occTri, mesh.occludedTriangles.count,
+            visLine, mesh.visibleLines.count,
+            occLine, mesh.occludedLines.count
+        )
+    }
+    private var buildPreviewBuffers: (
+        visibleTri: MTLBuffer?, visibleTriCount: Int,
+        occludedTri: MTLBuffer?, occludedTriCount: Int,
+        visibleLine: MTLBuffer?, visibleLineCount: Int,
+        occludedLine: MTLBuffer?, occludedLineCount: Int
+    )?
     /// Decision 429: the signals' three models in `models`, and the game
     /// clock their lights follow (`nil`: as they stand, the main road
     /// green).
@@ -1259,13 +1289,19 @@ final class Map3DMetalView: MTKView {
 
     /// Draws `scene` from now on; decision 358: but for the chunks at
     /// `kept`, built ahead before it, which it does not hold whole.
-    func show(_ scene: Map3DScene, keeping kept: Set<Map3DStreaming.Key> = []) {
+    /// Playable 3D (Step 2): when `ready` was already uploaded off the main
+    /// thread (`Map3DChunkMaker`), swaps the buffers in without blocking UI.
+    func show(_ scene: Map3DScene, ready: Map3DReadyChunks? = nil, keeping kept: Set<Map3DStreaming.Key> = []) {
         sunSceneChanged = true
         openings = scene.trackCover.openings
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
-            chunks = scene.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }.compactMap(makeChunk) + old
+            if let ready {
+                chunks = ready.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) } + old
+            } else {
+                chunks = scene.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }.compactMap(makeChunk) + old
+            }
         }
     }
 
@@ -1276,6 +1312,14 @@ final class Map3DMetalView: MTKView {
     func replace(_ keys: Set<Map3DStreaming.Key>, from scene: Map3DScene) {
         openings = scene.trackCover.openings
         place(scene.chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }, at: keys.sorted())
+    }
+
+    /// Playable 3D (Step 2): same incremental replacement as ``replace(_:from:)``
+    /// using pre-uploaded ``Map3DReadyChunks`` built off the main thread so
+    /// laying long elevated/tunnel tracks or stations never stalls the UI.
+    func replace(_ keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks, openings newOpenings: [Map3DPoint]) {
+        openings = newOpenings
+        place(ready, at: keys.sorted())
     }
 
     /// Decision 358: draws `built` at `keys` (in place of what was there;
@@ -1940,6 +1984,38 @@ final class Map3DMetalView: MTKView {
             encoder.setVertexBuffer(wireframe.visible, offset: 0, index: 0)
             encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: wireframe.vertexCount)
             drawCalls += 2
+        }
+        // Playable 3D (Step 2): 3D station catchment radius ring and 3D ghost
+        // track preview (translucent ribbons + crisp outlines + elevation piers).
+        if following == nil, let xrayDrawing, let preview = buildPreviewBuffers {
+            encoder.setRenderPipelineState(xrayDrawing.pipeline)
+            encoder.setCullMode(.none)
+            if let occTri = preview.occludedTri, preview.occludedTriCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.occludedTriCount)
+                drawCalls += 1
+                triangles += preview.occludedTriCount / 3
+            }
+            if let visTri = preview.visibleTri, preview.visibleTriCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visTri, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: preview.visibleTriCount)
+                drawCalls += 1
+                triangles += preview.visibleTriCount / 3
+            }
+            if let occLine = preview.occludedLine, preview.occludedLineCount > 0 {
+                encoder.setDepthStencilState(xrayDrawing.depth)
+                encoder.setVertexBuffer(occLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.occludedLineCount)
+                drawCalls += 1
+            }
+            if let visLine = preview.visibleLine, preview.visibleLineCount > 0 {
+                encoder.setDepthStencilState(shadowDepthState)
+                encoder.setVertexBuffer(visLine, offset: 0, index: 0)
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: preview.visibleLineCount)
+                drawCalls += 1
+            }
         }
         // Decision 617: last, the glows round the lights, added: the
         // models' over the instances they were drawn with, the trains'
