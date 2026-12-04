@@ -63,19 +63,30 @@ final class Map3DBuildingsTests: XCTestCase {
     }
 
     private func drawn(_ build: (inout Map3DScene.Builder) -> Void) -> Map3DMesh {
+        drawnByDistance(build).full
+    }
+
+    /// What `build` draws from the middle distance (the city in full and
+    /// the boxes standing in for the closest detail's models) and close up
+    /// (decision 1134: the kits' models).
+    private func drawnByDistance(_ build: (inout Map3DScene.Builder) -> Void) -> (full: Map3DMesh, close: Map3DMesh) {
         var builder = builder()
         build(&builder)
-        var mesh = Map3DMesh()
-        for key in builder.meshes.keys.sorted() { mesh.append(builder.meshes[key] ?? Map3DMesh()) }
-        return mesh
+        var full = Map3DMesh(), close = Map3DMesh()
+        for meshes in [builder.meshes, builder.nearMeshes, builder.standInMeshes] {
+            for key in meshes.keys.sorted() { full.append(meshes[key] ?? Map3DMesh()) }
+        }
+        for key in builder.closeMeshes.keys.sorted() { close.append(builder.closeMeshes[key] ?? Map3DMesh()) }
+        return (full, close)
     }
 
     func testEveryKindOfLotStandsWithinItsLotAndItsBudget() {
         // Many lots of each use, a 40 m lot (the city's standard side) and
-        // a smaller one: everything stays on the lot, few hundred
-        // triangles, and the same lot draws the same building.
+        // smaller ones: everything stays on the lot, few hundred triangles
+        // from the middle distance (decision 1134: a few thousand more
+        // close up), and the same lot draws the same building.
         var kinds = Set<UInt32>()
-        for side: Float in [40, 24] {
+        for side: Float in [40, 30, 24, 18] {
             for column in Int32(0)..<24 {
                 let seed = (column, Int32(7))
                 for (name, build) in [
@@ -83,21 +94,135 @@ final class Map3DBuildingsTests: XCTestCase {
                     ("civic", { (b: inout Map3DScene.Builder) in b.addCivic(base: .zero, side: side, density: 2, seed: seed) }),
                     ("leisure", { (b: inout Map3DScene.Builder) in b.addLeisure(base: .zero, side: side, seed: seed) }),
                 ] {
-                    let mesh = drawn(build)
+                    let (mesh, close) = drawnByDistance(build)
                     XCTAssertFalse(mesh.isEmpty, name)
                     XCTAssertLessThan(mesh.triangleCount, 700, "\(name) \(side) m, lot \(column)")
+                    XCTAssertLessThan(close.triangleCount, 6_000, "\(name) \(side) m, lot \(column) close up")
                     let reach = side / 2 + 2
-                    XCTAssertTrue(mesh.vertices.allSatisfy { abs($0.x) <= reach && abs($0.z) <= reach }, "\(name) \(side) m, lot \(column) spills over")
-                    XCTAssertEqual(drawn(build).vertices, mesh.vertices, "\(name) the same every time")
+                    XCTAssertTrue((mesh.vertices + close.vertices).allSatisfy { abs($0.x) <= reach && abs($0.z) <= reach },
+                                  "\(name) \(side) m, lot \(column) spills over")
+                    let again = drawnByDistance(build)
+                    XCTAssertEqual(again.full.vertices, mesh.vertices, "\(name) the same every time")
+                    XCTAssertEqual(again.close.vertices, close.vertices, "\(name) the same every time close up")
                     kinds.formUnion(mesh.vertices.map(\.color))
                 }
             }
         }
-        // Factory yards, tanks, temple ridges and school tracks (each
-        // drawn in its colour unshaded somewhere) are all among them.
-        for color in [Map3DPalette.concrete, Map3DPalette.tankSteel, Map3DPalette.templeRidge, Map3DPalette.track] {
+        // Factory yards, tanks and temple ridges (each drawn in its colour
+        // unshaded somewhere) are all among them. (Decision 1134: a
+        // school's track only on a lot too small for the kits' schools,
+        // under 18 m.)
+        for color in [Map3DPalette.concrete, Map3DPalette.tankSteel, Map3DPalette.templeRidge] {
             XCTAssertTrue(kinds.contains(color), String(color, radix: 16))
         }
+    }
+
+    /// Decision 1134: a civic lot with room for them draws the kits'
+    /// models close up and a box round each building from farther; the
+    /// school, clinic and fire station each on a 40 m lot (the city's
+    /// standard), and the tall public office and the lot too small for
+    /// any kit as decision 235 drew them.
+    func testCivicLotsTakeTheKitsModelsWhereTheyFit() {
+        let lot: Float = 38
+        let school = Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.2, floors: 3, look: 0)
+        XCTAssertEqual(school?.lot, 36, "the studio's school and gym")
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 30, pick: 0.2, floors: 3, look: 0)?.lot, 24, "the civic kit's school")
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.2, floors: 3, look: 0)?.lot, 16, "the kindergarten")
+        XCTAssertNil(Map3DScene.Builder.civicKitLayout(lot: 14, pick: 0.2, floors: 3, look: 0))
+        // Clinics and offices: the hospital or the library and clinic on
+        // the largest lot; nothing for a tower.
+        let offices = Set([0, 0.6].compactMap { Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.6, floors: 4, look: Float($0))?.lot })
+        XCTAssertEqual(offices, [30, 33])
+        XCTAssertNil(Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.6, floors: 5, look: 0), "a tower stays decision 235's")
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 26, pick: 0.6, floors: 3, look: 0.9)?.lot, 26)
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.6, floors: 3, look: 0.9)?.lot, 13, "the clinic alone")
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.9, floors: 3, look: 0)?.lot, 28, "fire station and police post")
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.9, floors: 3, look: 0)?.lot, 15)
+        // Each layout's models stay within the lot it asks for, and each
+        // has a box from farther (its buildings), each box within the lot.
+        for layout in Map3DScene.Builder.cityKitSchools + Map3DScene.Builder.cityKitOffices + Map3DScene.Builder.cityKitFireStations
+            + [Map3DScene.Builder.cityKitWorksYard] {
+            let reach = layout.lot / 2 + 1
+            XCTAssertFalse(layout.mesh.isEmpty)
+            XCTAssertFalse(layout.boxes.isEmpty, "lot \(layout.lot)")
+            XCTAssertTrue(layout.mesh.vertices.allSatisfy { abs($0.x) <= reach && abs($0.z) <= reach }, "lot \(layout.lot) spills over")
+            for box in layout.boxes {
+                XCTAssertLessThanOrEqual(abs(box.centre.x) + box.length / 2, reach, "lot \(layout.lot)")
+                XCTAssertLessThanOrEqual(abs(box.centre.z) + box.width / 2, reach, "lot \(layout.lot)")
+            }
+            // No two boxes overlap (the buildings stand apart).
+            for (index, a) in layout.boxes.enumerated() {
+                for b in layout.boxes[(index + 1)...] {
+                    let apart = abs(a.centre.x - b.centre.x) >= (a.length + b.length) / 2 - 0.01
+                        || abs(a.centre.z - b.centre.z) >= (a.width + b.width) / 2 - 0.01
+                    XCTAssertTrue(apart, "lot \(layout.lot): two buildings overlap")
+                }
+            }
+            XCTAssertLessThan(layout.mesh.triangleCount, 6_000, "lot \(layout.lot)")
+        }
+    }
+
+    /// Decision 1134: a civic lot's kit models are drawn close up only, the
+    /// boxes in their place from the middle distance, and only the boxes
+    /// in the far city; the layout faces the street it is given.
+    func testACivicKitLotsModelsAreCloseUpAndItsBoxesFromFarther() throws {
+        let world = GameWorld.newGame()
+        let seed = try XCTUnwrap((Int32(0)..<200).lazy.map { (column: Int32) in (column, Int32(3)) }.first {
+            map3DRandom($0.0, $0.1, salt: 1) < 0.45
+        })
+        func built(_ target: Map3DScene.Builder.Target, front: Map3DPoint) -> Map3DScene.Builder {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+            builder.target = target
+            builder.addCivic(base: Map3DPoint(100, 0, 100), side: 40, density: 2, seed: seed, front: front)
+            return builder
+        }
+        let near = built(.near, front: Map3DPoint(1, 0, 0))
+        let close = near.closeMeshes.values.reduce(0) { $0 + $1.triangleCount }
+        let standIn = near.standInMeshes.values.reduce(0) { $0 + $1.triangleCount }
+        XCTAssertGreaterThan(close, 1_000, "the studio's school close up")
+        XCTAssertTrue((2 * 10...2 * 12).contains(standIn), "a box round the school and one round the gym: \(standIn)")
+        // In full, only the forecourt's paving.
+        XCTAssertEqual(near.nearMeshes.values.reduce(0) { $0 + $1.triangleCount }, 2)
+        XCTAssertFalse(near.shadows.isEmpty)
+        let far = built(.far, front: Map3DPoint(1, 0, 0))
+        XCTAssertTrue(far.closeMeshes.isEmpty && far.standInMeshes.isEmpty)
+        XCTAssertFalse(far.farMeshes.isEmpty)
+        // Facing east, the school (along the front) stands east of the
+        // lot's middle; facing north, north of it.
+        func schoolTop(_ builder: Map3DScene.Builder) -> Map3DPoint {
+            let top = builder.closeMeshes.values.flatMap(\.vertices).filter { $0.y > 10.5 }.map(\.position)
+            return top.reduce(.zero, +) * (1 / Float(max(top.count, 1)))
+        }
+        XCTAssertGreaterThan(schoolTop(near).x, 105)
+        let north = built(.near, front: Map3DPoint(0, 0, -1))
+        XCTAssertLessThan(schoolTop(north).z, 95)
+    }
+
+    /// Decision 1134: a quarter of the factories (decision 235's arched
+    /// warehouse) the works kit's yard on a lot with room; the gable and
+    /// sawtooth sheds a forklift and pipes before their doors close up.
+    func testFactoriesTakeTheWorksKitCloseUp() {
+        var yards = 0, aprons = 0
+        for column in Int32(0)..<64 {
+            let seed = (column, Int32(11))
+            var builder = builder()
+            builder.target = .near
+            builder.addFactory(base: .zero, side: 40, seed: seed)
+            let close = builder.closeMeshes.values.reduce(0) { $0 + $1.triangleCount }
+            let kind = Int(map3DRandom(seed.0, seed.1, salt: 1) * 4)
+            switch kind {
+            case 2:
+                XCTAssertFalse(builder.standInMeshes.isEmpty, "lot \(column): the yard's buildings boxed from farther")
+                XCTAssertGreaterThan(close, 3_000, "lot \(column)")
+                yards += 1
+            case 3:
+                XCTAssertEqual(close, 0, "lot \(column): the brick plant's yard is full")
+            default:
+                if close > 0 { aprons += 1 }
+            }
+        }
+        XCTAssertGreaterThan(yards, 5)
+        XCTAssertGreaterThan(aprons, 10)
     }
 
     /// A clinic's shadow lies under the clinic, its long side along the
