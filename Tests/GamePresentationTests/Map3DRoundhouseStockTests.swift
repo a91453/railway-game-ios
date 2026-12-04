@@ -163,10 +163,22 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         XCTAssertEqual(Set(builder.addTaipeiLandmarks(frame: frame).keys), [roundhouse])
         func triangles(_ meshes: [Map3DScene.ChunkKey: Map3DMesh]) -> Int { meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
         XCTAssertEqual(triangles(builder.nearMeshes),
-                       (roundhouse.model(full: true).indices.count + Map3DRoundhouseStock.model(full: true).indices.count) / 3)
+                       roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
-                       (roundhouse.model(full: false).indices.count + Map3DRoundhouseStock.model(full: false).indices.count) / 3)
+                       roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
         XCTAssertTrue(builder.keptColours.contains(Map3DR200.navy))
         XCTAssertTrue(builder.keptColours.contains(Map3DR200.white))
+    }
+}
+
+extension Map3DTaipeiLandmark {
+    /// Decision 1162: the triangles of its model and of the yard it
+    /// lays round its foot (``yard``), as the scene builds them.
+    func trianglesWithYard(full: Bool) -> Int {
+        var mesh = model(full: full)
+        if let colour = yard, let foot = model(full: true).footOutline() {
+            mesh.addPlinth(foot.ring, top: -Self.yardUnder, bottom: -1, colour: colour)
+        }
+        return mesh.indices.count / 3
     }
 }

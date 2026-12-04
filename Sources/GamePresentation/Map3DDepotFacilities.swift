@@ -643,13 +643,25 @@ extension Map3DScene.Builder {
         let size = 2 * Map3DDepotFacilities.pitRadius
         let outline = Map3DMesh.footprint(centre: centre, forward: forward, length: size, width: size)
         guard isClearOfTrack(outline) else { return [] }
-        let foot = Map3DPoint(centre.x, outline.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0, centre.z)
+        // Decision 1162: on the highest ground under its pit, as the
+        // roundhouse's yard (``Map3DTaipeiLandmark/yard``), on a gravel
+        // pad capped just under its rim down past the lowest: on the
+        // lowest, the pit's floor 3 cm over it was under the ground on its
+        // uphill side.
+        let heights = Map3DDepotFacilities.samples(outline, step: 2).map { drawnGround(x: $0.x, z: $0.z) }
+        let high = heights.max() ?? 0, low = heights.min() ?? 0
+        let foot = Map3DPoint(centre.x, high, centre.z)
+        let pad = Map3DPoint(centre.x, low - LandmarkMesh.plinthTuck, centre.z)
         let saved = target
         defer { target = saved }
-        target = .near
-        mesh(at: foot) { $0.append(Map3DDepotFacilities.turntable, at: foot, forward: forward) }
-        target = .far
-        mesh(at: foot) { $0.append(Map3DDepotFacilities.turntableFar, at: foot, forward: forward) }
+        for (level, model) in [(Target.near, Map3DDepotFacilities.turntable), (.far, Map3DDepotFacilities.turntableFar)] {
+            target = level
+            mesh(at: foot) { mesh in
+                mesh.append(model, at: foot, forward: forward)
+                mesh.addBox(base: pad, forward: forward, length: size, width: size,
+                            height: high - Map3DTaipeiLandmark.yardUnder - pad.y, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
+            }
+        }
         return cells(under: outline)
     }
 }
