@@ -173,5 +173,6 @@ extension Map3DLandmarkRegistry {
         Map3DYamaguchiKanmonBridge.shimonoseki,
         Map3DYamaguchiKanmonBridge.moji,
         Map3DYamaguchiKaikyoYumeTower.registration,
+        Map3DMiyazakiKencho.registration,
     ]
 }
