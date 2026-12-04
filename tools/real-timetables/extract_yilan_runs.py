@@ -8,7 +8,8 @@ and append/replace its entry (`"id": "yilan"`, `"network": "宜蘭線"`) in
     python3 -I tools/real-timetables/extract_yilan_runs.py \\
         ../railway-reference-private/Railway/rail-reference/regions/taiwan/source/data/tra_schedule_dense.json \\
         RailwayGameApp/Resources/RealRailways/tra.json \\
-        RailwayGameApp/Resources/RealRailways/tra_branch_runs.json
+        RailwayGameApp/Resources/RealRailways/tra_branch_runs.json \\
+        Sources/GamePresentation/YilanLineExpressRunsTable.swift
 
 Design notes:
 - Stations are all 27 stations of `tra.json`'s `宜蘭線` in North-to-South order
@@ -29,6 +30,9 @@ Design notes:
 - Overnight trainsets stand at the four yards/terminals (`八堵` 10 in the
   north-end sidings toward Qidu, `宜蘭` 7 in Yilan Depot, `蘇澳新` 5 in
   Su'aoxin Sidings, `蘇澳` 3 at the Su'ao terminus: 25 trainsets in all).
+- Decision 1127: each limited express keeps the timetable's `carName` as its
+  run's `model` (`自強(3000障)`, `自強(普,障)`, `自強(太,障)`, `自強(PP障)`,
+  `自強(D31)`, `莒光`), which the game draws it as; local trains have none.
 - Station `tracks` are capped to what the game lays: 7 at 八堵 (north end
   with depot), 3 at 蘇澳 (south terminus), 4 at the 13 real overtake /
   multi-island stations, and 2 at the remaining double-track stations.
@@ -49,6 +53,7 @@ OVERTAKE_STATIONS = {
 OVERNIGHT = {"八堵": 10, "宜蘭": 7, "蘇澳新": 5, "蘇澳": 3}
 RECOVERY_STOPS = ("八堵", "蘇澳", "蘇澳新", "宜蘭")
 END_TRACKS = {"八堵": 7, "蘇澳": 3}
+LOCAL_TYPES = {"區間車", "區間快"}
 
 
 def load_tool(name):
@@ -67,6 +72,7 @@ def extract_trains(data, days, stops):
     out = []
     out_days = {}
     passed = {}
+    models = {}
     for index, train in enumerate(data["trains"]):
         if index not in days:
             continue
@@ -104,10 +110,40 @@ def extract_trains(data, days, stops):
         skipped = [s["name"] for s in on_line[1:-1] if not s["stop"]]
         if skipped:
             passed[train["train"]] = skipped
-    return out, out_days, passed
+        # Decision 1127: what a limited express runs as (the timetable's
+        # `carName`: `自強(3000障)`, `自強(普,障)`, `自強(太,障)`, `自強(PP障)`,
+        # `自強(D31)`, `莒光`), which the game draws it as; a local train
+        # has none and runs as the line's.
+        if train["typeName"] not in LOCAL_TYPES:
+            models[train["train"]] = train.get("carName") or train["typeName"]
+    return out, out_days, passed, models
 
 
-def main(source, network_path, out_path):
+def swift_table(runs):
+    """Decision 1127: `YilanLineExpressRuns.swift`'s table, each limited
+    express run's first departure, last arrival and `model`, in the
+    order of its first departure."""
+    rows = sorted(
+        (run["calls"][0][2], run["calls"][-1][1], sum(1 << day for day in run["days"]), run["model"], run["train"])
+        for run in runs if run.get("model")
+    )
+    lines = [
+        f'        Run(start: {start}, end: {end}, days: 0b{days:07b}, model: "{model}"), // {train}'
+        for start, end, days, model, train in rows
+    ]
+    return (
+        "// Written by tools/real-timetables/extract_yilan_runs.py (decision 1127); do not edit by hand.\n"
+        "// YilanLineExpressRunsTests checks it against tra_branch_runs.json.\n\n"
+        "extension YilanLineExpressRuns {\n"
+        "    /// Each limited express of the Yilan Line's timetable: its first\n"
+        "    /// departure and last arrival, seconds of the day, the weekdays it\n"
+        "    /// runs (bit 0 Sunday), and what the timetable says it runs as\n"
+        "    /// (its `carName`).\n"
+        "    static let runs: [Run] = [\n" + "\n".join(lines) + "\n    ]\n}\n"
+    )
+
+
+def main(source, network_path, out_path, swift_path=None):
     branch = load_tool("extract_branch_runs")
     metro = load_tool("extract_metro_runs")
 
@@ -117,7 +153,7 @@ def main(source, network_path, out_path):
     stops = [s["name"] for s in reversed(yilan["stations"])]
     days = branch.weekdays(data)
 
-    found, found_days, passed = extract_trains(data, days, stops)
+    found, found_days, passed, models = extract_trains(data, days, stops)
     branch.RECOVERY = {s: 300 for s in RECOVERY_STOPS}
     line, problem = branch.line_runs({"trains": found}, found_days, stops, start=OVERNIGHT, prompt="spare")
     if problem:
@@ -139,6 +175,8 @@ def main(source, network_path, out_path):
             skipped = [c[0] for c in run["calls"][1:-1] if c[0] in passed.get(run["train"], ())]
             if skipped:
                 run["passes"] = skipped
+            if run["train"] in models:
+                run["model"] = models[run["train"]]
 
     real = sum(1 for r in line["runs"] if not r.get("positioning"))
     print(
@@ -164,6 +202,10 @@ def main(source, network_path, out_path):
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"{out_path}: {len(text.encode())} bytes, {len(parsed['lines'])} lines")
+    if swift_path:
+        with open(swift_path, "w", encoding="utf-8") as f:
+            f.write(swift_table(entry["runs"]))
+        print(f"{swift_path}: {sum(1 for r in entry['runs'] if r.get('model'))} limited express runs")
 
 
 if __name__ == "__main__":

@@ -48,6 +48,24 @@ public enum Map3DQuality: String, CaseIterable, Sendable {
     /// the GPU's time and memory on frames instead.
     public var samplesPerPixel: Int { drawn == .saving ? 1 : 4 }
 
+    /// Map3D phone performance, step 4 (2026-12-03): the samples a pixel on
+    /// a device of `device`'s tier. Automatic keeps four on the A17 Pro and
+    /// the M3 on (``Map3DDeviceTier/higher``) and takes two below it (and
+    /// on a GPU with no tier), where the GPU's time and memory go to
+    /// frames instead; High Quality four and Battery Saver one whatever the
+    /// device, as ``samplesPerPixel``.
+    public func samplesPerPixel(device: Map3DDeviceTier?) -> Int {
+        guard self == .automatic else { return samplesPerPixel }
+        return device == .higher ? 4 : 2
+    }
+
+    /// The samples a pixel a GPU draws with when `asked` for: those, or
+    /// four, or one, the first it `supports` (the iOS Simulator's GPU has
+    /// no two, and a view that could not be made would show no 3D at all).
+    public static func supportedSamples(_ asked: Int, supports: (Int) -> Bool) -> Int {
+        [asked, 4, 1].first(where: supports) ?? 1
+    }
+
     /// The choice's name in Settings.
     public func name(in language: DisplayLanguage) -> String {
         switch self {

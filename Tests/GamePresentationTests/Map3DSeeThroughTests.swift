@@ -319,4 +319,18 @@ final class Map3DSeeThroughTests: XCTestCase {
             if hit.y > over { found(hit) }
         }
     }
+
+    /// Map3D phone performance, step 4: with two samples a pixel the
+    /// building in the cone keeps one of them, not a quarter the GPU would
+    /// round; four (and Battery Saver's one) as before.
+    func testShaderOpacityFollowsTheSamples() {
+        XCTAssertEqual(Map3DSeeThrough.shaderOpacity(samples: 4), Map3DSeeThrough.opacity)
+        XCTAssertEqual(Map3DSeeThrough.shaderOpacity(samples: 2), 0.5)
+        XCTAssertEqual(Map3DSeeThrough.shaderOpacity(samples: 1), Map3DSeeThrough.opacity)
+        let see = seeThrough(cars: [])
+        XCTAssertEqual(see.floats, see.floats(samples: 4))
+        let opacityAt = Map3DSeeThrough.most * 4 + 2
+        XCTAssertEqual(see.floats(samples: 2)[opacityAt], 0.5)
+        XCTAssertEqual(see.floats(samples: 4)[opacityAt], Map3DSeeThrough.opacity)
+    }
 }

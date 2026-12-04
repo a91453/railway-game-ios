@@ -160,7 +160,7 @@ final class TimetableCheckupTaiwanTests: XCTestCase {
         try TimetableCheckupWorlds.check(
             "yilan realistic", TimetableCheckupWorlds.taiwan(RealBranchLine.yilanLine, rules: .realistic), day: 0,
             windows: TimetableCheckupTests.morning, until: TimetableCheckupTests.untilTen,
-            budget: .init(notSent: 0, late: 5, lateOutOfDepot: 3, peakGapMinutes: 0)
+            budget: .init(notSent: 0, late: 2, lateOutOfDepot: 1, peakGapMinutes: 0)
         )
     }
 }

@@ -146,7 +146,7 @@ public struct RunningSound: Hashable, Sendable {
     static func isDiesel(_ train: Train, in world: GameWorld) -> Bool {
         if train.performance.isHighSpeed { return false }
         if TrainHorn.of(train, in: world) == .diesel { return true }
-        if let key = RealLineStock.setKeys(in: world)[train.id] { return key == "dieselRailcar" }
+        if let key = RealLineStock.setKeys(in: world)[train.id] { return key == "dieselRailcar" || key == Map3DRealTrains.dr3100.key }
         if let type = train.type { return type == .alishan }
         guard let preset = PerformancePreset(matching: train.performance) else { return false }
         return [.dieselRailcar, .dieselExpress].contains(preset)

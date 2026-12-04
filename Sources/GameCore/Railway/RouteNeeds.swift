@@ -38,8 +38,8 @@ extension GameWorld {
         // Decision 294: a long leg of a line with runs, only part of the way.
         if route.moves, blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
             let envelopes = authorityEnvelopes(of: candidate, along: route.stretches)
-            if envelopes.length > Self.approachReach, let limit = approachLimit(of: candidate, envelopes) {
-                return reservingApproach(candidate, envelopes: envelopes, limit: limit, following: following, memo: &memo)
+            if let end = approachEnd(of: candidate, envelopes), let limit = approachLimit(of: candidate, envelopes) {
+                return reservingApproach(candidate, envelopes: envelopes, limit: end, taking: limit, following: following, memo: &memo)
             }
         }
         let envelope = cover(of: bodyStretches(of: candidate) + route.stretches)

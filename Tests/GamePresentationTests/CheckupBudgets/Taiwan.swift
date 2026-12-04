@@ -67,16 +67,16 @@ extension TimetableCheckupBudgets {
     /// 58, worst 21.6 min) and +7 min (27.0 against 20.2 at 八堵 at
     /// 19:35). The 9 left are three other places (the decision's §5).
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 37, lateOutOfDepot: 9, peakGapMinutes: 14),
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 0, peakGapMinutes: 2),
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
-        "tra:宜蘭線 realistic": .init(notSent: 9, late: 24, lateOutOfDepot: 7, peakGapMinutes: 7),
+        "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 30, peakGapMinutes: 10),
         "trtc:BR realistic": .init(notSent: 0, late: 159, lateOutOfDepot: 0, peakGapMinutes: 10),
         "tymc:A simple": .init(notSent: 5, late: 123, lateOutOfDepot: 8, peakGapMinutes: 32),
-        "tymc:A realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 4, peakGapMinutes: 5),
+        "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 4, peakGapMinutes: 2),
     ]
 
     /// Taiwan's lines that share a station, bought together (2026-11-18).

@@ -43,6 +43,38 @@ extension GameWorld {
         guard blockSections else { return homeLimit(of: train, envelopes) }
         guard followsRealTimetable(train) else { return nil }
         guard envelopes.length > Self.approachReach else { return homeLimit(of: train, envelopes) }
+        guard let end = approachEnd(of: train, envelopes) else { return nil }
+        // Decision 1125: and no farther ahead of its head than
+        // ``approachAhead``, block by block as it goes.
+        let ahead = blockBoundary(envelopes, atOrBefore: Self.approachAhead)
+        return ahead >= 1 ? min(ahead, end) : end
+    }
+
+    /// Decision 1125: how far ahead of its head a service of a line with
+    /// runs on a long leg (see ``approachLimit(of:_:)``) holds its route
+    /// while its stop is farther than ``approachReach``: that reach, 14 km,
+    /// the distance a high-speed set stops in and a block more. Decision
+    /// 294 let it hold all its leg but the last ``approachHold``: a
+    /// Kyushu Shinkansen set leaving Kagoshima-Chuo for Kumamoto without a
+    /// call between held the 170 km to Kumamoto for its 45 minutes, the
+    /// turnout out of Kumamoto's depot at Tomiai among them, and no set
+    /// could come out of the depot ahead of it for a run from Kumamoto,
+    /// though it would have left Kumamoto before that train was there.
+    static let approachAhead: Int64 = approachReach
+
+    /// Decision 294's limit, where the approach of a long leg's stop
+    /// begins: the last block boundary ``approachHold`` or more short of
+    /// the stop, for a service of a line with runs, with traffic control
+    /// and block sections on, travelling to a stop more than
+    /// ``approachReach`` away; `nil` for any other train, or without such
+    /// a boundary beyond its head. Decision 1125: what such a train must
+    /// find free, or trains to follow on, to set off (see
+    /// ``reservingApproach(_:envelopes:limit:taking:following:memo:)``),
+    /// though it then holds less of it (``approachLimit(of:_:)``).
+    func approachEnd(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        guard isTrafficControlEnabled, blockSections, case .travellingToStop? = train.execution, envelopes.length < .max,
+              followsRealTimetable(train), envelopes.length > Self.approachReach
+        else { return nil }
         let limit = blockBoundary(envelopes, atOrBefore: envelopes.length - Self.approachHold)
         return limit >= 1 ? limit : nil
     }
@@ -56,21 +88,37 @@ extension GameWorld {
     /// A train following others short of it takes its route as before.
     func approachLimit(of train: Train, holding held: Int64, _ envelopes: AuthorityEnvelopes) -> Int64? {
         guard let limit = approachLimit(of: train, envelopes) else { return nil }
+        // Decision 1125: a long leg's train takes more only once it holds
+        // less than ``approachRefill`` ahead, not at every block it passes.
+        if blockSections, held >= Self.approachRefill, held < limit, let end = approachEnd(of: train, envelopes), limit < end { return held }
         return blockSections || held >= limit ? limit : nil
     }
+
+    /// Decision 1125: how little of its route ahead a long leg's train
+    /// (see ``approachAhead``) holds before it takes more, up to
+    /// ``approachAhead`` again: half of it, 7 km. Taking a block more at
+    /// each block passed had every step of an advance end at the second
+    /// some train could (the Kyushu and Sanyo Shinkansen's day took three
+    /// times as long to play).
+    static let approachRefill: Int64 = approachAhead / 2
+
 
     /// Decision 294: `candidate`, about to set off, with its route held
     /// only to `limit` along `envelopes` (see ``approachLimit(of:_:)``),
     /// or, `following`, as far as the trains ahead leave it short of that
     /// (Stage U2), or the lowest numbered other train holding track it
     /// needs that far.
-    func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, following: Bool,
+    ///
+    /// Decision 1125: with its route free as far as `limit`, it takes it
+    /// only to `taking` (no farther than `limit`), and the rest block by
+    /// block as it goes (see ``extendAuthorities()``).
+    func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, taking: Int64, following: Bool,
                            memo: inout DirectionMemo) -> Reserving {
         let needs = authorityEnvelope(envelopes, to: limit)
         let holders = trackHolders(memo: &memo)
         guard let holder = holder(of: needs, except: candidate.id, holders: holders) else {
             var train = candidate
-            train.reservation = needs.sorted()
+            train.reservation = (taking < limit ? authorityEnvelope(envelopes, to: taking) : needs).sorted()
             return .granted(train)
         }
         if following, let train = followingAuthority(of: candidate, route: cover(of: approachStretches(of: candidate, envelopes, to: limit)),
