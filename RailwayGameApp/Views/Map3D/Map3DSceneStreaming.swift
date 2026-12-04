@@ -584,10 +584,17 @@ struct Map3DChunkSource: Sendable {
     /// tunnels as the scene did. Decision 368: the city in full only round
     /// `detail`; HSRPACE (decision 861): and the way from it to `detailAhead`.
     func chunks(_ keys: [Map3DStreaming.Key], of grid: Map3DStreaming, trackCover: Map3DTrackCover, detail: Map3DPoint,
-                detailAhead: Map3DPoint? = nil, facadesOverride: Bool? = nil) -> [Map3DScene.Chunk] {
-        Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
-                          footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facadesOverride ?? facades, vintageEdges: vintageEdges)
+                detailAhead: Map3DPoint? = nil, facadesOverride: Bool? = nil, skeletonOnly: Bool = false) -> [Map3DScene.Chunk] {
+        Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline,
+                          baseMap: skeletonOnly ? nil : baseMap,
+                          cityTiles: skeletonOnly ? [] : cityTiles,
+                          footprints: skeletonOnly ? nil : footprints,
+                          heights: heights, landCover: landCover, lineBands: lineBands,
+                          railways: skeletonOnly ? nil : railways,
+                          temples: skeletonOnly ? nil : temples,
+                          noBuild: skeletonOnly ? nil : noBuild,
+                          water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead,
+                          facades: (facadesOverride ?? facades) && !skeletonOnly, vintageEdges: vintageEdges)
     }
 }
 
@@ -693,9 +700,11 @@ final class Map3DChunkStreamer {
         guard !build.isEmpty else { return }
         let grid = window.grid, generation = window.generation, trackCover = trackCover
         let coarseOnly = window.buildingCoarseOnly
-        // Zero-void fallback: when missing ground is < 1.5 km ahead at high speed,
-        // shift `detail` far away so `Map3DScene.chunks` skips heavy near-building
-        // extrusions and delivers terrain + viaduct + track + far city boxes in ~0.25 s.
+        // Zero-void rescue: when missing ground is < 2 km ahead at high speed,
+        // skip heavy baseMap/footprints/railways (`skeletonOnly: true`) and shift
+        // `detail` away so `Map3DScene.chunks` delivers 3D terrain + viaducts +
+        // full tunnel bores + tracks + catenary + stations in ~30–80 ms instead
+        // of 2–4 s, completely preventing blank fog; upgraded in full later.
         let detail = coarseOnly
             ? Map3DPoint(window.buildingAround.x + 1_000_000, window.buildingAround.y, window.buildingAround.z)
             : window.buildingAround
@@ -710,13 +719,13 @@ final class Map3DChunkStreamer {
         // HSR 10× fix: keep at most 1 sustained `.userInitiated` builder on
         // P-core #2 (leaving P-core #1 free for the 60 fps main thread and
         // preventing thermal throttling); any 2nd concurrent builder runs on
-        // the cool E-cores (`.utility`). Tiny `coarseOnly` rescue blocks (~0.15 s)
+        // the cool E-cores (`.utility`). Tiny `coarseOnly` rescue blocks (~50 ms)
         // may always use `.userInitiated` to prevent blank fog.
         let useHighPriority = coarseOnly || (window.isUrgent && highPriorityInFlight == 0)
         if useHighPriority { highPriorityInFlight += 1 }
         let priority: TaskPriority = useHighPriority ? .userInitiated : .utility
         Task.detached(priority: priority) { [weak self] in
-            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades)
+            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
             let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
             await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
         }

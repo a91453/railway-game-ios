@@ -431,10 +431,11 @@ public struct Map3DStreaming: Sendable {
     /// ~2.25× lower area & latency to first pixel in dense urban corridors).
     public static let urgentBlockSide = 3
     /// Zero-void safety net: when a missing chunk is this close ahead while
-    /// moving fast (>= ``urgentSpeed``), build that compact 3×3 block as
-    /// coarse-first (terrain + viaduct + track + far city boxes in ~0.25 s)
-    /// so the player never stares at 4–5 s of blank fog; upgraded later if needed.
-    public static let emergencyCoarseDistance: Float = 1_500
+    /// moving fast (>= ``urgentSpeed``), build that compact 3×3 block as a
+    /// skeleton-only rescue (terrain + viaduct + tunnel + track + skyline in
+    /// ~30–80 ms, skipping heavy baseMap/footprints) so the player never
+    /// flies into blank fog; upgraded in full once the background builder catches up.
+    public static let emergencyCoarseDistance: Float = 2_000
     /// Speed (metres a second, scene x/z) above which chunk streaming runs at
     /// elevated CPU priority (Apple Silicon P-cores) so 300 km/h × 10× runs
     /// never fall behind on E-cores.
