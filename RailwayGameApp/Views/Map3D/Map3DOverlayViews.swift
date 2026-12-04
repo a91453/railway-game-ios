@@ -845,25 +845,28 @@ struct Map3DAlertBubblesView: View {
     }
 }
 
-/// Playable 3D (Step 2): quick in-3D construction modes that run directly on
-/// top of the 3D scene with live ghost tracks and catchment radius rings.
+/// Playable 3D (Steps 2 & 3): quick in-3D construction modes that run directly on
+/// top of the 3D scene with live ghost tracks, station layouts, catchment rings,
+/// and city-building footprints.
 enum Map3DQuickBuildTool: Equatable {
     case track
     case station
+    case city
 }
 
-/// Playable 3D (Steps 1 & 2): compact management and quick-build pills along
-/// the bottom edge so players can lay track, place stations, and manage Lines
-/// or Finance directly over the 3D scene without bouncing back to 2D.
+/// Playable 3D (Steps 1–3): compact management and quick-build pills along the
+/// bottom edge so players can lay track, place stations, develop the city, and
+/// manage Lines or Finance directly over the 3D scene without bouncing back to 2D.
 struct Map3DManageDock: View {
     let language: DisplayLanguage
     let startTrack: () -> Void
     let startStation: () -> Void
+    let startCity: () -> Void
     let openLines: () -> Void
     let openEconomy: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             dockButton(
                 title: language.text("Track", "鋪軌"),
                 systemImage: "point.topleft.down.curvedto.point.bottomright.up",
@@ -875,6 +878,12 @@ struct Map3DManageDock: View {
                 systemImage: "tram.fill",
                 id: "map3D.manage.station",
                 action: startStation
+            )
+            dockButton(
+                title: language.text("City", "造鎮"),
+                systemImage: "building.2.fill",
+                id: "map3D.manage.city",
+                action: startCity
             )
             dockButton(
                 title: language.text("Lines", "路線"),
@@ -893,25 +902,28 @@ struct Map3DManageDock: View {
 
     private func dockButton(title: String, systemImage: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label {
-                Text(verbatim: title)
-            } icon: {
+            HStack(spacing: 4) {
                 Image(systemName: systemImage)
+                    .font(.caption.weight(.semibold))
+                Text(verbatim: title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 9)
             .frame(minHeight: 38)
             .glassBackground(in: Capsule(), interactive: true)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
         .accessibilityIdentifier(id)
     }
 }
 
-/// Playable 3D (Step 2): compact floating construction bar and confirm pill
-/// for laying track or placing stations directly in 3D with live ghost preview
-/// and terrain-draped catchment rings.
+/// Playable 3D (Steps 2 & 3): single-row Liquid Glass construction bar and
+/// confirm pill for laying track (with system, gauge, structure & height),
+/// placing stations (with platform layout & length), and developing city
+/// buildings directly in 3D with live ghost previews.
 struct Map3DBuildBar: View {
     let session: GameSession
     let language: DisplayLanguage
@@ -923,42 +935,17 @@ struct Map3DBuildBar: View {
         VStack(spacing: 6) {
             confirmBanner
 
-            HStack(spacing: 6) {
-                modeChip(
-                    title: language.text("Track", "鋪軌"),
-                    systemImage: "point.topleft.down.curvedto.point.bottomright.up",
-                    selected: activeTool == .track,
-                    id: "map3D.buildBar.track"
-                ) {
-                    switchTool(.track)
-                }
+            HStack(spacing: 5) {
+                modeSwitcher
 
-                modeChip(
-                    title: language.text("Station", "設站"),
-                    systemImage: "tram.fill",
-                    selected: activeTool == .station,
-                    id: "map3D.buildBar.station"
-                ) {
-                    switchTool(.station)
-                }
-
-                if activeTool == .track {
-                    Button {
-                        session.networkBuildsDouble.toggle()
-                    } label: {
-                        Text(verbatim: session.networkBuildsDouble
-                             ? language.text("Double", "雙線")
-                             : language.text("Single", "單線"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(session.networkBuildsDouble ? Theme.primary : Theme.textPrimary)
-                            .padding(.horizontal, 9)
-                            .frame(minHeight: 36)
-                            .glassBackground(in: Capsule(), interactive: true)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("map3D.buildBar.double")
-
+                switch activeTool {
+                case .track:
+                    trackSpecMenu
                     heightControl
+                case .station:
+                    stationLayoutMenu
+                case .city:
+                    cityBuildingMenu
                 }
 
                 if session.canUndo {
@@ -967,7 +954,7 @@ struct Map3DBuildBar: View {
                     } label: {
                         Image(systemName: "arrow.uturn.backward")
                             .font(.subheadline.weight(.semibold))
-                            .frame(width: 36, height: 36)
+                            .frame(width: 34, height: 34)
                             .glassBackground(in: Circle(), interactive: true)
                     }
                     .buttonStyle(.plain)
@@ -978,13 +965,345 @@ struct Map3DBuildBar: View {
                 Button(action: close) {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.bold))
-                        .frame(width: 36, height: 36)
+                        .frame(width: 34, height: 34)
                         .glassBackground(in: Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: language.text("Done building", "完成建設")))
                 .accessibilityIdentifier("map3D.buildBar.done")
             }
+        }
+    }
+
+    /// Compact grouped 3-pillar mode capsule (Track · Station · City): active
+    /// tool shows icon + label while inactive tools compress to clean icons so
+    /// the entire bar stays single-row even on 390 pt portrait iPhones.
+    private var modeSwitcher: some View {
+        HStack(spacing: 2) {
+            modeSegment(
+                tool: .track,
+                title: language.text("Track", "鋪軌"),
+                systemImage: "point.topleft.down.curvedto.point.bottomright.up",
+                id: "map3D.buildBar.track"
+            )
+            modeSegment(
+                tool: .station,
+                title: language.text("Station", "設站"),
+                systemImage: "tram.fill",
+                id: "map3D.buildBar.station"
+            )
+            modeSegment(
+                tool: .city,
+                title: language.text("City", "造鎮"),
+                systemImage: "building.2.fill",
+                id: "map3D.buildBar.city"
+            )
+        }
+        .padding(3)
+        .glassBackground(in: Capsule(), interactive: true)
+    }
+
+    private func modeSegment(tool: Map3DQuickBuildTool, title: String, systemImage: String, id: String) -> some View {
+        let selected = activeTool == tool
+        return Button {
+            switchTool(tool)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.caption.weight(.bold))
+                if selected {
+                    Text(verbatim: title)
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(selected ? Theme.panel : Theme.textPrimary)
+            .padding(.horizontal, selected ? 9 : 7)
+            .frame(minHeight: 30)
+            .background(selected ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityIdentifier(id)
+    }
+
+    // MARK: - Track Spec Menu (Single/Double · System · Gauge · Structure)
+
+    private var trackSpecMenu: some View {
+        let isDouble = session.networkBuildsDouble
+        let system = session.networkSystem
+        let gauge = session.networkGauge
+        let structure = session.networkStructure
+        let badge = trackSpecBadgeText(isDouble: isDouble, system: system, gauge: gauge, structure: structure)
+        let isCustom = isDouble || system != .conventional || gauge != nil || structure != .automatic
+
+        return TickStable(StableKey(isDouble, system, gauge, structure, language)) {
+            Menu {
+                Section(language.text("Tracks", "線數")) {
+                    Button {
+                        session.networkBuildsDouble = false
+                    } label: {
+                        menuCheckLabel(language.text("Single track", "單線"), selected: !isDouble)
+                    }
+                    Button {
+                        session.networkBuildsDouble = true
+                    } label: {
+                        menuCheckLabel(language.text("Double track", "雙線"), selected: isDouble)
+                    }
+                }
+
+                Section(language.text("Track system", "軌道種類")) {
+                    ForEach(TrackSystem.offered, id: \.self) { candidate in
+                        Button {
+                            session.chooseNetworkSystem(candidate)
+                        } label: {
+                            menuCheckLabel(candidate.name(in: language), selected: system == candidate)
+                        }
+                    }
+                }
+
+                if system == .conventional {
+                    Section(language.text("Gauge", "軌距")) {
+                        Button {
+                            session.chooseNetworkGauge(nil)
+                        } label: {
+                            menuCheckLabel(TrackGauge.automaticName(in: language), selected: gauge == nil)
+                        }
+                        ForEach(TrackGauge.offered, id: \.self) { candidate in
+                            Button {
+                                session.chooseNetworkGauge(candidate)
+                            } label: {
+                                menuCheckLabel(candidate.name(in: language), selected: gauge == candidate)
+                            }
+                        }
+                    }
+                }
+
+                Section(language.text("Structure", "結構")) {
+                    ForEach(TrackStructure.offered, id: \.self) { candidate in
+                        Button {
+                            session.networkStructure = candidate
+                        } label: {
+                            menuCheckLabel(candidate.name(in: language), selected: structure == candidate)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(verbatim: badge)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .foregroundStyle(isCustom ? Theme.primary : Theme.textPrimary)
+                .padding(.horizontal, 9)
+                .frame(minHeight: 34)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .accessibilityIdentifier("map3D.buildBar.trackSpec")
+        }
+    }
+
+    private func trackSpecBadgeText(
+        isDouble: Bool,
+        system: TrackSystem,
+        gauge: TrackGauge?,
+        structure: TrackStructure
+    ) -> String {
+        let countTag = isDouble ? language.text("2×", "雙") : language.text("1×", "單")
+        let kindTag: String
+        switch system {
+        case .conventional:
+            if let gauge {
+                switch gauge {
+                case .cape: kindTag = "1067"
+                case .standard: kindTag = "1435"
+                case .shinkansen: kindTag = language.text("HSR", "高鐵")
+                case .forest: kindTag = "762"
+                case .broad: kindTag = "1524"
+                default: kindTag = gauge.shortName(in: language)
+                }
+            } else {
+                kindTag = language.text("Auto", "自動")
+            }
+        case .straddle:
+            kindTag = language.text("Mono", "單軌")
+        case .maglev:
+            kindTag = language.text("Maglev", "磁浮")
+        case .suspended:
+            kindTag = language.text("Susp.", "懸吊")
+        }
+        if structure != .automatic {
+            return "\(countTag)·\(kindTag)·\(structure.name(in: language))"
+        }
+        return "\(countTag)·\(kindTag)"
+    }
+
+    // MARK: - Station Layout & Platform Length Menu
+
+    private static let platformCarPresets: [Int] = [2, 4, 6, 8, 10, 12, 16]
+
+    private var stationLayoutMenu: some View {
+        let layouts = session.stationLayoutChoices
+        let currentLayout = session.networkStationLayout
+        let currentCars = session.platformCars
+        let badge = "\(currentLayout.title(in: language)) · \(currentCars)\(language.text("c", "節"))"
+
+        return TickStable(StableKey(layouts, currentLayout, currentCars, language)) {
+            Menu {
+                Section(language.text("Platform layout", "月台排法")) {
+                    ForEach(layouts) { choice in
+                        Button {
+                            session.stationLayout = choice.layout
+                        } label: {
+                            menuCheckLabel(choice.title, selected: choice.layout == currentLayout)
+                        }
+                        .disabled(!choice.fits)
+                    }
+                }
+
+                Section(language.text("Platform length", "月台長度")) {
+                    ForEach(Self.platformCarPresets.filter { (Train.minimumCars...Train.maximumCars).contains($0) }, id: \.self) { cars in
+                        let metres = Int((Int64(cars) * Train.carLength) / WorldCoordinate.unitsPerMetre)
+                        let label = language.text("\(cars) cars (\(metres) m)", "\(cars) 節（\(metres) 公尺）")
+                        Button {
+                            session.platformCars = cars
+                        } label: {
+                            menuCheckLabel(label, selected: currentCars == cars)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: badge)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 34)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .accessibilityIdentifier("map3D.buildBar.stationLayout")
+        }
+    }
+
+    // MARK: - City Development ("造鎮") Building Picker Menu
+
+    private static let residentialCommercialKinds: [PlacedBuildingKind] = [
+        .house, .shop, .office, .officeTower, .departmentStore, .hotel,
+    ]
+    private static let civicParkKinds: [PlacedBuildingKind] = [
+        .park, .school, .hospital, .morningMarket, .nightMarket,
+    ]
+    private static let tourismVenueKinds: [PlacedBuildingKind] = [
+        .wharf, .marina, .temple, .theatre, .sportsArena, .leisureFarm, .amusementPark, .railwayMuseum,
+    ]
+
+    private var cityBuildingMenu: some View {
+        let offered = session.buildingKindsOffered
+        let offeredSet = Set(offered)
+        let currentKind = session.buildingKind
+        let currentLook = session.buildingLook
+        let isManagement = session.world.accounts.mode == .management
+        let lookSuffix = currentKind.looks > 1 ? currentKind.lookTitle(currentLook, in: language) : nil
+        let badge = lookSuffix.map { "\(currentKind.title(in: language))·\($0)" } ?? currentKind.title(in: language)
+
+        let resCom = Self.residentialCommercialKinds.filter { offeredSet.contains($0) }
+        let civic = Self.civicParkKinds.filter { offeredSet.contains($0) }
+        let tourism = Self.tourismVenueKinds.filter { offeredSet.contains($0) }
+        let listed = Set(resCom + civic + tourism)
+        let others = offered.filter { !listed.contains($0) }
+
+        return TickStable(StableKey(offered, currentKind, currentLook, isManagement, language)) {
+            Menu {
+                if currentKind.looks > 1 {
+                    Section(language.text("Style — \(currentKind.title(in: language))", "外觀：\(currentKind.title(in: language))")) {
+                        ForEach(0..<currentKind.looks, id: \.self) { look in
+                            let title = currentKind.lookTitle(look, in: language) ?? "\(look + 1)"
+                            Button {
+                                session.buildingLook = look
+                            } label: {
+                                menuCheckLabel(title, selected: currentLook == look)
+                            }
+                        }
+                    }
+                }
+
+                if !resCom.isEmpty {
+                    Section(language.text("Homes & Commerce", "住宅與商業")) {
+                        ForEach(resCom, id: \.self) { kind in
+                            cityKindButton(kind, selected: currentKind == kind, isManagement: isManagement)
+                        }
+                    }
+                }
+
+                if !civic.isEmpty {
+                    Section(language.text("Parks & Civic", "公園與生活公設")) {
+                        ForEach(civic, id: \.self) { kind in
+                            cityKindButton(kind, selected: currentKind == kind, isManagement: isManagement)
+                        }
+                    }
+                }
+
+                if !tourism.isEmpty {
+                    Section(language.text("Tourism & Venues", "觀光與大型場館")) {
+                        ForEach(tourism, id: \.self) { kind in
+                            cityKindButton(kind, selected: currentKind == kind, isManagement: isManagement)
+                        }
+                    }
+                }
+
+                if !others.isEmpty {
+                    Section(language.text("More", "其他")) {
+                        ForEach(others, id: \.self) { kind in
+                            cityKindButton(kind, selected: currentKind == kind, isManagement: isManagement)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: badge)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 34)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .accessibilityIdentifier("map3D.buildBar.buildingKind")
+        }
+    }
+
+    private func cityKindButton(_ kind: PlacedBuildingKind, selected: Bool, isManagement: Bool) -> some View {
+        let baseCost = isManagement ? Money(kind.floorArea * PlacedBuildingRules.floorCost.amount).moneyText : nil
+        let title = baseCost.map { "\(kind.title(in: language)) · \($0)" } ?? kind.title(in: language)
+        return Button {
+            session.buildingKind = kind
+        } label: {
+            menuCheckLabel(title, selected: selected)
+        }
+    }
+
+    @ViewBuilder
+    private func menuCheckLabel(_ title: String, selected: Bool) -> some View {
+        if selected {
+            Label(title, systemImage: "checkmark")
+        } else {
+            Text(verbatim: title)
         }
     }
 
@@ -1100,21 +1419,113 @@ struct Map3DBuildBar: View {
                     .padding(.vertical, 6)
                     .glassBackground(in: Capsule())
             }
+
+        case .city:
+            if let preview = session.buildingPreview {
+                cityConfirmBanner(preview)
+            } else {
+                cityIdleBanner
+            }
         }
     }
 
-    private func modeChip(title: String, systemImage: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(selected ? Theme.panel : Theme.textPrimary)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 36)
-                .background(selected ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear), in: Capsule())
-                .glassBackground(in: Capsule(), interactive: true)
+    private var cityIdleBanner: some View {
+        let kind = session.buildingKind
+        let title = kind.title(in: language)
+        let effect = kind.effectText(in: language)
+        let cap = kind.capacity
+        let capacityHint: String? = (cap.residents + cap.jobs > 0)
+            ? language.text("\(cap.residents) residents · \(cap.jobs) jobs", "可容納 \(cap.residents) 居民 · \(cap.jobs) 就業")
+            : nil
+        let sub = effect ?? capacityHint
+
+        return VStack(spacing: 1) {
+            Text(verbatim: language.text("Tap the 3D map to place \(title)", "點 3D 地圖放置「\(title)」"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            if let sub {
+                Text(verbatim: sub)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        .frame(maxWidth: 320)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func cityConfirmBanner(_ preview: BuildingPreview) -> some View {
+        let canBuild = preview.problem == nil
+        let kind = preview.kind
+        let lookTitle = kind.looks > 1 ? kind.lookTitle(session.buildingLook, in: language) : nil
+        let title = lookTitle.map { "\(kind.title(in: language))·\($0)" } ?? kind.title(in: language)
+        let cap = kind.capacity
+        let fallbackCaption: String = {
+            if let effect = kind.effectText(in: language) { return effect }
+            if cap.residents + cap.jobs > 0 {
+                return language.text("\(cap.residents) residents · \(cap.jobs) jobs", "容納 \(cap.residents) 居民 · \(cap.jobs) 就業")
+            }
+            return language.text("Tap again or confirm to build", "再點一次或按建造完成")
+        }()
+        let subtitle = preview.problem ?? session.buildingPreviewText ?? fallbackCaption
+
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(verbatim: title)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    if let cost = preview.cost, cost > .zero {
+                        Text(verbatim: cost.moneyText)
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.primary)
+                            .lineLimit(1)
+                    }
+                }
+                Text(verbatim: subtitle)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(canBuild ? Theme.textSecondary : Theme.error)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: 230, alignment: .leading)
+
+            Button {
+                session.clearBuildingSite()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .frame(width: 30, height: 30)
+                    .background(Theme.textSecondary.opacity(0.16), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: language.text("Cancel building site", "取消建築預覽")))
+            .accessibilityIdentifier("map3D.buildBar.cancel")
+
+            Button {
+                session.confirmBuilding()
+            } label: {
+                Label(language.text("Build", "建造"), systemImage: "checkmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(canBuild ? Theme.panel : Theme.textSecondary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 30)
+                    .background(canBuild ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canBuild)
+            .accessibilityIdentifier("map3D.buildBar.confirm")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassBackground(in: Capsule())
     }
 
     private static let heightPresetsMetres: [Int] = [64, 48, 32, 24, 16, 8, 0, -8, -16, -24, -32, -48, -64]
@@ -1122,6 +1533,8 @@ struct Map3DBuildBar: View {
     private var heightControl: some View {
         let canLower = session.networkHeight > NetworkBuilding.heightRange.lowerBound
         let canRaise = session.networkHeight < NetworkBuilding.heightRange.upperBound
+        let currentHeight = session.networkHeight
+        let badgeText = heightBadgeText
         return HStack(spacing: 0) {
             Button {
                 adjustHeight(by: -TrackStructure.clearance)
@@ -1129,7 +1542,7 @@ struct Map3DBuildBar: View {
                 Image(systemName: "minus")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(canLower ? Theme.textPrimary : Theme.textSecondary.opacity(0.45))
-                    .frame(width: 28, height: 36)
+                    .frame(width: 24, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1137,47 +1550,44 @@ struct Map3DBuildBar: View {
             .accessibilityLabel(Text(verbatim: language.text("Lower track 8 m", "降低 8 公尺")))
             .accessibilityIdentifier("map3D.buildBar.heightDown")
 
-            Menu {
-                Section(language.text("Fine adjust (±2 m)", "微調（±2 公尺）")) {
-                    Button {
-                        adjustHeight(by: NetworkBuilding.heightStep)
-                    } label: {
-                        Label(language.text("+2 m", "+2 公尺"), systemImage: "arrow.up")
-                    }
-                    .disabled(!canRaise)
-                    Button {
-                        adjustHeight(by: -NetworkBuilding.heightStep)
-                    } label: {
-                        Label(language.text("-2 m", "-2 公尺"), systemImage: "arrow.down")
-                    }
-                    .disabled(!canLower)
-                }
-                Section(language.text("Track height (-64 m to +64 m)", "軌道高度（-64m ～ +64m）")) {
-                    ForEach(Self.heightPresetsMetres, id: \.self) { metres in
-                        let value = Int64(metres) * WorldCoordinate.unitsPerMetre
+            TickStable(StableKey(currentHeight, canRaise, canLower, language)) {
+                Menu {
+                    Section(language.text("Fine adjust (±2 m)", "微調（±2 公尺）")) {
                         Button {
-                            session.networkStructure = .automatic
-                            session.networkHeight = value
+                            adjustHeight(by: NetworkBuilding.heightStep)
                         } label: {
-                            let label = presetLabel(metres)
-                            if session.networkHeight == value {
-                                Label(label, systemImage: "checkmark")
-                            } else {
-                                Text(verbatim: label)
+                            Label(language.text("+2 m", "+2 公尺"), systemImage: "arrow.up")
+                        }
+                        .disabled(!canRaise)
+                        Button {
+                            adjustHeight(by: -NetworkBuilding.heightStep)
+                        } label: {
+                            Label(language.text("-2 m", "-2 公尺"), systemImage: "arrow.down")
+                        }
+                        .disabled(!canLower)
+                    }
+                    Section(language.text("Track height (-64 m to +64 m)", "軌道高度（-64m ～ +64m）")) {
+                        ForEach(Self.heightPresetsMetres, id: \.self) { metres in
+                            let value = Int64(metres) * WorldCoordinate.unitsPerMetre
+                            Button {
+                                session.networkStructure = .automatic
+                                session.networkHeight = value
+                            } label: {
+                                menuCheckLabel(presetLabel(metres), selected: currentHeight == value)
                             }
                         }
                     }
+                } label: {
+                    Text(verbatim: badgeText)
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(currentHeight == 0 ? Theme.textPrimary : Theme.primary)
+                        .padding(.horizontal, 3)
+                        .frame(minHeight: 34)
+                        .contentShape(Rectangle())
                 }
-            } label: {
-                Text(verbatim: heightBadgeText)
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(session.networkHeight == 0 ? Theme.textPrimary : Theme.primary)
-                    .padding(.horizontal, 4)
-                    .frame(minHeight: 36)
-                    .contentShape(Rectangle())
+                .accessibilityIdentifier("map3D.buildBar.height")
             }
-            .accessibilityIdentifier("map3D.buildBar.height")
 
             Button {
                 adjustHeight(by: TrackStructure.clearance)
@@ -1185,7 +1595,7 @@ struct Map3DBuildBar: View {
                 Image(systemName: "plus")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(canRaise ? Theme.textPrimary : Theme.textSecondary.opacity(0.45))
-                    .frame(width: 28, height: 36)
+                    .frame(width: 24, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

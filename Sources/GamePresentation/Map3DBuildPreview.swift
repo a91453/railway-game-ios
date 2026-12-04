@@ -243,14 +243,16 @@ public enum Map3DBuildPreview {
     // MARK: - 3D station platform ghost + catchment ring
 
     /// Builds a combined 3D station placement preview: terrain-draped catchment
-    /// radius ring plus a glowing ghost platform deck & canopy wireframe along `stretch`.
+    /// radius ring plus a glowing ghost platform deck & canopy wireframe along `stretch`
+    /// shaped to match the selected `StationLayout`.
     public static func stationPlacement(
         stretch: (edge: TrackEdgeID, start: Int64, end: Int64),
         site: PlanPoint,
         in world: GameWorld,
         space: Map3DPick.Space,
         ground: Map3DPick.Ground,
-        canBuild: Bool = true
+        canBuild: Bool = true,
+        layout: StationLayout = .singleSide
     ) -> Mesh {
         let ring = catchmentRing(
             around: site,
@@ -275,51 +277,103 @@ public enum Map3DBuildPreview {
         }
         let deckColor = canBuild ? rgba(0x2CF0B5, alpha: 132) : rgba(0xFF4D3D, alpha: 132)
         let deckOcc = canBuild ? rgba(0x2CF0B5, alpha: 52) : rgba(0xFF4D3D, alpha: 52)
+        let loopColor = canBuild ? rgba(0x4FD1FF, alpha: 84) : rgba(0xFF4D3D, alpha: 72)
+        let loopOcc = canBuild ? rgba(0x4FD1FF, alpha: 32) : rgba(0xFF4D3D, alpha: 28)
         let lineVis = canBuild ? rgba(0x88FFE0, alpha: 250) : rgba(0xFF8A7A, alpha: 250)
         let lineOcc = canBuild ? rgba(0x88FFE0, alpha: 110) : rgba(0xFF8A7A, alpha: 110)
+        let loopLineVis = canBuild ? rgba(0x8BE9FF, alpha: 215) : rgba(0xFF8A7A, alpha: 215)
+        let loopLineOcc = canBuild ? rgba(0x8BE9FF, alpha: 84) : rgba(0xFF8A7A, alpha: 84)
 
         var visTri: [Map3DVertex] = []
         var occTri: [Map3DVertex] = []
         var visLine: [Map3DVertex] = []
         var occLine: [Map3DVertex] = []
 
-        let halfW: Float = 4.6
         let canopyH: Float = 3.8
-        let (leftPts, rightPts) = offsetPolyline(pts, halfWidth: halfW)
-        for i in 0..<(pts.count - 1) {
-            let l0 = leftPts[i], l1 = leftPts[i + 1]
-            let r0 = rightPts[i], r1 = rightPts[i + 1]
-            appendQuad(l0, r0, r1, l1, color: deckColor, into: &visTri)
-            appendQuad(l0, r0, r1, l1, color: deckOcc, into: &occTri)
 
-            // Platform deck edges & raised canopy outline
-            let lt0 = Map3DPoint(l0.x, l0.y + canopyH, l0.z)
-            let lt1 = Map3DPoint(l1.x, l1.y + canopyH, l1.z)
-            let rt0 = Map3DPoint(r0.x, r0.y + canopyH, r0.z)
-            let rt1 = Map3DPoint(r1.x, r1.y + canopyH, r1.z)
+        func appendPlatformSlab(minOffset: Float, maxOffset: Float, withCanopy: Bool, fillVis: UInt32, fillOcc: UInt32, edgeVis: UInt32, edgeOcc: UInt32) {
+            let (leftPts, rightPts) = offsetBand(pts, minOffset: minOffset, maxOffset: maxOffset)
+            for i in 0..<(pts.count - 1) {
+                let l0 = leftPts[i], l1 = leftPts[i + 1]
+                let r0 = rightPts[i], r1 = rightPts[i + 1]
+                appendQuad(l0, r0, r1, l1, color: fillVis, into: &visTri)
+                appendQuad(l0, r0, r1, l1, color: fillOcc, into: &occTri)
 
-            appendLine(l0, l1, color: lineVis, into: &visLine)
-            appendLine(r0, r1, color: lineVis, into: &visLine)
-            appendLine(lt0, lt1, color: lineVis, into: &visLine)
-            appendLine(rt0, rt1, color: lineVis, into: &visLine)
+                appendLine(l0, l1, color: edgeVis, into: &visLine)
+                appendLine(r0, r1, color: edgeVis, into: &visLine)
+                appendLine(l0, l1, color: edgeOcc, into: &occLine)
+                appendLine(r0, r1, color: edgeOcc, into: &occLine)
 
-            appendLine(l0, l1, color: lineOcc, into: &occLine)
-            appendLine(r0, r1, color: lineOcc, into: &occLine)
-            appendLine(lt0, lt1, color: lineOcc, into: &occLine)
-            appendLine(rt0, rt1, color: lineOcc, into: &occLine)
-        }
-        if let lFirst = leftPts.first, let rFirst = rightPts.first,
-           let lLast = leftPts.last, let rLast = rightPts.last {
-            for (l, r) in [(lFirst, rFirst), (lLast, rLast)] {
-                let lt = Map3DPoint(l.x, l.y + canopyH, l.z)
-                let rt = Map3DPoint(r.x, r.y + canopyH, r.z)
-                appendLine(l, r, color: lineVis, into: &visLine)
-                appendLine(lt, rt, color: lineVis, into: &visLine)
-                appendLine(l, lt, color: lineVis, into: &visLine)
-                appendLine(r, rt, color: lineVis, into: &visLine)
-                appendLine(l, r, color: lineOcc, into: &occLine)
-                appendLine(lt, rt, color: lineOcc, into: &occLine)
+                if withCanopy {
+                    let lt0 = Map3DPoint(l0.x, l0.y + canopyH, l0.z)
+                    let lt1 = Map3DPoint(l1.x, l1.y + canopyH, l1.z)
+                    let rt0 = Map3DPoint(r0.x, r0.y + canopyH, r0.z)
+                    let rt1 = Map3DPoint(r1.x, r1.y + canopyH, r1.z)
+                    appendLine(lt0, lt1, color: edgeVis, into: &visLine)
+                    appendLine(rt0, rt1, color: edgeVis, into: &visLine)
+                    appendLine(lt0, lt1, color: edgeOcc, into: &occLine)
+                    appendLine(rt0, rt1, color: edgeOcc, into: &occLine)
+                }
             }
+            if let lFirst = leftPts.first, let rFirst = rightPts.first,
+               let lLast = leftPts.last, let rLast = rightPts.last {
+                for (l, r) in [(lFirst, rFirst), (lLast, rLast)] {
+                    appendLine(l, r, color: edgeVis, into: &visLine)
+                    appendLine(l, r, color: edgeOcc, into: &occLine)
+                    if withCanopy {
+                        let lt = Map3DPoint(l.x, l.y + canopyH, l.z)
+                        let rt = Map3DPoint(r.x, r.y + canopyH, r.z)
+                        appendLine(lt, rt, color: edgeVis, into: &visLine)
+                        appendLine(l, lt, color: edgeVis, into: &visLine)
+                        appendLine(r, rt, color: edgeVis, into: &visLine)
+                        appendLine(lt, rt, color: edgeOcc, into: &occLine)
+                    }
+                }
+            }
+        }
+
+        // Lateral platform & passing-loop layout bands (metres from picked track centreline).
+        let platformBands: [(Float, Float)]
+        let trackLoopBands: [(Float, Float)]
+        switch layout {
+        case .singleSide:
+            platformBands = [(-4.6, 4.6)]
+            trackLoopBands = []
+        case .singleIsland:
+            platformBands = [(-4.4, 4.4)]
+            trackLoopBands = [(-7.8, -5.0), (5.0, 7.8)]
+        case .doubleSide:
+            platformBands = [(-9.4, -4.8), (4.8, 9.4)]
+            trackLoopBands = [(-4.2, 4.2)]
+        case .doubleIsland:
+            platformBands = [(-4.6, 4.6)]
+            trackLoopBands = [(-8.6, -5.2), (5.2, 8.6)]
+        case .doubleTwoIslands:
+            platformBands = [(-10.0, -4.8), (4.8, 10.0)]
+            trackLoopBands = [(-13.6, -10.6), (-4.2, 4.2), (10.6, 13.6)]
+        }
+
+        for (minOff, maxOff) in platformBands {
+            appendPlatformSlab(
+                minOffset: minOff,
+                maxOffset: maxOff,
+                withCanopy: true,
+                fillVis: deckColor,
+                fillOcc: deckOcc,
+                edgeVis: lineVis,
+                edgeOcc: lineOcc
+            )
+        }
+        for (minOff, maxOff) in trackLoopBands {
+            appendPlatformSlab(
+                minOffset: minOff,
+                maxOffset: maxOff,
+                withCanopy: false,
+                fillVis: loopColor,
+                fillOcc: loopOcc,
+                edgeVis: loopLineVis,
+                edgeOcc: loopLineOcc
+            )
         }
 
         let platformMesh = Mesh(
@@ -331,11 +385,233 @@ public enum Map3DBuildPreview {
         return .merging([ring, platformMesh])
     }
 
-    // MARK: - Instant 0ms bridge for newly built tracks & platforms
+    // MARK: - 3D city building ghost preview & buyout highlights
 
-    /// Playable 3D (Step 2): immediately draws any newly built track edges or
-    /// platforms in `world` that are not yet baked into `renderedWorld`, so
-    /// confirming track/station construction in 3D gives 0 ms visual feedback
+    /// Playable 3D (Step 3): builds a translucent 3D building volume, footprint
+    /// wireframe, buyout lot highlights, and (for parks, schools, and hospitals)
+    /// a subtle land-value influence ring directly over the 3D terrain.
+    public static func buildingPlacement(
+        _ preview: BuildingPreview,
+        in world: GameWorld,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground
+    ) -> Mesh {
+        let isValid = preview.problem == nil
+        let sideMetres = Float(preview.kind.side) / Float(WorldCoordinate.unitsPerMetre)
+        guard sideMetres.isFinite, sideMetres > 1 else { return .empty }
+
+        var meshes: [Mesh] = []
+
+        // Park / civic facilities radiate land-value & growth uplift (400 m).
+        if preview.kind == .park || preview.kind == .school || preview.kind == .hospital {
+            let reachUnits = preview.kind == .park ? LandValueRules.parkReach : LandValueRules.civicReach
+            let reachMetres = Float(reachUnits) / Float(WorldCoordinate.unitsPerMetre)
+            meshes.append(catchmentRing(
+                around: preview.centre,
+                radiusMetres: reachMetres,
+                space: space,
+                ground: ground,
+                style: isValid ? .selectedStation : .placementInvalid
+            ))
+        }
+
+        let heightMetres = estimatedBuildingHeight(for: preview.kind)
+        meshes.append(buildingVolume(
+            centre: preview.centre,
+            sideMetres: sideMetres,
+            heightMetres: heightMetres,
+            floors: Int(preview.kind.floors),
+            space: space,
+            ground: ground,
+            style: isValid ? .valid : .invalid
+        ))
+
+        // Highlight any city buildings that would be bought out in warm amber-coral.
+        if !preview.quote.cleared.isEmpty {
+            var visTri: [Map3DVertex] = []
+            var occTri: [Map3DVertex] = []
+            var visLine: [Map3DVertex] = []
+            var occLine: [Map3DVertex] = []
+            let buyFillVis = rgba(0xFFA834, alpha: 96)
+            let buyFillOcc = rgba(0xFFA834, alpha: 36)
+            let buyLineVis = rgba(0xFFD27D, alpha: 240)
+            let buyLineOcc = rgba(0xFFD27D, alpha: 100)
+            let lift: Float = 0.65
+
+            for cell in preview.quote.cleared {
+                let rect = PlanRect.cityBuilding(row: cell.row, column: cell.column, in: world)
+                let c0 = space.point(WorldCoordinate(x: rect.minX, y: rect.minY))
+                let c1 = space.point(WorldCoordinate(x: rect.maxX, y: rect.minY))
+                let c2 = space.point(WorldCoordinate(x: rect.maxX, y: rect.maxY))
+                let c3 = space.point(WorldCoordinate(x: rect.minX, y: rect.maxY))
+                let p0 = Map3DPoint(c0.x, ground(c0.x, c0.z) + lift, c0.z)
+                let p1 = Map3DPoint(c1.x, ground(c1.x, c1.z) + lift, c1.z)
+                let p2 = Map3DPoint(c2.x, ground(c2.x, c2.z) + lift, c2.z)
+                let p3 = Map3DPoint(c3.x, ground(c3.x, c3.z) + lift, c3.z)
+                appendQuad(p0, p1, p2, p3, color: buyFillVis, into: &visTri)
+                appendQuad(p0, p1, p2, p3, color: buyFillOcc, into: &occTri)
+                for (a, b) in [(p0, p1), (p1, p2), (p2, p3), (p3, p0)] {
+                    appendLine(a, b, color: buyLineVis, into: &visLine)
+                    appendLine(a, b, color: buyLineOcc, into: &occLine)
+                }
+            }
+            meshes.append(Mesh(
+                visibleTriangles: visTri,
+                occludedTriangles: occTri,
+                visibleLines: visLine,
+                occludedLines: occLine
+            ))
+        }
+
+        return .merging(meshes)
+    }
+
+    private enum BuildingVolumeStyle {
+        case valid
+        case invalid
+        case justBuilt
+    }
+
+    private static func estimatedBuildingHeight(for kind: PlacedBuildingKind) -> Float {
+        switch kind {
+        case .park, .amusementPark, .leisureFarm:
+            return 3.0
+        case .nightMarket, .morningMarket:
+            return 4.2
+        default:
+            return max(4.5, Float(kind.floors) * 3.4)
+        }
+    }
+
+    private static func buildingVolume(
+        centre: PlanPoint,
+        sideMetres: Float,
+        heightMetres: Float,
+        floors: Int,
+        space: Map3DPick.Space,
+        ground: Map3DPick.Ground,
+        style: BuildingVolumeStyle
+    ) -> Mesh {
+        let base = space.point(WorldCoordinate(x: centre.x, y: centre.y))
+        let half = sideMetres * 0.5
+        let x0 = base.x - half, x1 = base.x + half
+        let z0 = base.z - half, z1 = base.z + half
+        let baseY = max(
+            ground(base.x, base.z),
+            min(
+                min(ground(x0, z0), ground(x1, z0)),
+                min(ground(x1, z1), ground(x0, z1))
+            )
+        )
+        let footY = baseY + 0.35
+        let roofY = footY + heightMetres
+
+        let b0 = Map3DPoint(x0, footY, z0)
+        let b1 = Map3DPoint(x1, footY, z0)
+        let b2 = Map3DPoint(x1, footY, z1)
+        let b3 = Map3DPoint(x0, footY, z1)
+
+        let t0 = Map3DPoint(x0, roofY, z0)
+        let t1 = Map3DPoint(x1, roofY, z0)
+        let t2 = Map3DPoint(x1, roofY, z1)
+        let t3 = Map3DPoint(x0, roofY, z1)
+
+        let (wallVis, wallOcc, roofVis, roofOcc, lineVis, lineOcc): (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32) = switch style {
+        case .valid:
+            (
+                rgba(0x2CF0B5, alpha: 84),
+                rgba(0x2CF0B5, alpha: 30),
+                rgba(0x2CF0B5, alpha: 132),
+                rgba(0x2CF0B5, alpha: 46),
+                rgba(0x88FFE0, alpha: 248),
+                rgba(0x88FFE0, alpha: 105)
+            )
+        case .invalid:
+            (
+                rgba(0xFF4D3D, alpha: 88),
+                rgba(0xFF4D3D, alpha: 34),
+                rgba(0xFF4D3D, alpha: 138),
+                rgba(0xFF4D3D, alpha: 50),
+                rgba(0xFF8A7A, alpha: 248),
+                rgba(0xFF8A7A, alpha: 110)
+            )
+        case .justBuilt:
+            (
+                rgba(0x78C8DC, alpha: 156),
+                rgba(0x78C8DC, alpha: 48),
+                rgba(0x8FD8EA, alpha: 196),
+                rgba(0x8FD8EA, alpha: 62),
+                rgba(0xD8F8FF, alpha: 245),
+                rgba(0xD8F8FF, alpha: 92)
+            )
+        }
+
+        var visTri: [Map3DVertex] = []
+        var occTri: [Map3DVertex] = []
+        var visLine: [Map3DVertex] = []
+        var occLine: [Map3DVertex] = []
+
+        // Base lot pad, roof cap, and 4 translucent facade walls.
+        appendQuad(b0, b1, b2, b3, color: roofVis, into: &visTri)
+        appendQuad(b0, b1, b2, b3, color: roofOcc, into: &occTri)
+        appendQuad(t0, t1, t2, t3, color: roofVis, into: &visTri)
+        appendQuad(t0, t1, t2, t3, color: roofOcc, into: &occTri)
+
+        let walls: [(Map3DPoint, Map3DPoint, Map3DPoint, Map3DPoint)] = [
+            (b0, b1, t1, t0),
+            (b1, b2, t2, t1),
+            (b2, b3, t3, t2),
+            (b3, b0, t0, t3),
+        ]
+        for (a, b, c, d) in walls {
+            appendQuad(a, b, c, d, color: wallVis, into: &visTri)
+            appendQuad(a, b, c, d, color: wallOcc, into: &occTri)
+        }
+
+        // Crisp 12-edge architectural bounding wireframe.
+        let edges: [(Map3DPoint, Map3DPoint)] = [
+            (b0, b1), (b1, b2), (b2, b3), (b3, b0),
+            (t0, t1), (t1, t2), (t2, t3), (t3, t0),
+            (b0, t0), (b1, t1), (b2, t2), (b3, t3),
+        ]
+        for (a, b) in edges {
+            appendLine(a, b, color: lineVis, into: &visLine)
+            appendLine(a, b, color: lineOcc, into: &occLine)
+        }
+
+        // Subtle mid-floor bands on multi-storey buildings so height reads clearly in 3D.
+        if floors >= 4 {
+            let stepFloors = floors >= 10 ? 3 : 2
+            var f = stepFloors
+            while f < floors {
+                let y = footY + heightMetres * (Float(f) / Float(floors))
+                let m0 = Map3DPoint(x0, y, z0)
+                let m1 = Map3DPoint(x1, y, z0)
+                let m2 = Map3DPoint(x1, y, z1)
+                let m3 = Map3DPoint(x0, y, z1)
+                let bandVis = rgba(style == .invalid ? 0xFF8A7A : (style == .justBuilt ? 0xD8F8FF : 0x88FFE0), alpha: 135)
+                let bandOcc = rgba(style == .invalid ? 0xFF8A7A : (style == .justBuilt ? 0xD8F8FF : 0x88FFE0), alpha: 48)
+                for (a, b) in [(m0, m1), (m1, m2), (m2, m3), (m3, m0)] {
+                    appendLine(a, b, color: bandVis, into: &visLine)
+                    appendLine(a, b, color: bandOcc, into: &occLine)
+                }
+                f += stepFloors
+            }
+        }
+
+        return Mesh(
+            visibleTriangles: visTri,
+            occludedTriangles: occTri,
+            visibleLines: visLine,
+            occludedLines: occLine
+        )
+    }
+
+    // MARK: - Instant 0ms bridge for newly built tracks, platforms & city buildings
+
+    /// Playable 3D (Steps 2 & 3): immediately draws any newly built track edges,
+    /// platforms, or company buildings in `world` that are not yet baked into
+    /// `renderedWorld`, so confirming construction in 3D gives 0 ms visual feedback
     /// while `Map3DSceneCache` incrementally rebuilds the full 3D chunks.
     public static func pendingBuilt(
         in world: GameWorld,
@@ -345,12 +621,14 @@ public enum Map3DBuildPreview {
     ) -> Mesh {
         let renderedEdges = Set(renderedWorld.network.edges.map(\.id))
         let renderedPlatforms = Set(renderedWorld.network.platforms)
+        let renderedBuildings = Set(renderedWorld.placedBuildings.map(\.id))
         let newEdges = world.network.edges.filter { !renderedEdges.contains($0.id) }
         let newPlatforms = world.network.platforms.filter { !renderedPlatforms.contains($0) }
-        guard !newEdges.isEmpty || !newPlatforms.isEmpty else { return .empty }
+        let newBuildings = world.placedBuildings.filter { !renderedBuildings.contains($0.id) }
+        guard !newEdges.isEmpty || !newPlatforms.isEmpty || !newBuildings.isEmpty else { return .empty }
 
         var meshes: [Mesh] = []
-        meshes.reserveCapacity(newEdges.count + newPlatforms.count)
+        meshes.reserveCapacity(newEdges.count + newPlatforms.count + newBuildings.count)
 
         for edge in newEdges {
             guard let coords = world.trackGeometry(of: edge.id)?.points, coords.count >= 2 else { continue }
@@ -410,6 +688,19 @@ public enum Map3DBuildPreview {
                 occludedTriangles: occTri,
                 visibleLines: visLine,
                 occludedLines: occLine
+            ))
+        }
+
+        for building in newBuildings {
+            let sideMetres = Float(building.kind.side) / metre
+            meshes.append(buildingVolume(
+                centre: building.centre,
+                sideMetres: sideMetres,
+                heightMetres: estimatedBuildingHeight(for: building.kind),
+                floors: Int(building.kind.floors),
+                space: space,
+                ground: ground,
+                style: .justBuilt
             ))
         }
 
@@ -688,6 +979,10 @@ public enum Map3DBuildPreview {
     }
 
     private static func offsetPolyline(_ points: [Map3DPoint], halfWidth: Float) -> ([Map3DPoint], [Map3DPoint]) {
+        offsetBand(points, minOffset: -halfWidth, maxOffset: halfWidth)
+    }
+
+    private static func offsetBand(_ points: [Map3DPoint], minOffset: Float, maxOffset: Float) -> ([Map3DPoint], [Map3DPoint]) {
         var left: [Map3DPoint] = []
         var right: [Map3DPoint] = []
         left.reserveCapacity(points.count)
@@ -709,8 +1004,8 @@ public enum Map3DBuildPreview {
                 nz = 0
             }
             let p = points[i]
-            left.append(Map3DPoint(p.x + nx * halfWidth, p.y, p.z + nz * halfWidth))
-            right.append(Map3DPoint(p.x - nx * halfWidth, p.y, p.z - nz * halfWidth))
+            left.append(Map3DPoint(p.x + nx * maxOffset, p.y, p.z + nz * maxOffset))
+            right.append(Map3DPoint(p.x + nx * minOffset, p.y, p.z + nz * minOffset))
         }
         return (left, right)
     }
