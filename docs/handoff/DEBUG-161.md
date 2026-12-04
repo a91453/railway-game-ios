@@ -2,7 +2,7 @@
 
 ## 摘要
 
-- 派工：0.6.0 (161) 發版後例行第 2、3 件（DEBUG、CIOPT；串「跑 161 發版後健檢」，雲端 Claude）。健檢見 HEALTH-161（下一張 PR，`docs/research/HEALTH_161_2026-12-04.md`），PR 審查見 [REVIEW-L45](../research/REVIEW_L45_2026-12-04.md)。
+- 派工：0.6.0 (161) 發版後例行第 2、3 件（DEBUG、CIOPT；串「跑 161 發版後健檢」，雲端 Claude）。健檢見 [HEALTH-161](../research/HEALTH_161_2026-12-04.md)，PR 審查見 [REVIEW-L45](../research/REVIEW_L45_2026-12-04.md)。
 - 範圍：160 → 161（`57dae0c17..1b26e0336`，first-parent 54 個合併 #3070～#3125）。`Sources/` 與 `RailwayGameApp/` 共 217 檔 +39,058／−9,505 行，其中 `Sources/GameCore/` 15 檔 +674／−84 行。
 - **規則一個都不動**：`GameCore`、存檔版本、golden schema、`GoldenScenarios/`、`SaveFixtures/`、`ReplayFixtures/`、`swift-shards.sh` 都不動。這張 PR 改的程式只有一支 UI 測試（§3.3）與 CI 的看門工具（§3.4）。
 - **結論：CONCERNS。** 沒有新 crash 路徑，Linux 與 Xcode 都 0 個編譯警告，期間 `main` 的 push run 沒有紅。但 **160 的每晚 full lane 其實是紅的**（§3.3，DEBUG-160 寫綠是看錯 run），而且 `full-lane-watch.yml` 從 11-25 起就看不到每晚的 full lane（§3.4）；兩件都在這張 PR 修。161 是 Chien 說「先發」、沒等 full lane 就發的，Mac 本機的 full lane 還在跑（§3.5）。
@@ -52,7 +52,7 @@ DEBUG-160 §3.4 寫「每晚 full lane `47185686249` 綠」，**看錯了 run**�
 
 ## 4. CIOPT-26
 
-這段期間的每晚完整 `ci.yml` 只有 `47180495751`，DEBUG-160 §4.1 已經量過（分片 726～1,323 秒，沒有超過約 1,500 秒，不搬類別）。今晚（12-05 01:37 台灣）的每晚完整跑出來後，在 HEALTH-161 的同一張後續 PR 補秒數；這張不動 `swift-shards.sh`（會讓 PR 跑全部 19 個 job）。
+這段期間的每晚完整 `ci.yml` 只有 `47180495751`，DEBUG-160 §4.1 已經量過（分片 726～1,323 秒，沒有超過約 1,500 秒，不搬類別）。今晚（12-05 01:37 台灣排程，實際約 03:00 起跑）的每晚完整跑出來後，秒數補在這一節的後記；健檢與這份都不動 `swift-shards.sh`（會讓 PR 跑全部 19 個 job）。
 
 ## 5. 留給下一個
 
