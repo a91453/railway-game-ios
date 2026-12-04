@@ -6,7 +6,8 @@ import XCTest
 /// Decision 1144 (HOHI-LINE): JR Kyushu's Hohi Line from Kumamoto over Aso
 /// to Oita, the second conventional JR line on Japan's map, in the
 /// Relay Kamome's system (`jrkyushu`) but sold by itself: single track,
-/// wired only from Kumamoto to Higo-Ozu, run by the ASO BOY! to JR
+/// wired only from Kumamoto to Higo-Ozu, run by the KiHa 185 and the
+/// ASO BOY! (decision 1152, continued) to JR
 /// Kyushu's timetable of its limited expresses. Its day's
 /// lateness is the checkup's (`TimetableCheckupAllBoughtTests.testHohiLine`).
 @MainActor
@@ -89,11 +90,16 @@ final class HohiLineTests: XCTestCase {
 
         var played = world
         var stuck = 0
+        var drawn = Set<String>()
         for _ in 0..<(24 * 60) {
             try played.advance(ticks: 1)
             if !played.deadlockedTrains().isEmpty { stuck += 1 }
+            drawn.formUnion(RealLineStock.setKeys(in: played).values)
         }
         XCTAssertEqual(stuck, 0, "minutes of the day with a deadlock")
+        // Decision 1152 (continued): drawn as the Kyushu Odan's KiHa 185,
+        // and on the ASO BOY!'s runs as the ASO BOY!.
+        XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key])
         let after = try XCTUnwrap(played.line(id: line.id))
         XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 10, "every run of the day sent")
     }
