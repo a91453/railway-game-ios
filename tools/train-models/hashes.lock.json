@@ -841,45 +841,13 @@
       "hash" : "96d0027eb76a51f",
       "triangles" : 984
     },
-    "klrt-caf-c1" : {
-      "hash" : "7befe08055d77dfa",
-      "triangles" : 14100
+    "klrt-caf-urbos3" : {
+      "hash" : "6471175d01906c8c",
+      "triangles" : 6572
     },
-    "klrt-caf-c1-far" : {
-      "hash" : "1fb07e8ba82f4f43",
-      "triangles" : 6540
-    },
-    "klrt-caf-c2" : {
-      "hash" : "452e21a3b6380984",
-      "triangles" : 13932
-    },
-    "klrt-caf-c2-far" : {
-      "hash" : "f9eb775b80c5ad0",
-      "triangles" : 6468
-    },
-    "klrt-caf-r" : {
-      "hash" : "26df89e79225d033",
-      "triangles" : 2996
-    },
-    "klrt-caf-r-far" : {
-      "hash" : "b0e20833962b5636",
-      "triangles" : 1384
-    },
-    "klrt-caf-s1" : {
-      "hash" : "d7c395fcbc4c763b",
-      "triangles" : 4304
-    },
-    "klrt-caf-s1-far" : {
-      "hash" : "be12d13a20303aca",
-      "triangles" : 1572
-    },
-    "klrt-caf-s2" : {
-      "hash" : "c6e6891650156a4b",
-      "triangles" : 4352
-    },
-    "klrt-caf-s2-far" : {
-      "hash" : "9241147043df26bd",
-      "triangles" : 1644
+    "klrt-caf-urbos3-far" : {
+      "hash" : "73e7f129913d7206",
+      "triangles" : 3128
     },
     "klrt-citadis-m1" : {
       "hash" : "ba24efcaf13d73ff",
@@ -1642,20 +1610,20 @@
       "triangles" : 112
     },
     "light-set-klrtCAF-head" : {
-      "hash" : "9f3153b832f3b4c6",
-      "triangles" : 194
+      "hash" : "f73ec608f952113c",
+      "triangles" : 68
     },
     "light-set-klrtCAF-tail" : {
-      "hash" : "d546ce06a8a1d8a7",
-      "triangles" : 206
+      "hash" : "912d51f51a1216d0",
+      "triangles" : 68
     },
     "light-set-klrtCAFFar-head" : {
-      "hash" : "878b4ee4cd118402",
-      "triangles" : 132
+      "hash" : "c57a9b259a210459",
+      "triangles" : 24
     },
     "light-set-klrtCAFFar-tail" : {
-      "hash" : "a16acf5a5d75712c",
-      "triangles" : 140
+      "hash" : "683d28509c7692e1",
+      "triangles" : 24
     },
     "light-set-klrtCitadis-head" : {
       "hash" : "ff7231fd43cb8e6f",
@@ -2798,20 +2766,20 @@
       "triangles" : 2686
     },
     "set-klrtCAF-head" : {
-      "hash" : "29d6ed8375631e85",
-      "triangles" : 21288
+      "hash" : "24cf19b944677dd1",
+      "triangles" : 3386
     },
     "set-klrtCAF-tail" : {
-      "hash" : "45382aef2471623e",
-      "triangles" : 20644
+      "hash" : "9d9d4ef7c9c011b",
+      "triangles" : 3370
     },
     "set-klrtCAFFar-head" : {
-      "hash" : "b07acf8c92c7dc5e",
-      "triangles" : 9480
+      "hash" : "af67eeafcaaf907d",
+      "triangles" : 1644
     },
     "set-klrtCAFFar-tail" : {
-      "hash" : "aaa6f03e6aec0ae7",
-      "triangles" : 9696
+      "hash" : "54d8cafe8b189982",
+      "triangles" : 1604
     },
     "set-klrtCitadis-head" : {
       "hash" : "1fe48aa6320e1412",
