@@ -141,8 +141,28 @@ extension GameWorld {
     /// Decision 849: how near the first junction before its stop a service
     /// of a line with runs comes, without block sections, before it takes
     /// the rest of its route: 64,000 units, 1 km, where a home signal's
-    /// distant signal stands on a metro.
+    /// distant signal stands on a metro. Decision 1129: at most; on a
+    /// short leg a third of the way from where the train left to that
+    /// junction (``homeReach(over:)``).
     static let homeReach: Int64 = 64_000
+
+    /// Decision 1129: the shortest way from where a train left to the
+    /// first junction before its stop that still has a home signal:
+    /// 16,000 units, 250 m, about two trains' length.
+    static let shortestHomeLeg: Int64 = 48_000
+
+    /// Decision 1129: how near the first junction before its stop a train
+    /// that left `distance` before it comes before it takes the rest of
+    /// its route: ``homeReach``, or a third of `distance` when that is
+    /// less. With 1 km whatever the leg, a train leaving the station
+    /// before a terminus 1,075 m from its throat held the throat for all
+    /// but the first 75 m, and one 900 m from it for the whole leg, so on
+    /// the Fukuoka subway (Muromi to Meinohama, Higashi-Hie to Fukuoka
+    /// Airport, Hakozaki-Kyudai-mae to Kaizuka) the trains due out of
+    /// the terminus waited for each arrival's whole last leg.
+    static func homeReach(over distance: Int64) -> Int64 {
+        min(homeReach, distance / 3)
+    }
 
     /// Decision 849: how far before its stop a junction on its route counts
     /// as the station's throat: 64,000 units, 1 km, more than a metro or
@@ -155,7 +175,10 @@ extension GameWorld {
     /// or `nil` when it may hold all of it:
     /// short of the first junction or crossing its route reaches within
     /// ``throatReach`` of the stop (the station's throat), while that is
-    /// more than ``homeReach`` away. Only a service (not an empty run)
+    /// more than its reach away (``homeReach(over:)``, decision 1129: 1 km
+    /// or a third of the way from the start of the edge the train left
+    /// on to it; a leg of ``shortestHomeLeg`` or less to it has no home
+    /// signal). Only a service (not an empty run)
     /// turning back or ending at the stop, on a line whose runs all run
     /// its whole length and call at every stop: at a through station, or
     /// on a line with expresses or short runs (the Taoyuan Airport MRT),
@@ -173,37 +196,62 @@ extension GameWorld {
     /// the two ends took turns as on a single line.
     func homeLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
         let length = envelopes.length
-        guard length > Self.homeReach + RailwayNetwork.junctionZone, !train.isDeadheading, case .travellingToStop(let stop, let cycle)? = train.execution,
+        guard !train.isDeadheading, case .travellingToStop(let stop, let cycle)? = train.execution,
               train.timetable[stop].reverses || train.call(after: stop, cycle: cycle) == nil,
               !blockSections || !startedBeyondApproachReach(train, remaining: length),
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
               line.runs.allSatisfy({ $0.isWhole(of: line) })
-                  || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges
+                  || (line.stops.first == train.timetable[stop].station || line.stops.last == train.timetable[stop].station) && line.shortRunsOnlyAtDayEdges,
+              let limit = throat(of: envelopes)
         else { return nil }
-        return throatLimit(of: envelopes)
+        // Decision 1129: the reach is set by how far the train left from
+        // its home signal, not by a fixed kilometre.
+        let distance = limit + travelledOnLeg(train, upTo: .max)
+        guard distance > Self.shortestHomeLeg, limit > Self.homeReach(over: distance) else { return nil }
+        return limit
     }
 
     /// The first junction or crossing along `envelopes` within
     /// ``throatReach`` of the stop, when it lies farther than
-    /// ``homeReach`` ahead; `nil` otherwise.
+    /// ``homeReach`` ahead; `nil` otherwise (decision 1071's empty run
+    /// into a depot, which keeps the fixed kilometre).
     private func throatLimit(of envelopes: AuthorityEnvelopes) -> Int64? {
+        guard envelopes.length > Self.homeReach + RailwayNetwork.junctionZone, let limit = throat(of: envelopes), limit > Self.homeReach else { return nil }
+        return limit
+    }
+
+    /// The first junction or crossing along `envelopes` within
+    /// ``throatReach`` of the stop: how far ahead a train must stop to
+    /// stand clear of it; `nil` when there is none.
+    private func throat(of envelopes: AuthorityEnvelopes) -> Int64? {
         let length = envelopes.length
-        guard length > Self.homeReach + RailwayNetwork.junctionZone else { return nil }
         let window = length - Self.throatReach
         guard let first = envelopes.ends.firstIndex(where: { $0 > window }) else { return nil }
         var start = first == 0 ? 0 : envelopes.ends[first - 1]
-        var limit: Int64?
         for index in first..<envelopes.stretches.count {
             defer { start = envelopes.ends[index] }
             let stretch = envelopes.stretches[index]
             if let along = throatPoint(on: stretch, then: index + 1 < envelopes.stretches.count ? envelopes.stretches[index + 1] : nil) {
                 let at = start + along
-                if at >= window, at < length { limit = at }
-                if limit != nil { break }
+                if at >= window, at < length { return at }
             }
         }
-        guard let limit, limit > Self.homeReach else { return nil }
-        return limit
+        return nil
+    }
+
+    /// How far `train` has come along its current leg, from the start of
+    /// the edge it left on, counted no farther than `cap`.
+    private func travelledOnLeg(_ train: Train, upTo cap: Int64) -> Int64 {
+        guard case .onEdge(let traversal, let offset)? = train.position,
+              let edgeLength = network.edge(traversal.edge)?.length else { return 0 }
+        var total = traversal.direction == .forward ? offset : edgeLength - offset
+        // `edges[cursor - 1]` is the edge `train.position` is already on once
+        // `cursor > 0`, so only edges strictly before it were travelled whole.
+        for edge in train.movement.edges.prefix(max(0, train.movement.cursor - 1)) {
+            if total > cap { break }
+            total += network.edge(edge)?.length ?? 0
+        }
+        return total
     }
 
     /// Whether `train`'s current leg started farther than ``approachReach``
@@ -211,20 +259,8 @@ extension GameWorld {
     /// beyond ``approachReach`` and takes all its route once within it, not
     /// decision 849's ``homeLimit(of:_:)``.
     private func startedBeyondApproachReach(_ train: Train, remaining: Int64) -> Bool {
-        guard case .onEdge(let traversal, let offset)? = train.position,
-              let edgeLength = network.edge(traversal.edge)?.length else { return false }
-        let travelledOnEdge = traversal.direction == .forward ? offset : edgeLength - offset
-        var total = remaining + travelledOnEdge
-        if total > Self.approachReach { return true }
-        // `edges[cursor - 1]` is the edge `train.position` is already on once
-        // `cursor > 0`, so only edges strictly before it were travelled whole.
-        for edge in train.movement.edges.prefix(max(0, train.movement.cursor - 1)) {
-            if let len = network.edge(edge)?.length {
-                total += len
-                if total > Self.approachReach { return true }
-            }
-        }
-        return false
+        guard case .onEdge? = train.position else { return false }
+        return remaining + travelledOnLeg(train, upTo: Self.approachReach - remaining) > Self.approachReach
     }
 
     /// The farthest a train may go along `stretch` (from its start, the way

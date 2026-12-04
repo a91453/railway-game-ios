@@ -28,12 +28,12 @@ final class HomeSignalTests: XCTestCase {
         LineRunTime(arrival: minute * 60, departure: minute * 60)
     }
 
-    private func makeScene(blockSections: Bool = false) throws -> Scene {
+    private func makeScene(blockSections: Bool = false, legToJ: Int64 = 576_000, rate: Int64 = 4_096) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 1_024_000, height: 16_384), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 595), speed: .normal)
         )
-        let p = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
+        let p = try world.buildTrackNode(at: WorldCoordinate(x: 577_024 - legToJ, y: 8_192))
         let j = try world.buildTrackNode(at: WorldCoordinate(x: 577_024, y: 8_192))
         let z = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 8_192))
         let zb = try world.buildTrackNode(at: WorldCoordinate(x: 609_024, y: 12_288))
@@ -42,7 +42,7 @@ final class HomeSignalTests: XCTestCase {
         try world.buildTrackEdge(from: j, to: z)   // e1
         try world.buildTrackEdge(from: zb, to: j)  // e2
         try world.buildTrackEdge(from: j, to: y)   // e3
-        let pStation = try world.buildStation(named: "P", at: PlanPoint(x: 4_096, y: 10_240)).id
+        let pStation = try world.buildStation(named: "P", at: PlanPoint(x: 577_024 - legToJ + 3_072, y: 10_240)).id
         let zStation = try world.buildStation(named: "Z", at: PlanPoint(x: 605_000, y: 4_096)).id
         let zbStation = try world.buildStation(named: "Zb", at: PlanPoint(x: 605_000, y: 14_336)).id
         let yStation = try world.buildStation(named: "Y", at: PlanPoint(x: 548_000, y: 2_048)).id
@@ -61,7 +61,7 @@ final class HomeSignalTests: XCTestCase {
             try world.setTrainCars(id, to: 2)
             try world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(edge), direction: .forward), offset: 10_240))
             try world.setTrainContinuation(id, along: [], stoppingAt: 10_240)
-            try world.setTrainMovementRate(id, to: 4_096)
+            try world.setTrainMovementRate(id, to: rate)
             try world.assignTrain(id, to: line)
             return id
         }
@@ -105,6 +105,39 @@ final class HomeSignalTests: XCTestCase {
         for _ in 0..<6 { try scene.world.advance(ticks: 1) }
         let near = try XCTUnwrap(scene.world.train(id: scene.a))
         XCTAssertNil(scene.world.authorityLeft(of: near), "near J A holds all its route")
+    }
+
+    /// Decision 1129: on a leg whose throat is less than 1 km from where the
+    /// train leaves (here 940 m, as from the station before a terminus on
+    /// the Fukuoka subway), A still stops short of J until it has come two
+    /// thirds of the way, instead of holding J from the moment it leaves.
+    func testOnAShortLegItTakesTheThroatOnlyNearItToo() throws {
+        var scene = try makeScene(legToJ: 60_160, rate: 128)
+        let toJ: Int64 = 60_160 - RailwayNetwork.junctionZone
+        XCTAssertLessThan(toJ, GameWorld.homeReach)
+        var heldShort = 0, aAtZ: GameTime?
+        for _ in 0..<120 where aAtZ == nil {
+            try scene.world.advance(ticks: 1)
+            let a = try XCTUnwrap(scene.world.train(id: scene.a))
+            if scene.world.stationsStoppedAt(by: scene.a).contains(scene.z) { aAtZ = scene.world.clock.now }
+            guard a.execution != nil, let held = scene.world.authorityLeft(of: a) else { continue }
+            heldShort += 1
+            XCTAssertFalse(scene.world.reservedResources(of: scene.a).contains(.node(scene.j)), "A does not hold J")
+            XCTAssertGreaterThan(held, GameWorld.homeReach(over: toJ), "A takes J once within a third of the leg of it")
+        }
+        XCTAssertGreaterThan(heldShort, 0, "A left holding its route only to short of J")
+        XCTAssertNotNil(aAtZ, "A reached Z")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1129: the reach is a third of the way from where the train
+    /// left to its home signal, 1 km at most; a leg shorter than
+    /// ``GameWorld/shortestHomeLeg`` (a tram's stop spacing) has none.
+    func testTheReachIsAThirdOfTheLegAndAKilometreAtMost() {
+        XCTAssertEqual(GameWorld.homeReach(over: 576_000), 64_000)
+        XCTAssertEqual(GameWorld.homeReach(over: 192_000), 64_000)
+        XCTAssertEqual(GameWorld.homeReach(over: 68_800), 22_933)
+        XCTAssertEqual(GameWorld.shortestHomeLeg, 48_000)
     }
 
     /// With block sections the same (decision 849, later): a leg of 14 km
