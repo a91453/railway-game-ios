@@ -81,6 +81,17 @@ public struct Train: Identifiable, Hashable, Sendable {
     /// type in a world with ``GameWorld/realCarLengths``. A train on the
     /// track never changes it, so its body keeps to the track it holds.
     public internal(set) var carPitch: Int64
+    /// What a rider who boards it pays, in thousandths of the trip's fare
+    /// (decision 1138): its type's (``TrainType/fareClass``), set when it
+    /// is bought or changes type. A train saved before decision 1138 keeps
+    /// 1,000, the fare itself, until it changes type.
+    public internal(set) var fareClass: Int64
+    /// How many passengers it takes at most, in thousandths of what it is
+    /// rated for (decision 1138, ``capacity``): its type's
+    /// (``TrainType/loadLimit``), set when it is bought or changes type. A
+    /// train saved before decision 1138 keeps what it had
+    /// (``legacyLoadLimit(of:)``) until it changes type.
+    public internal(set) var loadLimit: Int64
     /// The edges the train's body lies over behind the edge its head is on
     /// (Stage S3), nearest first: every edge the body reaches into, up to
     /// and including the one its tail is on (see ``length``). Empty for a
@@ -134,6 +145,8 @@ public struct Train: Identifiable, Hashable, Sendable {
         self.cars = 1
         self.type = nil
         self.carPitch = Self.carLength
+        self.fareClass = Self.standardFareClass
+        self.loadLimit = Self.legacyLoadLimit(of: nil)
         self.trailEdges = []
         self.reservation = []
         self.performance = .standard
@@ -203,7 +216,7 @@ extension Train {
 
 extension Train: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, name, position, movement, timetable, period, execution, times, cars, type, carPitch, trail, trailEdges, reservation, performance, trafficVisits, deadhead, standingAside
+        case id, name, position, movement, timetable, period, execution, times, cars, type, carPitch, fareClass, loadLimit, trail, trailEdges, reservation, performance, trafficVisits, deadhead, standingAside
     }
 
     /// Decodes a train.
@@ -291,6 +304,16 @@ extension Train: Codable {
             throw DecodingError.dataCorruptedError(
                 forKey: .carPitch, in: container,
                 debugDescription: "Train \(id.rawValue)'s cars are \(carPitch) apart, which is no car's length."
+            )
+        }
+        // Decision 1138 (save version 119): written only when not what a
+        // train saved before it had, which is what one without them has.
+        fareClass = try container.decodeIfPresent(Int64.self, forKey: .fareClass) ?? Self.standardFareClass
+        loadLimit = try container.decodeIfPresent(Int64.self, forKey: .loadLimit) ?? Self.legacyLoadLimit(of: type)
+        guard Self.fareClasses.contains(fareClass), Self.loadLimits.contains(loadLimit) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .fareClass, in: container,
+                debugDescription: "Train \(id.rawValue)'s fare class \(fareClass) or load limit \(loadLimit) is out of range."
             )
         }
         let gridTrail = container.contains(.trail) ? try container.decode([LegacyGrid.Cell].self, forKey: .trail) : []
@@ -417,6 +440,12 @@ extension Train: Codable {
         try container.encodeIfPresent(type, forKey: .type)
         if carPitch != Self.carLength {
             try container.encode(carPitch, forKey: .carPitch)
+        }
+        if fareClass != Self.standardFareClass {
+            try container.encode(fareClass, forKey: .fareClass)
+        }
+        if loadLimit != Self.legacyLoadLimit(of: type) {
+            try container.encode(loadLimit, forKey: .loadLimit)
         }
         if !trailEdges.isEmpty {
             try container.encode(trailEdges.map { $0.networkNumber }, forKey: .trailEdges)

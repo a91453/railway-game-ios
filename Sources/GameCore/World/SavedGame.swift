@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 118
+    public static let currentVersion = 119
 
     public let world: GameWorld
 
@@ -324,6 +324,11 @@ extension SavedGame: Codable {
         // a train brings more: nothing to turn.
         // Version 117 to 118: a world before version 118 has no venue
         // (decision 1104): nothing to turn.
+        // Version 118 to 119: a train can hold its fare class and load
+        // limit (`"fareClass"`, `"loadLimit"`, decision 1138). A train of
+        // an earlier save holds neither and reads as it ran: the fare
+        // itself, and 1.1 times its rating (the high-speed set its
+        // rating), so no line's fares or loads jump: nothing to turn.
         self.world = world
     }
 

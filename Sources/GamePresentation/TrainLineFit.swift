@@ -8,8 +8,10 @@ import GameCore
 //
 // The old version's income was a type's room × how full it may get × its
 // fare class × its trips a day, so a commuter train and an express were two
-// kinds of business. Here fares belong to the network, not the type, so the
-// card says only what the figures already make true: big cars with many
+// kinds of business. Until decision 1138 fares belonged to the network
+// alone, and since it a type has a fare class and a load limit
+// (`TrainFareClassText.swift` says them on the same card); this line says
+// what the type's other figures make true: big cars with many
 // doors take a busy line's crowds, seated cars at speed a long ride, a small
 // train a quiet line, and the sightseeing and mountain trains are what they
 // are. Where the thresholds come from is in `docs/decisions/1047.md`.
@@ -124,14 +126,17 @@ extension GameWorld {
     /// The riders a day whose fares, at `fare` dollars a ride, pay the
     /// fixed running cost of one train of `type` with `cars` cars on a
     /// line (decision 1047): its day's cost (``dailyRunningCost(of:cars:)``)
-    /// over the fare, rounded up. Its trips cost more, as the card says
+    /// over the fare at the type's fare class (decision 1138), rounded up. Its trips cost more, as the card says
     /// beside it. `nil` when either is not more than nothing.
     public func breakEvenRiders(of type: TrainType?, cars: Int, fare: Double) -> Int64? {
         guard fare > 0 else { return nil }
         let cars = min(max(cars, Train.minimumCars), Train.maximumCars)
         let daily = Double(dailyRunningCost(of: type, cars: cars).amount) / 100
         guard daily > 0 else { return nil }
-        return Int64((daily / fare).rounded(.up))
+        // Decision 1138: each rider pays the type's fare class times the
+        // fare.
+        let paid = fare * Double(Train.fareClass(of: type)) / 1_000
+        return Int64((daily / paid).rounded(.up))
     }
 }
 

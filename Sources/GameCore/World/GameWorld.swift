@@ -2150,6 +2150,9 @@ public struct GameWorld: Equatable, Sendable {
             train.performance = type.performance ?? .standard
         }
         train.carPitch = Train.carPitch(of: type, real: realCarLengths)
+        // Decision 1138: its type's fare class and load limit.
+        train.fareClass = Train.fareClass(of: type)
+        train.loadLimit = Train.loadLimit(of: type)
         nextTrainID = nextID
         trains.append(train)
         acquireAsset(.train, owner: id, cost: price)
@@ -2401,10 +2404,18 @@ public struct GameWorld: Equatable, Sendable {
                 acquireAsset(.cars, owner: owner, cars: cars - 1, cost: price - pricing.firstCar)
             }
         }
+        let changes = trains[index].type != type
         trains[index].type = type
         // Decision 227: the new type's cars, at its length in a world with
         // real car lengths. The train is off the track, so no body moves.
         trains[index].carPitch = Train.carPitch(of: type, real: realCarLengths)
+        // Decision 1138: and the new type's fare class and load limit. A
+        // train that stays the type it is keeps what it has: one saved
+        // before decision 1138 earns as it did.
+        if changes {
+            trains[index].fareClass = Train.fareClass(of: type)
+            trains[index].loadLimit = Train.loadLimit(of: type)
+        }
     }
 
     /// Turns real car lengths on or off for the trains bought or changed

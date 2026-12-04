@@ -449,6 +449,9 @@ struct RollingStockCatalogView: View {
             HStack(spacing: 8) {
                 figure(language.text("Accelerates", "加速"), TrainPerformance.rateText(rates.acceleration), "km/h/s")
                 figure(language.text("Brakes", "減速"), TrainPerformance.rateText(rates.braking), "km/h/s")
+                // Decision 1138: what its riders pay and how full it gets.
+                figure(language.text("Fare", "票價"), TrainFareClassText.timesText(entry.card.fareClass, in: language), "")
+                figure(language.text("Fills to", "滿載上限"), TrainFareClassText.percentText(entry.card.loadLimit), "")
             }
             if runs == nil {
                 Text(verbatim: language.text("Runs as its line is planned.", "照路線的性能跑。"))
@@ -472,6 +475,12 @@ struct RollingStockCatalogView: View {
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.textPrimary)
+            // Decision 1138: what its fare class and load limit mean.
+            if let fares = TrainFareClassText.cardText(entry.type, in: language) {
+                Text(verbatim: fares)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
             if let riders {
                 Text(verbatim: TrainLineFit.breakEvenText(riders, in: language))
                     .font(.caption.monospacedDigit())

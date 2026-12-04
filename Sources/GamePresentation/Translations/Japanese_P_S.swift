@@ -297,6 +297,9 @@ Riders from Your Buildings	自社建物からの利用者
 Riders here −{0}%	当駅の利用者 −{0}%
 Riders in a day	1日の利用者
 Riders level with the week before	利用者 前週と横ばい
+Riders of this line's trains pay {0} the fare · the trains fill to {1} of their room	この路線の列車の運賃は通常の{0} · 定員の{1}まで乗車
+Riders pay {0} the fare and fewer ride. It sells only its seats: best where they fill anyway.	運賃は通常の{0}で、利用者は少なめになります。座席分しか販売しません：もともと席が埋まる路線向きです。
+Riders pay {0} the fare and fewer ride: best where its seats fill anyway.	運賃は通常の{0}で、利用者は少なめになります：もともと席が埋まる路線向きです。
 Riders up {0}% on the week before	利用者 前週比 +{0}%
 Riders yesterday per kilometre of route	路線1 kmあたりの昨日の利用者
 Riders yesterday, all day	昨日の終日利用者

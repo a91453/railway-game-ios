@@ -17,6 +17,10 @@ public struct TrainTypeCard: Equatable, Sendable {
     /// The top speed it runs at, km/h: its own performance's, or the
     /// standard one's.
     public let topSpeed: Int64
+    /// What its riders pay, in thousandths of the fare, and how full it
+    /// gets, in thousandths of its room (decision 1138).
+    public var fareClass: Int64 { Train.fareClass(of: type) }
+    public var loadLimit: Int64 { Train.loadLimit(of: type) }
 
     /// "Capacity 310 a car · $ 150,000 + $ 40,000 a car · $ 1,032 a day ·
     /// 110 km/h".

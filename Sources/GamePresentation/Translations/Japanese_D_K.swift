@@ -277,6 +277,7 @@ Few people ride between its stops.	停留所間の利用者はわずかです。
 Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
 Files that could not be read	読み込めなかったファイル
+Fills to	最大乗車率
 Filter	絞り込み
 Financing activities	財務活動
 Finding a height…	高さを探しています…
