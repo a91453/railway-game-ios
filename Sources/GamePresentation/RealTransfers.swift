@@ -128,7 +128,7 @@ extension GameSession {
     /// site's transfer distance, while the game has real transfers on;
     /// `nil` for a depot, on a blank map or without the railways.
     public func transferPlace(of id: StationID) -> RealStationSuggestion? {
-        guard world.realTransfers, let station = world.station(id: id), !station.isDepot else { return nil }
+        guard world.realTransfers, let station = world.station(id: id), !station.isDepot, !station.isSignal else { return nil }
         return nearestRealStation(to: station.point)
     }
 
@@ -158,7 +158,7 @@ extension GameSession {
     /// when the stations stand where they stood the last time.
     func refreshTransfers() {
         guard world.realTransfers, railways != nil, RealWorldFrame(world: world) != nil else { return }
-        let stations = Dictionary(uniqueKeysWithValues: world.stations.filter { !$0.isDepot }.map { ($0.id, $0.point) })
+        let stations = Dictionary(uniqueKeysWithValues: world.stations.filter { !$0.isDepot && !$0.isSignal }.map { ($0.id, $0.point) })
         let boughtStops = world.acquisitions.map { $0.line.flatMap { world.line(id: $0)?.stops } ?? [] }
         let points: [StationID: Int64]
         if let memo = transferMemo, memo.stations == stations, memo.hasRailways, memo.bought == world.acquisitions, memo.boughtStops == boughtStops {

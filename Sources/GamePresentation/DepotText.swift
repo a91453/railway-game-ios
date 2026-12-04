@@ -198,6 +198,10 @@ extension GameWorld {
     /// The depot switch of station `id` (``StationDepotSwitch``).
     func depotSwitch(of id: StationID, in language: DisplayLanguage) -> StationDepotSwitch {
         let isDepot = station(id: id)?.isDepot == true
+        // Decision 1153: a signal station is no depot.
+        if station(id: id)?.isSignal == true {
+            return StationDepotSwitch(isDepot: false, problem: GameError.stationIsSignal(id).playerMessage(in: language))
+        }
         func names(_ found: [ServiceLine]) -> String {
             found.map { "「\($0.name)」" }.joined(separator: language.text(", ", "、"))
         }

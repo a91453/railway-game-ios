@@ -40,6 +40,13 @@ public struct Station: Identifiable, Hashable, Sendable {
     /// ``GameWorld/setStationDepot(_:to:)`` only; not one of the
     /// ``StationOperationMode``s, which the player switches on the panel.
     public internal(set) var isDepot: Bool = false
+    /// Whether the station is a signal station (decision 1153): a place on
+    /// the line where trains stop only to turn back or wait for another,
+    /// as at a zigzag's upper tail, and no passenger boards or alights.
+    /// Its ``operationMode`` is ``StationOperationMode/closed`` for as long
+    /// as it is one, and it has no shops, expansion or transfers. Set by
+    /// ``GameWorld/setStationSignal(_:to:)`` only.
+    public internal(set) var isSignal: Bool = false
     /// The shops the company runs in it (decision 222), `nil` for none.
     /// Set by ``GameWorld/buildStationCommerce(at:)``,
     /// ``GameWorld/upgradeStationCommerce(at:)`` and
@@ -86,7 +93,7 @@ public struct Station: Identifiable, Hashable, Sendable {
 
 extension Station: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, name, position, annexes, point, operationMode, depot, commerce, transferPoints, expansion, chime, departureMelody, playerMelody
+        case id, name, position, annexes, point, operationMode, depot, signal, commerce, transferPoints, expansion, chime, departureMelody, playerMelody
     }
 
     /// Decodes a station, `{"id", "name", "point"}` (Stage F1), rejecting a
@@ -167,6 +174,23 @@ extension Station: Codable {
         // with one (every save before version 111 has none); the world
         // checks that it exists.
         playerMelody = try container.decodeIfPresent(PlayerMelodyID.self, forKey: .playerMelody)
+        // Decision 1153: only a signal station is written with
+        // `"signal": true` (every save before version 122 has none), and it
+        // is closed, not a depot, with no shops, expansion or transfers.
+        isSignal = try container.decodeIfPresent(Bool.self, forKey: .signal) ?? false
+        if container.contains(.signal) {
+            guard isSignal else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .signal, in: container, debugDescription: "Station \(id.rawValue) is written with \"signal\": false, which a save leaves out."
+                )
+            }
+            guard operationMode == .closed, !isDepot, commerce == nil, expansion == nil, transferPoints == 0 else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .signal, in: container,
+                    debugDescription: "Station \(id.rawValue) is a signal station, which is closed to passengers and is no depot, with no shops, expansion or transfers."
+                )
+            }
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -180,6 +204,9 @@ extension Station: Codable {
         }
         if isDepot {
             try container.encode(true, forKey: .depot)
+        }
+        if isSignal {
+            try container.encode(true, forKey: .signal)
         }
         try container.encodeIfPresent(commerce, forKey: .commerce)
         if transferPoints > 0 {

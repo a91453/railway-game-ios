@@ -54,7 +54,7 @@ public struct StationCommerceCard: Hashable, Sendable {
         guard let station = world.station(id: id) else { return nil }
         self.station = id
         level = station.commerce
-        allowed = !station.isDepot
+        allowed = !station.isDepot && !station.isSignal
         let day = world.clock.now.seconds / GameTime.secondsPerDay - 1
         let now = world.stationCommerceDay(of: id, onDay: day)
         people = world.stationCommercePeople(of: id, onDay: day)
