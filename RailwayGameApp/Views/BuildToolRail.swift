@@ -131,23 +131,22 @@ struct BuildDoneButton: View {
             session.selectTool(.select)
         } label: {
             if returnsTo3D, column?.compact == true {
-                // On landscape iPhone, always show the explicit "回 3D" / "Back to 3D"
-                // label instead of an icon-only glyph so returning to 3D is unmistakable.
-                HStack(spacing: 4) {
-                    Image(systemName: "view.3d")
-                        .font(.subheadline.weight(.bold))
-                    Text(verbatim: session.language.text("Back to 3D", "回 3D"))
+                // Compact "↩ 3D" pill mirroring the 3D view's "2D" button.
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.uturn.backward")
                         .font(.caption.weight(.bold))
+                    Text(verbatim: "3D")
+                        .font(.subheadline.weight(.bold))
                         .lineLimit(1)
                 }
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 8)
+                .foregroundStyle(Theme.primary)
+                .padding(.horizontal, 6)
                 .frame(minHeight: 32)
             } else {
                 TabLabel(
-                    systemImage: returnsTo3D ? "view.3d" : "xmark",
+                    systemImage: returnsTo3D ? "arrow.uturn.backward" : "xmark",
                     title: returnsTo3D
-                        ? session.language.text("Back to 3D", "回 3D")
+                        ? "3D"
                         : session.language.text("Done", "完成"),
                     isActive: isActive || returnsTo3D
                 )
