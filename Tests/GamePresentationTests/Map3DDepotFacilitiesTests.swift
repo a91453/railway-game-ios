@@ -231,10 +231,11 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
         let bounds = try XCTUnwrap(builder.nearMeshes.values.first?.bounds)
         XCTAssertEqual((bounds.min.x + bounds.max.x) / 2, centre.x, accuracy: 0.5)
         XCTAssertEqual((bounds.min.z + bounds.max.z) / 2, centre.z, accuracy: 0.5)
-        // 22.9 m from the roundhouse's middle (5.3 m east, 22.3 m south).
+        // Decision 1154: on OpenStreetMap's turntable, 33.6 m from the
+        // roundhouse's middle (6.64 m east, 32.91 m south).
         let toward = frame.worldPosition(latitude: house.latitude, longitude: house.longitude)
         let middle = builder.point(x: toward.x, y: toward.y, height: 0)
-        XCTAssertEqual((middle - centre).length, 22.9, accuracy: 0.5)
+        XCTAssertEqual((middle - centre).length, 33.6, accuracy: 0.5)
         // The bridge's yellow plates lie along the line to the roundhouse.
         let way = try XCTUnwrap((middle - centre).normalized)
         let plates = builder.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.platformEdge }

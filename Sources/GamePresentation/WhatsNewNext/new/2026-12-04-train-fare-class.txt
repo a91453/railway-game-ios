@@ -1,2 +1,0 @@
-en: Each train model now has its own fare and room: commuter trains crowd in more riders at the ordinary fare, expresses and sightseeing trains charge more for fewer seats. The showroom card and the line page show both; trains you already own run as before.
-zh: 每款車有自己的票價與滿載上限：通勤車擠得多、票價照舊，對號與觀光列車票貴人少。型錄與路線頁看得到；已有的車照舊。

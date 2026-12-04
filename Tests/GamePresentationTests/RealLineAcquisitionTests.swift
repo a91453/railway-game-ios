@@ -13,7 +13,7 @@ final class RealLineAcquisitionTests: XCTestCase {
         let railways = try BundledRealData.railways()
         let runs = try XCTUnwrap(railways.branchRuns[network] ?? railways.metroRuns[network], network)
         let prefix = String(network.prefix { $0 != ":" })
-        let system = railways.branchRuns[network] != nil ? "tra_sched" : prefix == "trtc" ? "mrt" : prefix
+        let system = railways.branchRuns[network] != nil ? "tra_sched" : prefix == "trtc" ? "mrt" : prefix == "afr" ? RealBranchLine.afr : prefix
         let stations = try runs.stops.map { try BundledRealData.station($0, in: system) }
         let latitude = stations.map(\.coordinate.latitude).reduce(0, +) / Double(stations.count)
         let longitude = stations.map(\.coordinate.longitude).reduce(0, +) / Double(stations.count)

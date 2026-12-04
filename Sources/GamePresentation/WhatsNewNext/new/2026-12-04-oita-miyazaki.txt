@@ -1,2 +1,0 @@
-en: The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.
-zh: 日本地圖加入大分、宮崎兩縣，九州到齊：可從大分、宮崎開局，新增兩座機場與別府、高千穗峽、青島等 20 個景點。

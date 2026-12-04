@@ -7,12 +7,12 @@
 /// departure, has passed. Counting at that midnight called the day's
 /// after-midnight runs missed, although they went a few minutes later.
 enum RunsNotSent {
-    /// The indices of `line`'s runs that run on game day `day`, have
+    /// The indices of `line`'s runs it sends (decision 1150, later) that run on game day `day`, have
     /// passed their last chance by `now`, and sent no train for it.
     static func on(_ day: Int64, of line: ServiceLine, at now: GameTime) -> [Int] {
         line.runs.indices.filter { index in
             let run = line.runs[index]
-            return run.runs(onDay: day) && run.start(onDay: day) + LineRun.latestDispatch < now.seconds
+            return line.sends(run) && run.runs(onDay: day) && run.start(onDay: day) + LineRun.latestDispatch < now.seconds
                 && (line.runDays[index] ?? -1) < day
         }
     }

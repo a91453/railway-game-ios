@@ -29,6 +29,11 @@ public struct Map3DRealTrains: Sendable {
         /// as, a line two fleets share (the Songshan-Xindian line's C371
         /// and C381); `nil` for a line of one.
         var alternate: String? = nil
+        /// Decision 1152 (continued): the formations some of the line's
+        /// runs are drawn as instead, by the run's number in its set (the
+        /// Hohi Line's ASO BOY! among its Kyushu Odan Limited Expresses);
+        /// empty for a line whose runs all run its stock.
+        var runs: [Int: Formation] = [:]
     }
 
     /// A stretch of a line within the scene: how far along the line's
@@ -276,8 +281,10 @@ public struct Map3DRealTrains: Sendable {
     /// eight, as it always runs.
     /// Decision 461: and a line's ``Formation/alternate`` for its
     /// odd-numbered trains. Decision 978: and the Kyushu Shinkansen's
-    /// 800 series six, as it always runs.
+    /// 800 series six, as it always runs. Decision 1152 (continued): and
+    /// a run of its own (``Formation/runs``), as that run's.
     static func formation(of line: Formation, system: String, number: Int, locked: Set<String> = []) -> Formation {
+        if let own = line.runs[number] { return own }
         let key = line.alternate.map { number % 2 != 0 ? $0 : line.key }
             ?? variantKey(system: system, key: line.key, number: number, locked: locked)
         let cars = key == "emu900" ? Map3DEMU900.sequence.count : key == "emu700" ? Map3DEMU700.formationCars

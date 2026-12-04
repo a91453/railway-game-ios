@@ -322,13 +322,31 @@ extension GameWorld {
         // far is a third of its leg, a kilometre at most
         // (``homeReach(over:)``), so an empty tram two kilometres from its
         // depot, queued behind service trams, does not hold the depot's
-        // turnouts against one coming from the other side.
+        // turnouts against one coming from the other side. Decision 1156:
+        // not on a line with runs that pass stations
+        // (``runsPassStations(on:)``).
         if !blockSections, train.isDeadheading, case .travellingToStop(let stop, _)? = train.execution,
-           station(id: train.timetable[stop].station)?.isDepot == true,
+           station(id: train.timetable[stop].station)?.isDepot == true, !runsPassStations(on: train),
            let limit = throat(of: authority.envelopes), limit > Self.homeReach(over: limit + travelledOnLeg(train, upTo: .max)) {
             return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
         }
         return whole()
+    }
+}
+
+extension GameWorld {
+    /// Decision 1156: whether `train` is of a line with runs, some of which
+    /// pass stations (decision 605: expresses). There an empty train on
+    /// its way to a depot keeps its claim of the depot's throat from
+    /// wherever it is, as before decision 1071, as a service of such a
+    /// line has no home signal (``homeLimit(of:_:)``, decision 849): the
+    /// trains out of the depot are due at stations all along the line
+    /// between expresses, and one let out ahead of the empty train takes
+    /// the run and the path the timetable gave to another. On the Yilan
+    /// Line the day went from 39 runs not sent, 14 late out of a depot and
+    /// a peak gap of 29 minutes to 42, 18 and 45 with decision 1071.
+    func runsPassStations(on train: Train) -> Bool {
+        lines.first { $0.hasRuns && $0.trains.contains(train.id) }?.runs.contains { !$0.passes.isEmpty } ?? false
     }
 }
 

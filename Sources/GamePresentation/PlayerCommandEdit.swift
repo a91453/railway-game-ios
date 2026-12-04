@@ -148,6 +148,8 @@ extension PlayerCommand {
         case reverseLineStops(LineID)
         case setLineRoutes(LineID, [LineRoutePreference], pattern: Int?)
         case setLineWindow(LineID, ServiceWindow)
+        /// Decision 1150, later.
+        case setLineRunHours(LineID, LineRunHours?)
         case setLineRing(LineID, Bool)
         case setLineTrains(LineID, TrainsInService, pattern: Int?)
         case setLineTargets(LineID, TargetHeadways, pattern: Int?)
@@ -495,6 +497,7 @@ extension GameSession {
         case .reverseLineStops(let id): try world.reverseLineStops(id)
         case .setLineRoutes(let id, let routes, let pattern): try world.setLineRoutePreferences(id, to: routes, pattern: pattern)
         case .setLineWindow(let id, let window): try world.setLineServiceWindow(id, to: window)
+        case .setLineRunHours(let id, let hours): try world.setLineRunHours(id, to: hours)
         case .setLineRing(let id, let ring): try world.setLineRing(id, to: ring)
         case .setLineTrains(let id, let trains, let pattern): try world.setLineTrainsInService(id, to: trains, pattern: pattern)
         case .setLineTargets(let id, let targets, let pattern): try world.setLineTargetHeadways(id, to: targets, pattern: pattern)

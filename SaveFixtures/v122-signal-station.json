@@ -1,0 +1,245 @@
+{
+  "saveVersion" : 122,
+  "world" : {
+    "bounds" : {
+      "height" : 12288,
+      "width" : 40960
+    },
+    "clock" : {
+      "now" : 12,
+      "resumeSpeed" : "x1",
+      "speed" : "x1"
+    },
+    "economy" : {
+      "balance" : 1000000,
+      "costs" : {
+        "station" : 0,
+        "track" : 0,
+        "train" : 0
+      }
+    },
+    "lines" : [
+      {
+        "id" : 1,
+        "lastDispatch" : 0,
+        "name" : "Switchback",
+        "stops" : [
+          1,
+          2,
+          3
+        ],
+        "trains" : [
+          1
+        ],
+        "trainsInService" : {
+          "low" : 1,
+          "offPeak" : 1,
+          "peak" : 1
+        },
+        "window" : "allDay"
+      }
+    ],
+    "network" : {
+      "edges" : [
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 1,
+          "id" : 1,
+          "to" : 2
+        }
+      ],
+      "nextEdgeID" : 2,
+      "nextNodeID" : 3,
+      "nodes" : [
+        {
+          "id" : 1,
+          "x" : 1024,
+          "y" : 4096,
+          "z" : 0
+        },
+        {
+          "id" : 2,
+          "x" : 33792,
+          "y" : 4096,
+          "z" : 0
+        }
+      ],
+      "platforms" : [
+        {
+          "edge" : 1,
+          "end" : 4096,
+          "start" : 2048,
+          "station" : 1
+        },
+        {
+          "edge" : 1,
+          "end" : 14336,
+          "start" : 12288,
+          "station" : 3
+        },
+        {
+          "edge" : 1,
+          "end" : 26624,
+          "start" : 24576,
+          "station" : 2
+        }
+      ]
+    },
+    "nextLineID" : 2,
+    "nextStationID" : 4,
+    "nextTrainID" : 2,
+    "passengers" : [
+      {
+        "abandoned" : 0,
+        "demand" : {
+          "dailyTrips" : 0,
+          "kind" : "office"
+        },
+        "overflowed" : 0,
+        "released" : 5,
+        "remainders" : [
+
+        ],
+        "station" : 1,
+        "waiting" : [
+
+        ]
+      },
+      {
+        "abandoned" : 0,
+        "demand" : {
+          "dailyTrips" : 0,
+          "kind" : "office"
+        },
+        "overflowed" : 0,
+        "released" : 0,
+        "remainders" : [
+
+        ],
+        "station" : 2,
+        "waiting" : [
+
+        ]
+      },
+      {
+        "abandoned" : 0,
+        "demand" : {
+          "dailyTrips" : 0,
+          "kind" : "office"
+        },
+        "overflowed" : 0,
+        "released" : 0,
+        "remainders" : [
+
+        ],
+        "station" : 3,
+        "waiting" : [
+
+        ]
+      }
+    ],
+    "riders" : [
+      {
+        "groups" : [
+          {
+            "count" : 5,
+            "destination" : 3,
+            "origin" : 1
+          }
+        ],
+        "train" : 1
+      }
+    ],
+    "stations" : [
+      {
+        "id" : 1,
+        "name" : "A",
+        "point" : {
+          "x" : 4096,
+          "y" : 8192
+        }
+      },
+      {
+        "id" : 2,
+        "name" : "B",
+        "operationMode" : "closed",
+        "point" : {
+          "x" : 26624,
+          "y" : 8192
+        },
+        "signal" : true
+      },
+      {
+        "id" : 3,
+        "name" : "C",
+        "point" : {
+          "x" : 14336,
+          "y" : 8192
+        }
+      }
+    ],
+    "trafficControl" : true,
+    "trains" : [
+      {
+        "cars" : 3,
+        "execution" : {
+          "phase" : "waiting",
+          "stop" : 0
+        },
+        "id" : 1,
+        "movement" : {
+          "cursor" : 0,
+          "end" : 4096,
+          "rate" : 1024
+        },
+        "name" : "T",
+        "position" : {
+          "onEdge" : {
+            "direction" : "forward",
+            "edge" : 1,
+            "offset" : 4096
+          }
+        },
+        "times" : {
+          "arrival" : 0,
+          "exchangeEnd" : 9
+        },
+        "timetable" : [
+          {
+            "arrival" : 0,
+            "departure" : 42,
+            "station" : 1
+          },
+          {
+            "arrival" : 94,
+            "departure" : 154,
+            "reverse" : true,
+            "station" : 2
+          },
+          {
+            "arrival" : 193,
+            "departure" : 313,
+            "reverse" : true,
+            "station" : 3
+          },
+          {
+            "arrival" : 352,
+            "departure" : 412,
+            "reverse" : true,
+            "station" : 2
+          },
+          {
+            "arrival" : 464,
+            "departure" : 464,
+            "reverse" : true,
+            "station" : 1
+          }
+        ]
+      }
+    ]
+  }
+}

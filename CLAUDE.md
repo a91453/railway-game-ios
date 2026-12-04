@@ -201,10 +201,13 @@ needs OSM data reads the same extract.
   everything and run every test with the campaigns not reduced, split into
   parallel shards by `.github/scripts/swift-shards.sh`, which also proves
   each job ran exactly its tests; the nightly and manual runs also play
-  every line with a real timetable through a whole day in five
+  every line with a real timetable through a whole day in six
   `timetable-checkup` jobs (decision 844: runs not sent, late, late out of
   a depot, peak gaps, against `main`'s numbers; the gate does not wait
-  for them), and a pull request runs the short checkup,
+  for them; a new whole-day checkup test is added to a group of that
+  job's matrix, and `swift-shards-selftest.sh` is red when one is in
+  none), and the whole placement audit in three `placement-audit` jobs,
+  a group of countries each, and a pull request runs the short checkup,
   `TimetableCheckupTests` and `TimetableCheckupTaiwanTests`, with the
   GamePresentation tests. A pull request and a push to `main` build
   everything but run the tier their changed files need (ARCHITECTURE

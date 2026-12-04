@@ -5,8 +5,8 @@ import XCTest
 
 /// Decision 581, later: the locomotives parked in the Changhua Roundhouse
 /// stand on their stalls' tracks, through the doorway, clear of the walls,
-/// the piers and the turntable's pit; the roundhouse, the turntable and
-/// every other landmark are as they were on main.
+/// the piers and the turntable's pit; the turntable and every other
+/// landmark are as they were on main, the roundhouse decision 1154's.
 final class Map3DRoundhouseStockTests: XCTestCase {
     /// Every vertex field and index, FNV-1a.
     private func hash(_ vertices: [Map3DVertex], _ indices: [UInt32]) -> String {
@@ -22,15 +22,15 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         return String(h, radix: 16)
     }
 
-    /// Main's landmarks before this change: triangles and hash, close by
-    /// and far off.
+    /// Main's landmarks: triangles and hash, close by and far off (the
+    /// roundhouse decision 1154's).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
         .taipei101: ((5804, "d39feb200da3d6a"), (2580, "e33f55ca7a11483b")),
         .taipeiMainStation: ((4194, "c996605fad46a8c4"), (902, "556ec393e3e36776")),
         .kaohsiungMainStation: ((5883, "b836f2a68da26235"), (2065, "86b76b7d4699aa7b")),
         .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),
         .shinKongLifeTower: ((2413, "1ef60c5af94aa660"), (1217, "8a127e71d49e2b93")),
-        .changhuaRoundhouse: ((5702, "40208a78c3f9d6ac"), (2002, "3e1c6486c60de5ec")),
+        .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
         .greatHarborBridge: ((1190, "24d63acf20f009b9"), (466, "953685369d06f14f")),
         .kaohsiungMusicCenter: ((5584, "3161343a74054c98"), (1784, "d2a0e0f7cd4c47ac")),
         .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),
@@ -49,7 +49,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .smallSouthGate: ((582, "381dd7e14f101bd"), (262, "aa78cdf67928014e")),
     ]
 
-    /// The roundhouse (decision 581) and its turntable (decision 441) are
+    /// The roundhouse (decision 1154) and its turntable (decision 441) are
     /// main's, and so is every other landmark, close by and far off.
     func testTheLandmarksAndTheTurntableAreAsTheyWere() {
         XCTAssertEqual(Set(Self.landmarks.keys), Set(Map3DTaipeiLandmark.allCases))
@@ -65,22 +65,22 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         XCTAssertEqual(hash(Map3DDepotFacilities.turntableFar.vertices, Map3DDepotFacilities.turntableFar.indices), "a8c505f8448f48fe")
     }
 
-    /// The stalls and their locomotives: fixed, none side by side, none in
-    /// the narrow middle stalls (5–9, whose doorways are narrower than a
-    /// locomotive), at least one of each kind.
+    /// The stalls and their locomotives: fixed, none side by side, at
+    /// least one of each kind.
     func testWhichStallsHoldWhich() {
         let stalls = Map3DRoundhouseStock.parked.map(\.stall)
         XCTAssertEqual(stalls, [1, 4, 10, 12])
         XCTAssertEqual(Set(Map3DRoundhouseStock.parked.map(\.kind)), Set(Map3DRoundhouseStock.Kind.allCases))
         for (a, b) in zip(stalls, stalls.dropFirst()) { XCTAssertGreaterThan(b - a, 1) }
-        XCTAssertTrue(stalls.allSatisfy { !(5 ... 9).contains($0) })
     }
 
     /// Each locomotive, close by and far off, in the roundhouse's own
     /// space: its wheels on the rails, centred on its stall's track, its
-    /// front towards the turntable; within its stall's side walls and in
-    /// front of the rear wall; through the doorway under the lintel, clear
-    /// of the piers and the corner haunches; outside the turntable's pit.
+    /// front towards the turntable; within its stall's sides and in front
+    /// of the dark inside wall; through the doorway under the lintel
+    /// (5.29 m), clear of the piers (a tenth of the stall's width each
+    /// side, the old model's) and the corner haunches (a fifth, from
+    /// 4.92 m); outside the turntable's pit round the focus.
     func testParkedOnTheStallTracksClearOfTheWalls() {
         let focus = LandmarkMesh.roundhouseFocus
         let bounds = LandmarkMesh.roundhouseStallBounds
@@ -105,17 +105,17 @@ final class Map3DRoundhouseStockTests: XCTestCase {
                     sides.append(dx * across.x + dy * across.y)
                     let label = "stall \(spot.stall) \(full) at r \(r), angle \(angle), z \(v.z)"
                     XCTAssertGreaterThanOrEqual(v.z, Map3DRoundhouseStock.railTop - 0.001, label)
-                    XCTAssertLessThan(r, outer[i] - 0.25, "rear wall: " + label)
+                    XCTAssertLessThan(r, inner[i] + 0.9 * (outer[i] - inner[i]), "inside wall: " + label)
                     if r > inner[i] + 0.45 {
                         XCTAssertTrue(angle > a0 && angle < a1, "side walls: " + label)
                     } else if r > inner[i] - 0.34 {
-                        XCTAssertTrue(angle > a0 + 0.52 && angle < a1 - 0.52, "piers: " + label)
-                        XCTAssertLessThan(v.z, 4.50, "lintel: " + label)
-                        if v.z > 3.80 {
-                            XCTAssertTrue(angle > a0 + 0.20 * span && angle < a1 - 0.20 * span, "haunches: " + label)
+                        XCTAssertTrue(angle > a0 + 0.11 * span && angle < a1 - 0.11 * span, "piers: " + label)
+                        XCTAssertLessThan(v.z, 5.29, "lintel: " + label)
+                        if v.z > 4.90 {
+                            XCTAssertTrue(angle > a0 + 0.19 * span && angle < a1 - 0.19 * span, "haunches: " + label)
                         }
                     }
-                    let tx = v.x - 3.47, ty = v.y + 19.53
+                    let tx = v.x - focus.x, ty = v.y - focus.y
                     XCTAssertGreaterThan((tx * tx + ty * ty).squareRoot(), Map3DDepotFacilities.pitRadius + 0.3, "pit: " + label)
                 }
                 XCTAssertEqual(vertices.map(\.z).min() ?? 0, Map3DRoundhouseStock.railTop, accuracy: 0.001)

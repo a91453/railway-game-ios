@@ -54,7 +54,7 @@ extension GameWorld {
     public mutating func setTransfers(_ points: [StationID: Int64]) throws(GameError) {
         for (id, value) in points.sorted(by: { $0.key < $1.key }) {
             guard let station = station(id: id) else { throw .unknownStation(id) }
-            guard realTransfers, (0...TransferDemand.maximumPoints).contains(value), value == 0 || !station.isDepot else {
+            guard realTransfers, (0...TransferDemand.maximumPoints).contains(value), value == 0 || !(station.isDepot || station.isSignal) else {
                 throw .invalidStationDemand
             }
         }
