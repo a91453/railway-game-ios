@@ -79,6 +79,8 @@ extension GameWorld {
             world.setBusSubsidies(true)
             // Friday evening extension, Saturday/Sunday curves & rural POI bonus.
             world.setRefinedWeekendDemand(true)
+            // Bus satisfaction score & bounded deterministic ridership feedback.
+            world.setBusSatisfactionFeedback(true)
             // Item 4: exhibitions and crowd surges raise a station's demand
             // for some days, announced days ahead.
             world.setDemandEvents(seed: eventSeed)
