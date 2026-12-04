@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark yamaguchi-kanmon-bridge-moji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "yamaguchi-kanmon-bridge-moji" : {
+      "hash" : "ea725c86fa2db15c",
+      "triangles" : 2004
+    },
+    "yamaguchi-kanmon-bridge-moji-far" : {
+      "hash" : "09cf81f99748f626",
+      "triangles" : 856
+    }
+  }
+}

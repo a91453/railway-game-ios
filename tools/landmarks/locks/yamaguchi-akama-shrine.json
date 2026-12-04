@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark yamaguchi-akama-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "yamaguchi-akama-shrine" : {
+      "hash" : "21c969b9c81b861c",
+      "triangles" : 5408
+    },
+    "yamaguchi-akama-shrine-far" : {
+      "hash" : "b0fabbe842a3686d",
+      "triangles" : 2040
+    }
+  }
+}

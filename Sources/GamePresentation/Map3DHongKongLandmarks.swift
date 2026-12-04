@@ -374,7 +374,8 @@ extension Map3DBaseMap {
 
     /// BRIDGE-LANDMARK-DECK: the map without its bridges (and the roads
     /// on them) that `plans`' landmark bridges stand over: most of their
-    /// line (``landmarkDeckShare``) under one plan.
+    /// line (``landmarkDeckShare``) under one plan, or (decision 1133)
+    /// under several together.
     func leavingOut(_ plans: [LandmarkPlan]) -> Map3DBaseMap {
         guard !plans.isEmpty else { return self }
         func under(_ points: [Point]) -> Bool {
@@ -388,7 +389,10 @@ extension Map3DBaseMap {
                 }
             }
             guard !samples.isEmpty else { return false }
-            return plans.contains { plan in Double(samples.filter(plan.covers).count) >= Double(samples.count) * Self.landmarkDeckShare }
+            // Decision 1133: under them together, as the Kanmon Bridge's
+            // two halves stand over the one bridge of the map.
+            let covered = samples.filter { sample in plans.contains { $0.covers(sample) } }.count
+            return Double(covered) >= Double(samples.count) * Self.landmarkDeckShare
         }
         var map = self
         map.roads.removeAll { $0.bridgeLevel > 0 && under($0.points) }
