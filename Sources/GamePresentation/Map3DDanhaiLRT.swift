@@ -3,8 +3,8 @@ import Foundation
 /// Decision 1122: the Danhai light rail's train, CRRC Taiwan's five-module
 /// low-floor car (the line's "Wuxingzhe"), as the local studio modelled it
 /// from photographs (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-3`,
-/// its `tools/build.py`; lessons in
+/// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-4`,
+/// its `tools/build_far.py` over revision-3's `tools/build.py`; lessons in
 /// `docs/studio/lessons/ntpc-lrt-danhai-ankeng.md`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). It takes the place of
 /// decision 496's drawn modules (#1533's, some 25,000 triangles a half
