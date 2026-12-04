@@ -218,8 +218,8 @@ extension GameWorld {
 
     /// The first junction or crossing along `envelopes` within
     /// ``throatReach`` of the stop, when it lies farther than
-    /// ``homeReach`` ahead; `nil` otherwise (decision 1071's empty run
-    /// into a depot, which keeps the fixed kilometre).
+    /// ``homeReach`` ahead; `nil` otherwise (with block sections, which
+    /// keep the fixed kilometre).
     private func throatLimit(of envelopes: AuthorityEnvelopes) -> Int64? {
         guard envelopes.length > Self.homeReach + RailwayNetwork.junctionZone, let limit = throat(of: envelopes), limit > Self.homeReach else { return nil }
         return limit
@@ -318,10 +318,14 @@ extension GameWorld {
         }
         // Decision 1071: without block sections, a deadhead train following
         // another into a depot does not lock the terminus and depot throat
-        // kilometres ahead while it is still far off.
+        // kilometres ahead while it is still far off. Decision 1145: how
+        // far is a third of its leg, a kilometre at most
+        // (``homeReach(over:)``), so an empty tram two kilometres from its
+        // depot, queued behind service trams, does not hold the depot's
+        // turnouts against one coming from the other side.
         if !blockSections, train.isDeadheading, case .travellingToStop(let stop, _)? = train.execution,
            station(id: train.timetable[stop].station)?.isDepot == true,
-           let limit = throatLimit(of: authority.envelopes) {
+           let limit = throat(of: authority.envelopes), limit > Self.homeReach(over: limit + travelledOnLeg(train, upTo: .max)) {
             return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
         }
         return whole()

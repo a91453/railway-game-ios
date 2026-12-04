@@ -105,6 +105,26 @@ final class KumamotoTramTests: XCTestCase {
         }
     }
 
+    /// Decision 1145 (KUMAMOTO-CTL-DEADLOCK): under the new game's rules
+    /// (no block sections, traffic control) no tram is deadlocked through
+    /// the morning. On `main` four stood at 09:32 round Kotsukyoku-mae:
+    /// an empty tram for the Oe depot from the west, queued behind two
+    /// service trams, claimed the depot's turnouts from its first metre;
+    /// one from the east waited for it holding the same turnouts, and the
+    /// service tram at Kotsukyoku-mae waited for that one.
+    func testUnderTheNewGamesRulesNoTramIsDeadlockedInTheMorning() throws {
+        let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .simple, start: 2)
+        try TimetableCheckupAllBoughtTests.buyTogether([Self.a, Self.b], in: session)
+        var played = session.world
+        var most = 0, at: GameTime?
+        for _ in 0..<(11 * 60) {
+            try played.advance(ticks: 1)
+            let locked = played.deadlockedTrains().count
+            if locked > most { (most, at) = (locked, played.clock.now) }
+        }
+        XCTAssertEqual(most, 0, "trams in a deadlock at once, at minute \(at?.minute ?? 0)")
+    }
+
     /// REVIEW-L39 P3-1: a tram added to the bought line later, by the
     /// line card's one tap or by its count, runs at the line's 40 km/h as
     /// those bought with it do, not at its type's 110 km/h.
