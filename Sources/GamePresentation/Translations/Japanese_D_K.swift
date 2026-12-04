@@ -165,6 +165,7 @@ Each one goes with its earlier versions. Deleted saves cannot be brought back.	�
 Each save keeps the last {0} times it was saved. Saving again keeps the newest too.	各セーブデータは直近{0}回分を保存しています。もう一度保存しても最新のものは残ります。
 Each section at its fullest hour, riders against what its trains carry. Tap one to see it on the map.	各区間の最も混む時間帯の利用者と列車の輸送力の比較です。タップすると地図で表示します。
 Each test starts a new game and moves the map for a minute. Run each one three times, closing the app completely before each.	各テストは新しいゲームを始め、地図を1分間動かします。各テストを3回、毎回アプリを完全に終了してから実行してください。
+Each train model now has its own fare and room: commuter trains crowd in more riders at the ordinary fare, expresses and sightseeing trains charge more for fewer seats. The showroom card and the line page show both; trains you already own run as before.	車両ごとに運賃と乗車上限が決まりました。通勤車は運賃そのままで多くの乗客を乗せ、特急や観光列車は運賃が高く座席だけです。車種カタログと路線画面に表示され、持っている車両はこれまでどおり走ります。
 Each train's run to the end of its line, as it arrives: the fares it brought in and whether it was on time.	各列車が終点まで走るたびに記録します：運賃収入と定刻だったかどうか。
 Each trip takes on {0} of the train's room: every departure pays its running cost, and empty seats don't pay it back. Run trains less often, or shorter.	1便あたりの乗客は定員の{0}です：発車のたびに運行費がかかり、空席では回収できません。運転間隔を延ばすか、短い列車にしてください。
 Each type of train your company owns goes on show the next day and raises the museum's stars.	会社が保有する列車の種類はそれぞれ翌日から展示され、博物館の星が増えます。
@@ -321,7 +322,9 @@ Follow	追従
 Follow a Bus	バスに追従
 Follow in 3D	3Dで追従
 Following	追従中
+Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
+Following a train, tap Window again to look out of the other side.	列車を追いかけているとき、「車窓」をもう一度タップすると反対側の車窓に切り替わります。
 Following {0}	{0}に続行
 Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
 Follows the aircraft from behind.	機体の後方から追いかけます。
@@ -510,6 +513,7 @@ Hong Kong International Airport	香港国際空港
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
 Hong Kong dollars	香港ドル
+Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
@@ -622,6 +626,7 @@ JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
+JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本

@@ -50,7 +50,7 @@ extension GameWorld {
         let now = clock.now.seconds
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
         var starts: [Int64] = []
-        for (index, run) in line.runs.enumerated() where line.stops[run.from] == station && (way == nil || run.way == way) {
+        for (index, run) in line.runs.enumerated() where line.stops[run.from] == station && (way == nil || run.way == way) && line.sends(run) {
             for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day && run.fits(onDay: day) {
                 let start = run.start(onDay: day)
                 if start + LineRun.latestDispatch >= now { starts.append(start) }
@@ -185,7 +185,7 @@ extension GameWorld {
         // after it arrives.
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
         var arrivals: [Int64] = []
-        for run in line.runs where line.stops[run.to] == station && line.stops[run.from] == other {
+        for run in line.runs where line.stops[run.to] == station && line.stops[run.from] == other && line.sends(run) {
             guard let arrival = run.times.last?.arrival else { continue }
             for day in (today - 1)...(today + 1) where day >= 0 && run.runs(onDay: day) && run.fits(onDay: day) {
                 arrivals.append(day * GameTime.secondsPerDay + arrival + ServiceDwell.terminalMinimum)
@@ -787,7 +787,7 @@ extension GameWorld {
         let now = clock.now.seconds
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
         var pending: [(start: Int64, outbound: Bool)] = []
-        for (index, run) in line.runs.enumerated() where run.from == stopIndex {
+        for (index, run) in line.runs.enumerated() where run.from == stopIndex && line.sends(run) {
             for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day && run.fits(onDay: day) {
                 let start = run.start(onDay: day)
                 if start + LineRun.latestDispatch >= now { pending.append((start, run.isOutbound)) }

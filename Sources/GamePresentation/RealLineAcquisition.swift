@@ -447,6 +447,18 @@ public struct RealBranchLine: Hashable, Sendable {
             default: nil
             }
         }
+        // Decision 1147: the Nippo Line's Nobeoka, south of Oita, where
+        // the Hyuga's four sets stand overnight and start their day: its
+        // three platform tracks (2 面 3 線, the timetable study's §B3) and
+        // the sidings beside them, five loops off the main track laid as
+        // every single track's station is (``RealLineLaying/endStationSides(of:name:loops:layout:)``),
+        // a third level on the right for the fifth; a single track's
+        // station has two levels either side, four loops, and the
+        // timetable stands six trains there at once.
+        if system == "jrkyushu", network == "NS", end, name == "延岡" {
+            let offset = RealWorldDemo.groundLoopOffset
+            return [(offset, 1, false), (-offset, 1, false), (2 * offset, 2, false), (-2 * offset, 2, false), (3 * offset, 3, false)]
+        }
         guard system == "kyushushinkansen" else { return nil }
         if network == "NK" {
             guard end else { return nil }
@@ -799,6 +811,8 @@ public struct RealBranchLine: Hashable, Sendable {
         "kyushushinkansen|NK": "西九州新幹線",
         "jrkyushu|RK": "リレーかもめ",
         "jrkyushu|HH": "豊肥本線",
+        "jrkyushu|NP": "日豊本線（小倉〜大分）",
+        "jrkyushu|NS": "日豊本線（大分〜宮崎空港）",
         "kumamotocity|A": "熊本市電A系統",
         "kumamotocity|B": "熊本市電B系統",
         "nagasakitram|1": "長崎電気軌道1号系統",
@@ -838,7 +852,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// each end one track (`extract_metro_runs.py`'s `SINGLE_TRACK`).
     /// Decision 1144: and the Hohi Line, single track all its way.
     /// Decision 1149: and the Alishan Forest Railway.
-    static let singleTrackUrban: Set<String> = ["trtc:G_XBT", "jrkyushu:HH", "afr:AFR_ALISHAN"]
+    /// Decision 1147: and the Nippo Line south of Oita.
+    static let singleTrackUrban: Set<String> = ["trtc:G_XBT", "jrkyushu:HH", "afr:AFR_ALISHAN", "jrkyushu:NS"]
 }
 
 /// How a line's stations are laid (decision 315; decision 400 for the
@@ -3688,6 +3703,72 @@ extension RealLineLaying {
 
     // MARK: - Building it
 
+    /// Decision 1147: on a single track, the legs into a station between
+    /// the line's ends where a run ends or starts, and its train stands
+    /// (Saiki, where two stand for the night), may take the station's other
+    /// platforms when their own is taken; a leg a run comes in on to end
+    /// there goes first to the platform of the other way, which its train
+    /// leaves from next, keeping its own way's free for the trains that go
+    /// on. With none, the last Nichirin to Miyazaki was sent to its own
+    /// way's platform at Saiki, where a Sonic stood for the night, and
+    /// waited outside the station.
+    static func standingAlternates(of runs: [LineRun], preferences: [LineRoutePreference], platformsOf: [Int: [TrackPlatform]], stops: Int) -> [LineRoutePreference] {
+        let standing = Set(runs.flatMap { [$0.from, $0.to] }).filter { $0 > 0 && $0 < stops - 1 }
+        var ending: Set<[Int]> = []
+        for run in runs where standing.contains(run.to) {
+            let step = run.to >= run.from ? 1 : -1
+            let calls = stride(from: run.from, through: run.to, by: step).filter { !run.passes.contains($0) }
+            if calls.count >= 2 { ending.insert([calls[calls.count - 2], run.to]) }
+        }
+        return preferences.map { own in
+            guard standing.contains(own.to), own.alternates.isEmpty, let all = platformsOf[own.to] else { return own }
+            if all.count > LineRoutePreference.maximumAlternates + 1 {
+                // More platforms than a list names (Nobeoka's six): a leg a
+                // run ends on takes the loops outside the two main
+                // platforms, outermost first, the mains kept for the
+                // trains that go on; the others keep none.
+                guard ending.contains([own.from, own.to]) else { return own }
+                let mains = Set(preferences.filter { $0.to == own.to && !ending.contains([$0.from, $0.to]) }.map(\.platform))
+                let loops = Array(all.reversed().filter { !mains.contains($0) }.prefix(LineRoutePreference.maximumAlternates + 1))
+                guard let first = loops.first else { return own }
+                return LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: Array(loops.dropFirst()))
+            }
+            let step = own.to > own.from ? 1 : -1
+            var first = own.platform
+            if ending.contains([own.from, own.to]),
+               let back = preferences.first(where: { $0.from == own.to + step && $0.to == own.to })?.platform {
+                first = back
+            }
+            var others: [TrackPlatform] = []
+            for platform in [own.platform] + all where platform != first && !others.contains(platform) {
+                others.append(platform)
+            }
+            others = Array(others.prefix(LineRoutePreference.maximumAlternates))
+            return others.isEmpty ? own : LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: others)
+        }
+    }
+
+    /// Decision 1147: on a single track with a loop at each station, the
+    /// legs the line's runs drive past stations (decision 605's express
+    /// runs, decision 1066's legs), each to the platform the leg from the
+    /// station before names: its own way's side. With none, a limited
+    /// express from Tsuno to Takanabe, past Kawaminami, took the nearest
+    /// platform of Takanabe, the other way's, where a train stood waiting
+    /// for it to come out of the single track, and the two were stuck.
+    static func passingLegs(of runs: [LineRun], preferences: [LineRoutePreference]) -> [LineRoutePreference] {
+        var legs: [LineRoutePreference] = []
+        for run in runs {
+            let step = run.to >= run.from ? 1 : -1
+            let calls = stride(from: run.from, through: run.to, by: step).filter { !run.passes.contains($0) }
+            for (from, to) in zip(calls, calls.dropFirst()) where abs(to - from) > 1 {
+                guard !legs.contains(where: { $0.from == from && $0.to == to }),
+                      let own = preferences.first(where: { $0.from == to - step && $0.to == to }) else { continue }
+                legs.append(LineRoutePreference(from: from, to: to, platform: own.platform, alternates: own.alternates))
+            }
+        }
+        return legs
+    }
+
     /// Builds `acquisition` in `world` and records it (decision 315 §5):
     /// all of it or, throwing, none, the caller's copy dropped. What each
     /// part cost. Not `recording`, the same line built by the company
@@ -4004,13 +4085,16 @@ extension RealLineLaying {
                 )
             }
         }
-        try world.setLineRoutePreferences(
-            line.id, to: ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count)
-                : Self.routePreferences(
-                    ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
-                    onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
-                ).filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to } } + onTrack
-        )
+        var preferences = ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count)
+            : Self.routePreferences(
+                ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
+                onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
+            ).filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to } } + onTrack
+        if RealBranchLine.singleTrackUrban.contains(acquisition.realLine), let runs = world.line(id: line.id)?.runs {
+            preferences += Self.passingLegs(of: runs, preferences: preferences)
+            preferences = Self.standingAlternates(of: runs, preferences: preferences, platformsOf: ownPlatformsOf, stops: stations.count)
+        }
+        try world.setLineRoutePreferences(line.id, to: preferences)
         if keepsRight { try world.setLineKeepsRight(line.id, to: true) }
         // Decision 479: the depot, a platform along each siding, the line's.
         // Decision 535: and its others, the Wenhu Line's two.

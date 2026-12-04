@@ -1,2 +1,0 @@
-en: A map whose new version is out now updates by itself, and Settings shows an Update button for it.
-zh: 地圖有新版時會自己更新，設定裡也多了「更新」按鈕。

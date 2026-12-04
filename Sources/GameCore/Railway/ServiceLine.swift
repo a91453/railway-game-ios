@@ -409,6 +409,11 @@ public struct ServiceLine: Identifiable, Hashable, Sendable {
     /// 309), the train the line last sent out was the first of a pair: the
     /// next follows it the stagger later.
     public internal(set) var opensPair: Bool = false
+    /// Decision 1150, later (save version 120): on a line with runs, which
+    /// of them it sends out, by their first departure; `nil`, every run,
+    /// as every line before it. Set by ``GameWorld/setLineRunHours(_:to:)``
+    /// only.
+    public internal(set) var runHours: LineRunHours?
 
     /// The line's first depot, or `nil` if it has none: its only one but
     /// on a line given several (decision 221).
@@ -542,6 +547,7 @@ public struct ServiceLine: Identifiable, Hashable, Sendable {
         // loses its runs.
         line.runs = []
         line.runDays = []
+        line.runHours = nil
         return (line, dropped)
     }
 
@@ -1045,7 +1051,7 @@ extension ServiceLine: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, name, stops, performance, window, trainsInService, targetHeadways, trains, lastDispatch, patterns, ring, outerLastDispatch, routePreferences, color
         case runs, runDays, freight, deadheadDistance, dwellSeconds, depot, depots, code
-        case dispatchPattern, endLastDispatch, opensPair, keepsRight
+        case dispatchPattern, endLastDispatch, opensPair, keepsRight, runHours
     }
 
     /// Decodes a line, rejecting stops, a performance, a window, train counts or
@@ -1089,6 +1095,15 @@ extension ServiceLine: Codable {
         code = container.contains(.code) ? try container.decode(LineCode.self, forKey: .code) : nil
         runs = container.contains(.runs) ? try container.decode([LineRun].self, forKey: .runs) : []
         runDays = container.contains(.runDays) ? try container.decode([Int64?].self, forKey: .runDays) : Array(repeating: nil, count: runs.count)
+        // Decision 1150, later (save version 120): the runs it sends, on a
+        // line with runs only.
+        runHours = try container.decodeIfPresent(LineRunHours.self, forKey: .runHours)
+        guard runHours.map({ !runs.isEmpty && $0.isValid }) ?? true else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .runHours, in: container,
+                debugDescription: "Line \(id.rawValue): run hours only on a line with runs, the first departure from 0 to the last, before the second midnight."
+            )
+        }
         // Decision 155 (save version 38): a freight line has `"freight": true`.
         isFreight = try container.decodeIfPresent(Bool.self, forKey: .freight) ?? false
         // Decision 564 (save version 82): a line keeping right has
@@ -1259,6 +1274,7 @@ extension ServiceLine: Codable {
             if runDays.contains(where: { $0 != nil }) {
                 try container.encode(runDays, forKey: .runDays)
             }
+            try container.encodeIfPresent(runHours, forKey: .runHours)
         }
     }
 }

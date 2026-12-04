@@ -216,6 +216,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 554: and #1539's EP's, 5.0 m.
                     // Decision 560: and #1730's EMU700's EP, 4.98 m.
                     : ["emu800", "emu800Far", "emu500", "emu500Far", "emu900", "emu900Far", "emu700", "emu700Far"].contains(set.key) || Self.tourism.contains(set.key) ? 3.4...5.3
+                    // Decision 1152: the 883 series' pantograph cars, raised to 4.92 m.
+                    : [Map3DKyushu883.key, Map3DKyushu883.key + "Far"].contains(set.key) ? 3.6...5.0
                     // Decision 531: the forest railway's low cars, 3.05 and 3.22 m.
                     : alishan ? 3.0...3.3
                     : nanakuma ? 3.1...3.2
