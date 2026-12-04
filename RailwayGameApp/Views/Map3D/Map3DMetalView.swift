@@ -1550,6 +1550,13 @@ final class Map3DMetalView: MTKView {
             chunks[visibleAt[entry.place]].share = share
             chunks[visibleAt[entry.place]].detailed = false
         }
+        // Phase 2b: reuse nearestFirst for front-to-back opaque chunk & farBoxes
+        // submission (maximizing Early-Z / HSR / LRZ), while keeping `visible`
+        // in stable chunk order so `propBatch` retains its buffer cache hits.
+        let visibleNearest: [Chunk] = nearestFirst.compactMap { entry in
+            let chunk = visible[entry.place]
+            return chunk.share == .nothing ? nil : chunk
+        }
         if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
         trainHeads?(frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
@@ -1666,6 +1673,9 @@ final class Map3DMetalView: MTKView {
         }
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depthState)
+        // Phase 2b: Metal defaults to .clockwise; Map3D geometry (including all
+        // 5 faces of Map3DBoxInstance) is outward counter-clockwise.
+        encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.none)
         encoder.setFragmentTexture(surfaces, index: 0)
         encoder.setFragmentTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)
@@ -1719,7 +1729,7 @@ final class Map3DMetalView: MTKView {
         // ones (the depth test and alpha to coverage keep the picture
         // whatever the order).
         var seenChunks: [(chunk: Chunk, afar: Map3DFarDetail.Counts)] = []
-        for chunk in visible {
+        for chunk in visibleNearest {
             let afar = chunk.farLevels[farLevel]
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
@@ -1762,9 +1772,11 @@ final class Map3DMetalView: MTKView {
             for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
             encoder.setRenderPipelineState(pipeline)
         }
-        // Decision 455: the simplified city's boxes, a draw a chunk, the
-        // solid ones first and then those seen through.
+        // Decision 455 & Phase 2b: the simplified city's boxes, a draw a chunk,
+        // solid front-to-back then seen through; all 5 faces of Map3DBoxInstance
+        // are strictly outward CCW, so cull back faces here and restore .none.
         if !farBoxes.isEmpty {
+            encoder.setCullMode(.back)
             var seeing: Bool?
             for (instances, count, boxTriangles, seen) in farBoxes.sorted(by: { !$0.seen && $1.seen }) {
                 if seeing != seen { encoder.setRenderPipelineState(seen ? boxSeeThroughPipeline : boxPipeline) }
@@ -1775,6 +1787,7 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += boxTriangles
             }
+            encoder.setCullMode(.none)
             encoder.setRenderPipelineState(pipeline)
         }
         if let boxes = trainBoxes {
