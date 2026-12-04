@@ -141,7 +141,8 @@ struct Map3DPreviewScreen: View {
         let ambient = ambientScreen?.ambient
         let activeBuilding = activeBuildingState(language: language, ambient: ambient)
         let activePreview = activeBuildPreview(ambient: ambient)
-        let effectiveShowsUnderground = showsUnderground || (quickBuildTool == .track && session.networkHeight < 0)
+        let effectiveShowsUnderground = showsUnderground
+            || (quickBuildTool == .track && (session.networkHeight < 0 || session.networkStructure == .tunnel))
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
@@ -373,6 +374,9 @@ struct Map3DPreviewScreen: View {
             }
             if quickBuildTool != nil, newTool == .network,
                session.networkMode == .build || session.networkMode == .platform {
+                return
+            }
+            if quickBuildTool == .city, newTool == .building, session.buildingMode == .build {
                 return
             }
             quickBuildTool = nil
@@ -933,7 +937,9 @@ struct Map3DPreviewScreen: View {
         let networkPreview = quickBuildTool == .track ? session.networkPreview : nil
         let platformStretch = quickBuildTool == .station ? session.networkPlatformStretch : nil
         let platformSite = quickBuildTool == .station ? session.platformSitePlanPoint : nil
+        let stationLayout = quickBuildTool == .station ? session.networkStationLayout : nil
         let canBuildStation = quickBuildTool == .station ? (session.networkStationLayoutPreview?.problem == nil) : true
+        let buildingPreview = quickBuildTool == .city ? session.buildingPreview : nil
         let selectedStation = quickBuildTool == nil && stationTag.station == session.selectedStationID ? stationTag.station : nil
 
         // While adjusting track height or double-track on an existing (start, end)
@@ -973,19 +979,31 @@ struct Map3DPreviewScreen: View {
             sceneVersion: sceneVersion,
             renderedEdgeCount: built.source.world.network.edges.count,
             renderedPlatformCount: built.source.world.network.platforms.count,
+            renderedBuildingCount: built.source.world.placedBuildings.count,
             worldEdgeCount: world.network.edges.count,
             worldPlatformCount: world.network.platforms.count,
+            worldBuildingCount: world.placedBuildings.count,
             quickBuildTool: quickBuildTool,
             networkStart: networkStart,
             networkEnd: networkEnd,
             previewFingerprint: previewFingerprint,
             networkBuildsDouble: session.networkBuildsDouble,
+            networkSystem: session.networkSystem,
+            networkGauge: session.networkGauge,
+            networkStructure: session.networkStructure,
             networkHeight: session.networkHeight,
             platformEdge: platformStretch?.edge,
             platformStart: platformStretch?.start,
             platformEnd: platformStretch?.end,
             platformSite: platformSite,
+            stationLayout: stationLayout,
+            platformCars: quickBuildTool == .station ? session.platformCars : 0,
             canBuildStation: canBuildStation,
+            buildingSite: buildingPreview?.centre,
+            buildingKind: buildingPreview?.kind,
+            buildingLook: buildingPreview != nil ? session.buildingLook : 0,
+            buildingCanBuild: buildingPreview.map { $0.problem == nil } ?? true,
+            buildingClearedCount: buildingPreview?.quote.cleared.count ?? 0,
             selectedStation: selectedStation
         )
         if let cached = buildPreviewCache.mesh(for: key) {
@@ -998,7 +1016,7 @@ struct Map3DPreviewScreen: View {
 
         var layers: [Map3DBuildPreview.Mesh] = []
 
-        // 0 ms bridge for newly built tracks/platforms not yet baked into `built.scene`.
+        // 0 ms bridge for newly built tracks, platforms & buildings not yet baked into `built.scene`.
         let pending = Map3DBuildPreview.pendingBuilt(
             in: world,
             comparedTo: built.source.world,
@@ -1047,7 +1065,17 @@ struct Map3DPreviewScreen: View {
                         in: world,
                         space: space,
                         ground: ground,
-                        canBuild: canBuildStation
+                        canBuild: canBuildStation,
+                        layout: stationLayout ?? .singleSide
+                    ))
+                }
+            case .city:
+                if let buildingPreview {
+                    layers.append(Map3DBuildPreview.buildingPlacement(
+                        buildingPreview,
+                        in: world,
+                        space: space,
+                        ground: ground
                     ))
                 }
             }
@@ -1070,13 +1098,30 @@ struct Map3DPreviewScreen: View {
         tappedAircraftCard = nil
         stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
         quickBuildTool = tool
-        session.selectTool(.network)
-        session.setNetworkMode(tool == .track ? .build : .platform)
+        switch tool {
+        case .track:
+            session.clearBuildingSite()
+            session.selectTool(.network)
+            session.setNetworkMode(.build)
+        case .station:
+            session.clearBuildingSite()
+            session.selectTool(.network)
+            session.setNetworkMode(.platform)
+        case .city:
+            session.clearNetworkDraft()
+            session.selectTool(.building)
+            session.buildingMode = .build
+            let offered = session.buildingKindsOffered
+            if !offered.contains(session.buildingKind), let first = offered.first {
+                session.buildingKind = first
+            }
+        }
     }
 
     private func exitQuickBuild() {
         quickBuildTool = nil
         session.clearNetworkDraft()
+        session.clearBuildingSite()
         session.selectTool(.select)
     }
 
@@ -1086,15 +1131,29 @@ struct Map3DPreviewScreen: View {
     /// wireframe and compact info card; tapping empty space dismisses both.
     private func tapped(_ camera: Map3DCamera, at point: CGPoint) {
         guard let scene, !session.isFollowingVehicle else { return }
-        // Playable 3D (Step 2): in-3D quick construction routes taps directly
-        // to GameSession's network track/station placer with 3D ground picking.
-        if quickBuildTool != nil, session.tool == .network, session.tutorial == nil {
-            guard let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld) else {
-                return
+        // Playable 3D (Steps 2 & 3): in-3D quick construction routes taps directly
+        // to GameSession's track/station or city-building placer via 3D ground picking.
+        if let quickBuildTool, session.tutorial == nil {
+            switch quickBuildTool {
+            case .track, .station:
+                if session.tool == .network {
+                    guard let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld) else {
+                        return
+                    }
+                    let reach = Map3DTap.reach(at: hit.point, camera: camera)
+                    session.tapNetwork(at: hit.plan, reach: reach)
+                    return
+                }
+            case .city:
+                if session.tool == .building {
+                    guard let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld) else {
+                        return
+                    }
+                    let reach = Map3DTap.reach(at: hit.point, camera: camera)
+                    session.tapBuildingTool(at: hit.plan, reach: reach)
+                    return
+                }
             }
-            let reach = Map3DTap.reach(at: hit.point, camera: camera)
-            session.tapNetwork(at: hit.plan, reach: reach)
-            return
         }
         // Playable 3D (Step 1): a player train under the finger is followed
         // directly in 3D, matching buses, cable cars and ferries.
@@ -1861,6 +1920,7 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                         language: language,
                         startTrack: { startQuickBuild(.track) },
                         startStation: { startQuickBuild(.station) },
+                        startCity: { startQuickBuild(.city) },
                         openLines: openLines,
                         openEconomy: openEconomy
                     )
@@ -1904,19 +1964,31 @@ private final class Map3DBuildPreviewCache {
         let sceneVersion: Int
         let renderedEdgeCount: Int
         let renderedPlatformCount: Int
+        let renderedBuildingCount: Int
         let worldEdgeCount: Int
         let worldPlatformCount: Int
+        let worldBuildingCount: Int
         let quickBuildTool: Map3DQuickBuildTool?
         let networkStart: NetworkAnchor?
         let networkEnd: NetworkAnchor?
         let previewFingerprint: PreviewFingerprint?
         let networkBuildsDouble: Bool
+        let networkSystem: TrackSystem
+        let networkGauge: TrackGauge?
+        let networkStructure: TrackStructure
         let networkHeight: Int64
         let platformEdge: TrackEdgeID?
         let platformStart: Int64?
         let platformEnd: Int64?
         let platformSite: PlanPoint?
+        let stationLayout: StationLayout?
+        let platformCars: Int
         let canBuildStation: Bool
+        let buildingSite: PlanPoint?
+        let buildingKind: PlacedBuildingKind?
+        let buildingLook: Int
+        let buildingCanBuild: Bool
+        let buildingClearedCount: Int
         let selectedStation: StationID?
     }
 
