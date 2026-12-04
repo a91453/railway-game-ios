@@ -167,6 +167,10 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Kaikyo Yume Tower) took the Japan map's to some 28.4 MB, Kyushu's
     /// eight prefectures and Yamaguchi on one map bought whole; a game
     /// builds only the land it holds (decision 969).
+    /// Decision 1141: 36 MB, 17.5% of the 206 MB baseline, once Ōita's and
+    /// Miyazaki's five (the prefectural office, Aoshima Shrine, Beppu
+    /// Tower, Usa Jingū's upper shrine and the Takachiho Bridge's two
+    /// halves) took the Japan map's to 33.33 MB.
     /// Decision 1110: the square is 8.192 km (half a map tile) and holds
     /// 100,000 triangles. A chunk is drawn in full only within the
     /// camera's detail reach of its target or of the ground under its eye
@@ -211,7 +215,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 }
             }
             XCTAssertLessThanOrEqual(most, 100_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 32_000_000, "\(map): every landmark's meshes, near and far")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 36_000_000, "\(map): every landmark's meshes, near and far")
         }
     }
 
