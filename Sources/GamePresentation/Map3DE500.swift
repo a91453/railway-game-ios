@@ -16,6 +16,9 @@ public enum Map3DE500 {
     public static let bodyColor = Map3DPalette.e500Orange
     /// The dark band round the cab's roof.
     public static let maskColor = Map3DPalette.dark
+    /// The drawn push-pull coach's glass (``Map3DPPPassenger/glassColor``);
+    /// the studio's mesh marks its own panes ``Map3DTrainStyle/glass``, as
+    /// the other studio trains do.
     public static let glassColor = Map3DColor.shaded(Map3DPalette.glazing, 0.5)
 
     /// The colours of the mesh's palette indices, in the order
@@ -25,7 +28,7 @@ public enum Map3DE500 {
     /// existing colour where one is within ΔE 4).
     static let meshPalette: [UInt32] = [
         bodyColor, maskColor, Map3DPalette.e500Roof, Map3DPalette.tymetroDark, Map3DPalette.tymetroSteel,
-        Map3DPalette.roofSlate, Map3DPalette.tamatebakoBlack, glassColor, Map3DPalette.tunnelLamp, Map3DPalette.lantern,
+        Map3DPalette.roofSlate, Map3DPalette.tamatebakoBlack, Map3DTrainStyle.glass, Map3DPalette.tunnelLamp, Map3DPalette.lantern,
     ]
     static let glassIndex = 7
 

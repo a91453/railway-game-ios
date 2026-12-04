@@ -203,7 +203,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
             "E200CK": "c53c8986c5845c10", "R200CK": "829509e90eb58d89",
             "SUMMER": "891cc9af87e29f8",
             // Decision 1137: the studio's E500 (assets-2 #1007).
-            "E500CK": "9f41f285320de976",
+            "E500CK": "38f194c423becd02",
         ]
         for (key, expected) in heads {
             XCTAssertEqual(hash(try model(try set(key, far: false).headName)), expected, key)
@@ -219,7 +219,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
         // its white headlamps lit at the front.
         XCTAssertEqual(hash(try model("set-R200CKFar-head")), "558776c1ed4aa556")
         XCTAssertEqual(payload(try model("set-R200CKFar-head")), payload(Map3DR200.leading(far: true)))
-        XCTAssertEqual(hash(try model("set-E500CKFar-head")), "6359182cdf2c7aca") // decision 1137: the studio's
+        XCTAssertEqual(hash(try model("set-E500CKFar-head")), "838a164bf6e3312a") // decision 1137: the studio's
         XCTAssertEqual(payload(try model("set-E500CKFar-head")), payload(Map3DE500.model(far: true)))
         XCTAssertEqual(hash(try model("set-SUMMER-tender")), "8e641c8eb6392076")
         XCTAssertEqual(payload(try model("set-SUMMERFar-tender")), payload(try XCTUnwrap(Map3DCT273.model(.tender, far: true))))
@@ -239,7 +239,7 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     func testTheOtherHauledSetsAreAsTheyWere() throws {
         let before: [String: String] = [
             // Decision 1137: the studio's E500.
-            "set-STAR-head": "9f41f285320de976", "set-STARFar-head": "6359182cdf2c7aca",
+            "set-STAR-head": "38f194c423becd02", "set-STARFar-head": "838a164bf6e3312a",
             "set-STEAM-head": "b043cf673bc3f74a", "set-STEAM-tender": "3f3c9943404f058f",
         ]
         for (name, expected) in before { XCTAssertEqual(hash(try model(name)), expected, name) }

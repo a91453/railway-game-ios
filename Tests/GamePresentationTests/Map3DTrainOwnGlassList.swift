@@ -72,6 +72,23 @@ enum Map3DTrainOwnGlassList {
         "set-pushPullFar-car", // Decision 1131.
         "set-R100CK-head", // Decision 1131: the studio's R100, near and far.
         "set-R100CKFar-head", // Decision 1131.
+        "set-E500CK", // Decision 1137: the studio's E500 and Chu-Kuang coaches, near and far.
+        "set-STAR", // Decision 1137: the same E500 and coaches in the Formosa Star's pink.
+        "set-MINGRI", // Decision 1137: and in the Ming-Ri's charcoal.
+        "set-pushPull-head", // Decision 1137: the E500 at each end of the push-pull set.
+        "set-pushPullFar-head", // Decision 1137.
+        "set-E200CK-car", // Decision 1137: the Chu-Kuang coaches behind the E200, R100 and CT273.
+        "set-E200CK-tail", // Decision 1137.
+        "set-E200CKFar-car", // Decision 1137.
+        "set-E200CKFar-tail", // Decision 1137.
+        "set-R100CK-car", // Decision 1137.
+        "set-R100CK-tail", // Decision 1137.
+        "set-R100CKFar-car", // Decision 1137.
+        "set-R100CKFar-tail", // Decision 1137.
+        "set-SUMMER-car", // Decision 1137.
+        "set-SUMMER-tail", // Decision 1137.
+        "set-SUMMERFar-car", // Decision 1137.
+        "set-SUMMERFar-tail", // Decision 1137.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -116,6 +133,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DR200.model(far: far)] }, // Decision 1130: the R200.
         { far in [Map3DE1000.model(far: far), Map3DPPPassenger.model(.ppt1000, far: far)] }, // Decision 1131: the E1000 and PPT1000.
         { far in Map3DR100.Livery.allCases.map { Map3DR100.model(livery: $0, far: far) } }, // Decision 1131: the R100.
+        { far in [Map3DE500.model(far: far), Map3DChuKuangPassenger.model(far: far)] }, // Decision 1137: the E500 and the Chu-Kuang coach.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

@@ -17,7 +17,8 @@ public enum Map3DChuKuangPassenger {
     /// Decision 1046: the real coaches' orange; the navy of decision 430
     /// is a paint (``Map3DPalette/chuKuangNavy``).
     public static let bodyColor = Map3DPalette.chuKuangOrange
-    public static let glassColor = Map3DE500.glassColor
+    /// The studio trains' glass, marked pane by pane (decision 1137).
+    public static let glassColor = Map3DTrainStyle.glass
     /// The line under the windows (the studio's; decision 1137).
     public static let creamColor = Map3DColor.rgb(0xECE2BC)
 
