@@ -314,6 +314,8 @@ final class TrackGaugeTests: XCTestCase {
         try built.world.placeTrain(hsr, at: start(built))
         try built.world.assignTrain(alishan, to: forest.line)
         try built.world.placeTrain(alishan, at: start(forest))
+        // Decision 1138: the fixture's trains are of before fare classes.
+        built.world.keepTrainsAsBeforeFareClasses()
         try built.world.advance(ticks: 1_800)
         let world = built.world
         let url = SavedGameTests.fixtures.appendingPathComponent("v114-track-gauge.json")

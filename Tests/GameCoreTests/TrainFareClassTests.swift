@@ -330,3 +330,17 @@ final class TrainFareClassTests: XCTestCase {
         XCTAssertNotEqual(world.passengerPlanKey(), legacy.passengerPlanKey())
     }
 }
+
+extension GameWorld {
+    /// Its trains as a save of before decision 1138 holds them: the fare
+    /// itself and the load they took then. For the tests that compare a
+    /// world this build makes with an older version's fixture, whose
+    /// trains read back so.
+    mutating func keepTrainsAsBeforeFareClasses() {
+        for index in trains.indices {
+            trains[index].fareClass = Train.standardFareClass
+            trains[index].loadLimit = Train.legacyLoadLimit(of: trains[index].type)
+        }
+    }
+}
+

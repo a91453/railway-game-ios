@@ -356,8 +356,7 @@ final class DoorCrowdingTests: XCTestCase {
         // build buys has its type's. The fixture is as it was written.
         let bought = try XCTUnwrap(made.trains.firstIndex { $0.id == express.id })
         XCTAssertEqual([made.trains[bought].fareClass, made.trains[bought].loadLimit], [1_550, 1_000])
-        made.trains[bought].fareClass = Train.standardFareClass
-        made.trains[bought].loadLimit = Train.legacyLoadLimit(of: .emu3000)
+        made.keepTrainsAsBeforeFareClasses()
         XCTAssertEqual(world, made)
         XCTAssertTrue(world.doorCrowding)
         XCTAssertEqual(world.train(id: express.id)?.type, .emu3000)
