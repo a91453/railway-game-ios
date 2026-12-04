@@ -526,12 +526,12 @@
       "triangles" : 4032
     },
     "e1000" : {
-      "hash" : "9b23c90f5b3c2bd0",
-      "triangles" : 6388
+      "hash" : "4fb5616026597f1d",
+      "triangles" : 4754
     },
     "e1000-far" : {
-      "hash" : "4a7bbbda9b0944de",
-      "triangles" : 3460
+      "hash" : "f868d98b403d125",
+      "triangles" : 2342
     },
     "emu500-em" : {
       "hash" : "5669b6ccffe98382",
@@ -618,28 +618,28 @@
       "triangles" : 1600
     },
     "emu900-ed" : {
-      "hash" : "f380f17c95de709e",
-      "triangles" : 7045
+      "hash" : "463625a147d8eb23",
+      "triangles" : 4682
     },
     "emu900-ed-far" : {
-      "hash" : "b858074f052166ae",
-      "triangles" : 3502
+      "hash" : "285108de6b66eb11",
+      "triangles" : 2178
     },
     "emu900-ed-light" : {
-      "hash" : "edd4c3c1b737b113",
-      "triangles" : 2188
+      "hash" : "e2eb439ac8325553",
+      "triangles" : 2178
     },
     "emu900-ed-reverse" : {
-      "hash" : "514a3ff0216400d6",
-      "triangles" : 7045
+      "hash" : "aebbf34dfa84dfb",
+      "triangles" : 4682
     },
     "emu900-ed-reverse-far" : {
-      "hash" : "70477499dd8211a1",
-      "triangles" : 3502
+      "hash" : "2ec49c7140e1e88",
+      "triangles" : 2178
     },
     "emu900-ed-reverse-light" : {
-      "hash" : "36ddc60377d684c7",
-      "triangles" : 2188
+      "hash" : "be63ad21dcd0d86d",
+      "triangles" : 2178
     },
     "emu900-emCrew" : {
       "hash" : "4a884f9bd077834f",
@@ -1121,10 +1121,6 @@
       "hash" : "7a406dbaba9bc23d",
       "triangles" : 208
     },
-    "light-set-BLUE-head" : {
-      "hash" : "502c0402ade19b5e",
-      "triangles" : 620
-    },
     "light-set-BLUE-tail" : {
       "hash" : "7a406dbaba9bc23d",
       "triangles" : 208
@@ -1430,8 +1426,8 @@
       "triangles" : 168
     },
     "light-set-emu900-head" : {
-      "hash" : "4716bed6e7ad3d55",
-      "triangles" : 192
+      "hash" : "65e74eba19ba70f5",
+      "triangles" : 144
     },
     "light-set-emu900-panto" : {
       "hash" : "c05688836471c601",
@@ -1442,8 +1438,8 @@
       "triangles" : 168
     },
     "light-set-emu900-tail" : {
-      "hash" : "5daf42b965a22255",
-      "triangles" : 192
+      "hash" : "584e888c756e34f5",
+      "triangles" : 144
     },
     "light-set-emu900Far-car" : {
       "hash" : "f64c191b365edbe5",
@@ -1470,8 +1466,8 @@
       "triangles" : 72
     },
     "light-set-emu900Far-head" : {
-      "hash" : "ed41723cdbb76525",
-      "triangles" : 96
+      "hash" : "3d0a6f6404410415",
+      "triangles" : 64
     },
     "light-set-emu900Far-panto" : {
       "hash" : "f64c191b365edbe5",
@@ -1482,8 +1478,8 @@
       "triangles" : 72
     },
     "light-set-emu900Far-tail" : {
-      "hash" : "f19aca9d0a8f2225",
-      "triangles" : 96
+      "hash" : "9f5e9c3374ce3b15",
+      "triangles" : 64
     },
     "light-set-emu3000-car" : {
       "hash" : "b567a124dbb63336",
@@ -1802,20 +1798,20 @@
       "triangles" : 384
     },
     "light-set-pushPull-car" : {
-      "hash" : "35168b648bcda0cf",
-      "triangles" : 764
+      "hash" : "48c71b2cc81ec457",
+      "triangles" : 140
     },
     "light-set-pushPullE1000-car" : {
-      "hash" : "35168b648bcda0cf",
-      "triangles" : 764
+      "hash" : "48c71b2cc81ec457",
+      "triangles" : 140
     },
     "light-set-pushPullE1000Far-car" : {
-      "hash" : "49e9e5da6f673f",
-      "triangles" : 428
+      "hash" : "f43bad0c76a3d66d",
+      "triangles" : 126
     },
     "light-set-pushPullFar-car" : {
-      "hash" : "49e9e5da6f673f",
-      "triangles" : 428
+      "hash" : "f43bad0c76a3d66d",
+      "triangles" : 126
     },
     "light-set-puyuma-car" : {
       "hash" : "7502488623d36f19",
@@ -2146,12 +2142,12 @@
       "triangles" : 3328
     },
     "pp-ppt1000" : {
-      "hash" : "8157452de6d75423",
-      "triangles" : 8172
+      "hash" : "5635bbec14aaa65b",
+      "triangles" : 3132
     },
     "pp-ppt1000-far" : {
-      "hash" : "23f0a74182801ec7",
-      "triangles" : 3944
+      "hash" : "6106ab079f9101cf",
+      "triangles" : 1488
     },
     "prop-busStop" : {
       "hash" : "8f8a77422e678144",
@@ -2262,8 +2258,8 @@
       "triangles" : 3932
     },
     "set-BLUE-head" : {
-      "hash" : "308636d30e2a3af1",
-      "triangles" : 14636
+      "hash" : "2bc37856af5c6905",
+      "triangles" : 9544
     },
     "set-BLUE-tail" : {
       "hash" : "337fadb880d6dc2c",
@@ -2586,8 +2582,8 @@
       "triangles" : 4208
     },
     "set-emu900-head" : {
-      "hash" : "37080a18cd01403e",
-      "triangles" : 7045
+      "hash" : "4640e274fb90850a",
+      "triangles" : 4682
     },
     "set-emu900-panto" : {
       "hash" : "176ec65bbebfd531",
@@ -2598,8 +2594,8 @@
       "triangles" : 4208
     },
     "set-emu900-tail" : {
-      "hash" : "85fce779e24c26a9",
-      "triangles" : 7045
+      "hash" : "458dafba7e29dff5",
+      "triangles" : 4682
     },
     "set-emu900Far-car" : {
       "hash" : "7b9a19b7fb9f5fc2",
@@ -2626,8 +2622,8 @@
       "triangles" : 1704
     },
     "set-emu900Far-head" : {
-      "hash" : "7f1a742e87592da5",
-      "triangles" : 2188
+      "hash" : "ab1ec731f748f628",
+      "triangles" : 2178
     },
     "set-emu900Far-panto" : {
       "hash" : "9fd378308b821181",
@@ -2638,8 +2634,8 @@
       "triangles" : 1704
     },
     "set-emu900Far-tail" : {
-      "hash" : "61876d83e231834",
-      "triangles" : 2188
+      "hash" : "2ec49c7140e1e88",
+      "triangles" : 2178
     },
     "set-emu3000-car" : {
       "hash" : "9920e3e7dcb887e9",
@@ -2966,32 +2962,32 @@
       "triangles" : 4032
     },
     "set-pushPull-car" : {
-      "hash" : "8157452de6d75423",
-      "triangles" : 8172
+      "hash" : "5635bbec14aaa65b",
+      "triangles" : 3132
     },
     "set-pushPull-head" : {
       "hash" : "610de415b559567b",
       "triangles" : 9964
     },
     "set-pushPullE1000-car" : {
-      "hash" : "8157452de6d75423",
-      "triangles" : 8172
+      "hash" : "5635bbec14aaa65b",
+      "triangles" : 3132
     },
     "set-pushPullE1000-head" : {
-      "hash" : "427e2241d3902664",
-      "triangles" : 6388
+      "hash" : "baa6ee7c3fc01a",
+      "triangles" : 4754
     },
     "set-pushPullE1000Far-car" : {
-      "hash" : "23f0a74182801ec7",
-      "triangles" : 3944
+      "hash" : "6106ab079f9101cf",
+      "triangles" : 1488
     },
     "set-pushPullE1000Far-head" : {
-      "hash" : "db8523882327a552",
-      "triangles" : 3460
+      "hash" : "a3b7e42a38e4bb00",
+      "triangles" : 2342
     },
     "set-pushPullFar-car" : {
-      "hash" : "23f0a74182801ec7",
-      "triangles" : 3944
+      "hash" : "6106ab079f9101cf",
+      "triangles" : 1488
     },
     "set-pushPullFar-head" : {
       "hash" : "84d460de5c1bea97",
@@ -3050,8 +3046,8 @@
       "triangles" : 6476
     },
     "set-R100CK-head" : {
-      "hash" : "487acd6df3bce14e",
-      "triangles" : 7318
+      "hash" : "e6116d5f851a647a",
+      "triangles" : 4772
     },
     "set-R100CK-tail" : {
       "hash" : "b4051d0b39a32d13",
@@ -3062,8 +3058,8 @@
       "triangles" : 4008
     },
     "set-R100CKFar-head" : {
-      "hash" : "af63d1ff49283b2b",
-      "triangles" : 3466
+      "hash" : "2c7d930f2864cb58",
+      "triangles" : 2332
     },
     "set-R100CKFar-tail" : {
       "hash" : "ef9f2efbc0b26108",
@@ -3545,25 +3541,21 @@
       "hash" : "7ff73b13a4a3782f",
       "triangles" : 1372
     },
-    "light-set-R100CK-head": {
-      "hash": "1fd3b248b872dc81",
-      "triangles": 236
-    },
     "tra-r100-r122-orange-locomotive": {
-      "hash": "487acd6df3bce14e",
-      "triangles": 7318
+      "hash": "e6116d5f851a647a",
+      "triangles": 4772
     },
     "tra-r100-r122-orange-locomotive-far": {
-      "hash": "af63d1ff49283b2b",
-      "triangles": 3466
+      "hash": "2c7d930f2864cb58",
+      "triangles": 2332
     },
     "tra-r100-r123-breezy-blue-locomotive": {
-      "hash": "8ac816abe00dbe5e",
-      "triangles": 7318
+      "hash": "4709ea8fa283c547",
+      "triangles": 4772
     },
     "tra-r100-r123-breezy-blue-locomotive-far": {
-      "hash": "e30347f3524cd9",
-      "triangles": 3466
+      "hash": "1e2b7daaa7932e02",
+      "triangles": 2332
     },
     "tra-breezy-blue-coach-mixed": {
       "hash": "e705cb03343f6ee",
@@ -3645,10 +3637,6 @@
       "hash": "64144cc65a245785",
       "triangles": 56
     },
-    "light-set-BLUEFar-head": {
-      "hash": "19921e885f068230",
-      "triangles": 84
-    },
     "light-set-BLUEFar-panto": {
       "hash": "efa78741a25cb70d",
       "triangles": 64
@@ -3674,8 +3662,8 @@
       "triangles": 1580
     },
     "set-BLUEFar-head": {
-      "hash": "e68df960b8d871b8",
-      "triangles": 6932
+      "hash": "25961b92fd2dc13b",
+      "triangles": 4664
     },
     "set-BLUEFar-panto": {
       "hash": "c2c5baed7016e3c0",

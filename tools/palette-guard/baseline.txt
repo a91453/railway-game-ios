@@ -100,13 +100,6 @@ Map3DProps.swift E6E4DC
 Map3DProps.swift FF4433
 Map3DProps.swift FFC23A
 Map3DProps.swift FFE3B0
-Map3DR100.swift 30363A
-Map3DR100.swift 30475C
-Map3DR100.swift 626B70
-Map3DR100.swift 727B81
-Map3DR100.swift 943D36
-Map3DR100.swift E8BC35
-Map3DR100.swift EEEFE8
 Map3DRealFacade.swift 4A544E
 Map3DRealFacade.swift C6D6C3
 Map3DRealFacade.swift CDD0CC
