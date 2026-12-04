@@ -392,7 +392,8 @@ public struct Map3DModelPack: Sendable {
         models += [Map3DG12.model(), Map3DG12.model(far: true)]
         for far in [false, true] { models += Map3DTRADiesel.Unit.allCases.compactMap { Map3DTRADiesel.model($0, far: far) } }
         for far in [false, true] {
-            models += Map3DKaohsiungCAF.Unit.allCases.map { Map3DKaohsiungCAF.model($0, far: far) }
+            // Decision 1132: the studio's whole CAF Urbos 3; the Citadis still drawn.
+            models += [Map3DKaohsiungCAF.model(far: far)].compactMap { $0 }
             models += Map3DKaohsiungCitadis.Unit.allCases.map { Map3DKaohsiungCitadis.model($0, far: far) }
         }
         for far in [false, true] {

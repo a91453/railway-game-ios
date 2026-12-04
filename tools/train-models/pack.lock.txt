@@ -839,10 +839,10 @@ set-kaohsiung-tail lamps light-set-kaohsiung-tail 885fe00b774a5b1a
 set-kaohsiungFar-car lamps light-set-kaohsiungFar-car 65507ba9710a09d5
 set-kaohsiungFar-head lamps light-set-kaohsiungFar-head fddae2d1c388e086
 set-kaohsiungFar-tail lamps light-set-kaohsiungFar-tail a4340b9af7d1392e
-set-klrtCAF-head lamps light-set-klrtCAF-head 8da75de6c3ab1a5f
-set-klrtCAF-tail lamps light-set-klrtCAF-tail 976e069ac744e0fe
-set-klrtCAFFar-head lamps light-set-klrtCAFFar-head 65f07a66affd7805
-set-klrtCAFFar-tail lamps light-set-klrtCAFFar-tail e91c2446e45a8748
+set-klrtCAF-head lamps light-set-klrtCAF-head d408c860bdccb51c
+set-klrtCAF-tail lamps light-set-klrtCAF-tail c98301f17640d8f2
+set-klrtCAFFar-head lamps light-set-klrtCAFFar-head 7dd922cd55dab384
+set-klrtCAFFar-tail lamps light-set-klrtCAFFar-tail 121580d2706b5f1e
 set-klrtCitadis-head lamps light-set-klrtCitadis-head 236478935f228b04
 set-klrtCitadis-tail lamps light-set-klrtCitadis-tail 315886091c03a8f3
 set-klrtCitadisFar-head lamps light-set-klrtCitadisFar-head dc0df0c622043200

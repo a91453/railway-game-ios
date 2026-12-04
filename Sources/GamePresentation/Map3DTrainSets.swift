@@ -1076,7 +1076,8 @@ public struct Map3DTrainSet: Sendable {
 
     /// Decision 496: a real light rail's five-module train, `modules`
     /// front to back placed at `centres` as its assembly has them
-    /// (`tools/kaohsiung-light-rail/assembly-*.json`), the last turned round,
+    /// (`tools/kaohsiung-light-rail/assembly-*.json`; since decision 1132
+    /// only the Citadis), the last turned round,
     /// cut at its middle into the light metro's two cars as
     /// ``articulated(_:formation:cuts:lamps:)`` cuts the five-section LRT,
     /// the ends' lamp lenses lit (``litLenses(_:front:)``). `far`: the
@@ -1099,14 +1100,16 @@ public struct Map3DTrainSet: Sendable {
         }
     }
 
-    /// Decision 1122: a New Taipei light rail's train, the local studio's
-    /// whole five-module model (``Map3DDanhaiLRT``, ``Map3DAnkengLRT``), cut
-    /// at x 0 into its two halves as ``articulated(_:formation:cuts:lamps:)``
-    /// cuts any LRT, each half at its own length (decision 985). Lamps as
+    /// Decision 1122: a real light rail's train, the local studio's whole
+    /// five-module model (``Map3DDanhaiLRT``, ``Map3DAnkengLRT``; decision
+    /// 1132: ``Map3DKaohsiungCAF``), cut at x 0
+    /// into its two halves as ``articulated(_:formation:cuts:lamps:)`` cuts
+    /// any LRT, each half at its own length (decision 985): the whole train
+    /// its real 33 to 34 m, a real line's and the player's alike. Lamps as
     /// the studio's cars have them (``Map3DTRADiesel/litEnds(_:front:back:)``):
     /// the white headlamps at the front half's front, the red tail lamps at
     /// the back half's back. Before its mesh decodes, a plain car.
-    static func newTaipeiLRT(_ key: String, far: Bool, model: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
+    static func studioLRT(_ key: String, far: Bool, model: @escaping @Sendable () -> Map3DModelPack.Model?) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? key + "Far" : key, ownLengths: true, fixedCars: 2, far: far ? nil : key + "Far") {
             let train = model() ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: key)
             let cars = articulated(key, formation: train, cuts: [0], lamps: nil).build()
@@ -1118,30 +1121,31 @@ public struct Map3DTrainSet: Sendable {
     /// Decision 496: the Danhai light rail's train; decision 1122: the
     /// studio's (``Map3DDanhaiLRT``).
     static func danhaiLRT(far: Bool = false) -> Map3DTrainSet {
-        newTaipeiLRT(Map3DDanhaiLRT.key, far: far) { Map3DDanhaiLRT.model(far: far) }
+        studioLRT(Map3DDanhaiLRT.key, far: far) { Map3DDanhaiLRT.model(far: far) }
     }
 
     /// Decision 496: the Ankeng light rail's train; decision 1122: the
     /// studio's (``Map3DAnkengLRT``).
     static func ankengLRT(far: Bool = false) -> Map3DTrainSet {
-        newTaipeiLRT(Map3DAnkengLRT.key, far: far) { Map3DAnkengLRT.model(far: far) }
+        studioLRT(Map3DAnkengLRT.key, far: far) { Map3DAnkengLRT.model(far: far) }
     }
 
-    /// Decision 496: the Kaohsiung light rail's first fleet, CAF's Urbos 3
-    /// (#1506's ``Map3DKaohsiungCAF``), C1 S1 R S2 C2.
+    /// Decision 496: the Kaohsiung light rail's first fleet, CAF's Urbos 3;
+    /// decision 1132: the studio's (``Map3DKaohsiungCAF``).
     static func kaohsiungCAF(far: Bool = false) -> Map3DTrainSet {
-        fiveModuleLRT("klrtCAF", far: far, centres: [13.1915, 5.65, 0, -5.65, -13.1915]) {
-            Map3DKaohsiungCAF.Unit.allCases.map { Map3DKaohsiungCAF.model($0, far: far) }
-        }
+        studioLRT(Map3DKaohsiungCAF.key, far: far) { Map3DKaohsiungCAF.model(far: far) }
     }
 
     /// Decision 496: its second, Alstom's Citadis 305 (#1506's
-    /// ``Map3DKaohsiungCitadis``), M1 SC1 NP SC2 M2.
+    /// ``Map3DKaohsiungCitadis``), M1 SC1 NP SC2 M2. Decision 1132: it
+    /// stays drawn until the studio's far front half is under half its
+    /// near one (decision 420; revision-2's 1,562 of 3,086).
     static func kaohsiungCitadis(far: Bool = false) -> Map3DTrainSet {
         fiveModuleLRT("klrtCitadis", far: far, centres: [12.775, 5.325, 0, -5.325, -12.775]) {
             Map3DKaohsiungCitadis.Unit.allCases.map { Map3DKaohsiungCitadis.model($0, far: far) }
         }
     }
+
 
     /// Decision 558: a Wenhu line train: pairs of an A car and a B car,
     /// A-B-A-B (four cars, the line's), none turned round: the A car's +x
