@@ -70,6 +70,11 @@ extension TimetableCheckupBudgets {
         // Decision 1144: the Hohi Line bought alone from a game begun round Kumamoto (2026-12-04: all 0).
         "fukuoka jrkyushu:HH simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka jrkyushu:HH realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        // Decision 1147: the Nippo Line's two lines bought together from a game begun round Oita
+        // (2026-12-04: simple 3 late, worst 8.7 min north of Oita, peak gap +8.7 min at Kokura 08:08;
+        // realistic 0 late, peak gap +4.7 min at Oita 07:50).
+        "fukuoka jrkyushu:NP+NS simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 9),
+        "fukuoka jrkyushu:NP+NS realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 5),
         // Decision 1029: the Sanyo Shinkansen, on sale under the realistic
         // rules only; decision 1032 / 1082: bought after the unified Kyushu
         // Shinkansen, whose Hakata platforms it stops at, played together.
