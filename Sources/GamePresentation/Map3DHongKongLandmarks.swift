@@ -8,7 +8,9 @@ import GameCore
 // `game-art-previews/docs/art/hk-landmarks-2026-11/revision-11/`);
 // `tools/landmarks/glb_to_swift.py --legacy hongkong` writes them into
 // `Map3DHongKongLandmarkMeshes.swift`. Decision 793 adds the bank
-// headquarters at 1 Queen's Road Central, which the studio made again;
+// headquarters at 1 Queen's Road Central, which the studio made again
+// (and fixed in 793's later note: `railway-assets-private-2`,
+// `hk-landmark-hsbc-fix-2026-12/revision-2/`);
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
 // curved roofs rebuilt piece by piece from the surveyed one. Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
