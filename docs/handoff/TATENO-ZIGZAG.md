@@ -2,6 +2,8 @@
 
 ## 進度
 
+- **2026-12-05 做完了**：決策 1161（`docs/decisions/1161.md`），Mac 本機 session，分支 `claude/max-tateno-zigzag`。一般收購在折返處摺疊鋪軌；以下是交出時的紀錄，留著對照。
+
 - 做到哪：只查完、沒動程式。號誌站（決策 1153，#3122）已合，立野改 Z 字可以開工；這串壓縮過一次，把它交出去。
 - 已驗證：立野的兩處折返（`tools/fukuoka-map/hohi_line_sources.json` 的 `reversalsLaidAsLoops`）一處正好在立野站（130.964709, 32.877958），另一處是西邊約 925 m 的上部尾端線（130.954809, 32.878219）。
 - 下一步的第一個指令：`sed -n 2174,2300p Sources/GamePresentation/RealLineAcquisition.swift`（一般收購的 `offer`，看它在哪裡把整條線當成一條 `path`）。
