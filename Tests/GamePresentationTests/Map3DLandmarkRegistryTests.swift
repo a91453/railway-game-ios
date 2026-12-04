@@ -161,6 +161,12 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
     /// triangles) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
+    /// Decision 1133: 32 MB, under a sixth of the 206 MB baseline (15.5%),
+    /// once the Yamaguchi landmarks (Kintai Bridge, Rurikoji's pagoda,
+    /// Akama Shrine with its komainu, the Kanmon Bridge's two halves and
+    /// Kaikyo Yume Tower) took the Japan map's to some 28.4 MB, Kyushu's
+    /// eight prefectures and Yamaguchi on one map bought whole; a game
+    /// builds only the land it holds (decision 969).
     /// Decision 1110: the square is 8.192 km (half a map tile) and holds
     /// 100,000 triangles. A chunk is drawn in full only within the
     /// camera's detail reach of its target or of the ground under its eye
@@ -205,7 +211,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 }
             }
             XCTAssertLessThanOrEqual(most, 100_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 28_000_000, "\(map): every landmark's meshes, near and far")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 32_000_000, "\(map): every landmark's meshes, near and far")
         }
     }
 
