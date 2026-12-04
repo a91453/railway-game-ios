@@ -418,6 +418,13 @@ public struct Map3DStreaming: Sendable {
     /// second block must be, in metres: some 3.6 s ahead of a High Speed
     /// Rail train at ten times real time, more than a block takes.
     public static let hurry: Float = 3_000
+    /// Speed (metres a second, scene x/z) above which chunk streaming runs at
+    /// elevated CPU priority (Apple Silicon P-cores) so 300 km/h × 10× runs
+    /// never fall behind on E-cores.
+    public static let urgentSpeed: Float = 150
+    /// When memory runs short while moving, chunks more than this far behind
+    /// the camera (metres) are shed before anything in the forward corridor.
+    public static let rearKeepOnMemoryShed: Float = 1_024
 
     /// The chunks a 3D map has and is building, and what to do next as
     /// its camera moves: the scene first built (``init(scene:map:kept:)``),
@@ -448,6 +455,12 @@ public struct Map3DStreaming: Sendable {
         private var inFlight: [(keys: [Key], around: Map3DPoint, ahead: Map3DPoint?)] = []
         /// The chunks being built, for the scene ``generation``.
         public var building: [Key] { inFlight.flatMap(\.keys) }
+        /// Whether chunk streaming is actively keeping up with a fast-moving
+        /// camera (e.g. HSR at 3×–10×) or running a catch-up second block,
+        /// warranting P-core `.userInitiated` priority instead of `.utility`.
+        public var isUrgent: Bool {
+            simd_length(motion.velocity) >= Map3DStreaming.urgentSpeed || inFlight.count > 1
+        }
         /// Decision 368: the scene point the newest block is built in full round
         /// (``Map3DScene/chunks(_:of:world:snapshot:skyline:baseMap:cityTiles:footprints:heights:lineBands:railways:temples:noBuild:trackCover:detail:)``'s
         /// `detail`): the target when it was asked for.
@@ -645,14 +658,33 @@ public struct Map3DStreaming: Sendable {
         /// keeps), and those it sees are kept however far: pulled out
         /// over the heaviest save, the 600 MB budget let go of the scene's
         /// chunks at the screen's edge and left them empty.
-        public mutating func shed(farFrom target: Map3DPoint, radius: Float, seeing camera: Map3DCamera? = nil) -> [Key] {
+        public mutating func shed(farFrom target: Map3DPoint, radius: Float, seeing camera: Map3DCamera? = nil,
+                                  ahead: SIMD2<Float>? = nil) -> [Key] {
             let reach = max(radius, Map3DStreaming.around)
+            let velocity = Self.velocity(motion: motion.velocity, ahead: ahead)
+            let speed = simd_length(velocity)
             var candidates = built.subtracting(building).map { (key: $0, distance: Map3DStreaming.distance(of: $0, to: target)) }
             if let camera {
-                let velocity = Self.velocity(motion: motion.velocity, ahead: nil)
                 let kept = Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
                 candidates = candidates.filter { $0.distance > Map3DStreaming.around && !kept.contains($0.key)
                     && !grid.isSeen($0.key, by: camera, slack: Map3DStreaming.slack) }
+            } else if speed >= Map3DStreaming.still {
+                // Moving fast (e.g. HSR at 10×): shed chunks left behind beyond
+                // `rearKeepOnMemoryShed` and off to the sides, while preserving
+                // the pre-built forward corridor so memory relief never wipes
+                // out the runway directly ahead of the train.
+                let forward = velocity / speed
+                let side = Map3DScene.chunkSize
+                let at = SIMD2(target.x, target.z)
+                let keptAhead = Set(grid.wantedWithin(slack: 0, target: target, velocity: velocity).map(\.key))
+                candidates = candidates.filter { entry in
+                    if entry.distance <= Map3DStreaming.rearKeepOnMemoryShed { return false }
+                    let centre = SIMD2((Float(entry.key.column) + 0.5) * side, (Float(entry.key.row) + 0.5) * side)
+                    let along = ((centre - at) * forward).sum()
+                    if along < -Map3DStreaming.rearKeepOnMemoryShed { return true }
+                    if keptAhead.contains(entry.key) { return false }
+                    return entry.distance > reach
+                }
             } else {
                 candidates = candidates.filter { $0.distance > reach }
             }

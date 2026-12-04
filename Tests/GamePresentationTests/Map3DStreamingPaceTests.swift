@@ -225,4 +225,74 @@ final class Map3DStreamingPaceTests: XCTestCase {
         XCTAssertFalse(Map3DStreaming.isOnTheWay(Key(column: 3, row: 4), target: .zero, velocity: SIMD2(833, 0)))
         XCTAssertFalse(Map3DStreaming.isOnTheWay(Key(column: 1, row: 1), target: .zero, velocity: .zero))
     }
+
+    /// Low-memory `shed` during a 300 km/h × 10× run preserves the pre-built
+    /// forward corridor (up to `Map3DStreaming.ahead`) and sheds rear chunks
+    /// beyond `rearKeepOnMemoryShed` instead of wiping the runway ahead.
+    func testMemoryShedWhileMovingPreservesForwardCorridorAndDropsRearChunks() {
+        var window = window()
+        let heading = SIMD2<Float>(1, 0)
+        // Establish 833 m/s eastbound motion.
+        for frame in 0..<60 {
+            let t = Double(frame) / 60
+            let step = window.step(target: Map3DPoint(833 * Float(t), 0, 0), at: t, ahead: heading)
+            if !step.build.isEmpty {
+                XCTAssertTrue(window.finished(step.build, generation: 0))
+            }
+        }
+        XCTAssertTrue(window.isUrgent, "833 m/s motion should elevate builder priority to P-cores")
+
+        let target = Map3DPoint(833, 0, 0)
+        let aheadKey = window.grid.key(of: Map3DPoint(target.x + 4_500, 0, 0))
+        let rearKey = window.grid.key(of: Map3DPoint(target.x - 2_500, 0, 0))
+        XCTAssertTrue(window.built.contains(aheadKey), "Pre-built 4.5 km ahead chunk exists before shed")
+        XCTAssertTrue(window.built.contains(rearKey), "Rear 2.5 km chunk exists before shed")
+
+        let dropped = Set(window.shed(farFrom: target, radius: 100, seeing: nil, ahead: heading))
+        XCTAssertFalse(dropped.contains(aheadKey), "Forward corridor must survive low-memory shed")
+        XCTAssertTrue(window.built.contains(aheadKey))
+        XCTAssertTrue(dropped.contains(rearKey), "Rear chunks beyond rearKeepOnMemoryShed should be shed first")
+    }
+
+    /// Even when low-memory `shed` triggers every 10 seconds during a 60-second
+    /// 300 km/h × 10× HSR run, the train never flies into missing ground.
+    func testTenTimesHighSpeedRunSurvivesRepeatedMemorySheds() {
+        var window = window()
+        let way = slant / (slant * slant).sum().squareRoot()
+        var due: [(keys: [Key], at: Double)] = []
+        var nextShed = 10.0
+        var missingUnder = 0
+        var missingAhead = 0
+
+        for frame in 0..<3_600 {
+            let now = Double(frame) / 60
+            for block in due where now >= block.at {
+                XCTAssertTrue(window.finished(block.keys, generation: 0))
+            }
+            due.removeAll { now >= $0.at }
+
+            let along = way * speed * Float(now)
+            let target = Map3DPoint(along.x, 0, along.y)
+            if now >= nextShed {
+                _ = window.shed(farFrom: target, radius: 100, seeing: nil, ahead: way)
+                nextShed += 10.0
+            }
+            let step = window.step(target: target, at: now, ahead: way)
+            if !step.build.isEmpty {
+                let took = Cost.taipei.seconds(step.build)
+                due.append((step.build, now + took))
+            }
+            let under = window.grid.key(of: target)
+            if !window.built.contains(under) { missingUnder += 1 }
+            for metres in stride(from: Float(256), through: 2_000, by: 256) {
+                let pt = along + way * metres
+                if !window.built.contains(window.grid.key(of: Map3DPoint(pt.x, 0, pt.y))) {
+                    missingAhead += 1
+                    break
+                }
+            }
+        }
+        XCTAssertEqual(missingUnder, 0, "Train must never lose ground beneath it after memory sheds")
+        XCTAssertEqual(missingAhead, 0, "Next 2 km ahead must stay built after memory sheds")
+    }
 }
