@@ -119,10 +119,11 @@ final class NippoLineTests: XCTestCase {
         XCTAssertEqual(stuck, 1, "minutes of the day with a deadlock")
         for line in lines {
             let after = try XCTUnwrap(played.line(id: line.id))
-            // South of Oita a set runs empty from Nobeoka to Miyazaki
-            // Airport at 2:05, the next day.
-            let today = line.runs.filter { ($0.times.first?.departure ?? 0) < GameTime.secondsPerDay }
-            XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, today.count, "every run of the day sent")
+            // Every run of the day sent but, south of Oita, the set that
+            // runs empty from Nobeoka at 2:05, the next day.
+            let unsent = zip(after.runs, after.runDays).filter { $0.1 == nil }.map(\.0)
+            XCTAssertEqual(unsent.map { $0.times.first?.departure ?? 0 }, line.id == lines.first?.id ? [] : [26 * 3600 + 5 * 60 + 35],
+                           "every run of the day sent")
         }
     }
 
