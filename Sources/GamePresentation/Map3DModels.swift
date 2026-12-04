@@ -313,6 +313,9 @@ public struct Map3DModelPack: Sendable {
         // Decision 1109: Ocean Park's cable car's cabins and towers, after
         // them and before the route bus.
         groups.append { Map3DOceanParkCableway.drawn }
+        // Phase 4b: trackside rigid-body micro-animation parts (freight gantry
+        // crane trolley near/far), before the route bus.
+        groups.append { Map3DTracksideMicroAnim.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model
         // before them moves.
         groups.append { [Map3DLowFloorBus.routeModel()] }
@@ -391,7 +394,6 @@ public struct Map3DModelPack: Sendable {
         // R21 (first-batch EMD G12) is a static study, not an operating set.
         models += [Map3DG12.model(), Map3DG12.model(far: true)]
         for far in [false, true] { models += Map3DTRADiesel.Unit.allCases.compactMap { Map3DTRADiesel.model($0, far: far) } }
-        for far in [false, true] { models += Map3DE200MingriStyle.Role.allCases.map { Map3DE200MingriStyle.model($0, far: far) } }
         for far in [false, true] {
             // Decision 1132: the studio's whole Kaohsiung light rail trains.
             models += [Map3DKaohsiungCAF.model(far: far), Map3DKaohsiungCitadis.model(far: far)].compactMap { $0 }
@@ -419,9 +421,7 @@ public struct Map3DModelPack: Sendable {
             // Decision 449: the running cars' lamps lit each frame at the
             // train's ends, and their windows' models, last.
             let lit = Map3DTrainLights.split(Map3DTrainOcclusion.baked(Map3DTrainMaterial.marked(models)), recipes: models)
-            // This paint study compares stored operating units: retain the same
-            // bake-then-unlight order without registering another running set.
-            self.models = lit.models.map { $0.name.hasPrefix("e200mingri-style-") ? Map3DTrainLights.unlit($0) : $0 }
+            self.models = lit.models
             lights = lit.cars
             // Decision 806: what each running car wears in the Christmas
             // livery, from its name and its side walls.

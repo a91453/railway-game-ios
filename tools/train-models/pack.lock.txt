@@ -108,6 +108,8 @@ fi-signal-red-amber
 fi-walk-dark
 fi-walk-stop
 fi-walk-walk
+freight-gantry-trolley
+freight-gantry-trolley-far
 green-commuter-formation
 green-commuter-leading
 green-commuter-trailing
@@ -630,18 +632,18 @@ set-BLUEFar-fourth lamps light-set-BLUEFar-fourth da3cb890dbe6e699
 set-BLUEFar-head lamps - 3027dd7298ad1845
 set-BLUEFar-panto lamps light-set-BLUEFar-panto da3cb890dbe6e699
 set-BLUEFar-tail lamps light-set-BLUEFar-tail da3cb890dbe6e699
-set-E200CK-car lamps light-set-E200CK-car 11d2f995c7c1ed25
+set-E200CK-car lamps light-set-E200CK-car cee037e63743b2b5
 set-E200CK-head lamps - acaea01801bfd60d
-set-E200CK-tail lamps light-set-E200CK-tail 69d8015de59d0bd
-set-E200CKFar-car lamps light-set-E200CKFar-car 11d2f995c7c1ed25
+set-E200CK-tail lamps light-set-E200CK-tail 71df6eb967405c05
+set-E200CKFar-car lamps light-set-E200CKFar-car cee037e63743b2b5
 set-E200CKFar-head lamps - ba3f6d8d46c9f2d5
-set-E200CKFar-tail lamps light-set-E200CKFar-tail 69d8015de59d0bd
-set-E500CK-car lamps light-set-E500CK-car 11d2f995c7c1ed25
-set-E500CK-head lamps - 17bc5856fa550585
-set-E500CK-tail lamps light-set-E500CK-tail 69d8015de59d0bd
-set-E500CKFar-car lamps light-set-E500CKFar-car 11d2f995c7c1ed25
-set-E500CKFar-head lamps - c5464a1784a559ed
-set-E500CKFar-tail lamps light-set-E500CKFar-tail 69d8015de59d0bd
+set-E200CKFar-tail lamps light-set-E200CKFar-tail 71df6eb967405c05
+set-E500CK-car lamps light-set-E500CK-car cee037e63743b2b5
+set-E500CK-head lamps - 3cd6a3043123d855
+set-E500CK-tail lamps light-set-E500CK-tail 71df6eb967405c05
+set-E500CKFar-car lamps light-set-E500CKFar-car cee037e63743b2b5
+set-E500CKFar-head lamps - 9dc87b7123f5e7d1
+set-E500CKFar-tail lamps light-set-E500CKFar-tail 71df6eb967405c05
 set-FREIGHT-car lamps - 2b0cc64da8d3d885
 set-FREIGHT-centre lamps - 2b0cc64da8d3d885
 set-FREIGHT-fourth lamps - b2d446d171a585c5
@@ -658,24 +660,24 @@ set-HAIFENGFar-car lamps light-set-HAIFENGFar-car a57a70a155fef955
 set-HAIFENGFar-head lamps light-set-HAIFENGFar-head c8be0144a21c0b1d
 set-HAIFENGFar-panto lamps light-set-HAIFENGFar-panto cbf29ce484222325
 set-HAIFENGFar-tail lamps light-set-HAIFENGFar-tail e686c99481cdbf9d
-set-MINGRI-car lamps light-set-MINGRI-car 11d2f995c7c1ed25
-set-MINGRI-head lamps - acaea01801bfd60d
-set-MINGRI-tail lamps light-set-MINGRI-tail 69d8015de59d0bd
-set-MINGRIFar-car lamps light-set-MINGRIFar-car 11d2f995c7c1ed25
-set-MINGRIFar-head lamps - ba3f6d8d46c9f2d5
-set-MINGRIFar-tail lamps light-set-MINGRIFar-tail 69d8015de59d0bd
-set-R100CK-car lamps light-set-R100CK-car 11d2f995c7c1ed25
+set-MINGRI-car lamps light-set-MINGRI-car cee037e63743b2b5
+set-MINGRI-head lamps - 3cd6a3043123d855
+set-MINGRI-tail lamps light-set-MINGRI-tail 71df6eb967405c05
+set-MINGRIFar-car lamps light-set-MINGRIFar-car cee037e63743b2b5
+set-MINGRIFar-head lamps - 9dc87b7123f5e7d1
+set-MINGRIFar-tail lamps light-set-MINGRIFar-tail 71df6eb967405c05
+set-R100CK-car lamps light-set-R100CK-car cee037e63743b2b5
 set-R100CK-head lamps - 639dd476d65d2574
-set-R100CK-tail lamps light-set-R100CK-tail 69d8015de59d0bd
-set-R100CKFar-car lamps light-set-R100CKFar-car 11d2f995c7c1ed25
+set-R100CK-tail lamps light-set-R100CK-tail 71df6eb967405c05
+set-R100CKFar-car lamps light-set-R100CKFar-car cee037e63743b2b5
 set-R100CKFar-head lamps - 7127b88489e0fa49
-set-R100CKFar-tail lamps light-set-R100CKFar-tail 69d8015de59d0bd
-set-R200CK-car lamps light-set-R200CK-car 11d2f995c7c1ed25
+set-R100CKFar-tail lamps light-set-R100CKFar-tail 71df6eb967405c05
+set-R200CK-car lamps light-set-R200CK-car cee037e63743b2b5
 set-R200CK-head lamps - 3f81e05ad82063e5
-set-R200CK-tail lamps light-set-R200CK-tail 69d8015de59d0bd
-set-R200CKFar-car lamps light-set-R200CKFar-car 11d2f995c7c1ed25
+set-R200CK-tail lamps light-set-R200CK-tail 71df6eb967405c05
+set-R200CKFar-car lamps light-set-R200CKFar-car cee037e63743b2b5
 set-R200CKFar-head lamps - c75cee795c5bc0e1
-set-R200CKFar-tail lamps light-set-R200CKFar-tail 69d8015de59d0bd
+set-R200CKFar-tail lamps light-set-R200CKFar-tail 71df6eb967405c05
 set-SHANLAN-car lamps light-set-SHANLAN-car a57a70a155fef955
 set-SHANLAN-head lamps light-set-SHANLAN-head e7b331b7b301d25d
 set-SHANLAN-panto lamps light-set-SHANLAN-panto cbf29ce484222325
@@ -684,19 +686,19 @@ set-SHANLANFar-car lamps light-set-SHANLANFar-car a57a70a155fef955
 set-SHANLANFar-head lamps light-set-SHANLANFar-head c8be0144a21c0b1d
 set-SHANLANFar-panto lamps light-set-SHANLANFar-panto cbf29ce484222325
 set-SHANLANFar-tail lamps light-set-SHANLANFar-tail e686c99481cdbf9d
-set-STAR-car lamps light-set-STAR-car 11d2f995c7c1ed25
-set-STAR-head lamps - 17bc5856fa550585
-set-STAR-tail lamps light-set-STAR-tail 69d8015de59d0bd
-set-STARFar-car lamps light-set-STARFar-car 11d2f995c7c1ed25
-set-STARFar-head lamps - c5464a1784a559ed
-set-STARFar-tail lamps light-set-STARFar-tail 69d8015de59d0bd
-set-SUMMER-car lamps light-set-SUMMER-car 11d2f995c7c1ed25
+set-STAR-car lamps light-set-STAR-car cee037e63743b2b5
+set-STAR-head lamps - 3cd6a3043123d855
+set-STAR-tail lamps light-set-STAR-tail 71df6eb967405c05
+set-STARFar-car lamps light-set-STARFar-car cee037e63743b2b5
+set-STARFar-head lamps - 9dc87b7123f5e7d1
+set-STARFar-tail lamps light-set-STARFar-tail 71df6eb967405c05
+set-SUMMER-car lamps light-set-SUMMER-car cee037e63743b2b5
 set-SUMMER-head lamps - 9330b163b2f33091
-set-SUMMER-tail lamps light-set-SUMMER-tail 69d8015de59d0bd
+set-SUMMER-tail lamps light-set-SUMMER-tail 71df6eb967405c05
 set-SUMMER-tender lamps - b19bce14f52a483d
-set-SUMMERFar-car lamps light-set-SUMMERFar-car 11d2f995c7c1ed25
+set-SUMMERFar-car lamps light-set-SUMMERFar-car cee037e63743b2b5
 set-SUMMERFar-head lamps - 82b16b80f25eb4b9
-set-SUMMERFar-tail lamps light-set-SUMMERFar-tail 69d8015de59d0bd
+set-SUMMERFar-tail lamps light-set-SUMMERFar-tail 71df6eb967405c05
 set-SUMMERFar-tender lamps - 4430c38fed4e3825
 set-ankengLRT-head lamps light-set-ankengLRT-head af292993ccd73716
 set-ankengLRT-tail lamps light-set-ankengLRT-tail 3c53d6dfd3c93185
@@ -875,13 +877,13 @@ set-metroGeneric-car lamps light-set-metroGeneric-car cbf29ce484222325
 set-metroGeneric-head lamps light-set-metroGeneric-head d38aa112f8f8b8d6
 set-metroGeneric-tail lamps light-set-metroGeneric-tail a8d9f4d24ca2f2ae
 set-pushPull-car lamps light-set-pushPull-car 6ab440fe37740e75
-set-pushPull-head lamps - 17bc5856fa550585
+set-pushPull-head lamps - 3cd6a3043123d855
 set-pushPullE1000-car lamps light-set-pushPullE1000-car 6ab440fe37740e75
 set-pushPullE1000-head lamps - e3fb5d767f66a11d
 set-pushPullE1000Far-car lamps light-set-pushPullE1000Far-car 6ab440fe37740e75
 set-pushPullE1000Far-head lamps - bc1ddc00694ae7c1
 set-pushPullFar-car lamps light-set-pushPullFar-car 6ab440fe37740e75
-set-pushPullFar-head lamps - c5464a1784a559ed
+set-pushPullFar-head lamps - 9dc87b7123f5e7d1
 set-puyuma-car lamps light-set-puyuma-car cbf29ce484222325
 set-puyuma-centre lamps light-set-puyuma-centre cbf29ce484222325
 set-puyuma-head lamps light-set-puyuma-head 422947fe0075e247 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.887, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)

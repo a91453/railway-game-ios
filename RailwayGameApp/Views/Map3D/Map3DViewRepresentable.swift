@@ -395,7 +395,8 @@ struct Map3DView: UIViewRepresentable {
             return pack
         } : nil
         view.trains = { [weak view] eye, reach in feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
-                                                                 reach: reach, lit: view?.lampsLit ?? true) }
+                                                                 reach: reach, lit: view?.lampsLit ?? true,
+                                                                 microAnim: view?.microAnimBudget ?? .off) }
     }
 
     @MainActor

@@ -223,7 +223,8 @@ public enum Map3DTrains {
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
         reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
-        paints: [LineID: [String: String]] = [:]
+        paints: [LineID: [String: String]] = [:],
+        second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil
     ) -> Frame {
         var frame = Frame()
         for run in motion.runs {
@@ -355,10 +356,15 @@ public enum Map3DTrains {
                 }
             }
         }
-        // Decision 941: the level crossings' booms, where the trains put
-        // them.
+        // Decision 941 & Phase 4b: the level crossings' booms and alternating
+        // red warning lamps, governed by Map3DMicroAnim when provided.
         if let models, let eye {
-            frame.instances += Map3DCrossingBooms.instances(scene.levelCrossings, heads: frame.heads, pack: models, eye: eye)
+            if let microAnim {
+                Map3DCrossingBooms.add(to: &frame, crossings: scene.levelCrossings, pack: models, eye: eye,
+                                       second: second, lit: lit, budget: microAnim)
+            } else {
+                frame.instances += Map3DCrossingBooms.instances(scene.levelCrossings, heads: frame.heads, pack: models, eye: eye)
+            }
         }
         return frame
     }

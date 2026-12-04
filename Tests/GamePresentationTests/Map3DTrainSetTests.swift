@@ -38,7 +38,8 @@ final class Map3DTrainSetTests: XCTestCase {
         // Decision 461: the generic metro car the C381 key drew before.
         let lineColoured: Set = ["metroGeneric", "wenhu"]
         // Decision 430: the Chu-Kuang sets, near and far.
-        // Decision 483: and the Ming-Ri, #1480's E200CK units repainted.
+        // Decision 483: and the Ming-Ri (decision 1137: an E500 and the
+        // Chu-Kuang coaches in its colours).
         let chuKuang: Set = ["E200CK", "E500CK", "R100CK", "R200CK", "SUMMER", "E200CKFar", "E500CKFar", "R100CKFar", "R200CKFar", "SUMMERFar",
                              "MINGRI", "MINGRIFar", "STAR", "STARFar"]  // Decision 953: the Formosa Star's too.
         for set in Map3DTrainSet.all {
@@ -52,12 +53,12 @@ final class Map3DTrainSetTests: XCTestCase {
                 let registered = name == set.headName && set.headOf != nil ? nil : Map3DTrainRegistry.registration(ofSet: set.key)
                 // Decision 331: a tram car is two of its sections.
                 let triangles = registered?.triangles ?? (set.key == "greenTram" ? 2_500...3_200
-                    // Decision 430: #1306's standard coach as measured, 6,476
-                    // triangles near and 4,008 far; the last coach 24 more,
-                    // for its two lamps.
+                    // Decision 1137: the studio's coach, 3,988 triangles near
+                    // and 1,260 far (decision 430: #1306's was 6,476 and
+                    // 4,008); the last coach 24 more, for its two lamps.
                     : [set.middleName, set.tailName].contains(name) && chuKuang.contains(set.key)
-                        ? (set.key.hasSuffix("Far") ? (name == set.tailName ? 4_032...4_032 : 4_008...4_008)
-                                                    : (name == set.tailName ? 6_500...6_500 : 6_476...6_476))
+                        ? (set.key.hasSuffix("Far") ? (name == set.tailName ? 1_284...1_284 : 1_260...1_260)
+                                                    : (name == set.tailName ? 4_012...4_012 : 3_988...3_988))
                     : ["greenCommuter", "threeCarUrban", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 2_000...6_000
                     // Decision 399: a steam locomotive, eight to ten thousand.
                     // Decision 930: the Midsummer Formosa's CT273, 5,370 near
@@ -119,7 +120,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 825: the E200 drawn from photographs, 5,784
                     // near (5,296 since decision 1143) and 1,132 far.
                     : name == set.headName && set.key == "E200CK" ? 5_000...6_000
-                    : name == set.headName && ["E200CKFar", "MINGRIFar"].contains(set.key) ? 1_000...1_300
+                    : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
                     // Decision 1130: the studio's R200, 3,836 near and 1,724 far.
                     : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 1_700...3_900
                     // Decision 554: #1539's EMC and EM, 8,076 near and 3,420 far;
@@ -199,7 +200,7 @@ final class Map3DTrainSetTests: XCTestCase {
                                : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
-                let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "E500CKFar", "STARFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
+                let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
                     : ["greenTram", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 3.2...4.6
                     // Decision 1122: the studio's Danhai and Ankeng cars, their
                     // pantographs raised to 4.65 m (the back half, with none, 3.60 m).
@@ -208,7 +209,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
                     // decision 989: the 700 series', the 700T's own).
-                    : ["E200CK", "E200CKFar", "MINGRI", "MINGRIFar", "highSpeed", "n700s", Map3DN700ST.key, Map3DN700SKamome.key, Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
+                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700ST.key, Map3DN700SKamome.key, Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
                     // Decision 432: and the EMU800's and EMU500's pantographs, 5.2 and 5.0 m;
                     // decision 435: and the EMU900's, 5.18 m.
                     // Decision 554: and #1539's EP's, 5.0 m.
