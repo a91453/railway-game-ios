@@ -681,6 +681,35 @@ fragment half4 map3dOpaqueFragment(Map3DVertexOut in [[stage_in]], constant Map3
     return map3dShade(in, uniforms, surfaces, sunShadow);
 }
 
+// Track 4b: 4×4 Bayer ordered screen-door dissolve for newly streamed chunks
+// during their 0.28 s smoothstep reveal. Kept in separate pipelines so steady-
+// state opaque chunks never execute discard_fragment() and keep Early-Z intact.
+static inline float map3dBayer4x4(float2 pixel) {
+    uint x = uint(pixel.x) & 3u;
+    uint y = uint(pixel.y) & 3u;
+    constant uchar bayer[16] = {
+         0,  8,  2, 10,
+        12,  4, 14,  6,
+         3, 11,  1,  9,
+        15,  7, 13,  5
+    };
+    return (float(bayer[y * 4u + x]) + 0.5) / 16.0;
+}
+
+fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                   constant float &reveal [[buffer(3)]],
+                                   texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    if (reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
+    return map3dShade(in, uniforms, surfaces, sunShadow);
+}
+
+fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                      constant float &reveal [[buffer(3)]],
+                                      texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+    if (reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
+    return map3dFarShade(in, uniforms, surfaces, sunShadow);
+}
+
 // Simplified shading for distant city boxes (Map3DBoxInstance, !chunk.detailed):
 // no discard_fragment(), no water ripples, train reflections, landmark glass,
 // road light pools, detail texture second tap, or night street reflection raycast.

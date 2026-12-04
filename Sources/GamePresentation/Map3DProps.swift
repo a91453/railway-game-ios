@@ -51,6 +51,89 @@ public enum Map3DProp: String, CaseIterable, Sendable {
         return Set((leftOutWhenSaving.map(\.modelName) + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName))
             .compactMap { pack.index(of: $0) })
     }
+}
+
+/// Track 4b: distance-based LOD culling for instanced street props so
+/// sub-pixel small furniture (vending machines, post boxes, bushes, bus stops)
+/// and medium poles/signals are skipped beyond their visible distance while
+/// trees and glowing street lamps remain visible across the full detailed range.
+public enum Map3DPropLOD {
+    public enum Tier: Equatable, Sendable {
+        /// Small pavement furniture (vending, bus stops, bushes, post boxes; < 3.2 m).
+        case small
+        /// Medium street props (utility poles, traffic signals, low structures; < 7.5 m).
+        case medium
+        /// Tall props and night-glow anchors (trees, street lamps, cranes; >= 7.5 m).
+        case tall
+
+        public var maxDistance: Float {
+            switch self {
+            case .small: return Map3DPropLOD.smallDistance
+            case .medium: return Map3DPropLOD.mediumDistance
+            case .tall: return .infinity
+            }
+        }
+    }
+
+    public static let smallDistance: Float = 420
+    public static let mediumDistance: Float = 950
+
+    public struct Table: Sendable {
+        public let tiers: [Tier]
+
+        public init(pack: Map3DModelPack) {
+            let smallNames = Set(
+                Map3DProp.leftOutWhenSaving.map(\.modelName)
+                    + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName)
+            )
+            let mediumNames: Set<String> = [
+                Map3DProp.pole.modelName,
+                Map3DProp.signalGo.modelName,
+                Map3DProp.signalStop.modelName,
+                Map3DProp.signalAmber.modelName,
+            ]
+            let alwaysTallNames: Set<String> = [
+                Map3DProp.tree.modelName,
+                Map3DProp.lamp.modelName,
+            ]
+            tiers = pack.models.map { model in
+                if alwaysTallNames.contains(model.name) { return .tall }
+                if smallNames.contains(model.name) { return .small }
+                if mediumNames.contains(model.name) { return .medium }
+                // Model space is +z up (Map3DProp.model()).
+                let height = max(model.maximum.z - model.minimum.z, model.maximum.y - model.minimum.y)
+                if height < 3.2 { return .small }
+                if height < 7.5 { return .medium }
+                return .tall
+            }
+        }
+
+        public func tier(of model: Int) -> Tier {
+            guard tiers.indices.contains(model) else { return .tall }
+            return tiers[model]
+        }
+
+        public func draws(model: Int, chunkDistance: Float) -> Bool {
+            chunkDistance <= tier(of: model).maxDistance
+        }
+    }
+}
+
+/// Track 4b: cubic smoothstep reveal factor (`0 → 1` over ``duration``) for
+/// newly streamed 3D map chunks so incoming horizon tiles fade in smoothly
+/// instead of hard-popping, while respecting Reduce Motion.
+public enum Map3DChunkReveal {
+    public static let duration: Double = 0.28
+
+    public static func factor(elapsed: Double, reduceMotion: Bool) -> Float {
+        if reduceMotion || elapsed >= duration { return 1 }
+        if elapsed <= 0 { return 0 }
+        let t = elapsed / duration
+        return Float(t * t * (3 - 2 * t))
+    }
+}
+
+extension Map3DProp {
 
     /// The model's name in ``Map3DModelPack``.
     public var modelName: String { "prop-" + rawValue }
