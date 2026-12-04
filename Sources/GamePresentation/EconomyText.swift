@@ -256,6 +256,7 @@ extension LedgerEntry.Kind {
         case .dailyStationCommerce: language.text("Station shops (daily)", "車站商業收支（日結）")
         case .dailyDayPass: language.text("Day passes (daily)", "一日週遊券（日結）")
         case .dailyBuses: language.text("Buses (daily)", "公車（日結）")
+        case .dailyBusSubsidy: language.text("Bus subsidy (daily)", "公車營運補貼（日結）")
         case .dailyCableways: language.text("Cableways (daily)", "纜車（日結）")
         case .dailyFerries: language.text("Ferries (daily)", "渡輪（日結）")
         case .dailyAirRoutes: language.text("Air routes (daily)", "航線（日結）")

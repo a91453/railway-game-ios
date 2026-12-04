@@ -105,7 +105,7 @@ public enum Map3DRouteBuses {
                   [UInt8](data),
                   named: far ? articulatedModelName + "-far" : articulatedModelName,
                   palette: articulatedPalette,
-                  glass: articulatedGlassIndex,
+                  glass: nil,
                   lamps: articulatedLampIndices
               )
         else {

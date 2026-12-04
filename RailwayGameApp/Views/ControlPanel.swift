@@ -649,6 +649,14 @@ private struct BusControls: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("bus.headway")
+                Picker(selection: Binding(get: { session.busDraft.schedulePreset }, set: { session.setBusDraftSchedulePreset($0) })) {
+                    ForEach(BusSchedulePreset.allCases, id: \.self) { preset in
+                        Text(verbatim: BusRouteText.schedulePresetName(preset, in: language)).tag(preset)
+                    }
+                } label: {
+                    Text(verbatim: language.text("Schedule", "時段班距"))
+                }
+                .accessibilityIdentifier("bus.schedule")
                 Stepper(value: Binding(get: { session.busDraft.buses }, set: { session.setBusDraftBuses($0) }), in: 1...BusRoute.maximumBuses) {
                     Text(verbatim: language.text("Buses: \(draft.buses)", "公車：\(draft.buses) 輛"))
                         .font(.subheadline)
@@ -823,6 +831,14 @@ private struct CityBusRouteList: View {
                             Text(verbatim: language.text("Vehicle", "車型"))
                         }
                         .accessibilityIdentifier("bus.city.vehicle")
+                        Picker(selection: Binding(get: { card.schedulePreset }, set: { session.setBusSchedulePreset(card.id, to: $0) })) {
+                            ForEach(BusSchedulePreset.allCases, id: \.self) { preset in
+                                Text(verbatim: BusRouteText.schedulePresetName(preset, in: language)).tag(preset)
+                            }
+                        } label: {
+                            Text(verbatim: language.text("Schedule", "時段班距"))
+                        }
+                        .accessibilityIdentifier("bus.city.schedule")
                         Text(verbatim: card.dayText)
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(card.net.map { $0 < .zero ? Theme.error : Theme.textPrimary } ?? Theme.textSecondary)

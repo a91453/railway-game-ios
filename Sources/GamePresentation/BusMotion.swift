@@ -108,6 +108,19 @@ public struct BusMotion: Hashable, Sendable {
                 kept.removeLast()
             }
             return kept
+        case .schedule:
+            let bands = ServiceDay.standard.bands
+            var out: [Int64] = []
+            for index in bands.indices {
+                let start = Int64(bands[index].start)
+                let end = index + 1 < bands.count ? Int64(bands[index + 1].start) : GameTime.minutesPerDay
+                guard let bandHeadway = route.headway(for: bands[index].level), bandHeadway > 0 else { continue }
+                let count = (end - start) / bandHeadway
+                for i in 0..<count {
+                    out.append(start + i * bandHeadway)
+                }
+            }
+            return out
         }
     }
 
