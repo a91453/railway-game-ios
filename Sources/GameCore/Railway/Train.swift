@@ -74,7 +74,17 @@ public struct Train: Identifiable, Hashable, Sendable {
     /// The type of its cars (the reference's `TRAIN_TYPES`), or `nil` for
     /// the standard car every newly bought train has. Set by
     /// ``GameWorld/setTrainType(_:to:)`` while the train is unplaced.
-    public internal(set) var type: TrainType?
+    public internal(set) var type: TrainType? {
+        // Decision 1138: a train that becomes another type takes that
+        // type's fare class and load limit; one set to the type it is
+        // keeps what it has (a train saved before decision 1138 earns as
+        // it did). Reading a save sets nothing here.
+        didSet {
+            guard type != oldValue else { return }
+            fareClass = Self.fareClass(of: type)
+            loadLimit = Self.loadLimit(of: type)
+        }
+    }
     /// How far apart its cars stand, centre to centre, in world units
     /// (decision 227): ``carLength`` (16 m), as every train before real car
     /// lengths, or its type's real length, set when it is bought or changes
