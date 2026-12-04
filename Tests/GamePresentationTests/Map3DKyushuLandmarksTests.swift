@@ -36,6 +36,8 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         Map3DKagoshimaTsurumaruGoromon.registration, Map3DKagoshimaTerukuniTorii.registration,
         Map3DKagoshimaTerukuniHaiden.registration, Map3DKagoshimaSakurajimaFerryTerminal.registration,
         Map3DKagoshimaAquarium.registration, Map3DKagoshimaCityHall.registration,
+        // Decision 1148.
+        Map3DKagoshimaSaigoStatue.registration,
     ]
 
     /// Each is built where it stands, on its map's ground, no lower than
@@ -397,5 +399,25 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         XCTAssertTrue(left.roads.filter { $0.bridgeLevel > 0 && onIt($0.points) }.isEmpty)
         XCTAssertEqual(left.roads.filter { $0.bridgeLevel > 0 }.count, map.roads.filter { $0.bridgeLevel > 0 }.count - 1, "the Tenjo Bridge stays")
         XCTAssertEqual(left.roads.filter { $0.bridgeLevel == 0 }.count, map.roads.filter { $0.bridgeLevel == 0 }.count, "the roads on the ground stay")
+    }
+
+    /// Decision 1148: the Saigō Takamori statue stands 8 m in all (5.26 m
+    /// of bronze on its stone base), on the Kagoshima end of Fukuoka's
+    /// map, and the data sources name it AI-generated and credit the
+    /// photograph it was generated from as CC BY 3.0 asks.
+    func testSaigoStatueStandsEightMetresAndIsCredited() throws {
+        let statue = Map3DKagoshimaSaigoStatue.registration
+        XCTAssertEqual(statue.size.z, 8.0, accuracy: 0.01)
+        let near = statue.model(full: true)
+        let heights = near.vertices.map(\.z)
+        XCTAssertEqual((heights.max() ?? 0) - (heights.min() ?? 0), 8.0, accuracy: 0.02)
+        for language in [DisplayLanguage.english, .traditionalChinese] {
+            let meshy = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "meshy" })
+            XCTAssertTrue(meshy.detail.contains(language.text("Saigō Takamori", "西鄉隆盛銅像")))
+            XCTAssertTrue(meshy.detail.contains(language.text("AI-generated (Meshy)", "AI 生成（Meshy）")))
+            XCTAssertTrue(meshy.notice.contains("Bakkai") && meshy.notice.contains("CC BY 3.0"))
+            XCTAssertTrue(meshy.links.contains { $0.url == DataSourceCredits.saigoStatuePhotoURL })
+            XCTAssertTrue(meshy.links.contains { $0.url == DataSourceCredits.ccBy3URL })
+        }
     }
 }

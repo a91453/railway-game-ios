@@ -18,6 +18,7 @@ A boat every {0} min.	{0}分間隔。
 A building cannot stand on a station.	建物は駅の上には建てられません。
 A building cannot stand on or right beside track.	建物は線路上や線路のすぐ横には建てられません。
 A building is in the way	建物が邪魔
+A built line's first and last train can now be moved in Lines, ten minutes at a time.	完成した路線の始発と終電を、路線画面で10分ずつ動かせるようになりました。
 A bus every	運行間隔
 A bus every {0} min from now on.	今後は{0}分間隔で運行します。
 A bus every {0} min · {1}	{0}分間隔 · {1}
@@ -64,6 +65,7 @@ A line's chosen path runs along that track. Clear the line's path first.	路線�
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。
+A map whose new version is out now updates by itself, and Settings shows an Update button for it.	新しい版が出た地図は自動で更新され、設定に「更新」ボタンが表示されます。
 A map {0} by {1} is not supported.	{0}×{1}の地図には対応していません。
 A melody needs at least one note, and at most {0}.	メロディは1音以上、{0}音までです。
 A mission each week: finish it within its week for its badge. Badges stay on this device, in every game.	毎週1つのミッション：その週のうちに達成するとバッジを獲得。バッジはこの端末のすべてのゲームに残ります。

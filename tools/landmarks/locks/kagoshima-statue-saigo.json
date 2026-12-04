@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-statue-saigo: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-statue-saigo" : {
+      "hash" : "09a2160900098de0",
+      "triangles" : 2796
+    },
+    "kagoshima-statue-saigo-far" : {
+      "hash" : "3c625bfc3dafab42",
+      "triangles" : 1104
+    }
+  }
+}

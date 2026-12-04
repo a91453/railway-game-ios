@@ -29,6 +29,8 @@ What it does, and only this:
   drew its buildings larger than life) and turned onto the game's axes
   (+x along its length, +y its back, +z up), its middle at the origin,
   its ground at 0;
+- (or, for a model whose ``raw`` is set, the faces are handed back in the
+  old model's own axes for another tool to place;)
 - it is written as `tools/train-models/glb_to_swift.py` writes the
   studio's models, each triangle's colour the index of its class in the
   model's ``classes``.
@@ -304,6 +306,10 @@ def bake(glb, name, far):
                         pts = [pts[0], pts[2], pts[1]]
                     out.append((pts, c))
 
+    # A model another tool places itself (decision 1135's roundhouse, bent
+    # onto a real outline) takes the faces in the old model's own axes.
+    if spec.get('raw'):
+        return out
     # Onto the game's axes: +x along the old z, +y the back, +z up.
     sign = 1 if spec['backIsPlusX'] else -1
     xs = [p[0] for pts, _ in out for p in pts]

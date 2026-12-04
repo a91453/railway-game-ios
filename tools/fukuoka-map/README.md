@@ -285,6 +285,35 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
 - **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
 
+## 日豐本線（小倉—大分—宮崎機場，決策 1147）
+
+日豊本線放在 `tools/fukuoka-map/nippo-line/`，已併進地圖包：`jrkyushu` 系統的兩條線，1,067 mm 窄軌、全線電化，在收購清單一起賣：
+
+- `NP` 小倉—大分，複線，12 站，量到 131.90 km（營業キロ 132.9 km）。真實的立石—中山香、杵築—日出兩段單線也鋪成複線。
+- `NS` 大分—宮崎機場（經日南線南宮崎—田吉、宮崎空港線），單線，18 個特急停車站加 12 個交會用的待避站，量到 213.20 km（營業キロ 213.0 km）。
+
+指令都在 repo 根目錄跑：
+
+```sh
+# 從 jr-group.jp 的兩張時刻表（原樣存下的 HTML）讀一天的特急。
+python3 -I tools/fukuoka-map/build_nippo_line.py trips sonic.html nichirin.html
+# 從 N02 與 OSM 重做暫存資料夾（交會與運轉停車也在這裡算）。
+python3 -I tools/fukuoka-map/build_nippo_line.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
+  /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/nippo-line
+# 併進地圖包，再排進 metro_runs.json。
+python3 -I tools/fukuoka-map/build_kyushu_shinkansen.py merge tools/fukuoka-map/nippo-line RailwayGameApp/Resources/MapPacks/fukuoka
+python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/MapPacks/fukuoka
+```
+
+每次讀了什麼、量到多少、哪班在哪裡等，寫在 `nippo_line_sources.json`。
+
+- **線形**：OSM 日豊本線、日南線、宮崎空港線的 infrastructure relation（1867554、1867645、6106353）的正線，加上 relation 漏掉、名字是「JR日豊線」的幾段。
+- **班次**：2026-03-14 改正的平日特急，照 jr-group.jp 的表到分（`nippo_trips.json`，和 Duet 研究 711 筆逐筆對過）：北段音速號等 68 班、南段日輪號、日向號等 35 班；直通車在大分拆兩班；♦ 臨時停車當通過；普通車不開。
+- **交會**：南段每兩班對向車要在兩班都停的同一站交會，各自在對向開車前 30 秒以上已經進站（遊戲照時刻把每站的進站排在開車前一分鐘）。沒有的，在交會點附近能交會的站，通過的那班停下、先到的那班等對向進站（`meetings`），只要照線的跑行時間晚不到 90 秒就趕得上下一站；一天 56 次停在待避站、39 次在特急停車站停久一點，多半一分鐘，最長 5.5 分。4 對（在起點開車的車遇上要進同一站的對向車）找不到這樣的站，由遊戲讓起點那班等對向進站。
+- **股數**：南段每站 2 股、大分 3 股（`extract_fukuoka_runs.py`）；延岡 6 股，站表寫在 `RealBranchLine.realLoops`。佐伯、延岡等線中間有車收班過夜的站，收班的車停另一向或外側的月台（`RealLineLaying.standingAlternates`）。
+- **顏色**：北段 `#2E6DB4`、南段 `#D9381E`，本專案的。
+- **節數**：北段 6 節（885 系、單號車 787 系），南段 4 節（787 系）；883 系做好再換。
+
 ## 山陽新幹線（博多—新岩國，決策 1029、1120）
 
 JR 西日本的山陽新幹線資料放在 `tools/fukuoka-map/sanyo-shinkansen/`，已併進地圖包：日本地圖的第四個系統 `sanyoshinkansen`（線 `SY`），

@@ -445,6 +445,7 @@ extension TranslationTable {
 {0} runs all day.	{0}は終日運行します。
 {0} runs as built again: {1}.	{0}を元の性能に戻しました：{1}。
 {0} runs from 06:00 to midnight.	{0}は06:00から24:00まで運行します。
+{0} runs its whole timetable again.	{0}は全ダイヤでの運行に戻りました。
 {0} runs on this road. Change the route first.	{0}がこの道路を走っています。先に経路を変更してください。
 {0} runs {1} min earlier.	{0}の時刻を{1}分早めました。
 {0} runs {1} min later.	{0}の時刻を{1}分遅らせました。
@@ -550,7 +551,9 @@ extension TranslationTable {
 {0} → {1}; about {2} → {3} tourists today and {4} a day in the shop (upkeep {5}).	{0} → {1}、今日の観光客は約{2} → {3}人、売店は1日{4}（維持費{5}）。
 {0}% (last {1} min)	{0}%（直近{1}分）
 {0}% of trips no more than {1} min late	{0}%の便が{1}分以内の遅れ
+{0}'s first train now leaves at {1}.	{0}の始発を{1}発に変更しました。
 {0}'s freight yard is gone.	{0}の貨物ヤードを撤去しました。
+{0}'s last train now leaves at {1}.	{0}の終電を{1}発に変更しました。
 {0}'s platform is taken by {1}, which has no line: give it {2} and it runs for it.	{0}のホームは路線のない{1}が使用中です：{2}に割り当てれば運行します。
 {0}'s platform is taken by {1}.	{0}のホームは{1}が使用中です。
 {0}'s platform is taken. Once it is free, assign it again.	{0}のホームが使用中です。空いたらもう一度割り当ててください。

@@ -1780,6 +1780,97 @@ struct LinesPanel: View {
         }
     }
 
+    /// Decision 1150: when the line runs, its first and last train moved
+    /// ten minutes at a time as on the new line's card, or, on a line with
+    /// a real timetable, one run at a time (its later note).
+    @ViewBuilder
+    private func hoursRows(_ line: ServiceLine) -> some View {
+        let language = session.language
+        if let timetable = line.timetableHoursText(in: language) {
+            VStack(alignment: .leading, spacing: 4) {
+                // Decision 1150, later: a run at a time, the runs before
+                // the first train and after the last left out.
+                if let first = line.timetableFirstTrainText, let last = line.timetableLastTrainText(in: language) {
+                    hoursStepper(
+                        title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
+                        earlier: line.runHoursMovingFirst(by: -1) != nil,
+                        later: line.runHoursMovingFirst(by: 1) != nil, step: 1
+                    ) { session.moveSelectedLineFirstRun(by: $0) }
+                    hoursStepper(
+                        title: language.text("Last train", "末班車"), time: last, id: "line.hours.last",
+                        earlier: line.runHoursMovingLast(by: -1) != nil,
+                        later: line.runHoursMovingLast(by: 1) != nil, step: 1
+                    ) { session.moveSelectedLineLastRun(by: $0) }
+                }
+                Text(verbatim: timetable)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("line.hours.timetable")
+                if line.runHours != nil {
+                    Button {
+                        session.sendSelectedLineWholeTimetable()
+                    } label: {
+                        Text(verbatim: language.text("Run the Whole Timetable", "恢復完整時刻表"))
+                    }
+                    .accessibilityIdentifier("line.hours.whole")
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(isOn: Binding(
+                    get: { session.selectedLine?.window == .allDay },
+                    set: { session.setSelectedLineAllDay($0) }
+                )) {
+                    Text(verbatim: language.text("Run All Day", "全天營運"))
+                }
+                .accessibilityIdentifier("line.window")
+                // Decision 376: lesson 6's guide.
+                .tutorialPanelTarget(.serviceHours)
+                .id(TutorialTarget.serviceHours)
+                if let first = line.window.firstTrainText, let last = line.window.lastTrainText(in: language) {
+                    hoursStepper(
+                        title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
+                        earlier: line.window.movingOpen(by: -LineConfirmation.minuteStep) != line.window,
+                        later: line.window.movingOpen(by: LineConfirmation.minuteStep) != line.window,
+                        step: LineConfirmation.minuteStep
+                    ) { session.moveSelectedLineFirstTrain(by: $0) }
+                    hoursStepper(
+                        title: language.text("Last train", "末班車"), time: last, id: "line.hours.last",
+                        earlier: line.window.movingClose(by: -LineConfirmation.minuteStep) != line.window,
+                        later: line.window.movingClose(by: LineConfirmation.minuteStep) != line.window,
+                        step: LineConfirmation.minuteStep
+                    ) { session.moveSelectedLineLastTrain(by: $0) }
+                }
+                Text(verbatim: line.window == .allDay
+                    ? language.text("Trains run all night. Turn it off to set the first and last train.",
+                                    "整夜都有車。關掉後可以調首班車和末班車。")
+                    : language.text("Outside these hours the trains rest, which costs less.",
+                                    "營運時間外列車停駛，比較省。"))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    /// One of the line's hours, `step` (ten minutes, or one run) back or
+    /// on with the stepper; a side that cannot move further is off.
+    private func hoursStepper(title: String, time: String, id: String, earlier: Bool, later: Bool,
+                              step: Int, move: @escaping (Int) -> Void) -> some View {
+        let increment: (() -> Void)? = later ? { move(step) } : nil
+        let decrement: (() -> Void)? = earlier ? { move(-step) } : nil
+        return Stepper(onIncrement: increment, onDecrement: decrement) {
+            HStack {
+                Text(verbatim: title)
+                Spacer()
+                Text(verbatim: time)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .accessibilityIdentifier(id)
+    }
+
     private func lineSection(_ line: ServiceLine) -> some View {
         Section {
             // The reference's line name and colour (`PRESET_COLORS`).
@@ -1908,13 +1999,7 @@ struct LinesPanel: View {
                     }
                 }
             }
-            Button(line.window == .allDay ? "Run 06:00–24:00 Instead" : "Run All Day") {
-                session.setSelectedLineAllDay(line.window != .allDay)
-            }
-            .accessibilityIdentifier("line.window")
-            // Decision 376: lesson 6's guide.
-            .tutorialPanelTarget(.serviceHours)
-            .id(TutorialTarget.serviceHours)
+            hoursRows(line)
             // Decision 49: a ring's trains go on from its last stop to the
             // first, half each way round.
             VStack(alignment: .leading, spacing: 4) {

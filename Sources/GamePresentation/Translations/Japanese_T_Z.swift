@@ -233,15 +233,21 @@ The 3D map now shows subtle directional place labels along the screen edges as y
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
+The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山林業鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
 The Danhai and Ankeng light rail, Wenhu line and Taoyuan Airport MRT trains are redrawn from photographs.	淡海・安坑ライトレール、文湖線、桃園空港MRTの車両を、実車の写真をもとに描き直しました。
 The Dragon and Tiger Pagodas keep their zigzag bridge when you zoom out.	龍虎塔はズームアウトしても九曲橋が見えるようになりました。
+The E500 locomotive and the Chu-Kuang coaches look like the real ones, cream above and orange below, and the Ming-Ri sightseeing train is now hauled by an E500 in its charcoal and orange.	E500形電気機関車と莒光号の客車を実車に合わせて作り直しました（上はクリーム、下はオレンジ）。鳴日号はE500形がけん引し、客車はチャコールとオレンジになりました。
+The EMU3000, the push-pull Tze-Chiang's E1000, the R100 and R200, the Breezy Blue and the Kaohsiung light rail's two trains look like the real ones, and the E200's cab has rounded corners.	EMU3000形、プッシュプル自強号のE1000形、R100形・R200形、藍皮解憂号、高雄ライトレールの2形式を実車に合わせて作り直し、E200形の運転台の角を丸くしました。
 The English line and station names are compiled by {0}.	英語の路線名と駅名は{0}がまとめたものです。
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
+The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
+The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
+The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.	日本地図に大分県と宮崎県が加わり、九州がそろいました。大分・宮崎から始められ、2つの空港と、別府温泉、高千穂峡、青島など20か所の名所が増えました。
 The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
 The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two airports and 20 more sights, from the Kanmon Strait to Hagi and the Kintai Bridge.	日本地図が山口県まで広がりました。下関から始められ、山口宇部・岩国の2空港と、関門海峡、萩、錦帯橋など20か所の名所が加わりました。
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
@@ -254,9 +260,11 @@ The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names 
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
 The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.	日本マップの九州新幹線が鹿児島中央まで全線開通し、出水・川内・鹿児島中央駅、川内留置線と「みずほ」「さくら」「つばめ」を追加しました。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
+The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through Hakata to Kokura, no longer stopping short at Kumamoto.	「みずほ」「さくら」が実際の時刻表どおり、鹿児島中央から博多を経て小倉まで走るようになり、熊本止まりではなくなりました。
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
+The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
@@ -309,6 +317,7 @@ The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。
+The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
 The event ends on 6 January. Here are the badges you earned.	イベントは1月6日に終了します。獲得したバッジはこちらです。
 The ferry route is closed.	フェリー航路を廃止しました。
 The file could not be written: {0}	ファイルを書き出せませんでした：{0}
@@ -437,6 +446,7 @@ The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
 The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
+The train showcase has three more JR Kyushu trains: the 815 series local train, the blue 883 series Sonic and the red KiHa 185.	列車展示にJR九州の3形式が加わりました。815系近郊形電車、青い883系「ソニック」、赤いキハ185系です。
 The trains pay for themselves in about {0} {1}	約{0}日で購入費を回収
 The trains wait at the first station and leave one by one. Change counts per time of day below.	列車は始発駅で待機し、1本ずつ発車します。時間帯ごとの本数は下で変更できます。
 The tutorial's card no longer covers what its step points at, such as your cash on an iPad.	チュートリアルのカードが、そのステップで見るところ（iPadの現金など）を隠さなくなりました。
@@ -651,6 +661,7 @@ Trains keep their speed through curves, every train costs the same, and there is
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
 Trains on time	定刻率
+Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
 Trains run nearly empty	列車がほぼ空
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
@@ -717,6 +728,7 @@ Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
+Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
 Undo is off during the tutorial.	チュートリアル中は取り消せません。
@@ -731,6 +743,7 @@ Unlimited funds: building and buying cost nothing. Fares and costs are still cou
 Unlimited: building and buying cost nothing, and fares, costs, passengers and towns follow the usual rules. Games with unlimited funds do not count for achievements.	無制限：建設・購入は無料で、運賃・費用・乗客・町は通常のルールに従います。資金無制限のゲームは実績の対象外です。
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
+Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
 Up to {0} trains of this line are at {1} at once, but the list has {2} platforms: the others wait at the stop before.	この路線の列車は{1}に同時に最大{0}本いますが、一覧のホームは{2}面です：残りは手前の駅で待ちます。
@@ -812,6 +825,7 @@ When following a train on the 3D map, only the train you are following shows thr
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
+When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
@@ -888,6 +902,7 @@ You are looking at a friend's network. Nothing here is saved.	友達の路線網
 You can buy the {0} as it is ({1}, with its trains and real timetable).	{0}は列車と実際の時刻表ごとそのまま買収できます（{1}）。
 You can buy the {0} as it is, with its trains and real timetable.	{0}は列車と実際の時刻表ごとそのまま買収できます。
 You can keep up to {0} melodies: delete one first.	保存できるメロディは{0}曲までです：先に1曲削除してください。
+You can now run your railway from the 3D map: tap a train to follow it, and lay track, place stations, build the city and open Lines and Finances without going back to the flat map.	3D地図から直接経営できるようになりました。列車をタップすると追いかけ、線路の敷設、駅の設置、街づくり、路線と財務の画面も平面地図に戻らずに開けます。
 You don't own this land yet: buy the tile with Expand Map first.	この土地はまだ所有していません：先に「地図を拡張」でこの区画を購入してください。
 You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中

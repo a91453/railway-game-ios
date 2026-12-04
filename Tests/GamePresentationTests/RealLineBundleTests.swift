@@ -47,7 +47,7 @@ final class RealLineBundleTests: XCTestCase {
         let taiwan = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .simple)
         checkEveryLineIsSoldOnce(taiwan)
         XCTAssertEqual(bundles(of: taiwan).filter { $0.count > 1 }, [["tra:LIUJIA", "tra:NEIWAN"], ["ntdlrt:V", "ntdlrt:VB"]])
-        XCTAssertEqual(taiwan.realLineBundles.count, 14, "16 lines, two pairs")
+        XCTAssertEqual(taiwan.realLineBundles.count, 15, "17 lines, two pairs")
 
         let hongKong = try HongKongMapTests.hongKong()
         checkEveryLineIsSoldOnce(hongKong)
@@ -76,7 +76,7 @@ final class RealLineBundleTests: XCTestCase {
         // meets the Kuko Line at Hakata, by itself.
         let fukuoka = try FukuokaRailwaysTests.fukuoka()
         checkEveryLineIsSoldOnce(fukuoka)
-        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["jrkyushu:HH"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"]])
+        XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["jrkyushu:HH"], ["jrkyushu:NP", "jrkyushu:NS"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"]])
     }
 
     func testABundleIsNamedAfterItsFirstLine() throws {
@@ -162,7 +162,9 @@ final class RealLineBundleTests: XCTestCase {
     /// lines they meet are still sold together and bought, and every
     /// line has its trains.
     func testALineThatOnlyMeetsTheOthersAtAnInterchangeIsSoldByItself() throws {
-        XCTAssertEqual(RealLineBundle.interchangeOnly, ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine])
+        // Decision 1147: and the Hohi Line, which meets the Nippo Line at
+        // Oita (`NippoLineTests.testOitaIsOneStationEitherWay`).
+        XCTAssertEqual(RealLineBundle.interchangeOnly, ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH"])
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:DRL", system: "hkmtr"), "hkmtr:DRL")
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:TCL", system: "hkmtr"), "hkmtr")
         let worlds: [(String, () throws -> GameSession, String, [String])] = [

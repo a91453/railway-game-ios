@@ -329,6 +329,10 @@ extension SavedGame: Codable {
         // an earlier save holds neither and reads as it ran: the fare
         // itself, and 1.1 times its rating (the high-speed set its
         // rating), so no line's fares or loads jump: nothing to turn.
+        // Version 119 to 120: a line with runs can send only those from
+        // its first train to its last (`"runHours"`, decision 1150's later
+        // note). An earlier save's lines send every run, as they did:
+        // nothing to turn.
         // Version 120 to 121: cargo can be sold outside and building
         // materials stored pay rent (decision 1151): freight can hold
         // `"pendingExport"`, `"exportedToday"` and `"exported"`, a day

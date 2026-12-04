@@ -344,12 +344,14 @@ Rovaniemi’s people	ロヴァニエミの人口
 Rovaniemi’s terrain	ロヴァニエミの地形
 Rovaniemi’s weather	ロヴァニエミの天気
 Rules	ルール
+Run All Day	終日運行
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
 Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
 Run driven by hand	手動運転の便
 Run more trains, or longer ones.	列車を増やすか、長い列車にしましょう。
 Run on {0}	{0}で運行
+Run the Whole Timetable	全ダイヤで運行
 Run the game a minute to see the riders.	ゲームを1分進めると利用者が見えます。
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
@@ -367,6 +369,7 @@ Running empty	回送中
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
+Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
 Rush {0}	ラッシュ {0}

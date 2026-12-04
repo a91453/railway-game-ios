@@ -79,6 +79,7 @@ Leaves only the airport on screen. Tap the picture to bring the buttons back.	�
 Leaves only the boats on screen. Tap the picture to bring the buttons back.	画面に船だけを残します。画面をタップするとボタンが戻ります。
 Leaves only the cable cars on screen. Tap the picture to bring the buttons back.	画面にロープウェイだけを残します。画面をタップするとボタンが戻ります。
 Leaves only the trains on screen. Tap the picture to bring the buttons back.	画面に列車だけを残します。画面をタップするとボタンが戻ります。
+Leaves out {0} of its real timetable's trains: {1} before the first train and {2} after the last. The others keep their times.	実際のダイヤのうち{0}本を運休：始発より前が{1}本、終電より後が{2}本です。ほかの便の時刻は変わりません。
 Leaving	出発
 Leaving depot	出庫中
 Leaving {0}	{0}を出発
@@ -98,6 +99,7 @@ Lessons · ★ {0}/{1}	レッスン · ★ {0}/{1}
 Lessons: {0}	レッスン：{0}
 Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
+Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
@@ -397,6 +399,9 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
+Nippo Line	日豊本線
+Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
+Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
@@ -609,6 +614,7 @@ On a real-world map, acquire every real railway line available for sale.	実景�
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
+On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPhoneでも3D地図がなめらかに動き、電池も長持ちします。
 On sale · {0}	販売中 · {0}
 On show	展示中
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
@@ -616,12 +622,15 @@ On the 3D map, buses and cars keep to the road on hills and flyovers instead of 
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
+On the Japan map, Beppu Tower, the upper shrine of Usa Jingū, Miyazaki's Prefectural Office, Aoshima Shrine, the Takachiho Bridge and the Bungo-Mori roundhouse now stand.	日本地図に別府タワー、宇佐神宮上宮、宮崎県庁本館、青島神社、高千穂鉄橋、豊後森機関庫が加わりました。
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
+On the Japan map, Kagoshima now has the statue of Saigō Takamori at the foot of Shiroyama.	日本地図の鹿児島に、城山のふもとの西郷隆盛像が加わりました。
 On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
 On the Japan map, Nagasaki now has Megane Bridge, Dejima's Front Gate and its bridge, the Peace Statue, the Fountain of Peace and the Mount Inasa observatory.	日本地図の長崎に、眼鏡橋、出島表門橋、平和祈念像、平和の泉、稲佐山展望台が加わりました。
 On the Japan map, Oura Church and the former Glover House now stand on the Nagasaki hillside above the Oura Tenshudo tram stop.	日本マップの長崎・南山手、大浦天主堂電停の上の丘に、大浦天主堂と旧グラバー住宅が建ちました。
+On the Japan map, Yamaguchi now has Kintai Bridge, the Rurikō-ji pagoda, the Kanmon Bridge, Kaikyo Yume Tower and Akama Shrine's sea gate with komainu and stone lanterns at its steps.	日本地図の山口に、錦帯橋、瑠璃光寺五重塔、関門橋、海峡ゆめタワー、石段の下に狛犬と石灯籠が並ぶ赤間神宮の水天門が加わりました。
 On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
 On the Japan map, small island-platform stations and enlarged ground stations have their station building over the tracks, with stairs down to the platforms.	日本地図の島式ホームの小さな駅と拡張した地上駅は、線路の上に駅舎を構える橋上駅舎になり、階段でホームへ降ります。
 On the Japan map, some small stations are now modern ones with a glass front and a steel platform canopy; a station you add shops to is rebuilt this way.	日本マップの一部の小さな駅が、ガラス張りの正面と鉄骨のホーム上屋を持つ現代的な駅舎になりました。店舗を増築した小さな駅もこの姿に建て替わります。
@@ -629,6 +638,7 @@ On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken m
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。
+On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, Puyuma, Taroko, push-pull and DR3100 Tze-Chiang, and the Chu-Kuang. Local trains are as before.	台鉄宜蘭線の特急がそれぞれの車両で走るようになりました。EMU3000形、普悠瑪号、太魯閣号、プッシュプル自強号とDR3100形自強号、莒光号です。区間車はこれまでどおりです。
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。
@@ -725,6 +735,7 @@ Outside connection: +{0} a trip	外部接続駅：1乗車 +{0}
 Outside connection: travellers from beyond the map's edge ride from here, paying {0} more a trip.	外部接続駅：地図の外から来る旅客がここから乗り、1乗車ごとに{0}多く支払います。
 Outside connections	地図外との接続
 Outside connections and map purchase are on.	外部接続と地図購入はオンです。
+Outside these hours the trains rest, which costs less.	運行時間外は列車が休み、費用が抑えられます。
 Over a footbridge, {0} min	跨線橋経由 {0}分
 Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃園への道が開けました。
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。

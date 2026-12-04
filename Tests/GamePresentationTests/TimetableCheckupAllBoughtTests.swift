@@ -174,7 +174,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         FileHandle.standardError.write(Data(text.utf8))
         // Decision 993: the High Speed Rail is on sale only under the
         // realistic rules (block sections), so not in this simple list.
-        XCTAssertEqual(taiwan.count, 16, "without the High Speed Rail (decision 993), with the Yilan Line (decision 1093)")
+        XCTAssertEqual(taiwan.count, 17, "without the High Speed Rail (decision 993), with the Yilan Line (decision 1093) and the Alishan Forest Railway (decision 1149)")
         XCTAssertFalse(taiwan.contains(RealBranchLine.taiwanHighSpeedRail))
         let realisticTaiwan = Set(try Self.wholeTaiwan(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticTaiwan.subtracting(taiwan), [RealBranchLine.taiwanHighSpeedRail], "the High Speed Rail under the realistic rules")
@@ -208,7 +208,7 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // 2, sold together (they share Kagoshima-ekimae to Takamibaba and
         // Kōrimoto), which `testKagoshimaTram` plays together.
         XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
-                                 "jrkyushu:HH", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
+                                 "jrkyushu:HH", "jrkyushu:NP", "jrkyushu:NS", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
                                  "kagoshimatram:1", "kagoshimatram:2"])
         let realisticFukuoka = Set(try Self.fukuoka(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticFukuoka.subtracting(fukuoka), ["sanyoshinkansen:SY"], "the Sanyo Shinkansen under the realistic rules")
@@ -228,9 +228,10 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         XCTAssertEqual(taiwan, [["ntdlrt:V", "ntdlrt:VB"], ["tra:LIUJIA", "tra:NEIWAN"]])
         XCTAssertEqual(hongKong, [["hkmtr:TCL", "hkmtr:AEL"]], "TimetableCheckupFullTests plays hk TCL+AEL, and with the Disneyland Resort Line after and before (decision 1058)")
         XCTAssertEqual(rovaniemi, [["vr:KJA", "vr:MUL"]])
-        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["kagoshimatram:1", "kagoshimatram:2"],
+        XCTAssertEqual(fukuoka.map(Set.init), [["fksubway:K", "fksubway:H"], ["jrkyushu:NP", "jrkyushu:NS"],
+                                                ["kagoshimatram:1", "kagoshimatram:2"],
                                                 ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"]],
-                       "testFukuokaLines, testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
+                       "testFukuokaLines, testNippoLine (decision 1147), testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
     }
 
     // MARK: - The whole days
@@ -381,6 +382,20 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
             try check(name, {
                 let session = try Self.fukuoka(rules: rules, start: 2)
                 try Self.buyTogether(["jrkyushu:HH"], in: session)
+                return session.world
+            }())
+        }
+    }
+
+    /// Decision 1147: the Nippo Line's two lines, bought together from a
+    /// new game begun round Oita.
+    func testNippoLine() throws {
+        try full()
+        for (label, rules) in Self.rules {
+            let name = "fukuoka jrkyushu:NP+NS \(label)"
+            try check(name, {
+                let session = try Self.fukuoka(rules: rules, start: NippoLineTests.oita)
+                try Self.buyTogether([NippoLineTests.north, NippoLineTests.south], in: session)
                 return session.world
             }())
         }
