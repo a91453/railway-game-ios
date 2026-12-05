@@ -41,10 +41,17 @@ extension Map3DRealTrains {
             // Express's KiHa 185 is not yet made). Decision 1152
             // (continued): the Kyushu Odan's KiHa 185, two cars, and the
             // ASO BOY! only on its own runs (``hohiAsoboyRuns``).
+            // Decision 1164: and its local trains east of Miyaji the
+            // KiHa 220, one car, those from the Oita side the KiHa 200's
+            // two (``hohiKiha220Runs``, ``hohiKiha200Runs``).
             if id == "HH" {
                 let asoboy = Formation(key: Map3DKyushuAsoboy.key, cars: 4)
+                let kiha220 = Formation(key: Map3DKyushuKiha200.key220, cars: Map3DKyushuKiha200.cars220)
+                let kiha200 = Formation(key: Map3DKyushuKiha200.key, cars: Map3DKyushuKiha200.cars)
+                let runs = hohiAsoboyRuns.map { ($0, asoboy) } + hohiKiha220Runs.map { ($0, kiha220) }
+                    + hohiKiha200Runs.map { ($0, kiha200) }
                 return Formation(key: Map3DKyushuKiha185.key, cars: Map3DKyushuKiha185.cars,
-                                 runs: Dictionary(uniqueKeysWithValues: hohiAsoboyRuns.map { ($0, asoboy) }))
+                                 runs: Dictionary(uniqueKeysWithValues: runs))
             }
             // Decision 1147: the Nippo Line south of Oita, the Nichirin's
             // 787 series, four cars; north of it (decision 1152) the
@@ -87,5 +94,15 @@ extension Map3DRealTrains {
     /// sorted by when they set off): its two round trips between Kumamoto
     /// and Miyaji, among the Kyushu Odan's three between Kumamoto and
     /// Oita.
-    static let hohiAsoboyRuns: Set<Int> = [2, 4, 6, 9]
+    static let hohiAsoboyRuns: Set<Int> = [4, 8, 11, 15]
+
+    /// Decision 1164: the Hohi Line's local runs between Miyaji and
+    /// Bungo-Taketa, by their number in its day as ``hohiAsoboyRuns``: the
+    /// KiHa 220's, one car on the mountain section.
+    static let hohiKiha220Runs: Set<Int> = [0, 1, 5, 6, 10, 17, 18, 19]
+
+    /// Decision 1164: the Hohi Line's two local runs to Miyaji from the
+    /// Oita side (the 13:46 from Oita, the 17:00 from Mie-machi): the KiHa
+    /// 200's two cars, as the Oita side's locals run.
+    static let hohiKiha200Runs: Set<Int> = [12, 16]
 }
