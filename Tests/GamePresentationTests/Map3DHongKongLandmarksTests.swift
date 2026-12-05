@@ -138,4 +138,32 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         XCTAssertFalse(plan.covers(Map3DPoint(plan.minX - 3 * LandmarkPlan.cell, 0, plan.minZ)))
         XCTAssertFalse(plan.covers(Map3DPoint(maxX + 3 * LandmarkPlan.cell, 0, maxZ)))
     }
+
+    /// Decision 1179: Queen Victoria's statue in Victoria Park stands at
+    /// Hong Kong's official surveyed 4.94 m (2.49 m bronze on its 2.45 m
+    /// granite pedestal) at OSM node 3049050101, and the data sources name
+    /// it AI-generated (Meshy).
+    func testQueenVictoriaStatueStandsInVictoriaParkAtOfficialHeight() throws {
+        let statue = Map3DHKQueenVictoriaStatue.registration
+        XCTAssertEqual(statue.map, "hongkong")
+        XCTAssertEqual(statue.size.z, 4.94, accuracy: 0.01)
+        let world = GameWorld.newOverseasGame(try HongKongBaseMapTests.ground())
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let place = frame.worldPosition(latitude: statue.latitude, longitude: statue.longitude)
+        let metre = Double(WorldCoordinate.unitsPerMetre), reach = 300 * metre
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        var builder = Map3DScene.Builder(originX: place.x, originY: place.y, region: region, world: world, heights: nil)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(statue.id))
+        for full in [true, false] {
+            let model = statue.model(full: full)
+            let heights = model.vertices.map(\.z)
+            XCTAssertEqual((heights.max() ?? 0) - (heights.min() ?? 0), 4.94, accuracy: 0.02)
+        }
+        for language in [DisplayLanguage.english, .traditionalChinese] {
+            let meshy = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "meshy" })
+            XCTAssertTrue(meshy.detail.contains(language.text(
+                "The statue of Queen Victoria in Victoria Park, Hong Kong: AI-generated (Meshy) from a description",
+                "香港維多利亞公園的維多利亞女王像：AI 生成（Meshy），依文字描述生成")))
+        }
+    }
 }

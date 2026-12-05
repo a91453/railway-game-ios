@@ -452,4 +452,28 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
                 "福岡東公園的龜山上皇像：AI 生成（Meshy），依文字描述生成")))
         }
     }
+
+    /// Decision 1179: the Great Camphor Tree of Kamō (蒲生的大楠) stands
+    /// 30.00 m tall on Kagoshima's map (the `fukuoka` pack) with an
+    /// embankment-coloured mossy plinth for the 2.13 m slope under its
+    /// roots, and the data sources name it AI-generated (Meshy).
+    func testKamouOokusuStandsInAiraWithItsPlinth() throws {
+        let tree = Map3DKagoshimaKamouOokusu.registration
+        XCTAssertEqual(tree.map, "fukuoka")
+        XCTAssertEqual(tree.size.z, 30.0, accuracy: 0.01)
+        XCTAssertEqual(tree.plinth, Map3DPalette.embankment)
+        var (builder, frame, _, _) = try scene(round: tree)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(tree.id))
+        for full in [true, false] {
+            let model = tree.model(full: full)
+            let heights = model.vertices.map(\.z)
+            XCTAssertEqual((heights.max() ?? 0) - (heights.min() ?? 0), 30.0, accuracy: 0.02)
+        }
+        for language in [DisplayLanguage.english, .traditionalChinese] {
+            let meshy = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "meshy" })
+            XCTAssertTrue(meshy.detail.contains(language.text(
+                "The Great Camphor Tree of Kamō at Kamō Hachiman Shrine, Kagoshima: AI-generated (Meshy) from a description",
+                "鹿兒島蒲生八幡神社的蒲生的大楠：AI 生成（Meshy），依文字描述生成")))
+        }
+    }
 }
