@@ -32,6 +32,22 @@
 //   only while the company is managed. A train's running costs are those of
 //   any train's.
 //
+// Selling outside and storage rent (decision 1151; the owner's old version
+// sold what the company made beyond the map's edge and charged for what
+// lay in a yard, `OLD-VERSION-FUSION` question 5; its prices by the pair of
+// goods, whatever the distance, are not ported, so the numbers are this
+// project's):
+//
+// - cargo a train lets off at the yard of an outside connection, unless it
+//   was loaded at one, is sold there for ``Freight/exportPricePerTon`` a
+//   ton besides its fare, up to ``Freight/exportTonsPerDay`` tons a day for
+//   the whole company; building materials sold leave the map rather than
+//   stay in the station's stock. Only a managed company sells;
+// - each midnight a managed company pays ``Freight/storageRentPerTonDay``
+//   for every ton of building materials a train brought that a station
+//   holds beyond ``Freight/storageFreeTons``, six tenths of what it holds
+//   at most. What the road brought is the town's merchants' and pays none.
+//
 // Cargo is whole tons, counted in groups by origin as passengers are, never
 // one object each, and is conserved: everything made is waiting, on board,
 // delivered, spilled (made while the facility was full) or lost (its facility,
@@ -97,6 +113,27 @@ public enum Freight {
     public static func ampleGrowthRate(from rate: Int64) -> Int64 {
         guard rate > 0 else { return 0 }
         return max(rate + 1, (rate * (100 + ampleGrowthBonusPercent) + 50) / 100)
+    }
+
+    // Selling outside and storage rent (decision 1151): this project's
+    // numbers (gap), measured by `BalanceReportTests.testAFreightExport`.
+
+    /// What a ton let off at an outside connection's yard sells for beyond
+    /// the map, besides its fare: NT$120, what carrying it 8 km pays.
+    public static let exportPricePerTon: Money = 12_000
+    /// The tons a day the outside buys of the whole company: five trains
+    /// of four cars. Beyond it cargo is only carried, as before.
+    public static let exportTonsPerDay: Int64 = 800
+    /// The tons of building materials brought by train a station keeps
+    /// free of rent: six tenths of ``materialsLimit``.
+    public static let storageFreeTons: Int64 = materialsLimit * 6 / 10
+    /// What each ton beyond ``storageFreeTons`` pays a day: NT$10.
+    public static let storageRentPerTonDay: Money = 1_000
+
+    /// The day's rent of a station holding `byTrain` tons of building
+    /// materials that came by train.
+    public static func storageRent(byTrain: Int64) -> Money {
+        Money(max(0, byTrain - storageFreeTons) * storageRentPerTonDay.amount)
     }
 
     /// The tons `floors` new storeys of a cell take.
@@ -233,6 +270,13 @@ public struct FreightState: Hashable, Sendable {
     /// (decision 158): those whose growth went at a quarter (decision 157),
     /// by ascending ID.
     public internal(set) var lastShort: [StationID] = []
+    /// Selling outside (decision 1151): the hour's sales, in whole
+    /// dollars, until it is settled; the tons sold since midnight, 0 to
+    /// ``Freight/exportTonsPerDay``; and the tons sold in all, each of them
+    /// one of ``delivered``.
+    public internal(set) var pendingExport: Money = .zero
+    public internal(set) var exportedToday: Int64 = 0
+    public internal(set) var exported: Int64 = 0
 
     public init() {}
 
@@ -406,6 +450,7 @@ extension FreightState: Codable {
         case facilities, loads, pendingRevenue, produced, delivered, spilled, lost
         case buildingMaterials, materials, materialsReceived, materialsSupplied, materialsUsed, materialsLost
         case lastShort
+        case pendingExport, exportedToday, exported
     }
 
     /// Decodes the freight of a world that has it. A facility list or load
@@ -431,6 +476,10 @@ extension FreightState: Codable {
         materialsUsed = try container.decodeIfPresent(Int64.self, forKey: .materialsUsed) ?? 0
         materialsLost = try container.decodeIfPresent(Int64.self, forKey: .materialsLost) ?? 0
         lastShort = try container.decodeIfPresent([StationID].self, forKey: .lastShort) ?? []
+        // Decision 1151 (save version 123): selling outside.
+        pendingExport = try container.decodeIfPresent(Money.self, forKey: .pendingExport) ?? .zero
+        exportedToday = try container.decodeIfPresent(Int64.self, forKey: .exportedToday) ?? 0
+        exported = try container.decodeIfPresent(Int64.self, forKey: .exported) ?? 0
         func corrupt(_ why: String) -> DecodingError {
             DecodingError.dataCorrupted(DecodingError.Context(codingPath: container.codingPath, debugDescription: why))
         }
@@ -463,6 +512,11 @@ extension FreightState: Codable {
         else {
             throw corrupt("Freight totals must be 0 or more and within bounds, and fares whole dollars.")
         }
+        guard (.zero...Money(GameWorld.maximumHourly)).contains(pendingExport), pendingExport.amount % 100 == 0,
+              (0...Freight.exportTonsPerDay).contains(exportedToday), (0...delivered).contains(exported)
+        else {
+            throw corrupt("Cargo sold outside must be whole dollars, within the day's limit and no more than was delivered.")
+        }
         // The totals stop at ``Freight/maximumTons``; a save that reached it
         // counts no further, so only a total below it must add up exactly.
         guard isConserved || totals.contains(Freight.maximumTons) else {
@@ -486,6 +540,9 @@ extension FreightState: Codable {
         if materialsUsed != 0 { try container.encode(materialsUsed, forKey: .materialsUsed) }
         if materialsLost != 0 { try container.encode(materialsLost, forKey: .materialsLost) }
         if !lastShort.isEmpty { try container.encode(lastShort, forKey: .lastShort) }
+        if pendingExport != .zero { try container.encode(pendingExport, forKey: .pendingExport) }
+        if exportedToday != 0 { try container.encode(exportedToday, forKey: .exportedToday) }
+        if exported != 0 { try container.encode(exported, forKey: .exported) }
     }
 }
 
@@ -570,6 +627,26 @@ extension GameWorld {
     public func materialsSuppliedPerDay(at id: StationID) -> Int64 {
         guard freight?.buildingMaterials == true, station(id: id) != nil else { return 0 }
         return Freight.localMaterialsPerDay + (isOutsideConnection(id) ? Freight.importedMaterialsPerDay : 0)
+    }
+
+    /// Whether cargo let off at station `id` is sold outside (decision
+    /// 1151): a managed company's yard at an outside connection.
+    public func sellsCargoOutside(at id: StationID) -> Bool {
+        accounts.mode == .management && freightFacility(at: id) != nil && isOutsideConnection(id)
+    }
+
+    /// The tons the outside still buys today (decision 1151); 0 without
+    /// freight.
+    public var exportTonsLeftToday: Int64 {
+        freight.map { Freight.exportTonsPerDay - $0.exportedToday } ?? 0
+    }
+
+    /// What station `id` pays a day for the building materials trains
+    /// brought beyond ``Freight/storageFreeTons`` (decision 1151), as its
+    /// stock stands; nothing for a company that is not managed.
+    public func storageRentPerDay(at id: StationID) -> Money {
+        guard accounts.mode == .management else { return .zero }
+        return Freight.storageRent(byTrain: materialsByTrain(at: id))
     }
 
     /// Sets what station `id`'s freight yard sends (decision 156). What
@@ -692,6 +769,34 @@ extension GameWorld {
                 state.pendingRevenue = .zero
             }
         }
+        // Decision 1151: and what the hour's cargo sold for outside.
+        if state.pendingExport > .zero {
+            if accounts.mode == .management, let opened = accounts.openedAt, opened < now {
+                let amount = state.pendingExport
+                state.pendingExport = .zero
+                let day = dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute))
+                write(LedgerEntry(
+                    kind: .hourlyExport, time: now, amount: amount, breakdown: [LedgerLine(item: .exportRevenue, amount: amount)]
+                ), day: day)
+            } else if accounts.mode != .management {
+                state.pendingExport = .zero
+            }
+        }
+        if now.seconds % GameTime.secondsPerDay == 0 {
+            // The outside buys anew each day.
+            state.exportedToday = 0
+            // The day's rent of what the trains brought beyond the free
+            // part of each station's stock, in the day that ended.
+            if accounts.mode == .management, let opened = accounts.openedAt, opened < now {
+                let rent = state.materials.reduce(Money.zero) { $0 + Freight.storageRent(byTrain: $1.byTrain) }
+                if rent > .zero {
+                    let day = dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute))
+                    write(LedgerEntry(
+                        kind: .dailyStorage, time: now, amount: .zero - rent, breakdown: [LedgerLine(item: .storageRent, amount: .zero - rent)]
+                    ), day: day)
+                }
+            }
+        }
         // Cargo of a train that is no longer on a freight line is lost.
         for index in state.loads.indices.reversed() {
             let train = state.loads[index].train
@@ -756,6 +861,9 @@ extension GameWorld {
         let here = train.timetable[stop].station
         guard let facility = state.facilityIndex(of: here), station(id: here)?.operationMode.allowsService == true else { return 0 }
         var letOff: Int64 = 0
+        // Decision 1151: an outside connection's yard sells what it is
+        // brought, but for what another outside connection sent.
+        let sells = accounts.mode == .management && isOutsideConnection(here)
         if let slot = state.loadIndex(of: train.id) {
             var kept: [CargoGroup] = []
             for group in state.loads[slot].groups {
@@ -763,10 +871,19 @@ extension GameWorld {
                     kept.append(group)
                 } else {
                     letOff += group.tons
-                    // Decision 156: building materials stay at the station.
+                    var sold: Int64 = 0
+                    if sells, !isOutsideConnection(group.origin) {
+                        sold = min(group.tons, Freight.exportTonsPerDay - state.exportedToday)
+                        state.exportedToday += sold
+                        state.count(sold, in: \.exported)
+                        let price = sold * Freight.exportPricePerTon.amount
+                        state.pendingExport = Money(min(state.pendingExport.amount + price, Self.maximumHourly / 100 * 100))
+                    }
+                    // Decision 156: building materials stay at the station,
+                    // but those sold outside (decision 1151).
                     if group.kind == .materials {
-                        state.count(group.tons, in: \.materialsReceived)
-                        state.storeMaterials(group.tons, at: here, byTrain: true)
+                        state.count(group.tons - sold, in: \.materialsReceived)
+                        state.storeMaterials(group.tons - sold, at: here, byTrain: true)
                         countRequestMaterials(group.tons, at: here)
                     }
                     if accounts.mode == .management, let squared = squaredDistance(from: group.origin, to: here) {

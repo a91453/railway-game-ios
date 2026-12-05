@@ -587,6 +587,8 @@ Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaste
 Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.	香港マップにオーシャンパークが登場しました。タワー、水族館、ジェットコースター、回る観覧車、動くロープウェイがあります。
 Oceania and Africa	オセアニア・アフリカ
 Of which business tax	うち事業税
+Of which sold outside	うち域外販売収入
+Of which storage rent	うち保管料
 Off	オフ
 Off your map ({0})	地図外（{0}）
 Off-Station Bus Feeders	駅外バス接続情報

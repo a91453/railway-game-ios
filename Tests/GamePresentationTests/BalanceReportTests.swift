@@ -1123,6 +1123,8 @@ final class BalanceReportTests: XCTestCase {
         try world.assignTrain(freight, to: goods)
         try play(&world, days: days, title: "A line between two towns, with a freight line of building materials")
         print("materials received \(world.freight?.materialsReceived ?? 0) t, used \(world.freight?.materialsUsed ?? 0) t, short last night \(world.freight?.lastShort.map(\.rawValue) ?? [])")
+        let rent = world.accounts.days.reduce(Money.zero) { $0 + $1.storageRent }
+        print("storage rent \(dollars(rent.amount)) in all, \(dollars(world.financeReport(.day).previous.storageRent.amount)) the last day (decision 1151)")
     }
 
     /// Freight (decision 155): the line of ``testALineBetweenTwoTowns`` (the
@@ -1178,6 +1180,69 @@ final class BalanceReportTests: XCTestCase {
             lines.append(
                 "| \(name) | \(dollars(cost.amount)) | \(made) t | \(carried) t | \(state.facilities.first?.stock ?? 0) t / \(state.spilled) t | "
                     + "\(dollars(report.freightRevenue.amount)) | \(dollars(report.operatingProfit.amount)) | \(payback) | \(dollars(world.economy.balance.amount)) |"
+            )
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
+    /// Selling outside and storage rent (decision 1151): the freight line
+    /// of ``testAFreightLine`` with 60 cells of industry, from the first
+    /// town to the second (no outside connection: nothing is sold) and from
+    /// the first town to the map's edge (``testLinesByDistance``'s outside
+    /// connection), each carrying goods and carrying building materials.
+    /// Prints, for day 3, the fares, what was sold outside, the storage
+    /// rent and the operating profit, and what the sales add to the fares.
+    func testAFreightExport() throws {
+        let days = try requestedDays()
+        let bounds = GameWorld.newGameBounds
+        let towns = Land.townCentres(seed: 1, in: bounds)
+        let first = towns[0], second = towns[1]
+        let edgeX = second.x > first.x ? 40_000 : bounds.width - 40_000
+        let edge = PlanPoint(x: edgeX, y: first.y + (first.y - second.y) * (edgeX - first.x) / (first.x - second.x))
+        var lines = [
+            "### Selling outside and storage rent (seed 1, one train of four cars, 60 cells of industry), \(days) days",
+            "",
+            "| Line | Carried a day | Sold outside a day | Freight a day (day 3) | of which sold outside | Storage rent (day 3) | Operating profit (day 3) | Payback | Balance |",
+            "| --- | --: | --: | --: | --: | --: | --: | --: | --: |",
+        ]
+        for (name, points, product) in [
+            ("First town to second, goods", [first, second], CargoKind.goods),
+            ("First town to second, materials", [first, second], .materials),
+            ("First town to the edge, goods", [first, edge], .goods),
+            ("First town to the edge, materials", [first, edge], .materials),
+        ] {
+            var world = try newGameLine(through: points)
+            let line = try XCTUnwrap(world.lines.first)
+            let train = try XCTUnwrap(line.assignedTrains.first)
+            try world.unassignTrain(train)
+            try world.setLineFreight(line.id, to: true)
+            try world.assignTrain(train, to: line.id)
+            for station in world.stations.map(\.id) {
+                try world.buildFreightFacility(at: station)
+                try world.setFreightProduct(at: station, to: product)
+            }
+            var land = world.land.cells
+            let start = try XCTUnwrap(world.stations.first).point
+            let row = Int(start.y / Land.cellLength) - 8, column = Int(start.x / Land.cellLength) - 8
+            var added = 0, step = 0
+            while added < 60 {
+                let cell = LandCell(row: row + step / 12, column: column + step % 12, use: .industrial, residents: 0, jobs: 29)
+                step += 1
+                guard !land.contains(where: { $0.row == cell.row && $0.column == cell.column }) else { continue }
+                land.append(cell)
+                added += 1
+            }
+            try world.setLand(land)
+            let cost = GameWorld.startingBalance - world.economy.balance
+            try world.advance(ticks: 1 + 3 * 1_440)
+            let report = world.financeReport(.day).previous
+            try world.advance(ticks: (days - 3) * 1_440)
+            let state = world.freight ?? FreightState()
+            let payback = report.operatingProfit.amount > 0 ? "\(cost.amount / report.operatingProfit.amount) days" : "never"
+            lines.append(
+                "| \(name) | \(state.delivered / Int64(days)) t | \(state.exported / Int64(days)) t | \(dollars(report.freightRevenue.amount)) | "
+                    + "\(dollars(report.exportRevenue.amount)) | \(dollars(report.storageRent.amount)) | \(dollars(report.operatingProfit.amount)) | "
+                    + "\(payback) | \(dollars(world.economy.balance.amount)) |"
             )
         }
         print(lines.joined(separator: "\n"))

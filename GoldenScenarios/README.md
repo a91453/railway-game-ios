@@ -1051,3 +1051,17 @@ fixture 一個位元組都沒動。執行器（`Tests/GameCoreTests/GoldenScenar
 - `fare-class.json`（新）：`economy.json` 的軌道、三站與 Main，一列 `EMU3000`（等級 1.55、上限 1.0）。Alpha→Gamma 每天 12000；指派後路線等級 1550，票價曲線留下 725‰，8700；再指派一列通用列車，路線等級 1275，留下 881‰，10572；自由模式回到 12000。之後 30 分鐘，62 人上車，每人 1500 × 1.55 = 2325，每批合起來四捨五入到整元，共 144100；9 次發車 405 個位子（一節 45，不超載）。逐批的算式在檔案的 `description` 與 `docs/decisions/1138.md` §7。
 - 每個觀察值都是照規則手算的；最終狀態是 GameCore 的。差分模型沒有這條規則，所以這份 fixture 只在 GameCore 上跑。
 - 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。
+
+## 決策 1151：貨物賣到外地（schema 不變，77）
+
+- 沒有新指令、新觀察：外銷跟著既有的貨運指令與 `setOutsideConnections` 走。最終狀態的 `freight` 多三個欄位 `pendingExport`、`exportedToday`、`exported`，都是不為 0 才寫；帳本的列多 `hourlyExport`（項目 `exportRevenue`）與 `dailyStorage`（項目 `storageRent`）兩種。既有 golden 沒有一份在外地連絡站卸貨、也沒有一份火車運來的建材超過 3,000 噸，所以一個字節都不變。
+- `freight-export.json`（新）：200000 × 200000 的世界，Inland 在中間、Edge 離西邊 20000（外地連絡站），相距 1250 m，一列四節（160 噸）的貨運列車，21:00 開始。
+  - 每車 160 噸 × 1.25 km × 15 元 = 3,000 元（300,000 分）。
+  - 第 1 小時外地連絡站關閉：8 車，運費 2,400,000，沒有外銷。
+  - 打開後第 2 小時：7 車 1120 噸，外地收前 800 噸 × 120 元 = 9,600,000（`hourlyExport`），其餘只算運費；運費 7 × 300,000 加港口 8 噸運回 Inland 的 15,000 = 2,115,000。
+  - 第 3 小時：8 車加 8 噸，2,415,000，當天 800 噸已收滿，沒有外銷。
+  - 午夜重算，第 4 小時：再賣 800 噸 9,600,000；運費 7 × 300,000 加 9 噸的 16,875 進位到整元 16,900 = 2,116,900。
+  - 最終：送達 4825 噸，其中外銷累計 1600、今天 800；產出 10033 = 待運 1848 + 車上 160 + 送達 4825 + 溢出 3200。
+- 運費、外銷收入與噸數都是照規則手算的；營運成本、列車位置與餘額是 GameCore 的。差分模型沒有貨運，所以這份 fixture 只在 GameCore 上跑（和 `freight.json` 一樣）。
+- 倉租沒有放進 golden（要先用火車堆出 3,000 噸）：由 `FreightExportTests` 與 `SaveFixtures/v127-freight-export.json` 驗。
+- 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。

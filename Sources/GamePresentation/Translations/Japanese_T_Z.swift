@@ -383,6 +383,8 @@ The newest save could not be loaded. Continued from the save of {0}.	最新の�
 The next stop is too far.	次の停車駅が遠すぎます。
 The only track between {0} and {1} is closed: select it and open it again.	{0}と{1}の間は閉鎖中の線路でしかつながっていません：その線路を選んで再開してください。
 The only track between {0} and {1} runs through the sidings of {2}, which trains keep off: lay track around the depot.	{0}と{1}の間は{2}の車両基地の線路を通るしかなく、列車は基地内を通りません：基地を避けて線路を敷いてください。
+The outside buys {0} t more today ({1} t a day from the whole company).	域外は今日あと{0} t買い取ります（会社全体で1日{1} t）。
+The outside has bought its {0} t for today; more earns only its fare until midnight.	域外は今日の{0} tを買い終えました。深夜0時までは運賃のみになります。
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
@@ -433,6 +435,8 @@ The top of the railway world.	鉄道界の頂点です。
 The town builds on zones near a busy station, one cell a day.	利用者の多い駅の近くの用途地域に、都市が1日1マスずつ建てます。
 The town has enough of this for now: it builds when demand comes back.	都市には今これが十分あります：需要が戻ると建ちます。
 The town has put up its first building on land you zoned: {0}.	あなたが指定した用途地域に、都市が最初の建物を建てました：{0}。
+The town is not using them as fast as they come: send fewer here, or send them to an outside connection's yard to sell.	町が使うより速く届いています：ここへの輸送を減らすか、外部接続駅の貨物ヤードへ運んで販売してください。
+The town is not using them as fast as they come: send fewer here.	町が使うより速く届いています：ここへの輸送を減らしてください。
 The town is short of materials. Bring {0} t there by freight train within {1} days.	町の資材が不足しています。{1}日以内に貨物列車で{0} tを運んでください。
 The town round {0} grew {1}.{2}% yesterday. Good service keeps it growing, fastest within 250 m of the station.	{0}周辺の町は昨日{1}.{2}%成長しました。良い運行が成長を支え、駅から250 m以内が最も速く伸びます。
 The town round {0} is growing, with empty land beside it. Tap here to zone it and choose what the town builds there.	{0}周辺の町が成長中で、隣に空き地があります。ここをタップして用途地域を指定し、町が建てるものを選びましょう。

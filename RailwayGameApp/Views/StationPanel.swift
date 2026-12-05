@@ -1515,10 +1515,23 @@ struct StationPanel: View {
                         .font(.footnote)
                         .accessibilityIdentifier("station.materials")
                 }
+                // Decision 1151: materials nobody uses pay rent.
+                if let rent = world.storageRentText(at: station.id, in: language) {
+                    Text(verbatim: rent)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.warning)
+                        .accessibilityIdentifier("station.materials.rent")
+                }
                 if let text = world.freightYardText(at: station.id, in: language) {
                     Text(verbatim: text)
                         .font(.subheadline)
                         .accessibilityIdentifier("station.freight.status")
+                    // Decision 1151: an outside connection's yard sells.
+                    if let export = world.freightExportText(at: station.id, in: language) {
+                        Text(verbatim: export)
+                            .font(.footnote)
+                            .accessibilityIdentifier("station.freight.export")
+                    }
                     // Decision 156: what the yard sends.
                     if world.hasBuildingMaterials {
                         // Decision 184, later: a menu the ticks leave alone.

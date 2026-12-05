@@ -670,15 +670,19 @@ extension GameWorld {
         }
         let amounts = accounts.entries.flatMap { [$0.amount] + $0.breakdown.map(\.amount) }
             + accounts.days.flatMap {
-                [$0.fareRevenue, $0.operatingCost, $0.maintenanceCost, $0.energyCost, $0.staffCost, $0.interestCost, $0.propertyRevenue, $0.propertyCost, $0.taxCost, $0.freightRevenue]
+                [$0.fareRevenue, $0.operatingCost, $0.maintenanceCost, $0.energyCost, $0.staffCost, $0.interestCost, $0.propertyRevenue, $0.propertyCost, $0.taxCost, $0.freightRevenue, $0.exportRevenue, $0.storageRent]
             }
         guard amounts.allSatisfy({ (-Self.maximumAccrued...Self.maximumAccrued).contains($0.amount) }) else { return "Ledger amounts are out of range." }
         guard accounts.days.allSatisfy({ (0...Self.maximumAccrued).contains($0.fareTrips) }) else { return "A day's trips are out of range." }
         guard accounts.days.allSatisfy({
-            [$0.fareRevenue, $0.operatingCost, $0.maintenanceCost, $0.energyCost, $0.staffCost, $0.interestCost, $0.propertyRevenue, $0.propertyCost, $0.taxCost, $0.freightRevenue]
+            [$0.fareRevenue, $0.operatingCost, $0.maintenanceCost, $0.energyCost, $0.staffCost, $0.interestCost, $0.propertyRevenue, $0.propertyCost, $0.taxCost, $0.freightRevenue, $0.exportRevenue, $0.storageRent]
                 .allSatisfy { $0 >= .zero }
         }) else {
             return "Day accounts cannot be negative."
+        }
+        // Decision 1151: each is a part of the day's freight or upkeep.
+        guard accounts.days.allSatisfy({ $0.exportRevenue <= $0.freightRevenue && $0.storageRent <= $0.maintenanceCost }) else {
+            return "A day's sales outside are part of its freight, and its storage rent of its upkeep."
         }
         guard accounts.entries.allSatisfy(Self.isWellFormed) else {
             return "A ledger row must have its kind's items, fares in and costs out, adding up to its amount."
@@ -716,9 +720,11 @@ extension GameWorld {
         case .annualLandTax: [.propertyTax]
         case .dailyStationUpkeep: [.stationUpkeep]
         case .dailyLineFee: [.lineFee]
+        case .hourlyExport: [.exportRevenue]
+        case .dailyStorage: [.storageRent]
         }
         guard entry.breakdown.map(\.item) == items,
-              entry.breakdown.allSatisfy({ $0.item == .fareRevenue || $0.item == .propertyRent || $0.item == .freightRevenue || $0.item == .subsidiarySales || $0.item == .tourismRevenue || $0.item == .stationCommerceRevenue || $0.item == .subsidy || $0.item == .dayPassSales || $0.item == .busFares || $0.item == .cablewayFares || $0.item == .ferryFares || $0.item == .airFares || $0.item == .drivingBonus ? $0.amount >= .zero : $0.amount <= .zero }),
+              entry.breakdown.allSatisfy({ $0.item == .fareRevenue || $0.item == .propertyRent || $0.item == .freightRevenue || $0.item == .exportRevenue || $0.item == .subsidiarySales || $0.item == .tourismRevenue || $0.item == .stationCommerceRevenue || $0.item == .subsidy || $0.item == .dayPassSales || $0.item == .busFares || $0.item == .cablewayFares || $0.item == .ferryFares || $0.item == .airFares || $0.item == .drivingBonus ? $0.amount >= .zero : $0.amount <= .zero }),
               entry.breakdown.reduce(Int64(0), { $0 + $1.amount.amount }) == entry.amount.amount
         else { return false }
         guard let crowding = entry.crowding else { return entry.kind != .hourlyNet }

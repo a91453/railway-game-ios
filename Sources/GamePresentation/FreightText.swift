@@ -66,6 +66,51 @@ extension GameWorld {
         return held
     }
 
+    /// Decision 1151: what the yard of an outside connection sells, for the
+    /// station panel: the price a ton, and how much more the outside buys
+    /// today; `nil` at any other station.
+    public func freightExportText(at station: StationID, in language: DisplayLanguage) -> String? {
+        guard sellsCargoOutside(at: station) else { return nil }
+        let price = Freight.exportPricePerTon.wholeText, left = exportTonsLeftToday, limit = Freight.exportTonsPerDay
+        let sells = language.text(
+            "Cargo that trains bring here is sold outside: \(price) a ton on top of its fare. Cargo from another outside connection is not bought.",
+            "火車運到這站的貨會賣到外地：運費之外，每噸再收 \(price)。從別的外地連絡站運來的不收。"
+        )
+        let today = left > 0
+            ? language.text(
+                "The outside buys \(left) t more today (\(limit) t a day from the whole company).",
+                "外地今天還收 \(left) 噸（全公司每天 \(limit) 噸）。"
+            )
+            : language.text(
+                "The outside has bought its \(limit) t for today; more earns only its fare until midnight.",
+                "外地今天的 \(limit) 噸收滿了；午夜前再運來的只算運費。"
+            )
+        return sells + "\n" + today
+    }
+
+    /// Decision 1151: why station `station` pays storage rent, for the
+    /// station panel, or `nil` while it pays none: how much a day, for
+    /// what, and what to do about materials nobody is using.
+    public func storageRentText(at station: StationID, in language: DisplayLanguage) -> String? {
+        let rent = storageRentPerDay(at: station)
+        guard rent > .zero else { return nil }
+        let held = materialsByTrain(at: station), free = Freight.storageFreeTons
+        let why = language.text(
+            "Storage rent \(rent.wholeText) a day: trains have brought \(held) t of building materials that lie here, and each ton beyond \(free) t pays rent.",
+            "倉租每天 \(rent.wholeText)：火車運來的建材還有 \(held) 噸放在這裡，超過 \(free) 噸的部分要付倉租。"
+        )
+        let fix = outsideConnections
+            ? language.text(
+                "The town is not using them as fast as they come: send fewer here, or send them to an outside connection's yard to sell.",
+                "這裡的城市用得沒有運得快：少送一點來，或改送到外地連絡站的貨運場賣掉。"
+            )
+            : language.text(
+                "The town is not using them as fast as they come: send fewer here.",
+                "這裡的城市用得沒有運得快：少送一點來。"
+            )
+        return why + "\n" + fix
+    }
+
     /// Decision 519: the next thing the player does to bring station
     /// `station` building materials by train, read from what is built: its
     /// yard, a yard sending materials, a freight line calling at both.
@@ -106,9 +151,15 @@ extension GameWorld {
 
     /// What building a yard costs and does, for the button's footer.
     public func freightYardHelp(in language: DisplayLanguage) -> String {
-        language.text(
+        let help = language.text(
             "A freight yard takes the cargo the industrial land within \(Freight.catchmentRadius / WorldCoordinate.unitsPerMetre) m makes, and holds it until a train of a freight line loads it. Trains let their cargo off at the next yard and are paid by the ton and the kilometre.",
             "貨運場收下周圍 \(Freight.catchmentRadius / WorldCoordinate.unitsPerMetre) 公尺內工業區產出的貨物，存放到貨運路線的列車來裝。列車在下一個貨運場卸貨，依噸數與公里數計運費。"
+        )
+        // Decision 1151: and where it sells besides.
+        guard outsideConnections, accounts.mode == .management else { return help }
+        return help + " " + language.text(
+            "Cargo let off at the yard of an outside connection is also sold outside, up to \(Freight.exportTonsPerDay) t a day.",
+            "在外地連絡站的貨運場卸下的貨還會賣到外地，每天最多 \(Freight.exportTonsPerDay) 噸。"
         )
     }
 
@@ -119,10 +170,26 @@ extension GameWorld {
         let trains = line.assignedTrains
         let tons = trains.reduce(Int64(0)) { $0 + cargoOnBoard(of: $1) }
         let capacity = trains.reduce(Int64(0)) { $0 + Self.freightCapacity(cars: train(id: $1)?.cars ?? 0) }
-        return language.text(
+        var text = language.text(
             "Carrying \(tons) t of \(capacity) t on \(trains.count) train\(trains.count == 1 ? "" : "s").",
             "\(trains.count) 列列車載運中：\(tons) 噸／\(capacity) 噸。"
         )
+        // Decision 1151: what it sells outside, and the rent its stations'
+        // stored materials pay.
+        if line.stops.contains(where: { sellsCargoOutside(at: $0) }) {
+            text += "\n" + language.text(
+                "It calls at an outside connection's yard: cargo let off there also sells for \(Freight.exportPricePerTon.wholeText) a ton; the outside buys \(exportTonsLeftToday) t more today.",
+                "這條線停靠外地連絡站的貨運場：在那裡卸下的貨每噸再賣 \(Freight.exportPricePerTon.wholeText)；外地今天還收 \(exportTonsLeftToday) 噸。"
+            )
+        }
+        let rent = Set(line.stops).reduce(Money.zero) { $0 + storageRentPerDay(at: $1) }
+        if rent > .zero {
+            text += "\n" + language.text(
+                "Its stations pay \(rent.wholeText) a day in storage rent for building materials nobody is using.",
+                "沿線車站放著沒用的建材，每天付倉租 \(rent.wholeText)。"
+            )
+        }
+        return text
     }
 
     /// What making a line a freight line means, for the toggle's footer.
@@ -159,9 +226,15 @@ extension GameWorld {
     /// nothing to say.
     public func freightTotalsText(in language: DisplayLanguage) -> String? {
         guard let state = freight, !state.facilities.isEmpty || state.produced > 0 else { return nil }
-        return language.text(
+        let totals = language.text(
             "Freight: \(state.produced) t made, \(state.delivered) t delivered, \(state.waiting) t waiting, \(state.onBoard) t on board, \(state.spilled + state.lost) t spilled or lost.",
             "貨運：累計產出 \(state.produced) 噸、送達 \(state.delivered) 噸；待運 \(state.waiting) 噸、車上 \(state.onBoard) 噸；溢出或損失 \(state.spilled + state.lost) 噸。"
+        )
+        // Decision 1151: of what was delivered, the tons sold outside.
+        guard state.exported > 0 else { return totals }
+        return totals + " " + language.text(
+            "Sold outside: \(state.exported) t (\(state.exportedToday) t today).",
+            "賣到外地：累計 \(state.exported) 噸（今天 \(state.exportedToday) 噸）。"
         )
     }
 }

@@ -115,6 +115,13 @@ public enum LedgerItem: String, CaseIterable, Codable, Sendable {
     /// thirtieth of the fee a day (decision 993; native): the Taiwan High
     /// Speed Rail's.
     case lineFee
+    /// What the hour's cargo let off at an outside connection sold for
+    /// beyond the map, in, besides its fare (decision 1151; native).
+    case exportRevenue
+    /// The day's rent of the building materials trains brought that lie
+    /// in the stations' stocks beyond their free part, out (decision 1151;
+    /// native).
+    case storageRent
 }
 
 /// One line of a ledger row's breakdown.
@@ -215,6 +222,11 @@ public struct LedgerEntry: Hashable, Sendable {
         /// A day's share of the monthly fees of the lines bought with one
         /// (decision 993).
         case dailyLineFee
+        /// An hour's cargo sold outside (decision 1151), written beside
+        /// the hour's `hourlyFreight` row.
+        case hourlyExport
+        /// A day's rent of the building materials stored (decision 1151).
+        case dailyStorage
     }
 
     public let kind: Kind
@@ -261,6 +273,11 @@ public struct DayAccount: Hashable, Sendable {
     public internal(set) var taxCost: Money = .zero
     /// Freight delivered that day (decision 155).
     public internal(set) var freightRevenue: Money = .zero
+    /// Of ``freightRevenue``, what cargo sold for outside, and of
+    /// ``maintenanceCost``, the rent of building materials stored
+    /// (decision 1151).
+    public internal(set) var exportRevenue: Money = .zero
+    public internal(set) var storageRent: Money = .zero
 
     public init(day: Int64) {
         self.day = day
@@ -285,6 +302,12 @@ public struct DayAccount: Hashable, Sendable {
             case .propertyUpkeep, .tourismUpkeep, .stationCommerceUpkeep, .propertyTax, .houseTax, .propertyDemolition, .subsidiaryCost, .dayPassFares, .busRunning, .cablewayRunning, .ferryRunning, .airRunning, .landingFees: propertyCost = propertyCost + cost
             case .incomeTax: taxCost = taxCost + cost
             case .freightRevenue: freightRevenue = freightRevenue + line.amount
+            case .exportRevenue:
+                freightRevenue = freightRevenue + line.amount
+                exportRevenue = exportRevenue + line.amount
+            case .storageRent:
+                maintenanceCost = maintenanceCost + cost
+                storageRent = storageRent + cost
             }
         }
     }
@@ -355,6 +378,11 @@ public struct FinanceSummary: Hashable, Sendable {
     public var taxCost: Money = .zero
     /// The freight delivered (decision 155).
     public var freightRevenue: Money = .zero
+    /// Of ``freightRevenue``, what cargo sold for outside, and of
+    /// ``maintenanceCost``, the rent of building materials stored
+    /// (decision 1151).
+    public var exportRevenue: Money = .zero
+    public var storageRent: Money = .zero
 
     /// The railway's running costs.
     public var totalCost: Money {
@@ -589,6 +617,8 @@ public struct CompanyAccounts: Hashable, Sendable {
             summary.saleBookValue = capitalTotal(\.saleBookValue)
             summary.taxCost = total(\.taxCost)
             summary.freightRevenue = total(\.freightRevenue)
+            summary.exportRevenue = total(\.exportRevenue)
+            summary.storageRent = total(\.storageRent)
             return summary
         }
         return (summary(current), summary(current - 1))
@@ -609,7 +639,7 @@ extension FinanceSummary: Codable {
     private enum CodingKeys: String, CodingKey {
         case index, fareRevenue, operatingCost, maintenanceCost, energyCost, staffCost, interestCost
         case depreciationCost, writeOffCost, capitalSpending, loanBorrowed, loanRepaid, propertyRevenue, propertyCost
-        case saleProceeds, saleBookValue, taxCost, freightRevenue
+        case saleProceeds, saleBookValue, taxCost, freightRevenue, exportRevenue, storageRent
     }
 
     /// Decodes a closed year's statement; one without the company's
@@ -638,6 +668,8 @@ extension FinanceSummary: Codable {
         saleBookValue = try container.decodeIfPresent(Money.self, forKey: .saleBookValue) ?? .zero
         taxCost = try container.decodeIfPresent(Money.self, forKey: .taxCost) ?? .zero
         freightRevenue = try container.decodeIfPresent(Money.self, forKey: .freightRevenue) ?? .zero
+        exportRevenue = try container.decodeIfPresent(Money.self, forKey: .exportRevenue) ?? .zero
+        storageRent = try container.decodeIfPresent(Money.self, forKey: .storageRent) ?? .zero
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -660,13 +692,15 @@ extension FinanceSummary: Codable {
         if saleBookValue != .zero { try container.encode(saleBookValue, forKey: .saleBookValue) }
         if taxCost != .zero { try container.encode(taxCost, forKey: .taxCost) }
         if freightRevenue != .zero { try container.encode(freightRevenue, forKey: .freightRevenue) }
+        if exportRevenue != .zero { try container.encode(exportRevenue, forKey: .exportRevenue) }
+        if storageRent != .zero { try container.encode(storageRent, forKey: .storageRent) }
     }
 }
 
 extension DayAccount: Codable {
     private enum CodingKeys: String, CodingKey {
         case day, fareRevenue, operatingCost, maintenanceCost, energyCost, staffCost, interestCost, fareTrips
-        case propertyRevenue, propertyCost, taxCost, freightRevenue
+        case propertyRevenue, propertyCost, taxCost, freightRevenue, exportRevenue, storageRent
     }
 
     /// Decodes a day; a day without interest, as every day before loans,
@@ -688,6 +722,10 @@ extension DayAccount: Codable {
         taxCost = try container.decodeIfPresent(Money.self, forKey: .taxCost) ?? .zero
         // Decision 155: a day without freight has none.
         freightRevenue = try container.decodeIfPresent(Money.self, forKey: .freightRevenue) ?? .zero
+        // Decision 1151: a day that sold nothing outside and paid no rent
+        // has neither.
+        exportRevenue = try container.decodeIfPresent(Money.self, forKey: .exportRevenue) ?? .zero
+        storageRent = try container.decodeIfPresent(Money.self, forKey: .storageRent) ?? .zero
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -716,6 +754,8 @@ extension DayAccount: Codable {
         if freightRevenue != .zero {
             try container.encode(freightRevenue, forKey: .freightRevenue)
         }
+        if exportRevenue != .zero { try container.encode(exportRevenue, forKey: .exportRevenue) }
+        if storageRent != .zero { try container.encode(storageRent, forKey: .storageRent) }
     }
 }
 
