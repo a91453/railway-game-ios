@@ -10,7 +10,8 @@ import Foundation
 /// 2026-12-05). A value read here is the device's own setting, as
 /// `UserDefaults` gives it; `UserDefaults.didChangeNotification` (posted
 /// by every `set`, `@AppStorage` too) forgets them all, so the next read
-/// takes the new one.
+/// takes the new one. Linux's Foundation posts no such notification, so a
+/// test there that changes a setting calls `forget()` itself.
 public final class SettingsCache: @unchecked Sendable {
     /// The cache of the app's own settings.
     public static let shared = SettingsCache(defaults: .standard)
