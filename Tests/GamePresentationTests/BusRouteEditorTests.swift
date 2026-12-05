@@ -124,7 +124,7 @@ final class BusRouteEditorTests: XCTestCase {
         session.setBusDraftHeadway(5)
         session.setBusDraftBuses(1)
         XCTAssertEqual(session.busPreview?.headway, 19)
-        XCTAssertEqual(session.busPreview?.lines(for: session.busDraft, in: .traditionalChinese)[1], "每 19 分一班 · 1 輛車（車不夠每 5 分一班）")
+        XCTAssertEqual(session.busPreview?.lines(for: session.busDraft, in: .traditionalChinese)[1], "每 19 分一班 · 1 輛標準公車（70 人）（車不夠每 5 分一班）")
     }
 
     // MARK: - Opening and changing
@@ -145,7 +145,7 @@ final class BusRouteEditorTests: XCTestCase {
         XCTAssertEqual(route.service, .every(minutes: 10))
         XCTAssertEqual(session.world.economy.balance, balance - price)
         XCTAssertEqual(session.message?.text, "A bus now runs to A, for \(price.moneyText).")
-        guard case .command(.edit(.createBusRoute(a, let stops, nil, .every(minutes: 10), 2)))? = session.commandLog.entries.last?.action else {
+        guard case .command(.edit(.createBusRoute(a, let stops, nil, .every(minutes: 10), 2, _)))? = session.commandLog.entries.last?.action else {
             return XCTFail("\(String(describing: session.commandLog.entries.last?.action))")
         }
         XCTAssertEqual(stops.map(\.cell), [stop, near])
@@ -184,7 +184,7 @@ final class BusRouteEditorTests: XCTestCase {
         XCTAssertEqual(route.stops, [far, stop])
         XCTAssertEqual(route.buses, 3)
         XCTAssertEqual(session.world.busRoutes.count, 1)
-        guard case .command(.edit(.reviseBusRoute(id, _, _, _, 3)))? = session.commandLog.entries.last?.action else {
+        guard case .command(.edit(.reviseBusRoute(id, _, _, _, 3, _)))? = session.commandLog.entries.last?.action else {
             return XCTFail("\(String(describing: session.commandLog.entries.last?.action))")
         }
     }

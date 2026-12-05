@@ -79,8 +79,8 @@ extension StationKitBuilder {
         shuttlePanel(outline(x,0.652,side*1.259,1.406,0.806,0.035),normal:normal,color:paint)
         shuttlePanel(outline(x+0.40,1.298,side*1.2615,0.14,0.026,0.006),normal:normal,color:Map3DStreetModel.trim)
     }
-    mutating func coachBus() {
-        let white=Map3DCoachBus.bodyColor,red=Map3DCoachBus.accentColor
+    mutating func coachBus(accent: UInt32 = Map3DCoachBus.accentColor) {
+        let white=Map3DCoachBus.bodyColor,red=accent
         let trim=Map3DStreetModel.trim,steel=Self.steel
         var contour=[Map3DPoint(-6.44,0.36,0)]
         for axle: Float in [-3.90,-2.60,3.80] {

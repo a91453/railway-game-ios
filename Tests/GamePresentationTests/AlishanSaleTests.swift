@@ -54,6 +54,32 @@ final class AlishanSaleTests: XCTestCase {
         XCTAssertEqual(world.stations.filter { $0.operationMode == .closed }.count, 2)
     }
 
+    /// Laid within its own ruling grade, 66 in 1000, on every edge, and
+    /// no platform floating or cut into by the ground: the whole placement
+    /// audit's R4, R1 and R2 (`Map3DPlacementAuditTests`), which counted
+    /// 194 edges at 66.1–66.7‰ and 屏遮那's platform, its upper end in a
+    /// tunnel, when the line came on sale (decision 1149's later note).
+    func testTheLineHoldsThePlacementAudit() throws {
+        let session = try Self.game()
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+        let world = session.world
+        let snapshot = world.railwaySnapshot()
+        let steep = Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: [Self.id: line.rulingGrade])
+        XCTAssertEqual(steep, [], "edges steeper than the line's ruling grade")
+        let bought = try XCTUnwrap(world.acquisition(of: Self.id))
+        let built = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
+        let platformed = Set(snapshot.platforms.filter { $0.structure == .surface }.map(\.platform.station))
+        var faults: [String] = []
+        for id in built.stops where platformed.contains(id) {
+            let station = try XCTUnwrap(world.station(id: id))
+            let found = Map3DPlacementAuditTests.platforms(of: id, at: station.point, world: world, session: session, snapshot: snapshot)
+            if found.floating { faults.append("\(station.name) R1") }
+            if found.buried { faults.append("\(station.name) R2") }
+        }
+        XCTAssertEqual(faults, [], "platforms floating (R1) or cut into (R2)")
+    }
+
     /// A whole day: every run sent, none in a deadlock.
     func testTheLineRunsItsDay() throws {
         let session = try Self.game()

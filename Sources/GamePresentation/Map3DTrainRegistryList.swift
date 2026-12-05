@@ -43,5 +43,6 @@ extension Map3DTrainRegistry {
         Map3DKyushu815.registration,
         Map3DKyushu883.registration,
         Map3DKyushuKiha185.registration,
+        Map3DKyushuKiha200.registration,
     ]
 }
