@@ -559,6 +559,10 @@ jobs:
   # country that grows turns its own job red, not the others'. Why
   # Taiwan's one game takes 83 minutes is PLACEMENT-AUDIT-TAIWAN-SLOW,
   # not looked at here.
+  # HEALTH-161 (2026-12-05) measured again with wide limits (run
+  # 47456499639): the Taiwan job 134 minutes, Japan's 62, Hong Kong and
+  # Finland's 5; the limits are those and about a third again (Taiwan
+  # 180, Japan 90).
   placement-audit:
     name: Placement audit (${{ matrix.group }})
     needs: [changes, swift-build]
@@ -572,10 +576,10 @@ jobs:
         include:
           - group: taiwan
             only: taiwan
-            minutes: 240
+            minutes: 180
           - group: japan
             only: japan
-            minutes: 120
+            minutes: 90
           - group: hong-kong-and-finland
             only: hongKong,finland
             minutes: 20
