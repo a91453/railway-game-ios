@@ -2,7 +2,7 @@ import Foundation
 @testable import GameCore
 import XCTest
 
-/// Decision 1167: under traffic control with block sections, an empty
+/// Decision 1170: under traffic control with block sections, an empty
 /// train leaves a depot's siding following the trains ahead only when it
 /// can stand clear of the depot's lead (``GameWorld/standsOnDepotLead(_:_:authority:memo:)``):
 /// the lead is one track both ways, and a train waiting on it keeps every

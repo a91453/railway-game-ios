@@ -136,7 +136,7 @@ enum TimetableCheckup {
             try world.advance(ticks: 1)
             for id in timetabled {
                 guard let line = world.line(id: id), let old = sent[id] else { continue }
-                // KAGOSHIMA-DEPOT-LEAD (decision 1167): two runs sent out
+                // KAGOSHIMA-DEPOT-LEAD (decision 1170): two runs sent out
                 // of one stop in the same tick each have their own train,
                 // the earlier run the one that leaves first. (Both were
                 // read off the first train found: at Korimoto the 18:48

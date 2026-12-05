@@ -765,7 +765,7 @@ extension GameWorld {
         return Set(planned.filter { !planned.contains($0.reversed) }.map(\.reversed))
     }
 
-    /// Decision 1167: the edges `line`'s plans run along, either way, for
+    /// Decision 1170: the edges `line`'s plans run along, either way, for
     /// a train of `length`: the line's own running track. A depot's lead
     /// and sidings are none of it (decision 209).
     func plannedEdges(of line: ServiceLine, length: Int64) -> Set<TrackEdgeID> {

@@ -144,7 +144,7 @@ extension GameWorld {
         /// takes only the other way (``GameWorld/oneWayAgainst(_:length:)``);
         /// the lines do not change within one advance or question either.
         var against: [LineAgainst: Set<TrackTraversal>] = [:]
-        /// Decision 1167: the edges a line's plans run along, for a train
+        /// Decision 1170: the edges a line's plans run along, for a train
         /// of a length (see ``GameWorld/plannedEdges(of:length:)``).
         var planned: [LineAgainst: Set<TrackEdgeID>] = [:]
         struct LineAgainst: Hashable {

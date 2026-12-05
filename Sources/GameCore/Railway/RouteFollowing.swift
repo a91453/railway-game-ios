@@ -331,7 +331,7 @@ extension GameWorld {
         // Decision 636: never left standing on track its line runs only
         // the other way.
         if !blockSections, standsAgainstTheLine(candidate, envelopes, authority: authority, memo: &memo) { return nil }
-        // Decision 1167: nor, with block sections, out of a depot to stand
+        // Decision 1170: nor, with block sections, out of a depot to stand
         // on its lead.
         if blockSections, standsOnDepotLead(candidate, envelopes, authority: authority, memo: &memo) { return nil }
         var train = candidate
@@ -370,7 +370,7 @@ extension GameWorld {
         return false
     }
 
-    /// Decision 1167: whether `candidate`, an empty train of a line with
+    /// Decision 1170: whether `candidate`, an empty train of a line with
     /// runs about to leave a siding of a depot following the trains ahead
     /// (Stage U2), would stand, its head `authority` along its route
     /// short of its end, on the depot's own track or foul it: the track
