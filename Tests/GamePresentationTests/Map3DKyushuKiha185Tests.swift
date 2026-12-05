@@ -108,10 +108,12 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
     }
 
     /// The Hohi Line's Kyushu Odan runs are drawn as the KiHa 185's two
-    /// cars, and only the ASO BOY!'s own runs (those that turn at Miyaji,
-    /// the timetable's eighth station, the switchback counted, decision
-    /// 1161) as its four: the run numbers
-    /// ``Map3DRealTrains/hohiAsoboyRuns`` names are those of the bundled
+    /// cars, and only the ASO BOY!'s own runs (those between Kumamoto and
+    /// Miyaji, the timetable's first and eighth stations, the switchback
+    /// counted, decision 1161) as its four; decision 1164: its local runs
+    /// between Miyaji and Bungo-Taketa (the eleventh) as the KiHa 220, and
+    /// those from Mie-machi or Oita to Miyaji as the KiHa 200's two. The
+    /// run numbers ``Map3DRealTrains`` names are those of the bundled
     /// timetable.
     func testTheHohiLineRunsTheKiha185AndTheAsoboyOnItsOwnRuns() throws {
         let line = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "jrkyushu", id: "HH", name: ""))
@@ -125,14 +127,32 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
         let sets = try XCTUnwrap(hohi["sets"] as? [String: [[Int]]])
         XCTAssertEqual(sets.count, 1)
         let runs = try XCTUnwrap(sets.values.first)
-        let miyaji = 7
-        let asoboy = Set(runs.indices.filter { [runs[$0].first, runs[$0][runs[$0].count - 2]].contains(miyaji) })
+        let (kumamoto, miyaji, taketa, mieMachi, oita) = (0, 7, 10, 12, 13)
+        func ending(_ ends: [Set<Int>]) -> Set<Int> {
+            Set(runs.indices.filter { ends.contains([runs[$0].first ?? -1, runs[$0][runs[$0].count - 2]]) })
+        }
+        let asoboy = ending([[kumamoto, miyaji]])
+        let kiha220 = ending([[miyaji, taketa]])
+        let kiha200 = ending([[miyaji, mieMachi], [miyaji, oita]])
         XCTAssertEqual(asoboy, Map3DRealTrains.hohiAsoboyRuns)
+        XCTAssertEqual(kiha220, Map3DRealTrains.hohiKiha220Runs)
+        XCTAssertEqual(kiha200, Map3DRealTrains.hohiKiha200Runs)
+        XCTAssertEqual(ending([[kumamoto, oita]]).count, 6, "the Kyushu Odan's six")
+        XCTAssertEqual(asoboy.count + kiha220.count + kiha200.count + 6, runs.count, "no run of another kind")
 
         for number in runs.indices {
+            let expected: Map3DRealTrains.Formation
+            if asoboy.contains(number) {
+                expected = .init(key: Map3DKyushuAsoboy.key, cars: 4)
+            } else if kiha220.contains(number) {
+                expected = .init(key: Map3DKyushuKiha200.key220, cars: 1)
+            } else if kiha200.contains(number) {
+                expected = .init(key: Map3DKyushuKiha200.key, cars: 2)
+            } else {
+                expected = .init(key: Map3DKyushuKiha185.key, cars: 2)
+            }
             let drawn = Map3DRealTrains.formation(of: line, system: "jrkyushu", place: "每日#E\(number)")
-            XCTAssertEqual(drawn, asoboy.contains(number) ? .init(key: Map3DKyushuAsoboy.key, cars: 4)
-                                                          : .init(key: Map3DKyushuKiha185.key, cars: 2), "run \(number)")
+            XCTAssertEqual(drawn, expected, "run \(number)")
             let dayBefore = Map3DRealTrains.formation(of: line, system: "jrkyushu", place: "-每日#E\(number)")
             XCTAssertEqual(dayBefore.key, drawn.key, "run \(number) of the day before")
         }

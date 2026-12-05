@@ -40,7 +40,8 @@ public enum RealLineStock {
     /// those it was bought with and those put on it since.
     /// Decision 1127: but a train of the Yilan Line on a limited express
     /// run, as that run's own stock. Decision 1152 (continued): and a
-    /// train of the Hohi Line on an ASO BOY! run (``hohiAsoboyKey(of:in:)``).
+    /// train of the Hohi Line on an ASO BOY! run, decision 1164: or a
+    /// local one (``hohiKey(of:in:)``).
     static func setKeys(in world: GameWorld) -> [TrainID: String] {
         var keys: [TrainID: String] = [:]
         for acquisition in world.acquisitions where acquisition.kind == .railway {
@@ -55,7 +56,7 @@ public enum RealLineStock {
                     keys[train] = own
                     continue
                 }
-                if hohi, let own = world.train(id: train).flatMap({ hohiAsoboyKey(of: $0, in: world) }) {
+                if hohi, let own = world.train(id: train).flatMap({ hohiKey(of: $0, in: world) }) {
                     keys[train] = own
                     continue
                 }
@@ -69,15 +70,21 @@ public enum RealLineStock {
     static let hohiLine = "jrkyushu:HH"
 
     /// Decision 1152 (continued): the ASO BOY!'s set when `train`, of the
-    /// Hohi Line, is on one of its runs, or was on one last: those that
-    /// begin or end at Miyaji, where only the ASO BOY! turns (the Kyushu
-    /// Odan runs through to Oita); `nil` otherwise, the line's KiHa 185.
-    /// GameCore's runs carry no stock and any train takes any run, as on
-    /// the Yilan Line (``YilanLineExpressRuns``).
-    static func hohiAsoboyKey(of train: Train, in world: GameWorld) -> String? {
+    /// Hohi Line, is on one of its runs, or was on one last: those between
+    /// Kumamoto and Miyaji (the Kyushu Odan runs through to Oita).
+    /// Decision 1164: the KiHa 220's on a local run between Miyaji and
+    /// Bungo-Taketa, the KiHa 200's on one from the Oita side to Miyaji
+    /// (Oita, Mie-machi). `nil` otherwise, the line's KiHa 185. GameCore's
+    /// runs carry no stock and any train takes any run, as on the Yilan
+    /// Line (``YilanLineExpressRuns``).
+    static func hohiKey(of train: Train, in world: GameWorld) -> String? {
         guard let first = train.timetable.first, let last = train.timetable.last, train.timetable.count > 1 else { return nil }
-        let ends = [first.station, last.station].compactMap { world.station(id: $0)?.name }
-        return ends.contains("宮地") ? Map3DKyushuAsoboy.key : nil
+        let ends = Set([first.station, last.station].compactMap { world.station(id: $0)?.name })
+        guard ends.contains("宮地") else { return nil }
+        if ends.contains("熊本") { return Map3DKyushuAsoboy.key }
+        if ends.contains("豐後竹田") { return Map3DKyushuKiha200.key220 }
+        if !ends.isDisjoint(with: ["大分", "三重町"]) { return Map3DKyushuKiha200.key }
+        return nil
     }
 
     /// What a train drawn as set `key` is called, `nil` for a set that is
@@ -117,6 +124,9 @@ public enum RealLineStock {
         // Decision 1152: the Sonic's older fleet.
         case Map3DKyushu883.key: language.text("Series 883", "883 系")
         case Map3DKyushuKiha185.key: language.text("KiHa 185 series", "キハ185 系")
+        // Decision 1164: the Hohi Line's local railcars.
+        case Map3DKyushuKiha200.key: language.text("KiHa 200 series", "キハ200 系")
+        case Map3DKyushuKiha200.key220: language.text("KiHa 220", "キハ220 形")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

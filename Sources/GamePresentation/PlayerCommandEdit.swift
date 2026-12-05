@@ -191,18 +191,19 @@ extension PlayerCommand {
         /// between them (one a stop, the last to the station), or none for
         /// the cells' shortest ways (a command logged before 424, or a map
         /// whose roads are the player's own).
-        case createBusRoute(StationID, stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int)
-        /// A route's stops, service and buses, all or none (the bus tool's
-        /// edit); `legMetres` as ``createBusRoute(_:stops:legMetres:service:buses:)``.
-        case reviseBusRoute(BusRouteID, stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int)
+        case createBusRoute(StationID, stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int, vehicle: BusVehicleKind? = nil)
+        /// A route's stops, service, buses and vehicle, all or none (the bus tool's
+        /// edit); `legMetres` as ``createBusRoute(_:stops:legMetres:service:buses:vehicle:)``.
+        case reviseBusRoute(BusRouteID, stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int, vehicle: BusVehicleKind? = nil)
         case setBusCount(BusRouteID, buses: Int)
         case setBusRuns(BusRouteID, BusService)
+        case setBusVehicle(BusRouteID, BusVehicleKind)
         case removeBusRoute(BusRouteID)
         /// Decision 438: a city route, to no station, through its stops
         /// from the first to the last; `legMetres` as
-        /// ``createBusRoute(_:stops:legMetres:service:buses:)``, one fewer
+        /// ``createBusRoute(_:stops:legMetres:service:buses:vehicle:)``, one fewer
         /// than the stops.
-        case createCityBusRoute(stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int)
+        case createCityBusRoute(stops: [BusStop], legMetres: [Int64]? = nil, service: BusService, buses: Int, vehicle: BusVehicleKind? = nil)
         /// Decision 438: the player's road along these cells, each beside
         /// the last, and the player's roads in these cells taken up.
         case buildRoad(along: [BusStop])
@@ -446,15 +447,16 @@ extension GameSession {
         case .removeFreightYard(let id): try world.removeFreightFacility(at: id)
         case .buildStationRoad(let id): try world.buildStationRoad(at: id)
         case .turnOnRoads(let towns): try world.turnOnRoads(towns: towns)
-        case .createBusRoute(let station, let stops, let legMetres, let service, let buses):
-            try world.createBusRoute(to: station, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses)
-        case .reviseBusRoute(let id, let stops, let legMetres, let service, let buses):
-            try BusRouteEdits.revise(id, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses, on: &world)
+        case .createBusRoute(let station, let stops, let legMetres, let service, let buses, let vehicle):
+            try world.createBusRoute(to: station, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses, vehicle: vehicle ?? .standard)
+        case .reviseBusRoute(let id, let stops, let legMetres, let service, let buses, let vehicle):
+            try BusRouteEdits.revise(id, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses, vehicle: vehicle, on: &world)
         case .setBusCount(let id, let buses): try world.setBusCount(id, to: buses)
         case .setBusRuns(let id, let service): try world.setBusRuns(id, to: service)
+        case .setBusVehicle(let id, let vehicle): try world.setBusVehicle(id, to: vehicle)
         case .removeBusRoute(let id): try world.removeBusRoute(id)
-        case .createCityBusRoute(let stops, let legMetres, let service, let buses):
-            try world.createBusRoute(to: nil, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses)
+        case .createCityBusRoute(let stops, let legMetres, let service, let buses, let vehicle):
+            try world.createBusRoute(to: nil, stops: stops.map(\.cell), legMetres: legMetres, service: service, buses: buses, vehicle: vehicle ?? .standard)
         case .buildRoad(let cells): try world.buildRoad(along: cells.map(\.cell))
         case .removeRoads(let cells): try world.removeRoads(cells.map(\.cell))
         case .createCableway(let stops, let legMetres, let meetsNear, let kind):

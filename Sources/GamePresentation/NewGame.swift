@@ -75,6 +75,8 @@ extension GameWorld {
             // Item 4: weekdays and weekends differ, as the reference's
             // weekday factors and weekend hours.
             world.setWeeklyDemand(true)
+            // Rural and rail-feeder bus routes receive daily deficit subsidies.
+            world.setBusSubsidies(true)
             // Item 4: exhibitions and crowd surges raise a station's demand
             // for some days, announced days ahead.
             world.setDemandEvents(seed: eventSeed)

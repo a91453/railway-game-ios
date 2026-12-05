@@ -222,6 +222,19 @@ class GamutCheck(unittest.TestCase):
         self.assertFalse(train_bad["ok"])
         self.assertEqual(len(train_bad["violations"]), 2)
 
+    def test_train_lamp_slots_are_exempt(self):
+        # Decision 1164: the standard headlamp #FFF4D6 (L* 96.3) and tail lamp
+        # #E0392C (C* 78.4) pass the train gamut and are not custom colours,
+        # even with no custom colour allowed; a building still fails them, and
+        # a colour one step off the headlamp is still held to the gamut.
+        lamps = ["#FFF4D6", "#E0392C"]
+        train = landmark_check.check_palette_gamut(lamps, kind="train", max_custom=0, palette_hexes={"C1272F"})
+        self.assertTrue(train["ok"], train["violations"])
+        self.assertEqual(train["custom_colors"], [])
+        self.assertEqual([c["lamp"] for c in train["checked"]], ["Map3DTrainStyle.headlamp", "Map3DPalette.lantern"])
+        self.assertFalse(landmark_check.check_palette_gamut(lamps, kind="building")["ok"])
+        self.assertFalse(landmark_check.check_palette_gamut(["#FFF5D7"], kind="train")["ok"])
+
     def test_small_accent_threshold_is_configurable(self):
         # Warm yellow #FFC86B has L* ~ 83.8, C* ~ 54.1 (> 45, <= 60)
         accent = [{"name": "lamp", "rgb": "FFC86B", "share": 0.02}]

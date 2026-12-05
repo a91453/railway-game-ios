@@ -144,8 +144,12 @@ def main(folder):
         NIPPO_SOUTH_LOOPS = {s["name"]: 2 for line in json.load(f)["lines"] if line["id"] == "NS"
                              for s in line["stations"]}
     tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4},
-                            f"{CONVENTIONAL}:HH": {s: 2 for s in ("熊本", "肥後大津", "瀨田", "立野", "宮地", "波野",
-                                                                  "豐後荻", "豐後竹田", "緒方", "三重町", "大分")},
+                            # Decision 1164: Miyaji 3 (a side platform and an island,
+                            # 2面3線), where the locals east of it stand between runs
+                            # while the expresses meet there.
+                            f"{CONVENTIONAL}:HH": {s: 3 if s == "宮地" else 2
+                                                   for s in ("熊本", "肥後大津", "瀨田", "立野", "宮地", "波野",
+                                                             "豐後荻", "豐後竹田", "緒方", "三重町", "大分")},
                             # Decision 1147: the Nippo Line south of Oita is single track
                             # too, every station of it with a loop (the timetable
                             # study's §B3), its limited expresses meeting there.
