@@ -76,6 +76,10 @@ extension TimetableCheckupBudgets {
         // TIMETABLE-CHECKUP-SAME-MINUTE: 14 → 16 late out of a depot, a
         // count, not a change in play (runs sent in one minute from one
         // station, read off one train before, each off its own now).
+        // Traced run by run: the two are the 08:35 from 八堵 (sent 08:43,
+        // before read off train 3, now off train 4 from the depot) and the
+        // 10:56 (sent 11:10 with the 11:08, before both read off train 6,
+        // now off trains 8 and 9 from the depot).
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
