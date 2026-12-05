@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tpe-temple-zhinan-grove: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tpe-temple-zhinan-grove" : {
+      "hash" : "fb22698ce3ab41b3",
+      "triangles" : 1264
+    },
+    "tpe-temple-zhinan-grove-far" : {
+      "hash" : "790c1623bc4d167b",
+      "triangles" : 608
+    }
+  }
+}

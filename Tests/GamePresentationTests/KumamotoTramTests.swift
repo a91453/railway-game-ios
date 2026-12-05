@@ -25,7 +25,15 @@ final class KumamotoTramTests: XCTestCase {
         XCTAssertEqual(lineA.stops.count, 26)
         XCTAssertEqual(lineA.stops.first, "健軍町")
         XCTAssertEqual(lineA.stops.last, "田崎橋")
-        XCTAssertEqual(lineA.runs.filter { !$0.positioning }.count, 481)
+        // Decision 1158: with the 13 runs out of the Ōe depot to Kengunmachi,
+        // Kengun-kōban-mae and Kuwamizu-kōsaten before nine that the game
+        // runs stop by stop as the timetable times them, from
+        // Miso-tenjin-mae, the stop the depot's track comes out towards
+        // (481 without).
+        XCTAssertEqual(lineA.runs.filter { !$0.positioning }.count, 494)
+        let out = lineA.runs.filter { $0.train.hasPrefix("出庫") }
+        XCTAssertEqual(out.count, 13)
+        XCTAssertTrue(out.allSatisfy { $0.calls.first?.station == "味噌天神前" && ["健軍町", "健軍交番前", "神水交差點"].contains($0.calls.last?.station ?? "") })
         XCTAssertEqual(lineA.overnight, ["交通局前": 22], "every tram of Line A stands overnight in the Ōe depot, beside Kōtsūkyoku-mae")
         XCTAssertFalse(lineA.runs.contains { !$0.positioning && ($0.calls.first?.station == "熊本站前" || $0.calls.last?.station == "熊本站前") },
                        "the trips turning at Kumamoto-Ekimae run on to Tasakibashi")

@@ -172,6 +172,7 @@ def main(folder):
     # were before decision 1120, Hakata to Kokura, for a game on a map laid
     # before decision 1115, which does not hold Asa.
     append_runs_before_1082(out, os.path.join("sanyo-shinkansen", "runs_before_1120.json"))
+    out_of_depot_in_service(out)
     with open(out, encoding="utf-8") as f:
         text = f.read()
     head, rest = text.split(',"lines":[', 1)
@@ -185,6 +186,67 @@ def main(folder):
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     refresh_pack_manifest(folder)
+
+
+# Decision 1158 (KUMAMOTO-DEPOT-LATE-8): the positioning runs out of a
+# depot beside the line that the game runs as they are timed, stop by stop,
+# as runs of the line: by the line's game id, the stop they leave (the
+# depot's), the stop on from it where the game starts them, the stops they
+# end at and the second of the day they leave before. The game drops a
+# line's positioning runs when its depot is beside the line and sends its
+# own empty runs to each run's first stop (decision 479). Without block
+# sections such an empty run takes its whole way at once: on Kumamoto's
+# Route A, with a tram every five minutes on the street, the ones for the
+# morning's runs from Kengunmachi, Kengun-koban-mae and Kuwamizu-kosaten, 3
+# to 5 km east of the Oe depot, found it free only minutes after their
+# runs were due (6 of the morning's runs out of the depot 6 to 20 minutes
+# late, and Kengunmachi 27 minutes without a tram at 08:19). As a run the
+# tram goes east a stop at a time behind the others and is at Kengunmachi
+# when the timetable has it there. It starts at Miso-tenjin-mae, the stop
+# the depot's track comes out towards (its junction is east of
+# Kotsukyoku-mae, as Kagoshima's `STARTS_PAST`): started at
+# Kotsukyoku-mae, where a tram out of the depot turns back on the street,
+# the runs themselves left 6 to 20 minutes late.
+OUT_OF_DEPOT_IN_SERVICE = {f"{TRAM}:A": ("交通局前", "味噌天神前", ("健軍町", "健軍交番前", "神水交差點"), 9 * 3600)}
+
+
+def out_of_depot_in_service(out):
+    """Decision 1158: turn `OUT_OF_DEPOT_IN_SERVICE`'s positioning runs in
+    `metro_runs.json` into runs of their line from the stop the game
+    starts them at, named `出庫` and a number, of the type of the line's
+    other runs; each run keeps its own line of the file."""
+    with open(out, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    wanted, kind, count = None, None, 0
+    for n, text in enumerate(lines):
+        if text.startswith('{"id":'):
+            line = json.loads(text + "]}")
+            wanted = None if "after" in line else OUT_OF_DEPOT_IN_SERVICE.get(line["id"])
+            kind, count = None, 0
+            continue
+        if wanted is None or not text.startswith('{"train":'):
+            continue
+        comma = "," if text.endswith(",") else ""
+        run = json.loads(text[:len(text) - len(comma)])
+        if not run.get("positioning"):
+            continue
+        if kind is None:
+            later = (json.loads(t.rstrip(",")) for t in lines[n:] if t.startswith('{"train":'))
+            kind = next(r["type"] for r in later if not r.get("positioning"))
+        first, start, ends, before = wanted
+        calls = run["calls"]
+        if calls[0][0] != first or calls[1][0] != start or calls[-1][0] not in ends or calls[0][2] >= before:
+            continue
+        count += 1
+        # From `start`, leaving it when the positioning run did.
+        calls = [[start, calls[1][2], calls[1][2]]] + calls[2:]
+        run = dict(run, train=f"出庫{count}", type=kind, calls=calls)
+        del run["positioning"]
+        lines[n] = json.dumps(run, ensure_ascii=False, separators=(",", ":")) + comma
+    text = "\n".join(lines)
+    json.loads(text)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 def refresh_pack_manifest(folder):

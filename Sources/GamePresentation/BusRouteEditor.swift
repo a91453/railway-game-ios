@@ -654,6 +654,8 @@ public struct BusRouteCard: Hashable, Sendable, Identifiable {
     public let vehicle: BusVehicleKind
     public let vehicleText: String
     public let schedulePreset: BusSchedulePreset
+    /// Yesterday's deterministic service satisfaction score (`0...100`), when enabled.
+    public let satisfaction: Int?
 }
 
 extension GameWorld {
@@ -682,7 +684,7 @@ extension GameWorld {
         } else {
             service = language.text("No buses: it does not run.", "沒有車：路線停駛中。")
         }
-        let day: String
+        var day: String
         if let last = route.days.last {
             let net = last.fares + last.subsidy - last.cost
             if last.subsidy > .zero {
@@ -696,6 +698,9 @@ extension GameWorld {
                     "前一天：\(last.riders.groupedText) 人搭 · 票收 \(last.fares.moneyText) · 成本 \(last.cost.moneyText) · \(net.moneyText)"
                 )
             }
+            if let score = last.satisfaction {
+                day += language.text(" · satisfaction \(score)/100", " · 滿意度 \(score)/100")
+            }
         } else {
             day = language.text("No whole day run yet.", "還沒跑滿一天。")
         }
@@ -704,7 +709,8 @@ extension GameWorld {
             serviceText: service, dayText: day,
             net: route.days.last.map { $0.fares + $0.subsidy - $0.cost }, headway: route.service.averageMinutes, buses: route.buses,
             vehicle: route.vehicle, vehicleText: BusRouteText.vehicleName(route.vehicle, in: language),
-            schedulePreset: BusSchedulePreset.from(route.service)
+            schedulePreset: BusSchedulePreset.from(route.service),
+            satisfaction: route.days.last?.satisfaction
         )
     }
 }

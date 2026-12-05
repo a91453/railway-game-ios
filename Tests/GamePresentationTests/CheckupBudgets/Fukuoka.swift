@@ -108,8 +108,13 @@ extension TimetableCheckupBudgets {
         // measured it and left it), which no night showed, the test being
         // in no group. Counted as it stands (31 late, 8 out of a depot,
         // +17 min, run 47312788100); KUMAMOTO-DEPOT-LATE-8 is to be mended.
-        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 30, lateOutOfDepot: 8, peakGapMinutes: 17),
-        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 23, lateOutOfDepot: 6, peakGapMinutes: 8),
+        // Decision 1158 (KUMAMOTO-DEPOT-LATE-8): Route A's morning runs
+        // out of the Ōe depot to Kengunmachi go east stop by stop as the
+        // timetable times them, not as one empty run that waited for the
+        // whole street: 31 late, 8 out of a depot, +17 min → 13, 7, +2
+        // (simple); 22, 6, +8 → 9, 5, +1 (realistic).
+        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 13, lateOutOfDepot: 7, peakGapMinutes: 2),
+        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 9, lateOutOfDepot: 5, peakGapMinutes: 1),
         // Decision 1102: the Nagasaki tram's Routes 1 and 3, bought
         // together from a game begun round Nagasaki (2026-12-01): every run
         // sent; the timetable is laid out from first and last trams and

@@ -271,6 +271,48 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("xiaobitan-single-3d", app)
     }
 
+    /// Decision 1159: the Alishan Forest Railway bought on an empty map
+    /// and run on until a train is just short of Dijiu Fendao on its way
+    /// in, and again until one has just left it: followed in 3D, its
+    /// locomotive behind the coaches going in (pushed up the first leg)
+    /// and ahead of them coming out (pulling up the second), at the same
+    /// end of the train both times. For the screenshot review of the
+    /// pull request that keeps it there.
+    func testAlishanPushPull() {
+        executionTimeAllowance = 5_400
+        for way in ["in", "out"] {
+            let app = launch(extra: ["-screenshot-scene", "alishanZigzag", "-screenshot-buy-real", "afr:AFR_ALISHAN",
+                                     "-screenshot-follow-bought", "afr:AFR_ALISHAN", "-screenshot-follow-zigzag", "第一分道,\(way)",
+                                     "-map3D.quality", "high"])
+            defer { app.terminate() }
+            XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+            // As the Wenhu Line's: the Debug app buys the line and runs
+            // the morning with its main thread busy.
+            Thread.sleep(forTimeInterval: 120)
+            XCTAssertTrue(app.descendants(matching: .any)["follow.bar"].firstMatch.appears(within: 1_800), "\(way): the line is bought and its train followed")
+            let done = app.buttons["acquired.done"]
+            if done.appears(within: 10), done.becomesHittable(within: 10) {
+                done.tap()
+                XCTAssertTrue(done.disappears(within: 60), "The bought card closes")
+            }
+            let open3D = app.buttons["map.open3D"]
+            XCTAssertTrue(open3D.appears(within: 10))
+            XCTAssertTrue(open3D.becomesHittable(within: 10))
+            open3D.tap()
+            XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+            waitForPicture(timeout: 150)
+            // From beside the train, the whole of it in the picture,
+            // then from over its back.
+            for (view, name) in [("旁邊", "side"), ("上後方", "above")] {
+                let button = app.buttons[view]
+                XCTAssertTrue(button.appears(within: 10), "\(view)")
+                button.tap()
+                settle(seconds: 6)
+                keep("alishan-push-pull-\(way)-\(name)", app)
+            }
+        }
+    }
+
     /// Decision 605 (continued): the Taoyuan Airport MRT bought as it was
     /// before its expresses came, at 02:00 with its last trains in: its
     /// panel's 「照真實改建」, the card saying what it lays and what it

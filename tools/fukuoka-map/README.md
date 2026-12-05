@@ -373,6 +373,9 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 ## 熊本市電 A、B 系統（決策 1041）
 
+
+**早上往健軍町的出庫班**（決策 1158，`extract_fukuoka_runs.OUT_OF_DEPOT_IN_SERVICE`）：A 系統 09:00 以前從交通局前到健軍町、健軍交番前、神水交差點的 13 班回送，在 `metro_runs.json` 裡是這條線的班次（`出庫1`–`出庫13`），從味噌天神前發車、逐站停；其餘回送照舊由遊戲自己的空車出入庫。
+
 熊本市電的資料放在 `tools/fukuoka-map/kumamoto-tram/`，已併進地圖包：日本地圖的系統 `kumamotocity`（線 `A`、`B`），標準軌、
 路面電車，在收購清單一起賣（A 先鋪，B 從辛島町鋪到上熊本）。指令都在 repo 根目錄跑：
 
