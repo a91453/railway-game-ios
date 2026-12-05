@@ -1711,6 +1711,14 @@ struct StationPanel: View {
                 Text(verbatim: language.text("A bus every", "班距"))
             }
             .accessibilityIdentifier("station.bus.headway")
+            Picker(selection: Binding(get: { card.schedulePreset }, set: { session.setBusSchedulePreset(card.id, to: $0) })) {
+                ForEach(BusSchedulePreset.allCases, id: \.self) { preset in
+                    Text(verbatim: BusRouteText.schedulePresetName(preset, in: language)).tag(preset)
+                }
+            } label: {
+                Text(verbatim: language.text("Schedule", "時段班距"))
+            }
+            .accessibilityIdentifier("station.bus.schedule")
             Stepper(value: Binding(get: { card.buses }, set: { session.setBusCount(card.id, to: $0) }), in: 0...BusRoute.maximumBuses) {
                 Text(verbatim: card.serviceText)
                     .font(.footnote)

@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 123
+    public static let currentVersion = 124
 
     public let world: GameWorld
 
@@ -340,6 +340,10 @@ extension SavedGame: Codable {
         // Version 122 to 123: a bus route can hold its vehicle tier
         // (`"vehicle"`). Earlier saves omit it and read as `"standard"`,
         // keeping the exact previous capacity, speed and cost: nothing to turn.
+        // Version 123 to 124: bus routes support time-of-day schedules
+        // (`BusService.schedule`), `BusDay` records optional `"subsidy"`,
+        // `GameWorld` holds optional `"busSubsidies"`, and `LedgerEntry.Kind`
+        // adds `.dailyBusSubsidy`. Earlier saves omit these and stay unchanged.
         self.world = world
     }
 
