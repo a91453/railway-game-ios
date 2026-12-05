@@ -423,4 +423,33 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
             XCTAssertTrue(meshy.links.contains { $0.url == DataSourceCredits.ccBy3URL })
         }
     }
+
+    /// Decision 1167: the Retired Emperor Kameyama's statue in Higashi
+    /// Park stands 9.50 m in all (4.84 m of bronze on its granite base) on
+    /// Fukuoka's map, faces 299° down the steps that climb to it (its
+    /// shaku and the front of its robes lean that way from its middle),
+    /// and the data sources name it AI-generated from a description.
+    func testKameyamaStatueStandsInHigashiParkFacingTheSteps() throws {
+        let statue = Map3DFukuokaKameyamaStatue.registration
+        XCTAssertEqual(statue.map, "fukuoka")
+        XCTAssertEqual(statue.size.z, 9.5, accuracy: 0.01)
+        var (builder, frame, _, _) = try scene(round: statue)
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(statue.id))
+        for full in [true, false] {
+            let model = statue.model(full: full)
+            let heights = model.vertices.map(\.z)
+            XCTAssertEqual((heights.max() ?? 0) - (heights.min() ?? 0), 9.5, accuracy: 0.02)
+            let figure = model.vertices.filter { $0.z > 5 }
+            let east = figure.map(\.x).reduce(0, +) / Float(figure.count)
+            let north = figure.map(\.y).reduce(0, +) / Float(figure.count)
+            let bearing = (atan2(east, north) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+            XCTAssertEqual(bearing, 299, accuracy: 10, "faces the steps (full: \(full))")
+        }
+        for language in [DisplayLanguage.english, .traditionalChinese] {
+            let meshy = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "meshy" })
+            XCTAssertTrue(meshy.detail.contains(language.text(
+                "The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description",
+                "福岡東公園的龜山上皇像：AI 生成（Meshy），依文字描述生成")))
+        }
+    }
 }
