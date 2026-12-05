@@ -114,14 +114,24 @@ STATIONS = {
 SERVICE = {
     "K": {"peakHeadwaySec": 200, "offpeakHeadwaySec": 300},
     "H": {"peakHeadwaySec": 300, "offpeakHeadwaySec": 480},
-    "N": {"peakHeadwaySec": 195, "offpeakHeadwaySec": 300, "depotEnd": "橋本"},
+    "N": {"peakHeadwaySec": 195, "offpeakHeadwaySec": 300, "depotEnd": "橋本", "gameDwell": True},
 }
+# Decision 1157: a line whose times give each station the game's least
+# dwell (`gameDwell`, the Nanakuma Line): `GAME_CALL` seconds more from
+# one station to the next than the estimate, as the game's train stands 36
+# s at a station (`ServiceDwell.minimum`) where the roster's call is 25 s
+# long (`extract_metro_runs.GAME_DWELL`, `DWELL`). Without them every trip
+# of its 16 stations between the ends came in some three minutes behind its
+# time, and one that left Hakata two minutes late in a peak ended more than
+# five late: some 30 trips a day, counted late in the game's punctuality.
+GAME_CALL = 11
 # Decision 898: a line whose depot is at one end (`depotEnd`, the Nanakuma
 # Line's at Hashimoto) has all its trains there overnight, so its day is
 # laid out from that end: every trip from the far end is a train from the
 # depot's end come in and turned round, leaving `FAR_TURN` after it
-# arrives (a turnaround of three minutes and three more, as the game's
-# trains stand longer at each station than the times here give them). The
+# arrives (four minutes: a turnaround of three and one to spare; six until
+# decision 1157, when the times came to hold the game's own station stops
+# and the trains stopped coming in three minutes behind them). The
 # far end's first and last trains are at `FIRST_TRAIN` and `LAST_TRAIN`;
 # the depot end's are a trip and `FAR_TURN` earlier, and its peaks begin
 # and end at `PEAKS`. So the far end never stands more trains than turn
@@ -133,7 +143,7 @@ SERVICE = {
 # Hashimoto, each held the far end's way out for the whole of its run and
 # the trains there left a quarter of an hour late; left standing there
 # overnight, the game took some of them into the depot (decision 221).
-FAR_TURN = 360
+FAR_TURN = 240
 FIRST_TRAIN, LAST_TRAIN = 5 * 3600 + 30 * 60, 24 * 3600 + 15 * 60
 PEAKS = [[7 * 3600, 9 * 3600 + 30 * 60], [17 * 3600, 19 * 3600 + 30 * 60]]
 DWELL = 30
@@ -453,7 +463,8 @@ def trips(line):
     last, arrives)."""
     service = SERVICE[line["id"]]
     stations = line["stations"]
-    runs = [run_seconds(b["d"] - a["d"]) + DWELL for a, b in zip(stations, stations[1:])]
+    call = DWELL + (GAME_CALL if service.get("gameDwell") else 0)
+    runs = [run_seconds(b["d"] - a["d"]) + call for a, b in zip(stations, stations[1:])]
     count = len(stations)
     out = []
 
