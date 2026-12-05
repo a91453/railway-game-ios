@@ -18,8 +18,8 @@ import GameCore
 ///
 /// | leg | going up | going down |
 /// | --- | --- | --- |
-/// | Chiayi to Dijiu Fendao | pushed | pulled |
-/// | Dijiu Fendao to Dier Fendao | pulled | pushed |
+/// | Chiayi to Diyi Fendao | pushed | pulled |
+/// | Diyi Fendao to Dier Fendao | pulled | pushed |
 /// | Dier Fendao to Shenmu | pushed | pulled |
 /// | Shenmu to Alishan | pulled | pushed |
 enum Map3DPushPull {

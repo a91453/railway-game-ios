@@ -1,0 +1,2 @@
+en: Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.
+zh: 一倍速跟車時，一般列車的速度鏡頭就會拉近，還沒買下的時刻表列車也一樣。

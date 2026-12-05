@@ -1,0 +1,2 @@
+en: City buses can be opened on streets far from any station again, on the Japan map too.
+zh: 離車站很遠的路面也能開市區公車了，日本地圖一起修好。

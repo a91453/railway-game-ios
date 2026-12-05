@@ -3,7 +3,7 @@ import GameCore
 
 // Decision 1149 (ZIGZAG-REVERSE): buying a line that climbs by zigzags,
 // the Alishan Forest Railway, Chiayi to Alishan. Its trains run up into a
-// dead-end tail at each zigzag (Dijiu Fendao, Dier Fendao, Shenmu), stop at
+// dead-end tail at each zigzag (Diyi Fendao, Dier Fendao, Shenmu), stop at
 // the station there, and come back out over the turnout onto the next leg,
 // as the real ones do; GameCore already turns a train back at a station
 // where no way leads on (decision 63).
@@ -37,7 +37,7 @@ extension RealBranchLine {
 
     /// Decision 1149: the lines laid with zigzags, by ``id``.
     static let zigzags: [String: Zigzags] = [
-        // Decision 1153: Dijiu Fendao and Dier Fendao are no stations for
+        // Decision 1153: Diyi Fendao and Dier Fendao are no stations for
         // passengers, only the points where the trains turn back (every
         // timetable passes them, `afr_schedule_dense.json`'s `"stop": false`);
         // Shenmu is the Shenmu line's station.

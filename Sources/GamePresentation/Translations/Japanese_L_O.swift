@@ -30,6 +30,7 @@ Landing fees	着陸料
 Landing in a minute	まもなく着陸
 Landmark	ランドマーク
 Landmarks at night show tidy rows of lit windows instead of a patchwork of lit blocks.	夜のランドマークの窓明かりが、まだらなブロックではなく整った窓の列になりました。
+Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.	斜面のランドマークが地面に埋もれなくなりました。豊後森・彰化の扇形車庫、台北101、台北駅と高雄駅、香港のコンベンションセンターなど。斜面の公共建物も同様です。
 Lands at {0}	{0}着予定
 Language	言語
 Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006年9月18日開業
@@ -45,6 +46,7 @@ Last 90 days	過去90日
 Last Pier	前の桟橋
 Last Stop	直前の停車駅
 Last day: {0} riders · fares {1} · cost {2} · {3}	前日：利用者{0}人 · 運賃 {1} · 費用 {2} · {3}
+Last day: {0} riders · fares {1} · subsidy {2} · cost {3} · {4}	前日：利用者{0}人 · 運賃 {1} · 補助金 {2} · 費用 {3} · {4}
 Last month	先月
 Last train	終電
 Last year	過去1年
@@ -168,6 +170,7 @@ Lost money yesterday	昨日赤字
 Low	閑散
 Low-rise	低層
 Lower	下げる
+Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
 Lunar New Year	春節
@@ -181,6 +184,7 @@ Made by processing the Geospatial Information Authority of Japan’s elevation t
 Made for mountain lines: it climbs track other trains cannot.	山岳路線専用：ほかの列車が登れない山の線路を走れます。
 Made order	作成順
 Made the track double	複線化しました
+Maglev	リニア
 Maglev guideway	リニア用ガイドウェイ
 Maglev train	リニアモーターカー
 Main Line	本線
@@ -239,6 +243,7 @@ Midsummer Formosa steam train	仲夏宝島号
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
 Milestones: Shiqiuling, Twatutia, the Tamsui bridge, Hsinchu · steam trains only, 50 a car	マイルストーン：獅球嶺、大稲埕、淡水河の橋、新竹 · 蒸気列車のみ、1両50人
 Ming-Ri sightseeing train	鳴日号
+Minibus	小型バス
 Minimize Tutorial	チュートリアルを最小化
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: city and county bus routes, stops of routes, route shapes and schedules. 	台湾交通部 Transport Data eXchange（TDX）、2026年：市内・県内バスの路線、路線の停留所順、路線形状、時刻表。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: highway bus routes, stops of routes, route shapes, schedules and fares. 	台湾交通部 Transport Data eXchange（TDX）、2026年：公路客運の路線、路線の停留所順、路線形状、時刻表、運賃。
@@ -250,6 +255,7 @@ Minutes between trains	運転間隔（分）
 Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.	九州新幹線と山陽新幹線を買収すると、「みずほ」「さくら」直通列車が熊本〜小倉間を博多2分停車で直通運転します。
 Modern	現代
 Money	財務
+Mono	モノレール
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
 Monorail beam	跨座式モノレール軌道桁
 Monorail train	モノレール
@@ -356,6 +362,7 @@ New Bus Route from Here	この駅から新しいバス路線
 New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
 New Line…	新しい路線…
+New Station	新しい駅
 New Taipei Metro	新北MRT
 New Taipei Metro operating statistics	新北MRTの営業統計
 New Taipei building permits	新北市建築執照
@@ -617,6 +624,7 @@ On sale · {0}	販売中 · {0}
 On show	展示中
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
+On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
@@ -632,10 +640,13 @@ On the Japan map, Yamaguchi now has Kintai Bridge, the Rurikō-ji pagoda, the Ka
 On the Japan map, ground stations, stations above the tracks, wooden country stations and station footbridges have new looks.	日本地図の地上駅、橋上駅舎、木造駅舎、跨線橋が新しい外観になりました。
 On the Japan map, small island-platform stations and enlarged ground stations have their station building over the tracks, with stairs down to the platforms.	日本地図の島式ホームの小さな駅と拡張した地上駅は、線路の上に駅舎を構える橋上駅舎になり、階段でホームへ降ります。
 On the Japan map, some small stations are now modern ones with a glass front and a steel platform canopy; a station you add shops to is rebuilt this way.	日本マップの一部の小さな駅が、ガラス張りの正面と鉄骨のホーム上屋を持つ現代的な駅舎になりました。店舗を増築した小さな駅もこの姿に建て替わります。
+On the Japan map, the Fukuoka subway Nanakuma Line keeps to its timetable after the rush hours.	日本地図の福岡市地下鉄七隈線は、ラッシュ後も時刻表どおりに走ります。
+On the Japan map, the Kumamoto tram no longer leaves Kengunmachi without a tram for half an hour in the morning.	日本地図の熊本市電は、朝の健軍町で30分も電車が来ないことがなくなりました。
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。
+On the TRA Yilan Line under simple rules, fewer trains are missed or leave the depot late.	台鉄宜蘭線では、簡易ルールのとき運休や出庫遅れの便が減りました。
 On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, Puyuma, Taroko, push-pull and DR3100 Tze-Chiang, and the Chu-Kuang. Local trains are as before.	台鉄宜蘭線の特急がそれぞれの車両で走るようになりました。EMU3000形、普悠瑪号、太魯閣号、プッシュプル自強号とDR3100形自強号、莒光号です。区間車はこれまでどおりです。
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
@@ -700,6 +711,7 @@ Opening the 3D map no longer rewrites the train models to storage at every launc
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
 Opens it in 3D.	3Dで開きます。
+Opens it right here in 3D.	3Dのまま、ここで開きます。
 Opens once the station has been full, turning people away, on {0} of the last {1} days (so far {2}).	直近{1}日のうち{0}日、満員で人を断ると解放されます（現在{2}日）。
 Opens once {0} people a day pass through (yesterday {1}).	1日{0}人が通過すると解放されます（昨日{1}人）。
 Opens the airports' flights and passengers.	空港の便と旅客を開きます。

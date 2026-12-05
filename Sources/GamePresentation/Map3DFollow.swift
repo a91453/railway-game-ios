@@ -719,17 +719,20 @@ public struct Map3DFollow: Hashable, Sendable {
         return 1 + (most - 1) * smoothstep(speedFeelStart, speedFeelFull, speed)
     }
 
-    /// Decision 1160: the speed in metres a second the widening starts at
-    /// (36 km/h), so a train in a station looks as before.
-    public static let speedFeelStart: Float = 10
-    /// Decision 1160: the speed it is full at (252 km/h).
-    public static let speedFeelFull: Float = 70
-    /// Decision 1160: the most from behind and above behind: 30° opens to
-    /// some 47°, from 0.63 of the distance.
-    public static let speedFeelBehind: Float = 1.6
-    /// Decision 1160: the most beside the train, whose 58° lens is wide
-    /// already: some 69°, from 0.8 of the distance.
-    public static let speedFeelSide: Float = 1.25
+    /// Decision 1160: the speed in metres a second the widening starts at,
+    /// so a train in a station looks as before. Decision 1178: 18 km/h,
+    /// not 36.
+    public static let speedFeelStart: Float = 5
+    /// The speed it is full at. Decision 1178: 108 km/h, an ordinary
+    /// train's running speed, not the 252 km/h only a Shinkansen reaches
+    /// (at 110 km/h decision 1160 gave a quarter of its most).
+    public static let speedFeelFull: Float = 30
+    /// The most from behind and above behind. Decision 1178: 2 (30° opens
+    /// to some 56°, from half the distance), not 1.6.
+    public static let speedFeelBehind: Float = 2
+    /// The most beside the train, whose 58° lens is wide already.
+    /// Decision 1178: 1.4 (some 76°, from 0.71 of the distance), not 1.25.
+    public static let speedFeelSide: Float = 1.4
 
     /// Decision 1160: `lens` (radians, top to bottom) with its tangent
     /// `by` times as large.
