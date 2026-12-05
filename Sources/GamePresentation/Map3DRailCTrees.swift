@@ -4,9 +4,9 @@ import GameCore
 extension Map3DPalette {
     /// Decision 1181: cherry blossom, ginkgo golden foliage and duck plumage
     /// tints for ``Map3DRailCTrees`` and ``Map3DWaterDuck``.
-    public static let sakuraBlossoms: [UInt32] = [rgb(0xE8B4BF), rgb(0xF0C2CC), rgb(0xE2AAB7)]
-    public static let ichoGolds: [UInt32] = [rgb(0xDFC463), rgb(0xD4B34C), rgb(0xE6CF77)]
-    public static let duckPlumage: [UInt32] = [rgb(0x8C7862), rgb(0x786A54), rgb(0x9E8D76)]
+    public static let sakuraBlossoms: [UInt32] = [Map3DColor.rgb(0xE8B4BF), Map3DColor.rgb(0xF0C2CC), Map3DColor.rgb(0xE2AAB7)]
+    public static let ichoGolds: [UInt32] = [Map3DColor.rgb(0xDFC463), Map3DColor.rgb(0xD4B34C), Map3DColor.rgb(0xE6CF77)]
+    public static let duckPlumage: [UInt32] = [Map3DColor.rgb(0x8C7862), Map3DColor.rgb(0x786A54), Map3DColor.rgb(0x9E8D76)]
 }
 
 /// Decision 1181 (TRAIN-SIM-TREES-PACK): the author's six low-poly tree
