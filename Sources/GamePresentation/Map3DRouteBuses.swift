@@ -73,11 +73,47 @@ public enum Map3DRouteBuses {
         }
     }
 
-    /// The four additional route bus models placed right before
+    /// The four registered route bus models placed right before
     /// ``Map3DLowFloorBus/routeModel()`` in ``Map3DModelPack/standard``.
     public static var additionalDrawn: [Map3DModelPack.Model] {
-        [minibusModel(), electricModel(), articulatedModel(), coachModel()]
+        Map3DBusRegistry.drawn
     }
+
+    public static let minibusRegistration = Map3DBusRegistration(
+        id: "midi-bus-route",
+        modelName: minibusModelName,
+        length: Map3DMidiBus.length,
+        height: minibusHeight,
+        triangles: 1_500...3_500,
+        build: { minibusModel() }
+    )
+
+    public static let electricRegistration = Map3DBusRegistration(
+        id: "electric-bus-route",
+        modelName: electricModelName,
+        length: Map3DLowFloorBus.length,
+        height: electricHeight,
+        triangles: 1_500...3_500,
+        build: { electricModel() }
+    )
+
+    public static let articulatedRegistration = Map3DBusRegistration(
+        id: "articulated-bus-route",
+        modelName: articulatedModelName,
+        length: articulatedLength,
+        height: articulatedHeight,
+        triangles: 1_500...3_500,
+        build: { articulatedModel(far: false) }
+    )
+
+    public static let coachRegistration = Map3DBusRegistration(
+        id: "coach-bus-route",
+        modelName: coachModelName,
+        length: Map3DCoachBus.length,
+        height: Map3DCoachBus.height,
+        triangles: 1_500...3_500,
+        build: { coachModel() }
+    )
 
     /// Midibus route model: reuses ``Map3DMidiBus`` white shell with white roof,
     /// compact palette roof HVAC pod, and tintable waist/arch accents.

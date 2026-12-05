@@ -20,7 +20,8 @@ final class Map3DModelTests: XCTestCase {
         let pantoStyles = Map3DTrainStyle.all.filter { !$0.pantographCars.isEmpty }.count
         let sets = Map3DTrainSet.all.map { $0.models().count }.reduce(0, +)
         let temu1000Models = Map3DTEMU1000.Unit.allCases.count + 1
-        let baseModels = Map3DTrainStyle.all.count * 2 + pantoStyles + Map3DProp.allCases.count + Map3DSceneryProp.allCases.count + Map3DPedestrianSignal.modelCount + Map3DStreetModel.allCases.count + sets
+        // `.bus` shares `life-lowFloorBus-route` instead of duplicating it.
+        let baseModels = Map3DTrainStyle.all.count * 2 + pantoStyles + Map3DProp.allCases.count + Map3DSceneryProp.allCases.count + Map3DPedestrianSignal.modelCount + (Map3DStreetModel.allCases.count - 1) + sets
         let temu2000Models = Map3DTEMU2000.Unit.allCases.count * 2 + 1
         let shortSets = Map3DGreenTram.Section.allCases.count + 1 + Map3DGreenCommuter.Unit.allCases.count + 1 + temu1000Models
         let longSets = Map3DThreeCarUrban.Unit.allCases.count + 1 + Map3DFiveSectionLRT.Unit.allCases.count + 1 + Map3DSevenSectionLRT.Unit.allCases.count + 1
@@ -60,8 +61,8 @@ final class Map3DModelTests: XCTestCase {
         let turning: Int = Map3DTurningRides.drawn.count
         // Phase 4b: trackside rigid-body micro-animation parts.
         let tracksideMicroAnim: Int = Map3DTracksideMicroAnim.drawn.count
-        // Player bus vehicle tiers before the standard route bus.
-        let routeBuses: Int = Map3DRouteBuses.additionalDrawn.count
+        // Registered bus models (Map3DBusRegistry) before the standard route bus.
+        let routeBuses: Int = Map3DBusRegistry.drawn.count
         // Decision 449: and after them, the running cars' windows. Decision
         // 575: the cable car; decision 585, PR-3: the ferries and their pier;
         // decision 699: the aircraft and the airfields' vehicles; decision
