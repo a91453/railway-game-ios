@@ -185,7 +185,7 @@ Easy to reach + {0}	交通の便 + {0}
 Edit {0}	「{0}」を編集
 Eid al-Adha	犠牲祭
 Eid al-Fitr	断食明け祭
-Eight landmarks now stand among their own woods: Yūtoku Inari, Usa Jingū, Rurikō-ji, Karatsu Castle and Munakata Taisha in Japan, and the Ci'en Pagoda, Zhinan Temple and the Wenwu Temple in Taiwan.	8つのランドマークが自前の森に囲まれました。日本の祐徳稲荷、宇佐神宮、瑠璃光寺、唐津城、宗像大社と、台湾の慈恩塔、指南宮、文武廟です。
+Eight landmarks now stand among their own woods: Yūtoku Inari, Usa Jingū, Rurikō-ji, Karatsu Castle and Munakata Taisha in Japan, and the Ci'en Pagoda, Zhinan Temple and the Wenwu Temple in Taiwan.	8つのランドマークの周りに森ができました。日本の祐徳稲荷、宇佐神宮、瑠璃光寺、唐津城、宗像大社と、台湾の慈恩塔、指南宮、文武廟です。
 Eighth	8分音符
 Electric Bus	電気バス
 Electric train recordings	電車の録音
@@ -301,7 +301,7 @@ First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
 First, build two stations	まず駅を2つ建設
-Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、あなたの桟橋にも漁船、ヨットクラブ、帆船が並びます。
+Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Fixed	修正

@@ -62,7 +62,7 @@ A line opens between 00:00 and 23:59 and closes after it opens, by 06:00 the nex
 A line runs between stations. Lay track under Build, then put a station at each end.	路線は駅と駅の間を走ります。「建設」で線路を敷き、両端に駅を置いてください。
 A line runs from 0 to 1,000 trains at each level.	路線の各時間帯の列車数は0〜1,000本です。
 A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
-A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、最も早い便や遅い便を走らせないことができます。残した便は実際の時刻で走ります。
+A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、始発や最終の便を走らせないこともできます。残した便は実際の時刻で走ります。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。

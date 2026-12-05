@@ -548,7 +548,7 @@ Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
 Signal station	信号場
-Signal stations: on the Alishan Forest Railway, trains now stop at Dijiu Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.	信号場：阿里山林業鉄道の第一分道・第二分道では、実物どおり列車はスイッチバックで折り返すためだけに停まり、乗り降りはありません。地図では小さなひし形で表示します。
+Signal stations: on the Alishan Forest Railway, trains now stop at Dijiu Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.	信号場：阿里山森林鉄道の第一分道・第二分道では、実物どおり列車はスイッチバックで折り返すためだけに停まり、乗り降りはありません。地図では小さなひし形で表示します。
 Signal {0}	信号場 {0}
 Signal: caution, reserved for {0}	信号：注意（{0}が進路確保）
 Signal: clear	信号：進行

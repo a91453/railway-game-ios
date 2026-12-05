@@ -238,8 +238,8 @@ The 3D map now shows subtle directional place labels along the screen edges as y
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
-The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山林業鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
-The Alishan Forest Railway keeps to its real 66‰ climb all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山林業鉄道は阿里山まで実際の66‰の勾配で上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
+The Alishan Forest Railway keeps to its real 66‰ climb all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで実際の66‰の勾配で上り、屏遮那のホームがトンネルの中に入らなくなりました。
 The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
@@ -737,7 +737,7 @@ Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
-Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルなルールで、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
+Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
