@@ -272,9 +272,18 @@ struct Map3DView: UIViewRepresentable {
             }
             inPart = true
         } else {
+            if !first, let prevWorld = context.coordinator.shownWorld, let built,
+               prevWorld.placedBuildings != built.source.world.placedBuildings
+                || prevWorld.network.edges.count != built.source.world.network.edges.count
+                || prevWorld.network.edges.last?.id != built.source.world.network.edges.last?.id
+                || prevWorld.network.platforms != built.source.world.network.platforms {
+                dirtyPoints = Map3DSceneRebuild.changes(from: prevWorld.railwaySnapshot(), prevWorld,
+                                                        to: built.source.snapshot, built.source.world)
+            }
             view.show(scene, ready: built?.readyAll, keeping: kept)
         }
         context.coordinator.shownBuild = built?.buildNumber
+        context.coordinator.shownWorld = built?.source.world
         Map3DSceneCache.shared.lastShownBuild = built?.buildNumber
         // Decision 517 續 (PR 3b's measurement): how long handing it over took.
         if let number = built?.buildNumber {
@@ -413,6 +422,9 @@ struct Map3DView: UIViewRepresentable {
         /// (``Map3DSceneBuildLog``), whose chunks a scene built again from
         /// it replaces only where it built them again.
         var shownBuild: Int?
+        /// Decision 1183: the world of the last shown build, so even a fallback
+        /// whole-scene rebuild still invalidates streamed chunks around edits.
+        var shownWorld: GameWorld?
         /// Decision 672: the scene the see-through tunnels were laid for;
         /// `nil` while the switch is off.
         var xrayVersion: Int?

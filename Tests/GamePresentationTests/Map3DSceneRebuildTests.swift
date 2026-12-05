@@ -303,6 +303,115 @@ final class Map3DSceneRebuildTests: XCTestCase {
         XCTAssertEqual(removed[0].x, Double(site.x), accuracy: 0.01)
         XCTAssertEqual(removed[0].y, Double(site.y), accuracy: 0.01)
     }
+
+    /// Decision 1183: lazy `readLand`/`readRoads` loading base-map road cells
+    /// into `world.roads` on a real-world map (e.g. tapping Kumamoto with the
+    /// building tool) must not change `Map3DSceneKey`, because real-world 3D
+    /// scenes draw base roads from `BaseMapTiles` and only read `ownRoads`.
+    /// Made-up maps still track `roads` so seeded streets update.
+    func testRealWorldSceneKeyIgnoresLazyBaseMapRoadReads() throws {
+        var realWorld = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8031, longitudeDegrees: 130.7079)))
+        realWorld.enableRoads()
+        let keyBefore = Map3DSceneKey(world: realWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        let block = LandBlock(row: 1, column: 1)
+        let cell = CellPosition(row: block.row * Land.blockCells, column: block.column * Land.blockCells)
+        try realWorld.setRoads([cell], in: [block])
+        let keyAfterRead = Map3DSceneKey(world: realWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertEqual(keyBefore, keyAfterRead, "Lazy base-map road reads must not invalidate a real-world 3D scene")
+
+        // Player-built roads (`ownRoads`) on a real-world map still invalidate.
+        realWorld.roads?.built.insert(cell)
+        let keyAfterOwnRoad = Map3DSceneKey(world: realWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertNotEqual(keyAfterRead, keyAfterOwnRoad)
+
+        // Made-up maps (geoAnchor == nil) still track `roads` for seeded streets.
+        var madeUp = GameWorld(bounds: GameWorld.newGameBounds, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        madeUp.enableRoads()
+        let madeUpBefore = Map3DSceneKey(world: madeUp, hasHeights: false, palette: .standard, playerDoorsChosen: "")
+        try madeUp.setRoads([cell], in: [block])
+        let madeUpAfter = Map3DSceneKey(world: madeUp, hasHeights: false, palette: .standard, playerDoorsChosen: "")
+        XCTAssertNotEqual(madeUpBefore, madeUpAfter)
+    }
+
+    /// Decision 1183: replacing a building with the same total count (e.g.
+    /// undo/demolish + place) must still change `Map3DSceneKey` so `pendingBuilt`
+    /// never gets stuck, and both department-store replacements and railway
+    /// museum placement route through incremental `differsOnlyInTrack`.
+    func testSceneKeyDetectsSameCountBuildingReplacementAndMuseumAsIncremental() throws {
+        var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8031, longitudeDegrees: 130.7079)))
+        world.economy = GameEconomy(balance: 1_000_000_000, costs: testCosts)
+        let siteA = PlanPoint(x: 3_000 * metre, y: 4_000 * metre)
+        let siteB = PlanPoint(x: 3_400 * metre, y: 4_000 * metre)
+        let first = try world.placeBuilding(.departmentStore, at: siteA)
+        let keyA = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+
+        try world.removePlacedBuilding(first.id)
+        _ = try world.placeBuilding(.departmentStore, at: siteB)
+        let keyB = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertEqual(keyA.buildings, keyB.buildings)
+        XCTAssertNotEqual(keyA, keyB)
+        XCTAssertTrue(keyA.differsOnlyInTrack(from: keyB))
+
+        // Placing a railway museum changes `exhibits` alongside `placedBuildings`
+        // and must still use incremental chunk rebuild instead of a 600-chunk rebuild.
+        var museumWorld = world
+        _ = try museumWorld.placeBuilding(.railwayMuseum, at: PlanPoint(x: 4_000 * metre, y: 4_000 * metre))
+        let keyMuseum = Map3DSceneKey(world: museumWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertTrue(keyB.differsOnlyInTrack(from: keyMuseum))
+    }
+
+    /// Decision 1183: `differsOnlyInTrackOrWeek` allows an incremental edit to
+    /// branch from an already-displayed scene when a weekly skyline rebuild is
+    /// still in flight, while rejecting structural/palette changes.
+    func testSceneKeyDiffersOnlyInTrackOrWeekAllowsIncrementalBranchOverWeeklyRollover() throws {
+        var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8031, longitudeDegrees: 130.7079)))
+        world.economy = GameEconomy(balance: 1_000_000_000, costs: testCosts)
+        let keyWeek0 = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+
+        world.clock = GameClock(now: GameTime(seconds: world.clock.now.seconds + 7 * GameTime.secondsPerDay))
+        _ = try world.placeBuilding(.departmentStore, at: PlanPoint(x: 3_000 * metre, y: 4_000 * metre))
+        let keyWeek1Built = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertFalse(keyWeek0.differsOnlyInTrack(from: keyWeek1Built))
+        XCTAssertTrue(keyWeek0.differsOnlyInTrackOrWeek(from: keyWeek1Built))
+
+        let keyOtherPalette = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .colourBlindSafe, playerDoorsChosen: "")
+        XCTAssertFalse(keyWeek0.differsOnlyInTrackOrWeek(from: keyOtherPalette))
+    }
+
+    /// Decision 1183: on incremental edits in streamed areas outside `scene.region`,
+    /// untouched streamed chunks passed via `freshKept` stay built (not stale)
+    /// while dirty chunks removed from `kept` are scheduled immediately.
+    func testStreamingWindowPreservesUntouchedKeptChunksAndRebuildsDirtyChunkImmediately() {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let map = WorldRegion(minX: 0, minY: 0, maxX: 120_000 * metre, maxY: 120_000 * metre)
+        let grid = Map3DStreaming(originX: 10_000 * metre, originY: 10_000 * metre, map: map)
+        let sceneRegion = grid.region(of: [Key(column: -2, row: -2), Key(column: 1, row: 1)])!
+
+        // Kumamoto streamed chunks far outside Fukuoka's `sceneRegion`.
+        let dirty = Key(column: 60, row: 60)
+        let neighbour = Key(column: 61, row: 60)
+        let farCoarse = Key(column: 62, row: 60)
+        let cleanKept: Set<Key> = [neighbour, farCoarse]
+
+        var window = Map3DStreaming.Window(
+            grid: grid,
+            region: sceneRegion,
+            generation: 2,
+            kept: cleanKept,
+            freshKept: cleanKept,
+            keptCoarse: [farCoarse]
+        )
+        XCTAssertTrue(window.stale.isEmpty, "Untouched streamed chunks must not be marked stale on incremental edits")
+        XCTAssertTrue(window.built.contains(neighbour))
+        XCTAssertTrue(window.built.contains(farCoarse))
+        XCTAssertTrue(window.coarse.contains(farCoarse))
+        XCTAssertFalse(window.built.contains(dirty))
+
+        let side = Map3DScene.chunkSize
+        let target = Map3DPoint((Float(dirty.column) + 0.5) * side, 0, (Float(dirty.row) + 0.5) * side)
+        let step = window.step(target: target, at: 1.0)
+        XCTAssertTrue(step.build.contains(dirty), "Dirty streamed chunk must be scheduled immediately on the first step")
+    }
 }
 
 /// Decision 517 續 (PR 3b): how long the 3D scene takes to build again
