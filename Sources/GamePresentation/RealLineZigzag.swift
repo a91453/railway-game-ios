@@ -73,6 +73,12 @@ extension RealLineLaying {
     /// Decision 1149: how far under the ground the map reads a station
     /// may stand.
     static let zigzagStationDepth = 3 * RealWorldDemo.stationReach
+    /// How deep under the highest ground along its platform a station
+    /// may stand: a metre short of the deepest cutting (decision 124),
+    /// past which its track is in a tunnel; the ground read along it
+    /// every ``zigzagGroundStep``.
+    static let zigzagDeepestCutting = Double(TrackSectionRules.deepestCutting) - RealLineAcquisition.metre
+    static let zigzagGroundStep = 8 * RealLineAcquisition.metre
     /// Decision 1149: how far past the other track a passage where the
     /// line crosses itself may go: no nearer bound than the ground's.
     static let zigzagOpen = 1_000 * RealLineAcquisition.metre
@@ -377,7 +383,15 @@ extension RealLineLaying {
                 // read every 64 m, and on a mountainside a station's 64 m
                 // stands well above the track's (Alishan's 12 m above).
                 let height = ground(path.point(at: at))
-                levels.append(TrackRise.Level(span, from: height - Self.zigzagStationDepth, to: height + RealWorldDemo.stationReach))
+                // But no deeper under the highest ground along its platform
+                // than a cutting goes (decision 124), where the line can
+                // stand as near the ground as any other line's station:
+                // deeper, the platform's end is in a tunnel, the ground
+                // over it (屏遮那's upper 27 m, 19 m under the hillside).
+                let highest = stride(from: zones[stop].lowerBound, through: zones[stop].upperBound, by: Self.zigzagGroundStep)
+                    .map { ground(path.point(at: $0)) }.max() ?? height
+                let low = max(height - Self.zigzagStationDepth, min(highest - Self.zigzagDeepestCutting, height - RealWorldDemo.stationReach))
+                levels.append(TrackRise.Level(span, from: low, to: height + RealWorldDemo.stationReach))
             }
             if leg < legCount - 1 { forced.append(turnouts[leg]) }
             // Where it crosses itself or a leg below, a level clear of the
@@ -426,11 +440,19 @@ extension RealLineLaying {
                 let start: (point: PlanPoint, direction: WorldVector)? = leg > 0
                     ? plans[leg - 1].plan.node(at: turnouts[leg - 1]).map { ($0.point, $0.direction.reversed) } : nil
                 let plan = RealWorldDemo.TrackPlan(path, forced: forced, avoiding: avoiding, close: close, start: start, rise: rise, structure: .automatic)
-                let steep = RealLineAcquisition.steeperThan(steepest - 0.002, plan)
-                laid = plan
-                laidRise = rise
+                // Mountain track's cap refuses the line; its own ruling
+                // grade is kept to as TRACK-GRADE-CAP does for every other
+                // line (decision 1045): an edge cuts across the drawing's
+                // corners and is steeper than the path it was risen along
+                // (Alishan's 194 edges at 66.1–66.7 in 1000 on its 66), so
+                // the stretch is laid again gentler, and where that no
+                // longer fits, the last laying within the cap stands.
+                if RealLineAcquisition.steeperThan(steepest - 0.002, plan).isEmpty {
+                    laid = plan
+                    laidRise = rise
+                }
+                let steep = RealLineAcquisition.steeperThan(min(steepest - 0.002, line.rulingGrade), plan)
                 guard !steep.isEmpty else { break }
-                laid = nil
                 gentler += steep
             }
             guard let plan = laid else { return climbRefusal }
