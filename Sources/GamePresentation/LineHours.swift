@@ -9,8 +9,11 @@ import GameCore
 // always took any window, so no save, golden or command changes.
 //
 // A line with a real timetable (decision 133) sends its trains at the
-// times its runs give, not by its hours, so its panel shows the
-// timetable's first and last train and offers nothing to move.
+// times its runs give, not by its hours. Its panel moves its first and
+// last train from one run to the next instead (decision 1150, later):
+// the runs before the first or after the last are not sent
+// (``GameWorld/setLineRunHours(_:to:)``), and every run left keeps its
+// real times.
 
 /// The last train of a window closing at `close` (a minute of the day,
 /// past 1440 the next morning): "24:00" at midnight, "01:00 next day" /
@@ -53,26 +56,96 @@ extension ServiceWindow {
     }
 }
 
+/// New run hours for a line (decision 1150, later): `nil` hours send
+/// every run.
+public struct RunHoursChange: Equatable, Sendable {
+    public let hours: LineRunHours?
+}
+
 extension ServiceLine {
-    /// The minutes of the service day its real timetable's first train
-    /// leaves and its last train sets off (decision 1150), or `nil` for a
-    /// line without runs. Every run counts, whichever days it runs; a run
-    /// setting off after midnight counts past 1440.
-    public var timetableHours: (first: Int, last: Int)? {
-        let starts = runs.compactMap { $0.times.first?.departure }
-        guard let first = starts.min(), let last = starts.max() else { return nil }
-        return (Int(first / GameTime.secondsPerMinute), Int(last / GameTime.secondsPerMinute))
+    /// Decision 1150, later: the seconds of the service day its runs set
+    /// off at, earliest first, each once; empty for a line without runs.
+    /// Every run counts, whichever days it runs.
+    public var runStarts: [Int64] {
+        Array(Set(runs.compactMap { $0.times.first?.departure })).sorted()
     }
 
-    /// "Runs its real timetable: first train 05:12, last train 23:48." for
-    /// a line with runs (decision 1150), or `nil`.
+    /// The first and last of ``runStarts`` it sends (its ``runHours``),
+    /// as indices into ``runStarts``, or `nil` without runs (or with hours
+    /// that keep none, which no command sets).
+    public var sentRunStarts: (first: Int, last: Int)? {
+        let starts = runStarts
+        guard !starts.isEmpty else { return nil }
+        guard let hours = runHours else { return (0, starts.count - 1) }
+        guard let first = starts.firstIndex(where: { $0 >= hours.first }),
+              let last = starts.lastIndex(where: { $0 <= hours.last }), first <= last else { return nil }
+        return (first, last)
+    }
+
+    /// Its run hours with the first train moved `steps` runs later
+    /// (earlier for fewer than 0), kept from the timetable's first to the
+    /// line's last; `nil` when nothing moves.
+    public func runHoursMovingFirst(by steps: Int) -> RunHoursChange? {
+        guard let sent = sentRunStarts else { return nil }
+        let first = min(max(0, sent.first + steps), sent.last)
+        return first == sent.first ? nil : runHoursChange(first: first, last: sent.last)
+    }
+
+    /// Its run hours with the last train moved `steps` runs later, kept
+    /// from the line's first to the timetable's last; `nil` when nothing
+    /// moves.
+    public func runHoursMovingLast(by steps: Int) -> RunHoursChange? {
+        guard let sent = sentRunStarts else { return nil }
+        let last = min(max(sent.first, sent.last + steps), runStarts.count - 1)
+        return last == sent.last ? nil : runHoursChange(first: sent.first, last: last)
+    }
+
+    private func runHoursChange(first: Int, last: Int) -> RunHoursChange {
+        let starts = runStarts
+        return RunHoursChange(hours: first == 0 && last == starts.count - 1 ? nil : LineRunHours(first: starts[first], last: starts[last]))
+    }
+
+    /// How many of its runs it leaves out (decision 1150, later): those
+    /// setting off before its first train, and after its last.
+    public var runsLeftOut: (earlier: Int, later: Int) {
+        guard let hours = runHours else { return (0, 0) }
+        let starts = runs.compactMap { $0.times.first?.departure }
+        return (starts.count { $0 < hours.first }, starts.count { $0 > hours.last })
+    }
+
+    /// The minutes of the service day its first and last train it sends
+    /// leave (decision 1150), or `nil` for a line without runs. A run
+    /// setting off after midnight counts past 1440.
+    public var timetableHours: (first: Int, last: Int)? {
+        guard let sent = sentRunStarts else { return nil }
+        let starts = runStarts
+        return (Int(starts[sent.first] / GameTime.secondsPerMinute), Int(starts[sent.last] / GameTime.secondsPerMinute))
+    }
+
+    /// The first train, "05:12", of a line with runs.
+    public var timetableFirstTrainText: String? {
+        timetableHours.map { clockText(minuteOfDay: $0.first) }
+    }
+
+    /// The last train, "23:48" or "翌日 00:20", of a line with runs.
+    public func timetableLastTrainText(in language: DisplayLanguage) -> String? {
+        timetableHours.map { GamePresentation.lastTrainText(close: $0.last, in: language) }
+    }
+
+    /// What its first and last train do to its real timetable (decision
+    /// 1150, later), for a line with runs, or `nil`.
     public func timetableHoursText(in language: DisplayLanguage) -> String? {
-        guard let hours = timetableHours else { return nil }
-        let first = clockText(minuteOfDay: hours.first)
-        let last = GamePresentation.lastTrainText(close: hours.last, in: language)
+        guard hasRuns else { return nil }
+        let left = runsLeftOut
+        guard left.earlier + left.later > 0 else {
+            return language.text(
+                "Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.",
+                "照真實時刻表全部行駛。調首班車或末班車，可以不開最早或最晚的班次，其他班次時刻不變。"
+            )
+        }
         return language.text(
-            "Runs its real timetable: first train \(first), last train \(last). Its times are not changed here.",
-            "照真實時刻表行駛：首班車 \(first)、末班車 \(last)。時刻不能在這裡改。"
+            "Leaves out \(left.earlier + left.later) of its real timetable's trains: \(left.earlier) before the first train and \(left.later) after the last. The others keep their times.",
+            "真實時刻表有 \(left.earlier + left.later) 班不開：首班車之前 \(left.earlier) 班、末班車之後 \(left.later) 班。其他班次時刻不變。"
         )
     }
 }

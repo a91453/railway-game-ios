@@ -64,15 +64,16 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let shinKongNorthTurretHeight: Float = 86.24
     private static let shinKongShaftHeight: Float = 211.04
     private static let shinKongCrownHeight: Float = 237.67
-    /// Decision 581: Changhua Roundhouse (OSM way 220285047 outer footprint
+    /// Decision 1154: Changhua Roundhouse (OSM way 220285047 outer footprint
     /// 85.03 m × 49.79 m, railway = roundhouse, building = garages,
     /// building:levels = 1; turntable way 220285048; 12 radial stall tracks
-    /// ways 307329549..307329565 & 966441326; front portal cornice 7.06 m,
-    /// raised clerestory monitor roof 8.85 m, 12 smokejack caps 10.28 m).
+    /// ways 307329549..307329565 & 966441326): the old model's low roof
+    /// over the front 7.06 m, its main roof behind the clerestory 8.43 m,
+    /// 12 smokejack caps 10.28 m.
     private static let changhuaRoundhouseLength: Float = 85.03
     private static let changhuaRoundhouseWidth: Float = 49.79
     private static let changhuaRoundhouseHeight: Float = 10.28
-    private static let changhuaRoundhouseMonitorHeight: Float = 8.85
+    private static let changhuaRoundhouseRoofHeight: Float = 8.43
     private static let changhuaRoundhouseCorniceHeight: Float = 7.06
     /// Decision 592: Kaohsiung Great Harbor Bridge (OSM relation 15430334,
     /// bridge outline way 1137765107: 126.44 m × 15.38 m with 110 m swing
@@ -172,8 +173,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 [Map3DVertex.curtainGlass, Map3DVertex.towerGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .taipeiMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles]
             case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines]
-            case .changhuaRoundhouse:
-                [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines, Map3DVertex.floodlit]
+            case .changhuaRoundhouse: [Map3DVertex.plain]
             case .greatHarborBridge:
                 [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
@@ -517,40 +517,34 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertNotNil(tunnel.addTaipeiLandmarks(frame: frame)[tower])
     }
 
-    /// Decision 581: Changhua Roundhouse's fan-shaped footprint (OSM way
-    /// 220285047: 85.03 m × 49.79 m), 12 radiating stalls, front portal
-    /// cornice (7.06 m), raised clerestory monitor roof (8.85 m), and 12
-    /// roof smokejack caps (10.28 m) match OpenStreetMap's dimensions
-    /// within 2 m, keep the south turntable courtyard open above ground,
-    /// and stand clear of surface track while allowing underground track.
+    /// Decision 1154: Changhua Roundhouse's fan (OSM way 220285047:
+    /// 85.03 m × 49.79 m) in its walls within 2 m, its low roof over the
+    /// front (7.06 m), its main roof (8.43 m), its 12 smokejack caps
+    /// (10.28 m) and the white roof over stalls 5–8's addition reaching
+    /// the outline's back; the turntable's courtyard round the focus open
+    /// above the tracks; clear of surface track while allowing underground
+    /// track.
     func testChanghuaRoundhouse() throws {
         let roundhouse = Map3DTaipeiLandmark.changhuaRoundhouse
-        let trim = Map3DColor.rgb(0xFBF9F4)
-        let crownRoof = Map3DColor.rgb(0xC6CFD6)
-        let doorway = Map3DColor.rgb(0x5E676D)
+        let wall = Map3DPalette.hallWalls[1], roof = Map3DPalette.steel, whiteRoof = Map3DPalette.hallWalls[0]
+        let focus = LandmarkMesh.roundhouseFocus
         for model in [roundhouse.model(full: true), roundhouse.model(full: false)] {
-            let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
+            let zs = model.vertices.map(\.z)
+            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.changhuaRoundhouseHeight, accuracy: 0.01)
+            let walls = model.vertices.filter { $0.color == wall }
+            let xs = walls.map(\.x), ys = walls.map(\.y)
             XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.changhuaRoundhouseLength, accuracy: 2.0)
             XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.changhuaRoundhouseWidth, accuracy: 2.0)
-            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.changhuaRoundhouseHeight, accuracy: 0.01)
-            let ground = model.vertices.filter { $0.z < 0.01 }
-            let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.changhuaRoundhouseLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.changhuaRoundhouseWidth, accuracy: 2.0)
-            XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Front portal cornice (7.06 m), raised clerestory monitor roof
-            // (8.85 m), and 12 roof smokejack caps (10.28 m).
-            let cornices = model.vertices.filter { $0.color == trim }.map(\.z)
-            XCTAssertTrue(cornices.contains { abs($0 - Self.changhuaRoundhouseCorniceHeight) < 0.1 })
-            let monitors = model.vertices.filter { $0.color == crownRoof }.map(\.z)
-            XCTAssertTrue(monitors.contains { abs($0 - Self.changhuaRoundhouseMonitorHeight) < 0.1 })
-            let caps = model.vertices.filter { $0.color == doorway && $0.z > 9.5 }
-            XCTAssertEqual(caps.map(\.z).max() ?? 0, Self.changhuaRoundhouseHeight, accuracy: 0.05)
-            // The concave south courtyard around Decision 441's turntable
-            // (3.47, -19.53) stays open above the ground tracks (z > 0.5 m).
+            XCTAssertEqual(((xs.max() ?? 0) + (xs.min() ?? 0)) / 2, 0, accuracy: 2.0)
+            XCTAssertEqual(((ys.max() ?? 0) + (ys.min() ?? 0)) / 2, 0, accuracy: 2.0)
+            XCTAssertEqual(walls.map(\.z).max() ?? 0, Self.changhuaRoundhouseHeight, accuracy: 0.01)
+            let roofs = model.vertices.filter { $0.color == roof }.map(\.z)
+            XCTAssertTrue(roofs.contains { abs($0 - Self.changhuaRoundhouseCorniceHeight) < 0.02 })
+            XCTAssertTrue(roofs.contains { abs($0 - Self.changhuaRoundhouseRoofHeight) < 0.02 })
+            let white = model.vertices.filter { $0.color == whiteRoof }
+            XCTAssertEqual(white.map(\.y).max() ?? 0, ys.max() ?? 0, accuracy: 0.01)
             XCTAssertFalse(model.vertices.contains {
-                (($0.x - 3.47) * ($0.x - 3.47) + ($0.y + 19.53) * ($0.y + 19.53)).squareRoot() < 13.5 && $0.z > 0.5
+                (($0.x - focus.x) * ($0.x - focus.x) + ($0.y - focus.y) * ($0.y - focus.y)).squareRoot() < 13.5 && $0.z > 0.5
             })
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
         }
@@ -562,10 +556,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), [roundhouse])
         // With decision 581's later parked locomotives (Map3DRoundhouseStockTests).
         XCTAssertEqual(triangles(builder.nearMeshes),
-                       (roundhouse.model(full: true).indices.count + Map3DRoundhouseStock.model(full: true).indices.count) / 3)
+                       roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
-                       (roundhouse.model(full: false).indices.count + Map3DRoundhouseStock.model(full: false).indices.count) / 3)
-        XCTAssertTrue(builder.keptColours.contains(crownRoof))
+                       roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
+        XCTAssertTrue(builder.keptColours.contains(Map3DPalette.hallWalls[0]))
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)

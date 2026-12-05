@@ -103,6 +103,53 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .smallSouthGate: 335
         }
     }
+    /// Decision 1162: the colour of the yard it lays round its foot, level
+    /// on the highest drawn ground under it (the Changhua Roundhouse's
+    /// gravel: its stalls' floor a centimetre over its foot and its
+    /// tracks' bed were under the map's ground on its uphill side), or
+    /// `nil` to stand on the lowest ground at its body's corners. Its
+    /// later note (LANDMARK-GROUND): the seven whose uphill side the
+    /// ground was drawn over by 0.65 m to 2 m, each on a base the colour
+    /// of the lowest band of its own walls or terrace, so the base reads
+    /// as that band carried down to the ground; and the Grand Hotel's
+    /// terrace wall (``hillsideEntrance``).
+    var yard: UInt32? {
+        switch self {
+        case .changhuaRoundhouse: Map3DPalette.ballast
+        case .taipei101: Self.palette["frame"]
+        case .taipeiMainStation, .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
+        case .chiangKaiShekMemorialHall, .grandHotel: Self.palette["stone"]
+        case .kaohsiungMusicCenter, .cijinFerryTerminal: Self.palette["gateStone"]
+        default: nil
+        }
+    }
+
+    /// Whether its ``yard`` is a base under each part of its foot rather
+    /// than one under the whole of it: Kaohsiung Main Station, whose
+    /// columns stand as far as 312 m east and west of its halls with the
+    /// city's blocks between its canopy's arms (``clearsOnlyUnderItself``);
+    /// one base under all of them would lie over those blocks.
+    var yardByPart: Bool { self == .kaohsiungMainStation }
+    /// How near each other (metres) two points of its foot are in one part.
+    static let partGap: Float = 6
+    /// The least a base shows (metres) for it to be built at all: none on
+    /// level ground.
+    static let partLeast: Float = 0.05
+
+    /// Where its entrance is (its model's metres) when it is set into its
+    /// hillside as decision 913's are: its floor is on the drawn ground
+    /// there, not on the highest ground under it, so its entrance is on
+    /// the ground, its uphill side in the hill, and its ``yard`` the
+    /// terrace wall under its downhill side, which shows at most
+    /// ``LandmarkMesh/plinthMost``. The Grand Hotel on Yuanshan's slope,
+    /// the ground falling 13.1 m under it: the front of its porte-cochère.
+    var hillsideEntrance: LandmarkMesh.P2? { self == .grandHotel ? (x: 0, y: -37.1) : nil }
+
+    /// Decision 1162: how far under its model's foot a ``yard``'s top is,
+    /// so the stalls' floor a centimetre over that foot is not drawn in
+    /// the same plane.
+    static let yardUnder: Float = 0.03
+
     /// Half the length and width of the ground it clears of the city
     /// (`compose_play.py`), and of its body, which the player's track must
     /// keep clear of (the podium and canopy; the station's eaves and
@@ -159,7 +206,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: (162, 142)
         case .kaohsiung85SkyTower: (71.5, 34.1)
         case .shinKongLifeTower: (42.5, 20.2)
-        case .changhuaRoundhouse: (43, 25.5)
+        case .changhuaRoundhouse: (43, 28)
         case .greatHarborBridge: (64.5, 8.8)
         case .kaohsiungMusicCenter: (93.5, 51.0)
         case .gushanFerryTerminal: (19.0, 29.8)
@@ -210,7 +257,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: mesh.kaohsiungMainStation()
         case .kaohsiung85SkyTower: mesh.kaohsiung85SkyTower()
         case .shinKongLifeTower: mesh.shinKongLifeTower()
-        case .changhuaRoundhouse: mesh.changhuaRoundhouse()
+        case .changhuaRoundhouse: mesh = Map3DChanghuaRoundhouse.model(full: full)
         case .greatHarborBridge: mesh.greatHarborBridge()
         case .kaohsiungMusicCenter: mesh.kaohsiungMusicCenter()
         case .gushanFerryTerminal: mesh.gushanFerryTerminal()
@@ -1615,388 +1662,6 @@ struct LandmarkMesh {
         cap(s2, 244.15, vermilion, glowing)
     }
 
-    // MARK: - Decision 581: Changhua Roundhouse
-
-    /// Decision 581: Changhua Roundhouse (OSM way 220285047: 85.03 m × 49.79 m,
-    /// railway = roundhouse, building = garages, building:levels = 1; turntable
-    /// way 220285048; 12 radial stall tracks ways 307329549..307329565 &
-    /// 966441326, ODbL), centered at the bounding-box midpoint (24.0858608°N,
-    /// 120.5401168°E), rotation 0°. Rebuilt procedurally from the reference
-    /// proportions (`historic-buildings-v2/changhua-roundhouse/model.json` and
-    /// `tw3d-reference-clean/source/js/cities/changhua/landmarks/catalog.json`):
-    /// 12 radiating fan stalls with stepped rear walls, 13 concrete portal
-    /// piers with corner haunches, twin blue-framed transom windows over each
-    /// open stall doorway, sloped radial roof with raised clerestory monitor
-    /// roof (8.85 m), 12 cylindrical roof smokejacks with rain caps (10.28 m),
-    /// east and west brick service wings, curved wooden pedestrian boardwalk,
-    /// and 12 radial stall and approach tracks with inspection pits meeting
-    /// Decision 441's turntable rim in the south courtyard.
-    mutating func changhuaRoundhouse() {
-        let stone = colour("stone")
-        let podium = colour("podium")
-        let hallWall = colour("hallWall")
-        let brick = colour("brick")
-        let gateStone = colour("gateStone")
-        let trim = colour("trim")
-        let slate = colour("slate")
-        let crownRoof = colour("crownRoof")
-        let flatRoof = colour("flatRoof")
-        let glass = colour("glass")
-        let blueRidge = colour("blueRidge")
-        let doorway = colour("doorway")
-        let column = colour("column")
-        let spire = colour("spire")
-        let ornament = colour("ornament")
-        let floodlit = Map3DVertex.floodlit
-
-        // Focal center of the 12 radiating stalls (OSM turntable way 220285048
-        // relative to way 220285047's bounding-box midpoint) and Decision 441's
-        // turntable center in the courtyard (`Map3DDepotFacilities.turntablePlace`).
-        let fx = Self.roundhouseFocus.x, fy = Self.roundhouseFocus.y
-        let ttx: Float = 3.47, tty: Float = -19.53
-
-        func polar(_ r: Float, _ deg: Float) -> P2 {
-            let rad = deg * .pi / 180
-            return (fx + r * cos(rad), fy + r * sin(rad))
-        }
-
-        func octRing(_ cx: Float, _ cy: Float, _ r: Float) -> [P2] {
-            (0..<8).map { k in
-                let a = Float(k) * .pi / 4
-                return (cx + r * cos(a), cy + r * sin(a))
-            }
-        }
-
-        func orientedRect(_ p0: P2, _ p1: P2, _ halfW: Float) -> [P2] {
-            let dx = p1.x - p0.x, dy = p1.y - p0.y
-            let len = max(0.001, (dx * dx + dy * dy).squareRoot())
-            let nx = -dy / len * halfW, ny = dx / len * halfW
-            return [
-                (p0.x - nx, p0.y - ny),
-                (p1.x - nx, p1.y - ny),
-                (p1.x + nx, p1.y + ny),
-                (p0.x + nx, p0.y + ny),
-            ]
-        }
-
-        // 13 pier angles (degrees around (fx, fy)) bounding Stalls 1..12 (East to West),
-        // aligned with the stepped outer rear wall of OSM way 220285047:
-        let stallBounds = Self.roundhouseStallBounds
-        let stallRIn = Self.roundhouseStallRIn
-        let stallROut = Self.roundhouseStallROut
-
-        // 1. 12 Radiating Fan Stalls (Stalls 1..12)
-        let rMid: Float = 39.50
-        for i in 0..<12 {
-            let a0 = stallBounds[i], a1 = stallBounds[i + 1]
-            let aMid = 0.5 * (a0 + a1)
-            let rIn = stallRIn[i], rOut = stallROut[i]
-
-            let fe = polar(rIn, a0), be = polar(rOut, a0)
-            let bw = polar(rOut, a1), fw = polar(rIn, a1)
-            let feIn = polar(rIn + 0.35, a0), fwIn = polar(rIn + 0.35, a1)
-            let lowerRing: [P2] = [feIn, be, bw, fwIn]
-            let upperRing: [P2] = [fe, be, bw, fw]
-
-            // Plinth base (z = 0.00 .. 0.46 m), lower brick dado (0.46 .. 1.80 m) & mid wall (1.80 .. 4.55 m)
-            wallBand(lowerRing, 0.00, lowerRing, 0.46, gateStone, Self.plain)
-            wallBand(lowerRing, 0.46, lowerRing, 1.80, brick, Self.floors)
-            wallBand(lowerRing, 1.80, lowerRing, 4.55, hallWall, Self.floors)
-
-            // Dark stall doorway opening at the front entrance arc (z = 0.00 .. 4.55 m)
-            let doorRing: [P2] = [fe, feIn, fwIn, fw]
-            wallBand(doorRing, 0.00, doorRing, 4.55, doorway, Self.plain)
-
-            // Upper spandrel wall above doorway (z = 4.55 .. 6.80 m)
-            wallBand(upperRing, 4.55, upperRing, 6.80, hallWall, Self.floors)
-
-            // Sloped radial roof in two pitches (rIn at 6.80 m -> rMid at 8.00 m -> rOut at 6.80 m)
-            let me = polar(rMid, a0), mw = polar(rMid, a1)
-            let frontRoof: [P2] = [fe, me, mw, fw]
-            let rearRoof: [P2] = [me, be, bw, mw]
-            band(frontRoof, [6.60, 6.60, 6.60, 6.60], frontRoof, [6.80, 8.00, 8.00, 6.80], hallWall, Self.floors)
-            band(rearRoof, [6.60, 6.60, 6.60, 6.60], rearRoof, [8.00, 6.80, 6.80, 8.00], hallWall, Self.floors)
-            quad((fe.x, fe.y, 6.80), (me.x, me.y, 8.00), (mw.x, mw.y, 8.00), (fw.x, fw.y, 6.80),
-                 slate, Self.tiles, [fe, me, mw, fw])
-            quad((me.x, me.y, 8.00), (be.x, be.y, 6.80), (bw.x, bw.y, 6.80), (mw.x, mw.y, 8.00),
-                 slate, Self.tiles, [me, be, bw, mw])
-
-            // Front continuous concrete lintel (z = 4.50 .. 4.78 m) & top cornice (z = 6.54 .. 7.06 m)
-            let cRing: [P2] = [
-                polar(rIn - 0.24, a0),
-                polar(rIn + 0.12, a0),
-                polar(rIn + 0.12, a1),
-                polar(rIn - 0.24, a1),
-            ]
-            wallBand(cRing, 4.50, cRing, 4.78, stone, Self.floors)
-            wallBand(cRing, 6.54, cRing, 7.06, trim, floodlit)
-            cap(cRing, 7.06, trim, floodlit)
-
-            // Twin blue-framed transom windows above each doorway (z = 4.82 .. 6.40 m)
-            if full {
-                for (wt0, wt1): (Float, Float) in [(0.16, 0.46), (0.54, 0.84)] {
-                    let wa0 = a0 + wt0 * (a1 - a0), wa1 = a0 + wt1 * (a1 - a0)
-                    let fRing: [P2] = [
-                        polar(rIn - 0.16, wa0),
-                        polar(rIn + 0.02, wa0),
-                        polar(rIn + 0.02, wa1),
-                        polar(rIn - 0.16, wa1),
-                    ]
-                    wallBand(fRing, 4.82, fRing, 6.40, blueRidge, Self.floors)
-                    let gRing: [P2] = [
-                        polar(rIn - 0.22, wa0 + 0.18),
-                        polar(rIn - 0.02, wa0 + 0.18),
-                        polar(rIn - 0.02, wa1 - 0.18),
-                        polar(rIn - 0.22, wa1 - 0.18),
-                    ]
-                    wallBand(gRing, 4.92, gRing, 6.30, glass, Self.curtain)
-                }
-                // Portal corner haunches / brackets at the top corners of each doorway (z = 3.80 .. 4.50 m)
-                for (ha0, ha1): (Float, Float) in [(a0 + 0.06 * (a1 - a0), a0 + 0.20 * (a1 - a0)),
-                                                   (a1 - 0.20 * (a1 - a0), a1 - 0.06 * (a1 - a0))] {
-                    let hRing: [P2] = [
-                        polar(rIn - 0.18, ha0),
-                        polar(rIn + 0.35, ha0),
-                        polar(rIn + 0.35, ha1),
-                        polar(rIn - 0.18, ha1),
-                    ]
-                    wallBand(hRing, 3.80, hRing, 4.50, stone, Self.floors)
-                }
-                // Stall number plate centered over doorway lintel (z = 4.52 .. 4.78 m)
-                let npRing: [P2] = [
-                    polar(rIn - 0.28, aMid - 0.55),
-                    polar(rIn - 0.05, aMid - 0.55),
-                    polar(rIn - 0.05, aMid + 0.55),
-                    polar(rIn - 0.28, aMid + 0.55),
-                ]
-                wallBand(npRing, 4.52, npRing, 4.78, ornament, floodlit)
-            } else {
-                let wa0 = a0 + 0.18 * (a1 - a0), wa1 = a0 + 0.82 * (a1 - a0)
-                let gRing: [P2] = [
-                    polar(rIn - 0.18, wa0),
-                    polar(rIn + 0.02, wa0),
-                    polar(rIn + 0.02, wa1),
-                    polar(rIn - 0.18, wa1),
-                ]
-                wallBand(gRing, 4.90, gRing, 6.30, glass, Self.curtain)
-            }
-
-            // Stepped rear outer wall concrete tie-beams & multi-pane industrial windows
-            if full {
-                let rearBeam: [P2] = [
-                    polar(rOut - 0.22, a0),
-                    polar(rOut - 0.02, a0),
-                    polar(rOut - 0.02, a1),
-                    polar(rOut - 0.22, a1),
-                ]
-                wallBand(rearBeam, 1.72, rearBeam, 1.88, podium, Self.floors)
-                wallBand(rearBeam, 3.92, rearBeam, 4.08, podium, Self.floors)
-                wallBand(rearBeam, 6.45, rearBeam, 6.80, podium, Self.floors)
-                for (rwt0, rwt1): (Float, Float) in [(0.16, 0.45), (0.55, 0.84)] {
-                    let rwa0 = a0 + rwt0 * (a1 - a0), rwa1 = a0 + rwt1 * (a1 - a0)
-                    let rwRing: [P2] = [
-                        polar(rOut - 0.18, rwa0),
-                        polar(rOut - 0.01, rwa0),
-                        polar(rOut - 0.01, rwa1),
-                        polar(rOut - 0.18, rwa1),
-                    ]
-                    wallBand(rwRing, 2.00, rwRing, 5.80, glass, Self.curtain)
-                }
-            }
-
-            // Raised Clerestory Monitor Roof (r = 37.80 .. 42.60 m, z = 7.65 .. 8.85 m)
-            let monRing: [P2] = [
-                polar(37.80, a0),
-                polar(42.60, a0),
-                polar(42.60, a1),
-                polar(37.80, a1),
-            ]
-            wallBand(monRing, 7.65, monRing, 8.85, crownRoof, Self.floors)
-            cap(monRing, 8.85, crownRoof, Self.tiles)
-            if full {
-                let ma0 = a0 + 0.12 * (a1 - a0), ma1 = a1 - 0.12 * (a1 - a0)
-                let mfRing: [P2] = [
-                    polar(37.68, ma0),
-                    polar(37.90, ma0),
-                    polar(37.90, ma1),
-                    polar(37.68, ma1),
-                ]
-                let mbRing: [P2] = [
-                    polar(42.50, ma0),
-                    polar(42.72, ma0),
-                    polar(42.72, ma1),
-                    polar(42.50, ma1),
-                ]
-                wallBand(mfRing, 8.05, mfRing, 8.68, glass, Self.curtain)
-                wallBand(mbRing, 8.05, mbRing, 8.68, glass, Self.curtain)
-            }
-
-            // Cylindrical Smokejack / Chimney on each stall roof (r = 34.20 m, z = 7.45 .. 10.28 m)
-            let (cx, cy) = polar(34.20, aMid)
-            if full {
-                let cBase = octRing(cx, cy, 0.54)
-                let cShaft = octRing(cx, cy, 0.39)
-                let cNeck = octRing(cx, cy, 0.46)
-                let cCap = octRing(cx, cy, 0.74)
-                wallBand(cBase, 7.45, cBase, 8.20, podium, floodlit)
-                cap(cBase, 8.20, podium, floodlit)
-                wallBand(cShaft, 8.20, cShaft, 9.92, column, floodlit)
-                wallBand(cNeck, 9.92, cCap, 10.12, slate, floodlit)
-                wallBand(cCap, 10.12, cCap, 10.28, doorway, floodlit)
-                cap(cCap, 10.28, doorway, floodlit)
-            } else {
-                let cBox: [P2] = [(cx - 0.45, cy - 0.45), (cx + 0.45, cy - 0.45), (cx + 0.45, cy + 0.45), (cx - 0.45, cy + 0.45)]
-                wallBand(cBox, 7.50, cBox, 10.28, column, floodlit)
-                cap(cBox, 10.28, doorway, floodlit)
-            }
-        }
-
-        // 2. 13 Front Concrete Portal Piers between stalls (j = 0..12)
-        for (j, pDeg) in stallBounds.enumerated() {
-            let rInP = stallRIn[min(j, 11)]
-            let pRing: [P2] = [
-                polar(rInP - 0.34, pDeg - 0.52),
-                polar(rInP + 0.45, pDeg - 0.52),
-                polar(rInP + 0.45, pDeg + 0.52),
-                polar(rInP - 0.34, pDeg + 0.52),
-            ]
-            wallBand(pRing, 0.00, pRing, 7.06, stone, floodlit)
-            cap(pRing, 7.06, trim, floodlit)
-            if full {
-                let rOutP = max(stallROut[max(0, j - 1)], stallROut[min(11, j)])
-                let ribRing: [P2] = [
-                    polar(rInP, pDeg - 0.16),
-                    polar(rOutP - 0.12, pDeg - 0.16),
-                    polar(rOutP - 0.12, pDeg + 0.16),
-                    polar(rInP, pDeg + 0.16),
-                ]
-                wallBand(ribRing, 6.80, ribRing, 8.06, slate, Self.tiles)
-                cap(ribRing, 8.06, slate, Self.tiles)
-            }
-        }
-
-        // 3. East Service Annex Wing (OSM way 220285047 vertices v17..v21, reaching x = +42.515 m)
-        let eastRing: [P2] = [
-            polar(26.18, 54.55),
-            polar(27.32, 41.31),
-            (42.515, 8.84),
-            polar(54.22, 55.65),
-            polar(28.60, 55.65),
-        ]
-        wallBand(eastRing, 0.00, eastRing, 0.46, gateStone, Self.plain)
-        wallBand(eastRing, 0.46, eastRing, 5.80, brick, Self.floors)
-        wallBand(eastRing, 5.80, eastRing, 6.20, podium, Self.floors)
-        cap(eastRing, 6.20, flatRoof, Self.tiles)
-        if full {
-            let p19 = polar(27.32, 41.31), p18: P2 = (42.515, 8.84)
-            for (t0, t1): (Float, Float) in [(0.15, 0.36), (0.44, 0.65), (0.72, 0.88)] {
-                let wa: P2 = (p19.x + t0 * (p18.x - p19.x), p19.y + t0 * (p18.y - p19.y))
-                let wb: P2 = (p19.x + t1 * (p18.x - p19.x), p19.y + t1 * (p18.y - p19.y))
-                let wRing = orientedRect(wa, wb, 0.14)
-                wallBand(wRing, 1.90, wRing, 4.90, glass, Self.curtain)
-            }
-        }
-
-        // 4. West Workshop Annex Wing (OSM way 220285047 vertices v00, v38..v41, reaching x = -42.515 m, y = -24.895 m)
-        let westRing: [P2] = [
-            polar(30.35, 157.50),
-            (-42.515, -12.54),
-            polar(41.14, 159.26),
-            polar(41.46, 163.62),
-            (-23.84, -24.895),
-        ]
-        wallBand(westRing, 0.00, westRing, 0.46, gateStone, Self.plain)
-        wallBand(westRing, 0.46, westRing, 5.60, brick, Self.floors)
-        wallBand(westRing, 5.60, westRing, 6.00, podium, Self.floors)
-        cap(westRing, 6.00, flatRoof, Self.tiles)
-        if full {
-            let p38 = polar(30.35, 157.50), p00: P2 = (-42.515, -12.54)
-            for (t0, t1): (Float, Float) in [(0.18, 0.44), (0.54, 0.78)] {
-                let wa: P2 = (p38.x + t0 * (p00.x - p38.x), p38.y + t0 * (p00.y - p38.y))
-                let wb: P2 = (p38.x + t1 * (p00.x - p38.x), p38.y + t1 * (p00.y - p38.y))
-                let wRing = orientedRect(wa, wb, 0.14)
-                wallBand(wRing, 1.90, wRing, 4.80, glass, Self.curtain)
-            }
-        }
-
-        // 5. 12 Radial Stall & Approach Tracks (ways 307329549..307329565 & 966441326,
-        //    connecting Decision 441's turntable rim r = 13.05 m around (3.47, -19.53)
-        //    through each stall doorway to the back of the stall):
-        for i in 0..<12 {
-            let a0 = stallBounds[i], a1 = stallBounds[i + 1]
-            let aMid = 0.5 * (a0 + a1)
-            let rIn = stallRIn[i], rOut = stallROut[i]
-
-            let doorPt = polar(rIn, aMid)
-            let backPt = polar(rOut - 2.00, aMid)
-            let dxT = doorPt.x - ttx, dyT = doorPt.y - tty
-            let lenT = max(0.001, (dxT * dxT + dyT * dyT).squareRoot())
-            let rimPt: P2 = (ttx + dxT / lenT * 13.05, tty + dyT / lenT * 13.05)
-
-            for (segA, segB) in [(rimPt, doorPt), (doorPt, backPt)] {
-                let bedRing = orientedRect(segA, segB, 0.96)
-                wallBand(bedRing, 0.00, bedRing, 0.08, gateStone, Self.plain)
-                cap(bedRing, 0.08, gateStone, Self.plain)
-            }
-
-            if full {
-                // Sunken inspection pit between the rails inside each stall
-                let pitA = polar(rIn + 0.40, aMid), pitB = polar(rOut - 3.20, aMid)
-                let pitRing = orientedRect(pitA, pitB, 0.38)
-                wallBand(pitRing, 0.00, pitRing, 0.11, doorway, Self.plain)
-                cap(pitRing, 0.11, doorway, Self.plain)
-
-                // Two steel rails (1.067 m narrow gauge -> ±0.5335 m offset)
-                for (segA, segB) in [(rimPt, doorPt), (doorPt, backPt)] {
-                    let sdx = segB.x - segA.x, sdy = segB.y - segA.y
-                    let slen = max(0.001, (sdx * sdx + sdy * sdy).squareRoot())
-                    let snx = -sdy / slen, sny = sdx / slen
-                    for side: Float in [-0.5335, 0.5335] {
-                        let rp0: P2 = (segA.x + snx * side, segA.y + sny * side)
-                        let rp1: P2 = (segB.x + snx * side, segB.y + sny * side)
-                        let rRing = orientedRect(rp0, rp1, 0.055)
-                        wallBand(rRing, 0.08, rRing, 0.19, spire, Self.plain)
-                        cap(rRing, 0.19, spire, Self.plain)
-                    }
-                }
-
-                // Wooden cross-sleepers along the open courtyard approach
-                for st: Float in [0.18, 0.38, 0.58, 0.88] {
-                    let sx = rimPt.x + st * (doorPt.x - rimPt.x)
-                    let sy = rimPt.y + st * (doorPt.y - rimPt.y)
-                    let ux = dxT / lenT * 0.13, uy = dyT / lenT * 0.13
-                    let sRing = orientedRect((sx - ux, sy - uy), (sx + ux, sy + uy), 0.88)
-                    wallBand(sRing, 0.08, sRing, 0.13, brick, Self.plain)
-                    cap(sRing, 0.13, brick, Self.plain)
-                }
-            }
-        }
-
-        // 6. Curved Wooden Pedestrian Boardwalk across the 12 approach tracks
-        for k in 0..<12 {
-            let ba0 = stallBounds[k], ba1 = stallBounds[k + 1]
-            let rBw0 = stallRIn[k] - 2.30, rBw1 = stallRIn[k] - 1.05
-            let bwRing: [P2] = [
-                polar(rBw0, ba0),
-                polar(rBw1, ba0),
-                polar(rBw1, ba1),
-                polar(rBw0, ba1),
-            ]
-            wallBand(bwRing, 0.00, bwRing, 0.15, brick, Self.plain)
-            cap(bwRing, 0.15, brick, Self.plain)
-            if full {
-                let curbRing: [P2] = [
-                    polar(rBw0 - 0.12, ba0),
-                    polar(rBw0 + 0.08, ba0),
-                    polar(rBw0 + 0.08, ba1),
-                    polar(rBw0 - 0.12, ba1),
-                ]
-                wallBand(curbRing, 0.00, curbRing, 0.18, ornament, floodlit)
-                cap(curbRing, 0.18, ornament, floodlit)
-            }
-        }
-    }
-
     // MARK: - Decision 592: Kaohsiung Great Harbor Bridge & Gushan / Cijin Ferry Terminals
 
     private func polyRing(_ cx: Float, _ cy: Float, _ r: Float, sides: Int = 8, rotDeg: Float = 0) -> [P2] {
@@ -2855,12 +2520,17 @@ extension Map3DScene.Builder {
             let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
             guard isClearOfTrack(body) else { continue }
             let clearing = LandmarkMesh.corners(landmark.clearing, origin: centre, rotation: landmark.rotation)
-            let ground = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            // Decision 1162: on a yard where it lays one, else on the
+            // lowest ground at its body's corners.
+            let footing = taipeiFooting(landmark, centre: centre)
+            let ground = footing.ground
             let saved = target
             var shape = Map3DMesh()
             for (level, full) in [(Target.near, true), (.far, false)] {
                 target = level
-                let mesh = landmark.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
+                var model = landmark.model(full: full)
+                for base in footing.bases { model.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
+                let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
                 if full { shape = mesh }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 self.mesh(at: centre) { $0.append(mesh) }
@@ -2878,6 +2548,77 @@ extension Map3DScene.Builder {
                 ? cells(under: clearing).intersection(cells(under: shape, margin: Map3DTaipeiLandmark.shapeMargin)) : cells(under: clearing)
         }
         return built
+    }
+
+    /// A base under a landmark's foot (``LandmarkMesh/addPlinth(_:top:bottom:colour:)``),
+    /// in its model's metres.
+    typealias TaipeiBase = (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)
+
+    /// How `landmark` stands with its middle on `centre`: the height of
+    /// its model's 0 and the bases under it. On the lowest drawn ground at
+    /// its body's corners with none (decision 370), unless it lays a yard
+    /// (decision 1162, ``Map3DTaipeiLandmark/yard``): then its foot is on
+    /// the highest drawn ground under it, or for one set into its hillside
+    /// on the ground at its entrance (``Map3DTaipeiLandmark/hillsideEntrance``),
+    /// and a base of the yard's colour reaches from
+    /// ``Map3DTaipeiLandmark/yardUnder`` under its foot to
+    /// ``LandmarkMesh/plinthTuck`` under the lowest ground: one under the
+    /// convex hull of its foot, or one under each part of it
+    /// (``Map3DTaipeiLandmark/yardByPart``) that shows.
+    mutating func taipeiFooting(_ landmark: Map3DTaipeiLandmark, centre: Map3DPoint) -> (ground: Float, bases: [TaipeiBase]) {
+        let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
+        let lowest = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        guard let colour = landmark.yard else { return (lowest, []) }
+        let model = landmark.model(full: true)
+        guard landmark.yardByPart || landmark.hillsideEntrance != nil else {
+            guard let yard = yard(under: model, colour: colour, centre: centre, rotation: landmark.rotation) else { return (lowest, []) }
+            // The roundhouse's gravel is its tracks' bed wherever it
+            // stands; a base is built only where the ground falls under it.
+            let shows = yard.top - yard.bottom - LandmarkMesh.plinthTuck
+            guard landmark == .changhuaRoundhouse || shows >= Map3DTaipeiLandmark.partLeast else { return (yard.ground, []) }
+            return (yard.ground, [(yard.ring, yard.top, yard.bottom, yard.colour)])
+        }
+        let parts: (rings: [[LandmarkMesh.P2]], z: Float)? = landmark.yardByPart
+            ? model.footParts(gap: Map3DTaipeiLandmark.partGap) : model.footOutline().map { ([$0.ring], $0.z) }
+        guard let foot = parts else { return (lowest, []) }
+        let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
+        let spans: [(ring: [LandmarkMesh.P2], low: Float, high: Float)] = foot.rings.compactMap { ring in
+            let heights = LandmarkMesh.plinthSamples(ring, step: 2).map { p in
+                drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+            }
+            guard let low = heights.min(), let high = heights.max() else { return nil }
+            return (ring, low, high)
+        }
+        guard let high = spans.map(\.high).max(), let low = spans.map(\.low).min() else { return (lowest, []) }
+        let floor = landmark.hillsideEntrance.map { p in
+            min(drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c)), low + LandmarkMesh.plinthMost)
+        } ?? high
+        let top = foot.z - Map3DTaipeiLandmark.yardUnder
+        let bases: [TaipeiBase] = spans.compactMap { span in
+            guard floor - span.low >= Map3DTaipeiLandmark.partLeast else { return nil }
+            return (span.ring, top, top - (floor - span.low) - LandmarkMesh.plinthTuck, colour)
+        }
+        return (floor - foot.z, bases)
+    }
+
+    /// Decision 1162: where a landmark that lays a yard of `colour` round
+    /// its foot (``Map3DTaipeiLandmark/yard``) stands, its model `model`
+    /// with its middle on `centre` turned `rotation` degrees: its foot on
+    /// the highest drawn ground under the convex hull of its foot, and
+    /// that hull a base capped ``Map3DTaipeiLandmark/yardUnder`` under its
+    /// foot (under a stall floor a centimetre over it) down to
+    /// ``LandmarkMesh/plinthTuck`` under the lowest ground. `nil` where it
+    /// has no foot.
+    mutating func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float)
+        -> (ground: Float, ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)? {
+        guard let foot = model.footOutline() else { return nil }
+        let r = rotation * .pi / 180, c = cos(r), s = sin(r)
+        let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { p in
+            drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+        }
+        guard let high = heights.max(), let low = heights.min() else { return nil }
+        let top = foot.z - Map3DTaipeiLandmark.yardUnder
+        return (high - foot.z, foot.ring, top, top - (high - low) - LandmarkMesh.plinthTuck, colour)
     }
 
     /// Whether no track comes within 4 m of the rectangle `outline` (its

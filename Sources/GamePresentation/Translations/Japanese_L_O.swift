@@ -79,6 +79,7 @@ Leaves only the airport on screen. Tap the picture to bring the buttons back.	�
 Leaves only the boats on screen. Tap the picture to bring the buttons back.	画面に船だけを残します。画面をタップするとボタンが戻ります。
 Leaves only the cable cars on screen. Tap the picture to bring the buttons back.	画面にロープウェイだけを残します。画面をタップするとボタンが戻ります。
 Leaves only the trains on screen. Tap the picture to bring the buttons back.	画面に列車だけを残します。画面をタップするとボタンが戻ります。
+Leaves out {0} of its real timetable's trains: {1} before the first train and {2} after the last. The others keep their times.	実際のダイヤのうち{0}本を運休：始発より前が{1}本、終電より後が{2}本です。ほかの便の時刻は変わりません。
 Leaving	出発
 Leaving depot	出庫中
 Leaving {0}	{0}を出発
@@ -398,6 +399,9 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
+Nippo Line	日豊本線
+Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
+Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません

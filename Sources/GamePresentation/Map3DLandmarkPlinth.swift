@@ -33,6 +33,44 @@ extension LandmarkMesh {
         return (ring: ring, z: low)
     }
 
+    /// The foot (as ``footOutline()``) part by part: its points within
+    /// `gap` metres of each other, through others, are one part, and each
+    /// part of three corners or more has its own outline,
+    /// counter-clockwise; and the foot's height. `nil` when no part has
+    /// three corners.
+    func footParts(gap: Float) -> (rings: [[P2]], z: Float)? {
+        guard let low = vertices.map(\.z).min() else { return nil }
+        // One point for each quarter metre.
+        var seen = Set<SIMD2<Int32>>(), foot: [P2] = []
+        for vertex in vertices where vertex.z <= low + 0.5 {
+            let cell = SIMD2<Int32>(Int32((vertex.x * 4).rounded()), Int32((vertex.y * 4).rounded()))
+            if seen.insert(cell).inserted { foot.append((x: vertex.x, y: vertex.y)) }
+        }
+        var parent: [Int] = Array(0..<foot.count)
+        func root(_ start: Int) -> Int {
+            var k = start
+            while parent[k] != k { k = parent[k] }
+            return k
+        }
+        for a in 0..<foot.count {
+            for b in (a + 1)..<max(a + 1, foot.count) {
+                let dx: Float = foot[a].x - foot[b].x, dy: Float = foot[a].y - foot[b].y
+                guard dx * dx + dy * dy <= gap * gap else { continue }
+                let ra = root(a), rb = root(b)
+                if ra != rb { parent[max(ra, rb)] = min(ra, rb) }
+            }
+        }
+        var parts: [Int: [P2]] = [:]
+        for k in 0..<foot.count { parts[root(k), default: []].append(foot[k]) }
+        var rings: [[P2]] = []
+        for key in parts.keys.sorted() {
+            let ring = Self.convexHull(parts[key] ?? [])
+            if ring.count >= 3 { rings.append(ring) }
+        }
+        guard !rings.isEmpty else { return nil }
+        return (rings: rings, z: low)
+    }
+
     /// The points the ground under `ring` is read at: its corners and a
     /// grid `step` metres apart inside it.
     static func plinthSamples(_ ring: [P2], step: Float = 4) -> [P2] {

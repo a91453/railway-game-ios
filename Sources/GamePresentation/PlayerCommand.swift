@@ -1004,6 +1004,7 @@ extension PlayerCommand {
             case .setAirRouteSize: language.text("change the aircraft", "換飛機")
             case .reviseBusRoute: language.text("change this bus route", "改這條公車路線")
             case .setBusCount: language.text("add buses", "加公車")
+            case .setBusVehicle: language.text("change bus model", "換公車車型")
             case .investInSouvenirShop: language.text("invest in the souvenir shop", "投資紀念品店")
             case .buildStationCommerce: language.text("build the station's shops", "蓋車站商店")
             case .upgradeStationCommerce: language.text("upgrade the station's shops", "升級車站商店")

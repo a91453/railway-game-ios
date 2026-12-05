@@ -78,6 +78,7 @@ public struct Map3DBuses: Sendable {
         var outHidden: [ClosedRange<Float>] = []
         var backHidden: [ClosedRange<Float>] = []
         let tint: UInt32
+        let vehicle: BusVehicleKind
     }
 
     let routes: [Route]
@@ -108,7 +109,7 @@ public struct Map3DBuses: Sendable {
             routes = []
             return
         }
-        var laid: [(BusMotion, Plan, Plan?, PlanPoint?, UInt32)] = []
+        var laid: [(BusMotion, Plan, Plan?, PlanPoint?, UInt32, BusVehicleKind)] = []
         for route in world.busRoutes {
             let station = route.station.flatMap { world.station(id: $0) }
             guard let motion = BusMotion(route), route.station == nil || station != nil, let last = route.stops.last else { continue }
@@ -136,13 +137,13 @@ public struct Map3DBuses: Sendable {
             }
             let colour = station.flatMap { world.lines(callingAt: $0.id).first?.color }
             let tint = colour.map { Map3DColor.rgb(UInt32(palette.color(for: $0.rgb))) } ?? Map3DLowFloorBus.accentColor
-            laid.append((motion, way, back, station?.location, tint))
+            laid.append((motion, way, back, station?.location, tint, route.vehicle))
         }
         let roadIndex = RoadIndex(lanes: scene.streetLife.lanes,
                                   near: laid.flatMap(\.1.points).map { scene.point(worldX: Double($0.x), worldY: Double($0.y), height: 0) })
         var routes: [Route] = []
-        for (motion, plan, back, station, tint) in laid {
-            if let route = Self.lay(motion, plan: plan, back: back, station: station, tint: tint, in: scene, roads: roadIndex,
+        for (motion, plan, back, station, tint, vehicle) in laid {
+            if let route = Self.lay(motion, plan: plan, back: back, station: station, tint: tint, vehicle: vehicle, in: scene, roads: roadIndex,
                                     snaps: world.geoAnchor != nil) {
                 routes.append(route)
             }
@@ -286,7 +287,8 @@ public struct Map3DBuses: Sendable {
     /// ends at its last stop). Decision 474: the bus comes back along
     /// `back` (from the station to the first stop) when given, else the
     /// way out the other way round, and is not drawn in a tunnel.
-    static func lay(_ motion: BusMotion, plan: Plan, back: Plan? = nil, station: PlanPoint?, tint: UInt32, in scene: Map3DScene,
+    static func lay(_ motion: BusMotion, plan: Plan, back: Plan? = nil, station: PlanPoint?, tint: UInt32,
+                    vehicle: BusVehicleKind = .standard, in scene: Map3DScene,
                     roads: RoadIndex, snaps: Bool) -> Route? {
         guard let way = ground(plan, station: station, in: scene, roads: roads, snaps: snaps) else { return nil }
         // The way back, laid from the first stop as the way out is, and
@@ -308,7 +310,7 @@ public struct Map3DBuses: Sendable {
             backLength: Float(backLength),
             outHidden: way.hidden.map { Float($0.lowerBound / length)...Float($0.upperBound / length) },
             backHidden: home.hidden.map { Float((backLength - $0.upperBound) / backLength)...Float((backLength - $0.lowerBound) / backLength) },
-            tint: tint
+            tint: tint, vehicle: vehicle
         )
     }
 
@@ -788,9 +790,16 @@ public struct Map3DBuses: Sendable {
         public init() {}
     }
 
-    /// The model's place in ``Map3DModelPack/standard``.
+    /// Each vehicle tier's model index in ``Map3DModelPack/standard``.
     /// Decision 820: from ``Map3DModelCatalog``, not waiting for the pack.
     static let model = Map3DModelCatalog.standard.index(of: Map3DLowFloorBus.routeModelName)
+    static let models: [BusVehicleKind: Int] = Dictionary(uniqueKeysWithValues: BusVehicleKind.allCases.compactMap { kind in
+        Map3DModelCatalog.standard.index(of: Map3DRouteBuses.modelName(for: kind)).map { (kind, $0) }
+    })
+
+    private static func modelIndex(for kind: BusVehicleKind) -> Int? {
+        models[kind] ?? model
+    }
 
     /// The buses at `second` of the game's day round `target` seen from
     /// `distance` away, as the street's vehicles are drawn (within
@@ -802,12 +811,13 @@ public struct Map3DBuses: Sendable {
     public func frame(second: Double, target: Map3DPoint, distance: Float, detail: Map3DStreetDetail, most: Int? = nil,
                       followed: BusID? = nil) -> Frame {
         var frame = Frame()
-        guard let model = Self.model else { return frame }
+        guard Self.model != nil else { return frame }
         // Decision 580 (續): with nothing moving on the streets (no tier,
         // as the Simulator's GPU, or too far), the followed bus alone, as a
         // followed train is drawn whatever the streets draw.
         guard detail != .off, distance <= Map3DStreetLife.vehiclesFrom else {
             if let followed, let route = routes.first(where: { $0.motion.route == followed.route }),
+               let model = Self.modelIndex(for: route.vehicle),
                let bus = route.motion.bus(run: followed.run, at: second), let place = Self.place(of: bus, on: route) {
                 frame.instances.append(.prop(model, at: place.point, forward: place.along, scale: Float(bus.scale), tint: route.tint))
                 frame.clear.append((place.point, place.along))
@@ -820,6 +830,7 @@ public struct Map3DBuses: Sendable {
         // drawn, in full, whatever the budget keeps.
         var chosen: (instance: Map3DInstance, clear: (point: Map3DPoint, along: Map3DPoint))?
         for route in routes where route.out.boxDistance(to: target) < reach || route.motion.route == followed?.route {
+            guard let model = Self.modelIndex(for: route.vehicle) else { continue }
             for bus in route.motion.buses(at: second) {
                 guard let place = Self.place(of: bus, on: route) else { continue }
                 if bus.run == followed?.run, route.motion.route == followed?.route {
@@ -878,10 +889,12 @@ public struct Map3DBuses: Sendable {
         let path = bus.outbound ? route.out : route.back
         let place = path.at(along * path.length)
         let hidden = (bus.outbound ? route.outHidden : route.backHidden).contains { $0.contains(along) }
-        let half = Map3DLowFloorBus.length / 2
+        let busLength = Map3DRouteBuses.length(for: route.vehicle)
+        let busHeight = Map3DRouteBuses.height(for: route.vehicle)
+        let half = busLength / 2
         return Map3DFollow.Pose(forward: place.along, nose: place.point + place.along * half, rail: place.point, middle: place.point,
-                                length: Map3DLowFloorBus.length, ground: nil, inTunnel: hidden, eyeHeight: Self.driverEyeHeight,
-                                bodyHeight: Map3DLowFloorBus.height)
+                                length: busLength, ground: nil, inTunnel: hidden, eyeHeight: Self.driverEyeHeight,
+                                bodyHeight: busHeight)
     }
 
     /// The bus of the routes laid that is drawn nearest the finger at
@@ -893,9 +906,10 @@ public struct Map3DBuses: Sendable {
         guard camera.distance <= Map3DStreetLife.vehiclesFrom else { return nil }
         var best: (away: Float, id: BusID)?
         for route in routes where route.out.boxDistance(to: camera.target) < Map3DStreetLife.vehiclesReach(camera.distance) {
+            let halfHeight = Map3DRouteBuses.height(for: route.vehicle) / 2
             for bus in route.motion.buses(at: second) where bus.scale >= 0.5 {
                 guard let place = Self.place(of: bus, on: route),
-                      let screen = camera.screenPoint(of: place.point + Map3DPoint(0, Map3DLowFloorBus.height / 2, 0)) else { continue }
+                      let screen = camera.screenPoint(of: place.point + Map3DPoint(0, halfHeight, 0)) else { continue }
                 let away = ((screen.x - x) * (screen.x - x) + (screen.y - y) * (screen.y - y)).squareRoot()
                 if away <= reach, best.map({ away < $0.away }) ?? true { best = (away, BusID(route: route.motion.route, run: bus.run)) }
             }
@@ -915,6 +929,7 @@ extension BusRoute {
         let legMetres: [Int64]
         let service: BusService
         let buses: Int
+        let vehicle: BusVehicleKind
 
         init(_ route: BusRoute) {
             id = route.id
@@ -922,6 +937,7 @@ extension BusRoute {
             legMetres = route.legMetres
             service = route.service
             buses = route.buses
+            vehicle = route.vehicle
         }
     }
 }

@@ -2486,6 +2486,25 @@ enum MapArt {
         let radius = stationRadius(projection)
         let badgeRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         guard badgeRect.insetBy(dx: -6, dy: -6).intersects(context.clipBoundingRect) else { return }
+        // Decision 1153: a signal station, where no one boards, is a small
+        // diamond on the track, with no symbol.
+        if station.isSignal {
+            let half = radius * 0.6
+            var diamond = Path()
+            diamond.move(to: CGPoint(x: center.x, y: center.y - half))
+            diamond.addLine(to: CGPoint(x: center.x + half, y: center.y))
+            diamond.addLine(to: CGPoint(x: center.x, y: center.y + half))
+            diamond.addLine(to: CGPoint(x: center.x - half, y: center.y))
+            diamond.closeSubpath()
+            context.fill(diamond, with: .color(Palette.station))
+            context.stroke(diamond, with: .color(Palette.ink), lineWidth: 1.5)
+            if isSelected {
+                let ring = disc(at: center, radius: half + 3)
+                context.stroke(ring, with: .color(Color(uiColor: .systemBackground)), lineWidth: 5)
+                context.stroke(ring, with: .color(.accentColor), lineWidth: 3)
+            }
+            return
+        }
         // Decision 214: a depot's badge is an arch, round above and square
         // below, with the garage in it (`docs/UI_THEME.md` 機廠).
         let badge = station.isDepot ? archPath(in: badgeRect) : Path(ellipseIn: badgeRect)

@@ -657,11 +657,14 @@ PACK_FILES = (f"{SYSTEM}.json", f"{SYSTEM}_times.json")
 # Decision 1082: KS2 is retired as KS now runs the full Hakata–Kagoshima-Chuo line.
 # Decision 1102: the Nagasaki Electric Tramway's Routes 1, 3 and 5
 # (`build_nagasaki_tram.py`), whose one note is Route 1's.
+# Decision 1147: the Nippo Line's two lines, NP and NS, one note, NP's
+# (`build_nippo_line.py`).
 # Decision 1119: the Kagoshima City Tram's Routes 1 and 2
 # (`build_kagoshima_tram.py`), whose note in the files the systems share is
 # named with its system (`NOTE_BY_SYSTEM`): its line ids are Nagasaki's.
-LINE_ORDER = ("KS", "NK", "RK", "HH", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
+LINE_ORDER = ("KS", "NK", "RK", "HH", "NP", "NS", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
 LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ", "HH": " Hohi Line: ",
+              "NP": " Nippo Line: ",
               "SY": " Sanyo Shinkansen: ", "KS2": " Kyushu Shinkansen south of Kumamoto: ",
               "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: ",
               "kagoshimatram:1": " Kagoshima City Tram: "}

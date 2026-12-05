@@ -706,6 +706,7 @@ extension GameWorld {
         case .dailyStationCommerce: [.stationCommerceRevenue, .stationCommerceUpkeep]
         case .dailyDayPass: [.dayPassSales, .dayPassFares]
         case .dailyBuses: [.busFares, .busRunning]
+        case .dailyBusSubsidy: [.subsidy]
         case .dailyCableways: [.cablewayFares, .cablewayRunning]
         case .dailyFerries: [.ferryFares, .ferryRunning]
         case .dailyAirRoutes: [.airFares, .airRunning, .landingFees]

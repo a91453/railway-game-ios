@@ -351,6 +351,7 @@ Run at least {0} passenger lines with every operating line turning a profit.	旅
 Run driven by hand	手動運転の便
 Run more trains, or longer ones.	列車を増やすか、長い列車にしましょう。
 Run on {0}	{0}で運行
+Run the Whole Timetable	全ダイヤで運行
 Run the game a minute to see the riders.	ゲームを1分進めると利用者が見えます。
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
@@ -368,7 +369,7 @@ Running empty	回送中
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
-Runs its real timetable: first train {0}, last train {1}. Its times are not changed here.	実際の時刻表どおりに運行：始発 {0}、終電 {1}。ここでは時刻を変更できません。
+Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
 Rush {0}	ラッシュ {0}
@@ -537,6 +538,7 @@ Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, 
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
+Signal station	信号場
 Signal {0}	信号場 {0}
 Signal: caution, reserved for {0}	信号：注意（{0}が進路確保）
 Signal: clear	信号：進行

@@ -51,6 +51,10 @@ public struct GameWorld: Equatable, Sendable {
     /// a new world and in saves from before it; the app's new games turn it
     /// on. Set by ``setWeeklyDemand(_:)`` only.
     public internal(set) var weeklyDemand: Bool = false
+    /// Whether rural and rail-feeder bus routes receive daily public-transit
+    /// deficit subsidies into the company ledger. Off in older saves; turned on
+    /// in new games.
+    public internal(set) var busSubsidies: Bool = false
     /// Whether demand keeps the tide (decision 319): homes' trips leave in
     /// the morning and come back in the evening, workplaces' the other way
     /// round, and the night is all but empty. Off in a new world and in
@@ -1855,6 +1859,7 @@ public struct GameWorld: Equatable, Sendable {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard stations[index].isDepot != isDepot else { return }
         if isDepot {
+            guard !stations[index].isSignal else { throw .stationIsSignal(id) }
             guard !lines.contains(where: { $0.stops.contains(id) }) else { throw .depotIsLineStop(id) }
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
@@ -1948,10 +1953,57 @@ public struct GameWorld: Equatable, Sendable {
     /// board stay on their train; nobody gets off at a closed station. The
     /// new mode changes the passengers released from now on.
     ///
-    /// - Throws: ``GameError/unknownStation(_:)``.
+    /// - Throws: ``GameError/unknownStation(_:)``; for a signal station
+    ///   (decision 1153), whose mode stays closed,
+    ///   ``GameError/stationIsSignal(_:)``.
     public mutating func setStationOperationMode(_ id: StationID, to mode: StationOperationMode) throws(GameError) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard stations[index].operationMode != mode else { return }
+        guard !stations[index].isSignal else { throw .stationIsSignal(id) }
+        changeOperationMode(at: index, to: mode)
+    }
+
+    /// Makes station `id` a signal station, or an ordinary station again
+    /// (decision 1153). Free. A signal station is where a line's trains
+    /// stop only to turn back (a zigzag's upper tail, decision 63's turning
+    /// back at a stop with no way on) or to wait for another, and no
+    /// passenger boards, alights, changes or arrives there: making one
+    /// closes it as ``setStationOperationMode(_:to:)`` does, and takes its
+    /// transfers away (decision 298). Lines call at it as at any stop, and
+    /// passengers on board ride on through it. Made ordinary again, it is
+    /// open.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownStation(_:)``;
+    ///   making it a signal station, ``GameError/stationIsDepot(_:)`` for a
+    ///   depot, ``GameError/stationHasCommerce(_:)`` while it has shops and
+    ///   ``GameError/stationIsExpanded(_:)`` while it is expanded.
+    public mutating func setStationSignal(_ id: StationID, to isSignal: Bool) throws(GameError) {
+        guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
+        guard stations[index].isSignal != isSignal else { return }
+        if isSignal {
+            guard !stations[index].isDepot else { throw .stationIsDepot(id) }
+            guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
+            guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
+            if stations[index].transferPoints > 0 {
+                setTransferPoints(0, at: index)
+                passengerPlan = PassengerPlanCache()
+            }
+        }
+        stations[index].isSignal = isSignal
+        let mode: StationOperationMode = isSignal ? .closed : .normalFlow
+        if stations[index].operationMode != mode {
+            changeOperationMode(at: index, to: mode)
+        } else {
+            refreshLandDemand()
+        }
+    }
+
+    /// Sets the operation mode of the station at `index`, sending away
+    /// whoever its new mode leaves unserved;
+    /// ``setStationOperationMode(_:to:)`` and ``setStationSignal(_:to:)``
+    /// check.
+    private mutating func changeOperationMode(at index: Int, to mode: StationOperationMode) {
+        let id = stations[index].id
         stations[index].operationMode = mode
         if mode == .closed {
             abandonPassengers(waitingAt: id)
@@ -2933,6 +2985,7 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 133: runs name stops by index, so new stops end them.
         lines[index].runs = []
         lines[index].runDays = []
+        lines[index].runHours = nil
         abandonUnservedPassengers()
         // Decision 168: the stations of a high-speed line draw intercity
         // trips.
@@ -3036,6 +3089,9 @@ public struct GameWorld: Equatable, Sendable {
         }
         lines[index].runs = runs
         lines[index].runDays = Array(repeating: nil, count: runs.count)
+        // Decision 1150, later: a line's run hours stay with new runs of
+        // it (a timetable laid again) while they keep one of them.
+        if let hours = lines[index].runHours, !runs.contains(where: hours.contains) { lines[index].runHours = nil }
         let updated = lines[index]
         let order = updated.routeOrder(service: 0)
         lines[index].routePreferences = updated.routePreferences.filter { updated.isValidRoute($0, order: order) }
@@ -3121,6 +3177,7 @@ public struct GameWorld: Equatable, Sendable {
         copy.keepsRight = original.keepsRight
         copy.runs = original.runs
         copy.runDays = Array(repeating: nil, count: original.runs.count)
+        copy.runHours = original.runHours
         nextLineID = nextID
         lines.append(copy)
         passengerPlan = PassengerPlanCache()
@@ -3257,6 +3314,27 @@ public struct GameWorld: Equatable, Sendable {
         let index = try lineIndex(of: id)
         guard window.isValid else { throw .invalidServiceWindow }
         lines[index].window = window
+        abandonUnservedPassengers()
+    }
+
+    /// Decision 1150, later: sends only the runs of line `id` that set off
+    /// within `hours` (``LineRunHours``), or every run for `nil`. A run
+    /// left out is not sent; the others keep their times.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownLine(_:)``;
+    ///   ``GameError/invalidLineRuns`` for hours on a line without runs;
+    ///   ``GameError/invalidServiceWindow`` for hours that are not valid
+    ///   or keep none of its runs.
+    public mutating func setLineRunHours(_ id: LineID, to hours: LineRunHours?) throws(GameError) {
+        let index = try lineIndex(of: id)
+        guard let hours else {
+            lines[index].runHours = nil
+            abandonUnservedPassengers()
+            return
+        }
+        guard lines[index].hasRuns else { throw .invalidLineRuns }
+        guard hours.isValid, lines[index].runs.contains(where: hours.contains) else { throw .invalidServiceWindow }
+        lines[index].runHours = hours
         abandonUnservedPassengers()
     }
 
@@ -3557,7 +3635,7 @@ extension GameWorld {
 extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
-        case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
+        case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
         case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
@@ -3634,6 +3712,7 @@ extension GameWorld: Codable {
         passengerRoutingMode = container.contains(.passengerRoutingMode)
             ? try container.decode(PassengerRoutingMode.self, forKey: .passengerRoutingMode) : .direct
         weeklyDemand = container.contains(.weeklyDemand) ? try container.decode(Bool.self, forKey: .weeklyDemand) : false
+        busSubsidies = container.contains(.busSubsidies) ? try container.decode(Bool.self, forKey: .busSubsidies) : false
         tidalDemand = try container.decodeIfPresent(Bool.self, forKey: .tidalDemand) ?? false
         passengerPatience = try container.decodeIfPresent(Bool.self, forKey: .passengerPatience) ?? false
         annualTaxes = try container.decodeIfPresent(Bool.self, forKey: .annualTaxes) ?? false
@@ -3851,6 +3930,9 @@ extension GameWorld: Codable {
         }
         if weeklyDemand {
             try container.encode(weeklyDemand, forKey: .weeklyDemand)
+        }
+        if busSubsidies {
+            try container.encode(busSubsidies, forKey: .busSubsidies)
         }
         if tidalDemand {
             try container.encode(tidalDemand, forKey: .tidalDemand)

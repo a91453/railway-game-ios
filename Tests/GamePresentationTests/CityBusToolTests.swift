@@ -72,7 +72,7 @@ final class CityBusToolTests: XCTestCase {
         XCTAssertNil(route.station)
         XCTAssertEqual(route.stops, [CellPosition(row: 8, column: 24), CellPosition(row: 8, column: 28)])
         XCTAssertEqual(session.message?.text, "City bus \(route.id.rawValue) now runs, for \(Money(36_000_000).moneyText).")
-        guard case .command(.edit(.createCityBusRoute(let stops, nil, .every(minutes: 10), 2)))? = session.commandLog.entries.last?.action else {
+        guard case .command(.edit(.createCityBusRoute(let stops, nil, .every(minutes: 10), 2, _)))? = session.commandLog.entries.last?.action else {
             return XCTFail("the city route is logged as a city route")
         }
         XCTAssertEqual(stops.map(\.cell), route.stops)

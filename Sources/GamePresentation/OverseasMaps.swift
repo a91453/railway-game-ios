@@ -778,6 +778,11 @@ extension RealRailways.System {
             // Decision 1144: the Hohi Line's, this project's (OpenStreetMap's
             // relations of the line carry none).
             "jrkyushu|HH": RealRailways.RGB(0x9C5B34),
+            // Decision 1147: the Nippo Line's two lines, this project's (the
+            // Sonic's blue north of Oita, the Nichirin's red south of it;
+            // OpenStreetMap's relations of the line carry none).
+            "jrkyushu|NP": RealRailways.RGB(0x2E6DB4),
+            "jrkyushu|NS": RealRailways.RGB(0xD9381E),
         ]),
         // Decision 1029: JR West's Sanyo Shinkansen, a system of its own
         // so it is sold apart from JR Kyushu's Shinkansen it shares
@@ -886,6 +891,16 @@ extension RealBranchLine {
         // expresses (`build_hohi_line.py`). It shares no station with the
         // Relay Kamome, so it is sold on its own (``RealLineBundle/groups(of:)``).
         ("jrkyushu", "HH", "Hohi Line", "豐肥本線", nil, .branch, false),
+        // Decision 1147 (NIPPO-LINE): the Nippo Line, Kokura to Oita on two
+        // tracks and Oita to Miyazaki Airport on one, a loop at each
+        // station, its limited expresses (`build_nippo_line.py`): two
+        // lines, so the north is laid double and the south single
+        // (``RealBranchLine/singleTrackUrban``). They share Oita, so they
+        // are sold together (``RealLineBundle/groups(of:)``); the Hohi
+        // Line, which meets them there on platforms of its own, is not
+        // (``RealLineBundle/interchangeOnly``).
+        ("jrkyushu", "NP", "Nippo Line (Kokura–Oita)", "日豐本線（小倉—大分）", nil, .branch, false),
+        ("jrkyushu", "NS", "Nippo Line (Oita–Miyazaki Airport)", "日豐本線（大分—宮崎機場）", nil, .branch, false),
         // Decision 1029 (SANYO-SHINKANSEN-KOKURA): the Sanyo Shinkansen,
         // Hakata to Kokura, JR West's, sold on its own (another system,
         // ``RealLineBundle/groups(of:)``) as the Kyushu Shinkansen is.

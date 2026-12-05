@@ -121,11 +121,13 @@ extension GameWorld {
     ///
     /// - Throws: ``GameError/unknownStation(_:)``,
     ///   ``GameError/stationIsDepot(_:)``,
+    ///   ``GameError/stationIsSignal(_:)`` (decision 1153),
     ///   ``GameError/stationCommerceMaxedOut`` if it has shops already,
     ///   ``GameError/insufficientFunds(required:available:)``.
     public mutating func buildStationCommerce(at id: StationID) throws(GameError) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard !stations[index].isDepot else { throw .stationIsDepot(id) }
+        guard !stations[index].isSignal else { throw .stationIsSignal(id) }
         guard stations[index].commerce == nil else { throw .stationCommerceMaxedOut }
         try raiseStationCommerce(at: index, to: .convenienceStore)
     }

@@ -46,7 +46,7 @@ public struct StationExpansionCard: Hashable, Sendable {
     public let offer: Offer?
 
     public init?(station id: StationID, in world: GameWorld) {
-        guard let station = world.station(id: id), !station.isDepot else { return nil }
+        guard let station = world.station(id: id), !station.isDepot, !station.isSignal else { return nil }
         self.station = id
         expansion = station.expansion
         capacity = station.capacity

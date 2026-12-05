@@ -289,7 +289,8 @@ public struct DepartureBoard: Equatable, Sendable {
         guard !line.runs.isEmpty else { return [] }
         let today = now >= 0 ? now / GameTime.secondsPerDay : 0
         var rows: [Row] = []
-        for (index, run) in line.runs.enumerated() {
+        // Decision 1150, later: a run the player left out is not listed.
+        for (index, run) in line.runs.enumerated() where line.sends(run) {
             let calls = run.calls(stopCount: line.stops.count)
             guard calls.count == run.times.count else { continue }
             let sent = line.runDays.indices.contains(index) ? line.runDays[index] : nil
