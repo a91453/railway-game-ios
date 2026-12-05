@@ -1349,6 +1349,7 @@ extension RealWorldDemo.TrackPlan {
         }
         path = plan.path
         structure = plan.structure
+        folds = []
         self.distances = distances
         self.nodes = nodes
         heights = indices.map { plan.heights[$0] }
