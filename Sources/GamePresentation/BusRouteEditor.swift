@@ -743,12 +743,15 @@ extension GameSession {
             tapFerry(at: point)
             return
         }
-        guard world.bounds.contains(point), let roads = world.roads else { return }
+        guard world.bounds.contains(point), world.roads != nil else { return }
         message = nil
         if busMode == .roads {
             tapRoadTool(at: point)
             return
         }
+        // Decision 1177: the land under the tap, and its streets with it.
+        readLandUnderBusTap(at: point)
+        guard let roads = world.roads else { return }
         guard busDraft.isBegun else {
             if let station = world.station(near: point, within: reach) {
                 guard roads.contains(CellPosition(containing: station.location)) else {
@@ -841,6 +844,20 @@ extension GameSession {
         }
         busDraft.append(placed.cell, at: placed.point)
         return true
+    }
+
+    /// Decision 1177: on a map whose land is read in as it is needed, the
+    /// land within a stop's reach (``BusRoute/stopReach``) of a tap of the
+    /// bus tool, and with it the base map's roads there. A road's cells are
+    /// known only where the land is read, which before was round the
+    /// stations and in the tiles the company owns: on a map opened whole
+    /// with no station yet, nowhere, so no street took a stop. Not an edit,
+    /// as for the road drawn (``refreshRoadPreview()``) and a building.
+    private func readLandUnderBusTap(at point: PlanPoint) {
+        guard let read = world.landBlocks else { return }
+        let wanted = Land.blocks(within: BusRoute.stopReach, of: point, in: world.bounds)
+        guard wanted.contains(where: { !read.contains($0) }) else { return }
+        readLand(within: BusRoute.stopReach, of: point)
     }
 
     /// Where the drawn route's real stops and names are looked for round:
