@@ -368,7 +368,7 @@ final class RealRailwaysTests: XCTestCase {
                 "tdx", "realBuses", "realCoaches", "traOpenData", "nlsc", "openStreetMap",
                 "taiwanCensus", "landPrice", "ridership", "travelSurvey", "sightVisitors", "airports", "taiwanWeather", "overtureBuildings",
                 "appleMaps", "taiwanBaseMap", "openFreeMap", "mapLibre", "moiTerrain", "copernicusDEM", "esaWorldCover", "wikidata", "worldUrbanizationProspects",
-                "map3DGround", "temples", "taipeiTempleModels", "buildingStoreys", "noBuildLand", "freewayBridges", "highSpeedTrainModel", "highSpeed700Model", "coalBunkerModel", "meshy", "kenney", "taipeiGarbageTrucks", "slopNewYork",
+                "map3DGround", "temples", "taipeiTempleModels", "buildingStoreys", "noBuildLand", "freewayBridges", "meshy", "kenney", "taipeiGarbageTrucks", "slopNewYork",
                 // Decision 882: the platforms' name boards' letters.
                 "platformNameBoards",
                 "proceduralTokyo", "polyHaven", "music", "runningSound", "dieselSound", "motorSound", "weatherSound",
@@ -387,11 +387,10 @@ final class RealRailwaysTests: XCTestCase {
                     XCTAssertEqual(url.scheme, "https", link.url)
                 }
             }
-            // Review I: the white high-speed train is the train pack's
-            // (decision 338's second sequel), not half the trains every
-            // player sees.
-            let highSpeedTrain = try XCTUnwrap(credits.first { $0.id == "highSpeedTrainModel" })
-            XCTAssertTrue(highSpeedTrain.detail.contains(language.text("Train Pack", "列車包")), highSpeedTrain.detail)
+            // The author's own models are the game's own work, not a
+            // source: none is listed, and nothing says a model is used
+            // "with the author's permission" (owner, 2026-12-05).
+            XCTAssertFalse(credits.contains { $0.notice.contains(language.text("author’s permission", "作者同意")) })
             let openStreetMap = try XCTUnwrap(credits.first { $0.id == "openStreetMap" })
             XCTAssertTrue(openStreetMap.notice.contains("© OpenStreetMap"))
             XCTAssertTrue(openStreetMap.notice.contains("ODbL"))

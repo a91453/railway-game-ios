@@ -144,59 +144,10 @@ extension DataSourceCredits {
                         openGovernmentLicense(in: language),
                     ]
                 ),
-                // Decision 408: the second high-speed train
-                // (decision 979: Map3DN700S, the author's own N700S of
-                // the earlier version, its texture cut into faces of the
-                // game's colours), which the author lets the game and
-                // its public repository carry.
-                DataSourceCredit(
-                    id: "highSpeedTrainModel",
-                    title: language.text("White high-speed train", "白色高速列車"),
-                    detail: language.text(
-                        "The Train Pack’s high-speed train on the 3D map, white with two blue lines: a model the game’s author made.",
-                        "列車包裡 3D 地圖上的高速列車，白色車身配兩道藍色線條：遊戲作者自己做的模型。"
-                    ),
-                    notice: language.text(
-                        "The game author’s own model from the game’s earlier version, in the game’s colours, used with the author’s permission.",
-                        "遊戲作者在舊版遊戲裡自己做的模型，換成遊戲的配色，經作者同意使用。"
-                    ),
-                    links: []
-                ),
-                // Decisions 988 and 989: the 700T (Map3DTHSR700T) and
-                // the 700 series in its own paint (Map3DSeries700),
-                // the author's own 700 series cars of the earlier
-                // version, their texture cut into faces of the game's
-                // colours.
-                DataSourceCredit(
-                    id: "highSpeed700Model",
-                    title: language.text("High-speed 700T and 700 Series", "高鐵 700T 與 700 系"),
-                    detail: language.text(
-                        "The high-speed line’s 700T on the 3D map, white with an orange band, and the white and blue 700 Series in the garage: models the game’s author made.",
-                        "3D 地圖上高鐵的 700T（白色車身配橘色帶）和車庫裡白色車身配藍帶的 700 系：遊戲作者自己做的模型。"
-                    ),
-                    notice: language.text(
-                        "The game author’s own models from the game’s earlier version, in the game’s colours, used with the author’s permission.",
-                        "遊戲作者在舊版遊戲裡自己做的模型，換成遊戲的配色，經作者同意使用。"
-                    ),
-                    links: []
-                ),
-                // Decision 767: the coal bunker in the old brick plants'
-                // yards (Map3DSceneryProp.coalBunker), the author's own
-                // model from the earlier version, recoloured
-                // (tools/coal-bunker/).
-                DataSourceCredit(
-                    id: "coalBunkerModel",
-                    title: language.text("Coaling stage", "給炭台"),
-                    detail: language.text(
-                        "The coaling stage with its conveyor in the old brick plants’ yards on the 3D map: a model the game’s author made.",
-                        "3D 地圖上老磚廠空地裡、附輸送帶的給炭台：遊戲作者自己做的模型。"
-                    ),
-                    notice: language.text(
-                        "The game author’s own model, in the game’s colours, used with the author’s permission.",
-                        "遊戲作者自己做的模型，換成遊戲的配色，經作者同意使用。"
-                    ),
-                    links: []
-                ),
+                // The author's own models (the N700S of decision 979, the
+                // 700T and 700 series of decisions 988 and 989, the coal
+                // bunker of decision 767) are the game's own work and are
+                // not listed (owner, 2026-12-05; decision 408's later note).
                 // Models the owner generated with Meshy on a paid plan, so
                 // the output is theirs (Meshy's terms §3.2); told as
                 // generated, as tools/meshy/README.md asks (the city bus
