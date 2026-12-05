@@ -187,5 +187,7 @@ extension Map3DLandmarkRegistry {
         Map3DZhinanTempleGrove.registration,
         Map3DWenwuMainHallGrove.registration,
         Map3DYamaguchiRurikojiPagodaGrove.registration,
+        Map3DKaratsuCastleGrove.registration,
+        Map3DMunakataTaishaGrove.registration,
     ]
 }
