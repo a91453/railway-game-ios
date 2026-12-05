@@ -288,7 +288,10 @@ final class Map3DKyushuLandmarksTests: XCTestCase {
         // The scene's z runs south.
         let bearing = (atan2(gate.x - halls.x, halls.z - gate.z) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
         XCTAssertEqual(bearing, 173.1, accuracy: 10, "its gate toward the south")
-        XCTAssertEqual(try XCTUnwrap(ridges.map(\.y).max()) - XCTUnwrap(near.map(\.y).min()), 14.44, accuracy: 0.5, "its gate's ridge ends over its foot")
+        // Over its own foot: its grove (decision 1165) lies round it, its
+        // banks' bottoms a metre under the ground.
+        let foot = try XCTUnwrap(builder.state.landmarks.placedGround[shrine.id])
+        XCTAssertEqual(try XCTUnwrap(ridges.map(\.y).max()) - foot, 14.44, accuracy: 0.5, "its gate's ridge ends over its foot")
     }
 
     /// Decision 1141: the Takachiho Bridge's two halves meet over the

@@ -96,7 +96,22 @@ def main(folder):
     # its last run of the day. Not Route 2's: the game takes its trams in
     # and out of its depot beside Shinden by empty runs of its own, not the
     # timetable's positioning runs (decision 479).
-    tool.BACK_EARLY = {f"{KAGOSHIMA}:1": ("鹿兒島站前",)}
+    # KAGOSHIMA-REALISTIC-2: Route 2, laid from Takamibaba once Route 1
+    # is the company's, ends there, where its real trams run on to
+    # Kagoshima-ekimae and, from the morning's peak on, go on as Route 1
+    # or back to the depot beside Shinden out of service (the operator's
+    # stop tables, assets-2 `duet-ultra-1129/results/
+    # KAGOSHIMA-TRAM-DEPOT-RUNS-2026-12.md` §5–6): as many as 13 to 17
+    # stood at its three tracks; and at Korimoto, its other end, those that
+    # came in after the evening's peak stood till late at night, then went
+    # empty to Takamibaba and on to the depot. They leave as soon as none
+    # of the end's later runs needs them, Korimoto's straight for the
+    # depot (the only one, §2), and the game keeps these runs
+    # (`RealBranchLine.keepsRunsAwayFromItsEnds`).
+    tool.BACK_EARLY = {
+        f"{KAGOSHIMA}:1": ("鹿兒島站前",),
+        f"{KAGOSHIMA}:2": ("高見馬場", ("郡元", "神田（交通局前）")),
+    }
     # Decision 898: the Nanakuma Line is bought with a depot past
     # Hashimoto, its end (`RealLineDepotSite.hashimoto`), counts its trains
     # by the game's dwell, and has three minutes at Hashimoto to make a
