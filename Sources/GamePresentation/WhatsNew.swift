@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 162: buses (five kinds, peak and night headways, subsidies, satisfaction, road events), Tateno switchback, Hohi locals KiHa 200/220, Alishan push-pull and signal stations, real-line first/last trains, follow-camera speed feel, Kameyama statue, landmark woods, park, seaside and civic kits, Changhua roundhouse, HKCEC, credits; Japan map 99%, Nanakuma, Kumamoto and Kagoshima mornings, Yilan simple, landmarks on slopes, Alishan 66‰, mountain follow.
+        // 162: buses (five kinds, peak and night headways, subsidies, satisfaction, road events), Tateno switchback, Hohi locals KiHa 200/220, Alishan push-pull and signal stations, real-line first/last trains, follow-camera speed feel, Kameyama statue, landmark woods, park, seaside and civic kits, Changhua roundhouse, HKCEC, Taichung and Nangang stations, credits; Japan map 99%, Nanakuma, Kumamoto and Kagoshima mornings, Yilan simple, landmarks on slopes, Alishan 66‰, mountain follow.
         Entry(
             id: "2026-12-05-162",
             items: [
@@ -106,6 +106,10 @@ public enum WhatsNew {
                 Line(
                     english: "Hong Kong's Convention and Exhibition Centre has a touched-up model.",
                     chinese: "香港會議展覽中心換上修整版的模型。"
+                ),
+                Line(
+                    english: "Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.",
+                    chinese: "臺中車站高架新站與南港車站（含 A、B 雙塔與 C 棟）換上照實景做的新模型。"
                 ),
                 Line(
                     english: "The data sources page no longer lists the author's own models.",
