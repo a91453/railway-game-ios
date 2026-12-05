@@ -605,8 +605,21 @@ extension GameWorld {
     /// Not with block sections: there a route is held only up to the next
     /// signal and clears as the train ahead moves on, and sending such
     /// trains in left the Wenhu line's runs later under the realistic rules.
+    ///
+    /// Decision 1163: but with block sections a long leg's departure
+    /// (decision 294), which must find its leg free or trains to follow on
+    /// as far as its stop's approach (``approachEnd(of:_:)``) to set off,
+    /// with that much of its route: a train without a service standing on
+    /// it never moves on. On the Kyushu Shinkansen the last train of the
+    /// night to Sendai stood on Sendai's platform till its run of the
+    /// morning (the sidings full), on the way of the first train out of
+    /// Kagoshima-Chuo, which runs to Kumamoto without a call: that one
+    /// waited five minutes past its time, in a deadlock, for the
+    /// dispatcher's last resort to put it on its run
+    /// (``runTrainPutOnItsRun(in:memo:)``), and only then was the train at
+    /// Sendai in a service's way and sent into the sidings.
     func heldRunDepartures(memo: inout DirectionMemo) -> [(train: TrainID, needs: Set<TrackResource>)] {
-        guard isTrafficControlEnabled, !blockSections else { return [] }
+        guard isTrafficControlEnabled else { return [] }
         // Decision 878 (TICK-REAL): as last worked out, for the world as
         // it was then (see ``WorldAnswers``).
         if answersHold(memo), let known = memo.answers.heldRuns {
@@ -632,11 +645,20 @@ extension GameWorld {
                   let departing = dueRunDeparture(of: train, on: line, memo: &memo),
                   case .held = reservingDeparture(departing, memo: &memo)
             else { continue }
+            // Decision 1163: with block sections, only a long leg's, as
+            // far as its stop's approach.
+            var approach: Set<TrackResource>?
+            if blockSections {
+                let route = routeStretches(of: departing)
+                let envelopes = authorityEnvelopes(of: departing, along: route.stretches)
+                guard route.moves, let end = approachEnd(of: departing, envelopes) else { continue }
+                approach = authorityEnvelope(envelopes, to: end)
+            }
             if let preferred = dueRunPreferredDeparture(of: train, on: line, memo: &memo),
                case .granted = reserving(preferred, following: blockSections, memo: &memo) {
                 continue
             }
-            held.append((train.id, routeEnvelope(of: departing).resources))
+            held.append((train.id, approach ?? routeEnvelope(of: departing).resources))
         }
         return held
     }

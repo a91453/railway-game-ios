@@ -98,14 +98,19 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// wheel's rotor), which its meshes leave out: models of the pack,
     /// drawn turning where it stands (``Map3DTurningRides``).
     let turning: [Map3DTurningPart]
+    /// Decision 1165: a landmark's own woods (LANDMARK-GROVES), which lie
+    /// on the map's ground part by part rather than stand on it whole
+    /// (``LandmarkMesh/draped(origin:top:earth:folds:ground:)``).
+    let drapes: Bool
 
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], encoded: [String: String], station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
-         turning: [Map3DTurningPart] = []) {
+         turning: [Map3DTurningPart] = [], drapes: Bool = false) {
         self.turning = turning
+        self.drapes = drapes
         self.replaces = replaces
         self.plinth = plinth
         self.id = id
