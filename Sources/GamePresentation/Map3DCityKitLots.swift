@@ -11,8 +11,9 @@ import Foundation
 //   one of 24 m, its kindergarten on one of 16 m;
 // - a clinic or public office of up to four storeys: the studio's
 //   hospital (decision 963), or the civic kit's library beside its
-//   clinic, its clinic beside a police post or a post office, or the
-//   clinic alone, as the lot has room (a taller one stays decision 235's
+//   clinic, its clinic beside a police post or a post office, its
+//   community hall (decision 1173), or the clinic alone, as the lot has
+//   room (a taller one stays decision 235's
 //   block: no kit has a tower);
 // - a fire station: the civic kit's, a police post beside it where there
 //   is room;
@@ -63,16 +64,45 @@ extension Map3DScene.Builder {
         }
     }
 
+    /// The corners of the paving under a lot `lot` metres across at `base`.
+    static func cityKitFootprint(base: Map3DPoint, lot: Float) -> [Map3DPoint] {
+        let half = lot / 2 + 1
+        return [Map3DPoint(-half, 0, -half), Map3DPoint(-half, 0, half), Map3DPoint(half, 0, half), Map3DPoint(half, 0, -half)].map { base + $0 }
+    }
+
+    /// Decision 1173: whether a kit layout may stand on the lot `lot`
+    /// metres across at `base`: the drawn ground under its paving falls no
+    /// more than ``parkFall`` (decision 1171's, for a park's scene). On a
+    /// steeper lot decision 235's building stands, as before decision 1134.
+    mutating func cityKitLotHolds(base: Map3DPoint, lot: Float) -> Bool {
+        let ground = parkGround(Self.cityKitFootprint(base: base, lot: lot))
+        return ground.high - ground.low <= Self.parkFall
+    }
+
     /// Lays `layout` on the lot `lot` metres across at `base`, its front
     /// along `forward`: its paving at every distance, its models close up,
     /// its boxes from farther, a shadow under each box.
-    mutating func addCityKitLayout(_ layout: CityKitLayout, base: Map3DPoint, lot: Float, forward: Map3DPoint) {
+    /// Decision 1173: on the highest drawn ground under its paving (read
+    /// every 2 m), not at `base`'s own height, the ground at the lot's
+    /// middle, which the ground rose over on the lot's higher side: a
+    /// door's step and the paving went under it. Where the ground falls
+    /// under the lot, a wall round the paving down to under the lowest
+    /// (decision 1162's standing, as decision 1171's parks). A layout with
+    /// no paving of its own (the factory's yard, laid by the factory at
+    /// `base`) stands at `base` as before.
+    mutating func addCityKitLayout(_ layout: CityKitLayout, base middle: Map3DPoint, lot: Float, forward: Map3DPoint) {
         let right = forward.cross(.up)
+        let footprint = Self.cityKitFootprint(base: middle, lot: lot)
+        var base = middle
         if let pad = layout.pad {
-            let half = lot / 2 + 1
+            let ground = parkGround(footprint)
+            base.y = ground.high
+            let corners = footprint.map { Map3DPoint($0.x, base.y + 0.03, $0.z) }
             mesh(at: base) { mesh in
-                mesh.addQuad(base + Map3DPoint(-half, 0.03, -half), base + Map3DPoint(-half, 0.03, half),
-                             base + Map3DPoint(half, 0.03, half), base + Map3DPoint(half, 0.03, -half), color: pad, paint: Self.paving)
+                mesh.addQuad(corners[0], corners[1], corners[2], corners[3], color: pad, paint: Self.paving)
+                if ground.high - ground.low > Self.parkWallLeast {
+                    Self.addParkWall(to: &mesh, round: footprint, top: base.y + 0.03, bottom: ground.low - LandmarkMesh.plinthTuck)
+                }
             }
         }
         let saved = target
@@ -134,7 +164,8 @@ extension Map3DScene.Builder {
     }
 
     /// Each civic kit building's roof and walls, for its box.
-    private static let clinicColours = (top: Map3DPalette.roof, side: StationKitBuilder.white)
+    private static let clinicColours = (top: Map3DPalette.concrete, side: Map3DPalette.schoolWalls)
+    private static let hallColours = (top: Map3DPalette.terracottaTile, side: Map3DPalette.schoolWalls)
     private static let policeColours = (top: Map3DPalette.canopy, side: Map3DPalette.concreteWalls[0])
     private static let postColours = (top: StationKitBuilder.civicGreen, side: StationKitBuilder.white)
     private static let libraryColours = (top: Map3DPalette.canopy, side: Map3DPalette.concreteWalls[0])
@@ -161,7 +192,7 @@ extension Map3DScene.Builder {
     /// Clinics and public offices, the largest first: the studio's
     /// hospital with tables either side of its drive (as the player's);
     /// the library beside the clinic; the clinic beside a police post or
-    /// a post office; the clinic alone.
+    /// a post office; the community hall; the clinic alone.
     static let cityKitOffices: [CityKitLayout] = {
         var layouts: [CityKitLayout] = []
         let hospital = studio(Map3DPlayerSchoolHospital.hospitalName, -1, 0, (top: Map3DPalette.cityRoofs[5].color, side: Map3DPalette.tileWhite))
@@ -172,6 +203,9 @@ extension Map3DScene.Builder {
         layouts.append(CityKitLayout(lot: 33, [civic(.library, 0, -7.5, libraryColours), civic(.clinic, 0, 8.5, clinicColours)]))
         layouts.append(CityKitLayout(lot: 26, [civic(.clinic, 0, -6.5, clinicColours), civic(.policePost, 0, 6, policeColours)]))
         layouts.append(CityKitLayout(lot: 26, [civic(.clinic, 0, -6.5, clinicColours), civic(.postOffice, 0, 6.5, postColours)]))
+        // Decision 1173: the community hall, on a lot the paired offices do
+        // not fit; the clinic alone is the other such a lot may draw.
+        layouts.append(CityKitLayout(lot: 16, [civic(.communityHall, 0, 0, hallColours)]))
         layouts.append(CityKitLayout(lot: 13, [civic(.clinic, 0, 0, clinicColours)]))
         return layouts.sorted { $0.lot > $1.lot }
     }()

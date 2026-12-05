@@ -20,6 +20,9 @@ python3 -I tools/layout-overview/render.py OUT.jpg 3 /tmp/layouts/school-0@200 /
 公園組景（決策 1171）：`PARK_GROUND_DIR=/tmp/parks PARK_GROUND_AT=<緯度>,<經度> swift test --skip-build --filter LayoutOverviewDumpTests/testWriteParksOnTheirGround`
 寫出台灣地圖那個位置四周 600 m 每個 512 m 區塊的公園組景，連同四周 5 m 的地面，`park-<n>.bin`（離中心近的在前），並印出每個腳下地面的高低。
 
+城市公共地塊的診所與活動中心（決策 1173）：`CIVIC_GROUND_DIR=/tmp/civic CIVIC_GROUND_AT=<緯度>,<經度> swift test --skip-build --filter LayoutOverviewDumpTests/testWriteCivicLotsOnTheirGround`
+寫出台灣地圖那個位置所在 64 m 格子中央的一塊公共地塊，診所（`clinic.bin`）與活動中心（`hall.bin`）各一，連同四周 6 m 的地面，並印出腳下地面的高低。
+
 **為什麼要深度緩衝（2026-11-25）**：決策 963、967 的總覽圖是把整個三角形照中心的遠近排序後依序塗上（畫家演算法）。
 大片的平面三角形（操場、屋頂）會整片蓋到鄰居上或被蓋住，畫出模型裡沒有的斜切三角：國小操場分成深淺兩塊綠、醫院和香港站房屋頂有細長斜條，
 被當成模型破圖。遊戲用深度緩衝，沒有這些。新的總覽圖請用這個工具，不要再用排序畫法。

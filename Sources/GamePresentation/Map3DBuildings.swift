@@ -219,7 +219,7 @@ extension Map3DScene.Builder {
         let lot = max(side - 2, 14)
         let pick = r(1)
         let floors = 3 + Int(r(2) * Float(min(density, 3) * 2))
-        if let layout = Self.civicKitLayout(lot: lot, pick: pick, floors: floors, look: r(60)) {
+        if let layout = Self.civicKitLayout(lot: lot, pick: pick, floors: floors, look: r(60)), cityKitLotHolds(base: base, lot: lot) {
             let facing = front ?? Self.templeFacings[min(Int(r(61) * 4), 3)]
             addCityKitLayout(layout, base: base, lot: lot, forward: facing)
             return

@@ -57,7 +57,7 @@ final class Map3DRoofContrastTests: XCTestCase {
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter", "landmark/nationalConcertHall", "landmark/nationalTheater",
         "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall", "landmark/taipei101",
         "commercial-kit/commercial-gasStation", "commercial-kit/commercial-metroEntrance",
-        "civic-kit/civic-clinic", "civic-kit/civic-dayCareCenter", "civic-kit/civic-library", "civic-kit/civic-postOffice",
+        "civic-kit/civic-dayCareCenter", "civic-kit/civic-library", "civic-kit/civic-postOffice",
     ]
 
     func testNoRoofIsLostOnTheGroundRoundIt() throws {

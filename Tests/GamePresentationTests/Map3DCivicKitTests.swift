@@ -39,7 +39,9 @@ final class Map3DCivicKitTests: XCTestCase {
         XCTAssertEqual(m.maximum.z,top.position.z,accuracy:0.0001)
     }
     func testBuildingWindowsHaveBackingWithinFrameDepth() {
-        for p in Map3DCivicKit.Part.allCases where p.category == .building {
+        // The studio's two (decision 1173) have their own windows, set back
+        // in the wall: testTheClinicAndCommunityHallAreTheStudios.
+        for p in Map3DCivicKit.Part.allCases where p.category == .building && p != .clinic && p != .communityHall {
             let m=Map3DCivicKit.model(for:p)
             var checked=0
             for i in stride(from:0,to:m.vertices.count,by:3) {
@@ -49,6 +51,45 @@ final class Map3DCivicKitTests: XCTestCase {
             }
             XCTAssertGreaterThan(checked,0,p.id)
         }
+    }
+    /// Decision 1173: the clinic and the community hall are the studio's
+    /// models, not the boxes of 2026-10-21: their triangles, sizes and
+    /// colours, their doors at +x as the kit's other buildings, nothing
+    /// lit, and nothing under or beside them (no paved slab, no tree).
+    func testTheClinicAndCommunityHallAreTheStudios() throws {
+        let clinic=Map3DCivicKit.model(for:.clinic),hall=Map3DCivicKit.model(for:.communityHall)
+        XCTAssertEqual(clinic.name,"civic-clinic");XCTAssertEqual(hall.name,"civic-communityHall")
+        XCTAssertEqual(clinic.triangleCount,908);XCTAssertEqual(hall.triangleCount,860)
+        for (m,size) in [(clinic,Map3DPoint(8.40,9.92,7.60)),(hall,Map3DPoint(11.00,14.00,7.80))] {
+            XCTAssertEqual(m.maximum.x-m.minimum.x,size.x,accuracy:0.005,m.name)
+            XCTAssertEqual(m.maximum.y-m.minimum.y,size.y,accuracy:0.005,m.name)
+            XCTAssertEqual(m.maximum.z,size.z,accuracy:0.005,m.name);XCTAssertEqual(m.minimum.z,0,m.name)
+            XCTAssertEqual(m.minimum.x+m.maximum.x,0,accuracy:0.005,m.name);XCTAssertEqual(m.minimum.y+m.maximum.y,0,accuracy:0.005,m.name)
+            XCTAssertTrue(m.vertices.allSatisfy { $0.layer == Map3DVertex.plain },m.name)
+            XCTAssertTrue(Set(m.vertices.map(\.color)).isSubset(of:Set(Map3DCivicRedesign.meshPalette)),m.name)
+            XCTAssertFalse(m.vertices.contains { $0.color == Map3DPalette.plaza || $0.color == Map3DPalette.trunk },m.name)
+            XCTAssertEqual(m.vertices,Map3DCivicKit.model(for:m.name == clinic.name ? .clinic : .communityHall,far:true).vertices,m.name)
+        }
+        // The clinic: its teal canopy the farthest thing forward, over
+        // glass doors; a white cross on blue on its roof house, both ways.
+        let teal=clinic.vertices.filter { $0.color == Map3DPalette.gymGreen }
+        XCTAssertEqual(try XCTUnwrap(teal.map(\.x).max()),clinic.maximum.x)
+        XCTAssertTrue(clinic.vertices.contains { $0.color == Map3DDepotFacilities.glass && $0.nx > 0.9 && $0.z < 2.6 && abs($0.y) < 1.5 })
+        for way: Float in [1,-1] {
+            let board=clinic.vertices.filter { $0.color == Map3DPalette.canopy && $0.nx*way > 0.9 }
+            let cross=clinic.vertices.filter { $0.color == Map3DPalette.tileWhite && $0.nx*way > 0.9 && $0.z > 6 }
+            XCTAssertFalse(board.isEmpty);XCTAssertFalse(cross.isEmpty)
+            XCTAssertGreaterThan(try XCTUnwrap(cross.map { $0.x*way }.max()),try XCTUnwrap(board.map { $0.x*way }.max())+0.05,"the cross stands off its board")
+            XCTAssertGreaterThan(try XCTUnwrap(board.map(\.z).min()),5.9,"on the roof house")
+        }
+        // The hall: a tiled roof whose ridge runs along its front, six
+        // columns before its doors, and the ramp's stone at its foot.
+        let tiles=hall.vertices.filter { $0.color == Map3DPalette.terracottaTile }
+        XCTAssertEqual(try XCTUnwrap(tiles.map(\.y).max()),7.0,accuracy:0.005);XCTAssertGreaterThan(try XCTUnwrap(tiles.map(\.z).max()),7.5)
+        let columns=Set(hall.vertices.filter { $0.color == Map3DPalette.concrete && $0.x > 4.6 && $0.z < 3 && $0.nz == 0 && abs($0.ny) > 0.9 }.map { ($0.y*100).rounded() })
+        XCTAssertEqual(columns.count,12,"six columns' two sides each")
+        XCTAssertTrue(hall.vertices.contains { $0.color == Map3DPalette.stone && $0.x > 2.4 && $0.z < 0.4 })
+        XCTAssertTrue(hall.vertices.contains { $0.color == Map3DDepotFacilities.glass && $0.nx > 0.9 && $0.z < 2.8 && abs($0.y) < 1.5 })
     }
     func testOnDemandPackDeterminismWallConnectionsAndRoofRidgeContact() {
         let a=Map3DCivicKit.model(for:.templeHall)
