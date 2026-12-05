@@ -216,8 +216,8 @@
 | `tpe-temple-zhinan` | registry | taiwan | 對準 |  |  | 50% | 55% | 9.6 | OSM／Overture | 對準 | 50% | 0 | 0.2 |  |  | w242840558 |
 | `tra-banqiao` | exterior | taiwan | 對準 |  |  | 72% | 72% | 17.1 | OSM／Overture | 對準 | 72% |  | 0.0 |  |  | w232201616, w818694787 |
 | `tra-hualien` | exterior | taiwan | 對準 |  |  | 80% | 80% | 10.8 | OSM／Overture | 對準 | 81% |  | 0.1 |  |  | w132937553, w132937567, w554768913 … |
-| `tra-nangang` | exterior | taiwan | 對準 |  |  | 44% | 44% | 4.7 | OSM／Overture | 對準 | 60% |  | 5.7 |  |  | w233331393, w410390808, w556511660 … |
-| `tra-taichung` | exterior | taiwan | 對準 |  |  | 43% | 46% | 13.5 | 政府圖 | 對準 | 47% |  | 8.1 |  |  | w223056023, w442234244, w888036277 … |
+| `tra-nangang` | exterior | taiwan | 對準 |  |  | 67% | 66% | 4.0 | OSM／Overture | 對準 | 92% |  | 6.2 |  |  | w233331393, w410390808, w556511660 |
+| `tra-taichung` | exterior | taiwan | 對準 |  |  | 44% | 47% | 10.6 | 政府圖 | 對準 | 48% |  | 8.1 |  |  | w223056023, w442234244, w888036277 … |
 | `tra-taitung` | exterior | taiwan | 對準 |  |  | 99% | 98% | 0.2 | OSM／Overture | 對準 | 99% |  | 0.2 |  |  | w386900387, w386900423, w386900424 … |
 | `tsim-sha-tsui-clock-tower` | hongkong | hongkong | 對準 |  |  | 71% | 70% | 0.9 | 地政總署 | 對準 | 73% |  | 0.1 |  |  | w37664321 |
 | `tw-bitan-bridge` | registry | taiwan | 對準 |  |  | 75% | 69% | 0.0 | OSM | 對準 | 75% | 0 | 100.7 |  |  | w1004055340 |
