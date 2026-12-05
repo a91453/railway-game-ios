@@ -279,7 +279,6 @@ The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
-The Train Pack’s high-speed train on the 3D map, white with two blue lines: a model the game’s author made.	トレインパックの3D地図の高速列車（白い車体に青い2本線）：ゲーム作者が作ったモデル。
 The Wenhu, Tamsui–Xinyi (with the Xinbeitou branch), Songshan–Xindian (with the Xiaobitan branch), Zhonghe–Xinlu and Bannan Lines, each in its own colour.	文湖線、淡水信義線（新北投支線を含む）、松山新店線（小碧潭支線を含む）、中和新蘆線、板南線。各路線の色で描きます。
 The Western Trunk, Mountain, Coast, Chengzhui, Pingtung, South-Link, Taitung, North-Link and Yilan Lines, and six branch lines: Pingxi, Shenao, Neiwan, Liujia, Jiji and Shalun, all in TRA blue. On a real-world map you can buy the six branch lines, and their trains keep TRA’s real times.	縦貫線、山線、海線、成追線、屏東線、南廻線、台東線、北廻線、宜蘭線と、平渓・深澳・内湾・六家・集集・沙崙の6支線。すべて台鉄ブルーで描きます。実在の地図ではこの6支線を購入でき、列車は台鉄の実際の時刻で走ります。
 The Yilan Line could not be built from the real-world data.	実地図データから宜蘭線を建設できませんでした。
@@ -305,7 +304,6 @@ The city builds nothing new here, and what stands here neither grows nor is rais
 The city has {0} new request{1} for us, paying up to {2}. See Goals.	都市から新しい依頼が{0}件届きました（最高{2}）。「目標」を確認しましょう。
 The city takes it over: its people stay.	都市が引き継ぎます：住民はそのままです。
 The city trusts you with {0} request{1} at a time: finish one first.	都市の信頼で同時に受けられる依頼は{0}件までです：先に1件を完了してください。
-The coaling stage with its conveyor in the old brick plants’ yards on the 3D map: a model the game’s author made.	3D地図の古いれんが工場の敷地にある、コンベヤ付きの給炭台：ゲーム作者が作ったモデル。
 The company is in the red. Bring the balance back above zero before switching to free play, or start a new game.	会社は赤字です。フリープレイに切り替える前に残高を0以上に戻すか、ニューゲームを始めてください。
 The company still has term loans, {0} with their interest. Free play never pays them, so repay them before switching.	会社にはまだ利息込みで{0}の定期借入があります。フリープレイでは返済されないため、切り替える前に返済してください。
 The company still owes {0}. Free play pays no interest, so repay the loan before switching.	会社にはまだ{0}の借入金があります。フリープレイでは利息を払わないため、切り替える前に返済してください。
@@ -328,9 +326,6 @@ The first train has left {0} for {1}.	一番列車が{0}を発車し、{1}へ向
 The fullest section is {0}% full	最も混む区間の乗車率 {0}%
 The fullest train of a day leaves {0} full on average	1日で最も混む便の平均乗車率は{0}
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
-The game author’s own model from the game’s earlier version, in the game’s colours, used with the author’s permission.	ゲーム作者が旧バージョンのために作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
-The game author’s own model, in the game’s colours, used with the author’s permission.	ゲーム作者が作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
-The game author’s own models from the game’s earlier version, in the game’s colours, used with the author’s permission.	ゲーム作者が旧バージョンのために作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
@@ -344,7 +339,6 @@ The goal was not met in time. Try again?	期限内に目標を達成できませ
 The goods waiting there go with it.	そこで待っている貨物も失われます。
 The ground there has not been read yet.	その場所の地面はまだ読み込まれていません。
 The ground's height; hatching marks slopes steeper than 30%, where the city cannot build.	地面の標高です。斜線は30%を超える急斜面で、都市は開発できません。
-The high-speed line’s 700T on the 3D map, white with an orange band, and the white and blue 700 Series in the garage: models the game’s author made.	3D地図の高鉄700T型（白い車体にオレンジの帯）と、車庫の白と青の700系：ゲーム作者が作ったモデル。
 The hillside is too steep to build or zone on.	斜面が急すぎて、建設も用途地域の指定もできません。
 The industry round it makes about {0} t a day.	周辺の工業が1日に約{0} tの貨物を生み出します。
 The land this line crosses does not touch yours. Use Expand Map to buy up to the line first, then buy it.	この路線が通る土地は自分の土地と接していません。「地図を拡張」で路線まで買い広げてから購入してください。
@@ -365,6 +359,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
 The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地図をダウンロード中です（{1}%）。完了するとここで遊べます。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
@@ -843,7 +838,6 @@ Which stretches of the TRA, the High Speed Rail, the metros and the light rails 
 Which track does a train take?	列車はどの線路を通りますか？
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
-White high-speed train	白い高速列車
 Whole network	路線網全体
 Why it loses money	赤字の理由
 Wide-body jet	ワイドボディ機

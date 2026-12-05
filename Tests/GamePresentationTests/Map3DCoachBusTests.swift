@@ -69,7 +69,7 @@ final class Map3DCoachBusTests: XCTestCase {
     func testFiveBusTypesKeepTheTrafficPopulationAndSafeLengthSpacing() throws {
         let types=Map3DStreetModel.taiwanBuses
         let ids=try types.map { try XCTUnwrap(Map3DStreetLife.models[$0]) }
-        XCTAssertEqual(Set(ids).count,5)
+        XCTAssertEqual(Set(ids).count,4)
         let coachID=try XCTUnwrap(Map3DStreetLife.models[.coachBus])
         XCTAssertEqual(Map3DModelPack.standard.models[coachID].vertices,Map3DCoachBus.model().vertices)
         let path=try XCTUnwrap(Map3DStreetLife.Path([.zero,Map3DPoint(2000,0,0)]))

@@ -10,10 +10,12 @@ import XCTest
 /// static study the game does not draw goes in ``Map3DModelPack/studies``.
 final class Map3DModelPackSizeTests: XCTestCase {
     func testTheStandardPacksSizeIsPinned() throws {
-        // Decision 782: the registered trains (``Map3DTrainRegistry``) left
-        // out; each one's models and triangles are pinned in its own lock
-        // file, and its pull request says how much it adds.
-        let models = Map3DModelPack.standard.models.filter { Map3DTrainRegistry.registration(ofModel: $0.name) == nil }
+        // Decision 782: registered trains (``Map3DTrainRegistry``) and
+        // registered buses (``Map3DBusRegistry``) left out; each one's models
+        // and triangles are pinned in its own lock file.
+        let models = Map3DModelPack.standard.models.filter {
+            Map3DTrainRegistry.registration(ofModel: $0.name) == nil && Map3DBusRegistry.registration(ofModel: $0.name) == nil
+        }
         let vertices = models.reduce(0) { $0 + $1.vertices.count }
         // MODEL-PACK-PINS-SPLIT (2026-11-25): the count and the vertices
         // are no longer one number every pull request rewrote (and so

@@ -234,7 +234,7 @@ final class Map3DWinterLightsTests: XCTestCase {
         let tracksideMicroAnim = Map3DTracksideMicroAnim.drawn.map(\.name)
         let firstTracksideMicroAnim = firstOceanPark + oceanPark.count
         XCTAssertEqual(Array(names[firstTracksideMicroAnim..<firstTracksideMicroAnim + tracksideMicroAnim.count]), tracksideMicroAnim)
-        let routeBuses = Map3DRouteBuses.additionalDrawn.map(\.name)
+        let routeBuses = Map3DBusRegistry.drawn.map(\.name)
         let firstRouteBuses = firstTracksideMicroAnim + tracksideMicroAnim.count
         XCTAssertEqual(Array(names[firstRouteBuses..<firstRouteBuses + routeBuses.count]), routeBuses)
         XCTAssertEqual(names[firstRouteBuses + routeBuses.count], Map3DLowFloorBus.routeModel().name)

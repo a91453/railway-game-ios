@@ -48,8 +48,8 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
     }
 
     /// The first school and the first hospital are the studio's; the
-    /// kindergarten and the clinic with its day-care wing stay as they
-    /// were.
+    /// kindergarten stays as it was; the second hospital's clinic is the
+    /// studio's too (decision 1173), its day-care wing the civic kit's.
     func testTheFirstLooksAreTheStudios() throws {
         for (kind, colour) in [(PlacedBuildingKind.school, Map3DPalette.schoolWalls), (.hospital, Map3DPalette.canopy)] {
             let layouts = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[kind])
@@ -58,7 +58,8 @@ final class Map3DPlayerSchoolHospitalTests: XCTestCase {
             XCTAssertTrue(layouts[0].mesh.vertices.contains { $0.color == colour }, "\(kind)")
         }
         let clinic = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.hospital]?[1])
-        XCTAssertFalse(clinic.mesh.vertices.contains { $0.color == Map3DDepotFacilities.glass }, "the clinic is the civic kit's")
+        XCTAssertTrue(clinic.mesh.vertices.contains { $0.color == Map3DPalette.gymGreen }, "the studio's clinic, its teal belts")
+        XCTAssertTrue(clinic.mesh.vertices.contains { $0.color == Map3DPalette.glazing }, "the day-care wing is the civic kit's")
     }
 
     /// Laid on its plot, each layout keeps inside the plot, and no two

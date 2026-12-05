@@ -560,6 +560,30 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertNil(MapPackDownloads.percent(.fukuoka), "the next try starts again")
     }
 
+    /// MAP-PACK-99: the first launch after an update of the app. The
+    /// earlier version of the pack is on the device, so making sure of it
+    /// counts as all come (99%); the new version's download that follows
+    /// starts from nothing rather than stand at 99% to its end.
+    func testANewVersionsDownloadStartsItsProgressAgain() {
+        MapPackDownloads.note(.fukuoka, .downloading)
+        MapPackDownloads.restartProgress(.fukuoka)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99, "the earlier version, on the device")
+        // The app says the same once more as it asks for the new version.
+        MapPackDownloads.note(.fukuoka, .downloading)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99)
+        let heard = expectation(forNotification: MapPackDownloads.progressChanged, object: nil)
+        MapPackDownloads.restartProgress(.fukuoka)
+        wait(for: [heard], timeout: 1)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        XCTAssertEqual(MapPackDownloads.status(.fukuoka), .downloading)
+        MapPackDownloads.noteProgress(.fukuoka, 0.12)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 12)
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99)
+    }
+
     /// What the player reads of a pack that waits for their word: in the
     /// settings, and under its row in the map picker.
     func testTheWordsOfAPackThatWaitsForThePlayersWord() throws {

@@ -137,6 +137,111 @@ final class LayoutOverviewDumpTests: XCTestCase {
         }
     }
 
+    /// Decision 1171: the park kit's scenes round a place of the Taiwan
+    /// map, each on the map's drawn ground (a grid of the drawn heights, in
+    /// the park's colour, 5 m beyond it), as the game stands it
+    /// (`park-<n>.bin`, nearest the place first), and how far the ground
+    /// under each rises over its slab. `PARK_GROUND_AT` is the place,
+    /// `latitude,longitude`. Does nothing unless `PARK_GROUND_DIR` names a
+    /// directory.
+    func testWriteParksOnTheirGround() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["PARK_GROUND_DIR"], let at = environment["PARK_GROUND_AT"]?.split(separator: ",").compactMap({ Double($0) }),
+              at.count == 2 else { throw XCTSkip("PARK_GROUND_DIR and PARK_GROUND_AT not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let tiles = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+        var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: at[0], longitude: at[1], half: 600)
+        let map = Map3DBaseMap(tiles: tiles, frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        builder.addParks(map, clearOf: [])
+        var scenes: [(mesh: Map3DMesh, bounds: (min: Map3DPoint, max: Map3DPoint), away: Float)] = []
+        for mesh in builder.closeMeshes.values {
+            guard let bounds = mesh.bounds else { continue }
+            let x: Float = (bounds.min.x + bounds.max.x) / 2, z: Float = (bounds.min.z + bounds.max.z) / 2
+            scenes.append((mesh, bounds, (x * x + z * z).squareRoot()))
+        }
+        scenes.sort { $0.away < $1.away }
+        for (number, scene) in scenes.enumerated() {
+            let mesh = scene.mesh, bounds = scene.bounds
+            let x0 = bounds.min.x - 5, x1 = bounds.max.x + 5, z0 = bounds.min.z - 5, z1 = bounds.max.z + 5
+            let step: Float = 1
+            let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = [], over: Float = -.infinity, low = Float.infinity
+            for row in 0...rows {
+                for column in 0...columns {
+                    let x = x0 + Float(column) * step, z = z0 + Float(row) * step, y = builder.drawnGround(x: x, z: z)
+                    if x >= bounds.min.x, x <= bounds.max.x, z >= bounds.min.z, z <= bounds.max.z { over = max(over, y); low = min(low, y) }
+                    points.append(Map3DVertex(Map3DPoint(x, y, z), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.cover(.park), u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var whole = Map3DMesh(vertices: points, indices: corners)
+            whole.append(mesh)
+            print("park-\(number): \(mesh.indices.count / 3) triangles, \(bounds.max.x - bounds.min.x) x \(bounds.max.z - bounds.min.z) m at \((bounds.min.x + bounds.max.x) / 2), \((bounds.min.z + bounds.max.z) / 2); lowest vertex \(bounds.min.y), ground under it \(low) to \(over)")
+            try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("park-\(number).bin"))
+        }
+    }
+
+    /// Decision 1173: the civic lots' clinic and community hall
+    /// (``Map3DScene/Builder/cityKitOffices``), each on the Taiwan map's
+    /// drawn ground at the middle of the 64 m cell `CIVIC_GROUND_AT`
+    /// (`latitude,longitude`) is in, as the city stands a civic lot there
+    /// (``Map3DScene/Builder/addCityKitLayout(_:base:lot:forward:)``), its
+    /// front to +x: the ground as a grid of the drawn heights, in the
+    /// grass's colour, 6 m beyond the lot (`clinic.bin`, `hall.bin`), and
+    /// how the ground under the lot lies against the lot's own level. Does
+    /// nothing unless `CIVIC_GROUND_DIR` names a directory.
+    func testWriteCivicLotsOnTheirGround() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["CIVIC_GROUND_DIR"], let at = environment["CIVIC_GROUND_AT"]?.split(separator: ",").compactMap({ Double($0) }),
+              at.count == 2 else { throw XCTSkip("CIVIC_GROUND_DIR and CIVIC_GROUND_AT not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let offices = Map3DScene.Builder.cityKitOffices
+        for (name, lot) in [("clinic", Float(13)), ("hall", 16)] {
+            let layout = try XCTUnwrap(offices.first { $0.lot == lot })
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: at[0], longitude: at[1], half: 300)
+            let cell = Double(Land.cellLength)
+            let x = ((builder.originX / cell).rounded(.down) + 0.5) * cell, y = ((builder.originY / cell).rounded(.down) + 0.5) * cell
+            let centre = builder.point(x: x, y: y, height: 0)
+            let base = Map3DPoint(centre.x, builder.ground(x: x, y: y), centre.z)
+            builder.addCityKitLayout(layout, base: base, lot: lot, forward: Map3DPoint(1, 0, 0))
+            let half = lot / 2 + 1, reach = half + 6, step: Float = 1
+            let columns = Int((2 * reach / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = [], high = -Float.infinity, low = Float.infinity
+            for row in 0...columns {
+                for column in 0...columns {
+                    let px = base.x - reach + Float(column) * step, pz = base.z - reach + Float(row) * step, py = builder.drawnGround(x: px, z: pz)
+                    if abs(px - base.x) <= half, abs(pz - base.z) <= half { high = max(high, py); low = min(low, py) }
+                    points.append(Map3DVertex(Map3DPoint(px, py, pz), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.trackLawn, u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<columns {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var whole = Map3DMesh(vertices: points, indices: corners)
+            var foot = Float.infinity
+            for mesh in Array(builder.meshes.values) + Array(builder.closeMeshes.values) {
+                foot = min(foot, mesh.vertices.map(\.y).min() ?? .infinity)
+                whole.append(mesh)
+            }
+            print("civic-\(name): lot \(lot) m; ground under it \(low)...\(high) (falls \(high - low) m); its lowest vertex \(foot); "
+                  + "the ground rises \(high - foot) m over it and lies \(foot - low) m under it")
+            try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("\(name).bin"))
+        }
+    }
+
     /// Decision 1167: registered landmarks, each on the map's drawn ground
     /// (a grid of the drawn heights, in the grass's colour, 8 m beyond
     /// it), the ground alone (`<id>-before.bin`) and with the landmark
@@ -263,5 +368,84 @@ final class LayoutOverviewDumpTests: XCTestCase {
         Bridge.add(end, to: &mesh, at: at(towers[1] + outer, top + Bridge.deck), forward: forward * leftward)
         Bridge.add(pier, to: &mesh, at: at(0, 0), forward: forward)
         return mesh
+    }
+
+    /// Decision 1172: a wharf and a marina on the shore nearest a place of
+    /// the Taiwan map, each as the game draws it at every distance and
+    /// close up, on the map's drawn ground 12 m round its plot (a grid of
+    /// the drawn heights, water cells in the water's colour): its middle
+    /// on the shore's line (`<kind>-0.bin`) and 6 m inland of it
+    /// (`<kind>-6.bin`, part of its water half over the bank).
+    /// `SHORE_GROUND_AT` is the place, `latitude,longitude`. Does nothing
+    /// unless `SHORE_GROUND_DIR` names a directory.
+    func testWriteShoresOnTheirGround() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["SHORE_GROUND_DIR"], let at = environment["SHORE_GROUND_AT"]?.split(separator: ",").compactMap({ Double($0) }),
+              at.count == 2 else { throw XCTSkip("SHORE_GROUND_DIR and SHORE_GROUND_AT not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // The whole of Taiwan with the land round the place read in, its
+        // ground levelled, as the launcher starts a game.
+        var world = GameWorld.newWholeTaiwanGame(balance: Money(1_000_000_000))
+        try world.mapGround()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world)), place = frame.worldPosition(latitude: at[0], longitude: at[1])
+        let grid = try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
+        GameSession.readLand(within: WholeTaiwan.landReach, of: [PlanPoint(x: Int64(place.x.rounded()), y: Int64(place.y.rounded()))], in: &world,
+                             population: try PopulationGrid(data: RealWorldDataLoadTests.file("taiwan_population", "json")), places: nil, water: grid)
+        let cell = Double(Land.cellLength), metre = Map3DScene.Builder.metre, half = 600 * metre
+        var scene = Map3DScene.Builder(originX: place.x, originY: place.y,
+                                       region: WorldRegion(minX: place.x - half, minY: place.y - half, maxX: place.x + half, maxY: place.y + half),
+                                       world: world, heights: try Map3DPlacementAuditLandmarksTests.taiwanHeights.get())
+        scene.state.water.grid = grid
+        scene.levelGround(under: world.railwaySnapshot())
+        func wet(_ x: Double, _ y: Double) -> Bool { world.isWater(row: Int((y / cell).rounded(.down)), column: Int((x / cell).rounded(.down))) }
+        // The shore's line nearest the place: a dry cell with a wet one
+        // beside it, the middle of the edge between them and the way
+        // inland.
+        let row = Int((scene.originY / cell).rounded(.down)), column = Int((scene.originX / cell).rounded(.down))
+        var spots: [(x: Double, y: Double, inland: (x: Double, y: Double), away: Double)] = []
+        for r in (row - 9)...(row + 9) {
+            for c in (column - 9)...(column + 9) where !world.isWater(row: r, column: c) {
+                for (dr, dc) in [(0, 1), (0, -1), (1, 0), (-1, 0)] where world.isWater(row: r + dr, column: c + dc) {
+                    let x = (Double(c) + 0.5 + Double(dc) * 0.5) * cell, y = (Double(r) + 0.5 + Double(dr) * 0.5) * cell
+                    spots.append((x, y, (Double(-dc), Double(-dr)), ((x - scene.originX) * (x - scene.originX) + (y - scene.originY) * (y - scene.originY)).squareRoot()))
+                }
+            }
+        }
+        let spot = try XCTUnwrap(spots.min { $0.away < $1.away }, "no shore within 600 m")
+        for kind in [PlacedBuildingKind.wharf, .marina] {
+            for inland in [0.0, 6.0] {
+                var builder = scene
+                let x = spot.x + spot.inland.x * inland * metre, y = spot.y + spot.inland.y * inland * metre
+                let building = PlacedBuilding(id: PlacedBuildingID(rawValue: 1), kind: kind, centre: PlanPoint(x: Int64(x), y: Int64(y)))
+                let centre = builder.point(x: x, y: y, height: 0), side = Float(Double(kind.side) / metre)
+                XCTAssertTrue(builder.addPlacedKitBuilding(building, base: Map3DPoint(centre.x, builder.ground(x: x, y: y), centre.z), side: side - 2))
+                var drawn = Map3DMesh()
+                for mesh in builder.meshes.values { drawn.append(mesh) }
+                for mesh in builder.closeMeshes.values { drawn.append(mesh) }
+                let reach = side / 2 + 12, step: Float = 1, count = Int((reach * 2 / step).rounded(.up))
+                var points: [Map3DVertex] = [], corners: [UInt32] = [], high = -Float.infinity, low = Float.infinity
+                for i in 0...count {
+                    for j in 0...count {
+                        let px = centre.x - reach + Float(j) * step, pz = centre.z - reach + Float(i) * step, py = builder.drawnGround(x: px, z: pz)
+                        if abs(px - centre.x) <= side / 2, abs(pz - centre.z) <= side / 2 { high = max(high, py); low = min(low, py) }
+                        let water = wet(scene.originX + Double(px) * metre, scene.originY + Double(pz) * metre)
+                        points.append(Map3DVertex(Map3DPoint(px, py, pz), normal: Map3DPoint(0, 1, 0),
+                                                  color: water ? Map3DPalette.water : Map3DPalette.cover(.grass), u: 0, v: 0, layer: Map3DVertex.plain))
+                    }
+                }
+                for i in 0..<count {
+                    for j in 0..<count {
+                        let a = UInt32(i * (count + 1) + j), b = a + 1, c = a + UInt32(count + 1), d = c + 1
+                        corners += [a, c, b, b, c, d]
+                    }
+                }
+                let bounds = try XCTUnwrap(drawn.bounds)
+                var whole = Map3DMesh(vertices: points, indices: corners)
+                whole.append(drawn)
+                print("\(kind)-\(Int(inland)): \(drawn.triangleCount) triangles, drawn from \(bounds.min.y) to \(bounds.max.y); ground under its plot \(low) to \(high); faces \(builder.seaward(of: building))")
+                try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("\(kind)-\(Int(inland)).bin"))
+            }
+        }
     }
 }

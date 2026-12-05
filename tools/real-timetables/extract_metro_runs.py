@@ -157,6 +157,10 @@ BACK_EARLY = {}
 # Kong's lines, whose files stay as they are.
 GAME_DWELL = 36
 COUNT_GAME_DWELL = False
+# Decision 1157: the lines, by their game id, whose timetable already gives
+# each station the game's dwell (`build_fukuoka_rail.GAME_CALL`), so their
+# trains are not counted that much later again.
+GAME_DWELL_IN_TIMES = set()
 # Decision 898: `extract_branch_runs.RECOVERY`, for those lines too.
 RECOVERY = {}
 # Decision 605: the lines whose trips pass the stations they skip, as the
@@ -635,7 +639,7 @@ def main(folder, out):
         # Decision 898: a line with a depot counts its trains by the game's
         # dwell, and with time to make a delay good.
         if COUNT_GAME_DWELL and (depots or game_id in MID_DEPOTS or game_id in STABLED_AT):
-            tool.LATE_PER_CALL = max(0, GAME_DWELL - DWELL)
+            tool.LATE_PER_CALL = 0 if game_id in GAME_DWELL_IN_TIMES else max(0, GAME_DWELL - DWELL)
             tool.RECOVERY = RECOVERY
         stable = STABLED_AT.get(game_id)
         if stable:

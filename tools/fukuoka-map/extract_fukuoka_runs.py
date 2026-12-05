@@ -132,6 +132,8 @@ def main(folder):
     tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS", "sanyoshinkansen:SY", f"{CONVENTIONAL}:HH",
                                                     f"{CONVENTIONAL}:NP", f"{CONVENTIONAL}:NS"}
     tool.COUNT_GAME_DWELL = True
+    # Decision 1157: the Nanakuma Line's times hold the game's dwell.
+    tool.GAME_DWELL_IN_TIMES = {f"{SYSTEM}:N"}
     tool.RECOVERY = {"橋本": 180, "熊本": 300, "鹿兒島中央": 300}
     # Decision 975 / 995 / 1082: Hakata 2 own tracks (+4 Sanyo = 6 total via
     # realLoops), Kumamoto 4 (2面4線), Shin-Minamata 3 (2面3線), Kagoshima-Chuo 4 (2面4線).
