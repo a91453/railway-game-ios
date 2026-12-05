@@ -451,6 +451,24 @@ public enum RealWorldDemo {
         /// (``RealLineAcquisition/shortBridgeStructures(nodes:curves:distances:bridges:structure:in:)``).
         var shortBridges: [ClosedRange<Double>] = []
 
+        /// Decision 1161 (TATENO-ZIGZAG): where the path folds at a
+        /// switchback, by distance along it: its track runs on from the
+        /// turnout at `turnout` into a dead-end tail as far as `tail`; from
+        /// there the path jumps back to the turnout, which it is at again
+        /// at `onward`, and the next leg leaves it the way the train came.
+        /// No track lies from `tail` to `onward`: the plan keeps one edge
+        /// there, level, which is never built
+        /// (``RealLineAcquisition/Piece/folds``), and its node at `onward`
+        /// is the one at `turnout`.
+        struct Fold: Hashable {
+            let turnout: Double
+            let tail: Double
+            let onward: Double
+        }
+        /// Decision 1161: the path's folds, in order; none on a line whose
+        /// trains never reverse on the way.
+        let folds: [Fold]
+
         /// With `rise` (decision 132) the track has the heights it gives,
         /// edges are cut until their straight grade keeps close to it, and
         /// never where a node would stand too far above or below the ground;
@@ -461,15 +479,23 @@ public enum RealWorldDemo {
             start: (point: PlanPoint, direction: WorldVector)? = nil, end: (point: PlanPoint, direction: WorldVector)? = nil,
             rise: TrackRise? = nil, structure: TrackStructure = .surface,
             tolerance: Double = RealWorldDemo.tolerance, longestEdge: Double = RealWorldDemo.longestEdge, heightFit: Double = TrackRise.fit,
-            closeLongestEdge: Double? = nil
+            closeLongestEdge: Double? = nil, folds: [Fold] = []
         ) {
             self.path = path
             self.structure = structure
+            self.folds = folds
             let keepOut = avoiding.map { ($0.lowerBound - platformMargin)...($0.upperBound + platformMargin) }
             func tangent(at distance: Double) -> WorldVector {
                 if distance == 0, let start { return start.direction }
                 if distance == path.length, let end { return end.direction }
-                return path.tangent(at: distance)
+                guard !folds.isEmpty else { return path.tangent(at: distance) }
+                // Decision 1161: the next leg leaves the turnout back the
+                // way the tail runs on from it; and no chord is measured
+                // across a fold, where the path turns back on itself.
+                if let fold = folds.first(where: { abs(distance - $0.onward) < 1 }) {
+                    return Self.tangent(of: path, at: fold.turnout, folds: folds).reversed
+                }
+                return Self.tangent(of: path, at: distance, folds: folds)
             }
             func cubic(_ a: Double, _ b: Double) -> (WorldVector, WorldVector, WorldVector, WorldVector) {
                 let p0 = path.point(at: a), p3 = path.point(at: b)
@@ -479,6 +505,8 @@ public enum RealWorldDemo {
             // Splits until every piece is close enough to the path.
             var cuts: [Double] = []
             func split(_ a: Double, _ b: Double) {
+                // Decision 1161: a fold's stretch is one edge, never built.
+                if folds.contains(where: { a >= $0.tail - 1 && b <= $0.onward + 1 }) { return }
                 let length = b - a
                 let turn = tangent(at: a).angle(to: tangent(at: b))
                 let isClose = close.contains { $0.overlaps(a...b) }
@@ -539,14 +567,34 @@ public enum RealWorldDemo {
             var nodes = distances.map { (point: path.point(at: $0).plan, direction: tangent(at: $0)) }
             if let start { nodes[0] = start }
             if let end { nodes[nodes.count - 1] = end }
+            var heights = distances.map { rise?.node(at: $0) ?? 0 }
+            // Decision 1161: a fold's node at `onward` is its turnout's.
+            for fold in folds {
+                guard let turnout = distances.firstIndex(where: { abs($0 - fold.turnout) < 1 }),
+                      let onward = distances.firstIndex(where: { abs($0 - fold.onward) < 1 }) else { continue }
+                nodes[onward] = (nodes[turnout].point, nodes[turnout].direction.reversed)
+                heights[onward] = heights[turnout]
+            }
             self.nodes = nodes
-            heights = distances.map { rise?.node(at: $0) ?? 0 }
+            self.heights = heights
             curves = distances.indices.dropLast().map { index in
                 let handle = (distances[index + 1] - distances[index]) / 3
                 let c1 = WorldVector(nodes[index].point) + nodes[index].direction * handle
                 let c2 = WorldVector(nodes[index + 1].point) - nodes[index + 1].direction * handle
                 return .cubic(c1.plan, c2.plan)
             }
+        }
+
+        /// Decision 1161: the way `path` runs at `distance`, as
+        /// ``WorldPath/tangent(at:)`` but its chord kept to the leg
+        /// `distance` is on, not across a fold.
+        static func tangent(of path: WorldPath, at distance: Double, folds: [Fold]) -> WorldVector {
+            var low = distance - WorldPath.tangentReach, high = distance + WorldPath.tangentReach
+            for fold in folds {
+                if distance <= fold.tail { high = min(high, fold.tail) }
+                if distance >= fold.onward { low = max(low, fold.onward) }
+            }
+            return (path.point(at: high) - path.point(at: low)).unit
         }
 
         /// The planned node at `distance` along the path, if one is there.

@@ -596,12 +596,14 @@ public struct Map3DFollow: Hashable, Sendable {
     /// covers the train (``Map3DTrains/Head/ground``), at the ground over
     /// it instead, so the camera stays out of the ground (decision 359).
     public func camera(following head: Map3DTrains.Head, from camera: Map3DCamera, elapsed: Double,
-                       turnsAtOnce: Bool = false) -> Map3DCamera {
-        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce)
+                       turnsAtOnce: Bool = false, reduceMotion: Bool = false) -> Map3DCamera {
+        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce, reduceMotion: reduceMotion)
     }
 
-    /// The same for any followed vehicle (``Pose``).
-    public func camera(following head: Pose, from camera: Map3DCamera, elapsed: Double, turnsAtOnce: Bool = false) -> Map3DCamera {
+    /// The same for any followed vehicle (``Pose``). Decision 1160: with
+    /// `reduceMotion`, no ``speedFeel(speed:most:)``.
+    public func camera(following head: Pose, from camera: Map3DCamera, elapsed: Double, turnsAtOnce: Bool = false,
+                       reduceMotion: Bool = false) -> Map3DCamera {
         var next = camera
         if view == .side {
             // Turned after the train as from behind, its heading read back
@@ -613,9 +615,12 @@ public struct Map3DFollow: Hashable, Sendable {
             let forward = Map3DPoint(sinf(turned), 0, -cosf(turned)), left = Map3DPoint(forward.z, 0, -forward.x)
             var target = (head.middle ?? head.rail) + Map3DPoint(0, head.bodyHeight / 2, 0)
             if let ground = head.ground { target.y = max(target.y, ground) }
-            let k = Self.sideScale(length: head.length, viewport: camera.viewport) * (lookScale ?? scale)
+            // Decision 1160: nearer through a wider lens the faster it runs,
+            // the train as large.
+            let widen = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelSide)
+            let k = Self.sideScale(length: head.length, viewport: camera.viewport) * (lookScale ?? scale) / widen
             let eye = target + left * (Self.sideAcross * k) - forward * (Self.sideBack * k) + Map3DPoint(0, Self.sideUp * k, 0)
-            return Self.camera(at: eye, looking: target, lens: Self.watchLens, from: camera)
+            return Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: camera)
         }
         if view == .station, let lookout {
             // At the front of the train, half way up it; a pinch does
@@ -690,9 +695,47 @@ public struct Map3DFollow: Hashable, Sendable {
             if lead > 0, let tangent = Map3DPoint(head.forward.x, 0, head.forward.z).normalized {
                 next.target = next.target + tangent * lead
             }
-            return Self.lookingAhead(next)
+            // Decision 1160: nearer through a wider lens the faster it runs,
+            // no nearer than the map's nearest, the train as large.
+            let feel = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelBehind)
+            let widen = max(1, min(feel, next.distance / Map3DCamera.nearest))
+            next.distance /= widen
+            return Self.lookingAhead(next, lens: Self.widened(Self.followLens, by: widen))
         default: return next
         }
+    }
+
+    /// Decision 1160 (SPEED-FEEL): at 1× a train runs at its real speed,
+    /// but seen from beside a long train (some 210 m out for six cars) or
+    /// from behind through ``followLens`` it sweeps the view as slowly as
+    /// from a hillside. So the faster it runs, the nearer the camera comes
+    /// and the wider its lens opens by as much (``widened(_:by:)``): the
+    /// train stays as large in the view, and the ground, piers and poles
+    /// between it and the eye stream past faster, as a racing game's
+    /// camera does. The lens's tangent times this, from 1 at
+    /// ``speedFeelStart`` to `most` at ``speedFeelFull``, smooth at both.
+    public static func speedFeel(speed: Float, most: Float) -> Float {
+        guard speed.isFinite, most > 1 else { return 1 }
+        return 1 + (most - 1) * smoothstep(speedFeelStart, speedFeelFull, speed)
+    }
+
+    /// Decision 1160: the speed in metres a second the widening starts at
+    /// (36 km/h), so a train in a station looks as before.
+    public static let speedFeelStart: Float = 10
+    /// Decision 1160: the speed it is full at (252 km/h).
+    public static let speedFeelFull: Float = 70
+    /// Decision 1160: the most from behind and above behind: 30° opens to
+    /// some 47°, from 0.63 of the distance.
+    public static let speedFeelBehind: Float = 1.6
+    /// Decision 1160: the most beside the train, whose 58° lens is wide
+    /// already: some 69°, from 0.8 of the distance.
+    public static let speedFeelSide: Float = 1.25
+
+    /// Decision 1160: `lens` (radians, top to bottom) with its tangent
+    /// `by` times as large.
+    public static func widened(_ lens: Float, by widen: Float) -> Float {
+        guard widen.isFinite, widen > 1 else { return lens }
+        return 2 * atanf(tanf(lens / 2) * widen)
     }
 
     /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): speed below which leading
@@ -783,10 +826,10 @@ public struct Map3DFollow: Hashable, Sendable {
     /// The distance is kept, so the camera draws and costs as before.
     /// Everything follows the camera's eased heading, so a curve turns the
     /// view as slowly as before.
-    static func lookingAhead(_ behind: Map3DCamera) -> Map3DCamera {
+    static func lookingAhead(_ behind: Map3DCamera, lens: Float = followLens) -> Map3DCamera {
         var next = behind
-        next.lens = followLens
-        let below = atanf(tanf(followLens / 2) * aheadShare)
+        next.lens = lens
+        let below = atanf(tanf(lens / 2) * aheadShare)
         let tilt = min(behind.tilt + below, max(behind.tilt, mostAheadTilt))
         // The front is `below` under the look, from the same distance.
         let dip = .pi / 2 - tilt + below
