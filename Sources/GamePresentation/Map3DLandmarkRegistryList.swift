@@ -181,6 +181,7 @@ extension Map3DLandmarkRegistry {
         Map3DMiyazakiTakachihoBridge.east,
         Map3DMiyazakiTakachihoBridge.west,
         Map3DKagoshimaSaigoStatue.registration,
+        Map3DFukuokaKameyamaStatue.registration,
         Map3DYutokuInariGrove.registration,
         Map3DOitaUsaJinguGrove.registration,
         Map3DCienPagodaGrove.registration,
