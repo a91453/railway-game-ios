@@ -7,8 +7,8 @@ import GameCore
 ///
 /// Decoded from `duck_body.glb` via `tools/train-models/glb_to_swift.py --turn 90`
 /// using three plumage luminance bands mapped to alpha-0/tint-blended
-/// ``Map3DPalette`` slots so instances pick warm tones from
-/// ``Map3DPalette/duckPlumage``.
+/// ``Map3DPalette`` slots so instances pick warm plumage tones from existing
+/// ``Map3DPalette/trunk``, ``Map3DPalette/timber`` and ``Map3DPalette/ballast``.
 public enum Map3DWaterDuck {
     public static let modelName = "prop-duck"
 
@@ -20,7 +20,7 @@ public enum Map3DWaterDuck {
         (Map3DPalette.sidewalk & 0x00FF_FFFF) | 0x2000_0000,
     ]
 
-    static let plumageTints: [UInt32] = Map3DPalette.duckPlumage.map { Map3DLook.colour($0) }
+    static let plumageTints: [UInt32] = [Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.ballast].map { Map3DLook.colour($0) }
 
     public static func model() -> Map3DModelPack.Model {
         guard let text = encoded["duck_body"],
