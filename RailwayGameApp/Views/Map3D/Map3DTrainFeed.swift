@@ -469,7 +469,7 @@ final class Map3DTrainFeed {
     func realTrainPose(_ id: RealTrainID, in scene: Map3DScene) -> Map3DFollow.Pose? {
         guard let real = scene.realTrains, let clock = realClock else { return nil }
         return real.pose(of: id, second: clock.second(at: Date().timeIntervalSinceReferenceDate, glides: realGlides),
-                         day: clock.today, dayBefore: clock.dayBefore, models: realModels)
+                         day: clock.today, dayBefore: clock.dayBefore, models: realModels, pace: clock.pace(glides: realGlides))
     }
 
     /// Decision 585 PR-4 (FERRYFOLLOW): where boat `id` is now, as the
