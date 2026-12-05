@@ -103,8 +103,11 @@ Tap a stretch of track for its riders	線路の区間をタップすると利用
 Tap a stretch of track, then Make double track.	線路の区間をタップし、「複線化」をタップしてください。
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
+Tap again or confirm to build	もう一度タップするか確定して建設
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
+Tap an existing track to place a station	既存の線路をタップして駅を置きます
 Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
+Tap destination on the 3D map	3D地図で行き先をタップ
 Tap for help	タップでヘルプ
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
@@ -117,6 +120,8 @@ Tap or drag: growing stations build {0} on empty zoned cells first, those worth 
 Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、4機種×7種のオリジナル塗装を集めましょう。
 Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.	バスが停まる順に道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap roads for its stops, out from {0}. Tap a stop again to take it away.	{0}から外へ、道路をタップして停留所を置きます。もう一度タップすると外れます。
+Tap the 3D map to place {0}	3D地図をタップして{0}を置きます
+Tap the 3D map to start laying track	3D地図をタップして線路を敷き始めます
 Tap the end of a track: the sidings run on from it.	線路の端をタップしてください：そこから留置線を延ばします。
 Tap the end of a track: {0} sidings for the longest train run on from it, with a depot.	線路の端をタップしてください：そこから最長の列車が入る留置線{0}本と車両基地を敷きます。
 Tap the grid to put a note down or take it away. Saved melodies can be played at any station.	マス目をタップして音を置いたり消したりします。保存したメロディはどの駅でも流せます。
@@ -234,7 +239,9 @@ The 3D map now shows subtle directional place labels along the screen edges as y
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
-The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山林業鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
+The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
+The Alishan Forest Railway keeps to its real 66‰ climb all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで実際の66‰の勾配で上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
 The Danhai and Ankeng light rail, Wenhu line and Taoyuan Airport MRT trains are redrawn from photographs.	淡海・安坑ライトレール、文湖線、桃園空港MRTの車両を、実車の写真をもとに描き直しました。
@@ -246,7 +253,9 @@ The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, 
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
+The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again at the signal station above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の信号場でもう一度折り返し、2つのループを回らなくなりました。
 The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
+The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.	豊肥本線の宮地以東に普通列車が1日10本加わり、JR九州の赤いキハ200・キハ220で走ります。列車展示でも見られます。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
 The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.	日本地図に大分県と宮崎県が加わり、九州がそろいました。大分・宮崎から始められ、2つの空港と、別府温泉、高千穂峡、青島など20か所の名所が増えました。
 The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
@@ -309,6 +318,7 @@ The company is in the red. Bring the balance back above zero before switching to
 The company still has term loans, {0} with their interest. Free play never pays them, so repay them before switching.	会社にはまだ利息込みで{0}の定期借入があります。フリープレイでは返済されないため、切り替える前に返済してください。
 The company still owes {0}. Free play pays no interest, so repay the loan before switching.	会社にはまだ{0}の借入金があります。フリープレイでは利息を払わないため、切り替える前に返済してください。
 The conifers in the 3D map’s mountain woods, the bushes by the stations and the line, the tanks in the factory yards and the cars on the streets: Kenney’s models, reshaped and in the game’s colours.	3D地図の山林の針葉樹、駅前と沿線の植え込み、工場敷地のタンク、街の自動車：Kenney のモデルを形を変えてゲームの配色にしたもの。
+The data sources page no longer lists the author's own models.	データ出典のページに作者自身のモデルを載せなくなりました。
 The dataset	データセット
 The day's service levels must start at 00:00 and change at later times within the day.	1日の運行区分は00:00から始め、同じ日のより後の時刻で切り替えてください。
 The device is warm, so the game slows down for now.	端末が熱くなっているため、しばらく速度を落とします。
@@ -585,6 +595,7 @@ Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
+Tourism & Venues	観光・施設
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
 Tourists ride to a sight from a station within 800 m. A souvenir shop, a hotel or a sightseeing train calling nearby raises its stars, and more of them come.	観光客は名所から800 m以内の駅まで列車で来ます。近くに土産物店やホテルができたり観光列車が停車したりすると星が増え、観光客も増えます。
@@ -607,6 +618,7 @@ Track crosses water only on a bridge at least 4 m above it, or in a tunnel at le
 Track draft clears {0} buildings	線路案で建物{0}棟を解体予定
 Track draft clears {0} buildings (est. {1})	線路案で建物{0}棟を解体予定（解体費 約{1}）
 Track ends here: tap that end	線路の端あり：端をタップ
+Track height (-64 m to +64 m)	線路の高さ（-64 m〜+64 m）
 Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
 Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
@@ -618,6 +630,7 @@ Track, station and platform	線路・駅・ホーム
 Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited’s open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK’s Terms and Conditions of Use. Headways and running times: worked out from MTR’s Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.	線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。
 Track, stations and platforms	線路・駅・ホーム
 Track, stations, trains and buildings bought	線路・駅・車両・建物の購入
+Tracks	線路
 Tracks {0} (platform)	線路 {0}（ホーム）
 Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
@@ -671,6 +684,7 @@ Trains waiting for their next trip change type and keep their cars; the refit is
 Trains waiting on single track	単線で列車が待機中
 Trains would have to turn back at {0} to reach {1}, which they do at a stop only with traffic control on: turn on Traffic control under Whole network in the lines list, or lay track that goes on without turning back.	{1}へ行くには{0}で折り返す必要がありますが、運行管理がオフのとき列車は途中駅で折り返しません：路線一覧の「路線網全体」で「運行管理」をオンにするか、折り返さずに進める線路を敷いてください。
 Transfer Hub	乗換拠点
+Transfer: {0}	乗り換え：{0}
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
 Transfers: {0}	乗り換え：{0}
@@ -689,6 +703,7 @@ Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
 Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
 Tunnel	トンネル
+Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
 Turn down	断る
@@ -723,6 +738,7 @@ Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
+Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -757,6 +773,7 @@ Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 VR’s trains in Lapland	ラップランドのVRの列車
+Vehicle	車両
 Version	バージョン
 Version: {0}	バージョン：{0}
 Viaduct	高架
