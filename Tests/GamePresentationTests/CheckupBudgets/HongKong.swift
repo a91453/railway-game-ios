@@ -25,6 +25,12 @@ extension TimetableCheckupBudgets {
     /// - SIL realistic: 88 → 68 late, peak gap +7 → +6 min (better).
     /// - TCL simple, alone and with AEL and DRL: 62 → 67 late, 6 → 7 late
     ///   out of a depot (the +19 min at Hong Kong 07:56 is older).
+    ///   TIMETABLE-CHECKUP-SAME-MINUTE: 7 → 8 late out of a depot, a
+    ///   count, not a change in play: at Hong Kong the 07:44, 07:50,
+    ///   07:56 and 08:02 runs went out in one minute (08:14), all read
+    ///   off train 4 before; now each off its own, and the 08:02 run's
+    ///   train 11 came out of the depot. SIL and EAL simple's peak gaps
+    ///   +6 → +4 and +7 → +6 the same way.
     /// - TCL realistic, alone and with AEL and DRL: 17 → 11 late, peak gap
     ///   +13 → +6 and +5 min (better).
     /// Decision 1064 (PUNCTUALITY-SIL-EAL, 2026-11-30): with block sections,
@@ -38,22 +44,22 @@ extension TimetableCheckupBudgets {
     /// - TCL+AEL+DRL realistic: 15 → 5 late, 3 → 1 late out of a depot,
     ///   peak gap +10 → +4 min; TCL+AEL and DRL+TCL+AEL the same (5 / 1 / +4).
     static let hongKongFull: [String: TimetableCheckup.Budget] = [
-        "hk EAL_LMC simple": .init(notSent: 0, late: 36, lateOutOfDepot: 0, peakGapMinutes: 7),
+        "hk EAL_LMC simple": .init(notSent: 0, late: 36, lateOutOfDepot: 0, peakGapMinutes: 6),
         "hk EAL_LMC realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 1),
-        "hk SIL simple": .init(notSent: 0, late: 68, lateOutOfDepot: 1, peakGapMinutes: 6),
+        "hk SIL simple": .init(notSent: 0, late: 68, lateOutOfDepot: 1, peakGapMinutes: 4),
         "hk SIL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 4),
-        "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk TCL realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 1, peakGapMinutes: 2),
-        "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
         // is sold by itself, so the two it meets without it, and with it
         // bought first (2026-11-29, `main` `92f626b`). Under a new game's
         // rules both are the three's numbers. Under the realistic rules
         // decision 1064 lowered both to 5 late, 1 late out of a depot and +4.
-        "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
-        "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 7, peakGapMinutes: 19),
+        "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
     ]
 }
