@@ -189,6 +189,59 @@ final class LayoutOverviewDumpTests: XCTestCase {
         }
     }
 
+    /// Decision 1173: the civic lots' clinic and community hall
+    /// (``Map3DScene/Builder/cityKitOffices``), each on the Taiwan map's
+    /// drawn ground at the middle of the 64 m cell `CIVIC_GROUND_AT`
+    /// (`latitude,longitude`) is in, as the city stands a civic lot there
+    /// (``Map3DScene/Builder/addCityKitLayout(_:base:lot:forward:)``), its
+    /// front to +x: the ground as a grid of the drawn heights, in the
+    /// grass's colour, 6 m beyond the lot (`clinic.bin`, `hall.bin`), and
+    /// how the ground under the lot lies against the lot's own level. Does
+    /// nothing unless `CIVIC_GROUND_DIR` names a directory.
+    func testWriteCivicLotsOnTheirGround() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["CIVIC_GROUND_DIR"], let at = environment["CIVIC_GROUND_AT"]?.split(separator: ",").compactMap({ Double($0) }),
+              at.count == 2 else { throw XCTSkip("CIVIC_GROUND_DIR and CIVIC_GROUND_AT not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let offices = Map3DScene.Builder.cityKitOffices
+        for (name, lot) in [("clinic", Float(13)), ("hall", 16)] {
+            let layout = try XCTUnwrap(offices.first { $0.lot == lot })
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: at[0], longitude: at[1], half: 300)
+            let cell = Double(Land.cellLength)
+            let x = ((builder.originX / cell).rounded(.down) + 0.5) * cell, y = ((builder.originY / cell).rounded(.down) + 0.5) * cell
+            let centre = builder.point(x: x, y: y, height: 0)
+            let base = Map3DPoint(centre.x, builder.ground(x: x, y: y), centre.z)
+            builder.addCityKitLayout(layout, base: base, lot: lot, forward: Map3DPoint(1, 0, 0))
+            let half = lot / 2 + 1, reach = half + 6, step: Float = 1
+            let columns = Int((2 * reach / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = [], high = -Float.infinity, low = Float.infinity
+            for row in 0...columns {
+                for column in 0...columns {
+                    let px = base.x - reach + Float(column) * step, pz = base.z - reach + Float(row) * step, py = builder.drawnGround(x: px, z: pz)
+                    if abs(px - base.x) <= half, abs(pz - base.z) <= half { high = max(high, py); low = min(low, py) }
+                    points.append(Map3DVertex(Map3DPoint(px, py, pz), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.trackLawn, u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<columns {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var whole = Map3DMesh(vertices: points, indices: corners)
+            var foot = Float.infinity
+            for mesh in Array(builder.meshes.values) + Array(builder.closeMeshes.values) {
+                foot = min(foot, mesh.vertices.map(\.y).min() ?? .infinity)
+                whole.append(mesh)
+            }
+            print("civic-\(name): lot \(lot) m; ground under it \(low)...\(high) (falls \(high - low) m); its lowest vertex \(foot); "
+                  + "the ground rises \(high - foot) m over it and lies \(foot - low) m under it")
+            try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("\(name).bin"))
+        }
+    }
+
     /// Decision 1167: registered landmarks, each on the map's drawn ground
     /// (a grid of the drawn heights, in the grass's colour, 8 m beyond
     /// it), the ground alone (`<id>-before.bin`) and with the landmark
