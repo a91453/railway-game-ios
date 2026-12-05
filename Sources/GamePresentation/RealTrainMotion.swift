@@ -1057,6 +1057,14 @@ public struct RealTrainClock: Hashable, Sendable {
 
     /// Whether the clock moved at this tick.
     public var isMoving: Bool { to > from }
+
+    /// Decision 1178: how many seconds of the game day the drawn clock
+    /// runs in one of the caller's while it glides (1 at 1×, 0 standing
+    /// still), so a real train's drawn speed is its timetable's times this.
+    public func pace(glides: Bool = true) -> Double {
+        guard glides, duration > 0, to > from else { return 0 }
+        return (to - from) / duration
+    }
 }
 
 extension RealTrainTraffic {

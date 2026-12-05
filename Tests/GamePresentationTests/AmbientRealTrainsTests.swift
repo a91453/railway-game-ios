@@ -243,5 +243,21 @@ final class AmbientRealTrainsTests: XCTestCase {
         let middle = try XCTUnwrap(pose.middle)
         XCTAssertLessThan((middle - pose.nose).length, pose.length)
         XCTAssertNil(real.pose(of: RealTrainID(system: "trtc", line: "BR", place: "none"), second: second, day: weekday, dayBefore: tuesday))
+        // Decision 1178: one running between stations is drawn moving at
+        // its timetable's speed (the Wenhu line's top is 80 km/h), ten
+        // times that at 10×, and at none while the clock stands.
+        var fastest: Float = 0
+        for line in real.traffic.lines where line.line.id == "BR" {
+            for place in real.traffic.places(of: line, at: second, on: weekday, dayBefore: tuesday) {
+                let id = RealTrainID(system: line.system, line: line.line.id, place: place.key)
+                guard let once = real.pose(of: id, second: second, day: weekday, dayBefore: tuesday) else { continue }
+                fastest = max(fastest, once.speed)
+                XCTAssertEqual(try XCTUnwrap(real.pose(of: id, second: second, day: weekday, dayBefore: tuesday, pace: 10)).speed,
+                               once.speed * 10, accuracy: 0.01)
+                XCTAssertEqual(real.pose(of: id, second: second, day: weekday, dayBefore: tuesday, pace: 0)?.speed, 0)
+            }
+        }
+        XCTAssertGreaterThan(fastest, 5, "a running train has a speed")
+        XCTAssertLessThan(fastest, 30)
     }
 }
