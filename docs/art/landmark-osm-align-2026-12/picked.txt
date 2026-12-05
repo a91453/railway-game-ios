@@ -1,0 +1,14 @@
+# 決策 1175：看過疊圖後留下的（第一欄是 id，其餘是說明）。
+# 要修位置
+tpe-temple-provincial-city-god  往南 7.5 m
+omura-depot-office              往西 8.5、往南 5.5 m
+b2-fenqihu                      順時針轉 43° 再移
+# 要看
+hk-ocean-park-aquarium          15.6 m，形狀也不同
+rovaniemi-church                5.3 m
+# 下坡側離地（沒有台基）
+tw-wenwu-front-hall
+tw-wenwu-main-hall
+nagasaki-glover-house
+hk-ocean-park-slides
+hk-ocean-park-arctic-blast
