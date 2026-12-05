@@ -116,7 +116,7 @@ final class Map3DStreetFurnitureReportTests: XCTestCase {
         if name.contains("lamp") { return "lamp" }
         if name.contains("pole") && !name.contains("bus") { return "pole" }
         if name.contains("bus-stop") || name == "prop-busStop" || name.contains("shelter") { return "stop" }
-        if name == "prop-tree" { return "tree" }
+        if name == "prop-tree" || name.hasPrefix("prop-tree-") { return "tree" }
         if name.contains("sign") { return "sign" }
         if name.hasPrefix("prop-") || name.hasPrefix("fi-") || name.hasPrefix("jp-") || name.hasPrefix("meshy-") || name.hasPrefix("bicycle") || name.hasPrefix("bike") { return "other" }
         return nil

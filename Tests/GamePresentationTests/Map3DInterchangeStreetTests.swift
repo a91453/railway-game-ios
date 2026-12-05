@@ -25,6 +25,7 @@ final class Map3DInterchangeStreetTests: XCTestCase {
         let cx = Float((focus.x - scene.originX) / metre), cz = Float((focus.y - scene.originY) / metre)
         let pack = Map3DModelPack.standard
         let tree = try XCTUnwrap(pack.index(of: Map3DProp.tree.modelName)), busStop = try XCTUnwrap(pack.index(of: Map3DProp.busStop.modelName))
+        let trees = Set([tree] + Map3DRailCTrees.treeUnits.compactMap { pack.index(of: $0.rawValue) })
         let camera = try XCTUnwrap(Map3DScreenshotView("320,200,40")?.camera(at: (24.1489, 120.6233), in: scene, of: world, viewport: (874, 402)))
         // The chunks the screenshot draws in full, and their props.
         let shown = scene.chunks.filter { camera.wantsDetail(minimum: $0.minimum, maximum: $0.maximum) }.flatMap(\.props)
@@ -38,13 +39,14 @@ final class Map3DInterchangeStreetTests: XCTestCase {
                 busLanes += hypot(b.x - a.x, b.z - a.z)
             }
         }
-        let count = { (props: [Map3DInstance], model: Int) in props.filter { $0.model == model }.count }
+        let countAny = { (props: [Map3DInstance], models: Set<Int>) in props.filter { models.contains($0.model) }.count }
+        let count = { (props: [Map3DInstance], model: Int) in countAny(props, [model]) }
         print(String(format: "ROADIX2 front trees %d, bus stops %d; within 600 m trees %d, bus stops %d; bus lanes %.0f m",
-                      count(front, tree), count(front, busStop), count(near, tree), count(near, busStop), busLanes))
+                      countAny(front, trees), count(front, busStop), countAny(near, trees), count(near, busStop), busLanes))
         // `ROADIX2_TREES=1` prints where each tree within 600 m stands
         // (metres east and south of the place), to compare two builds.
         if ProcessInfo.processInfo.environment["ROADIX2_TREES"] != nil {
-            for prop in near where prop.model == tree { print(String(format: "TREE %.1f %.1f", prop.transform[12] - cx, prop.transform[14] - cz)) }
+            for prop in near where trees.contains(prop.model) { print(String(format: "TREE %.1f %.1f", prop.transform[12] - cx, prop.transform[14] - cz)) }
         }
         // main 4e244db0 and this branch alike: front 31 trees and 2 bus
         // stops, within 600 m 300 trees and 8 bus stops, 25,738 m of
@@ -63,9 +65,9 @@ final class Map3DInterchangeStreetTests: XCTestCase {
         // Decision 1065 (amending decision 607): 276 trees within 600 m
         // and 29 in front (1 tree on a side street lifted to meet a ramp;
         // bus stops 2 / 8 and bus lanes 25,912 m unchanged).
-        XCTAssertGreaterThanOrEqual(count(front, tree), 29, "the trees along the street across the picture")
+        XCTAssertGreaterThanOrEqual(countAny(front, trees), 29, "the trees along the street across the picture")
         XCTAssertGreaterThanOrEqual(count(front, busStop), 2, "its bus stops")
-        XCTAssertGreaterThanOrEqual(count(near, tree), 276)
+        XCTAssertGreaterThanOrEqual(countAny(near, trees), 276)
         XCTAssertGreaterThanOrEqual(count(near, busStop), 8)
         XCTAssertGreaterThanOrEqual(busLanes, 25_700, "the buses' lanes")
     }

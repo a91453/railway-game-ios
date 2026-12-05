@@ -264,6 +264,7 @@ extension Map3DScene {
         // Decision 1035: a dog and pigeons on some forecourts.
         builder.addStationAnimals()
         builder.addBushesBesideTrack(cleared.union(builder.state.realTrains.realTrackCells), clearOf: builtOn)
+        builder.addWaterDucks(clearOf: cleared.union(builder.state.realTrains.realTrackCells).union(builtOn))
         builder.mark("trees, bushes and platform things")
         // Decision 229 續: the street lights' pools, seen at night.
         builder.addLampPools()
