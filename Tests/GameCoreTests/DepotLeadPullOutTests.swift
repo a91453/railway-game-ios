@@ -79,8 +79,10 @@ final class DepotLeadPullOutTests: XCTestCase {
     }
 
     /// When the run from M leaves, in minutes: T is sent out of the depot
-    /// for it just after S has left M.
-    private static let runFromM: Int64 = 625
+    /// for it while S is still in the block past J. Without the rule T
+    /// follows S onto the lead and stands there two minutes; a later run
+    /// sends T after S has gone, with the whole way free.
+    private static let runFromM: Int64 = 609
 
     /// The minutes T stood still with its head on the lead, and whether it
     /// came to M, playing an hour.

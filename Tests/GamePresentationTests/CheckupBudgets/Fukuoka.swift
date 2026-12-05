@@ -138,8 +138,12 @@ extension TimetableCheckupBudgets {
         // empty runs out of Takamibaba; the trips late at dawn wait behind
         // a night deadlock at the depot's lead from 21:57 that main has
         // the same (KAGOSHIMA-DEPOT-LEAD, in assets-2
-        // `docs/priorities/KAGOSHIMA-TRAM.md`).
-        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 3, peakGapMinutes: 1),
-        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 8, late: 20, lateOutOfDepot: 6, peakGapMinutes: 0),
+        // `docs/priorities/KAGOSHIMA-TRAM.md`). Decision 1170: the train
+        // out of the depot no longer stands on the lead; realistic 8/20/6
+        // → 0/2/2, the peak gap +2 (Route 2 at Korimoto 18:43, 9.7 against
+        // 8.0), which main's day 1 missed only as the night's jam had
+        // moved the trams (decision 1170 §4).
+        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 2, peakGapMinutes: 1),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 2),
     ]
 }
