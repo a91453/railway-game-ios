@@ -269,14 +269,16 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 每次讀了什麼、量到多少寫在 `hohi_line_sources.json`。
 
-- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 148.32 km（營業キロ 148.0 km；含立野兩個迴圈），隧道 9.0 km、高架與橋 5.6 km。
+- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 147.57 km（營業キロ 148.0 km；立野照 OSM 的 Z 字，進出立野站各算一次），隧道 9.0 km、高架與橋 5.6 km。
   三重町西邊的正線（way 24461012）在 OSM 標成 `service=siding`，特地收進來（`SIDINGS_KEPT`），不然中間斷 718 m。
 - **範圍**：用地圖現在的範圍（`fk.EXTENT`，東到 132.25°）；九州新幹線那份舊範圍東界 131.33°，豐後竹田、大分在外面。
   決策 1115 以前開的日本地圖存檔不賣這條線（`HohiLineTests.testAnOldMapIsNotOfferedTheLine`）。
-- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的。
+- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的；另有立野上方的折返線一個停點（`SWITCHBACK`，代碼 `HH05S`，名字是本專案取的，不是車站）。
   - 特急停的 11 站：熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後荻、豊後竹田、緒方、三重町、大分。
   - 特急交會的待避站瀬田、波野（`PASSED`）。
-- **立野的之字形折返**：見決策 1144。
+- **立野的之字形折返**（決策 1161，取代決策 1144 的兩個迴圈）：線形照 OSM，在立野站與西邊約 925 m 的折返線各折返一次（`REVERSAL`，工具會檢查正好兩處）。
+  折返線是線上的一個停點「立野折返線」，遊戲收購時做成號誌站（決策 1153，`RealBranchLine.zigzags`）；每班車在那裡停 30 秒換向（`REVERSE_STOP`）。
+  上行從立野開車時刻加站間運轉時間推，下行從阿蘇開車時刻推（早到立野等交會）。
 - **班次**：2026-03-14 改正的平日特急，照 Duet 的時刻研究（素材庫 -2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`）到分：
   - 九州横断特急每向 3 班熊本—大分，ASO BOY! 每向 2 班熊本—宮地（`TRIPS`）。
   - 瀬田、波野是通過的待避站；ASO BOY! 1、橫斷 3、橫斷 6 在那裡運轉停車等對向車（決策 1144）。
