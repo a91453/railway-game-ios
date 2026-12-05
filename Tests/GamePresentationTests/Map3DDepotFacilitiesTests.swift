@@ -223,8 +223,9 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
         var builder = builder(world)
         let cells = builder.addRoundhouseTurntable(frame: frame)
         XCTAssertFalse(cells.isEmpty)
-        XCTAssertEqual(triangles(builder.nearMeshes), triangles(Map3DDepotFacilities.turntable))
-        XCTAssertEqual(triangles(builder.farMeshes), triangles(Map3DDepotFacilities.turntableFar))
+        // Decision 1162: and its gravel pad, a capped box.
+        XCTAssertEqual(triangles(builder.nearMeshes), triangles(Map3DDepotFacilities.turntable) + 10)
+        XCTAssertEqual(triangles(builder.farMeshes), triangles(Map3DDepotFacilities.turntableFar) + 10)
         let place = Map3DDepotFacilities.turntablePlace, house = Map3DDepotFacilities.roundhouse
         let at = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
         let centre = builder.point(x: at.x, y: at.y, height: 0)

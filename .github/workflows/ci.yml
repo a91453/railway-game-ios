@@ -504,7 +504,7 @@ jobs:
             test: testTaiwanBranchLines|testRovaniemiLines|testRovaniemiEachLineAndBoth|testTaiwanLinesSharingAStation|testFukuokaLines
             rules: ""
           # HEALTH-161: Kyushu's other lines, each bought as its test says
-          # (the Shinkansen lines, the Relay Kamome, the Hohi Line and the
+          # (the Shinkansen lines, the Relay Kamome, the Hohi and Nippo Lines and the
           # trams of Kumamoto, Nagasaki and Kagoshima). They were written
           # with their lines and never listed here, so no night played
           # them and their budgets went stale; swift-shards-selftest.sh

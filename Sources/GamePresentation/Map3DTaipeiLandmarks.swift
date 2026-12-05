@@ -103,6 +103,53 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .smallSouthGate: 335
         }
     }
+    /// Decision 1162: the colour of the yard it lays round its foot, level
+    /// on the highest drawn ground under it (the Changhua Roundhouse's
+    /// gravel: its stalls' floor a centimetre over its foot and its
+    /// tracks' bed were under the map's ground on its uphill side), or
+    /// `nil` to stand on the lowest ground at its body's corners. Its
+    /// later note (LANDMARK-GROUND): the seven whose uphill side the
+    /// ground was drawn over by 0.65 m to 2 m, each on a base the colour
+    /// of the lowest band of its own walls or terrace, so the base reads
+    /// as that band carried down to the ground; and the Grand Hotel's
+    /// terrace wall (``hillsideEntrance``).
+    var yard: UInt32? {
+        switch self {
+        case .changhuaRoundhouse: Map3DPalette.ballast
+        case .taipei101: Self.palette["frame"]
+        case .taipeiMainStation, .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
+        case .chiangKaiShekMemorialHall, .grandHotel: Self.palette["stone"]
+        case .kaohsiungMusicCenter, .cijinFerryTerminal: Self.palette["gateStone"]
+        default: nil
+        }
+    }
+
+    /// Whether its ``yard`` is a base under each part of its foot rather
+    /// than one under the whole of it: Kaohsiung Main Station, whose
+    /// columns stand as far as 312 m east and west of its halls with the
+    /// city's blocks between its canopy's arms (``clearsOnlyUnderItself``);
+    /// one base under all of them would lie over those blocks.
+    var yardByPart: Bool { self == .kaohsiungMainStation }
+    /// How near each other (metres) two points of its foot are in one part.
+    static let partGap: Float = 6
+    /// The least a base shows (metres) for it to be built at all: none on
+    /// level ground.
+    static let partLeast: Float = 0.05
+
+    /// Where its entrance is (its model's metres) when it is set into its
+    /// hillside as decision 913's are: its floor is on the drawn ground
+    /// there, not on the highest ground under it, so its entrance is on
+    /// the ground, its uphill side in the hill, and its ``yard`` the
+    /// terrace wall under its downhill side, which shows at most
+    /// ``LandmarkMesh/plinthMost``. The Grand Hotel on Yuanshan's slope,
+    /// the ground falling 13.1 m under it: the front of its porte-cochère.
+    var hillsideEntrance: LandmarkMesh.P2? { self == .grandHotel ? (x: 0, y: -37.1) : nil }
+
+    /// Decision 1162: how far under its model's foot a ``yard``'s top is,
+    /// so the stalls' floor a centimetre over that foot is not drawn in
+    /// the same plane.
+    static let yardUnder: Float = 0.03
+
     /// Half the length and width of the ground it clears of the city
     /// (`compose_play.py`), and of its body, which the player's track must
     /// keep clear of (the podium and canopy; the station's eaves and
@@ -2473,12 +2520,17 @@ extension Map3DScene.Builder {
             let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
             guard isClearOfTrack(body) else { continue }
             let clearing = LandmarkMesh.corners(landmark.clearing, origin: centre, rotation: landmark.rotation)
-            let ground = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            // Decision 1162: on a yard where it lays one, else on the
+            // lowest ground at its body's corners.
+            let footing = taipeiFooting(landmark, centre: centre)
+            let ground = footing.ground
             let saved = target
             var shape = Map3DMesh()
             for (level, full) in [(Target.near, true), (.far, false)] {
                 target = level
-                let mesh = landmark.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
+                var model = landmark.model(full: full)
+                for base in footing.bases { model.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
+                let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
                 if full { shape = mesh }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 self.mesh(at: centre) { $0.append(mesh) }
@@ -2496,6 +2548,77 @@ extension Map3DScene.Builder {
                 ? cells(under: clearing).intersection(cells(under: shape, margin: Map3DTaipeiLandmark.shapeMargin)) : cells(under: clearing)
         }
         return built
+    }
+
+    /// A base under a landmark's foot (``LandmarkMesh/addPlinth(_:top:bottom:colour:)``),
+    /// in its model's metres.
+    typealias TaipeiBase = (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)
+
+    /// How `landmark` stands with its middle on `centre`: the height of
+    /// its model's 0 and the bases under it. On the lowest drawn ground at
+    /// its body's corners with none (decision 370), unless it lays a yard
+    /// (decision 1162, ``Map3DTaipeiLandmark/yard``): then its foot is on
+    /// the highest drawn ground under it, or for one set into its hillside
+    /// on the ground at its entrance (``Map3DTaipeiLandmark/hillsideEntrance``),
+    /// and a base of the yard's colour reaches from
+    /// ``Map3DTaipeiLandmark/yardUnder`` under its foot to
+    /// ``LandmarkMesh/plinthTuck`` under the lowest ground: one under the
+    /// convex hull of its foot, or one under each part of it
+    /// (``Map3DTaipeiLandmark/yardByPart``) that shows.
+    mutating func taipeiFooting(_ landmark: Map3DTaipeiLandmark, centre: Map3DPoint) -> (ground: Float, bases: [TaipeiBase]) {
+        let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
+        let lowest = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        guard let colour = landmark.yard else { return (lowest, []) }
+        let model = landmark.model(full: true)
+        guard landmark.yardByPart || landmark.hillsideEntrance != nil else {
+            guard let yard = yard(under: model, colour: colour, centre: centre, rotation: landmark.rotation) else { return (lowest, []) }
+            // The roundhouse's gravel is its tracks' bed wherever it
+            // stands; a base is built only where the ground falls under it.
+            let shows = yard.top - yard.bottom - LandmarkMesh.plinthTuck
+            guard landmark == .changhuaRoundhouse || shows >= Map3DTaipeiLandmark.partLeast else { return (yard.ground, []) }
+            return (yard.ground, [(yard.ring, yard.top, yard.bottom, yard.colour)])
+        }
+        let parts: (rings: [[LandmarkMesh.P2]], z: Float)? = landmark.yardByPart
+            ? model.footParts(gap: Map3DTaipeiLandmark.partGap) : model.footOutline().map { ([$0.ring], $0.z) }
+        guard let foot = parts else { return (lowest, []) }
+        let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
+        let spans: [(ring: [LandmarkMesh.P2], low: Float, high: Float)] = foot.rings.compactMap { ring in
+            let heights = LandmarkMesh.plinthSamples(ring, step: 2).map { p in
+                drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+            }
+            guard let low = heights.min(), let high = heights.max() else { return nil }
+            return (ring, low, high)
+        }
+        guard let high = spans.map(\.high).max(), let low = spans.map(\.low).min() else { return (lowest, []) }
+        let floor = landmark.hillsideEntrance.map { p in
+            min(drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c)), low + LandmarkMesh.plinthMost)
+        } ?? high
+        let top = foot.z - Map3DTaipeiLandmark.yardUnder
+        let bases: [TaipeiBase] = spans.compactMap { span in
+            guard floor - span.low >= Map3DTaipeiLandmark.partLeast else { return nil }
+            return (span.ring, top, top - (floor - span.low) - LandmarkMesh.plinthTuck, colour)
+        }
+        return (floor - foot.z, bases)
+    }
+
+    /// Decision 1162: where a landmark that lays a yard of `colour` round
+    /// its foot (``Map3DTaipeiLandmark/yard``) stands, its model `model`
+    /// with its middle on `centre` turned `rotation` degrees: its foot on
+    /// the highest drawn ground under the convex hull of its foot, and
+    /// that hull a base capped ``Map3DTaipeiLandmark/yardUnder`` under its
+    /// foot (under a stall floor a centimetre over it) down to
+    /// ``LandmarkMesh/plinthTuck`` under the lowest ground. `nil` where it
+    /// has no foot.
+    mutating func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float)
+        -> (ground: Float, ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)? {
+        guard let foot = model.footOutline() else { return nil }
+        let r = rotation * .pi / 180, c = cos(r), s = sin(r)
+        let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { p in
+            drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+        }
+        guard let high = heights.max(), let low = heights.min() else { return nil }
+        let top = foot.z - Map3DTaipeiLandmark.yardUnder
+        return (high - foot.z, foot.ring, top, top - (high - low) - LandmarkMesh.plinthTuck, colour)
     }
 
     /// Whether no track comes within 4 m of the rectangle `outline` (its
