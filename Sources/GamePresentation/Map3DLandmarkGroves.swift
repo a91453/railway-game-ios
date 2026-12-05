@@ -1,16 +1,17 @@
 import GameCore
 
-// Decision 1165: the woods round six landmarks that stand in forest
-// (LANDMARK-GROVES, the first two of three batches): Yūtoku Inari, Usa
-// Jingū's upper shrine and Ci'en Pagoda (batch 1); Zhinan Temple, Sun
-// Moon Lake's Wenwu Temple and Rurikō-ji's pagoda (batch 2). The game clears the map's trees
+// Decision 1165: the woods round eight landmarks that stand in forest
+// (LANDMARK-GROVES, all three batches): Yūtoku Inari, Usa Jingū's upper
+// shrine and Ci'en Pagoda (batch 1); Zhinan Temple, Sun Moon Lake's
+// Wenwu Temple and Rurikō-ji's pagoda (batch 2); Karatsu Castle and
+// Munakata Taisha's Hetsu-gū (batch 3). The game clears the map's trees
 // under a landmark, so each stood on a bald patch in the woods; each now
 // has a model of its own of the trees round it, as Aoshima Shrine's
 // forest is part of its own (decision 1141). Modelled by the local studio
 // from OSM, GSI and Terrarium elevation and photographs
 // (`a91453/railway-assets-private-2`
 // `game-art-previews/docs/art/landmark-groves-2026-12/batch1/revision-1`,
-// #1068, and `batch2/revision-1`, #1076; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
+// #1068, `batch2/revision-1`, #1076, and `batch3/revision-1`, #1079; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
 // crowns in three tiers on low banks of forest floor, none in the
 // building's outline, its approach or its forecourt, none on a road,
 // path, building or water OpenStreetMap has, at most 30 m out from the
@@ -155,6 +156,48 @@ enum Map3DYamaguchiRurikojiPagodaGrove {
         // 73.8 m by 43.9 m; 31.4 m to the tallest crown over the 1.45 m
         // below.
         size: (73.84, 43.92, 32.84),
+        drapes: true)
+}
+
+/// Karatsu Castle's grove: the wooded castle hill on its west, north-west,
+/// north and south slopes; none on the keep, the stone-walled main bailey
+/// to the east, its buildings, its stone walls, the paths and steps, nor
+/// the stream on the south-west slope.
+enum Map3DKaratsuCastleGrove {
+    static let registration = Map3DLandmarkRegistration(
+        id: "jp-castles-karatsu-grove", map: "fukuoka",
+        // The keep's middle (``Map3DKaratsuCastle``), moved 9.53 m west
+        // and 1.16 m north: `--centre`'s shift of the grove.
+        latitude: 33.4535237, longitude: 129.9780909,
+        // Its banks down to 1 m under the lowest ground under it, 15.50 m
+        // below the ground at the keep.
+        sink: 15.50,
+        palette: Map3DLandmarkGroves.palette,
+        encoded: encoded,
+        // 69.1 m by 87.0 m; 11.8 m to the tallest crown over the 15.50 m
+        // below.
+        size: (69.05, 87.03, 27.26),
+        drapes: true)
+}
+
+/// Munakata Taisha Hetsu-gū's grove: the shrine's forest (鎮守の森) in a
+/// crescent round the main hall's back, south, south-east and east; none
+/// on the approach and forecourt to the north-west, the halls and offices
+/// round them, nor the paths.
+enum Map3DMunakataTaishaGrove {
+    static let registration = Map3DLandmarkRegistration(
+        id: "jp-shrines-munakata-grove", map: "fukuoka",
+        // The two halls' middle (``Map3DMunakataTaisha``), moved 4.25 m
+        // east and 11.30 m south: `--centre`'s shift of the grove.
+        latitude: 33.8310457, longitude: 130.5143526,
+        // Its banks down to 1 m under the lowest ground under it, 2.25 m
+        // below the ground at the halls.
+        sink: 2.25,
+        palette: Map3DLandmarkGroves.palette,
+        encoded: encoded,
+        // 78.5 m by 66.1 m; 17.9 m to the tallest crown over the 2.25 m
+        // below.
+        size: (78.49, 66.08, 20.13),
         drapes: true)
 }
 

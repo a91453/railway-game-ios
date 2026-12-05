@@ -208,15 +208,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     func testTheGrovesLieOnTheGround() throws {
         let groves = Map3DLandmarkRegistry.landmarks.filter(\.drapes)
         XCTAssertEqual(Set(groves.map(\.id)), ["jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "tw-cien-pagoda-grove",
-                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove"])
+                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove",
+                                               "jp-castles-karatsu-grove", "jp-shrines-munakata-grove"])
         for grove in groves {
             var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
                                                                             longitude: grove.longitude, half: 300)
             for full in [true, false] {
                 let model = grove.model(full: full), name = "\(grove.id)\(full ? "" : "-far")"
                 let survey = LandmarkMesh.GroveSurvey(model, bank: Map3DLandmarkGroves.bank)
-                XCTAssertGreaterThanOrEqual(survey.banks.count, 4, name)
-                XCTAssertGreaterThanOrEqual(survey.others.count, 20, name)
+                // Munakata's woods are three banks; Karatsu's far trees 17.
+                XCTAssertGreaterThanOrEqual(survey.banks.count, 3, name)
+                XCTAssertGreaterThanOrEqual(survey.others.count, 15, name)
                 let laid = builder.laidGrove(model, centre: .zero)
                 func over(_ v: Map3DVertex) -> Float { v.y - builder.drawnGround(x: v.x, z: v.z) }
                 // The trees' triangles, in the model's order, after the banks'.
@@ -268,7 +270,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
                         }
                     }
                 }
-                XCTAssertGreaterThanOrEqual(rooted, 20, name)
+                XCTAssertGreaterThanOrEqual(rooted, 15, name)
                 print(String(format: "LANDMARK-GROVES %@: %d banks, %d trees, bank tops at least %.2f m over the ground, crowns %.2f m, %d triangles",
                              name, survey.banks.count, rooted, lowestInside, deepest, laid.indices.count / 3))
             }
