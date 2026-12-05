@@ -321,7 +321,15 @@ extension GameWorld {
                 // would take, and that train, due on the same platform first,
                 // waited behind it in a deadlock a minute each time (18 times
                 // in the first morning under the realistic rules).
-                if isTrafficControlEnabled, Self.countsSurplus(on: line, at: station, way: way, blockSections: blockSections), leaving.isEmpty, let last = waiting.last,
+                //
+                // Decision 1157 (FUKUOKA-NANAKUMA-LATE-40): with block sections
+                // too at an end of the line with no track left for the next
+                // train in (see ``endIsFull(_:of:)``) and a depot beside it
+                // (``depotIsNear(_:of:)``), but not a train the end keeps
+                // for the morning (decision 954).
+                if isTrafficControlEnabled, leaving.isEmpty, let last = waiting.last,
+                   Self.countsSurplus(on: line, at: station, way: way, blockSections: blockSections)
+                    || (way == nil && waiting.count > dawnKept && endIsFull(station, of: line) && depotIsNear(trains[last], of: line)),
                    !counted.contains(where: { $0.0 != way && $0.1.prefix($0.2).contains(last) }) {
                     let soon = pendingRunStarts(of: line, from: station, way: way).filter { $0 <= clock.now.seconds + Self.runDepotSurplusLookahead }
                     var ready = runTrainsReady(of: line, at: station, way: way)
@@ -375,6 +383,14 @@ extension GameWorld {
     /// each wait there for a run a few minutes off (the Kagoshima tram's
     /// at Takamibaba filled the stop and the line behind it).
     static let farDepotLead: Int64 = 8
+
+    /// Decision 1157: whether the depot `train`, waiting without a service
+    /// at a stop of `line`, reaches soonest is near: its empty run in has
+    /// a lead (see ``lead(of:)``) under ``farDepotLead``.
+    func depotIsNear(_ train: Train, of line: ServiceLine) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
+        return Self.lead(of: run) < Self.farDepotLead
+    }
 
     /// Decision 1125: whether `train`, waiting without a service at a stop
     /// of `line`, would not be back there from the depot it reaches
@@ -719,6 +735,44 @@ extension GameWorld {
             }
         }
         return berths(of: station, length: train.length).filter { !taken.contains($0.traversal.edge) }
+    }
+
+    /// Decision 1157: whether `station`, an end of `line`, off a ring and
+    /// with block sections, has no track left for the train after the one
+    /// now on its way in: a train on its way there is bound for one of its
+    /// platform tracks, and on each of the others a train stands (or one
+    /// is bound for it too). There an end counts a waiting train one too
+    /// many by the hour's runs as the stops between the ends do (decision
+    /// 609), before the next train in waits outside for a platform. With
+    /// no train on its way in, the end's trains wait as before.
+    ///
+    /// On Fukuoka's Nanakuma Line under the realistic rules, as the
+    /// morning peak ended four trains with no run to take stood an hour on
+    /// four of Hashimoto's five tracks, the depot just past them, and the
+    /// line turned round on the fifth: each train in waited a station or
+    /// two back for it, ending its trip more than five minutes late, and
+    /// the train decision 297 then sent in was the one just come in.
+    ///
+    /// Only where the depot is beside the end (``depotIsNear(_:of:)``):
+    /// on the Taoyuan Airport MRT, whose ends are a quarter of an hour
+    /// and more from its depots, the same rule without it sent trains
+    /// off that the end's next runs then waited for (141 → 143 trips
+    /// late a day).
+    func endIsFull(_ station: StationID, of line: ServiceLine) -> Bool {
+        guard blockSections, !line.isRing, station == line.stops.first || station == line.stops.last else { return false }
+        let tracks = Set(network.platforms(of: station).map(\.edge))
+        guard !tracks.isEmpty else { return false }
+        var taken: Set<TrackEdgeID> = []
+        var bound = false
+        for other in trains {
+            for stretch in bodyStretches(of: other) { taken.insert(stretch.traversal.edge) }
+            if case .travellingToStop(let call, _)? = other.execution, other.timetable[call].station == station,
+               let last = other.movement.edges.last, tracks.contains(last) {
+                taken.insert(last)
+                bound = true
+            }
+        }
+        return bound && tracks.allSatisfy(taken.contains)
     }
 
     /// Decision 290: whether `station` has a berth for `train`, about to
