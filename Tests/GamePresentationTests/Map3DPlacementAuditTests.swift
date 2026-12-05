@@ -228,7 +228,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
             handle.write(Data(stamped.utf8))
             try? handle.close()
         } else {
-            FileManager.default.createFile(atPath: path, contents: Data(stamped.utf8))
+            _ = FileManager.default.createFile(atPath: path, contents: Data(stamped.utf8))
         }
     }
 
