@@ -39,20 +39,77 @@ final class Map3DCoastalKitTests: XCTestCase {
             }
         }
     }
-    func testWindowBackingAndShelterRoofSupports() {
-        let m=Map3DCoastalKit.model(for:.beaconTower)
-        var checked=0
-        for i in stride(from:0,to:m.vertices.count,by:3) {
-            let t=Array(m.vertices[i..<i+3]);guard t.allSatisfy({ $0.color==Map3DPalette.glazing && $0.nx>0.8 }) else { continue }
-            let c=t.reduce(Map3DPoint.zero) { $0+Map3DPoint($1.x,$1.y,$1.z)*(1/3) }
-            XCTAssertLessThan(ray(c+Map3DPoint(0.001,0,0),Map3DPoint(-1,0,0),m,excluding:Map3DPalette.glazing),0.12)
-            checked+=1
-        }
-        XCTAssertGreaterThan(checked,0)
+    func testShelterRoofSupports() {
         let shelter=Map3DCoastalKit.model(for:.coastShelter)
         for x: Float in [-1.9,1.9] { for y: Float in [-1.4,1.4] {
             XCTAssertLessThan(ray(Map3DPoint(x,y,2.61),Map3DPoint(0,0,1),shelter),0.15,"Post must meet roof beam")
         } }
+    }
+    /// Decision 1172: the auction shelter and the beacon tower are the
+    /// studio's (coastal-redesign-2026-12, revision-2), as its README
+    /// measures them, in the palette's colours, nothing glowing; the
+    /// fishing boat, the clubhouse and the sailing dinghy too, and the
+    /// far versions lighter, the same size.
+    func testTheShelterTowerBoatsAndClubhouseAreTheStudios() throws {
+        typealias Studio=Map3DCoastalRedesign
+        let shelter=Map3DCoastalKit.model(for:.auctionShelter),tower=Map3DCoastalKit.model(for:.beaconTower)
+        XCTAssertEqual(shelter.name,"coastal-auctionShelter");XCTAssertEqual(tower.name,"coastal-beaconTower")
+        let boat=try XCTUnwrap(Studio.fishingBoat),club=try XCTUnwrap(Studio.clubhouse),sail=try XCTUnwrap(Studio.sailboat)
+        let expected: [(Map3DModelPack.Model,String?,Int,Int,Float,Float,Float)]=[
+            (shelter,Studio.shelterName,1432,680,5.8,8.0,4.6),(boat,Studio.fishingBoatName,690,302,6.5,2.5,2.8),
+            (tower,Studio.towerName,1192,428,3.0,3.0,9.5),(club,Studio.clubhouseName,980,344,5.4,7.2,4.2),(sail,nil,386,0,5.2,2.0,4.8)]
+        for (m,farName,triangles,farTriangles,length,width,height) in expected {
+            var versions=[(m,triangles)]
+            if let farName { versions.append((try XCTUnwrap(Studio.far[farName]),farTriangles)) }
+            for (v,count) in versions {
+                XCTAssertEqual(v.triangleCount,count,v.name)
+                XCTAssertEqual(v.maximum.x-v.minimum.x,length,accuracy:0.011,v.name)
+                XCTAssertEqual(v.maximum.y-v.minimum.y,width,accuracy:0.011,v.name)
+                XCTAssertEqual(v.minimum.z,0,accuracy:0.001,v.name);XCTAssertEqual(v.maximum.z,height,accuracy:0.011,v.name)
+                XCTAssertEqual(v.minimum.y+v.maximum.y,0,accuracy:0.011,v.name)
+                XCTAssertTrue(v.vertices.allSatisfy { $0.layer==Map3DVertex.plain && Studio.meshPalette.contains($0.color) },v.name)
+            }
+        }
+        XCTAssertEqual(Studio.far.count,4)
+        // The fronts at +x: the shelter's signs, the bows; a boat's bottom
+        // paint up to its waterline amidships.
+        XCTAssertGreaterThan(try XCTUnwrap(shelter.vertices.filter { $0.color==Map3DPalette.hallWalls[4] }.map(\.x).min()),0)
+        for (m,waterline,paint) in [(boat,Studio.fishingBoatWaterline,Map3DPalette.containers[0]),(sail,Studio.sailboatWaterline,Map3DPalette.kyushuNavy)] {
+            let ahead=m.vertices.filter { $0.x>m.maximum.x-0.6 }.map { abs($0.y) }.max() ?? .infinity
+            let astern=m.vertices.filter { $0.x<m.minimum.x+0.6 }.map { abs($0.y) }.max() ?? 0
+            XCTAssertLessThan(ahead,astern,m.name+" bow at +x")
+            let bottom=m.vertices.filter { $0.color==paint && abs($0.x)<0.8 && $0.z<waterline+0.3 }
+            XCTAssertEqual(try XCTUnwrap(bottom.map(\.z).max()),waterline,accuracy:0.03,m.name)
+        }
+        // The tower's bands and lantern: navy and white up it, glazing at
+        // the top only.
+        let panes=tower.vertices.filter { $0.color==Map3DPalette.glazing }
+        XCTAssertGreaterThan(try XCTUnwrap(panes.map(\.z).min()),6.8)
+        XCTAssertTrue(tower.vertices.contains { $0.color==Map3DPalette.kyushuNavy && $0.z<2 })
+    }
+    /// Decision 1172: the fishing harbour's shelter, table, nets and
+    /// bollards stand on its quay and inside it, its boats and floating
+    /// pier in its water, each down by its waterline.
+    func testTheFishingHarbourStandsOnItsQuayAndFloatsInItsWater() throws {
+        let quay=Map3DCoastalKit.quayTop
+        for p in Map3DCoastalKit.placements(for:.fishingHarbor) {
+            let m=Map3DCoastalKit.model(for:p.part),turned=abs(sinf(p.angle))>0.5
+            let half=(turned ? m.maximum.y-m.minimum.y : m.maximum.x-m.minimum.x)/2
+            if let c=p.part.connectors.first(where: { $0.name=="waterline" }) {
+                XCTAssertEqual(p.position.z+c.position.z,quay,accuracy:0.0001,p.part.id)
+                XCTAssertGreaterThan(p.position.x-half,1,p.part.id+" in the water")
+            } else {
+                XCTAssertEqual(p.position.z,quay,accuracy:0.0001,p.part.id)
+                XCTAssertLessThan(p.position.x+half,1.001,p.part.id+" on the quay")
+            }
+        }
+        let boats=Map3DCoastalKit.extras(for:.fishingHarbor)
+        XCTAssertEqual(boats.count,2)
+        for b in boats { XCTAssertEqual(b.position.z+Map3DCoastalRedesign.fishingBoatWaterline,quay,accuracy:0.0001) }
+        let scene=Map3DCoastalKit.model(for:.fishingHarbor)
+        XCTAssertEqual(scene.minimum.x,-10,accuracy:0.001);XCTAssertEqual(scene.maximum.x,10,accuracy:0.001)
+        XCTAssertEqual(scene.minimum.y,-10,accuracy:0.001);XCTAssertEqual(scene.maximum.y,10,accuracy:0.001)
+        XCTAssertTrue(Map3DCoastalKit.Example.allCases.filter { $0 != .fishingHarbor }.allSatisfy { Map3DCoastalKit.extras(for:$0).isEmpty })
     }
     func testTentPorchRearEdgeMeetsTheActualEndWall() throws {
         let m=Map3DCoastalKit.model(for:.ridgeTent)
