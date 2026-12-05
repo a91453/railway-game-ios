@@ -123,6 +123,9 @@ public enum Map3DTrains {
         /// ``Map3DAircraft/lamps(of:blink:)``), in the scene: glows drawn
         /// with the trains' (``Map3DGlow/trainSpots(of:pack:)``).
         public var lamps: [Map3DGlow.Spot] = []
+        /// Decision 1180: real-line train noses in this frame, paired with
+        /// ``heads`` to detect opposite-direction passing wind cues.
+        public var passingTargets: [TrainPassingTarget] = []
 
         public init() {}
 

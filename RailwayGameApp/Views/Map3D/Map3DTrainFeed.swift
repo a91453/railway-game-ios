@@ -115,6 +115,18 @@ final class Map3DTrainFeed {
     private var santaSky = SantaFlight.Sky()
     private var santaDrawn: Map3DAircraft.Drawn?
     var sleighBells: ((SantaFlight.Sound?) -> Void)?
+    /// Decision 1180: triggers when an opposing train sweeps past the followed train at speed.
+    var onPassingTrain: (@MainActor () -> Void)?
+    /// Decision 1180: spatial station crowd murmur near platform geometry in 3D view.
+    var nearbyStationAmbience: (@MainActor (PlatformAmbienceSound?) -> Void)?
+    private var passingDetector = TrainPassingDetector()
+    private var allowsTrainSimAudio = false
+    private var manualDriveSpeedMPS: Float?
+    private var isCabAudio = false
+    private var cachedPlatformCount: Int?
+    private var cachedFirstPlatformPoint: Map3DPoint?
+    private var cachedLastPlatformPoint: Map3DPoint?
+    private var cachedPlatformPoints: [Map3DPoint] = []
 
     /// Decision 485: the glide and the heights the tick worked out off
     /// the main actor (the glide shared with the 2D map under this one),
@@ -128,6 +140,9 @@ final class Map3DTrainFeed {
         paints = session.trainPaints
         activity = Map3DStreetLife.Activity(world: world)
         labels = Map3DTrainLabels(world: world)
+        allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
+        manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
+        isCabAudio = session.isCabView
     }
 
     /// Decision 339: the game clock the real trains are drawn at, or none
@@ -200,6 +215,15 @@ final class Map3DTrainFeed {
                                              still: UIAccessibility.isReduceMotionEnabled, budget: budget)
         garbageTruckSound?(Map3DGarbageTruck.sound(of: trucks, camera: camera))
         sleighBells?(SantaFlight.sound(of: santaDrawn, camera: camera))
+        if allowsTrainSimAudio {
+            nearbyStationAmbience?(PlatformAmbienceSound.ofCamera(
+                camera,
+                platformPoints: platformSamplePoints(in: scene),
+                isCab: isCabAudio
+            ))
+        } else {
+            nearbyStationAmbience?(nil)
+        }
         let buses = busFrame(in: scene, camera: camera, detail: detail, most: budget.tier?.streetLimits.buses, now: now).adding(trucks)
         // Decision 596: while the signals change, the traffic and the
         // walkers go by the game's clock (the buses'), waiting at them.
@@ -237,6 +261,29 @@ final class Map3DTrainFeed {
             realModels = models
             real.add(to: &frame, second: clock.second(at: now, glides: realGlides), day: clock.today, dayBefore: clock.dayBefore,
                      models: models, eye: eye, reach: reach)
+        }
+        // Decision 1180: detect close opposite-direction passing trains at speed.
+        let playerTargets = frame.heads.map { head in
+            let knownSpeed: Float? = head.train == followedTrain && driven != nil
+                ? manualDriveSpeedMPS
+                : (head.speed > 0 ? head.speed : nil)
+            return TrainPassingTarget(
+                id: "player:\(head.train.rawValue)",
+                nose: head.nose,
+                forward: head.forward,
+                speed: knownSpeed
+            )
+        }
+        let followedTarget = followedTrain.flatMap { id in
+            playerTargets.first { $0.id == "player:\(id.rawValue)" }
+        }
+        if passingDetector.step(
+            followed: followedTarget,
+            others: playerTargets + frame.passingTargets,
+            at: now,
+            isActive: allowsTrainSimAudio
+        ) {
+            onPassingTrain?()
         }
         // Decision 436: the cab cars' lit destination signs, close up.
         Map3DHeadSign.add(to: &frame, signs: models?.headSigns ?? [:], eye: eye)
@@ -379,6 +426,28 @@ final class Map3DTrainFeed {
     /// asked every frame.
     private static var festive: Bool {
         SettingsCache.shared.bool(forKey: WinterEvent.decorationsKey, default: true)
+    }
+
+    private func platformSamplePoints(in scene: Map3DScene) -> [Map3DPoint] {
+        let spots = scene.streetLife.spots
+        let first = spots.first?.path.points.first
+        let last = spots.last?.path.points.last
+        if cachedPlatformCount == spots.count, cachedFirstPlatformPoint == first, cachedLastPlatformPoint == last {
+            return cachedPlatformPoints
+        }
+        var points: [Map3DPoint] = []
+        for spot in spots where spot.kind == .platform {
+            let path = spot.path.points
+            points.append(contentsOf: path)
+            for (a, b) in zip(path, path.dropFirst()) {
+                points.append((a + b) * 0.5)
+            }
+        }
+        cachedPlatformCount = spots.count
+        cachedFirstPlatformPoint = first
+        cachedLastPlatformPoint = last
+        cachedPlatformPoints = points
+        return points
     }
 
     /// Decision 889: the yellow tit now, on the platform nearest `target`;

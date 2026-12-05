@@ -23,6 +23,8 @@ public struct ManualDriveTrack: Sendable {
     let origin: Double
     /// Metres from there to the stopping point.
     public let stopMetres: Double
+    /// Decision 1180: bridge stretches along the run, in metres from `origin`.
+    public let bridgeSpans: [ClosedRange<Double>]
 
     private static let units = Double(WorldCoordinate.unitsPerMetre)
 
@@ -53,6 +55,13 @@ public struct ManualDriveTrack: Sendable {
         trail = TrainMotion.Trail(coordinates.map(TrainMotion.Point.init))
         origin = TrainMotion.Trail(back.map(TrainMotion.Point.init)).length
         stopMetres = TrainMotion.Trail(toStop.map(TrainMotion.Point.init)).length / Self.units
+        bridgeSpans = TrainTrackReach.bridgeRanges(of: train, in: world, ahead: max(remaining, 1) + Self.pastStopMetres * WorldCoordinate.unitsPerMetre)
+    }
+
+    /// Decision 1180: whether the train's head is currently crossing a bridge
+    /// `metres` into the run.
+    public func isOnBridge(at metres: Double) -> Bool {
+        bridgeSpans.contains { $0.contains(metres) }
     }
 
     /// How far along the track the head is `metres` into the run, in world

@@ -60,7 +60,7 @@ import melody_samples
 import sampled_music
 import score as scores
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MANIFEST = os.path.join(HERE, "manifest.json")
 MML_CORE = os.path.join(HERE, "mml-core", "core.js")
@@ -284,6 +284,158 @@ def horn(kind):
     return out * env
 
 
+# Decision 1180: steel truss bridge low-frequency rolling boom (31.5 Hz – 12.5 kHz,
+# measured from local reference rolling-bridge-v1; no raw audio imported).
+BRIDGE_SPECTRUM = [
+    -10, -7, 0, -2, -4, -3, 0, -3, -2, -2, -2, -4, -4, -6,
+    -7, -9, -11, -12, -15, -17, -19, -21, -22, -23, -24, -24, -30,
+]
+BRIDGE_FRAMES = 4 * SR
+
+
+def bridge_rumble():
+    """Decision 1180: a 4-second loop of the hollow low-frequency boom as a
+    train rolls across a steel truss bridge, seeded noise shaped to the bridge
+    spectrum over subtle girder resonances (integer cycles in 4 s) and a slow swell."""
+    n = BRIDGE_FRAMES
+    t = np.arange(n) / SR
+    k = np.arange(n) / n
+    noise = shaped(BRIDGE_SPECTRUM, n, 11800)
+    girder = (
+        0.16 * np.sin(2 * np.pi * 47 * t + 0.3)
+        + 0.14 * np.sin(2 * np.pi * 52 * t + 1.7)
+        + 0.12 * np.sin(2 * np.pi * 59 * t + 2.9)
+        + 0.08 * np.sin(2 * np.pi * 124 * t + 0.8)
+    )
+    swell = 1.0 + 0.10 * np.sin(2 * np.pi * k) + 0.06 * np.sin(2 * np.pi * 3 * k + 1.2) + 0.05 * np.sin(2 * np.pi * 5 * k + 2.1)
+    return from_zero((noise + girder) * swell)
+
+
+# Decision 1180: cab/control-stand mechanical & pneumatic cues, shaped to
+# measured third-octave bands (no raw recordings imported).
+NOTCH_CLICK_SPECTRUM = [
+    -45, -25, -27, -32, -25, -21, -32, -15, -18, -20, -17, -15, -16, -14,
+    0, -12, -10, -10, -7, -7, -6, -5, -4, -2, -2, -2, -6,
+]
+AIR_BRAKE_SPECTRUM = [
+    -19, -20, -16, -16, -15, -14, -13, -11, -11, -10, -9, -8, -7, -6,
+    -5, -5, -4, -2, -3, -2, -2, -1, -1, -1, -1, 0, -5,
+]
+BRAKE_RELEASE_SPECTRUM = [
+    -26, -28, -25, -20, -22, -23, -21, -19, -18, -15, -14, -15, -13, -12,
+    -11, -11, -9, -9, -6, -6, -5, -4, -3, -2, -1, 0, -6,
+]
+PASSING_AIR_SPECTRUM = [
+    -27, -25, -23, -21, -20, -16, -16, -13, -11, -10, -8, -7, -6, -5,
+    -4, -3, -2, -1, -1, 0, 0, 0, 0, 0, 0, 0, -6,
+]
+PASSING_RAIL_SPECTRUM = [
+    -16, -14, -12, -10, -8, -7, -5, -4, -4, -2, -1, -1, -1, 0,
+    -1, -3, -5, -8, -11, -14, -17, -20, -23, -26, -29, -31, -35,
+]
+
+
+def _cosine_tail(n, seconds):
+    t = np.arange(n) / SR
+    fade = np.clip((n / SR - t) / seconds, 0, 1)
+    return 0.5 - 0.5 * np.cos(np.pi * fade)
+
+
+def notch_click():
+    """Decision 1180: master-controller detent click (two tight metallic pawl
+    contacts 14 ms apart with damped lever modes near 835 Hz and 6 kHz)."""
+    n = int(0.09 * SR)
+    t = np.arange(n) / SR
+    burst = shaped(NOTCH_CLICK_SPECTRUM, n, 11801)
+    env = np.minimum(1.0, t / 0.0005) * np.exp(-t * 95)
+    t2 = np.maximum(0.0, t - 0.014)
+    latch = np.where(t >= 0.014, np.minimum(1.0, t2 / 0.0004) * np.exp(-t2 * 115), 0.0)
+    modes = (
+        0.9 * np.sin(2 * np.pi * 835 * t) * np.exp(-t * 70)
+        + 0.45 * np.sin(2 * np.pi * 2450 * t) * np.exp(-t * 110)
+        + 0.35 * np.sin(2 * np.pi * 6070 * t) * np.exp(-t * 150)
+    ) * np.minimum(1.0, t / 0.0005)
+    second_mode = np.where(t >= 0.014, 0.5 * np.sin(2 * np.pi * 920 * t2) * np.exp(-t2 * 90), 0.0)
+    return (burst * (env + 0.55 * latch) + 0.45 * (modes + second_mode)) * _cosine_tail(n, 0.006)
+
+
+def air_brake():
+    """Decision 1180: pneumatic service-brake valve application hiss (broadband
+    air rush with subtle 1470 Hz valve whistle decaying over 1.2 s)."""
+    n = int(1.2 * SR)
+    t = np.arange(n) / SR
+    hiss = shaped(AIR_BRAKE_SPECTRUM, n, 11802)
+    rise = 1.0 - np.exp(-t / 0.012)
+    body = rise * (np.exp(-t * 2.4) + 0.65 * np.exp(-t * 28))
+    whistle = 0.16 * np.sin(2 * np.pi * 1470 * t) * rise * np.exp(-t * 4.5)
+    return (hiss * body + whistle) * _cosine_tail(n, 0.15)
+
+
+def brake_release():
+    """Decision 1180: crisp pneumatic release exhaust puff (0.65 s, airier
+    above 4 kHz with steep valve decay)."""
+    n = int(0.65 * SR)
+    t = np.arange(n) / SR
+    hiss = shaped(BRAKE_RELEASE_SPECTRUM, n, 11803)
+    rise = 1.0 - np.exp(-t / 0.004)
+    env = rise * np.exp(-t * 7.8) * (1.0 + 0.5 * np.exp(-t * 40))
+    return hiss * env * _cosine_tail(n, 0.06)
+
+
+def passing_wind():
+    """Decision 1180: opposite-track train meeting aerodynamic pressure wave and
+    body rush (0.9 s asymmetric bow pulse + Doppler brightness sweep)."""
+    n = int(0.90 * SR)
+    t = np.arange(n) / SR
+    u = t / (n / SR)
+    air = shaped(PASSING_AIR_SPECTRUM, n, 11804)
+    rail = shaped(PASSING_RAIL_SPECTRUM, n, 11805)
+    crest = np.exp(-0.5 * ((u - 0.42) / 0.13) ** 2)
+    wake = 0.42 * np.exp(-0.5 * ((u - 0.68) / 0.17) ** 2)
+    bow = 0.55 * np.sin(2 * np.pi * 52 * (t - 0.38)) * np.exp(-0.5 * ((u - 0.42) / 0.08) ** 2)
+    lpf = np.zeros(n)
+    y = 0.0
+    cut = np.where(u < 0.45, 0.85, 0.85 - 0.60 * np.clip((u - 0.45) / 0.45, 0, 1))
+    mixed = (air * 0.72 + rail * 0.48) * (crest + wake)
+    for j in range(n):
+        y += cut[j] * (mixed[j] - y)
+        lpf[j] = y
+    edge = np.sin(np.pi * u) ** 0.7
+    return (lpf + bow) * edge
+
+
+def door_lock():
+    """Decision 1180: station cab door pneumatic-mechanical latch (double deadbolt
+    engagement at 0 and 24 ms, damped below 1.5 kHz)."""
+    n = int(0.20 * SR)
+    t = np.arange(n) / SR
+    t2 = np.maximum(0.0, t - 0.024)
+    modes_a = (
+        1.0 * np.sin(2 * np.pi * 178 * t) * np.exp(-t * 36)
+        + 0.60 * np.sin(2 * np.pi * 306 * t) * np.exp(-t * 48)
+        + 0.24 * np.sin(2 * np.pi * 528 * t) * np.exp(-t * 70)
+    )
+    modes_b = np.where(
+        t >= 0.024,
+        (
+            0.82 * np.sin(2 * np.pi * 178 * t2) * np.exp(-t2 * 38)
+            + 0.52 * np.sin(2 * np.pi * 306 * t2) * np.exp(-t2 * 52)
+            + 0.20 * np.sin(2 * np.pi * 528 * t2) * np.exp(-t2 * 75)
+        ) * np.minimum(1.0, t2 / 0.0015),
+        0.0,
+    )
+    thump = 0.50 * np.sin(2 * np.pi * 65 * t) * np.exp(-t * 28)
+    noise = np.random.default_rng(11806).standard_normal(n)
+    y = 0.0
+    low = np.zeros(n)
+    for j in range(n):
+        y += 0.14 * (noise[j] - y)
+        low[j] = y
+    contact = low * (np.exp(-t * 95) + np.where(t >= 0.024, 0.75 * np.exp(-t2 * 95), 0.0))
+    rise = np.minimum(1.0, t / 0.0015)
+    return rise * (modes_a + modes_b + thump + 0.5 * contact) * _cosine_tail(n, 0.025)
+
+
 # Decision 343: the running loops, made to the spectra of recordings of
 # trains running (`measure_running_spectrum.py`; the recordings, their
 # licences and the stretches measured are in README.md). Median
@@ -502,15 +654,19 @@ WEATHER_SPECTRA = {
     # A typhoon's wind and rain in Tamsui.
     "typhoon": [-20, -20, -18, -13, -12, -7, -7, -13, -5, -5, -5, -2, -4, -3,
                 -5, -4, -3, -2, 0, -1, -3, -7, -12, -16, -17, -17, -20],
+    # Decision 1180: muffled cab roof & windshield rain (strong attenuation >1.5 kHz,
+    # energy centered in 250 Hz – 1.5 kHz).
+    "cabRain": [-36, -37, -35, -34, -33, -21, -11, -7, -8, -3, -1, -1, 0, -2,
+                -3, -2, -5, -9, -16, -24, -30, -39, -48, -61, -75, -81, -87],
 }
 # How the loudness of each half second wanders (its standard deviation in
 # dB, measured from the same recordings), and how slowly: the typhoon's
 # gusts last about a second (their loudness half forgotten after one),
 # the rain drifts.
-WEATHER_SWING = {"rain": (1.8, 0.25), "typhoon": (3.0, 0.4)}
+WEATHER_SWING = {"rain": (1.8, 0.25), "typhoon": (3.0, 0.4), "cabRain": (1.9, 0.25)}
 # Whole IMA4 packets: the rain 8 s, the typhoon 12 s, so its gusts repeat
 # less often.
-WEATHER_FRAMES = {"rain": 8 * SR, "typhoon": 12 * SR}
+WEATHER_FRAMES = {"rain": 8 * SR, "typhoon": 12 * SR, "cabRain": 8 * SR}
 THUNDER = {
     # The clap's first second, above the rain, and its rumble 2-10 s after.
     "first": [-17, -13, -11, -4, -3, -2, 0, -3, -2, -3, -6, -9, -14, -18,
@@ -732,7 +888,7 @@ def music_files(tune):
         lufs, ceiling, most = (DEPARTURE_LUFS, CHIME_PEAK, CHIME_PEAK) if music.get("role") == "departure" else (MUSIC_LUFS, MUSIC_CEILING, 0.9)
         gain = 10 ** ((lufs - loudness_lufs(once[:n])) / 20)
         once = sampled_music.limit(once, gain, ceiling) * gain
-        if np.abs(once).max() > most:
+        if np.abs(once).max() > most + 1e-9:
             raise SystemExit(f"{music['once']}: peaks at {np.abs(once).max():.2f}")
         files[music["once"]] = once
     return files
@@ -971,12 +1127,78 @@ SYNTH_SOURCES = {
     },
     "rain-steady.caf": "weather(\"rain\"), decision 346",
     "rain-typhoon.caf": "weather(\"typhoon\"), decision 346",
+    "rain-cab.caf": "weather(\"cabRain\"), decision 1180",
+    "run-bridge.caf": "bridge_rumble(), decision 1180",
     "thunder.caf": "thunder(), decision 346",
     "ticket-issued.wav": "ticket(), decision 373",
+    "notch-click.wav": "notch_click(), decision 1180",
+    "air-brake.wav": "air_brake(), decision 1180",
+    "brake-release.wav": "brake_release(), decision 1180",
+    "passing-wind.wav": "passing_wind(), decision 1180",
+    "door-lock.wav": "door_lock(), decision 1180",
     **{f"horn-{kind}.wav": f"horn(\"{kind}\"), decision 403" for kind in HORNS},
     "garbage-truck.caf": "garbage_truck(), decision 437",
     "sleigh-bells.caf": "sleigh_bells(), decision 831",
 }
+
+CROWD_MURMUR_SRC = os.path.expanduser("~/SwiftRailMac/library/train/audio/rail_a/crowd-murmur.wav")
+CROWD_MURMUR_FRAMES = int(15.5 * SR)  # 744,000 frames: whole 64-frame IMA4 packets
+
+
+def convert_crowd_murmur(src, dst):
+    """Decision 1180: convert the author's self-authored crowd murmur WAV to a
+    48 kHz seamless IMA4 loop (15.5 s = 744,000 frames) with equal-power loop
+    crossfade, rounded zero-crossing start, and normalized peak 0.40."""
+    with wave.open(src, "rb") as w:
+        assert w.getnchannels() == 1 and w.getsampwidth() == 2
+        src_sr = w.getframerate()
+        raw = w.readframes(w.getnframes())
+    pcm = np.frombuffer(raw, dtype="<i2").astype(np.float64) / 32768.0
+    target_n = int(round(len(pcm) * SR / src_sr))
+    spec = np.fft.rfft(pcm)
+    up_spec = np.zeros(target_n // 2 + 1, dtype=np.complex128)
+    copy_bins = min(len(spec), len(up_spec))
+    up_spec[:copy_bins] = spec[:copy_bins] * (target_n / len(pcm))
+    up = np.fft.irfft(up_spec, n=target_n)
+    assert len(up) > CROWD_MURMUR_FRAMES
+    overlap = len(up) - CROWD_MURMUR_FRAMES
+    loop = up[:CROWD_MURMUR_FRAMES].copy()
+    fade = 0.5 - 0.5 * np.cos(np.pi * np.arange(overlap) / overlap)
+    loop[:overlap] = loop[:overlap] * np.sqrt(fade) + up[CROWD_MURMUR_FRAMES:] * np.sqrt(1.0 - fade)
+    write_caf(dst, normalized(from_zero(loop), 0.40))
+
+
+AUTHORED_FILES = {
+    "crowd-murmur.caf": {
+        "kind": "ambience",
+        "authored": "convert_crowd_murmur(crowd-murmur.wav), decision 1180",
+        "sourceSha256": "71005387c2496bfd66d251e074628fa0be5d0569d89d2e7ba108237f02cae107",
+    },
+}
+
+
+def write_train_sim_pack(out_dir):
+    """Decision 1180: synthesize the 6 cab/track cues and convert the author's
+    station crowd murmur loop into `out_dir`."""
+    os.makedirs(out_dir, exist_ok=True)
+    write_caf(os.path.join(out_dir, "rain-cab.caf"), normalized(weather("cabRain"), 0.5))
+    write_caf(os.path.join(out_dir, "run-bridge.caf"), normalized(bridge_rumble(), 0.5))
+    committed_crowd = os.path.join(ROOT, "RailwayGameApp", "Resources", "Audio", "crowd-murmur.caf")
+    dst_crowd = os.path.join(out_dir, "crowd-murmur.caf")
+    expected_sha = AUTHORED_FILES["crowd-murmur.caf"]["sourceSha256"]
+    if os.path.exists(CROWD_MURMUR_SRC):
+        convert_crowd_murmur(CROWD_MURMUR_SRC, dst_crowd)
+    elif os.path.exists(committed_crowd) and os.path.abspath(dst_crowd) != os.path.abspath(committed_crowd):
+        shutil.copyfile(committed_crowd, dst_crowd)
+    elif not os.path.exists(dst_crowd):
+        raise SystemExit(f"missing {CROWD_MURMUR_SRC} and committed {committed_crowd}")
+    if sha256(dst_crowd) != expected_sha:
+        raise SystemExit(f"crowd-murmur.caf sha256 {sha256(dst_crowd)} != expected {expected_sha}")
+    write_wav(os.path.join(out_dir, "notch-click.wav"), normalized(notch_click(), 0.55))
+    write_wav(os.path.join(out_dir, "air-brake.wav"), normalized(air_brake(), 0.45))
+    write_wav(os.path.join(out_dir, "brake-release.wav"), normalized(brake_release(), 0.48))
+    write_wav(os.path.join(out_dir, "passing-wind.wav"), normalized(passing_wind(), 0.60))
+    write_wav(os.path.join(out_dir, "door-lock.wav"), normalized(door_lock(), 0.55))
 
 
 def manifest(out_dir):
@@ -1030,6 +1252,8 @@ def manifest(out_dir):
             "rate": melody_samples.RATE,
             "chamberBank": {"name": chamber["name"], "spec": relative(chamber_bank.SPEC), "specSha256": sha256(chamber_bank.SPEC), "sha256": chamber["sha256"]},
         }
+    for file, meta in AUTHORED_FILES.items():
+        by_file[file] = dict(meta)
     for file in sorted(os.listdir(out_dir)):
         entry = {"file": file}
         if file in by_file:
@@ -1095,6 +1319,8 @@ def main(out_dir):
     write_caf(os.path.join(out_dir, "rain-steady.caf"), normalized(weather("rain"), 0.5))
     write_caf(os.path.join(out_dir, "rain-typhoon.caf"), normalized(weather("typhoon"), 0.5))
     write_caf(os.path.join(out_dir, "thunder.caf"), normalized(thunder(), 0.7))
+    # Decision 1180: bridge, cab rain, cab cues, and converted station murmur.
+    write_train_sim_pack(out_dir)
     # Decision 437: the evening garbage truck's tune.
     write_caf(os.path.join(out_dir, "garbage-truck.caf"), normalized(garbage_truck(), 0.5))
     # Decision 831: Santa's sleigh's bells.
@@ -1196,6 +1422,39 @@ def check(out_dir):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--check":
         check(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--pack-1180":
+        out_dir = sys.argv[2]
+        write_train_sim_pack(out_dir)
+        pack_files = {
+            "air-brake.wav",
+            "brake-release.wav",
+            "crowd-murmur.caf",
+            "door-lock.wav",
+            "notch-click.wav",
+            "passing-wind.wav",
+            "rain-cab.caf",
+            "run-bridge.caf",
+        }
+        with open(MANIFEST, encoding="utf-8") as f:
+            existing = json.load(f)
+        by_name = {entry["file"]: entry for entry in existing["files"] if entry["file"] not in pack_files}
+        for file in sorted(pack_files):
+            entry = {"file": file}
+            if file in AUTHORED_FILES:
+                entry.update(AUTHORED_FILES[file])
+            else:
+                entry["kind"] = (
+                    "running" if file.startswith("run-")
+                    else "weather" if file.startswith(("rain-", "thunder"))
+                    else "sound"
+                )
+                entry["synth"] = f"make_game_audio.py {SYNTH_SOURCES[file]}"
+            loops = file.endswith(".caf")
+            entry.update(measured(os.path.join(out_dir, file), loops=loops))
+            by_name[file] = entry
+        existing["files"] = [by_name[name] for name in sorted(by_name)]
+        with open(MANIFEST, "w", encoding="utf-8") as f:
+            f.write(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
     elif len(sys.argv) == 2:
         main(sys.argv[1])
         with open(MANIFEST, "w", encoding="utf-8") as f:

@@ -261,13 +261,30 @@ extension GameSession {
     /// they changed: after a step, and when following starts or stops.
     func updateFollowSounds() {
         if let runningSound {
-            let sound = RunningSound.of(following: followedTrain, in: world, driven: manualDriveSound)
+            let sound = RunningSound.of(following: followedTrain, in: world, driven: manualDriveSound, onBridge: manualDriveOnBridge)
             if sound != lastRunningSound {
                 lastRunningSound = sound
                 runningSound(sound)
             }
         }
+        updatePlatformAmbienceSound()
         updateMusicDuck()
+    }
+
+    /// Decision 1180: notifies the app of station crowd murmur from either
+    /// the followed train's stop state or the 3D camera's nearby platform.
+    func updatePlatformAmbienceSound() {
+        guard let platformAmbienceSound else { return }
+        let follow = PlatformAmbienceSound.of(following: followedTrain, in: world, isCab: isCabView)
+        let chosen: PlatformAmbienceSound? = switch (follow, nearbyStationAmbience) {
+        case (let a?, let b?): a.volume >= b.volume ? a : b
+        case (let a?, nil): a
+        case (nil, let b?): b
+        case (nil, nil): nil
+        }
+        guard chosen != lastPlatformAmbienceSound else { return }
+        lastPlatformAmbienceSound = chosen
+        platformAmbienceSound(chosen)
     }
 
     /// Tells the app the factor on the music when it changed: the follow
@@ -542,6 +559,9 @@ extension GameSession {
         else { return }
         let watched = watchedTrainIDs
         guard !watched.isEmpty || !departuresPlayed.isEmpty else { return }
+        for _ in SoundCue.doorLocks(from: before, to: world, watched: watched) {
+            playSound(.doorLock)
+        }
         let closings = DepartureMelody.closings(from: before, to: world, watched: watched)
         departuresPlayed.formIntersection(closings)
         guard let closing = closings.first(where: { !departuresPlayed.contains($0) }) else { return }

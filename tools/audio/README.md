@@ -271,3 +271,25 @@ python3 -I tools/audio/measure_thunder.py SoundMap201504211.mp3 75.4 0 74 SoundM
 資料來源頁的「聲音」多了一筆（`DataSourceCredits` 的 `weatherSound`），寫六段的標題、錄音者、授權與連結。
 
 主題曲 64 小節、3/4 拍、150 bpm，3,686,400 個取樣，是 64 個取樣的整數倍（57,600 個），所以 CAF 結尾沒有補零；`sampled_loop()` 會檢查這一點。冬季曲 56 小節、120 bpm，5,376,000 個取樣（84,000 個），雖然只播一遍，`sampled_once()` 一樣檢查。改節奏或長度時，要保持這個條件，否則循環會有短暫的空隙。行駛聲每段 384,000 個取樣（8 秒；柴油的怠轉 192,000 個，4 秒），雨聲 8 秒、颱風 12 秒、雷聲 10 秒，也都是整數倍；而且從零點附近開始：IMA4 的封包從靜音解起，離零點開始的循環每一圈都會「喀」一聲。
+
+## 駕駛室與軌道環境音效包（決策 1180）
+
+`TRAIN-SIM-AUDIO-PACK` 在不動既有 15 個電聯車馬達聲、3 個柴油引擎聲、既有行駛聲與配樂下，補齊 8 個聲音（7 個程式合成 + 1 個作者自有錄音轉檔）：
+
+| 檔名 | 類型 | 說明 |
+| --- | --- | --- |
+| `notch-click.wav` | `sound` | 手動駕駛電門／軔機切換段位喀噠聲（雙棘爪金屬敲擊 + 桿身模態） |
+| `air-brake.wav` | `sound` | 手動駕駛進軔排氣嘶聲（含微弱 1470 Hz 閥笛） |
+| `brake-release.wav` | `sound` | 手動駕駛鬆軔排氣嘶聲（高頻較亮、快速消散） |
+| `run-bridge.caf` | `running` | 過鐵橋低頻轟鳴循環（4 秒 = 192,000 取樣，73% 能量在 250 Hz 以下，疊加鋼梁模態） |
+| `passing-wind.wav` | `sound` | 對向會車氣動風壓與車身風切（非對稱車頭正負壓波 + 都卜勒亮度滑落） |
+| `door-lock.wav` | `sound` | 跟車停站發車前關門鎖聲（雙段鎖舌敲擊，1.5 kHz 以上衰減） |
+| `rain-cab.caf` | `weather` | 駕駛室雨聲循環（8 秒 = 384,000 取樣，高頻被車頂與擋風玻璃隔音，集中 250 Hz–1.5 kHz） |
+| `crowd-murmur.caf` | `ambience` | 車站月台背景人聲循環（15.5 秒 = 744,000 取樣，作者既有創作轉為 48 kHz 無縫 IMA4 循環） |
+
+只重新產出這 8 個檔並更新 `manifest.json`（不改動其餘 69 個既有檔案）：
+
+```sh
+python3 tools/audio/make_game_audio.py --pack-1180 RailwayGameApp/Resources/Audio
+```
+

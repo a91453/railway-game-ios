@@ -73,6 +73,25 @@ public struct RunningSound: Hashable, Sendable {
         }
     }
 
+    /// Decision 1180: hollow low-frequency truss/bridge boom layered beneath
+    /// the wheel loop while the followed train crosses a bridge span.
+    public struct Bridge: Hashable, Sendable {
+        public let volume: Double
+        public let rate: Double
+        public static let resource = (name: "run-bridge", extension: "caf")
+
+        static func of(atKMH kmh: Double) -> Bridge? {
+            guard kmh >= RunningSound.quietBelowKMH else { return nil }
+            let full = 80.0
+            let share = min(max((kmh - RunningSound.quietBelowKMH) / (full - RunningSound.quietBelowKMH), 0), 1)
+            let decibels = ((RunningSound.quietestDecibels * (1 - share)) / RunningSound.volumeStepDecibels).rounded() * RunningSound.volumeStepDecibels
+            let volume = min(1, max(0, pow(10, decibels / 20)))
+            let rawRate = min(max(kmh / 60.0, RunningSound.slowestRate), RunningSound.fastestRate)
+            let rate = (rawRate / RunningSound.rateStep).rounded() * RunningSound.rateStep
+            return Bridge(volume: volume, rate: rate)
+        }
+    }
+
     /// The loop that plays.
     public let loop: Loop
     /// The factor on the loop's own volume, `1` at full speed.
@@ -84,6 +103,9 @@ public struct RunningSound: Hashable, Sendable {
     /// diesel, a train hauled by a locomotive, one coasting). Below 5 km/h
     /// the motors sound alone, ``volume`` 0.
     public internal(set) var motor: MotorSound? = nil
+    /// Decision 1180: low-frequency bridge rumble layered underneath while
+    /// crossing a `.bridge` track section at speed, `nil` otherwise.
+    public internal(set) var bridge: Bridge? = nil
 
     /// Below this the train is about to stand: nothing plays.
     static let quietBelowKMH = 5.0
@@ -174,23 +196,36 @@ public struct RunningSound: Hashable, Sendable {
     /// Decision 686: `driven` is the speed and the drive of a run the
     /// player drives by hand (``ManualDrive``), heard instead of the
     /// world's train's: the motors and the engine follow the handle.
-    static func of(following train: Train?, in world: GameWorld, driven: (kmh: Double, drive: GameWorld.TrainDrive?)? = nil) -> RunningSound? {
+    static func isOnBridge(train: Train, in world: GameWorld) -> Bool {
+        guard case .onEdge(let traversal, let offset)? = train.position,
+              let edge = world.network.edge(traversal.edge) else { return false }
+        let along = traversal.direction == .forward ? offset : edge.length - offset
+        return edge.sectionSpans.contains {
+            $0.kind == .bridge && $0.start <= along && (along < $0.end || (along == edge.length && $0.end == edge.length))
+        }
+    }
+
+    static func of(following train: Train?, in world: GameWorld, driven: (kmh: Double, drive: GameWorld.TrainDrive?)? = nil, onBridge: Bool? = nil) -> RunningSound? {
         guard let train, !world.clock.isPaused,
               world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         else { return nil }
         let kmh = driven?.kmh ?? world.trainSpeedKMH(of: train.id)
+        let bridge = (onBridge ?? isOnBridge(train: train, in: world)) ? Bridge.of(atKMH: kmh) : nil
         if isDiesel(train, in: world) {
             let powering = driven.map { $0.drive == .powering || $0.drive == .holding } ?? !world.trainIsSlowing(train.id)
-            return ofDiesel(atKMH: kmh, powering: powering)
+            var diesel = ofDiesel(atKMH: kmh, powering: powering)
+            diesel.bridge = bridge
+            return diesel
         }
         let wheels: Loop = train.performance.isHighSpeed ? .highSpeed : .electric
         let drive = driven.map(\.drive) ?? world.trainDrive(train.id)
         let motor = hasMotors(train, in: world) ? MotorSound.of(drive, atKMH: kmh, under: wheels) : nil
         guard var sound = of(wheels, atKMH: kmh) else {
             // Below 5 km/h, the motors alone.
-            return motor.map { RunningSound(loop: wheels, volume: 0, rate: 1, motor: $0) }
+            return motor.map { RunningSound(loop: wheels, volume: 0, rate: 1, motor: $0, bridge: bridge) }
         }
         sound.motor = motor
+        sound.bridge = bridge
         return sound
     }
 }

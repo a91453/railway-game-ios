@@ -69,22 +69,86 @@ enum TrainTrackReach {
     /// Decision 686: or `ahead` world units of it, for a run driven by
     /// hand (``ManualDriveTrack``).
     static func front(of train: Train, in world: GameWorld, ahead: Int64 = Self.ahead) -> [WorldCoordinate] {
-        guard let position = train.position, let head = world.location(of: position),
-              case .onEdge(var traversal, var start) = position else { return [] }
+        guard let position = train.position, let head = world.location(of: position) else { return [] }
         var points = [head.position]
+        frontSegments(of: train, in: world, ahead: ahead) { traversal, start, end, _ in
+            guard let geometry = world.trackGeometry(of: traversal.edge) else { return }
+            walk(geometry, traversal.direction, from: start, to: end, into: &points)
+        }
+        return points
+    }
+
+    /// Decision 1180: bridge intervals along `train`'s upcoming manual-drive
+    /// track (and under its nose at take-over), in metres relative to the head
+    /// at take-over.
+    static func bridgeRanges(of train: Train, in world: GameWorld, ahead: Int64) -> [ClosedRange<Double>] {
+        guard case .onEdge(let initialTraversal, let initialStart)? = train.position else { return [] }
+        var raw: [ClosedRange<Double>] = []
+        let scale = 1.0 / Double(WorldCoordinate.unitsPerMetre)
+        if let firstEdge = world.network.edge(initialTraversal.edge) {
+            let backLimit = max(0, initialStart - train.length)
+            appendBridgeRanges(edge: firstEdge, direction: initialTraversal.direction,
+                               from: backLimit, to: initialStart, walked: -(initialStart - backLimit),
+                               scale: scale, into: &raw)
+        }
+        frontSegments(of: train, in: world, ahead: ahead) { traversal, start, end, walked in
+            guard let edge = world.network.edge(traversal.edge) else { return }
+            appendBridgeRanges(edge: edge, direction: traversal.direction, from: start, to: end, walked: walked, scale: scale, into: &raw)
+        }
+        let sorted = raw.sorted { $0.lowerBound < $1.lowerBound }
+        var merged: [ClosedRange<Double>] = []
+        for range in sorted {
+            if let last = merged.last, range.lowerBound <= last.upperBound + 0.5 {
+                merged[merged.count - 1] = last.lowerBound...max(last.upperBound, range.upperBound)
+            } else {
+                merged.append(range)
+            }
+        }
+        return merged
+    }
+
+    private static func frontSegments(
+        of train: Train,
+        in world: GameWorld,
+        ahead: Int64,
+        visit: (_ traversal: TrackTraversal, _ start: Int64, _ end: Int64, _ walked: Int64) -> Void
+    ) {
+        guard let position = train.position, case .onEdge(var traversal, var start) = position else { return }
         var remaining = ahead
+        var walked: Int64 = 0
         var path = world.pathAhead(of: train.id).makeIterator()
         while remaining > 0, let geometry = world.trackGeometry(of: traversal.edge) {
             let end = min(geometry.length, start + remaining)
-            walk(geometry, traversal.direction, from: start, to: end, into: &points)
-            remaining -= end - start
+            visit(traversal, start, end, walked)
+            let span = end - start
+            walked += span
+            remaining -= span
             guard remaining > 0 else { break }
             let ways = world.transitions(after: traversal)
             guard let next = path.next().flatMap({ planned in ways.first { $0 == planned } }) ?? ways.first else { break }
             traversal = next
             start = 0
         }
-        return points
+    }
+
+    private static func appendBridgeRanges(
+        edge: TrackEdge,
+        direction: TrackEdgeDirection,
+        from start: Int64,
+        to end: Int64,
+        walked: Int64,
+        scale: Double,
+        into ranges: inout [ClosedRange<Double>]
+    ) {
+        for span in edge.sectionSpans where span.kind == .bridge {
+            let (lo, hi) = direction == .forward ? (span.start, span.end) : (edge.length - span.end, edge.length - span.start)
+            let clippedLo = max(lo, start)
+            let clippedHi = min(hi, end)
+            guard clippedLo < clippedHi else { continue }
+            let m0 = Double(walked + (clippedLo - start)) * scale
+            let m1 = Double(walked + (clippedHi - start)) * scale
+            ranges.append(m0...m1)
+        }
     }
 
     /// TURNBACK (the owner's report of 2026-11-27: the maglev, monorail
