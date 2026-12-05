@@ -87,6 +87,15 @@ extension RealLineLaying {
     /// every ``zigzagGroundStep``.
     static let zigzagDeepestCutting = Double(TrackSectionRules.deepestCutting) - RealLineAcquisition.metre
     static let zigzagGroundStep = 8 * RealLineAcquisition.metre
+    /// How much further from the ground than they ask the line's stations
+    /// may stand, tried in turn: ``TrackRise/slack`` and one step more.
+    /// A leg that climbs at the line's grade all the way from its turnout
+    /// to a station already as far down as the last of those has nothing
+    /// left to be laid gentler with (Alishan's last, 神木 to 阿里山, on the
+    /// whole-Taiwan map: 83.8 m in 1,269 m, the station 0.3 m above the
+    /// last step, the gentler laying half a metre under it), and its edges
+    /// across the drawing's corners stayed steeper than the grade.
+    static let zigzagSlack = TrackRise.slack + [16 * RealWorldDemo.metre]
     /// Decision 1149: how far past the other track a passage where the
     /// line crosses itself may go: no nearer bound than the ground's.
     static let zigzagOpen = 1_000 * RealLineAcquisition.metre
@@ -416,7 +425,7 @@ extension RealLineLaying {
             var laid: RealWorldDemo.TrackPlan?
             var laidRise: TrackRise?
             for _ in 0...(RealLineAcquisition.gradeRelays + 1) {
-                guard let rise = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, gentler: gentler) else {
+                guard let rise = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, slack: Self.zigzagSlack, gentler: gentler) else {
                     break
                 }
                 if !crossed {
