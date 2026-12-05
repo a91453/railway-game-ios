@@ -190,5 +190,7 @@ extension Map3DLandmarkRegistry {
         Map3DYamaguchiRurikojiPagodaGrove.registration,
         Map3DKaratsuCastleGrove.registration,
         Map3DMunakataTaishaGrove.registration,
+        Map3DKagoshimaKamouOokusu.registration,
+        Map3DHKQueenVictoriaStatue.registration,
     ]
 }

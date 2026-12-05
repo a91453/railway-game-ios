@@ -12,7 +12,8 @@ enum Map3DProvincialCityGodTemple {
 
     static let registration = Map3DLandmarkRegistration(
         id: "tpe-temple-provincial-city-god", map: "taiwan",
-        latitude: 25.0438818, longitude: 121.5126806,
+        // Decision 1175 (LANDMARK-OSM-ALIGN): shifted 8 m south onto OSM way 552620589.
+        latitude: 25.0438099, longitude: 121.5126806,
         palette: palette,
         encoded: encoded,
         size: (16.98, 30.54, 12.05))

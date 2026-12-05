@@ -51,8 +51,9 @@ enum Map3DOmuraDepotOffice {
         // The studio's place for it on the clear ground east of the sheds
         // (README §1.1: OpenStreetMap's way 951579141 stands over a
         // stabling track), its long side towards 168.3°
-        // (glb_to_swift.py --turn -78.3).
-        latitude: 32.9542318, longitude: 129.9465771,
+        // (glb_to_swift.py --turn -78.3); decision 1175 (LANDMARK-OSM-ALIGN)
+        // shifts it 7.5 m west and 8.5 m south onto OSM way 951579139.
+        latitude: 32.9541549, longitude: 129.9464962,
         palette: palette,
         glass: [5],
         encoded: encoded,

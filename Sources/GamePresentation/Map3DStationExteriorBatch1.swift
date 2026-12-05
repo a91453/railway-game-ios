@@ -748,13 +748,14 @@ private extension StationKitBuilder {
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
         footprint(Map3DStationExteriorBatch1.mainFootprint, color: Map3DPalette.concrete)
         footprint(Map3DStationExteriorBatch1.oldFootprint, color: Map3DPalette.brick)
-        // Decision 1174: the 2016 elevated station, the studio's model
-        // (``Map3DTaichungNewStation``), its hall's middle where the
-        // study's was, turned as OpenStreetMap's smallest rectangle round
-        // the station is (20.9529° from east towards north; the mesh is
-        // written already turned, so east is its x and north its y).
+        // Decision 1174 & 1175 (LANDMARK-OSM-ALIGN): the 2016 elevated
+        // station, the studio's model (``Map3DTaichungNewStation``), its
+        // hall's middle where the study's was; the mesh is written turned
+        // 20.9529° from east towards north, and `bearing: 87` turns it a
+        // further 3° counter-clockwise to 23.9529° along the real tracks
+        // (23–25° in station).
         if let hall = Map3DTaichungNewStation.model(far: detail == .far) {
-            addExteriorModel(hall, at: Map3DPoint(Map3DTaichungNewStation.origin.east, 0, Map3DTaichungNewStation.origin.north), bearing: 90)
+            addExteriorModel(hall, at: Map3DPoint(Map3DTaichungNewStation.origin.east, 0, Map3DTaichungNewStation.origin.north), bearing: 87)
         }
 
         // Decision 945 (continued): Old Taichung 1917 national-monument station

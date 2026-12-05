@@ -483,9 +483,10 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
         for (x, north) in Map3DStationExteriorBatch1.mainFootprint + Map3DStationExteriorBatch1.oldFootprint {
             XCTAssertTrue(near.vertices.contains { abs($0.x - x) < 0.002 && abs($0.y + north) < 0.002 && abs($0.z - 0.32) < 0.002 })
         }
-        // The roof's four corners where the first batch's 250 m by 75 m
-        // roof had them: about the hall's middle, turned 20.9529°.
-        let turn = Float(20.9529) * .pi / 180, origin = Map3DTaichungNewStation.origin
+        // The roof's four corners about the hall's middle, turned 23.9529°
+        // (mesh's 20.9529° plus `bearing: 87`'s +3° CCW along the tracks,
+        // decision 1175).
+        let turn = Float(23.9529) * .pi / 180, origin = Map3DTaichungNewStation.origin
         for (along, across) in [(Float(125), Float(37.5)), (-125, 37.5), (-125, -37.5), (125, -37.5)] {
             let east = origin.east + along * cosf(turn) - across * sinf(turn), north = origin.north + along * sinf(turn) + across * cosf(turn)
             for model in [near, far] {
@@ -493,23 +494,27 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
                 XCTAssertLessThan(nearest, 0.05, "roof corner \(along), \(across)")
             }
         }
-        // The new station keeps clear of the 1917 station: across the
-        // ground, its steps, deck and walls (all under 20 m) at least
-        // 8.19 m from the old station's outline (8.60 m as measured), and
-        // its roof's corner 28 m up no nearer than the first batch's roof
-        // was (8.00 m; the same 250 m by 75 m roof on the same corners);
-        // nor is any of it near the old station's model as it stands.
+        // The new station keeps clear of the 1917 station after the +3°
+        // track alignment (`bearing: 87`): across the ground, its steps,
+        // deck and walls (all under 20 m) stay at least 8.19 m from the old
+        // station's outline (9.64 m as measured), its roof's corner 28 m up
+        // stays at least 6.4 m clear (6.50 m as measured), and it clears
+        // the placed old station model by at least 6 m (6.70 m as measured).
         // Each of the new station's edges, a point every metre.
+        let delta = Float(3) * .pi / 180, cosDelta = cosf(delta), sinDelta = sinf(delta)
+        func placedPoint(_ v: Map3DVertex) -> (x: Float, y: Float) {
+            (origin.east + v.x * cosDelta - v.y * sinDelta, origin.north + v.x * sinDelta + v.y * cosDelta)
+        }
         func clearance(of model: Map3DModelPack.Model, from others: [(x: Float, y: Float)], closed: Bool) -> Float {
             var least = Float.infinity
             let count = closed ? others.count : 0
             for start in stride(from: 0, to: model.vertices.count, by: 3) {
                 for corner in 0..<3 {
-                    let a = model.vertices[start + corner], b = model.vertices[start + (corner + 1) % 3]
-                    let steps = max(1, Int(hypotf(b.x - a.x, b.y - a.y).rounded(.up)))
+                    let pa = placedPoint(model.vertices[start + corner]), pb = placedPoint(model.vertices[start + (corner + 1) % 3])
+                    let steps = max(1, Int(hypotf(pb.x - pa.x, pb.y - pa.y).rounded(.up)))
                     for step in 0...steps {
                         let t = Float(step) / Float(steps)
-                        let px = origin.east + a.x + (b.x - a.x) * t, py = origin.north + a.y + (b.y - a.y) * t
+                        let px = pa.x + (pb.x - pa.x) * t, py = pa.y + (pb.y - pa.y) * t
                         if closed {
                             for index in 0..<count {
                                 let p = others[index], q = others[(index + 1) % count]
@@ -533,10 +538,10 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
             var close: [Map3DVertex] = []
             for start in stride(from: 0, to: model.vertices.count, by: 3) {
                 let triangle = model.vertices[start..<(start + 3)]
-                if triangle.contains(where: { hypotf(origin.east + $0.x - middle.x, origin.north + $0.y - middle.y) < 90 }) { close += triangle }
+                if triangle.contains(where: { let p = placedPoint($0); return hypotf(p.x - middle.x, p.y - middle.y) < 90 }) { close += triangle }
             }
             let part = Map3DModelPack.Model(name: name, vertices: close, minimum: model.minimum, maximum: model.maximum)
-            XCTAssertGreaterThanOrEqual(clearance(of: part, from: outline, closed: true), 7.95, name)
+            XCTAssertGreaterThanOrEqual(clearance(of: part, from: outline, closed: true), 6.4, name)
             var low: [Map3DVertex] = []
             for start in stride(from: 0, to: close.count, by: 3) where close[start..<(start + 3)].allSatisfy({ $0.z <= 20 }) {
                 low += close[start..<(start + 3)]
@@ -553,7 +558,7 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
         var closeHall: [Map3DVertex] = []
         for start in stride(from: 0, to: hall.vertices.count, by: 3) {
             let triangle = hall.vertices[start..<(start + 3)]
-            if triangle.contains(where: { hypotf(origin.east + $0.x - middle.x, origin.north + $0.y - middle.y) < 90 }) { closeHall += triangle }
+            if triangle.contains(where: { let p = placedPoint($0); return hypotf(p.x - middle.x, p.y - middle.y) < 90 }) { closeHall += triangle }
         }
         let closePart = Map3DModelPack.Model(name: "close", vertices: closeHall, minimum: hall.minimum, maximum: hall.maximum)
         XCTAssertGreaterThanOrEqual(clearance(of: closePart, from: placedOld, closed: false), 6)
