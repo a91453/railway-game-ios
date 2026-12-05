@@ -871,7 +871,7 @@ struct Map3DPreviewScreen: View {
     /// FOLLOWBUS) a bus; a bus has no platform, so its station view is from
     /// behind.
     private var isInCabView: Bool {
-        guard let follow = followed(ambient: ambient) else { return false }
+        guard let follow = followed(ambient: ambientScreen?.ambient) else { return false }
         switch follow.subject {
         case .train, .realTrain:
             return follow.view == .cab || follow.view == .window
