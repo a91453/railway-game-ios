@@ -210,6 +210,10 @@ public struct TrainMotion: Sendable {
         /// platform behind it, in world units
         /// (``TrainTrackReach/turnRoom(of:in:)``); `nil` otherwise.
         var turnRoom: Double?
+        /// Decision 1159: its locomotive behind, pushing
+        /// (``Map3DPushPull/pushed(in:)``): its cars are laid last car
+        /// first.
+        var pushed = false
 
         /// TURNBACK: ``turnRoom`` at `progress`, where its tail was then:
         /// nearer the platform's end before it moved on.
@@ -294,7 +298,7 @@ public struct TrainMotion: Sendable {
         }
     }
 
-    public let runs: [Run]
+    public private(set) var runs: [Run]
     /// When the tick was seen and how long the glide to it takes, in
     /// seconds of the caller's clock.
     public let time: Double
@@ -306,6 +310,14 @@ public struct TrainMotion: Sendable {
     var source: Int?
     /// The game second the trains were seen at: `nil` for nothing moving.
     let second: Int64?
+
+    /// Decision 1159: the same trains, those of `trains` with their
+    /// locomotive behind (``Run/pushed``) and no other.
+    func pushing(_ trains: Set<TrainID>) -> TrainMotion {
+        var motion = self
+        for index in motion.runs.indices { motion.runs[index].pushed = trains.contains(motion.runs[index].train) }
+        return motion
+    }
 
     /// Nothing moving.
     public init() {
@@ -354,6 +366,8 @@ public struct TrainMotion: Sendable {
         }
         // Decision 837: what each freight train carries.
         let loads = Map3DFreightLoad.loads(in: world)
+        // Decision 1159: the trains whose locomotive is behind.
+        let pushed = Map3DPushPull.pushed(in: world)
         var runs: [Run] = []
         var samples: [TrainID: Sample] = [:]
         for train in world.trains {
@@ -393,7 +407,8 @@ public struct TrainMotion: Sendable {
                 livery: TrainLivery.of(type: train.type, performance: train.performance),
                 trail: trail, lag: lag, length: Double(train.length), carPitch: Double(train.carPitch), heading: heading,
                 aheadTrail: Trail(TrainTrackReach.front(of: train, in: world).map(Point.init)), bodyEnd: bodyEnd,
-                freightLoad: loads[train.id] ?? .empty, turnRoom: TrainTrackReach.turnRoom(of: train, in: world).map(Double.init)
+                freightLoad: loads[train.id] ?? .empty, turnRoom: TrainTrackReach.turnRoom(of: train, in: world).map(Double.init),
+                pushed: pushed.contains(train.id)
             ))
         }
         self.runs = runs

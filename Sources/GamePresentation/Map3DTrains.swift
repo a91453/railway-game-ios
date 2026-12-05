@@ -321,8 +321,13 @@ public enum Map3DTrains {
                 frame.shadows.addShadow(
                     inner: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length, width: carWidth),
                     outer: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length + 1, width: carWidth + 1), darkness: 0.38)
+                // Decision 1159: a pushed train's cars last car first
+                // (``cars(of:progress:heights:models:)`` laid them so),
+                // each turned the other way: the locomotive at the back,
+                // its cab still toward the coaches' far end.
+                let unit = run.pushed ? cars.count - 1 - index : index
                 if let models, hasModels, let eye,
-                   let near = layout?[index].model ?? models.modelIndex(forType: trainType, carIndex: index, count: cars.count),
+                   let near = layout?[index].model ?? models.modelIndex(forType: trainType, carIndex: unit, count: cars.count),
                    // Decision 408: past its set's reach, its far set's car.
                    // Decision 417: farther on a stronger device, nearer under load.
                    let model = models.model(near, forType: trainType, count: count, at: (base - eye).length, reach: reach) {
@@ -330,7 +335,7 @@ public enum Map3DTrains {
                     // the set's own tail.
                     // Decision 449: a set at its own lengths too (the
                     // push-pull set's back power car, its cab to the back).
-                    let turned = models.isTurned(forType: trainType, carIndex: index, count: cars.count)
+                    let turned = models.isTurned(forType: trainType, carIndex: unit, count: cars.count) != run.pushed
                     var car = instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
                                        stripe: stripe ?? band)
                     car.christmas = liveried && models.christmas[model] != nil
@@ -390,7 +395,8 @@ public enum Map3DTrains {
             : Map3DTrainSet.variant(of: heights.type(of: run.train), number: run.train.rawValue, locked: models?.locked ?? [])
         let hasModels = models?.models(forType: trainType) != nil
         // Decision 399: or each car at its model's own length.
-        let layout = hasModels ? models?.layout(forType: trainType, count: count) : nil
+        // Decision 1159: last car first, its locomotive behind.
+        let layout = (hasModels ? models?.layout(forType: trainType, count: count) : nil).map { run.pushed ? Self.backToFront($0) : $0 }
         // CAR-GAP: no gap but the models' own where they reach their
         // couplers.
         let touching = hasModels && models?.touches(forType: trainType, count: count) == true
@@ -410,6 +416,15 @@ public enum Map3DTrains {
         } ?? TrainCars.cars(body: body, heading: heading, count: count, gap: gap, length: TrainCars.carLength(pitch: run.carPitch), lead: lead,
                             track: track, turnRoom: room)
         return (trainType, hasModels, layout, cars)
+    }
+
+    /// Decision 1159: `layout` (``Map3DModelPack/layout(forType:count:)``)
+    /// from its last car to its first, each car's gap still the one
+    /// between it and the car now behind it.
+    static func backToFront(_ layout: [Map3DModelPack.LaidCar]) -> [Map3DModelPack.LaidCar] {
+        layout.indices.reversed().map { index in
+            Map3DModelPack.LaidCar(model: layout[index].model, length: layout[index].length, gap: index > 0 ? layout[index - 1].gap : 0)
+        }
     }
 
     /// Decision 334: the ring round a train asked about on a station's

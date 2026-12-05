@@ -28,6 +28,11 @@ extension RealBranchLine {
         /// Decision 1153: those of ``stops`` that are signal stations, where
         /// the trains turn back and nobody boards (Tateno's upper tail).
         var signals: Set<String> = []
+        /// Decision 1159: the end of the line its trains' locomotives stand
+        /// toward on the first leg, each turn back swapping which end of
+        /// the train leads (``Map3DPushPull``); `nil` for trains drawn
+        /// first car first whichever way they run.
+        var foot: String? = nil
     }
 
     /// Decision 1149: the lines laid with zigzags, by ``id``.
@@ -36,7 +41,10 @@ extension RealBranchLine {
         // passengers, only the points where the trains turn back (every
         // timetable passes them, `afr_schedule_dense.json`'s `"stop": false`);
         // Shenmu is the Shenmu line's station.
-        "afr:AFR_ALISHAN": Zigzags(lines: ["AFR_MAIN", "AFR_SHENMU"], stops: ["第一分道", "第二分道", "神木"], signals: ["第一分道", "第二分道"]),
+        "afr:AFR_ALISHAN": Zigzags(lines: ["AFR_MAIN", "AFR_SHENMU"], stops: ["第一分道", "第二分道", "神木"], signals: ["第一分道", "第二分道"],
+                                  // Decision 1159: the locomotive at the Chiayi end, pushing up the
+                                  // first leg (`afr-push-pull-0913.md`).
+                                  foot: "嘉義"),
         // Decision 1161 (TATENO-ZIGZAG): the Hohi Line's switchback at
         // Tateno, its trains reversing at Tateno's platforms and again in
         // the dead end above them, which is no station.
