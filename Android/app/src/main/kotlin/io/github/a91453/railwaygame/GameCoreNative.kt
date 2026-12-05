@@ -13,6 +13,10 @@ import java.nio.ByteBuffer
 object GameCoreNative {
     /** How many doubles [trains] writes for a train: `RG_TRAIN_STRIDE`. */
     const val TRAIN_STRIDE = 5
+    /** How many floats [trains3d] writes for a train: `RG_TRAIN_3D_STRIDE`. */
+    const val TRAIN_3D_STRIDE = 8
+    /** Byte stride of one Filament-ready vertex from [sceneMeshCopy]: `RG_VERTEX_3D_BYTES`. */
+    const val VERTEX_3D_BYTES = 24
 
     init {
         System.loadLibrary("GameCoreC")
@@ -51,4 +55,27 @@ object GameCoreNative {
      * latitude and kind (1 station, 2 depot). `null` when there is none.
      */
     @JvmStatic external fun station(world: Long, index: Int, place: DoubleArray): ByteArray?
+
+    /**
+     * Decision 1184 (Android Spike 3): writes trains in 3D scene metres into
+     * [buffer] (direct, native byte order), [TRAIN_3D_STRIDE] floats each:
+     * id, x (east), y (up), z (south), yawRadians, state, cars, carPitchMetres.
+     */
+    @JvmStatic external fun trains3d(world: Long, buffer: ByteBuffer): Int
+
+    /**
+     * Builds (or reuses cached) static 3D Taipei/corridor scene mesh centred at
+     * ([centerX], [centerZ]) with detail [radius] metres, returning
+     * `[vertexCount, indexCount]`.
+     */
+    @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
+
+    /**
+     * Copies the cached 3D scene mesh into direct [vertices] (`24 B × vertexCount`)
+     * and [indices] (`4 B × indexCount`) buffers.
+     */
+    @JvmStatic external fun sceneMeshCopy(
+        world: Long, centerX: Float, centerZ: Float, radius: Float,
+        vertices: ByteBuffer, indices: ByteBuffer,
+    ): Boolean
 }

@@ -135,6 +135,73 @@ final class GameCoreCTests: XCTestCase {
         XCTAssertEqual(worldSeconds(nil), 0)
         XCTAssertEqual(worldTrains(nil, nil, 0), 0)
         XCTAssertEqual(worldAdvance(nil, 1), 0)
+        XCTAssertEqual(worldTrains3D(nil, nil, 0), 0)
+        XCTAssertEqual(worldSceneOrigin(nil, nil, nil), 0)
+        XCTAssertEqual(worldSceneMesh(nil, 0, 0, 1000, nil, 0, nil, 0, nil, nil), 0)
         worldFree(nil)
+    }
+
+    func testVertex3DLayoutAndTangentQuaternionRoundTrip() {
+        XCTAssertEqual(MemoryLayout<RGVertex3D>.stride, 24)
+        let normals: [(Float, Float, Float)] = [
+            (0, 1, 0), (0, -1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1),
+            (0.57735, 0.57735, 0.57735), (-0.4, 0.8, -0.44721), (0.3, -0.5, -0.81240),
+        ]
+        for (nx, ny, nz) in normals {
+            let len = (nx * nx + ny * ny + nz * nz).squareRoot()
+            let ux = nx / len, uy = ny / len, uz = nz / len
+            let q = encodeTangentQuaternion(nx: ux, ny: uy, nz: uz)
+            let d = decodeTangentNormal(tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw)
+            let dot = ux * d.nx + uy * d.ny + uz * d.nz
+            XCTAssertGreaterThan(dot, 0.9998, "Tangent quaternion normal mismatch for (\(ux),\(uy),\(uz)) -> (\(d.nx),\(d.ny),\(d.nz))")
+        }
+    }
+
+    func testScene3DBridgeExportsTaipeiMeshAndLive3DTrains() throws {
+        let data = try saveData()
+        let loaded = load(data)
+        let handle = try XCTUnwrap(loaded.handle, loaded.error)
+        defer { worldFree(handle) }
+
+        var ox = 0.0, oy = 0.0
+        XCTAssertEqual(worldSceneOrigin(handle, &ox, &oy), 1)
+        XCTAssertGreaterThan(ox, 0)
+        XCTAssertGreaterThan(oy, 0)
+
+        // Live 3D trains
+        let trainCount = Int(worldTrains3D(handle, nil, 0))
+        XCTAssertGreaterThan(trainCount, 5)
+        var trains = [Float](repeating: 0, count: trainCount * train3DStride)
+        XCTAssertEqual(Int(worldTrains3D(handle, &trains, Int32(trainCount))), trainCount)
+        for i in 0..<trainCount {
+            let base = i * train3DStride
+            XCTAssertTrue(trains[base + 1].isFinite)
+            XCTAssertTrue(trains[base + 2].isFinite)
+            XCTAssertTrue(trains[base + 3].isFinite)
+            XCTAssertTrue(trains[base + 4].isFinite)
+            XCTAssertGreaterThanOrEqual(trains[base + 6], 1)
+            XCTAssertGreaterThan(trains[base + 7], 5)
+        }
+
+        // Two-pass static Taipei 3D mesh export (terrain + viaducts + rails + stations + buildings)
+        var vCount: Int32 = 0, iCount: Int32 = 0
+        XCTAssertEqual(worldSceneMesh(handle, 0, 0, 6000, nil, 0, nil, 0, &vCount, &iCount), 1)
+        XCTAssertGreaterThan(vCount, 5_000)
+        XCTAssertGreaterThan(iCount, 7_500)
+        XCTAssertEqual(iCount % 3, 0)
+
+        var vertices = [RGVertex3D](repeating: RGVertex3D(x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, tw: 0, color: 0), count: Int(vCount))
+        var indices = [UInt32](repeating: 0, count: Int(iCount))
+        var vCount2: Int32 = 0, iCount2: Int32 = 0
+        let ok = vertices.withUnsafeMutableBytes { vBuf in
+            indices.withUnsafeMutableBufferPointer { iBuf in
+                worldSceneMesh(handle, 0, 0, 6000, vBuf.baseAddress, vCount, iBuf.baseAddress, iCount, &vCount2, &iCount2)
+            }
+        }
+        XCTAssertEqual(ok, 1)
+        XCTAssertEqual(vCount2, vCount)
+        XCTAssertEqual(iCount2, iCount)
+        XCTAssertTrue(indices.allSatisfy { $0 < UInt32(vCount) })
+        XCTAssertTrue(vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && ($0.color >> 24) == 0xFF })
     }
 }

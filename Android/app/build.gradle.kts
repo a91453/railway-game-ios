@@ -57,7 +57,7 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = 1
-        versionName = "0.6.0-spike2"
+        versionName = "0.6.0-spike3"
         ndk {
             // The two the Swift SDK for Android builds (decision 1103).
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -104,4 +104,7 @@ dependencies {
     // library instead, to tell a fault of the map from one of a device's Vulkan.
     val renderer = if (providers.gradleProperty("maplibre.opengl").isPresent) "android-sdk-opengl" else "android-sdk"
     implementation("org.maplibre.gl:$renderer:13.8.0")
+    // Decision 1184 (Android Spike 3): Google Filament 3D engine (Apache-2.0,
+    // Vulkan + OpenGL ES 3.0 backends, 16 KB page-aligned .so).
+    implementation("com.google.android.filament:filament-android:1.81.1")
 }

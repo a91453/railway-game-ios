@@ -6,4 +6,10 @@
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
     <string name="load_failed">ゲームを開けません：%1$s</string>
+    <string name="mode_2d">2D</string>
+    <string name="mode_3d">3D</string>
+    <string name="preset_taipei">台北駅</string>
+    <string name="preset_101">101</string>
+    <string name="preset_train">追尾</string>
+    <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 面</string>
 </resources>

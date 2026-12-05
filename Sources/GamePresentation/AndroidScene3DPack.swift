@@ -1,0 +1,251 @@
+import Foundation
+import GameCore
+
+/// Decision 1184 (Android Spike 3): packs the game's real `Map3D` Taipei
+/// landmarks (`Map3DTaipeiLandmark`) and studio train car models
+/// (`Map3DTaoyuanAirport`, `Map3DEMU3000`) into a compact binary asset
+/// (`Android/app/src/main/assets/scene3d/taipei_pack.m3da`) for Google
+/// Filament. That lets Android Spike 3 render the real iOS 3D landmarks and
+/// studio trains without pulling `GamePresentation`'s 471 `Foundation` files
+/// (and 44 MB of ICU) into `libGameCoreC.so`.
+///
+/// Binary layout (`M3DA` v1, little-endian):
+/// - Header (16 B): magic `"M3DA"`, version `UInt32(1)`, meshCount `UInt32`, flags `UInt32(0)`
+/// - Per mesh:
+///   - `nameLength: UInt32`, UTF-8 name bytes padded to 4-byte boundary
+///   - `boundsMin: Float × 3`, `boundsMax: Float × 3` (24 B)
+///   - `vertexCount: UInt32`, `indexCount: UInt32`
+///   - `vertices`: `vertexCount × 24 B` (`Float x, y, z; Int16 tx, ty, tz, tw; UInt32 rgba`)
+///   - `indices`: `indexCount × 4 B` (`UInt32`)
+public enum AndroidScene3DPack {
+    public static let magic: [UInt8] = [0x4D, 0x33, 0x44, 0x41] // "M3DA"
+    public static let version: UInt32 = 1
+    public static let vertexStrideBytes = 24
+
+    public struct Entry: Sendable {
+        public let name: String
+        public let vertices: [Map3DVertex]
+        public let indices: [UInt32]
+    }
+
+    public struct Summary: Equatable, Sendable {
+        public let name: String
+        public let vertexCount: Int
+        public let indexCount: Int
+        public let minX: Float, minY: Float, minZ: Float
+        public let maxX: Float, maxY: Float, maxZ: Float
+    }
+
+    /// Encodes a unit normal into Filament's `TANGENTS` `SHORT4` normalized
+    /// quaternion (identical formula to `GameCoreC`'s `encodeTangentQuaternion`).
+    static func tangentQuaternion(nx: Float, ny: Float, nz: Float) -> (Int16, Int16, Int16, Int16) {
+        let len = (nx * nx + ny * ny + nz * nz).squareRoot()
+        let ux: Float, uy: Float, uz: Float
+        if len > 1e-6 {
+            ux = nx / len; uy = ny / len; uz = nz / len
+        } else {
+            ux = 0; uy = 1; uz = 0
+        }
+        let qx: Float, qy: Float, qz: Float, qw: Float
+        if uz > -0.9999 {
+            let s = 1.0 / (2.0 * (1.0 + uz)).squareRoot()
+            qx = -uy * s; qy = ux * s; qz = 0; qw = (1.0 + uz) * s
+        } else {
+            qx = 1; qy = 0; qz = 0; qw = 0
+        }
+        func q16(_ v: Float) -> Int16 {
+            let scaled = (v * 32767.0).rounded()
+            if scaled >= 32767.0 { return 32767 }
+            if scaled <= -32767.0 { return -32767 }
+            return Int16(scaled)
+        }
+        return (q16(qx), q16(qy), q16(qz), q16(qw))
+    }
+
+    /// Converts a train car model (`x` forward, `y` left, `z` up) into
+    /// Filament scene axes (`x` forward, `y` up, `z` right) with sequential
+    /// triangle indices.
+    private static func trainEntry(named name: String, model: Map3DModelPack.Model) -> Entry {
+        var verts: [Map3DVertex] = []
+        verts.reserveCapacity(model.vertices.count)
+        for v in model.vertices {
+            verts.append(Map3DVertex(
+                Map3DPoint(v.x, v.z, -v.y),
+                normal: Map3DPoint(v.nx, v.nz, -v.ny),
+                color: v.color, u: v.u, v: v.v, layer: v.layer
+            ))
+        }
+        let inds = (0..<UInt32(verts.count)).map { $0 }
+        return Entry(name: name, vertices: verts, indices: inds)
+    }
+
+    /// Builds the Taipei landmarks + studio train models pack positioned in
+    /// `world`'s 3D scene coordinates (origin at Station 0, Taipei Main Station).
+    public static func encodeTaipeiPack(for world: GameWorld) -> Data {
+        guard let frame = RealWorldFrame(world: world) else { return Data() }
+        let originX = Double(world.stations.first?.point.x ?? world.bounds.width / 2)
+        let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
+        let upm = Double(WorldCoordinate.unitsPerMetre)
+
+        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark.
+        let taipeiLandmarks: [(Map3DTaipeiLandmark, Bool)] = [
+            (.taipeiMainStation, true),
+            (.shinKongLifeTower, true),
+            (.northGate, true),
+            (.presidentialOffice, false),
+            (.ximenRedHouse, false),
+            (.chiangKaiShekMemorialHall, false),
+            (.libertySquareGate, false),
+            (.nationalTheater, false),
+            (.nationalConcertHall, false),
+            (.eastGate, false),
+            (.southGate, false),
+            (.smallSouthGate, false),
+            (.taipei101, true),
+            (.sunYatSenMemorialHall, false),
+        ]
+
+        var combinedVerts: [Map3DVertex] = []
+        var combinedIndices: [UInt32] = []
+        for (landmark, full) in taipeiLandmarks {
+            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let sx = Float((place.x - originX) / upm)
+            let sz = Float((place.y - originY) / upm)
+            let px = Int64(place.x.rounded()), py = Int64(place.y.rounded())
+            let groundY: Float
+            if px >= 0, py >= 0, let raw = world.ground.height(at: PlanPoint(x: px, y: py)) {
+                groundY = Float(Double(raw) / upm)
+            } else {
+                groundY = 6.0
+            }
+            let model = landmark.model(full: full)
+            let placed = model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY, rotation: landmark.rotation)
+            let base = UInt32(combinedVerts.count)
+            combinedVerts.append(contentsOf: placed.vertices)
+            combinedIndices.append(contentsOf: placed.indices.map { $0 + base })
+        }
+
+        var entries: [Entry] = [
+            Entry(name: "taipei_landmarks", vertices: combinedVerts, indices: combinedIndices),
+        ]
+
+        // Real studio Taoyuan Airport MRT 1000 & 2000 + TRA EMU3000 far models
+        // (~500-1,200 triangles per car — crisp silhouette, fast instancing).
+        if let m = Map3DTaoyuanAirport.model(.cab2000, far: true) {
+            entries.append(trainEntry(named: "tymetro_2000_cab", model: m))
+        }
+        if let m = Map3DTaoyuanAirport.model(.middle2000, far: true) {
+            entries.append(trainEntry(named: "tymetro_2000_mid", model: m))
+        }
+        if let m = Map3DTaoyuanAirport.model(.cab1000, far: true) {
+            entries.append(trainEntry(named: "tymetro_1000_cab", model: m))
+        }
+        if let m = Map3DTaoyuanAirport.model(.middle1000, far: true) {
+            entries.append(trainEntry(named: "tymetro_1000_mid", model: m))
+        }
+        entries.append(trainEntry(named: "emu3000_cab", model: Map3DEMU3000.model(.ed, far: true)))
+        entries.append(trainEntry(named: "emu3000_mid", model: Map3DEMU3000.model(.em, far: true)))
+
+        return encode(entries)
+    }
+
+    public static func encode(_ entries: [Entry]) -> Data {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(512 * 1024)
+
+        func putU32(_ v: UInt32) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { bytes.append(contentsOf: $0) }
+        }
+        func putI16(_ v: Int16) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { bytes.append(contentsOf: $0) }
+        }
+        func putF32(_ v: Float) {
+            putU32(v.bitPattern)
+        }
+
+        bytes.append(contentsOf: magic)
+        putU32(version)
+        putU32(UInt32(entries.count))
+        putU32(0)
+
+        for entry in entries {
+            let nameBytes = Array(entry.name.utf8)
+            putU32(UInt32(nameBytes.count))
+            bytes.append(contentsOf: nameBytes)
+            let pad = (4 - (nameBytes.count % 4)) % 4
+            if pad > 0 { bytes.append(contentsOf: repeatElement(UInt8(0), count: pad)) }
+
+            var minX: Float = .infinity, minY: Float = .infinity, minZ: Float = .infinity
+            var maxX: Float = -.infinity, maxY: Float = -.infinity, maxZ: Float = -.infinity
+            for v in entry.vertices {
+                if v.x < minX { minX = v.x }; if v.y < minY { minY = v.y }; if v.z < minZ { minZ = v.z }
+                if v.x > maxX { maxX = v.x }; if v.y > maxY { maxY = v.y }; if v.z > maxZ { maxZ = v.z }
+            }
+            if entry.vertices.isEmpty {
+                minX = 0; minY = 0; minZ = 0; maxX = 0; maxY = 0; maxZ = 0
+            }
+            putF32(minX); putF32(minY); putF32(minZ)
+            putF32(maxX); putF32(maxY); putF32(maxZ)
+
+            putU32(UInt32(entry.vertices.count))
+            putU32(UInt32(entry.indices.count))
+
+            for v in entry.vertices {
+                putF32(v.x); putF32(v.y); putF32(v.z)
+                let (tx, ty, tz, tw) = tangentQuaternion(nx: v.nx, ny: v.ny, nz: v.nz)
+                putI16(tx); putI16(ty); putI16(tz); putI16(tw)
+                putU32(v.color)
+            }
+            for idx in entry.indices {
+                putU32(idx)
+            }
+        }
+        return Data(bytes)
+    }
+
+    /// Parses and validates an encoded `M3DA` binary pack, returning per-mesh summaries.
+    public static func inspect(_ data: Data) -> [Summary]? {
+        let bytes = [UInt8](data)
+        var at = 0
+        func readU32() -> UInt32? {
+            guard at + 4 <= bytes.count else { return nil }
+            let v = UInt32(bytes[at]) | (UInt32(bytes[at + 1]) << 8) | (UInt32(bytes[at + 2]) << 16) | (UInt32(bytes[at + 3]) << 24)
+            at += 4
+            return v
+        }
+        func readF32() -> Float? {
+            readU32().map { Float(bitPattern: $0) }
+        }
+        guard bytes.count >= 16, Array(bytes[0..<4]) == magic else { return nil }
+        at = 4
+        guard readU32() == version, let meshCount = readU32(), readU32() != nil else { return nil }
+        var out: [Summary] = []
+        for _ in 0..<meshCount {
+            guard let nameLen = readU32(), at + Int(nameLen) <= bytes.count else { return nil }
+            let name = String(decoding: bytes[at..<(at + Int(nameLen))], as: UTF8.self)
+            at += Int(nameLen)
+            let pad = (4 - (Int(nameLen) % 4)) % 4
+            guard at + pad <= bytes.count else { return nil }
+            at += pad
+
+            guard let minX = readF32(), let minY = readF32(), let minZ = readF32(),
+                  let maxX = readF32(), let maxY = readF32(), let maxZ = readF32(),
+                  let vCount = readU32(), let iCount = readU32() else { return nil }
+            let vertBytes = Int(vCount) * vertexStrideBytes
+            let idxBytes = Int(iCount) * 4
+            guard at + vertBytes + idxBytes <= bytes.count else { return nil }
+            at += vertBytes
+            for _ in 0..<iCount {
+                guard let idx = readU32(), idx < vCount else { return nil }
+            }
+            out.append(Summary(
+                name: name, vertexCount: Int(vCount), indexCount: Int(iCount),
+                minX: minX, minY: minY, minZ: minZ, maxX: maxX, maxY: maxY, maxZ: maxZ
+            ))
+        }
+        guard at == bytes.count else { return nil }
+        return out
+    }
+}

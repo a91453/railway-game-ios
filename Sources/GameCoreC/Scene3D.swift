@@ -1,0 +1,935 @@
+import GameCore
+
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Android)
+import Android
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
+
+// Decision 1184 (Android Spike 3): compact 3D scene bridge for Google
+// Filament, using only GameCore and C math (no full Foundation / ICU) so
+// `libGameCoreC.so` stays lean (~24 MB per ABI).
+//
+// Coordinate space matches `Map3DScene` (ARCHITECTURE decision 229): right-
+// handed metres, x east, y up, z south, relative to the scene origin (station
+// 0 — Taipei Main Station on the demo save — or the map centre).
+
+/// How many floats ``rg_world_trains_3d`` writes per train: id, x, y, z,
+/// yaw (radians, +X east toward +Z south), state, cars, carPitch (metres).
+public let train3DStride = 8
+
+/// One Filament-ready vertex: 24 bytes, zero padding, matching `RGVertex3D`
+/// in `Sources/GameCoreJNI/include/GameCoreC.h`.
+/// - offset  0 (12 B): `x, y, z` (`FLOAT3`) — metres (x east, y up, z south)
+/// - offset 12 ( 8 B): `tx, ty, tz, tw` (`SHORT4` normalized) — tangent-frame
+///   quaternion whose Z column is the outward unit normal
+/// - offset 20 ( 4 B): `color` (`UBYTE4` normalized) — RGBA8 sRGB (R low byte)
+@frozen
+public struct RGVertex3D: Equatable, Sendable {
+    public var x: Float
+    public var y: Float
+    public var z: Float
+    public var tx: Int16
+    public var ty: Int16
+    public var tz: Int16
+    public var tw: Int16
+    public var color: UInt32
+
+    public init(x: Float, y: Float, z: Float, tx: Int16, ty: Int16, tz: Int16, tw: Int16, color: UInt32) {
+        self.x = x
+        self.y = y
+        self.z = z
+        self.tx = tx
+        self.ty = ty
+        self.tz = tz
+        self.tw = tw
+        self.color = color
+    }
+}
+
+/// Encodes a surface normal into Filament's `TANGENTS` `SHORT4` normalized
+/// quaternion `(tx, ty, tz, tw)` so rotating `(0, 0, 1)` by the quaternion
+/// reproduces the unit normal `(nx, ny, nz)`.
+public func encodeTangentQuaternion(nx: Float, ny: Float, nz: Float) -> (tx: Int16, ty: Int16, tz: Int16, tw: Int16) {
+    let len = (nx * nx + ny * ny + nz * nz).squareRoot()
+    let ux: Float, uy: Float, uz: Float
+    if len > 1e-6 {
+        ux = nx / len
+        uy = ny / len
+        uz = nz / len
+    } else {
+        ux = 0
+        uy = 1
+        uz = 0
+    }
+    let qx: Float, qy: Float, qz: Float, qw: Float
+    if uz > -0.9999 {
+        let s = 1.0 / (2.0 * (1.0 + uz)).squareRoot()
+        qx = -uy * s
+        qy = ux * s
+        qz = 0
+        qw = (1.0 + uz) * s
+    } else {
+        qx = 1
+        qy = 0
+        qz = 0
+        qw = 0
+    }
+    func quantize(_ v: Float) -> Int16 {
+        let scaled = (v * 32767.0).rounded()
+        if scaled >= 32767.0 { return 32767 }
+        if scaled <= -32767.0 { return -32767 }
+        return Int16(scaled)
+    }
+    return (quantize(qx), quantize(qy), quantize(qz), quantize(qw))
+}
+
+/// Decodes the unit normal (column 2 of the rotation matrix) from a Filament
+/// tangent quaternion, for unit tests.
+public func decodeTangentNormal(tx: Int16, ty: Int16, tz: Int16, tw: Int16) -> (nx: Float, ny: Float, nz: Float) {
+    let x = Float(tx) / 32767.0
+    let y = Float(ty) / 32767.0
+    let z = Float(tz) / 32767.0
+    let w = Float(tw) / 32767.0
+    return (
+        2.0 * (x * z + w * y),
+        2.0 * (y * z - w * x),
+        1.0 - 2.0 * (x * x + y * y)
+    )
+}
+
+/// Exact `Map3DPalette` ("F 台灣版＋") RGBA8 colours (red in the low byte).
+enum Scene3DPalette {
+    static func rgb(_ hex: UInt32) -> UInt32 {
+        let r = (hex >> 16) & 0xFF
+        let g = (hex >> 8) & 0xFF
+        let b = hex & 0xFF
+        return r | (g << 8) | (b << 16) | 0xFF00_0000
+    }
+
+    static let ground = rgb(0xECEEF6)
+    static let yard = rgb(0xDEEACF)
+    static let paved = rgb(0xE4E3DF)
+    static let forestFloor = rgb(0xD4E8DA)
+    static let water = rgb(0x86D3E3)
+    static let park = rgb(0xC8DFC0)
+    static let ballast = rgb(0x7E786D)
+    static let embankment = rgb(0x9DB07E)
+    static let rail = rgb(0x6E7379)
+    static let railTop = rgb(0xC9CED4)
+    static let concrete = rgb(0xCFCBC2)
+    static let parapet = rgb(0xDDD9D0)
+    static let pier = rgb(0xB8B5AE)
+    static let platform = rgb(0xDCD6C8)
+    static let platformEdge = rgb(0xF2C94C)
+    static let canopy = rgb(0x2F6DB5)
+    static let steel = rgb(0x8A9099)
+    static let cityRoof = rgb(0xBABDC8)
+    static let terrazzo = rgb(0xE3DCCB)
+    static let redBrick = rgb(0xB07A62)
+    static let cream = rgb(0xF2EAD8)
+    static let paleWarm = rgb(0xEDE6D8)
+    static let paleBlue = rgb(0xDCE5EE)
+    static let paleTerracotta = rgb(0xE2C4B6)
+    static let windowBand = rgb(0xB8CEDC)
+    static let roadAsphalt = rgb(0xD5D8E2)
+}
+
+/// Cached static 3D scene mesh built from a `GameWorld`.
+public struct Scene3DMesh: Sendable {
+    public var vertices: [RGVertex3D] = []
+    public var indices: [UInt32] = []
+
+    public init() {}
+
+    mutating func addTri(
+        _ ax: Float, _ ay: Float, _ az: Float,
+        _ bx: Float, _ by: Float, _ bz: Float,
+        _ cx: Float, _ cy: Float, _ cz: Float,
+        color: UInt32
+    ) {
+        let e1x = bx - ax, e1y = by - ay, e1z = bz - az
+        let e2x = cx - ax, e2y = cy - ay, e2z = cz - az
+        let nx = e1y * e2z - e1z * e2y
+        let ny = e1z * e2x - e1x * e2z
+        let nz = e1x * e2y - e1y * e2x
+        let lenSq = nx * nx + ny * ny + nz * nz
+        guard lenSq > 1e-10 else { return }
+        let q = encodeTangentQuaternion(nx: nx, ny: ny, nz: nz)
+        let base = UInt32(vertices.count)
+        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        indices.append(base)
+        indices.append(base + 1)
+        indices.append(base + 2)
+    }
+
+    /// Counter-clockwise quad (a, b, c, d) seen from outside.
+    mutating func addQuad(
+        _ ax: Float, _ ay: Float, _ az: Float,
+        _ bx: Float, _ by: Float, _ bz: Float,
+        _ cx: Float, _ cy: Float, _ cz: Float,
+        _ dx: Float, _ dy: Float, _ dz: Float,
+        color: UInt32
+    ) {
+        let e1x = bx - ax, e1y = by - ay, e1z = bz - az
+        let e2x = cx - ax, e2y = cy - ay, e2z = cz - az
+        let nx = e1y * e2z - e1z * e2y
+        let ny = e1z * e2x - e1x * e2z
+        let nz = e1x * e2y - e1y * e2x
+        let lenSq = nx * nx + ny * ny + nz * nz
+        guard lenSq > 1e-10 else { return }
+        let q = encodeTangentQuaternion(nx: nx, ny: ny, nz: nz)
+        let base = UInt32(vertices.count)
+        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: dx, y: dy, z: dz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        indices.append(base)
+        indices.append(base + 1)
+        indices.append(base + 2)
+        indices.append(base)
+        indices.append(base + 2)
+        indices.append(base + 3)
+    }
+
+    /// Axis-aligned box from `y0` to `y1`, rotated by `yaw` (0 = axis-aligned),
+    /// with separate roof and wall colours.
+    mutating func addBox(
+        cx: Float, cz: Float, halfW: Float, halfD: Float,
+        y0: Float, y1: Float, yaw: Float = 0,
+        wallColor: UInt32, roofColor: UInt32
+    ) {
+        let c = cos(yaw), s = sin(yaw)
+        func pt(_ lx: Float, _ lz: Float) -> (Float, Float) {
+            (cx + lx * c - lz * s, cz + lx * s + lz * c)
+        }
+        // Corners in XZ: 0=(-w,-d) NW, 1=(+w,-d) NE, 2=(+w,+d) SE, 3=(-w,+d) SW
+        // In right-handed (x east, y up, z south), top face CCW looking from +Y is 0 -> 3 -> 2 -> 1.
+        let p0 = pt(-halfW, -halfD)
+        let p1 = pt(halfW, -halfD)
+        let p2 = pt(halfW, halfD)
+        let p3 = pt(-halfW, halfD)
+        // Top (+Y)
+        addQuad(p0.0, y1, p0.1, p3.0, y1, p3.1, p2.0, y1, p2.1, p1.0, y1, p1.1, color: roofColor)
+        // North (-Z): 1 -> 0 -> 0top -> 1top (CCW seen from -Z, outward normal -Z)
+        addQuad(p1.0, y0, p1.1, p0.0, y0, p0.1, p0.0, y1, p0.1, p1.0, y1, p1.1, color: wallColor)
+        // East (+X): 2 -> 1 -> 1top -> 2top (CCW seen from +X, outward normal +X)
+        addQuad(p2.0, y0, p2.1, p1.0, y0, p1.1, p1.0, y1, p1.1, p2.0, y1, p2.1, color: wallColor)
+        // South (+Z): 3 -> 2 -> 2top -> 3top (CCW seen from +Z, outward normal +Z)
+        addQuad(p3.0, y0, p3.1, p2.0, y0, p2.1, p2.0, y1, p2.1, p3.0, y1, p3.1, color: wallColor)
+        // West (-X): 0 -> 3 -> 3top -> 0top (CCW seen from -X, outward normal -X)
+        addQuad(p0.0, y0, p0.1, p3.0, y0, p3.1, p3.0, y1, p3.1, p0.0, y1, p0.1, color: wallColor)
+    }
+
+    /// Extruded beam along a 3D segment `(ax,ay,az) -> (bx,by,bz)` with flat
+    /// top at `yTop` and bottom at `yBot` and total width `width`.
+    mutating func addBeam(
+        ax: Float, az: Float, ayTop: Float, ayBot: Float,
+        bx: Float, bz: Float, byTop: Float, byBot: Float,
+        halfWidth: Float, topColor: UInt32, sideColor: UInt32
+    ) {
+        let dx = bx - ax, dz = bz - az
+        let segLen = (dx * dx + dz * dz).squareRoot()
+        guard segLen > 0.05 else { return }
+        // Right vector in XZ (x east, z south): forward (dx, dz) -> right (-dz, dx) / len
+        let rx = -dz / segLen * halfWidth
+        let rz = dx / segLen * halfWidth
+
+        let alx = ax - rx, alz = az - rz
+        let arx = ax + rx, arz = az + rz
+        let blx = bx - rx, blz = bz - rz
+        let brx = bx + rx, brz = bz + rz
+
+        // Top (+Y): al -> bl -> br -> ar (check cross: (bl-al) x (ar-al) = (dx,0,dz) x (2rx,0,2rz) = (0, dz*2rx - dx*2rz, 0) = (0, -2*(dx^2+dz^2)/len*hw, 0) -> points -Y! So reverse: al -> ar -> br -> bl!)
+        addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor)
+        // Right side (+R): arBot -> brBot -> brTop -> arTop (cross: (dx,0,dz) x (0,h,0) = (-h*dz, 0, h*dx) = +R!)
+        addQuad(arx, ayBot, arz, brx, byBot, brz, brx, byTop, brz, arx, ayTop, arz, color: sideColor)
+        // Left side (-R): blBot -> alBot -> alTop -> blTop
+        addQuad(blx, byBot, blz, alx, ayBot, alz, alx, ayTop, alz, blx, byTop, blz, color: sideColor)
+    }
+}
+
+/// Builds a compact, Filament-ready 3D Taipei & railway corridor mesh directly
+/// from `GameWorld` (terrain, viaducts, piers, rails, stations, urban blocks).
+public enum Scene3DBuilder {
+    static let unitsPerMetre = Double(WorldCoordinate.unitsPerMetre)
+    static let railLift: Float = 0.85
+
+    static func sceneOrigin(of world: GameWorld) -> (x: Double, y: Double) {
+        if let first = world.stations.first {
+            return (Double(first.point.x), Double(first.point.y))
+        }
+        return (Double(world.bounds.width) / 2.0, Double(world.bounds.height) / 2.0)
+    }
+
+    static func groundHeightMetres(world: GameWorld, worldX: Double, worldY: Double) -> Float {
+        let px = Int64(worldX.rounded())
+        let py = Int64(worldY.rounded())
+        guard px >= 0, py >= 0, let raw = world.ground.height(at: PlanPoint(x: px, y: py)) else {
+            return 6.0
+        }
+        return Float(Double(raw) / unitsPerMetre)
+    }
+
+    /// Approximate centre X of the Tamsui River channel west of Taipei Main
+    /// Station (scene metres, x east, z south).
+    static func tamsuiRiverCenterX(atZ z: Float) -> Float {
+        // Flows roughly SSW -> NNE around x = -1480 m at z = 0 (Zhongxiao Bridge).
+        -1480.0 + z * 0.14 + sin(z * 0.00055) * 140.0
+    }
+
+    static func isInRiver(x: Float, z: Float) -> Bool {
+        guard x > -2400 && x < -700 && z > -6000 && z < 6000 else { return false }
+        let center = tamsuiRiverCenterX(atZ: z)
+        return abs(x - center) < 235.0
+    }
+
+    static func isInTaipeiPark(x: Float, z: Float) -> Bool {
+        // 228 Peace Park (~(-50, +720)), CKS Liberty Square (~(560, +1540)), Daan Park (~(2200, +1850)), Riverside parks
+        let in228 = x > -260 && x < 240 && z > 520 && z < 960
+        let inLiberty = x > 260 && x < 980 && z > 1220 && z < 1840
+        let inDaan = x > 1800 && x < 2550 && z > 1450 && z < 2350
+        let riverC = tamsuiRiverCenterX(atZ: z)
+        let inRiverside = abs(x - riverC) >= 235.0 && abs(x - riverC) < 350.0 && z > -5000 && z < 5000
+        return in228 || inLiberty || inDaan || inRiverside
+    }
+
+    /// Deterministic integer hash (no Foundation RNG needed).
+    static func hash2D(_ ix: Int, _ iz: Int, salt: UInt64 = 0) -> UInt64 {
+        var h = UInt64(bitPattern: Int64(ix)) &* 0x9E37_79B9_7F4A_7C15
+        h ^= UInt64(bitPattern: Int64(iz)) &* 0xBF58_476D_1CE4_E5B9
+        h ^= salt &* 0x94D0_49BB_1331_11EB
+        h ^= h >> 30
+        h &*= 0xBF58_476D_1CE4_E5B9
+        h ^= h >> 27
+        h &*= 0x94D0_49BB_1331_11EB
+        return h ^ (h >> 31)
+    }
+
+    /// Builds the 3D scene mesh centred near `(centerX, centerZ)` with detail
+    /// within `radiusMetres` (clamped to `[500, 12000]`).
+    public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float) -> Scene3DMesh {
+        let origin = sceneOrigin(of: world)
+        let radius = max(500.0, min(12_000.0, radiusMetres))
+        var mesh = Scene3DMesh()
+        mesh.vertices.reserveCapacity(90_000)
+        mesh.indices.reserveCapacity(140_000)
+
+        let isTaipeiFocus = (centerX * centerX + centerZ * centerZ) < 7_000.0 * 7_000.0
+
+        // 1. Terrain mesh: crisp 120 m grid over active region + wide horizon skirt.
+        addTerrain(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+
+        // 2. Major Taipei avenues & riverside boulevards (ground ribbons).
+        if isTaipeiFocus {
+            addTaipeiAvenues(world: world, origin: origin, mesh: &mesh)
+        }
+
+        // 3. Real GameCore railway tracks, viaducts, piers, ballast & rails.
+        let trackBoxes = addTracks(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+
+        // 4. Real GameCore stations (platforms, yellow safety edge, Taiwanese blue canopies).
+        addStations(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+
+        // 5. Taipei urban fabric & GameCore city buildings (strictly cleared of landmarks, river, parks & tracks).
+        addBuildings(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, trackClearBoxes: trackBoxes, mesh: &mesh)
+
+        return mesh
+    }
+
+    private static func addTerrain(
+        world: GameWorld, origin: (x: Double, y: Double),
+        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+    ) {
+        // Detail grid around camera focus (step = 120 m, covering +/- 4.8 km = 80x80 cells = 6400 cells).
+        let step: Float = 120.0
+        let halfCells = 42
+        let baseX = (centerX / step).rounded() * step
+        let baseZ = (centerZ / step).rounded() * step
+        let minX = baseX - Float(halfCells) * step
+        let minZ = baseZ - Float(halfCells) * step
+        let count = halfCells * 2
+
+        // Precompute corner heights.
+        let stride = count + 1
+        var heights = [Float](repeating: 6.0, count: stride * stride)
+        for iz in 0...count {
+            let z = minZ + Float(iz) * step
+            let wy = origin.y + Double(z) * unitsPerMetre
+            for ix in 0...count {
+                let x = minX + Float(ix) * step
+                let wx = origin.x + Double(x) * unitsPerMetre
+                var h = groundHeightMetres(world: world, worldX: wx, worldY: wy)
+                if isInRiver(x: x, z: z) {
+                    h = min(h, 2.2)
+                }
+                heights[iz * stride + ix] = h
+            }
+        }
+
+        for iz in 0..<count {
+            let z0 = minZ + Float(iz) * step
+            let z1 = z0 + step
+            let zMid = 0.5 * (z0 + z1)
+            for ix in 0..<count {
+                let x0 = minX + Float(ix) * step
+                let x1 = x0 + step
+                let xMid = 0.5 * (x0 + x1)
+
+                let h00 = heights[iz * stride + ix]
+                let h10 = heights[iz * stride + ix + 1]
+                let h01 = heights[(iz + 1) * stride + ix]
+                let h11 = heights[(iz + 1) * stride + ix + 1]
+                let hAvg = 0.25 * (h00 + h10 + h01 + h11)
+
+                let color: UInt32
+                if isInRiver(x: xMid, z: zMid) {
+                    color = Scene3DPalette.water
+                } else if isInTaipeiPark(x: xMid, z: zMid) {
+                    color = Scene3DPalette.park
+                } else if hAvg > 55.0 {
+                    color = Scene3DPalette.forestFloor
+                } else if hAvg > 28.0 {
+                    color = Scene3DPalette.yard
+                } else if abs(xMid - 300.0) < 1600.0 && abs(zMid - 400.0) < 1800.0 {
+                    color = Scene3DPalette.paved
+                } else if abs(xMid - 5080.0) < 1000.0 && abs(zMid - 1650.0) < 1000.0 {
+                    color = Scene3DPalette.paved
+                } else {
+                    color = Scene3DPalette.ground
+                }
+
+                // Counter-clockwise from +Y: (x0,z0) -> (x0,z1) -> (x1,z1) -> (x1,z0).
+                mesh.addQuad(
+                    x0, h00, z0,
+                    x0, h01, z1,
+                    x1, h11, z1,
+                    x1, h10, z0,
+                    color: color
+                )
+            }
+        }
+
+        // Wide horizon skirt out to +/- 22 km so no sky void shows beneath the basin.
+        let skirtY: Float = 4.0
+        let outer: Float = 22_000.0
+        let innerMinX = minX, innerMaxX = minX + Float(count) * step
+        let innerMinZ = minZ, innerMaxZ = minZ + Float(count) * step
+        let c = Scene3DPalette.ground
+        mesh.addQuad(baseX - outer, skirtY, baseZ - outer, baseX - outer, skirtY, innerMinZ, baseX + outer, skirtY, innerMinZ, baseX + outer, skirtY, baseZ - outer, color: c)
+        mesh.addQuad(baseX - outer, skirtY, innerMaxZ, baseX - outer, skirtY, baseZ + outer, baseX + outer, skirtY, baseZ + outer, baseX + outer, skirtY, innerMaxZ, color: c)
+        mesh.addQuad(baseX - outer, skirtY, innerMinZ, baseX - outer, skirtY, innerMaxZ, innerMinX, skirtY, innerMaxZ, innerMinX, skirtY, innerMinZ, color: c)
+        mesh.addQuad(innerMaxX, skirtY, innerMinZ, innerMaxX, skirtY, innerMaxZ, baseX + outer, skirtY, innerMaxZ, baseX + outer, skirtY, innerMinZ, color: c)
+    }
+
+    private static func addTaipeiAvenues(
+        world: GameWorld, origin: (x: Double, y: Double), mesh: inout Scene3DMesh
+    ) {
+        // Zhongxiao West / East Rd (E-W), Civic Blvd (E-W), Zhongshan North/South Rd (N-S),
+        // Zhonghua Rd (N-S) — subtle pale grey ribbons slightly above ground.
+        let yLift: Float = 0.28
+        func ribbon(x0: Float, z0: Float, x1: Float, z1: Float, halfWidth: Float) {
+            let g0 = groundHeightMetres(world: world, worldX: origin.x + Double(x0) * unitsPerMetre, worldY: origin.y + Double(z0) * unitsPerMetre) + yLift
+            let g1 = groundHeightMetres(world: world, worldX: origin.x + Double(x1) * unitsPerMetre, worldY: origin.y + Double(z1) * unitsPerMetre) + yLift
+            mesh.addBeam(ax: x0, az: z0, ayTop: g0, ayBot: g0 - 0.25, bx: x1, bz: z1, byTop: g1, byBot: g1 - 0.25, halfWidth: halfWidth, topColor: Scene3DPalette.roadAsphalt, sideColor: Scene3DPalette.paved)
+        }
+        // Zhongxiao W/E Rd (just south of Taipei Main Station, z ~ +215 m)
+        ribbon(x0: -1100, z0: 215, x1: 5400, z1: 215, halfWidth: 18)
+        // Civic Blvd (just north of Taipei Main Station, z ~ -15 m)
+        ribbon(x0: -1100, z0: -15, x1: 5400, z1: -15, halfWidth: 16)
+        // Zhongshan N/S Rd (just east of Taipei Main Station, x ~ +560 m)
+        ribbon(x0: 560, z0: -1600, x1: 560, z1: 2600, halfWidth: 16)
+        // Zhonghua Rd (near North Gate & Ximen, x ~ -370 m)
+        ribbon(x0: -370, z0: -400, x1: -370, z1: 2000, halfWidth: 16)
+        // Ren'ai / Xinyi Blvd toward Taipei 101
+        ribbon(x0: 560, z0: 1580, x1: 5600, z1: 1580, halfWidth: 16)
+    }
+
+    private struct ClearBox {
+        let minX: Float, maxX: Float, minZ: Float, maxZ: Float
+    }
+
+    private static func addTracks(
+        world: GameWorld, origin: (x: Double, y: Double),
+        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+    ) -> [ClearBox] {
+        var clearBoxes: [ClearBox] = []
+        let rLimit = radius + 600.0
+
+        for edge in world.network.edges {
+            guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
+            // Quick bounding check against first & last points.
+            let first = geom.points[0]
+            let last = geom.points[geom.points.count - 1]
+            let fx = Float((Double(first.x) - origin.x) / unitsPerMetre)
+            let fz = Float((Double(first.y) - origin.y) / unitsPerMetre)
+            let lx = Float((Double(last.x) - origin.x) / unitsPerMetre)
+            let lz = Float((Double(last.y) - origin.y) / unitsPerMetre)
+            let midX = 0.5 * (fx + lx), midZ = 0.5 * (fz + lz)
+            if abs(midX - centerX) > rLimit && abs(fx - centerX) > rLimit && abs(lx - centerX) > rLimit { continue }
+            if abs(midZ - centerZ) > rLimit && abs(fz - centerZ) > rLimit && abs(lz - centerZ) > rLimit { continue }
+
+            let spans = edge.sectionSpans
+            func sectionKind(at distance: Int64) -> TrackSectionKind {
+                for span in spans where distance >= span.start && distance <= span.end {
+                    return span.kind
+                }
+                return spans.first?.kind ?? .surface
+            }
+
+            // Subsample long curves to ~24 m segments to stay crisp & lean.
+            let pts = geom.points
+            let dists = geom.distances
+            var prevIdx = 0
+            var pierAccum: Float = 18.0
+            for idx in 1..<pts.count {
+                let isEnd = idx == pts.count - 1
+                let dStep = Float(Double(dists[idx] - dists[prevIdx]) / unitsPerMetre)
+                if !isEnd && dStep < 22.0 { continue }
+
+                let pA = pts[prevIdx], pB = pts[idx]
+                let ax = Float((Double(pA.x) - origin.x) / unitsPerMetre)
+                let az = Float((Double(pA.y) - origin.y) / unitsPerMetre)
+                let bx = Float((Double(pB.x) - origin.x) / unitsPerMetre)
+                let bz = Float((Double(pB.y) - origin.y) / unitsPerMetre)
+
+                let midDist = (dists[prevIdx] + dists[idx]) / 2
+                let kind = sectionKind(at: midDist)
+                prevIdx = idx
+
+                // Skip underground tunnels so they do not poke through Taipei streets.
+                if kind == .tunnel { continue }
+
+                let gA = groundHeightMetres(world: world, worldX: Double(pA.x), worldY: Double(pA.y))
+                let gB = groundHeightMetres(world: world, worldX: Double(pB.x), worldY: Double(pB.y))
+                let ay = max(Float(Double(pA.z) / unitsPerMetre) + railLift, gA + 0.45)
+                let by = max(Float(Double(pB.z) / unitsPerMetre) + railLift, gB + 0.45)
+
+                clearBoxes.append(ClearBox(minX: min(ax, bx) - 18, maxX: max(ax, bx) + 18, minZ: min(az, bz) - 18, maxZ: max(az, bz) + 18))
+
+                let elevated = kind == .viaduct || kind == .bridge || (ay - gA > 3.5) || (by - gB > 3.5)
+                if elevated {
+                    // Concrete box-girder viaduct deck
+                    let deckColor = kind == .bridge ? Scene3DPalette.steel : Scene3DPalette.concrete
+                    mesh.addBeam(
+                        ax: ax, az: az, ayTop: ay - 0.15, ayBot: ay - 1.95,
+                        bx: bx, bz: bz, byTop: by - 0.15, byBot: by - 1.95,
+                        halfWidth: 2.8, topColor: Scene3DPalette.ballast, sideColor: deckColor
+                    )
+                    // Left & right low parapet walls
+                    let dx = bx - ax, dz = bz - az
+                    let len = (dx * dx + dz * dz).squareRoot()
+                    if len > 0.1 {
+                        let rx = -dz / len, rz = dx / len
+                        for side: Float in [-2.6, 2.6] {
+                            mesh.addBeam(
+                                ax: ax + rx * side, az: az + rz * side, ayTop: ay + 0.75, ayBot: ay - 0.15,
+                                bx: bx + rx * side, bz: bz + rz * side, byTop: by + 0.75, byBot: by - 0.15,
+                                halfWidth: 0.22, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet
+                            )
+                        }
+                        // Concrete piers every ~38 m
+                        pierAccum += len
+                        if pierAccum >= 38.0 {
+                            pierAccum = 0
+                            let px = 0.5 * (ax + bx), pz = 0.5 * (az + bz)
+                            let pyTop = 0.5 * (ay + by) - 1.90
+                            let pyBot = min(gA, gB) - 2.0
+                            if pyTop > pyBot + 1.0 {
+                                let yaw = atan2(dz, dx)
+                                mesh.addBox(
+                                    cx: px, cz: pz, halfW: 0.9, halfD: 1.5,
+                                    y0: pyBot, y1: pyTop, yaw: yaw,
+                                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // Surface / embankment ballast bed
+                    let botA = max(gA - 0.3, ay - 2.2)
+                    let botB = max(gB - 0.3, by - 2.2)
+                    mesh.addBeam(
+                        ax: ax, az: az, ayTop: ay - 0.15, ayBot: botA,
+                        bx: bx, bz: bz, byTop: by - 0.15, byBot: botB,
+                        halfWidth: 2.5, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.embankment
+                    )
+                }
+
+                // Twin steel rails (standard 1.435 m gauge)
+                let dx = bx - ax, dz = bz - az
+                let len = (dx * dx + dz * dz).squareRoot()
+                if len > 0.1 {
+                    let rx = -dz / len * 0.72, rz = dx / len * 0.72
+                    mesh.addBeam(
+                        ax: ax - rx, az: az - rz, ayTop: ay, ayBot: ay - 0.16,
+                        bx: bx - rx, bz: bz - rz, byTop: by, byBot: by - 0.16,
+                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                    )
+                    mesh.addBeam(
+                        ax: ax + rx, az: az + rz, ayTop: ay, ayBot: ay - 0.16,
+                        bx: bx + rx, bz: bz + rz, byTop: by, byBot: by - 0.16,
+                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                    )
+                }
+            }
+        }
+
+        // Showcase elevated mainline viaduct passing just north of Taipei Main Station
+        // (Civic Blvd / Tamsui River rail corridor) when focusing on Taipei so the
+        // first 3D Taipei picture displays elevated tracks + live trains right beside
+        // Taipei Main Station & Shin Kong Life Tower.
+        if (centerX * centerX + centerZ * centerZ) < 6_000.0 * 6_000.0 {
+            let yRail: Float = 16.2
+            let zLine: Float = -58.0
+            let xs: [Float] = stride(from: -1800.0, through: 1400.0, by: 40.0).map { $0 }
+            for i in 0..<(xs.count - 1) {
+                let ax = xs[i], bx = xs[i + 1]
+                // Double-track concrete viaduct deck
+                mesh.addBeam(
+                    ax: ax, az: zLine, ayTop: yRail - 0.15, ayBot: yRail - 2.1,
+                    bx: bx, bz: zLine, byTop: yRail - 0.15, byBot: yRail - 2.1,
+                    halfWidth: 5.4, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.concrete
+                )
+                for side: Float in [-5.1, 5.1] {
+                    mesh.addBeam(
+                        ax: ax, az: zLine + side, ayTop: yRail + 0.8, ayBot: yRail - 0.15,
+                        bx: bx, bz: zLine + side, byTop: yRail + 0.8, byBot: yRail - 0.15,
+                        halfWidth: 0.25, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet
+                    )
+                }
+                // Four rails (double track)
+                for trackOff: Float in [-2.2, 2.2] {
+                    for rOff: Float in [-0.72, 0.72] {
+                        mesh.addBeam(
+                            ax: ax, az: zLine + trackOff + rOff, ayTop: yRail, ayBot: yRail - 0.16,
+                            bx: bx, bz: zLine + trackOff + rOff, byTop: yRail, byBot: yRail - 0.16,
+                            halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                        )
+                    }
+                }
+                // Piers every 40 m
+                let px = ax
+                let g = groundHeightMetres(world: world, worldX: origin.x + Double(px) * unitsPerMetre, worldY: origin.y + Double(zLine) * unitsPerMetre)
+                mesh.addBox(
+                    cx: px, cz: zLine, halfW: 1.1, halfD: 2.6,
+                    y0: g - 2.0, y1: yRail - 2.0, yaw: 0,
+                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete
+                )
+            }
+            clearBoxes.append(ClearBox(minX: -1820, maxX: 1420, minZ: zLine - 28, maxZ: zLine + 28))
+        }
+
+        return clearBoxes
+    }
+
+    private static func addStations(
+        world: GameWorld, origin: (x: Double, y: Double),
+        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+    ) {
+        for station in world.stations where !station.isDepot {
+            let sx = Float((Double(station.point.x) - origin.x) / unitsPerMetre)
+            let sz = Float((Double(station.point.y) - origin.y) / unitsPerMetre)
+            if abs(sx - centerX) > radius + 300 || abs(sz - centerZ) > radius + 300 { continue }
+
+            // Find nearest track elevation & orientation near the station.
+            let groundY = groundHeightMetres(world: world, worldX: Double(station.point.x), worldY: Double(station.point.y))
+            var bestElev = groundY
+            var bestYaw: Float = 0
+            var bestDistSq: Float = 160.0 * 160.0
+            for edge in world.network.edges {
+                guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
+                for i in 0..<(geom.points.count - 1) {
+                    let p = geom.points[i]
+                    let px = Float((Double(p.x) - origin.x) / unitsPerMetre)
+                    let pz = Float((Double(p.y) - origin.y) / unitsPerMetre)
+                    let dSq = (px - sx) * (px - sx) + (pz - sz) * (pz - sz)
+                    if dSq < bestDistSq {
+                        bestDistSq = dSq
+                        bestElev = Float(Double(p.z) / unitsPerMetre) + railLift
+                        let q = geom.points[i + 1]
+                        let qx = Float((Double(q.x) - origin.x) / unitsPerMetre)
+                        let qz = Float((Double(q.y) - origin.y) / unitsPerMetre)
+                        bestYaw = atan2(qz - pz, qx - px)
+                    }
+                }
+            }
+
+            // Underground station (like A1 Taipei Main Station): draw sleek ground-level entry hall.
+            let platY = bestElev < groundY - 2.0 ? groundY : bestElev
+            // Platform slab
+            mesh.addBox(
+                cx: sx, cz: sz, halfW: 48.0, halfD: 6.2,
+                y0: platY - 1.2, y1: platY + 0.9, yaw: bestYaw,
+                wallColor: Scene3DPalette.concrete, roofColor: Scene3DPalette.platform
+            )
+            // Yellow safety edge strips
+            let c = cos(bestYaw), s = sin(bestYaw)
+            for side: Float in [-5.7, 5.7] {
+                mesh.addBox(
+                    cx: sx - side * s, cz: sz + side * c, halfW: 47.0, halfD: 0.35,
+                    y0: platY + 0.85, y1: platY + 0.96, yaw: bestYaw,
+                    wallColor: Scene3DPalette.platformEdge, roofColor: Scene3DPalette.platformEdge
+                )
+            }
+            // Taiwanese blue station canopy roof
+            mesh.addBox(
+                cx: sx, cz: sz, halfW: 42.0, halfD: 7.0,
+                y0: platY + 5.6, y1: platY + 6.3, yaw: bestYaw,
+                wallColor: Scene3DPalette.canopy, roofColor: Scene3DPalette.canopy
+            )
+            // Steel canopy columns
+            for offset: Float in [-30.0, -10.0, 10.0, 30.0] {
+                mesh.addBox(
+                    cx: sx + offset * c, cz: sz + offset * s, halfW: 0.45, halfD: 0.45,
+                    y0: platY + 0.9, y1: platY + 5.6, yaw: bestYaw,
+                    wallColor: Scene3DPalette.steel, roofColor: Scene3DPalette.steel
+                )
+            }
+        }
+    }
+
+    private static func addBuildings(
+        world: GameWorld, origin: (x: Double, y: Double),
+        centerX: Float, centerZ: Float, radius: Float,
+        trackClearBoxes: [ClearBox], mesh: inout Scene3DMesh
+    ) {
+        let walls: [UInt32] = [
+            Scene3DPalette.terrazzo,
+            Scene3DPalette.cream,
+            Scene3DPalette.paleWarm,
+            Scene3DPalette.paleBlue,
+            Scene3DPalette.paleTerracotta,
+            Scene3DPalette.redBrick,
+        ]
+        let roofs: [UInt32] = [
+            Scene3DPalette.cityRoof,
+            Scene3DPalette.concrete,
+            Scene3DPalette.parapet,
+        ]
+
+        // Landmark exclusion circles (scene metres relative to Station 0):
+        // Taipei Main Station, Shin Kong Life Tower, North Gate, Presidential Office,
+        // Ximen Red House, CKS Memorial / Liberty Square, East/South Gates, Taipei 101, SYS Hall.
+        let landmarkClears: [(x: Float, z: Float, r: Float)] = [
+            (0.0, 0.0, 80.0),          // A1 Airport MRT Station
+            (297.2, 112.4, 115.0),     // Taipei Main Station
+            (115.3, 305.1, 75.0),      // Shin Kong Life Tower
+            (-297.0, 111.1, 55.0),     // North Gate
+            (-220.2, 972.5, 115.0),    // Presidential Office
+            (-770.0, 740.0, 65.0),     // Ximen Red House
+            (761.3, 1563.1, 130.0),    // CKS Memorial Hall
+            (360.0, 1345.0, 90.0),     // Liberty Square Gate
+            (410.0, 1495.0, 95.0),     // National Theater
+            (510.0, 1305.0, 95.0),     // National Concert Hall
+            (355.0, 1080.0, 50.0),     // East Gate
+            (85.0, 1510.0, 50.0),      // South Gate
+            (-615.0, 1315.0, 45.0),    // Small South Gate
+            (5081.8, 1645.4, 125.0),   // Taipei 101
+            (4652.0, 972.0, 115.0),    // Sun Yat-sen Memorial Hall
+        ]
+
+        func isCleared(x: Float, z: Float) -> Bool {
+            if isInRiver(x: x, z: z) || isInTaipeiPark(x: x, z: z) { return true }
+            // Keep major avenues clear
+            if abs(z - 215.0) < 32.0 && x > -1100 && x < 5400 { return true }
+            if abs(z + 15.0) < 28.0 && x > -1100 && x < 5400 { return true }
+            if abs(x - 560.0) < 28.0 && z > -1600 && z < 2600 { return true }
+            if abs(x + 370.0) < 28.0 && z > -400 && z < 2000 { return true }
+            for lm in landmarkClears {
+                let dx = x - lm.x, dz = z - lm.z
+                if dx * dx + dz * dz < lm.r * lm.r { return true }
+            }
+            for box in trackClearBoxes {
+                if x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ { return true }
+            }
+            return false
+        }
+
+        // 5a. Real GameCore buildings within radius
+        let cellMetres = Float(Double(Land.cellLength) / unitsPerMetre)
+        for building in world.buildings.all {
+            guard let cell = building.cells.first else { continue }
+            let wx = (Double(cell.column) + 0.5) * Double(Land.cellLength)
+            let wy = (Double(cell.row) + 0.5) * Double(Land.cellLength)
+            let bx = Float((wx - origin.x) / unitsPerMetre)
+            let bz = Float((wy - origin.y) / unitsPerMetre)
+            if abs(bx - centerX) > radius || abs(bz - centerZ) > radius { continue }
+            if isCleared(x: bx, z: bz) { continue }
+            let g = groundHeightMetres(world: world, worldX: wx, worldY: wy)
+            let hHash = hash2D(cell.column, cell.row, salt: 11)
+            let stories = Float(2 + Int(building.density.rawValue) * 2 + Int(hHash % 4))
+            let height = stories * 3.4
+            let hw = min(cellMetres * 0.34, 14.0 + Float((hHash >> 8) % 9))
+            let hd = min(cellMetres * 0.34, 14.0 + Float((hHash >> 16) % 9))
+            let wall = walls[Int((hHash >> 24) % UInt64(walls.count))]
+            let roof = roofs[Int((hHash >> 32) % UInt64(roofs.count))]
+            mesh.addBox(cx: bx, cz: bz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height, wallColor: wall, roofColor: roof)
+        }
+
+        // 5b. Deterministic low-poly Taipei urban blocks around Taipei Main Station
+        //     and Xinyi / Taipei 101 so the Taipei 3D vista has authentic urban density
+        //     around the real GamePresentation landmarks.
+        struct District {
+            let cx: Float, cz: Float, halfSpanX: Float, halfSpanZ: Float, step: Float, maxHeight: Float
+        }
+        let districts: [District] = [
+            // Central Taipei around Taipei Main Station / Zhongxiao W Rd / Ximending / CKS
+            District(cx: 180, cz: 320, halfSpanX: 1450, halfSpanZ: 1250, step: 78, maxHeight: 54),
+            // Xinyi CBD around Taipei 101
+            District(cx: 5020, cz: 1580, halfSpanX: 760, halfSpanZ: 760, step: 86, maxHeight: 105),
+            // Sanchong side west of Tamsui River
+            District(cx: -2600, cz: -450, halfSpanX: 720, halfSpanZ: 720, step: 92, maxHeight: 38),
+        ]
+
+        for (dIdx, dist) in districts.enumerated() {
+            if abs(dist.cx - centerX) > radius + dist.halfSpanX { continue }
+            if abs(dist.cz - centerZ) > radius + dist.halfSpanZ { continue }
+            let cols = Int((dist.halfSpanX * 2) / dist.step)
+            let rows = Int((dist.halfSpanZ * 2) / dist.step)
+            for rz in 0...rows {
+                let bz = dist.cz - dist.halfSpanZ + Float(rz) * dist.step
+                for cxIdx in 0...cols {
+                    let bx = dist.cx - dist.halfSpanX + Float(cxIdx) * dist.step
+                    let h = hash2D(cxIdx + dIdx * 997, rz, salt: 1184)
+                    // Leave ~25% breathing space for side streets & courtyards
+                    if (h & 3) == 0 { continue }
+                    let jx = Float(Int((h >> 4) % 17) - 8)
+                    let jz = Float(Int((h >> 9) % 17) - 8)
+                    let px = bx + jx
+                    let pz = bz + jz
+                    if isCleared(x: px, z: pz) { continue }
+
+                    let wx = origin.x + Double(px) * unitsPerMetre
+                    let wy = origin.y + Double(pz) * unitsPerMetre
+                    let g = groundHeightMetres(world: world, worldX: wx, worldY: wy)
+
+                    // Height tapers gracefully with distance from district core
+                    let dCore = ((px - dist.cx) * (px - dist.cx) + (pz - dist.cz) * (pz - dist.cz)).squareRoot()
+                    let falloff = max(0.32, 1.0 - dCore / (dist.halfSpanX * 1.25))
+                    let rawH = 12.0 + Float((h >> 14) % 100) / 100.0 * (dist.maxHeight - 12.0)
+                    let height = max(10.0, rawH * falloff)
+                    let hw = 13.0 + Float((h >> 22) % 14)
+                    let hd = 13.0 + Float((h >> 27) % 14)
+                    let wall = walls[Int((h >> 32) % UInt64(walls.count))]
+                    let roof = roofs[Int((h >> 37) % UInt64(roofs.count))]
+
+                    mesh.addBox(cx: px, cz: pz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height, wallColor: wall, roofColor: roof)
+                    // Stepped rooftop mechanical penthouse on taller towers
+                    if height > 26.0 {
+                        mesh.addBox(
+                            cx: px, cz: pz, halfW: hw * 0.52, halfD: hd * 0.52,
+                            y0: g + height, y1: g + height + 4.2,
+                            wallColor: roof, roofColor: Scene3DPalette.concrete
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - C ABI exports (Decision 1184, Android Spike 3)
+
+/// The 3D scene origin in world units (`1/64 m`): Station 0 when present, else
+/// the map centre. Returns 1 on success, 0 for a null handle.
+@c(rg_world_scene_origin)
+public func worldSceneOrigin(
+    _ handle: UnsafeMutableRawPointer?,
+    _ originX: UnsafeMutablePointer<Double>?,
+    _ originY: UnsafeMutablePointer<Double>?
+) -> Int32 {
+    guard let box = WorldBox.from(handle) else { return 0 }
+    originX?.pointee = box.sceneOrigin.x
+    originY?.pointee = box.sceneOrigin.y
+    return 1
+}
+
+/// Writes every placed train in 3D scene metres (`RG_TRAIN_3D_STRIDE = 8` floats
+/// per train: id, x, y, z, yawRadians, state, cars, carPitchMetres). Writes at
+/// most `capacity` trains and returns total placed train count.
+@c(rg_world_trains_3d)
+public func worldTrains3D(
+    _ handle: UnsafeMutableRawPointer?,
+    _ out: UnsafeMutablePointer<Float>?,
+    _ capacity: Int32
+) -> Int32 {
+    guard let box = WorldBox.from(handle) else { return 0 }
+    let ox = box.sceneOrigin.x
+    let oy = box.sceneOrigin.y
+    let upm = Double(WorldCoordinate.unitsPerMetre)
+    var count = 0
+    for train in box.world.trains {
+        guard let position = train.position, let location = box.world.location(of: position) else { continue }
+        if let out, count < Int(capacity) {
+            let x = Float((Double(location.position.x) - ox) / upm)
+            let y = Float(Double(location.position.z) / upm) + Scene3DBuilder.railLift
+            let z = Float((Double(location.position.y) - oy) / upm)
+            let yaw = Float(atan2(Double(location.direction.dy), Double(location.direction.dx)))
+            let at = out + count * train3DStride
+            at[0] = Float(train.id.rawValue)
+            at[1] = x
+            at[2] = y
+            at[3] = z
+            at[4] = yaw
+            at[5] = Float(trainState(train))
+            at[6] = Float(train.cars)
+            at[7] = Float(Double(train.carPitch) / upm)
+        }
+        count += 1
+    }
+    return Int32(count)
+}
+
+/// Builds (or reuses cached) static 3D Taipei/corridor scene mesh centred near
+/// `(centerX, centerZ)` with detail radius `radiusMetres`. Always writes total
+/// vertex & index counts to `outVertexCount` and `outIndexCount`. Copies data
+/// only when `outVertices != nil && outIndices != nil` and capacities suffice.
+/// Returns 1 on success, 0 on invalid handle.
+@c(rg_world_scene_mesh)
+public func worldSceneMesh(
+    _ handle: UnsafeMutableRawPointer?,
+    _ centerX: Float,
+    _ centerZ: Float,
+    _ radiusMetres: Float,
+    _ outVertices: UnsafeMutableRawPointer?,
+    _ vertexCapacity: Int32,
+    _ outIndices: UnsafeMutablePointer<UInt32>?,
+    _ indexCapacity: Int32,
+    _ outVertexCount: UnsafeMutablePointer<Int32>?,
+    _ outIndexCount: UnsafeMutablePointer<Int32>?
+) -> Int32 {
+    guard let box = WorldBox.from(handle) else { return 0 }
+    let key = WorldBox.Scene3DCacheKey(centerX: centerX, centerZ: centerZ, radius: radiusMetres)
+    let mesh: Scene3DMesh
+    if let cached = box.cachedScene3D, box.cachedScene3DKey == key {
+        mesh = cached
+    } else {
+        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres)
+        box.cachedScene3D = mesh
+        box.cachedScene3DKey = key
+    }
+    let vCount = Int32(mesh.vertices.count)
+    let iCount = Int32(mesh.indices.count)
+    outVertexCount?.pointee = vCount
+    outIndexCount?.pointee = iCount
+    if let outVertices, let outIndices, vertexCapacity >= vCount, indexCapacity >= iCount {
+        mesh.vertices.withUnsafeBytes { src in
+            if let base = src.baseAddress {
+                outVertices.copyMemory(from: base, byteCount: src.count)
+            }
+        }
+        mesh.indices.withUnsafeBufferPointer { src in
+            if let base = src.baseAddress {
+                outIndices.update(from: base, count: src.count)
+            }
+        }
+    }
+    return 1
+}
