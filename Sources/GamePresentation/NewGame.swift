@@ -77,6 +77,8 @@ extension GameWorld {
             world.setWeeklyDemand(true)
             // Rural and rail-feeder bus routes receive daily deficit subsidies.
             world.setBusSubsidies(true)
+            // Bus satisfaction score & bounded deterministic ridership feedback.
+            world.setBusSatisfactionFeedback(true)
             // Item 4: exhibitions and crowd surges raise a station's demand
             // for some days, announced days ahead.
             world.setDemandEvents(seed: eventSeed)
