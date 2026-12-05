@@ -39,6 +39,62 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
         /// For a station's exterior study: the OpenStreetMap outlines it
         /// was built round, metres east and north.
         let builtOn: [[[Float]]]?
+        /// The buildings the game draws round it from its footprint tiles,
+        /// before any is left out for it: Overture's (decision 389) with
+        /// the official outlines the maps took in (Taichung's city map,
+        /// decision 1015; Hong Kong's Lands Department, 729; PLATEAU,
+        /// 1001; Finland's survey, 1009). Each outline metres east and
+        /// north, and where its storeys came from
+        /// (``Map3DFootprints/StoreysFrom``), which names the official ones.
+        var footprints: [[[Float]]] = []
+        var footprintSources: [Int] = []
+        /// For a landmark the registry's rule stands (no station): whether
+        /// the game still draws each footprint beside it, by that rule
+        /// (decision 791's plan, OLD-PORT-AUDIT's third of the corners,
+        /// decision 1018's ``Map3DLandmarkRegistration/replaces``).
+        var footprintDrawn: [Bool]?
+    }
+
+    /// Whether the game leaves the footprint `ring` (metres east and north
+    /// of the landmark's middle) undrawn for a landmark whose far model is
+    /// `far`, stood at its middle unturned, replacing `replaces`.
+    static func leftOut(_ ring: [[Float]], far: LandmarkMesh, replaces: [(east: Float, north: Float)]) -> Bool {
+        let plan = LandmarkPlan(far.placed(origin: .zero, ground: 0, rotation: 0))
+        let points = ring.map { Map3DPoint($0[0], 0, -$0[1]) }
+        let middle = points.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(points.count))
+        let reach = Map3DLandmarkRegistration.replacedReach
+        let replaced = replaces.contains { abs(middle.x - $0.east) <= reach && abs(middle.z + $0.north) <= reach }
+        return plan.covers(middle) || points.filter(plan.covers).count * 3 >= points.count || replaced
+    }
+
+    /// How far round an item the game's footprints are read (metres).
+    static let reach: Double = 160
+
+    /// The app's footprint tiles: Taiwan's and every map pack's.
+    static let tiles = Result { () throws -> FootprintTiles in
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let resources = root.appendingPathComponent("RailwayGameApp/Resources")
+        let packs = try FileManager.default.contentsOfDirectory(at: resources.appendingPathComponent("MapPacks"), includingPropertiesForKeys: nil)
+            .map { $0.appendingPathComponent("buildings.pmtiles") }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+            .sorted { $0.path < $1.path }
+        return try FootprintTiles(data: Data(contentsOf: resources.appendingPathComponent("BaseMap/taiwan_buildings.pmtiles"), options: .alwaysMapped),
+                                  cities: packs.map { try Data(contentsOf: $0, options: .alwaysMapped) })
+    }
+
+    /// The game's footprints whose middle is within ``reach`` of the
+    /// place, metres east and north of it.
+    static func footprints(map: String, latitude: Double, longitude: Double) throws -> [(ring: [[Float]], source: Int)] {
+        let (_, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: map, latitude: latitude, longitude: longitude, half: 50)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let at = frame.worldPosition(latitude: latitude, longitude: longitude)
+        let region = WorldRegion(minX: at.x - reach * metre, minY: at.y - reach * metre, maxX: at.x + reach * metre, maxY: at.y + reach * metre)
+        return Map3DFootprints(tiles: try tiles.get(), frame: frame, region: region).buildings.compactMap { building in
+            guard let ring = building.rings.first, ring.count >= 3 else { return nil }
+            let middle = (x: ring.map(\.x).reduce(0, +) / Double(ring.count), y: ring.map(\.y).reduce(0, +) / Double(ring.count))
+            guard abs(middle.x - at.x) <= reach * metre, abs(middle.y - at.y) <= reach * metre else { return nil }
+            return (ring.map { [round(Float(($0.x - at.x) / metre)), round(Float(-($0.y - at.y) / metre))] }, building.storeysFrom.rawValue)
+        }
     }
 
     struct Ground: Encodable {
@@ -157,6 +213,20 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
                               eastPerDegree: scale.east, northPerDegree: scale.north, rotation: 0, height: Self.round(high - low),
                               triangles: triangles, foot: LandmarkMesh.convexHull(foot).map { [Self.round($0.x), Self.round($0.y)] },
                               ground: nil, builtOn: study.outlines.map { $0.map { [Self.round($0.0), Self.round($0.1)] } }))
+        }
+
+        for index in items.indices {
+            let found = try Self.footprints(map: items[index].map, latitude: items[index].latitude, longitude: items[index].longitude)
+            items[index].footprints = found.map(\.ring)
+            items[index].footprintSources = found.map(\.source)
+            let id = items[index].id
+            if let landmark = Map3DLandmarkRegistry.registration(id), landmark.station == nil {
+                let far = landmark.model(full: false)
+                items[index].footprintDrawn = found.map { !Self.leftOut($0.ring, far: far, replaces: landmark.replaces) }
+            } else if items[index].kind == "hongkong", let landmark = Map3DHongKongLandmark(rawValue: id) {
+                let far = landmark.model(full: false)
+                items[index].footprintDrawn = found.map { !Self.leftOut($0.ring, far: far, replaces: []) }
+            }
         }
 
         let encoder = JSONEncoder()

@@ -61,11 +61,11 @@ VERDICTS = {
     "fix-offset": "要修：位移",
     "fix-turn": "要修：轉角",
     "fix-both": "要修：位移＋轉角",
-    "no-overlap": "沒蓋到 OSM 外框（要人看）",
-    "shape": "形狀和 OSM 不同（位置、方向對）",
+    "no-overlap": "沒蓋到外框（要人看）",
+    "shape": "形狀和外框不同（位置、方向對）",
     "ok": "對準",
-    "site": "OSM 只有整片基地外框",
-    "no-osm": "OSM 沒有外框",
+    "site": "只有整片基地外框",
+    "no-osm": "沒有外框",
 }
 ORDER = ["no-overlap", "fix-both", "fix-offset", "fix-turn", "shape", "site", "no-osm", "ok"]
 
@@ -308,6 +308,86 @@ def best_fit(model, target, reach=SEARCH_M, turns=range(-TURN_SEARCH, TURN_SEARC
     return {"shift": shift, "shift_iou": shift_iou, "iou": top[0], "turn": top[1], "turned_shift": top[2]}
 
 
+CLASH_M2 = 2.0           # a drawn building into the model by more than this
+# Where a footprint's storeys came from (Map3DFootprints.StoreysFrom): those
+# that name an official building map, whose outline came with it where the
+# map took the official outlines in (Taichung 1015, Hong Kong 729, Finland
+# 1009; PLATEAU 1001 added its buildings where OpenStreetMap had none).
+OFFICIAL = {2: "政府圖", 3: "使用執照", 5: "地政總署", 6: "芬蘭測量局"}
+OUTLINE_OFFICIAL = {2, 5, 6}
+
+
+def game_layer(item, model):
+    """The game's own buildings round `item` (its footprint tiles: Overture's
+    in Taiwan, the map packs' elsewhere): the overlap with those it stands
+    in the place of, how far their middle is from OSM's, and the drawn ones
+    still standing in it."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    shapes, sources, source_of, shape_drawn = [], item.get("footprintSources") or [], {}, []
+    drawn_flags = item.get("footprintDrawn")
+    for i, ring in enumerate(item.get("footprints", [])):
+        try:
+            p = Polygon(ring).buffer(0)
+        except Exception:
+            continue
+        if p.area > 1:
+            shapes.append((ring, p))
+            source_of[id(p)] = sources[i] if i < len(sources) else 0
+            shape_drawn.append(bool(drawn_flags[i]) if drawn_flags is not None and i < len(drawn_flags) else False)
+    hits, _ = match(model, [({"id": str(i)}, p) for i, (_, p) in enumerate(shapes)])
+    out = {"game_shapes": shapes, "game_hits": [p for _, p in hits], "official": {k for k, v in source_of.items() if v in OUTLINE_OFFICIAL}}
+    official = [source_of[id(p)] for _, p in hits if source_of[id(p)] in OUTLINE_OFFICIAL]
+    if hits:
+        out["game_source"] = OFFICIAL[official[0]] if len(official) * 2 >= len(hits) else "OSM／Overture"
+    if hits:
+        target = unary_union([p for _, p in hits])
+        out["game_iou"] = round(model.intersection(target).area / max(model.union(target).area, 1e-6), 3)
+        out["game_centre"] = (target.centroid.x, target.centroid.y)
+    # Which the game still draws beside it, as the dump read it from the
+    # game's own rule (registered and Hong Kong landmarks; a landmark on a
+    # podium of its own height stands on the drawn podium on purpose).
+    drawn = item.get("footprintDrawn")
+    if drawn is not None and not (item.get("ground") or {}).get("baseHeight"):
+        clashes = []
+        for (ring, p), flag in zip(shapes, shape_drawn):
+            if flag and model.intersection(p).area > CLASH_M2:
+                clashes.append(p)
+        out["clashes"] = clashes
+    return out
+
+
+LOOSE = ("no-osm", "no-overlap", "site")
+
+
+def judge(item, model, osm, game):
+    """The verdict against the buildings the game draws (its tiles merge,
+    map by map, the official outlines, OpenStreetMap and Overture in the
+    order each map's decision set; the houses it makes up where none is
+    are not in them), with OpenStreetMap as the second ruler: it decides
+    where the game's tiles have nothing under the model and OpenStreetMap
+    has (a temple mapped only as a place of worship)."""
+    tiles = [({"id": f"g{i}", "name": "", "notable": False}, p) for i, (_, p) in enumerate(game.get("game_shapes", []))]
+    by_tiles, tile_hits = measure(item, model, tiles) if tiles else ({"verdict": "no-osm", "iou": None, "offset": None, "turn": None}, [])
+    by_osm, osm_hits = measure(item, model, osm)
+    if by_tiles["verdict"] in LOOSE and by_osm["verdict"] not in LOOSE:
+        result, hits, ruler = dict(by_osm), osm_hits, "OSM"
+    elif by_tiles["verdict"] == "no-osm" and by_osm["verdict"] != "no-osm":
+        result, hits, ruler = dict(by_osm), osm_hits, "OSM"
+    else:
+        result, hits, ruler = dict(by_tiles), tile_hits, game.get("game_source") or "遊戲建物"
+    result["game_source"] = game.get("game_source")
+    result["osm_verdict"], result["osm_iou"] = by_osm["verdict"], by_osm.get("iou")
+    result["osm_names"] = by_osm.get("names", [])
+    result["osm_matched"] = by_osm.get("matched", [])
+    if osm_hits and tile_hits:
+        from shapely.ops import unary_union
+        a = unary_union([p for _, p in osm_hits]).centroid
+        b = unary_union([p for _, p in tile_hits]).centroid
+        result["osm_vs_game"] = round(math.hypot(a.x - b.x, a.y - b.y), 1)
+    return result, hits, ruler
+
+
 def ground_flags(item):
     g = item.get("ground")
     if not g:
@@ -329,7 +409,7 @@ def font(size):
     return ImageFont.load_default()
 
 
-def draw(item, model, shapes, hits, result, path):
+def draw(item, model, shapes, hits, result, path, game=None):
     from PIL import Image, ImageDraw
     from shapely.ops import unary_union
     geoms = [model] + [p for _, p in hits]
@@ -364,6 +444,13 @@ def draw(item, model, shapes, hits, result, path):
         if id(p) not in matched:
             polygon(p, outline=(60, 110, 220), width=1)
     polygon(model, fill=(196, 196, 196), outline=(80, 80, 80), width=1)
+    # The game's own buildings (Overture / the map packs): green, and orange
+    # where one it does not leave out stands in the model.
+    for p in (game or {}).get("clashes", []):
+        polygon(p.intersection(model), fill=(245, 150, 40))
+    for _, p in (game or {}).get("game_shapes", []):
+        official = id(p) in game.get("official", ())
+        polygon(p, outline=(140, 60, 170) if official else (30, 150, 70), width=1)
     small = font(12)
     for o, p in shapes:
         if o.get("name") and (o.get("notable") or id(p) in matched):
@@ -396,6 +483,10 @@ def line(result):
         parts.append(f"轉 {result['turn']:+}°")
     if result.get("iou") is not None:
         parts.append(f"重疊 {result['iou']:.0%}")
+    if result.get("ruler"):
+        parts.insert(0, f"［{result['ruler']}］")
+    if result.get("clashes"):
+        parts.append(f"壓到 {result['clashes']} 棟")
     if result.get("sunk"):
         parts.append(f"埋 {result['sunk']} m")
     if result.get("floating"):
@@ -425,6 +516,8 @@ def overview(entries, path, title):
             bits.append(f"{result['turn']:+}°")
         if result.get("iou") is not None:
             bits.append(f"{result['iou']:.0%}")
+        if result.get("clashes"):
+            bits.append(f"壓{result['clashes']}棟")
         if result.get("sunk"):
             bits.append(f"埋{result['sunk']}m")
         if result.get("floating"):
@@ -438,14 +531,17 @@ def overview(entries, path, title):
 def report(results, path):
     def cell_(v, fmt="{}"):
         return "" if v is None else fmt.format(v)
-    lines = ["| 地標 | 類別 | 地圖 | 判定 | 該移 m（東, 北） | 該轉 ° | 重疊 | 移正後重疊 | 中心差 m | 埋 m | 浮 m | OSM |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| 地標 | 類別 | 地圖 | 判定 | 該移 m（東, 北） | 該轉 ° | 重疊 | 移正後重疊 | 中心差 m | 尺 | 對 OSM 判定 | OSM 重疊 | 壓到的建物（棟／m²） | OSM 與遊戲建物差 m | 埋 m | 浮 m | OSM |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(results, key=lambda r: (ORDER.index(r["verdict"]), -(r.get("offset") or 0), r["id"])):
         offset = "" if r.get("offset") is None else f"{r['offset']}（{r['dx']:+}, {r['dy']:+}）"
+        clash = f"{r['clashes']}／{r['clash_m2']}" if r.get("clashes") else ("0" if "clashes" in r else "")
         turn = f"{r['turn']:+}" if r["verdict"] in ("fix-turn", "fix-both") else ""
-        osm = ", ".join(r["matched"][:3]) + (" …" if len(r["matched"]) > 3 else "")
+        ids = r.get("osm_matched", [])
+        osm = ", ".join(ids[:3]) + (" …" if len(ids) > 3 else "")
         lines.append(f"| `{r['id']}` | {r['kind']} | {r['map']} | {VERDICTS[r['verdict']]} | {offset} | {turn} "
-                     f"| {cell_(r.get('iou'), '{:.0%}')} | {cell_(r.get('fitted_iou'), '{:.0%}')} | {cell_(r.get('centroid'))} | {cell_(r.get('sunk'))} "
+                     f"| {cell_(r.get('iou'), '{:.0%}')} | {cell_(r.get('fitted_iou'), '{:.0%}')} | {cell_(r.get('centroid'))} "
+                     f"| {r.get('ruler', '')} | {VERDICTS.get(r.get('osm_verdict'), '')} | {cell_(r.get('osm_iou'), '{:.0%}')} | {clash} | {cell_(r.get('osm_vs_game'))} | {cell_(r.get('sunk'))} "
                      f"| {cell_(r.get('floating'))} | {osm} |")
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -475,11 +571,16 @@ def run(args):
             if model is None:
                 continue
             shapes = osm_shapes(item, outlines)
-            result, hits = measure(item, model, shapes)
+            game = game_layer(item, model)
+            result, hits, ruler = judge(item, model, shapes, game)
+            result["ruler"] = ruler
+            if "clashes" in game:
+                result["clashes"] = len(game["clashes"])
+                result["clash_m2"] = round(sum(model.intersection(p).area for p in game["clashes"]), 1)
             result.update(id=item["id"], kind=item["kind"], map=m, height=item["height"])
             result["sunk"], result["floating"] = ground_flags(item)
             img = os.path.join(args.out, "overlays", item["id"] + ".jpg")
-            draw(item, model, shapes, hits, result, img)
+            draw(item, model, shapes, hits, result, img, game)
             drawn[item["id"]] = img
             results.append(result)
     with open(os.path.join(args.out, "results.json"), "w") as f:
@@ -496,7 +597,7 @@ def run(args):
         flagged.sort(key=lambda r: (ORDER.index(r["verdict"]), -(r.get("offset") or 0)))
     if flagged:
         overview([(r, drawn[r["id"]]) for r in flagged], os.path.join(args.out, "overview.jpg"),
-                 f"要修或要看的 {len(flagged)} 個（共檢查 {len(results)} 個；紅＝OSM 外框，灰＝遊戲模型，藍＝附近其他建物，十字＝模型中心）")
+                 f"要修或要看的 {len(flagged)} 個（共 {len(results)} 個；紅＝對到的外框，綠＝遊戲建物（OSM／Overture），紫＝政府圖，藍＝OSM，橘＝壓進模型的，灰＝模型）")
     counts = {}
     for r in results:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
@@ -531,6 +632,14 @@ def selftest():
     assert abs(model_shape(tri).area - 16) < 0.1
     assert ground_flags({"ground": {"sunk": 0.8, "shown": 0, "based": True, "byDesign": False}}) == (0.8, None)
     assert ground_flags({"ground": {"sunk": 0.8, "shown": 0.9, "based": False, "byDesign": True}}) == (None, 0.9)
+    # The game's own buildings: one under the model is left out, one
+    # the game still draws beside it that reaches into it stands in it.
+    game = game_layer({"kind": "registry", "footprints": [[[2, 2], [8, 2], [8, 8], [2, 8], [2, 2]],
+                                                        [[6, 5], [20, 2], [25, 5], [20, 8], [6, 5]],
+                                                        [[30, 30], [40, 30], [40, 40], [30, 30]]],
+                       "footprintDrawn": [False, True, True]}, box(0, 0, 10, 10))
+    assert len(game["clashes"]) == 1 and game["clashes"][0].intersection(box(0, 0, 10, 10)).area > 2, game
+    assert game_layer({"kind": "taipei", "footprints": []}, box(0, 0, 10, 10)).get("clashes") is None
     print("selftest ok")
 
 
