@@ -56,8 +56,8 @@ public enum WhatsNew {
                     chinese: "新遊戲中公車路線每天有滿意度，會讓乘客增減；也會遇到道路施工、油電價波動與無車日。"
                 ),
                 Line(
-                    english: "The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again at the signal station above it, instead of going round two loops.",
-                    chinese: "豐肥本線在立野照真實的 Z 字折返爬山：列車在立野倒車一次、在上面的號誌站再倒車一次，不再繞兩個迴圈。"
+                    english: "The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.",
+                    chinese: "豐肥本線在立野照真實的 Z 字折返爬山：列車在立野倒車一次、在上面的折返線再倒車一次，不再繞兩個迴圈。"
                 ),
                 Line(
                     english: "The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.",
@@ -68,7 +68,7 @@ public enum WhatsNew {
                     chinese: "阿里山林鐵過之字形折返時，機車留在同一端，和真的一樣上山推、下山拉，不再整列掉頭。"
                 ),
                 Line(
-                    english: "Signal stations: on the Alishan Forest Railway, trains now stop at Dijiu Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.",
+                    english: "Signal stations: on the Alishan Forest Railway, trains now stop at Diyi Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.",
                     chinese: "號誌站：阿里山林鐵的第一分道、第二分道和真的一樣，列車只停車倒車爬上之字形，乘客不上下車；地圖上是小菱形。"
                 ),
                 Line(
@@ -139,11 +139,11 @@ public enum WhatsNew {
                 ),
                 Line(
                     english: "Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.",
-                    chinese: "斜坡上的地標不再陷進地裡：豐後森與彰化扇形車庫、台北 101、台北與高雄車站、香港會展等，坡地公共建築也是。"
+                    chinese: "斜坡上的地標不再陷進地裡：豐後森與彰化的扇形車庫、台北 101、台北與高雄車站、香港會展等，坡地公共建築也是。"
                 ),
                 Line(
-                    english: "The Alishan Forest Railway keeps to its real 66‰ climb all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.",
-                    chinese: "阿里山林鐵一路照真實 66‰ 爬到阿里山站，屏遮那月台不再埋在隧道裡。"
+                    english: "The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.",
+                    chinese: "阿里山林鐵一路照陡坡上限爬到阿里山站，屏遮那月台不再埋在隧道裡。"
                 ),
                 Line(
                     english: "Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.",

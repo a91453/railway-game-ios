@@ -15,7 +15,7 @@ TRA {0}	台鉄 {0}
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
 Taichung Metro	台中MRT
 Taichung Metro riders by station	台中MRTの駅別利用者
-Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワーと C 棟を含む南港駅が、実物に合わせた新しいモデルになりました。
+Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
@@ -240,7 +240,7 @@ The 3D map's buttons and cards stay on screen on a phone held sideways, in Spott
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
-The Alishan Forest Railway keeps to its real 66‰ climb all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで実際の66‰の勾配で上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで急勾配の上限を超えずに上り、屏遮那のホームがトンネルの中に入らなくなりました。
 The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
@@ -253,7 +253,7 @@ The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, 
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
-The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again at the signal station above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の信号場でもう一度折り返し、2つのループを回らなくなりました。
+The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
 The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
 The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.	豊肥本線の宮地以東に普通列車が1日10本加わり、JR九州の赤いキハ200・キハ220で走ります。列車展示でも見られます。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
