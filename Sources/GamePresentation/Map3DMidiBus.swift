@@ -17,8 +17,8 @@ public enum Map3DMidiBus {
 }
 
 extension StationKitBuilder {
-    mutating func midiBus() {
-        let white=Map3DMidiBus.bodyColor,teal=Map3DMidiBus.accentColor
+    mutating func midiBus(accent: UInt32 = Map3DMidiBus.accentColor, roofColor: UInt32 = Map3DMidiBus.accentColor, roofPod: Bool = false) {
+        let white=Map3DMidiBus.bodyColor,teal=accent,roofPaint=roofColor
         let trim=Map3DStreetModel.trim,steel=Self.steel
         // The planar side contour has two genuine concave wheel openings.
         var contour=[Map3DPoint(-4.52,0.28,0)]
@@ -61,12 +61,12 @@ extension StationKitBuilder {
             return Map3DPoint(p.0+s.1*bow,2.72+(p.1-2.72)*cosf(u*Float.pi/2),s.0)
         }
         for i in 0..<roof.count-1 { for j in 0..<sections.count-1 {
-            shuttlePanel([roofNode(i,j),roofNode(i+1,j),roofNode(i+1,j+1),roofNode(i,j+1)],normal:Map3DPoint(0,1,0),color:teal)
+            shuttlePanel([roofNode(i,j),roofNode(i+1,j),roofNode(i+1,j+1),roofNode(i,j+1)],normal:Map3DPoint(0,1,0),color:roofPaint)
         } }
         let floor=[Map3DPoint(-4.52,2.72,-1.19),Map3DPoint(-4.52,2.72,1.19)]+sections.reversed().map { Map3DPoint(3.72+$0.1,2.72,$0.0) }
         // The bottom has a convex bowed front and is hidden inside the
         // body, nevertheless it is capped for the underside view.
-        shuttlePanel(floor,normal:Map3DPoint(0,-1,0),color:teal)
+        shuttlePanel(floor,normal:Map3DPoint(0,-1,0),color:roofPaint)
         func window(_ x: Float,_ y: Float,_ z: Float,_ width: Float,_ height: Float) -> [Map3DPoint] {
             let r: Float=0.09,a=x-width/2,b=x+width/2
             return [Map3DPoint(a+r,y,z),Map3DPoint(b-r,y,z),Map3DPoint(b,y+r,z),Map3DPoint(b,y+height-r,z),Map3DPoint(b-r,y+height,z),Map3DPoint(a+r,y+height,z),Map3DPoint(a,y+height-r,z),Map3DPoint(a,y+r,z)]
@@ -187,6 +187,13 @@ extension StationKitBuilder {
             civicTube(Map3DPoint(-4.525,y,side*0.97),Map3DPoint(-4.565,y,side*0.97),radius:0.075,color:trim,sides:12)
             let first=mesh.vertices.count;civicTube(Map3DPoint(-4.565,y,side*0.97),Map3DPoint(-4.575,y,side*0.97),radius:0.052,color:c,sides:12);mesh.makeGlowing(from:first)
         } }
-
+        if roofPod {
+            for x: Float in [-2.65,-1.05] { box(x,3.02,0,0.16,1.16,0.05,steel) }
+            let pod=[Map3DPoint(-2.95,3.07,0),Map3DPoint(-0.75,3.07,0),Map3DPoint(-0.92,3.26,0),Map3DPoint(-2.78,3.26,0)]
+            shuttleShell(pod,halfWidth:0.68,color:white)
+            for side: Float in [-1,1] {
+                for x: Float in [-2.45,-2.05,-1.65,-1.25] { box(x,3.12,side*0.686,0.22,0.02,0.07,steel) }
+            }
+        }
     }
 }

@@ -1695,6 +1695,14 @@ struct StationPanel: View {
             Text(verbatim: card.dayText)
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(card.net.map { $0 < .zero ? Theme.error : Theme.textPrimary } ?? Theme.textSecondary)
+            Picker(selection: Binding(get: { card.vehicle }, set: { session.setBusVehicle(card.id, to: $0) })) {
+                ForEach(BusVehicleKind.allCases, id: \.self) { kind in
+                    Text(verbatim: BusRouteText.vehicleSpec(kind, in: language)).tag(kind)
+                }
+            } label: {
+                Text(verbatim: language.text("Vehicle", "車型"))
+            }
+            .accessibilityIdentifier("station.bus.vehicle")
             Picker(selection: Binding(get: { card.headway }, set: { session.setBusHeadway(card.id, to: $0) })) {
                 ForEach(choices, id: \.self) { minutes in
                     Text(verbatim: language.text("\(minutes) min", "\(minutes) 分")).tag(minutes)

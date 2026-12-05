@@ -44,6 +44,8 @@ public struct BusRouteDraft: Hashable, Sendable {
     /// route; an edited route keeps its own until the player picks one.
     public var service: BusService = .every(minutes: BusRouteDraft.defaultHeadway)
     public var buses = BusRouteDraft.defaultBuses
+    /// The bus vehicle tier operating this route.
+    public var vehicle: BusVehicleKind = .standard
     /// The route whose stops it moves, or `nil` for a new route.
     public var route: BusRouteID?
 
@@ -196,7 +198,7 @@ public struct BusRoutePreview: Hashable, Sendable {
             problem = GameError.insufficientFunds(required: price, available: world.economy.balance).playerMessage(in: language)
         }
         let unchanged = draft.route.flatMap { world.busRoute(id: $0) }.map {
-            $0.stops == draft.coreStops && $0.service == draft.service && $0.buses == draft.buses
+            $0.stops == draft.coreStops && $0.service == draft.service && $0.buses == draft.buses && $0.vehicle == draft.vehicle
         } ?? false
         var preview = BusRoutePreview(
             price: price, metres: route?.metres ?? 0, headway: route?.headway, departures: route?.dailyDepartures ?? 0,
@@ -209,10 +211,11 @@ public struct BusRoutePreview: Hashable, Sendable {
         return preview
     }
 
-    /// The minutes a bus takes to run `metres` at its speed
-    /// (``BusRoute/metresPerHour``), rounded, as GameCore counts a ride.
-    static func rideMinutes(metres: Int64) -> Int64 {
-        (metres * 60 + BusRoute.metresPerHour / 2) / BusRoute.metresPerHour
+    /// The minutes a bus takes to run `metres` at `vehicle`'s speed
+    /// (``BusVehicleKind/metresPerHour``), rounded, as GameCore counts a ride.
+    static func rideMinutes(metres: Int64, vehicle: BusVehicleKind = .standard) -> Int64 {
+        let speed = vehicle.metresPerHour
+        return (metres * 60 + speed / 2) / speed
     }
 
     /// The figures the bus tool shows, a line each: the stops, length and
@@ -222,13 +225,17 @@ public struct BusRoutePreview: Hashable, Sendable {
         guard metres > 0 else { return [] }
         // The legs the way drawn gave GameCore, else the route's metres
         // (the same total).
-        let wholeRoute = Self.rideMinutes(metres: draft.legMetres.map { $0.reduce(0, +) } ?? metres)
+        let wholeRoute = Self.rideMinutes(metres: draft.legMetres.map { $0.reduce(0, +) } ?? metres, vehicle: draft.vehicle)
         var lines = [language.text(
             "\(BusRouteText.stops(draft.stops.count)) · \(BusRouteText.distance(metres, in: language)) · about \(wholeRoute) min",
             "\(draft.stops.count) 個站牌 · \(BusRouteText.distance(metres, in: language)) · 約 \(wholeRoute) 分"
         )]
         if let headway {
-            var service = language.text("A bus every \(headway) min · \(BusRouteText.buses(draft.buses))", "每 \(headway) 分一班 · \(draft.buses) 輛車")
+            let vehicleLabel = BusRouteText.vehicleName(draft.vehicle, in: language)
+            var service = language.text(
+                "A bus every \(headway) min · \(BusRouteText.buses(draft.buses)) (\(vehicleLabel), \(draft.vehicle.capacity) pax)",
+                "每 \(headway) 分一班 · \(draft.buses) 輛\(vehicleLabel)（\(draft.vehicle.capacity) 人）"
+            )
             if headway > draft.headway {
                 service += language.text(" (too few buses for every \(draft.headway) min)", "（車不夠每 \(draft.headway) 分一班）")
             }
@@ -273,23 +280,23 @@ enum BusRouteEdits {
     static func run(_ draft: BusRouteDraft, on world: inout GameWorld) throws(GameError) -> BusRouteID {
         guard draft.isBegun else { throw .invalidBusRoute }
         if let id = draft.route {
-            try revise(id, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, on: &world)
+            try revise(id, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle, on: &world)
             return id
         }
         // Decision 438: a city route, to no station.
         return try world.createBusRoute(
-            to: draft.city ? nil : draft.station, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses
+            to: draft.city ? nil : draft.station, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle
         ).id
     }
 
-    /// Route `id` with `stops`, `service` and `buses`, all or none. Its legs
-    /// are `legMetres` when the stops change (decision 424), else they are
-    /// kept as they were.
+    /// Route `id` with `stops`, `service`, `buses` and optional `vehicle`, all or none.
+    /// Its legs are `legMetres` when the stops change (decision 424), else they are kept as they were.
     static func revise(_ id: BusRouteID, stops: [CellPosition], legMetres: [Int64]? = nil, service: BusService, buses: Int,
-                       on world: inout GameWorld) throws(GameError) {
+                       vehicle: BusVehicleKind? = nil, on world: inout GameWorld) throws(GameError) {
         var copy = world
         if copy.busRoute(id: id)?.stops != stops { try copy.setBusRouteStops(id, stops: stops, legMetres: legMetres) }
         try copy.setBusRuns(id, to: service)
+        if let vehicle, copy.busRoute(id: id)?.vehicle != vehicle { try copy.setBusVehicle(id, to: vehicle) }
         try copy.setBusCount(id, to: buses)
         world = copy
     }
@@ -558,6 +565,26 @@ public enum BusRouteText {
             ? language.text("City bus \(id.rawValue)", "市區公車 \(id.rawValue) 號")
             : language.text("Feeder bus \(id.rawValue)", "接駁公車 \(id.rawValue) 號")
     }
+
+    /// Localized name of a bus vehicle tier.
+    public static func vehicleName(_ vehicle: BusVehicleKind, in language: DisplayLanguage) -> String {
+        switch vehicle {
+        case .minibus: language.text("Minibus", "小巴")
+        case .standard: language.text("Standard Bus", "標準公車")
+        case .electric: language.text("Electric Bus", "電動公車")
+        case .articulated: language.text("Articulated Bus", "雙節公車")
+        case .coach: language.text("Express Coach", "城際客運")
+        }
+    }
+
+    /// Short picker label showing vehicle name, capacity and cruising speed.
+    public static func vehicleSpec(_ vehicle: BusVehicleKind, in language: DisplayLanguage) -> String {
+        let kmh = vehicle.metresPerHour / 1_000
+        return language.text(
+            "\(vehicleName(vehicle, in: language)) (\(vehicle.capacity) pax · \(kmh) km/h)",
+            "\(vehicleName(vehicle, in: language))（\(vehicle.capacity) 人 · \(kmh) km/h）"
+        )
+    }
 }
 
 /// A bus route as the station panel lists it (decision 400): its way, its
@@ -576,6 +603,8 @@ public struct BusRouteCard: Hashable, Sendable, Identifiable {
     public let net: Money?
     public let headway: Int64
     public let buses: Int
+    public let vehicle: BusVehicleKind
+    public let vehicleText: String
 }
 
 extension GameWorld {
@@ -617,7 +646,8 @@ extension GameWorld {
         return BusRouteCard(
             id: route.id, title: BusRouteText.name(route.id, city: route.station == nil, in: language), wayText: way,
             serviceText: service, dayText: day,
-            net: route.days.last.map { $0.fares - $0.cost }, headway: route.service.averageMinutes, buses: route.buses
+            net: route.days.last.map { $0.fares - $0.cost }, headway: route.service.averageMinutes, buses: route.buses,
+            vehicle: route.vehicle, vehicleText: BusRouteText.vehicleName(route.vehicle, in: language)
         )
     }
 }
@@ -848,6 +878,13 @@ extension GameSession {
         refreshBusPreview()
     }
 
+    /// Sets the drawn route's vehicle tier.
+    public func setBusDraftVehicle(_ vehicle: BusVehicleKind) {
+        guard vehicle != busDraft.vehicle else { return }
+        busDraft.vehicle = vehicle
+        refreshBusPreview()
+    }
+
     /// Opens the drawn route, or saves the stops of the one edited, and
     /// pays for it. Returns whether it did.
     @discardableResult
@@ -856,11 +893,11 @@ extension GameSession {
         let draft = busDraft
         let stops = draft.coreStops.map(PlayerCommand.Edit.BusStop.init)
         let edit: PlayerCommand.Edit = if let id = draft.route {
-            .reviseBusRoute(id, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .reviseBusRoute(id, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         } else if let station = draft.station, !draft.city {
-            .createBusRoute(station, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .createBusRoute(station, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         } else {
-            .createCityBusRoute(stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .createCityBusRoute(stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         }
         let done = perform(edit) { _, before, after in
             let price = before.economy.balance - after.economy.balance
@@ -910,6 +947,7 @@ extension GameSession {
         }
         draft.service = route.service
         draft.buses = route.buses
+        draft.vehicle = route.vehicle
         draft.route = id
         busDraft = draft
         refreshBusPreview()
@@ -939,6 +977,18 @@ extension GameSession {
     public func setBusHeadway(_ id: BusRouteID, to minutes: Int64) {
         perform(.setBusRuns(id, .every(minutes: minutes))) { _, _, _ in
             language.text("A bus every \(minutes) min from now on.", "之後每 \(minutes) 分一班。")
+        }
+        refreshBusPreview()
+    }
+
+    /// Changes route `id`'s vehicle tier (the route card).
+    public func setBusVehicle(_ id: BusRouteID, to vehicle: BusVehicleKind) {
+        perform(.setBusVehicle(id, vehicle)) { _, before, after in
+            let price = before.economy.balance - after.economy.balance
+            let name = BusRouteText.vehicleName(vehicle, in: language)
+            return price > .zero
+                ? language.text("Switched to \(name), for \(price.moneyText).", "已換成\(name)，花費 \(price.moneyText)。")
+                : language.text("Switched to \(name).", "已換成\(name)。")
         }
         refreshBusPreview()
     }

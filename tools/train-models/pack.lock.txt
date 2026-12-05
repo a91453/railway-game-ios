@@ -179,6 +179,7 @@ jp-signal-red
 jp-walk-dark
 jp-walk-stop
 jp-walk-walk
+life-articulatedBus-route
 life-bus
 life-car
 life-coachBus
@@ -188,6 +189,7 @@ life-coachBus-forest-white-far
 life-coachBus-forest-white-near
 life-coachBus-gold-navy-far
 life-coachBus-gold-navy-near
+life-coachBus-route
 life-coachBus-sea-green-far
 life-coachBus-sea-green-near
 life-coachBus-sky-slate-far
@@ -200,11 +202,13 @@ life-commuterStanding
 life-commuterWalking
 life-deliveryScooter
 life-doubleDecker
+life-electricBus-route
 life-electricScooter
 life-garbageTruck
 life-lowFloorBus
 life-lowFloorBus-route
 life-midiBus
+life-midiBus-route
 life-minibus
 life-recyclingTruck
 life-scooter

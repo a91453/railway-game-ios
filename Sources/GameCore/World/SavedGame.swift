@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 122
+    public static let currentVersion = 123
 
     public let world: GameWorld
 
@@ -337,6 +337,9 @@ extension SavedGame: Codable {
         // FREIGHT-EXPORT): a station can be a signal station
         // (`"signal": true`, decision 1153). A station of an earlier save
         // is none: nothing to turn.
+        // Version 122 to 123: a bus route can hold its vehicle tier
+        // (`"vehicle"`). Earlier saves omit it and read as `"standard"`,
+        // keeping the exact previous capacity, speed and cost: nothing to turn.
         self.world = world
     }
 

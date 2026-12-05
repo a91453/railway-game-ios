@@ -107,6 +107,73 @@ public struct BusTransfer: Hashable, Codable, Sendable {
     }
 }
 
+/// A bus route's vehicle tier: smaller minibuses save money on quiet rural
+/// feeders, electric buses cut daily running cost on busy city routes,
+/// articulated buses carry trunk demand before rail, and high-deck coaches
+/// run faster with full seating for longer or scenic corridors.
+public enum BusVehicleKind: String, CaseIterable, Hashable, Codable, Sendable {
+    case minibus
+    case standard
+    case electric
+    case articulated
+    case coach
+
+    /// Riders one bus carries one way.
+    public var capacity: Int64 {
+        switch self {
+        case .minibus: 32
+        case .standard: 70
+        case .electric: 76
+        case .articulated: 150
+        case .coach: 50
+        }
+    }
+
+    /// Seated places inside ``capacity``.
+    public var seats: Int64 {
+        switch self {
+        case .minibus: 20
+        case .standard: 26
+        case .electric: 28
+        case .articulated: 46
+        case .coach: 50
+        }
+    }
+
+    /// Average speed with stops, metres per hour.
+    public var metresPerHour: Int64 {
+        switch self {
+        case .minibus: 20_000
+        case .standard: 18_000
+        case .electric: 19_000
+        case .articulated: 17_000
+        case .coach: 26_000
+        }
+    }
+
+    /// Purchase price per bus.
+    public var price: Money {
+        switch self {
+        case .minibus: Money(9_000_000)
+        case .standard: Money(15_000_000)
+        case .electric: Money(24_000_000)
+        case .articulated: Money(32_000_000)
+        case .coach: Money(26_000_000)
+        }
+    }
+
+    /// Operating cost per bus-kilometre (driver, energy and upkeep).
+    public var costPerKilometre: Money {
+        switch self {
+        case .minibus: Money(3_600)
+        case .standard: Money(6_000)
+        case .electric: Money(4_500)
+        case .articulated: Money(9_600)
+        case .coach: Money(7_200)
+        }
+    }
+}
+
 /// A bus route feeding a train station (decision 400, 10i-2), or a city
 /// route between stops (decision 438).
 public struct BusRoute: Hashable, Sendable {
@@ -122,6 +189,9 @@ public struct BusRoute: Hashable, Sendable {
     public internal(set) var legMetres: [Int64]
     public internal(set) var service: BusService
     public internal(set) var buses: Int
+    /// The type of bus running this route; saves before version 119 use
+    /// ``BusVehicleKind/standard``.
+    public internal(set) var vehicle: BusVehicleKind = .standard
     /// The trips a day its land makes, and their door-to-door minutes to
     /// the station, the people's average: worked out with the land's
     /// demand (``GameWorld/refreshLandDemand()``), 0 while it does not run.
@@ -185,7 +255,7 @@ public struct BusRoute: Hashable, Sendable {
 
     /// The minutes there and back, the layovers with them, rounded up.
     public var roundTripMinutes: Int64 {
-        (2 * metres * 60 + Self.metresPerHour - 1) / Self.metresPerHour + Self.layoverMinutes
+        (2 * metres * 60 + vehicle.metresPerHour - 1) / vehicle.metresPerHour + Self.layoverMinutes
     }
 
     /// The minutes between buses: as set, but no closer than its buses
@@ -208,10 +278,10 @@ public struct BusRoute: Hashable, Sendable {
         }
     }
 
-    /// What its buses cost a day: ``costPerKilometre`` for each kilometre
-    /// there and back of each departure, rounded half up to the cent.
+    /// What its buses cost a day: the vehicle's ``BusVehicleKind/costPerKilometre``
+    /// for each kilometre there and back of each departure, rounded half up to the cent.
     public var dailyCost: Money {
-        Money((dailyDepartures * 2 * metres * Self.costPerKilometre.amount + 500) / 1_000)
+        Money((dailyDepartures * 2 * metres * vehicle.costPerKilometre.amount + 500) / 1_000)
     }
 
     /// The station its land rides the trains from: its own, or the one a
@@ -222,7 +292,7 @@ public struct BusRoute: Hashable, Sendable {
 
     /// The most riders its buses carry a day, there and back.
     public var dailyCapacity: Int64 {
-        dailyDepartures * 2 * Self.capacity
+        dailyDepartures * 2 * vehicle.capacity
     }
 
     /// Minutes on board from stop `index` to the station, rounded half up.
@@ -234,7 +304,7 @@ public struct BusRoute: Hashable, Sendable {
     /// last), rounded half up.
     func rideMinutes(from a: Int, to b: Int) -> Int64 {
         let metres = legMetres[min(a, b)..<max(a, b)].reduce(0, +)
-        return (metres * 60 + Self.metresPerHour / 2) / Self.metresPerHour
+        return (metres * 60 + vehicle.metresPerHour / 2) / vehicle.metresPerHour
     }
 
     /// Minutes walking `units` in a straight line: 1.25 times as far, at
@@ -285,7 +355,7 @@ extension BusService: Codable {
 
 extension BusRoute: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, station, stops, legMetres, service, buses, feederTrips, feederMinutes, localTrips, localMinutes, transfer, ridersToday,
+        case id, station, stops, legMetres, service, buses, vehicle, feederTrips, feederMinutes, localTrips, localMinutes, transfer, ridersToday,
              riderThousandths, days
     }
 
@@ -309,6 +379,7 @@ extension BusRoute: Codable {
         legMetres = try container.decode([Int64].self, forKey: .legMetres)
         service = try container.decode(BusService.self, forKey: .service)
         buses = try container.decode(Int.self, forKey: .buses)
+        vehicle = try container.decodeIfPresent(BusVehicleKind.self, forKey: .vehicle) ?? .standard
         feederTrips = try container.decodeIfPresent(Int64.self, forKey: .feederTrips) ?? 0
         feederMinutes = try container.decodeIfPresent(Int64.self, forKey: .feederMinutes) ?? 0
         localTrips = try container.decodeIfPresent(Int64.self, forKey: .localTrips) ?? 0
@@ -330,6 +401,7 @@ extension BusRoute: Codable {
         try container.encode(legMetres, forKey: .legMetres)
         try container.encode(service, forKey: .service)
         try container.encode(buses, forKey: .buses)
+        if vehicle != .standard { try container.encode(vehicle, forKey: .vehicle) }
         if feederTrips != 0 { try container.encode(feederTrips, forKey: .feederTrips) }
         if feederMinutes != 0 { try container.encode(feederMinutes, forKey: .feederMinutes) }
         if localTrips != 0 { try container.encode(localTrips, forKey: .localTrips) }
@@ -363,15 +435,15 @@ extension GameWorld {
     ///   then unchanged.
     @discardableResult
     public mutating func createBusRoute(to station: StationID?, stops: [CellPosition], legMetres: [Int64]? = nil,
-                                        service: BusService, buses: Int) throws(GameError) -> BusRoute {
+                                        service: BusService, buses: Int, vehicle: BusVehicleKind = .standard) throws(GameError) -> BusRoute {
         guard roads != nil else { throw .roadsNotEnabled }
         if let station, !stations.contains(where: { $0.id == station }) { throw .unknownStation(station) }
         guard service.isValid, (0...BusRoute.maximumBuses).contains(buses) else { throw .invalidBusRoute }
         let (id, next) = try Self.allocateID(from: nextBusRouteID)
         let legs = try busLegs(to: station, stops: stops, given: legMetres)
-        let route = BusRoute(id: BusRouteID(rawValue: id), station: station, stops: stops, legMetres: legs, service: service, buses: buses)
+        let route = BusRoute(id: BusRouteID(rawValue: id), station: station, stops: stops, legMetres: legs, service: service, buses: buses, vehicle: vehicle)
         guard route.isValid else { throw .invalidBusRoute }
-        let price = Money(BusRoute.stopPrice.amount * Int64(stops.count) + BusRoute.busPrice.amount * Int64(buses))
+        let price = Money(BusRoute.stopPrice.amount * Int64(stops.count) + vehicle.price.amount * Int64(buses))
         try spendOnBuses(price)
         busRoutes.append(route)
         nextBusRouteID = next
@@ -399,7 +471,7 @@ extension GameWorld {
         busRoutesChanged()
     }
 
-    /// Runs `buses` buses on route `id`, paying ``BusRoute/busPrice`` for
+    /// Runs `buses` buses on route `id`, paying the route's vehicle price for
     /// each more; fewer are sold for nothing. None stops the route.
     ///
     /// - Throws: ``GameError/unknownBusRoute(_:)``;
@@ -409,8 +481,23 @@ extension GameWorld {
         let index = try busRouteIndex(of: id)
         guard (0...BusRoute.maximumBuses).contains(buses) else { throw .invalidBusRoute }
         guard buses != busRoutes[index].buses else { return }
-        try spendOnBuses(Money(BusRoute.busPrice.amount * Int64(max(0, buses - busRoutes[index].buses))))
+        let unitPrice = busRoutes[index].vehicle.price.amount
+        try spendOnBuses(Money(unitPrice * Int64(max(0, buses - busRoutes[index].buses))))
         busRoutes[index].buses = buses
+        busRoutesChanged()
+    }
+
+    /// Switches route `id` to `vehicle`, paying the positive price difference
+    /// per active bus; downgrading or switching with no buses is free (no refund).
+    ///
+    /// - Throws: ``GameError/unknownBusRoute(_:)``;
+    ///   ``GameError/insufficientFunds(required:available:)``.
+    public mutating func setBusVehicle(_ id: BusRouteID, to vehicle: BusVehicleKind) throws(GameError) {
+        let index = try busRouteIndex(of: id)
+        guard vehicle != busRoutes[index].vehicle else { return }
+        let diff = max(0, vehicle.price.amount - busRoutes[index].vehicle.price.amount)
+        try spendOnBuses(Money(diff * Int64(busRoutes[index].buses)))
+        busRoutes[index].vehicle = vehicle
         busRoutesChanged()
     }
 
