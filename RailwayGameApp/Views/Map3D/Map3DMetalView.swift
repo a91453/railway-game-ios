@@ -2541,8 +2541,10 @@ extension Map3DQuality {
     /// Decision 610 續 (review L12-1): whether a scene built now keeps the
     /// real buildings' street fronts: only when the 3D look chosen in
     /// Settings may draw them on this device.
+    /// Decision 1166: the choice kept until a setting changes
+    /// (``SettingsCache``); every scene key asks.
     static var scenesKeepFacades: Bool {
-        let chosen = UserDefaults.standard.string(forKey: key).flatMap(Map3DQuality.init(rawValue:)) ?? forThisDevice
+        let chosen = SettingsCache.shared.string(forKey: key).flatMap(Map3DQuality.init(rawValue:)) ?? forThisDevice
         return Map3DRealFacade.mayDraw(quality: chosen.drawn, device: systemDeviceTier)
     }
 }
