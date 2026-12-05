@@ -79,6 +79,8 @@ extension GameWorld {
             world.setBusSubsidies(true)
             // Bus satisfaction score & bounded deterministic ridership feedback.
             world.setBusSatisfactionFeedback(true)
+            // Operational transit disruptions: fuel/EV cost split, roadwork, car-free days.
+            world.setTransitDisruptions(true)
             // Item 4: exhibitions and crowd surges raise a station's demand
             // for some days, announced days ahead.
             world.setDemandEvents(seed: eventSeed)

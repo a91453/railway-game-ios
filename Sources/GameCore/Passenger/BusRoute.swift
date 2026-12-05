@@ -376,12 +376,24 @@ public struct BusRoute: Hashable, Sendable {
     /// higher rural public-service subsidy coverage.
     public static let ruralDemandThreshold: Int64 = 300
 
+    /// Daily operating cost adjusted for today's `fuelIndex` (thousandths, 1000 = normal)
+    /// and `roadCongestionBump` (thousandths). Diesel/fuel buses carry 40% fuel sensitivity,
+    /// while `.electric` buses carry only 15% electricity grid variance — shielding them
+    /// during oil price spikes.
+    public func adjustedDailyCost(fuelIndex: Int64, roadCongestionBump: Int64) -> Money {
+        let energyShare: Int64 = vehicle == .electric ? 150 : 400
+        let energyMultiplier = 1_000 + ((fuelIndex - 1_000) * energyShare) / 1_000
+        let totalMultiplier = max(500, energyMultiplier + roadCongestionBump)
+        return Money((dailyCost.amount * totalMultiplier + 500) / 1_000)
+    }
+
     /// Public-transit operating subsidy for a day with `fares` and `cost`.
     /// Covers part of an operating deficit (`cost > fares`) on rural corridors
     /// (70% feeder / 50% rural city) and rail feeders (35%), with +10% eco
-    /// coverage (capped at 80%) for electric buses. Never exceeds the deficit
-    /// and returns zero for ghost routes with zero served demand.
-    public func dailySubsidy(fares: Money, cost: Money) -> Money {
+    /// coverage (capped at 80%, or 90% during car-free promotion days) for
+    /// electric buses. Never exceeds the deficit and returns zero for ghost
+    /// routes with zero served demand.
+    public func dailySubsidy(fares: Money, cost: Money, extraCoveragePercent: Int64 = 0) -> Money {
         guard dailyDepartures > 0, cost > fares else { return .zero }
         let potentialTrips = feederTrips + localTrips
         guard potentialTrips > 0 else { return .zero }
@@ -391,10 +403,15 @@ public struct BusRoute: Hashable, Sendable {
         } else {
             isRural ? 50 : 0
         }
+        if extraCoveragePercent > 0 {
+            coveragePercent += extraCoveragePercent
+        }
         guard coveragePercent > 0 else { return .zero }
         if vehicle == .electric {
-            coveragePercent = min(80, coveragePercent + 10)
+            coveragePercent += 10
         }
+        let maxCoverage: Int64 = extraCoveragePercent > 0 ? 90 : 80
+        coveragePercent = min(maxCoverage, coveragePercent)
         let deficit = cost.amount - fares.amount
         return Money((deficit * coveragePercent) / 100)
     }
@@ -1049,10 +1066,15 @@ extension GameWorld {
     /// ``BusRoute/dailyCapacity``, the rest staying off.
     mutating func settleBuses(day: Int64, time: GameTime) {
         guard accounts.mode == .management, !busRoutes.isEmpty else { return }
+        let fuelIndex = transitDisruptions ? (disruptions?.fuelSpell(onDay: day)?.index ?? 1_000) : 1_000
+        let congestionBump = roadCongestion(onDay: day)?.busCostBump ?? 0
+        let carFreeBonus = carFreeDay(onDay: day)?.subsidyBonusPercent ?? 0
+        let carFreeBusBoost = carFreeDay(onDay: day)?.demandBoost ?? 0
         var fares = Money.zero, cost = Money.zero, totalSubsidy = Money.zero
         for index in busRoutes.indices {
             let route = busRoutes[index]
-            let rawDemand = route.ridersToday + route.localTrips
+            let baseDemand = route.ridersToday + route.localTrips
+            let rawDemand = carFreeBusBoost > 0 ? (baseDemand * (1_000 + carFreeBusBoost) + 500) / 1_000 : baseDemand
             let riders: Int64
             let daySatisfaction: Int?
             if busSatisfactionFeedback {
@@ -1066,8 +1088,8 @@ extension GameWorld {
                 daySatisfaction = nil
             }
             let routeFares = Money(riders * BusRoute.fare.amount)
-            let routeCost = route.dailyCost
-            let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost) : .zero
+            let routeCost = transitDisruptions ? route.adjustedDailyCost(fuelIndex: fuelIndex, roadCongestionBump: congestionBump) : route.dailyCost
+            let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost, extraCoveragePercent: carFreeBonus) : .zero
             fares = fares + routeFares
             cost = cost + routeCost
             totalSubsidy = totalSubsidy + routeSubsidy

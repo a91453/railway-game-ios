@@ -77,6 +77,40 @@ public struct FuelSpell: Hashable, Sendable {
     }
 }
 
+/// A deterministic spell of urban roadwork / severe street congestion: pushes
+/// private road commuters onto rail (`railBoost`, thousandths) while slightly
+/// raising surface bus operating cost (`busCostBump`, thousandths).
+public struct RoadCongestionSpell: Hashable, Sendable {
+    public let announced: Int64
+    public let start: Int64
+    public let end: Int64
+    /// Extra rail demand pushed off congested roads, in thousandths.
+    public let railBoost: Int64
+    /// Extra bus operating cost from stop-and-go traffic, in thousandths.
+    public let busCostBump: Int64
+
+    public func isActive(onDay day: Int64) -> Bool {
+        start <= day && day < end
+    }
+}
+
+/// A deterministic car-free / public-transit promotion day: lifts rail and bus
+/// ridership (`demandBoost`, thousandths) and increases daily bus deficit
+/// subsidy coverage (`subsidyBonusPercent`, percentage points).
+public struct CarFreeDaySpell: Hashable, Sendable {
+    public let announced: Int64
+    public let start: Int64
+    public let end: Int64
+    /// Extra public-transit demand across the network, in thousandths.
+    public let demandBoost: Int64
+    /// Extra percentage points added to qualifying bus operating subsidies.
+    public let subsidyBonusPercent: Int64
+
+    public func isActive(onDay day: Int64) -> Bool {
+        start <= day && day < end
+    }
+}
+
 extension Disruptions {
     /// No weather, typhoon or fuel spell in a game's first days.
     public static let calmDays: Int64 = 30
@@ -304,6 +338,50 @@ extension Disruptions {
         )
         return start >= Self.fuelCalmDays && spell.isActive(onDay: day) ? spell : nil
     }
+
+    /// Deterministic roadwork / congestion spell active on `day`, or `nil`:
+    /// each 30-day window after ``calmDays`` has a 35% chance of a 2–4 day
+    /// spell announced 2 days ahead.
+    public func roadCongestion(onDay day: Int64) -> RoadCongestionSpell? {
+        guard let seed else { return nil }
+        let period: Int64 = 30
+        let window = CompanyAccounts.floorDivide(day, period)
+        let draw = SeedDraw(seed: seed)
+        let key = "roadwork.\(window)"
+        guard draw.roll("\(key).comes", in: 0...999) < 350 else { return nil }
+        let start = window * period + draw.roll("\(key).start", in: 3...24)
+        guard start >= Self.calmDays else { return nil }
+        let spell = RoadCongestionSpell(
+            announced: start - 2,
+            start: start,
+            end: start + draw.roll("\(key).days", in: 2...4),
+            railBoost: level.scaled(120),
+            busCostBump: level.scaled(100)
+        )
+        return spell.isActive(onDay: day) ? spell : nil
+    }
+
+    /// Deterministic car-free / public-transit promotion spell active on `day`,
+    /// or `nil`: each 45-day window after ``calmDays`` has a 30% chance of a
+    /// 1–2 day spell announced 3 days ahead.
+    public func carFreeDay(onDay day: Int64) -> CarFreeDaySpell? {
+        guard let seed else { return nil }
+        let period: Int64 = 45
+        let window = CompanyAccounts.floorDivide(day, period)
+        let draw = SeedDraw(seed: seed)
+        let key = "carfree.\(window)"
+        guard draw.roll("\(key).comes", in: 0...999) < 300 else { return nil }
+        let start = window * period + draw.roll("\(key).start", in: 4...38)
+        guard start >= Self.calmDays else { return nil }
+        let spell = CarFreeDaySpell(
+            announced: start - 3,
+            start: start,
+            end: start + draw.roll("\(key).days", in: 1...2),
+            demandBoost: level.scaled(180),
+            subsidyBonusPercent: max(10, level.scaled(250) / 10)
+        )
+        return spell.isActive(onDay: day) ? spell : nil
+    }
 }
 
 extension GameWorld {
@@ -313,6 +391,36 @@ extension GameWorld {
     /// ``geoAnchor`` (decision 1004, ``weather(onDay:at:)``).
     public func weather(onDay day: Int64) -> Weather {
         weather(onDay: day, at: weatherAnchorPoint)
+    }
+
+    /// Active roadwork / street congestion spell on `day`, when transit disruptions
+    /// are enabled.
+    public func roadCongestion(onDay day: Int64) -> RoadCongestionSpell? {
+        guard transitDisruptions, let disruptions else { return nil }
+        return disruptions.roadCongestion(onDay: day)
+    }
+
+    /// Active car-free / public-transit promotion spell on `day`, when transit
+    /// disruptions are enabled.
+    public func carFreeDay(onDay day: Int64) -> CarFreeDaySpell? {
+        guard transitDisruptions, let disruptions else { return nil }
+        return disruptions.carFreeDay(onDay: day)
+    }
+
+    /// Combined network rail-demand boost in thousandths from road congestion
+    /// and car-free days on `day`; 0 when ``transitDisruptions`` is off.
+    func transitDisruptionDemandBoost(onDay day: Int64) -> Int64 {
+        guard transitDisruptions else { return 0 }
+        return (roadCongestion(onDay: day)?.railBoost ?? 0) + (carFreeDay(onDay: day)?.demandBoost ?? 0)
+    }
+
+    /// Turns operational transit disruptions (bus fuel/electricity price split,
+    /// road congestion mode shift to rail, and car-free public-transit days) on
+    /// or off. Free.
+    public mutating func setTransitDisruptions(_ enabled: Bool) {
+        guard enabled != transitDisruptions else { return }
+        transitDisruptions = enabled
+        passengerPlan = PassengerPlanCache()
     }
 
     /// Decision 1004: the weather of game day `day` at `point`: under the
