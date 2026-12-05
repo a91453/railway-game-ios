@@ -91,7 +91,7 @@ final class Map3DMidiBusTests: XCTestCase {
         let standard=Map3DModelPack.standard
         let id=try XCTUnwrap(Map3DStreetLife.models[.midiBus])
         XCTAssertEqual(standard.models[id].vertices,Map3DMidiBus.model().vertices)
-        XCTAssertEqual(Map3DStreetModel.taiwanBuses.count,5)
+        XCTAssertEqual(Map3DStreetModel.taiwanBuses.count,4)
         XCTAssertGreaterThan(Map3DStreetLife.busSpacing,Map3DMidiBus.length+3)
     }
     private func ray(from origin: Map3DPoint,direction: Map3DPoint,vertices: [Map3DVertex],skipGlass: Bool = false) -> Float {
