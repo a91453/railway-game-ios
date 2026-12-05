@@ -72,9 +72,16 @@ if let lock = option("--lock") {
     // (Map3DModelPackLockTests `lamps`); FILE keeps every other model.
     var entries: [String: Any] = [:]
     var own: [String: [String: Any]] = [:]
+    var ownBuses: [String: [String: Any]] = [:]
     for model in pack.models + studies.models {
         let entry: [String: Any] = ["triangles": model.triangleCount, "hash": hash(model)]
-        if let train = Map3DTrainRegistry.registration(ofModel: model.name) { own[train.id, default: [:]][model.name] = entry } else { entries[model.name] = entry }
+        if let train = Map3DTrainRegistry.registration(ofModel: model.name) {
+            own[train.id, default: [:]][model.name] = entry
+        } else if let bus = Map3DBusRegistry.registration(ofModel: model.name) {
+            ownBuses[bus.id, default: [:]][model.name] = entry
+        } else {
+            entries[model.name] = entry
+        }
     }
     try json(["comment": "FNV-1a of every vertex field of every model in Map3DModelPack.standard and Map3DModelPack.studies (tools/train-models/export.swift). A changed value is a deliberate model change the PR must justify.", "models": entries]).write(to: URL(fileURLWithPath: lock))
     print("locked \(entries.count) models in \(lock)")
@@ -91,6 +98,15 @@ if let lock = option("--lock") {
         try json(["comment": "Decision 782: the models of the registered train \(train.id): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
                   "lampCount": lamps.count, "lamps": digest(lamps), "models": own[train.id] ?? [:]]).write(to: file)
         print("locked \(own[train.id]?.count ?? 0) models of \(train.id) in \(file.path)")
+    }
+    let busLocks = URL(fileURLWithPath: lock).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("bus-models/locks", isDirectory: true)
+    try FileManager.default.createDirectory(at: busLocks, withIntermediateDirectories: true)
+    for bus in Map3DBusRegistry.buses {
+        let file = busLocks.appendingPathComponent("\(bus.id).json")
+        try json(["comment": "Registered bus \(bus.id): FNV-1a of every vertex field (tools/train-models/export.swift --lock, Map3DBusRegistryTests). A changed value is a deliberate model change the PR must justify.",
+                  "models": ownBuses[bus.id] ?? [:]]).write(to: file)
+        print("locked \(ownBuses[bus.id]?.count ?? 0) models of \(bus.id) in \(file.path)")
     }
     exit(0)
 }

@@ -21,24 +21,6 @@ public enum Map3DCityBus {
         return !model.vertices.isEmpty && size.x > 0 && size.y > 0 && size.z > 0
     }
 
-    /// The bus's headlamps, tail lamps and the destination board over the
-    /// windscreen (the reference street scene's bus: an amber LED board,
-    /// HANDOFF §4.3), all lit at night, in the scene's axes (x the front,
-    /// y up, −z the left).
-    static func addLamps(to mesh: inout Map3DMesh) {
-        func lamp(_ x: Float, _ y: Float, _ z: Float, _ width: Float, _ height: Float, _ colour: UInt32) {
-            let first = mesh.vertices.count
-            mesh.addBox(base: Map3DPoint(x, y, z), forward: Map3DPoint(1, 0, 0), length: 0.1, width: width, height: height, top: colour, side: colour)
-            mesh.makeGlowing(from: first)
-        }
-        let front = length / 2, back = -length / 2
-        for side: Float in [-1, 1] {
-            lamp(front, 0.65, side * 0.9, 0.36, 0.2, Map3DStreetModel.headlamp)
-            lamp(back, 0.8, side * 0.95, 0.3, 0.3, Map3DStreetModel.tailLamp)
-        }
-        lamp(front, 2.75, 0, 1.6, 0.3, destinationBoard)
-    }
-
     static let destinationBoard = Map3DColor.rgb(0xF0A93C)
 }
 

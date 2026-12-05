@@ -220,7 +220,7 @@ public struct Map3DModelPack: Sendable {
         // taxi (after Santa's sleigh).
         groups.append {
             Map3DStreetModel.allCases.filter {
-                !Map3DHongKongVehicles.models.contains($0) && !Map3DCommuterFigure.models.contains($0) && !Map3DTaiwanCars.added.contains($0)
+                $0 != .bus && !Map3DHongKongVehicles.models.contains($0) && !Map3DCommuterFigure.models.contains($0) && !Map3DTaiwanCars.added.contains($0)
             }.map { $0.model() }
         }
         // Decision 318: and the sets that had none.
@@ -316,9 +316,9 @@ public struct Map3DModelPack: Sendable {
         // Phase 4b: trackside rigid-body micro-animation parts (freight gantry
         // crane trolley near/far), before the route bus.
         groups.append { Map3DTracksideMicroAnim.drawn }
-        // Player bus vehicle tiers (minibus, electric, articulated, coach),
-        // placed immediately before the standard route bus so it remains last.
-        groups.append { Map3DRouteBuses.additionalDrawn }
+        // Registered bus models (Map3DBusRegistry), placed immediately before
+        // the standard route bus so it remains last.
+        groups.append { Map3DBusRegistry.drawn }
         // Decision 400, 10i-6: the player's route buses, last, so no model
         // before them moves.
         groups.append { [Map3DLowFloorBus.routeModel()] }

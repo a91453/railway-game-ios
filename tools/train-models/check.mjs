@@ -67,9 +67,11 @@ let hashed = 0;
 if (existsSync(lockPath)) {
   const lock = JSON.parse(readFileSync(lockPath)).models;
   // Decision 782: and each registered train's own lock file, locks/<id>.json
-  // beside the lock.
+  // beside the lock, plus registered buses under ../bus-models/locks/<id>.json.
   const locks = resolve(dirname(lockPath), 'locks');
   if (existsSync(locks)) for (const name of readdirSync(locks).filter(n => n.endsWith('.json')).sort()) Object.assign(lock, JSON.parse(readFileSync(resolve(locks, name))).models);
+  const busLocks = resolve(dirname(lockPath), '..', 'bus-models', 'locks');
+  if (existsSync(busLocks)) for (const name of readdirSync(busLocks).filter(n => n.endsWith('.json')).sort()) Object.assign(lock, JSON.parse(readFileSync(resolve(busLocks, name))).models);
   for (const m of manifest.models) {
     // A formation is a scene assembled from already locked units, not a
     // ModelPack entry. It has no pack FNV and must not be added to the lock.
