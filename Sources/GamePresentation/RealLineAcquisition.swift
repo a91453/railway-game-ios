@@ -714,6 +714,20 @@ public struct RealBranchLine: Hashable, Sendable {
     /// short of Kōrimoto, heading for Route 1's track some 180 m on.
     var runsOnOnlyPastItsLoops: Bool { system == "kagoshimatram" }
 
+    /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
+    /// with a depot between its ends, it keeps the timetable's positioning
+    /// runs that take trains away from its ends (decision 479 has the
+    /// depot's own empty runs take them in and out instead). The
+    /// Kagoshima City Tram's Route 2, laid from Takamibaba once Route 1 is
+    /// the company's: its real trams run on to Kagoshima-ekimae and from
+    /// the morning on go on as Route 1 or back to the depot beside Shinden,
+    /// so 13 to 17 stood at Takamibaba's three tracks with nothing to run,
+    /// and at Korimoto those that came in after the evening's peak stood
+    /// till morning; under block sections a line's end sends none of them
+    /// to the depot (decision 948). The tool sends each back as soon as no
+    /// later run there needs it (`extract_metro_runs.BACK_EARLY`).
+    var keepsRunsAwayFromItsEnds: Bool { system == "kagoshimatram" && network == "2" && after != nil }
+
     /// Whether it is the Taoyuan Airport MRT (decision 556).
     var isTaoyuanAirport: Bool { system == "tymc" && network == "A" }
 
@@ -3573,6 +3587,8 @@ extension RealLineLaying {
         // Decision 489: a depot past an end takes in and sends out only
         // that end's; the runs taking the other end's trains back there
         // for the night stay.
+        // KAGOSHIMA-REALISTIC-2: a line that keeps those taking trains
+        // away from its ends (``RealBranchLine/keepsRunsAwayFromItsEnds``).
         // Decision 605: an express run passes the stations it does not
         // stop at.
         // SHALUN-ONE-ISLAND: the whole line's runs, its empty ones too:
@@ -3581,7 +3597,10 @@ extension RealLineLaying {
         // line's platforms stand there again each night.
         let lineRuns = joined.map { joined in
             joined.full.runs.map { $0.lineRun(stops: joined.full.stops) }
-        } ?? runs.runs.filter { depotsLaid.isEmpty || !depotEnds.isEmpty || !($0.positioning || $0.train == "回送") }.map { run in
+        } ?? runs.runs.filter {
+            depotsLaid.isEmpty || !depotEnds.isEmpty || !($0.positioning || $0.train == "回送")
+                || line.keepsRunsAwayFromItsEnds && [runs.stops.first, runs.stops.last].contains($0.calls.first?.station)
+        }.map { run in
             run.lineRun(stops: runs.stops)
         }
         let riders = (line.paysForFirstStop ? runs.stops[...] : runs.stops.dropFirst()).reduce(Int64(0)) { total, name in

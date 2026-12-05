@@ -121,13 +121,20 @@ extension TimetableCheckupBudgets {
         // together from a game begun round Kagoshima (2026-12-03).
         // KAGOSHIMA-REALISTIC (decision 1119's later note): Route 1's trams
         // the timetable leaves at Kagoshima-ekimae go back to Taniyama as
-        // soon as no later run there needs them. Simple: one 06:42 Route 2
-        // trip out of the depot (ten runs late out of it on main at
-        // 6f087bf, nine on #3051 alone); realistic: Route 2's trams out of
-        // the depot at dawn wait behind those standing at Takamibaba, where
-        // it ends (KAGOSHIMA-REALISTIC-2, in assets-2
+        // soon as no later run there needs them.
+        // KAGOSHIMA-REALISTIC-2 (decision 1119's later note): Route 2's
+        // trams that end at Takamibaba or, after the evening's peak, at
+        // Korimoto with nothing more to run there go back to the depot
+        // beside Shinden as soon as no later run there needs them, by the
+        // timetable's positioning runs, which the game keeps. Simple: on
+        // main at e453393 1, 12, 10, +1. Realistic: on main 10, 8, 8, +5
+        // over 289 runs; now 18 more runs counted (those empty runs), the
+        // 7 dawn trips main did not send go, and of the 20 late, 10 are
+        // empty runs out of Takamibaba; the trips late at dawn wait behind
+        // a night deadlock at the depot's lead from 21:57 that main has
+        // the same (KAGOSHIMA-DEPOT-LEAD, in assets-2
         // `docs/priorities/KAGOSHIMA-TRAM.md`).
-        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 1, late: 12, lateOutOfDepot: 10, peakGapMinutes: 1),
-        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 10, late: 8, lateOutOfDepot: 8, peakGapMinutes: 5),
+        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 3, peakGapMinutes: 1),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 8, late: 20, lateOutOfDepot: 6, peakGapMinutes: 0),
     ]
 }
