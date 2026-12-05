@@ -136,16 +136,31 @@ enum TimetableCheckup {
             try world.advance(ticks: 1)
             for id in timetabled {
                 guard let line = world.line(id: id), let old = sent[id] else { continue }
-                for index in line.runs.indices where line.runDays[index] == day && old[index] != day && looked(line.runs[index]) {
-                    let run = line.runs[index]
-                    let first = line.stops[run.calls(stopCount: line.stops.count)[0]]
+                // TIMETABLE-CHECKUP-SAME-MINUTE: two runs sent out of one
+                // stop in the same tick each have their own train, the
+                // earlier run the one that leaves first. (Both were read
+                // off the first train found: at the Kagoshima tram's
+                // Korimoto the 18:48 run was given the 18:43 run's
+                // departure, and the peak showed a gap of 12 minutes no
+                // passenger waited.) A run sent alone from its stop is read
+                // as before, off the first train found.
+                var matched: Set<TrainID> = []
+                let sentNow = line.runs.indices.filter { line.runDays[$0] == day && old[$0] != day && looked(line.runs[$0]) }
+                    .sorted { (line.runs[$0].start(onDay: day), $0) < (line.runs[$1].start(onDay: day), $1) }
+                func firstStop(_ index: Int) -> StationID { line.stops[line.runs[index].calls(stopCount: line.stops.count)[0]] }
+                var sentFrom: [StationID: Int] = [:]
+                for index in sentNow { sentFrom[firstStop(index), default: 0] += 1 }
+                for index in sentNow {
+                    let first = firstStop(index)
+                    let shared = sentFrom[first, default: 0] > 1
                     var train: Train?
-                    for candidate in line.assignedTrains {
+                    for candidate in line.assignedTrains where !matched.contains(candidate) {
                         guard let found = world.train(id: candidate), let stop = found.timetable.first,
                               stop.station == first, stop.arrival.seconds >= before else { continue }
-                        train = found
-                        break
+                        guard shared else { train = found; break }
+                        if train.map({ stop.departure < $0.timetable[0].departure }) ?? true { train = found }
                     }
+                    if let train { matched.insert(train.id) }
                     guard let train, let stop = train.timetable.first else {
                         unmatched[id, default: 0] += 1
                         departures[id, default: [:]][index] = world.clock.now.seconds
