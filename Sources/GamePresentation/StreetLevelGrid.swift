@@ -1,0 +1,82 @@
+import Foundation
+import GameCore
+
+// Decision 1176: the surveyed levels of a city's streets
+// (`MapPacks/hongkong/road_levels.dat`, made by
+// `tools/hk-map/build_hk_road_levels.py` from the Lands Department's 3D
+// Pedestrian Network, whose docstring gives how): for each cell of some
+// 9 m along a surveyed street, the height its road's bed aims at, in
+// metres over the sea, and how much of it holds there (a quarter to the
+// whole; it fades towards a road with no surveyed level). The grid is laid
+// on the Earth, not on a game's 64 m grid, which lies wherever that game
+// started; a road's bed reads it where the road is
+// (``Map3DScene/Builder/bedLevel(at:along:half:onBridge:)``).
+//
+// In the form of the heights file (``HeightGrid``), under the magic
+// `HKRL`: a cell is 0, with no level, or
+// `1 + (decimetres + 2000) * 4 + (quarters - 1)` as a 16-bit pattern.
+
+/// Decision 1176: the levels a city's surveyed streets aim at.
+public final class StreetLevelGrid: Sendable {
+    let grid: HeightGrid
+
+    /// Reads a pack's street levels. Throws for a file out of shape, as
+    /// ``HeightGrid/init(data:)`` does.
+    public init(data: Data) throws {
+        grid = try HeightGrid(data: data, magic: "HKRL")
+    }
+
+    /// What a cell's number says: its level in metres and its weight, or
+    /// `nil` for a cell with none.
+    static func cell(_ value: Int16) -> (level: Float, weight: Float)? {
+        let pattern = Int(UInt16(bitPattern: value))
+        guard pattern > 0 else { return nil }
+        return (Float((pattern - 1) / 4 - 2000) / 10, Float((pattern - 1) % 4 + 1) / 4)
+    }
+
+    /// The level the street at (`latitude`, `longitude`) aims at and how
+    /// much of it holds (0 to 1): the blend of the four cells whose
+    /// middles surround the point, a cell with no level adding none of
+    /// its own (so the weight falls off at a street's edge). `nil` where
+    /// none of the four has one.
+    func target(latitude: Double, longitude: Double) -> (level: Float, weight: Float)? {
+        let y = (grid.north - latitude) / grid.cellDegrees - 0.5, x = (longitude - grid.west) / grid.cellDegrees - 0.5
+        let row = Int(y.rounded(.down)), column = Int(x.rounded(.down))
+        guard row >= 0, row + 1 < grid.rows, column >= 0, column + 1 < grid.columns else { return nil }
+        let fy = Float(y - Double(row)), fx = Float(x - Double(column))
+        var level: Float = 0, share: Float = 0, weight: Float = 0
+        for (r, wy) in [(row, 1 - fy), (row + 1, fy)] {
+            guard let values = grid.rowMemo.row(r, unpack: { grid.row(r) }) else { continue }
+            for (c, wx) in [(column, 1 - fx), (column + 1, fx)] {
+                guard let found = Self.cell(values[c]) else { continue }
+                level += found.level * wy * wx
+                share += wy * wx
+                weight += found.weight * wy * wx
+            }
+        }
+        return share > 0.001 ? (level / share, weight) : nil
+    }
+}
+
+/// Decision 1176: the surveyed streets of a scene: their levels and where
+/// the scene lies on the Earth.
+struct Map3DStreetLevels: Sendable {
+    let grid: StreetLevelGrid
+    let frame: RealWorldFrame
+    let originX: Double
+    let originY: Double
+
+    /// The most a surveyed level lifts a bed over the ground, metres: a
+    /// level further over it is a deck's the survey took for a street's.
+    static let most: Float = 6
+
+    /// `bed`, the bed of a road on the ground at scene point (`x`, `z`),
+    /// lifted towards its street's surveyed level; never lowered (a road
+    /// is not cut into the ground, decision 865).
+    func lifted(_ bed: Float, x: Double, z: Double) -> Float {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let place = frame.coordinate(worldX: originX + x * metre, worldY: originY + z * metre)
+        guard let found = grid.target(latitude: place.latitude, longitude: place.longitude), found.level > bed else { return bed }
+        return bed + found.weight * min(found.level - bed, Self.most)
+    }
+}

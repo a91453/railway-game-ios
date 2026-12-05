@@ -68,6 +68,31 @@ extension DataSourceCredits {
                         ),
                     ]
                 ),
+                // Decision 1176: the levels Hong Kong's streets keep
+                // (`MapPacks/hongkong/road_levels.dat`), from the
+                // Lands Department's surveyed pavements and crossings.
+                DataSourceCredit(
+                    id: "hongKongStreetLevels",
+                    title: language.text("Hong Kong’s street levels", "香港的街道高度"),
+                    detail: language.text(
+                        "On Hong Kong’s 3D map, how the roads rise and fall along the hills.",
+                        "香港的 3D 地圖上，道路沿山坡的起伏。"
+                    ),
+                    notice: language.text(
+                        "3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Fitted to the game’s ground.",
+                        "三維行人道路網，香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供，依空間數據共享平台的使用條款使用；資料的智慧財產權屬香港特別行政區政府與地政總署。配合遊戲的地面調整過。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("3D Pedestrian Network", "三維行人道路網"),
+                            url: "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("CSDI Portal Terms and Conditions of Use", "空間數據共享平台使用條款"),
+                            url: "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+                        ),
+                    ]
+                ),
                 // Decision 835: what covers Hong Kong's ground
                 // (`MapPacks/hongkong/landcover.dat`), from the
                 // Planning Department's land use grid.
