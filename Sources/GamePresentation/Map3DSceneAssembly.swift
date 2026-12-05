@@ -81,6 +81,10 @@ extension Map3DScene {
         // Decision 732: Hong Kong's streets on its map.
         builder.streetLife.region = builder.look.streets
         builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
+        // Decision 1176: the surveyed levels the roads' beds aim at.
+        if let grid = heights?.streetLevels, let worldFrame {
+            builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: worldFrame, originX: originX, originY: originY)
+        }
         let snapshot = snapshot ?? world.railwaySnapshot()
         // Decision 1057: a runway's cells are no water's.
         if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.keepRunwaysDry(fields, frame: worldFrame, under: snapshot) }

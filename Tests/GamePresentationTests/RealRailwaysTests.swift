@@ -373,7 +373,7 @@ final class RealRailwaysTests: XCTestCase {
                 "platformNameBoards",
                 "proceduralTokyo", "polyHaven", "music", "runningSound", "dieselSound", "motorSound", "weatherSound",
                 // Decision 712: Hong Kong's, open since its third pull request.
-                "hongKongMTR", "hongKongMap", "hongKongTerrain", "hongKongLandUse", "hongKongBuildings", "hongKongPeople", "hongKongWeather", "hongKongAirport",
+                "hongKongMTR", "hongKongMap", "hongKongTerrain", "hongKongStreetLevels", "hongKongLandUse", "hongKongBuildings", "hongKongPeople", "hongKongWeather", "hongKongAirport",
                 // Decision 818: Rovaniemi's, open for the winter event.
                 "rovaniemiVR", "rovaniemiMap", "rovaniemiBuildings", "rovaniemiTerrain", "rovaniemiPopulation", "rovaniemiWeather",
                 // Decision 854 (FUKUOKA-OPEN): Fukuoka's.
