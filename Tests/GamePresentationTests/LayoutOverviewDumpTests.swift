@@ -35,6 +35,54 @@ final class LayoutOverviewDumpTests: XCTestCase {
                                 profile: profile, tier: tier, seed: 0, planned: false, isLandmark: false)
     }
 
+    /// Decision 1162's later note (LANDMARK-GROUND): Taipei's landmarks
+    /// that lay a yard, each on the map's drawn ground round it (a grid of
+    /// the drawn heights, in the grass's colour), as it stands
+    /// (`<name>-after.bin`) and as it stood on the lowest ground at its
+    /// body's corners with no base (`<name>-before.bin`). Does nothing
+    /// unless `LANDMARK_GROUND_DIR` names a directory.
+    func testWriteTaipeiLandmarksOnTheirGround() throws {
+        guard let path = ProcessInfo.processInfo.environment["LANDMARK_GROUND_DIR"] else { throw XCTSkip("LANDMARK_GROUND_DIR not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        for landmark in Map3DTaipeiLandmark.allCases where landmark.yard != nil {
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                            longitude: landmark.longitude, half: 500)
+            let footing = builder.taipeiFooting(landmark, centre: .zero)
+            let body = LandmarkMesh.corners(landmark.body, origin: .zero, rotation: landmark.rotation)
+            let lowest = body.map { builder.drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            var after = landmark.model(full: true)
+            for base in footing.bases { after.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
+            let stood = after.placed(origin: .zero, ground: footing.ground, rotation: landmark.rotation)
+            let before = landmark.model(full: true).placed(origin: .zero, ground: lowest, rotation: landmark.rotation)
+            // The ground under it and 25 m round it.
+            let xs = stood.vertices.map(\.x), zs = stood.vertices.map(\.z)
+            let x0 = (xs.min() ?? 0) - 25, x1 = (xs.max() ?? 0) + 25, z0 = (zs.min() ?? 0) - 25, z1 = (zs.max() ?? 0) + 25
+            let step = max(2, max(x1 - x0, z1 - z0) / 160)
+            let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = []
+            for row in 0...rows {
+                for column in 0...columns {
+                    let x = x0 + Float(column) * step, z = z0 + Float(row) * step
+                    points.append(Map3DVertex(Map3DPoint(x, builder.drawnGround(x: x, z: z), z), normal: Map3DPoint(0, 1, 0),
+                                                       color: Map3DPalette.cover(.grass), u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            let ground = Map3DMesh(vertices: points, indices: corners)
+            for (name, mesh) in [("before", before), ("after", stood)] {
+                var whole = ground
+                whole.append(mesh)
+                try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("\(landmark)-\(name).bin"))
+            }
+        }
+    }
+
     func testWriteTheMeshes() throws {
         guard let path = ProcessInfo.processInfo.environment["LAYOUT_OVERVIEW_DIR"] else { throw XCTSkip("LAYOUT_OVERVIEW_DIR not set") }
         let directory = URL(fileURLWithPath: path)
