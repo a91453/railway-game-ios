@@ -93,7 +93,11 @@ extension TimetableCheckupBudgets {
         // `8849ec0`, run 47312788100): 1 not sent, 8 late, 6 late out of a
         // depot, +4 min, against decision 1125's 0／10／3／+3 of two days
         // before. Counted as it stands; SANYO-KS-NOT-SENT-1 is to be mended.
-        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 1, late: 8, lateOutOfDepot: 6, peakGapMinutes: 4),
+        // Decision 1163 (2026-12-05): 1／7／5／+4 with the train standing on
+        // a long leg sent in for its due run (1／8／6／+4 on `main` before
+        // it); the run not sent is still Kokura's 11:01
+        // (`docs/handoff/SANYO-KAGOSHIMA-DAWN-DEADLOCK.md`).
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 1, late: 7, lateOutOfDepot: 5, peakGapMinutes: 4),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at
