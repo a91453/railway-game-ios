@@ -356,7 +356,9 @@ extension LinePalette {
     /// the device: read where a line's colour is drawn, so every view and
     /// canvas draws the same; views that must redraw when it changes keep
     /// it with `@AppStorage(LinePalette.key)`.
+    /// Decision 1166: kept until a setting changes (``SettingsCache``),
+    /// not read again for every line colour.
     static var current: LinePalette {
-        UserDefaults.standard.string(forKey: key).flatMap(LinePalette.init(rawValue:)) ?? .standard
+        SettingsCache.shared.string(forKey: key).flatMap(LinePalette.init(rawValue:)) ?? .standard
     }
 }

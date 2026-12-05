@@ -1831,6 +1831,41 @@ extension GameSession {
         return true
     }
 
+    /// MOUNTAIN-FOLLOW-FPS (2026-12-05): the game run on, a second a tick,
+    /// until a train of real line `id` bought is on its way to the stop
+    /// named `station` with `metres` or less to go (at most a day); that
+    /// train then followed, the game paused. For profiling the 3D map's
+    /// cab view on a mountain line on the Simulator. `false` when none came.
+    public func followNearingForScreenshot(on id: String, station: String, metres: Int64) async -> Bool {
+        guard let line = world.acquisition(of: id)?.line.flatMap({ world.line(id: $0) }),
+              let target = world.stations.first(where: { $0.name == station })?.id else { return false }
+        let (start, trains) = (world, line.assignedTrains)
+        let found = await Task.detached(priority: .userInitiated) { () -> (GameWorld, TrainID?) in
+            var world = start
+            world.setSpeed(.normal)
+            for _ in 0..<GameTime.secondsPerDay {
+                do throws(GameError) { try world.advance(ticks: 1) } catch { break }
+                for id in trains {
+                    guard let train = world.train(id: id), case .travellingToStop(let stop, _)? = train.execution,
+                          train.timetable[stop].station == target,
+                          let left = world.map3DDriverHUD(of: id, in: .english)?.metresToNext, left <= metres else { continue }
+                    world.setSpeed(.paused)
+                    return (world, id)
+                }
+            }
+            world.setSpeed(.paused)
+            return (world, nil)
+        }.value
+        _ = perform { (world: inout GameWorld) throws(GameError) in
+            world = found.0
+            return ""
+        }
+        guard let train = found.1 else { return false }
+        selectTrain(train)
+        if followedTrainID != train { toggleFollowTrain(train) }
+        return true
+    }
+
     /// Decision 564: the train of real line `id` bought nearest its middle
     /// station, for the screenshot to follow along its double track.
     public func screenshotTrainMidway(on id: String) -> TrainID? {
