@@ -301,8 +301,8 @@ struct Map3DPreviewScreen: View {
                    value: session.airFlightWindow != nil)
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
-        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, vintageLines: session.vintageLineIDs)) {
-            let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette)
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs)) {
+            let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
             guard !Task.isCancelled else { return }
@@ -981,11 +981,17 @@ struct Map3DPreviewScreen: View {
         let key = Map3DBuildPreviewCache.Key(
             sceneVersion: sceneVersion,
             renderedEdgeCount: built.source.world.network.edges.count,
+            renderedLastEdgeID: built.source.world.network.edges.last?.id,
             renderedPlatformCount: built.source.world.network.platforms.count,
+            renderedLastPlatform: built.source.world.network.platforms.last,
             renderedBuildingCount: built.source.world.placedBuildings.count,
+            renderedLastBuildingID: built.source.world.placedBuildings.last?.id,
             worldEdgeCount: world.network.edges.count,
+            worldLastEdgeID: world.network.edges.last?.id,
             worldPlatformCount: world.network.platforms.count,
+            worldLastPlatform: world.network.platforms.last,
             worldBuildingCount: world.placedBuildings.count,
+            worldLastBuildingID: world.placedBuildings.last?.id,
             quickBuildTool: quickBuildTool,
             networkStart: networkStart,
             networkEnd: networkEnd,
@@ -1966,11 +1972,17 @@ private final class Map3DBuildPreviewCache {
     struct Key: Equatable {
         let sceneVersion: Int
         let renderedEdgeCount: Int
+        let renderedLastEdgeID: TrackEdgeID?
         let renderedPlatformCount: Int
+        let renderedLastPlatform: TrackPlatform?
         let renderedBuildingCount: Int
+        let renderedLastBuildingID: PlacedBuildingID?
         let worldEdgeCount: Int
+        let worldLastEdgeID: TrackEdgeID?
         let worldPlatformCount: Int
+        let worldLastPlatform: TrackPlatform?
         let worldBuildingCount: Int
+        let worldLastBuildingID: PlacedBuildingID?
         let quickBuildTool: Map3DQuickBuildTool?
         let networkStart: NetworkAnchor?
         let networkEnd: NetworkAnchor?

@@ -520,21 +520,27 @@ public struct Map3DStreaming: Sendable {
         /// The window of `scene` on a map of `map` (world units), the
         /// `generation`th scene built for the view; with `kept`, the chunks
         /// the view keeps from the scene before it (where the new one has
-        /// none whole), built again in time.
-        public init(scene: Map3DScene, map: WorldRegion, generation: Int = 0, kept: Set<Key> = []) {
+        /// none whole), built again in time; with `freshKept` (decision 1183),
+        /// untouched streamed chunks from an incremental edit that stay built
+        /// without being marked stale (preserving `keptCoarse` if simplified).
+        public init(scene: Map3DScene, map: WorldRegion, generation: Int = 0, kept: Set<Key> = [],
+                    freshKept: Set<Key> = [], keptCoarse: Set<Key> = []) {
             self.init(grid: Map3DStreaming(scene: scene, map: map), region: scene.region, generation: generation, kept: kept,
-                      coarse: Set(scene.chunks.filter(\.coarse).map { Key(column: $0.column, row: $0.row) }))
+                      coarse: Set(scene.chunks.filter(\.coarse).map { Key(column: $0.column, row: $0.row) }),
+                      freshKept: freshKept, keptCoarse: keptCoarse)
         }
 
         /// The same for a scene of `region` round `grid`'s origin, whose
         /// chunks at `coarse` are built without the city in full.
-        public init(grid: Map3DStreaming, region: WorldRegion, generation: Int = 0, kept: Set<Key> = [], coarse: Set<Key> = []) {
+        public init(grid: Map3DStreaming, region: WorldRegion, generation: Int = 0, kept: Set<Key> = [], coarse: Set<Key> = [],
+                    freshKept: Set<Key> = [], keptCoarse: Set<Key> = []) {
             self.grid = grid
             let whole = grid.keys(within: region)
             scene = whole
-            stale = kept.subtracting(whole)
-            built = whole.union(stale)
-            self.coarse = coarse.intersection(whole)
+            let fresh = freshKept.subtracting(whole)
+            stale = kept.subtracting(whole).subtracting(fresh)
+            built = whole.union(stale).union(fresh)
+            self.coarse = coarse.intersection(whole).union(keptCoarse.intersection(fresh))
             self.generation = generation
         }
 

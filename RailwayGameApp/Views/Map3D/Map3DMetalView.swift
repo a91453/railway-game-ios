@@ -284,7 +284,7 @@ final class Map3DMetalView: MTKView {
     /// compare one integer instead of scanning thousands of vertices.
     private var buildPreviewRevision: UInt64 = 0
     func setBuildPreview(_ mesh: Map3DBuildPreview.Mesh?, revision: UInt64) {
-        guard revision != buildPreviewRevision else { return }
+        guard revision != buildPreviewRevision || (mesh == nil && buildPreviewBuffers != nil) else { return }
         buildPreviewRevision = revision
         guard let mesh, !mesh.isEmpty else {
             buildPreviewBuffers = nil
