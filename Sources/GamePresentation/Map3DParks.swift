@@ -108,21 +108,75 @@ extension Map3DScene.Builder {
                               Self.inside(centre, park.rings), !(footprint + [centre]).contains(where: wet),
                               cleared.isDisjoint(with: cells(under: footprint)), !onPlacedGround(footprint),
                               isClear(footprint, facing: facing) else { continue }
-                        let ground = footprint.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
-                        let foot = Map3DPoint(centre.x, ground + Self.lift(of: .park), centre.z)
+                        // Decision 1171: on the highest drawn ground under
+                        // it, so the map's ground is not drawn over its
+                        // slab, a low wall round it down to the lowest;
+                        // none where that would be over ``parkFall``.
+                        let ground = parkGround(footprint)
+                        guard ground.high - ground.low <= Self.parkFall else { continue }
+                        let foot = Map3DPoint(centre.x, ground.high + Self.lift(of: .park), centre.z)
+                        let walled = ground.high - ground.low > Self.parkWallLeast
                         target = .close
-                        mesh(at: centre) { $0.append(model.mesh, at: foot, forward: facing) }
+                        mesh(at: centre) {
+                            $0.append(model.mesh, at: foot, forward: facing)
+                            if walled { Self.addParkWall(to: &$0, round: footprint, top: foot.y, bottom: ground.low - LandmarkMesh.plinthTuck) }
+                        }
                         target = .base
                         placed.append(centre)
                         standing.formUnion(cells(under: footprint))
-                        triangles += model.triangles
-                        chunkTriangles[chunk, default: 0] += model.triangles
+                        let drawn = model.triangles + (walled ? 8 : 0)
+                        triangles += drawn
+                        chunkTriangles[chunk, default: 0] += drawn
                         break spots
                     }
                 }
             }
         }
         return standing
+    }
+
+    /// Decision 1171: the most the drawn ground may fall under a park
+    /// scene; over it the park gets no scene there (a playground is not
+    /// built on a terrace wall taller than a person).
+    static let parkFall: Float = 2
+    /// The least fall a scene takes a wall for: under it the slab's own
+    /// lift covers it.
+    static let parkWallLeast: Float = 0.05
+
+    /// The highest and lowest drawn ground under `footprint` (a
+    /// ``parkFootprint(_:centre:facing:)``), read every 2 m or nearer.
+    mutating func parkGround(_ footprint: [Map3DPoint]) -> (high: Float, low: Float) {
+        let along = footprint[3] - footprint[0], across = footprint[1] - footprint[0]
+        let columns = max(1, Int((along.length / 2).rounded(.up))), rows = max(1, Int((across.length / 2).rounded(.up)))
+        var high = -Float.infinity, low = Float.infinity
+        for column in 0...columns {
+            for row in 0...rows {
+                let point = footprint[0] + along * (Float(column) / Float(columns)) + across * (Float(row) / Float(rows))
+                let height = drawnGround(x: point.x, z: point.z)
+                high = max(high, height)
+                low = min(low, height)
+            }
+        }
+        return (high, low)
+    }
+
+    /// A wall round `footprint` from `top` down to `bottom`, facing out,
+    /// in the kerb's concrete: what holds a scene's slab level on ground
+    /// that falls under it.
+    static func addParkWall(to mesh: inout Map3DMesh, round footprint: [Map3DPoint], top: Float, bottom: Float) {
+        let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+        for index in footprint.indices {
+            let a = footprint[index], b = footprint[(index + 1) % footprint.count]
+            guard var normal = (b - a).cross(.up).normalized else { continue }
+            let outward = (a + b) * 0.5 - middle
+            var corners = [Map3DPoint(a.x, bottom, a.z), Map3DPoint(b.x, bottom, b.z), Map3DPoint(b.x, top, b.z), Map3DPoint(a.x, top, a.z)]
+            if normal.dot(Map3DPoint(outward.x, 0, outward.z)) < 0 { normal = normal * -1 }
+            // Counter-clockwise seen from outside.
+            if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) < 0 { corners.reverse() }
+            let vertices = corners.map { Map3DVertex($0, normal: normal, color: Map3DPalette.concrete) }
+            mesh.appendTriangle([vertices[0], vertices[1], vertices[2]])
+            mesh.appendTriangle([vertices[0], vertices[2], vertices[3]])
+        }
     }
 
     /// Where in a park to try a scene, in turn: the middle of its outline,

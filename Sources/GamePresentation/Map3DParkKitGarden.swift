@@ -4,20 +4,7 @@ extension StationKitBuilder {
     mutating func parkGarden(_ p: Map3DParkKit.Part) {
         let wood=Self.parkWood,steel=Self.steel,green=Self.parkGreen,concrete=Map3DPalette.concrete
         switch p {
-        case .gazebo:
-            cylinder(0,0,0,radius:2.35,height:0.20,color:concrete,sides:8)
-            cylinder(0,0.20,0,radius:2.2,height:0.10,color:wood,sides:8)
-            let top=Map3DPoint(0,3.8,0),base=Map3DPoint(0,2.75,0)
-            for i in 0..<8 { let a=Float(i)*Float.pi/4,b=Float(i+1)*Float.pi/4
-                let u=Map3DPoint(cosf(a)*2.55,2.8,sinf(a)*2.55),v=Map3DPoint(cosf(b)*2.55,2.8,sinf(b)*2.55)
-                face([top,u,v],inside:Map3DPoint(0,3,0),color:Self.parkBlue)
-                face([base,v-Map3DPoint(0,0.1,0),u-Map3DPoint(0,0.1,0)],inside:Map3DPoint(0,3,0),color:Self.parkBlue)
-                face([u,u-Map3DPoint(0,0.1,0),v-Map3DPoint(0,0.1,0),v],inside:Map3DPoint(0,3,0),color:Self.parkBlue)
-                let x=cosf(a)*2,z=sinf(a)*2
-                box(x,0.30,z,0.13,0.13,2.42,wood)
-                beam(Map3DPoint(x,2.72,z),Map3DPoint(cosf(b)*2,2.72,sinf(b)*2),0.10,wood)
-                if i>1 { beam(Map3DPoint(x,1.1,z),Map3DPoint(cosf(b)*2,1.1,sinf(b)*2),0.08,wood) }
-            }
+        case .gazebo: break // The studio's (Map3DParkRedesign, decision 1171).
         case .pergola:
             for x: Float in [-1.4,1.4] { for z: Float in [-2,2] { box(x,0,z,0.16,0.16,2.5,wood) } }
             for x: Float in [-1.4,1.4] { box(x,2.5,0,0.16,4.6,0.20,wood) }
