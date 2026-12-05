@@ -326,10 +326,16 @@ extension GameWorld {
                 // too at an end of the line with no track left for the next
                 // train in (see ``endIsFull(_:of:)``) and a depot beside it
                 // (``depotIsNear(_:of:)``), but not a train the end keeps
-                // for the morning (decision 954).
+                // for the morning (decision 954). Not on a line with runs
+                // that pass stations (decision 605, as decision 1156): at
+                // the High Speed Rail's Nangang the trains standing on all
+                // seven tracks wait for runs an hour or two off, so sent in
+                // they came back late (THSR realistic 14 / 0 / +2 → 21 / 1
+                // / +14, Nangang 07:55 34 minutes against 20).
                 if isTrafficControlEnabled, leaving.isEmpty, let last = waiting.last,
                    Self.countsSurplus(on: line, at: station, way: way, blockSections: blockSections)
-                    || (way == nil && waiting.count > dawnKept && endIsFull(station, of: line) && depotIsNear(trains[last], of: line)),
+                    || (way == nil && waiting.count > dawnKept && !line.runs.contains { !$0.passes.isEmpty }
+                        && endIsFull(station, of: line) && depotIsNear(trains[last], of: line)),
                    !counted.contains(where: { $0.0 != way && $0.1.prefix($0.2).contains(last) }) {
                     let soon = pendingRunStarts(of: line, from: station, way: way).filter { $0 <= clock.now.seconds + Self.runDepotSurplusLookahead }
                     var ready = runTrainsReady(of: line, at: station, way: way)
