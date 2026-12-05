@@ -6,7 +6,7 @@ import XCTest
 /// Decision 1074 (CURRENT-PLACE-NAME): camera focus station, street and place
 /// resolution, bilingual formatting and throttling/debouncing.
 final class CurrentPlaceNameTests: XCTestCase {
-    private static let bundledPlaceNames: PlaceNames? = {
+    static let bundledPlaceNames: PlaceNames? = {
         let directory = BundledRealData.directory.deletingLastPathComponent().appendingPathComponent("RealWorld")
         guard var names = (try? Data(contentsOf: directory.appendingPathComponent("taiwan_place_names.json")))
             .flatMap({ try? PlaceNames(data: $0) })
