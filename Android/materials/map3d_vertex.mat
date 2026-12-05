@@ -1,0 +1,30 @@
+// Decision 1184 (Android Spike 3): vertex-colored low-poly material for
+// Filament matching Map3DShaders.metal's single-material palette aesthetic
+// ("F 台灣版＋", decision 229). Vertex COLOR carries sRGB RGBA8 from
+// Map3DPalette, decoded to linear light here so Filament's sun, hemisphere IBL
+// and neutral tone mapping preserve the game's warm pastel colours.
+material {
+    name : Map3DVertex,
+    shadingModel : lit,
+    requires : [
+        color
+    ],
+    doubleSided : false,
+    parameters : [
+        { type : float, name : roughness },
+        { type : float, name : metallic },
+        { type : float, name : reflectance }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 c = getColor();
+        vec3 lin = mix(c.rgb / 12.92, pow((c.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c.rgb));
+        material.baseColor = vec4(lin, c.a);
+        material.roughness = materialParams.roughness;
+        material.metallic = materialParams.metallic;
+        material.reflectance = materialParams.reflectance;
+    }
+}

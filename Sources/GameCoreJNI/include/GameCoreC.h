@@ -44,6 +44,33 @@ int32_t rg_world_station_count(void *world);
 // with a zero, cut to `capacity`.
 int32_t rg_world_station(void *world, int32_t index, double *longitude, double *latitude, char *name, int32_t capacity);
 
+// Decision 1184 (Android Spike 3): 3D scene bridge for Google Filament.
+// Right-handed metres relative to the scene origin (x east, y up, z south).
+#define RG_TRAIN_3D_STRIDE 8
+#define RG_VERTEX_3D_BYTES 24
+
+// The 3D scene origin in world units (1/64 m). 1 on success, 0 on null handle.
+int32_t rg_world_scene_origin(void *world, double *origin_x, double *origin_y);
+// Writes at most `capacity` trains (RG_TRAIN_3D_STRIDE floats each: id, x, y,
+// z, yawRadians, state, cars, carPitchMetres) and returns total placed trains.
+int32_t rg_world_trains_3d(void *world, float *out, int32_t capacity);
+// Builds (or reuses cached) static 3D scene mesh around (center_x, center_z)
+// with detail radius `radius_metres`. Writes vertex/index counts; copies into
+// `out_vertices` (RG_VERTEX_3D_BYTES each) and `out_indices` when non-NULL and
+// capacities suffice. Returns 1 on success, 0 on null handle.
+int32_t rg_world_scene_mesh(
+    void *world,
+    float center_x,
+    float center_z,
+    float radius_metres,
+    void *out_vertices,
+    int32_t vertex_capacity,
+    uint32_t *out_indices,
+    int32_t index_capacity,
+    int32_t *out_vertex_count,
+    int32_t *out_index_count
+);
+
 #ifdef __cplusplus
 }
 #endif

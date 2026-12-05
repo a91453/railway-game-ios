@@ -22,12 +22,22 @@ import Foundation
 
 /// A world behind a handle, and how it lies over the Earth.
 final class WorldBox {
+    struct Scene3DCacheKey: Equatable {
+        let centerX: Float
+        let centerZ: Float
+        let radius: Float
+    }
+
     var world: GameWorld
     let frame: WorldFrame?
+    let sceneOrigin: (x: Double, y: Double)
+    var cachedScene3D: Scene3DMesh?
+    var cachedScene3DKey: Scene3DCacheKey?
 
     init(world: GameWorld) {
         self.world = world
         frame = WorldFrame(world: world)
+        sceneOrigin = Scene3DBuilder.sceneOrigin(of: world)
     }
 
     static func from(_ handle: UnsafeMutableRawPointer?) -> WorldBox? {

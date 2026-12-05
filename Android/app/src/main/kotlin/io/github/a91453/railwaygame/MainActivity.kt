@@ -10,8 +10,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
 /**
- * Android Spike 2 (decision 1117): the map of the game's own style, the
- * world of a save GameCore runs, and its trains moving over the map.
+ * Android Spike 2 & 3 (decisions 1117, 1184): 2D MapLibre map and Google
+ * Filament 3D Taipei view, both driven live by GameCore over `@c` + JNI.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
@@ -20,10 +20,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val assets = applicationContext.assets
+        val initialMode = if (intent?.getStringExtra("view") == "3d") ViewMode.MAP_3D else ViewMode.MAP_2D
+        val initialPreset = when (intent?.getStringExtra("preset")) {
+            "101" -> CameraPreset3D.TAIPEI_101
+            "train" -> CameraPreset3D.LIVE_TRAIN
+            else -> CameraPreset3D.TAIPEI
+        }
+        val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
+
         session = GameSession { assets.open(SAVE).use { it.readBytes() } }
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                GameScreen(session)
+                GameScreen(
+                    session = session,
+                    initialMode = initialMode,
+                    initialPreset = initialPreset,
+                    preferOpenGL3D = preferOpenGL3D,
+                )
             }
         }
     }

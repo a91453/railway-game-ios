@@ -104,6 +104,45 @@ static jbyteArray station(JNIEnv *env, jclass type, jlong world, jint index, jdo
     return result;
 }
 
+static jint trains_3d(JNIEnv *env, jclass type, jlong world, jobject buffer) {
+    (void)type;
+    float *out = (*env)->GetDirectBufferAddress(env, buffer);
+    jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
+    if (out == NULL || capacity < 0) return 0;
+    return rg_world_trains_3d(world_of(world), out, (int32_t)(capacity / (jlong)(RG_TRAIN_3D_STRIDE * sizeof(float))));
+}
+
+static jintArray scene_mesh_counts(JNIEnv *env, jclass type, jlong world, jfloat center_x, jfloat center_z, jfloat radius) {
+    (void)type;
+    int32_t counts[2] = {0, 0};
+    if (!rg_world_scene_mesh(world_of(world), center_x, center_z, radius, NULL, 0, NULL, 0, &counts[0], &counts[1])) {
+        return NULL;
+    }
+    jintArray result = (*env)->NewIntArray(env, 2);
+    if (result != NULL) (*env)->SetIntArrayRegion(env, result, 0, 2, (const jint *)counts);
+    return result;
+}
+
+static jboolean scene_mesh_copy(
+    JNIEnv *env, jclass type, jlong world, jfloat center_x, jfloat center_z, jfloat radius,
+    jobject vertex_buffer, jobject index_buffer
+) {
+    (void)type;
+    void *verts = (*env)->GetDirectBufferAddress(env, vertex_buffer);
+    jlong vert_bytes = (*env)->GetDirectBufferCapacity(env, vertex_buffer);
+    uint32_t *inds = (*env)->GetDirectBufferAddress(env, index_buffer);
+    jlong ind_bytes = (*env)->GetDirectBufferCapacity(env, index_buffer);
+    if (verts == NULL || inds == NULL || vert_bytes < 0 || ind_bytes < 0) return JNI_FALSE;
+    int32_t vc = 0, ic = 0;
+    int32_t ok = rg_world_scene_mesh(
+        world_of(world), center_x, center_z, radius,
+        verts, (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES),
+        inds, (int32_t)(ind_bytes / (jlong)sizeof(uint32_t)),
+        &vc, &ic
+    );
+    return ok != 0 && vc <= (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES) && ic <= (int32_t)(ind_bytes / (jlong)sizeof(uint32_t));
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -115,6 +154,9 @@ static const JNINativeMethod methods[] = {
     {"tracks", "(J)[D", (void *)tracks},
     {"stationCount", "(J)I", (void *)station_count},
     {"station", "(JI[D)[B", (void *)station},
+    {"trains3d", "(JLjava/nio/ByteBuffer;)I", (void *)trains_3d},
+    {"sceneMeshCounts", "(JFFF)[I", (void *)scene_mesh_counts},
+    {"sceneMeshCopy", "(JFFFLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z", (void *)scene_mesh_copy},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
