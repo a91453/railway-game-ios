@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 122
+    public static let currentVersion = 126
 
     public let world: GameWorld
 
@@ -337,6 +337,19 @@ extension SavedGame: Codable {
         // FREIGHT-EXPORT): a station can be a signal station
         // (`"signal": true`, decision 1153). A station of an earlier save
         // is none: nothing to turn.
+        // Version 122 to 123: a bus route can hold its vehicle tier
+        // (`"vehicle"`). Earlier saves omit it and read as `"standard"`,
+        // keeping the exact previous capacity, speed and cost: nothing to turn.
+        // Version 123 to 124: bus routes support time-of-day schedules
+        // (`BusService.schedule`), `BusDay` records optional `"subsidy"`,
+        // `GameWorld` holds optional `"busSubsidies"`, and `LedgerEntry.Kind`
+        // adds `.dailyBusSubsidy`. Earlier saves omit these and stay unchanged.
+        // Version 124 to 125: `GameWorld` holds optional `"busSatisfactionFeedback"`
+        // and `BusDay` records optional `"satisfaction"` (0...100). Earlier saves
+        // omit both and stay unchanged.
+        // Version 125 to 126: `GameWorld` holds optional `"transitDisruptions"`
+        // enabling bus fuel/EV price split, roadwork congestion rail shift, and
+        // car-free public-transit days. Earlier saves omit it and stay unchanged.
         self.world = world
     }
 

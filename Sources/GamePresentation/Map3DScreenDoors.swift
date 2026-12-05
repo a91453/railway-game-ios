@@ -248,8 +248,10 @@ public enum Map3DScreenDoors {
         static let kept = 400
 
         /// The device's choices.
+        /// Decision 1166: the device's own, kept until a setting changes
+        /// (``SettingsCache``); every 3D scene key asks.
         public static func saved(in defaults: UserDefaults = .standard) -> String {
-            defaults.string(forKey: key) ?? ""
+            (defaults === UserDefaults.standard ? SettingsCache.shared.string(forKey: key) : defaults.string(forKey: key)) ?? ""
         }
 
         /// The entry's name of `station`.

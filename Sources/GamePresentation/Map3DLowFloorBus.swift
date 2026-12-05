@@ -24,7 +24,7 @@ public enum Map3DLowFloorBus {
 }
 
 extension StationKitBuilder {
-    mutating func lowFloorBus(accent: UInt32 = Map3DLowFloorBus.accentColor) {
+    mutating func lowFloorBus(accent: UInt32 = Map3DLowFloorBus.accentColor, electric: Bool = false) {
         let white=Map3DLowFloorBus.bodyColor,blue=accent
         let trim=Map3DStreetModel.trim,glass=Self.glass,steel=Self.steel
         // The side profile includes real wheel cut-outs, closed all around
@@ -67,8 +67,11 @@ extension StationKitBuilder {
             for (x,w) in panes { shuttleSideWindow(x,1.52,side*1.252,width:w,height:1.13) }
             // A rear cooling louvre, different in layout from the reference:
             // seven horizontal slots, with a solid panel behind every slot.
-            box(-4.96,1.45,side*1.259,1.25,0.025,1.28,steel)
-            for y: Float in [1.57,1.73,1.89,2.05,2.21,2.37,2.53] { box(-4.96,y,side*1.278,1.05,0.02,0.065,trim) }
+            // Electric buses omit the diesel side grille for a clean panel.
+            if !electric {
+                box(-4.96,1.45,side*1.259,1.25,0.025,1.28,steel)
+                for y: Float in [1.57,1.73,1.89,2.05,2.21,2.37,2.53] { box(-4.96,y,side*1.278,1.05,0.02,0.065,trim) }
+            }
             // Supported mirror arm begins on the true raked front corner.
             beam(Map3DPoint(5.72,2.43,side*1.23),Map3DPoint(5.66,2.46,side*1.46),0.045,steel)
             box(5.66,2.05,side*1.46,0.19,0.13,0.43,trim)
@@ -124,11 +127,24 @@ extension StationKitBuilder {
             }
         }
         // Roof HVAC, sealed shoulders and feet in contact with the roof.
-        for x: Float in [-3.52,-1.28] { box(x,3.14,0,0.18,1.42,0.06,steel) }
-        let unit=[Map3DPoint(-3.85,3.20,0),Map3DPoint(-0.95,3.20,0),Map3DPoint(-1.15,3.40,0),Map3DPoint(-3.60,3.40,0)]
-        shuttleShell(unit,halfWidth:0.83,color:white)
-        for side: Float in [-1,1] { for x: Float in [-3.39,-3.11,-2.83,-2.55,-2.27,-1.99,-1.71,-1.43] { box(x,3.24,side*0.836,0.16,0.02,0.08,steel) } }
-        box(1.6,3.14,0,0.78,0.80,0.035,steel)
-        box(1.6,3.175,0,0.64,0.66,0.035,white)
+        if electric {
+            // Streamlined full-length roof battery fairing + eco palette stripe.
+            for x: Float in [-4.05,-1.35,1.35,3.55] { box(x,3.14,0,0.22,1.58,0.06,steel) }
+            let pod=[Map3DPoint(-4.55,3.20,0),Map3DPoint(4.15,3.20,0),Map3DPoint(3.75,3.56,0),Map3DPoint(-4.25,3.56,0)]
+            shuttleShell(pod,halfWidth:0.92,color:white)
+            for side: Float in [-1,1] {
+                box(-0.20,3.25,side*0.926,7.60,0.022,0.085,Map3DPalette.patinaGreen)
+                for x: Float in [-3.40,-2.65,-1.90,1.40,2.15,2.90] {
+                    box(x,3.38,side*0.926,0.44,0.02,0.085,steel)
+                }
+            }
+        } else {
+            for x: Float in [-3.52,-1.28] { box(x,3.14,0,0.18,1.42,0.06,steel) }
+            let unit=[Map3DPoint(-3.85,3.20,0),Map3DPoint(-0.95,3.20,0),Map3DPoint(-1.15,3.40,0),Map3DPoint(-3.60,3.40,0)]
+            shuttleShell(unit,halfWidth:0.83,color:white)
+            for side: Float in [-1,1] { for x: Float in [-3.39,-3.11,-2.83,-2.55,-2.27,-1.99,-1.71,-1.43] { box(x,3.24,side*0.836,0.16,0.02,0.08,steel) } }
+            box(1.6,3.14,0,0.78,0.80,0.035,steel)
+            box(1.6,3.175,0,0.64,0.66,0.035,white)
+        }
     }
 }

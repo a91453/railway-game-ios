@@ -44,6 +44,8 @@ public struct BusRouteDraft: Hashable, Sendable {
     /// route; an edited route keeps its own until the player picks one.
     public var service: BusService = .every(minutes: BusRouteDraft.defaultHeadway)
     public var buses = BusRouteDraft.defaultBuses
+    /// The bus vehicle tier operating this route.
+    public var vehicle: BusVehicleKind = .standard
     /// The route whose stops it moves, or `nil` for a new route.
     public var route: BusRouteID?
 
@@ -91,18 +93,55 @@ public struct BusRouteDraft: Hashable, Sendable {
         stops.remove(at: index)
     }
 
-    /// The minutes between buses it sets, as a headway.
+    /// The minutes between buses it sets, as a headway (peak headway for
+    /// time-of-day schedules).
     public var headway: Int64 {
         switch service {
         case .every(let minutes): minutes
         case .runs: service.averageMinutes
+        case .schedule(let peak, _, _): peak
+        }
+    }
+
+    /// Time-of-day schedule mode of ``service``.
+    public var schedulePreset: BusSchedulePreset {
+        BusSchedulePreset.from(service)
+    }
+}
+
+/// Time-of-day headway presets offered in the bus tool and route cards.
+public enum BusSchedulePreset: String, CaseIterable, Hashable, Sendable {
+    /// Same headway around the clock (`.every`).
+    case allDay
+    /// Peak headway in rush hours, 2× in off-peak, resting overnight (21:00–07:00).
+    case daytimeOnly
+    /// Peak headway in rush hours, 2× in off-peak, 3× (min 30 min) overnight.
+    case peakOffPeakNight
+
+    public static func from(_ service: BusService) -> BusSchedulePreset {
+        switch service {
+        case .every, .runs: .allDay
+        case .schedule(_, _, nil): .daytimeOnly
+        case .schedule(_, _, .some): .peakOffPeakNight
+        }
+    }
+
+    public func makeService(peakMinutes: Int64) -> BusService {
+        let peak = min(max(peakMinutes, 1), BusService.longestHeadway)
+        switch self {
+        case .allDay:
+            return .every(minutes: peak)
+        case .daytimeOnly:
+            return .schedule(peak: peak, offPeak: min(60, peak * 2), low: nil)
+        case .peakOffPeakNight:
+            return .schedule(peak: peak, offPeak: min(60, peak * 2), low: min(60, max(30, peak * 3)))
         }
     }
 }
 
 extension BusService {
-    /// The minutes between buses on average: the headway, or the runs'
-    /// average gap, rounded half up (a day for one run).
+    /// The minutes between buses on average: the headway, the runs' average
+    /// gap, or the daytime peak headway for a time-of-day schedule.
     var averageMinutes: Int64 {
         switch self {
         case .every(let minutes):
@@ -111,6 +150,8 @@ extension BusService {
             guard minutes.count >= 2, let first = minutes.first, let last = minutes.last else { return GameTime.minutesPerDay }
             let gaps = Int64(minutes.count - 1)
             return ((last - first) * 2 + gaps) / (2 * gaps)
+        case .schedule(let peak, _, _):
+            return peak
         }
     }
 }
@@ -196,7 +237,7 @@ public struct BusRoutePreview: Hashable, Sendable {
             problem = GameError.insufficientFunds(required: price, available: world.economy.balance).playerMessage(in: language)
         }
         let unchanged = draft.route.flatMap { world.busRoute(id: $0) }.map {
-            $0.stops == draft.coreStops && $0.service == draft.service && $0.buses == draft.buses
+            $0.stops == draft.coreStops && $0.service == draft.service && $0.buses == draft.buses && $0.vehicle == draft.vehicle
         } ?? false
         var preview = BusRoutePreview(
             price: price, metres: route?.metres ?? 0, headway: route?.headway, departures: route?.dailyDepartures ?? 0,
@@ -209,10 +250,11 @@ public struct BusRoutePreview: Hashable, Sendable {
         return preview
     }
 
-    /// The minutes a bus takes to run `metres` at its speed
-    /// (``BusRoute/metresPerHour``), rounded, as GameCore counts a ride.
-    static func rideMinutes(metres: Int64) -> Int64 {
-        (metres * 60 + BusRoute.metresPerHour / 2) / BusRoute.metresPerHour
+    /// The minutes a bus takes to run `metres` at `vehicle`'s speed
+    /// (``BusVehicleKind/metresPerHour``), rounded, as GameCore counts a ride.
+    static func rideMinutes(metres: Int64, vehicle: BusVehicleKind = .standard) -> Int64 {
+        let speed = vehicle.metresPerHour
+        return (metres * 60 + speed / 2) / speed
     }
 
     /// The figures the bus tool shows, a line each: the stops, length and
@@ -222,13 +264,17 @@ public struct BusRoutePreview: Hashable, Sendable {
         guard metres > 0 else { return [] }
         // The legs the way drawn gave GameCore, else the route's metres
         // (the same total).
-        let wholeRoute = Self.rideMinutes(metres: draft.legMetres.map { $0.reduce(0, +) } ?? metres)
+        let wholeRoute = Self.rideMinutes(metres: draft.legMetres.map { $0.reduce(0, +) } ?? metres, vehicle: draft.vehicle)
         var lines = [language.text(
             "\(BusRouteText.stops(draft.stops.count)) · \(BusRouteText.distance(metres, in: language)) · about \(wholeRoute) min",
             "\(draft.stops.count) 個站牌 · \(BusRouteText.distance(metres, in: language)) · 約 \(wholeRoute) 分"
         )]
         if let headway {
-            var service = language.text("A bus every \(headway) min · \(BusRouteText.buses(draft.buses))", "每 \(headway) 分一班 · \(draft.buses) 輛車")
+            let vehicleLabel = BusRouteText.vehicleName(draft.vehicle, in: language)
+            var service = language.text(
+                "A bus every \(headway) min · \(BusRouteText.buses(draft.buses)) (\(vehicleLabel), \(draft.vehicle.capacity) pax)",
+                "每 \(headway) 分一班 · \(draft.buses) 輛\(vehicleLabel)（\(draft.vehicle.capacity) 人）"
+            )
             if headway > draft.headway {
                 service += language.text(" (too few buses for every \(draft.headway) min)", "（車不夠每 \(draft.headway) 分一班）")
             }
@@ -273,23 +319,23 @@ enum BusRouteEdits {
     static func run(_ draft: BusRouteDraft, on world: inout GameWorld) throws(GameError) -> BusRouteID {
         guard draft.isBegun else { throw .invalidBusRoute }
         if let id = draft.route {
-            try revise(id, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, on: &world)
+            try revise(id, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle, on: &world)
             return id
         }
         // Decision 438: a city route, to no station.
         return try world.createBusRoute(
-            to: draft.city ? nil : draft.station, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses
+            to: draft.city ? nil : draft.station, stops: draft.coreStops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle
         ).id
     }
 
-    /// Route `id` with `stops`, `service` and `buses`, all or none. Its legs
-    /// are `legMetres` when the stops change (decision 424), else they are
-    /// kept as they were.
+    /// Route `id` with `stops`, `service`, `buses` and optional `vehicle`, all or none.
+    /// Its legs are `legMetres` when the stops change (decision 424), else they are kept as they were.
     static func revise(_ id: BusRouteID, stops: [CellPosition], legMetres: [Int64]? = nil, service: BusService, buses: Int,
-                       on world: inout GameWorld) throws(GameError) {
+                       vehicle: BusVehicleKind? = nil, on world: inout GameWorld) throws(GameError) {
         var copy = world
         if copy.busRoute(id: id)?.stops != stops { try copy.setBusRouteStops(id, stops: stops, legMetres: legMetres) }
         try copy.setBusRuns(id, to: service)
+        if let vehicle, copy.busRoute(id: id)?.vehicle != vehicle { try copy.setBusVehicle(id, to: vehicle) }
         try copy.setBusCount(id, to: buses)
         world = copy
     }
@@ -558,6 +604,35 @@ public enum BusRouteText {
             ? language.text("City bus \(id.rawValue)", "市區公車 \(id.rawValue) 號")
             : language.text("Feeder bus \(id.rawValue)", "接駁公車 \(id.rawValue) 號")
     }
+
+    /// Localized name of a bus vehicle tier.
+    public static func vehicleName(_ vehicle: BusVehicleKind, in language: DisplayLanguage) -> String {
+        switch vehicle {
+        case .minibus: language.text("Minibus", "小巴")
+        case .standard: language.text("Standard Bus", "標準公車")
+        case .electric: language.text("Electric Bus", "電動公車")
+        case .articulated: language.text("Articulated Bus", "雙節公車")
+        case .coach: language.text("Express Coach", "城際客運")
+        }
+    }
+
+    /// Short picker label showing vehicle name, capacity and cruising speed.
+    public static func vehicleSpec(_ vehicle: BusVehicleKind, in language: DisplayLanguage) -> String {
+        let kmh = vehicle.metresPerHour / 1_000
+        return language.text(
+            "\(vehicleName(vehicle, in: language)) (\(vehicle.capacity) pax · \(kmh) km/h)",
+            "\(vehicleName(vehicle, in: language))（\(vehicle.capacity) 人 · \(kmh) km/h）"
+        )
+    }
+
+    /// Localized label for a time-of-day bus schedule preset.
+    public static func schedulePresetName(_ preset: BusSchedulePreset, in language: DisplayLanguage) -> String {
+        switch preset {
+        case .allDay: language.text("All day", "全天等距")
+        case .daytimeOnly: language.text("Peak/Off-peak (no night)", "尖離峰（夜間停駛）")
+        case .peakOffPeakNight: language.text("Peak/Off-peak + Night", "尖離峰＋夜間")
+        }
+    }
 }
 
 /// A bus route as the station panel lists it (decision 400): its way, its
@@ -572,10 +647,15 @@ public struct BusRouteCard: Hashable, Sendable, Identifiable {
     /// Yesterday's riders, fares, cost and what was left, or that it has
     /// not run a whole day yet.
     public let dayText: String
-    /// The last day's fares less its cost; `nil` before one.
+    /// The last day's fares plus subsidy less its cost; `nil` before one.
     public let net: Money?
     public let headway: Int64
     public let buses: Int
+    public let vehicle: BusVehicleKind
+    public let vehicleText: String
+    public let schedulePreset: BusSchedulePreset
+    /// Yesterday's deterministic service satisfaction score (`0...100`), when enabled.
+    public let satisfaction: Int?
 }
 
 extension GameWorld {
@@ -604,20 +684,33 @@ extension GameWorld {
         } else {
             service = language.text("No buses: it does not run.", "沒有車：路線停駛中。")
         }
-        let day: String
+        var day: String
         if let last = route.days.last {
-            let net = last.fares - last.cost
-            day = language.text(
-                "Last day: \(last.riders.groupedText) riders · fares \(last.fares.moneyText) · cost \(last.cost.moneyText) · \(net.moneyText)",
-                "前一天：\(last.riders.groupedText) 人搭 · 票收 \(last.fares.moneyText) · 成本 \(last.cost.moneyText) · \(net.moneyText)"
-            )
+            let net = last.fares + last.subsidy - last.cost
+            if last.subsidy > .zero {
+                day = language.text(
+                    "Last day: \(last.riders.groupedText) riders · fares \(last.fares.moneyText) · subsidy \(last.subsidy.moneyText) · cost \(last.cost.moneyText) · \(net.moneyText)",
+                    "前一天：\(last.riders.groupedText) 人搭 · 票收 \(last.fares.moneyText) · 補貼 \(last.subsidy.moneyText) · 成本 \(last.cost.moneyText) · \(net.moneyText)"
+                )
+            } else {
+                day = language.text(
+                    "Last day: \(last.riders.groupedText) riders · fares \(last.fares.moneyText) · cost \(last.cost.moneyText) · \(net.moneyText)",
+                    "前一天：\(last.riders.groupedText) 人搭 · 票收 \(last.fares.moneyText) · 成本 \(last.cost.moneyText) · \(net.moneyText)"
+                )
+            }
+            if let score = last.satisfaction {
+                day += language.text(" · satisfaction \(score)/100", " · 滿意度 \(score)/100")
+            }
         } else {
             day = language.text("No whole day run yet.", "還沒跑滿一天。")
         }
         return BusRouteCard(
             id: route.id, title: BusRouteText.name(route.id, city: route.station == nil, in: language), wayText: way,
             serviceText: service, dayText: day,
-            net: route.days.last.map { $0.fares - $0.cost }, headway: route.service.averageMinutes, buses: route.buses
+            net: route.days.last.map { $0.fares + $0.subsidy - $0.cost }, headway: route.service.averageMinutes, buses: route.buses,
+            vehicle: route.vehicle, vehicleText: BusRouteText.vehicleName(route.vehicle, in: language),
+            schedulePreset: BusSchedulePreset.from(route.service),
+            satisfaction: route.days.last?.satisfaction
         )
     }
 }
@@ -833,10 +926,19 @@ extension GameSession {
         ferryDraftLegs = nil
     }
 
-    /// Sets the drawn route's headway.
+    /// Sets the drawn route's headway, preserving its current time-of-day preset.
     public func setBusDraftHeadway(_ minutes: Int64) {
-        guard minutes != busDraft.headway || busDraft.service != .every(minutes: minutes) else { return }
-        busDraft.service = .every(minutes: minutes)
+        let next = busDraft.schedulePreset.makeService(peakMinutes: minutes)
+        guard next != busDraft.service else { return }
+        busDraft.service = next
+        refreshBusPreview()
+    }
+
+    /// Sets the drawn route's time-of-day schedule preset.
+    public func setBusDraftSchedulePreset(_ preset: BusSchedulePreset) {
+        let next = preset.makeService(peakMinutes: busDraft.headway)
+        guard next != busDraft.service else { return }
+        busDraft.service = next
         refreshBusPreview()
     }
 
@@ -848,6 +950,13 @@ extension GameSession {
         refreshBusPreview()
     }
 
+    /// Sets the drawn route's vehicle tier.
+    public func setBusDraftVehicle(_ vehicle: BusVehicleKind) {
+        guard vehicle != busDraft.vehicle else { return }
+        busDraft.vehicle = vehicle
+        refreshBusPreview()
+    }
+
     /// Opens the drawn route, or saves the stops of the one edited, and
     /// pays for it. Returns whether it did.
     @discardableResult
@@ -856,11 +965,11 @@ extension GameSession {
         let draft = busDraft
         let stops = draft.coreStops.map(PlayerCommand.Edit.BusStop.init)
         let edit: PlayerCommand.Edit = if let id = draft.route {
-            .reviseBusRoute(id, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .reviseBusRoute(id, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         } else if let station = draft.station, !draft.city {
-            .createBusRoute(station, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .createBusRoute(station, stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         } else {
-            .createCityBusRoute(stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses)
+            .createCityBusRoute(stops: stops, legMetres: draft.legMetres, service: draft.service, buses: draft.buses, vehicle: draft.vehicle)
         }
         let done = perform(edit) { _, before, after in
             let price = before.economy.balance - after.economy.balance
@@ -910,6 +1019,7 @@ extension GameSession {
         }
         draft.service = route.service
         draft.buses = route.buses
+        draft.vehicle = route.vehicle
         draft.route = id
         busDraft = draft
         refreshBusPreview()
@@ -935,10 +1045,35 @@ extension GameSession {
         refreshBusPreview()
     }
 
-    /// Sends route `id`'s buses every `minutes` (the route card).
+    /// Sends route `id`'s buses every `minutes`, keeping its current schedule preset.
     public func setBusHeadway(_ id: BusRouteID, to minutes: Int64) {
-        perform(.setBusRuns(id, .every(minutes: minutes))) { _, _, _ in
+        let preset = world.busRoute(id: id).map { BusSchedulePreset.from($0.service) } ?? .allDay
+        let next = preset.makeService(peakMinutes: minutes)
+        perform(.setBusRuns(id, next)) { _, _, _ in
             language.text("A bus every \(minutes) min from now on.", "之後每 \(minutes) 分一班。")
+        }
+        refreshBusPreview()
+    }
+
+    /// Switches route `id`'s time-of-day schedule preset (the route card).
+    public func setBusSchedulePreset(_ id: BusRouteID, to preset: BusSchedulePreset) {
+        let peak = world.busRoute(id: id)?.service.averageMinutes ?? BusRouteDraft.defaultHeadway
+        let next = preset.makeService(peakMinutes: peak)
+        perform(.setBusRuns(id, next)) { _, _, _ in
+            let label = BusRouteText.schedulePresetName(preset, in: language)
+            return language.text("Schedule set to \(label).", "班次模式已改為\(label)。")
+        }
+        refreshBusPreview()
+    }
+
+    /// Changes route `id`'s vehicle tier (the route card).
+    public func setBusVehicle(_ id: BusRouteID, to vehicle: BusVehicleKind) {
+        perform(.setBusVehicle(id, vehicle)) { _, before, after in
+            let price = before.economy.balance - after.economy.balance
+            let name = BusRouteText.vehicleName(vehicle, in: language)
+            return price > .zero
+                ? language.text("Switched to \(name), for \(price.moneyText).", "已換成\(name)，花費 \(price.moneyText)。")
+                : language.text("Switched to \(name).", "已換成\(name)。")
         }
         refreshBusPreview()
     }

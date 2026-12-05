@@ -74,9 +74,15 @@ final class Map3DPlayerScreenDoorsTests: XCTestCase {
         let scene = try Self.world()
         let station = try XCTUnwrap(scene.world.station(id: scene.s))
         func glass(_ chosen: String) -> [Map3DVertex] {
-            // The scene reads the device's choices.
+            // The scene reads the device's choices. Linux's Foundation does not
+            // post `UserDefaults.didChangeNotification`, so the kept settings
+            // are forgotten here by hand (decision 1166).
             UserDefaults.standard.set(chosen, forKey: PlayerDoors.key)
-            defer { UserDefaults.standard.removeObject(forKey: PlayerDoors.key) }
+            SettingsCache.shared.forget()
+            defer {
+                UserDefaults.standard.removeObject(forKey: PlayerDoors.key)
+                SettingsCache.shared.forget()
+            }
             var builder = Builder(originX: 0, originY: 0, region: WorldRegion(minX: -64_000, minY: -64_000, maxX: 64_000, maxY: 64_000),
                                   world: scene.world)
             let line = stride(from: Float(-75), through: 75, by: 15).map { Map3DPoint($0, Map3DScene.railLift, 0) }

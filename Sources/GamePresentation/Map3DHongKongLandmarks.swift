@@ -12,7 +12,9 @@ import GameCore
 // (and fixed in 793's later note: `railway-assets-private-2`,
 // `hk-landmark-hsbc-fix-2026-12/revision-2/`);
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
-// curved roofs rebuilt piece by piece from the surveyed one. Decision
+// curved roofs rebuilt piece by piece from the surveyed one (fixed in
+// 798's later note: `railway-assets-private-2`,
+// `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
@@ -202,7 +204,14 @@ extension Map3DScene.Builder {
                 if let plinth = footing.plinth {
                     for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
                 }
-                for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0) }
+                for full in [true, false] {
+                    // Decision 1165: a grove laid on the ground tree by tree.
+                    if landmark.registration?.drapes == true {
+                        meshes[full] = laidGrove(models[full]!, centre: centre)
+                    } else {
+                        meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0)
+                    }
+                }
                 if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
                 // Decision 1110: its parts that turn, at its foot.
                 if let registration = landmark.registration, !registration.turning.isEmpty {
@@ -222,7 +231,9 @@ extension Map3DScene.Builder {
             // OLD-PORT-AUDIT: the ground the model itself covers, not the
             // rectangle round it (Hakata station's, 197 m by 400 m, left
             // 13 real buildings beside it undrawn).
-            state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!))
+            // Decision 1165: a grove stands in no building's place (its
+            // trees keep clear of every outline the map has).
+            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
@@ -266,11 +277,13 @@ extension Map3DScene.Builder {
                 found = high
                 plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
             }
-        } else if registration?.takesDefaultPlinth == true, let foot = model.footOutline() {
+        } else if registration?.takesDefaultPlinth ?? true, let foot = model.footOutline() {
             // LANDMARK-PLINTH-DEFAULT: and one that asked for no base, of
-            // its own accord where its uphill side would be sunk.
+            // its own accord where its uphill side would be sunk; and
+            // (decision 798's later note, 2026-12-05) Hong Kong's made
+            // before the registry, over their surveyed foot.
             let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-            if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: found) {
+            if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: registration == nil ? max(found, baseHeight) : found) {
                 found = footing.floor
                 plinth = (foot.ring, foot.z, foot.z - footing.depth, LandmarkMesh.plinthStone)
             }

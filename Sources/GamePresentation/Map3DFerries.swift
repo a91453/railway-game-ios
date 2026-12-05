@@ -353,7 +353,7 @@ public struct Map3DFerries: Sendable {
         let count = Int(route.dailyDepartures(onDay: day))
         guard count > 0, let headway = route.headway else { return [] }
         switch route.service {
-        case .every: return (0..<count).map { FerryRoute.firstDeparture + Int64($0) * headway }
+        case .every, .schedule: return (0..<count).map { FerryRoute.firstDeparture + Int64($0) * headway }
         case .runs(let minutes): return Array(minutes.prefix(count))
         }
     }

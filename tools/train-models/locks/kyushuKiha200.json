@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyushuKiha200: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "2c77fe51720e59ad",
+  "models" : {
+    "light-set-kyushuKiha200-head" : {
+      "hash" : "5770d3f715703700",
+      "triangles" : 230
+    },
+    "light-set-kyushuKiha200-tail" : {
+      "hash" : "161485d3fcb17b00",
+      "triangles" : 230
+    },
+    "light-set-kyushuKiha200Far-head" : {
+      "hash" : "50135cf4be376db5",
+      "triangles" : 64
+    },
+    "light-set-kyushuKiha200Far-tail" : {
+      "hash" : "47b02e9acba476b5",
+      "triangles" : 64
+    },
+    "light-set-kyushuKiha220-head" : {
+      "hash" : "8fd743e8063c394",
+      "triangles" : 200
+    },
+    "light-set-kyushuKiha220-single" : {
+      "hash" : "8fd743e8063c394",
+      "triangles" : 200
+    },
+    "light-set-kyushuKiha220Far-head" : {
+      "hash" : "509eae68855586dd",
+      "triangles" : 56
+    },
+    "light-set-kyushuKiha220Far-single" : {
+      "hash" : "509eae68855586dd",
+      "triangles" : 56
+    },
+    "set-kyushuKiha200-head" : {
+      "hash" : "7c7fcf6c6fd8e10c",
+      "triangles" : 3738
+    },
+    "set-kyushuKiha200-tail" : {
+      "hash" : "c9ec892f4abbf69",
+      "triangles" : 3738
+    },
+    "set-kyushuKiha200Far-head" : {
+      "hash" : "f846637ca694ef5",
+      "triangles" : 1638
+    },
+    "set-kyushuKiha200Far-tail" : {
+      "hash" : "97cab783fd374553",
+      "triangles" : 1638
+    },
+    "set-kyushuKiha220-head" : {
+      "hash" : "2c2ea7b091174be4",
+      "triangles" : 4412
+    },
+    "set-kyushuKiha220-single" : {
+      "hash" : "cef4fa56befeaf8d",
+      "triangles" : 4412
+    },
+    "set-kyushuKiha220Far-head" : {
+      "hash" : "18bb38c95f603ea6",
+      "triangles" : 2000
+    },
+    "set-kyushuKiha220Far-single" : {
+      "hash" : "18bb38c95f603ea6",
+      "triangles" : 2000
+    }
+  }
+}

@@ -167,7 +167,7 @@ public struct FerryRoute: Hashable, Sendable {
     public func dailyDepartures(onDay day: Int64) -> Int64 {
         guard let headway else { return 0 }
         switch service {
-        case .every: return Self.operatingMinutes(onDay: day) / headway
+        case .every, .schedule: return Self.operatingMinutes(onDay: day) / headway
         case .runs(let minutes): return min(Int64(minutes.count), max(1, GameTime.minutesPerDay / headway))
         }
     }
