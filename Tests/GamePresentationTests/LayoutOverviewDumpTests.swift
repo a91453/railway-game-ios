@@ -93,18 +93,22 @@ final class LayoutOverviewDumpTests: XCTestCase {
         let directory = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for grove in Map3DLandmarkRegistry.landmarks where grove.drapes {
-            let landmark = try XCTUnwrap(Map3DLandmarkRegistry.landmarks.first { $0.id + "-grove" == grove.id }, grove.id)
             var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
                                                                                 longitude: grove.longitude, half: 500)
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            let centre = builder.point(x: place.x, y: place.y, height: 0)
-            var model = landmark.model(full: true)
-            let body = landmark.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
-                ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: centre, rotation: 0)
-            let footing = builder.landmarkFooting(of: model, body: body, centre: centre, baseHeight: landmark.baseHeight, sink: landmark.sink,
-                                                  deck: landmark.deck, registration: landmark)
-            if let plinth = footing.plinth { model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
-            let stood = model.placed(origin: centre, ground: footing.ground, rotation: 0)
+            // Every building within 150 m (Wenwu Temple's three halls).
+            var stood = Map3DMesh(vertices: [], indices: [])
+            for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes && landmark.map == grove.map && landmark.station == nil {
+                let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+                let centre = builder.point(x: place.x, y: place.y, height: 0)
+                guard hypot(centre.x, centre.z) < 150 else { continue }
+                var model = landmark.model(full: true)
+                let body = landmark.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
+                    ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: centre, rotation: 0)
+                let footing = builder.landmarkFooting(of: model, body: body, centre: centre, baseHeight: landmark.baseHeight, sink: landmark.sink,
+                                                      deck: landmark.deck, registration: landmark)
+                if let plinth = footing.plinth { model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
+                stood.append(model.placed(origin: centre, ground: footing.ground, rotation: 0))
+            }
             let laid = builder.laidGrove(grove.model(full: true), centre: .zero)
             let xs = laid.vertices.map(\.x), zs = laid.vertices.map(\.z)
             let x0 = (xs.min() ?? 0) - 20, x1 = (xs.max() ?? 0) + 20, z0 = (zs.min() ?? 0) - 20, z1 = (zs.max() ?? 0) + 20

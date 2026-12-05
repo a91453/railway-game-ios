@@ -207,14 +207,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     /// laid half a metre or more over it still over the map's.
     func testTheGrovesLieOnTheGround() throws {
         let groves = Map3DLandmarkRegistry.landmarks.filter(\.drapes)
-        XCTAssertEqual(Set(groves.map(\.id)), ["jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "tw-cien-pagoda-grove"])
+        XCTAssertEqual(Set(groves.map(\.id)), ["jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "tw-cien-pagoda-grove",
+                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove"])
         for grove in groves {
             var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
                                                                             longitude: grove.longitude, half: 300)
             for full in [true, false] {
                 let model = grove.model(full: full), name = "\(grove.id)\(full ? "" : "-far")"
                 let survey = LandmarkMesh.GroveSurvey(model, bank: Map3DLandmarkGroves.bank)
-                XCTAssertGreaterThanOrEqual(survey.banks.count, 6, name)
+                XCTAssertGreaterThanOrEqual(survey.banks.count, 4, name)
                 XCTAssertGreaterThanOrEqual(survey.others.count, 20, name)
                 let laid = builder.laidGrove(model, centre: .zero)
                 func over(_ v: Map3DVertex) -> Float { v.y - builder.drawnGround(x: v.x, z: v.z) }

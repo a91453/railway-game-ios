@@ -1,15 +1,16 @@
 import GameCore
 
-// Decision 1165: the woods round three landmarks that stand in forest
-// (LANDMARK-GROVES, the first of three batches): Yūtoku Inari, Usa
-// Jingū's upper shrine and Ci'en Pagoda. The game clears the map's trees
+// Decision 1165: the woods round six landmarks that stand in forest
+// (LANDMARK-GROVES, the first two of three batches): Yūtoku Inari, Usa
+// Jingū's upper shrine and Ci'en Pagoda (batch 1); Zhinan Temple, Sun
+// Moon Lake's Wenwu Temple and Rurikō-ji's pagoda (batch 2). The game clears the map's trees
 // under a landmark, so each stood on a bald patch in the woods; each now
 // has a model of its own of the trees round it, as Aoshima Shrine's
 // forest is part of its own (decision 1141). Modelled by the local studio
 // from OSM, GSI and Terrarium elevation and photographs
 // (`a91453/railway-assets-private-2`
 // `game-art-previews/docs/art/landmark-groves-2026-12/batch1/revision-1`,
-// #1068; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
+// #1068, and `batch2/revision-1`, #1076; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
 // crowns in three tiers on low banks of forest floor, none in the
 // building's outline, its approach or its forecourt, none on a road,
 // path, building or water OpenStreetMap has, at most 30 m out from the
@@ -93,6 +94,67 @@ enum Map3DCienPagodaGrove {
         // 87.5 m by 85.7 m; 15.1 m to the tallest crown over the 19.18 m
         // below.
         size: (87.50, 85.70, 34.27),
+        drapes: true)
+}
+
+/// Zhinan Temple's grove: the wooded hill round it on the north-west,
+/// north, north-east, east and south-east; none on the steps and
+/// forecourt to the south, nor on the stone steps to the south-west.
+enum Map3DZhinanTempleGrove {
+    static let registration = Map3DLandmarkRegistration(
+        id: "tpe-temple-zhinan-grove", map: "taiwan",
+        // The temple's middle (``Map3DZhinanTemple``), moved 1.29 m east
+        // and 2.50 m north: `--centre`'s shift of the grove.
+        latitude: 24.9804247, longitude: 121.5887551,
+        // Its banks down to 1 m under the lowest ground under it, 15.78 m
+        // below the ground at the temple's middle.
+        sink: 15.78,
+        palette: Map3DLandmarkGroves.palette,
+        encoded: encoded,
+        // 112.6 m by 112.0 m; 39.9 m to the tallest crown over the 15.78 m
+        // below.
+        size: (112.59, 112.00, 55.66),
+        drapes: true)
+}
+
+/// Sun Moon Lake's Wenwu Temple's grove, round its three halls from its
+/// middle hall: on the west, the hill behind to the north and the east;
+/// none on the south, toward the lake, the archway and the forecourt.
+enum Map3DWenwuMainHallGrove {
+    static let registration = Map3DLandmarkRegistration(
+        id: "tw-wenwu-main-hall-grove", map: "taiwan",
+        // The middle hall's middle (``Map3DWenwuMainHall``), moved 0.72 m
+        // west and 22.81 m north: `--centre`'s shift of the grove, which
+        // has none on the lake's side.
+        latitude: 23.8701449, longitude: 120.9276739,
+        // Its banks down to 1 m under the lowest ground under it, 15.88 m
+        // below the ground at the middle hall.
+        sink: 15.88,
+        palette: Map3DLandmarkGroves.palette,
+        encoded: encoded,
+        // 143.0 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
+        // below.
+        size: (143.04, 92.48, 46.85),
+        drapes: true)
+}
+
+/// Rurikō-ji's pagoda's grove: a horseshoe on the hill behind it, west,
+/// north-west, north and north-east; none on the pond to its south nor
+/// the garden and paths before it.
+enum Map3DYamaguchiRurikojiPagodaGrove {
+    static let registration = Map3DLandmarkRegistration(
+        id: "yamaguchi-rurikoji-pagoda-grove", map: "fukuoka",
+        // The pagoda's middle (``Map3DYamaguchiRurikojiPagoda``), moved
+        // 0.24 m west and 15.14 m north: `--centre`'s shift of the grove.
+        latitude: 34.1903138, longitude: 131.4729117,
+        // Its banks down to 1 m under the lowest ground under it, 1.45 m
+        // below the ground at the pagoda.
+        sink: 1.45,
+        palette: Map3DLandmarkGroves.palette,
+        encoded: encoded,
+        // 73.8 m by 43.9 m; 31.4 m to the tallest crown over the 1.45 m
+        // below.
+        size: (73.84, 43.92, 32.84),
         drapes: true)
 }
 

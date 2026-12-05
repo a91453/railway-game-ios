@@ -184,5 +184,8 @@ extension Map3DLandmarkRegistry {
         Map3DYutokuInariGrove.registration,
         Map3DOitaUsaJinguGrove.registration,
         Map3DCienPagodaGrove.registration,
+        Map3DZhinanTempleGrove.registration,
+        Map3DWenwuMainHallGrove.registration,
+        Map3DYamaguchiRurikojiPagodaGrove.registration,
     ]
 }
