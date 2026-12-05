@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kagoshima-tree-kamou-ookusu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kagoshima-tree-kamou-ookusu" : {
+      "hash" : "9023d0692ef89926",
+      "triangles" : 2870
+    },
+    "kagoshima-tree-kamou-ookusu-far" : {
+      "hash" : "3118dcb7a770e5f3",
+      "triangles" : 1164
+    }
+  }
+}

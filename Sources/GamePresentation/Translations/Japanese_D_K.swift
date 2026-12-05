@@ -671,6 +671,7 @@ Kagoshima City Tram 1000 type	鹿児島市電 1000形
 Kagoshima City Tram 7000 type	鹿児島市電 7000形
 Kagoshima City Tram 7500 type	鹿児島市電 7500形
 Kagoshima City Transportation Bureau	鹿児島市交通局
+Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」が、香港のビクトリア公園にヴィクトリア女王像が加わりました。
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
