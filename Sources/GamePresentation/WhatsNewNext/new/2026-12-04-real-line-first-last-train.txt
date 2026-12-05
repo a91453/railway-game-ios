@@ -1,2 +1,0 @@
-en: A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.
-zh: 照真實時刻表的路線，也能不開最早或最晚的班次，留下的班次照真實時刻行駛。
