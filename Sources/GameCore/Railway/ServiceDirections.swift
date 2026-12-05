@@ -765,6 +765,20 @@ extension GameWorld {
         return Set(planned.filter { !planned.contains($0.reversed) }.map(\.reversed))
     }
 
+    /// Decision 1170: the edges `line`'s plans run along, either way, for
+    /// a train of `length`: the line's own running track. A depot's lead
+    /// and sidings are none of it (decision 209).
+    func plannedEdges(of line: ServiceLine, length: Int64) -> Set<TrackEdgeID> {
+        var memo = DirectionMemo()
+        var edges: Set<TrackEdgeID> = []
+        for service in 0..<line.serviceCount {
+            for plan in plans(of: line, service: service) {
+                for traversal in plannedDirections(plan(length), memo: &memo).directions { edges.insert(traversal.edge) }
+            }
+        }
+        return edges
+    }
+
     /// Decision 527: for an empty run of a line with real runs (`train`),
     /// with traffic control off, the traversals its line takes only the
     /// other way, which its way keeps off (kept in `memo`); `nil` when the

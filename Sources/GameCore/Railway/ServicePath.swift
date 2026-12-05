@@ -144,6 +144,13 @@ extension GameWorld {
         /// takes only the other way (``GameWorld/oneWayAgainst(_:length:)``);
         /// the lines do not change within one advance or question either.
         var against: [LineAgainst: Set<TrackTraversal>] = [:]
+        /// Decision 1170: the edges a line's plans run along, for a train
+        /// of a length (see ``GameWorld/plannedEdges(of:length:)``).
+        var planned: [LineAgainst: Set<TrackEdgeID>] = [:]
+        /// Decision 1170: whether a depot's lead, by the edge where it
+        /// joins its line, is the depot's only way to the line (see
+        /// ``GameWorld/isOnlyWay(into:lead:from:)``).
+        var singleLead: [TrackEdgeID: Bool] = [:]
         struct LineAgainst: Hashable {
             let line: LineID
             let length: Int64

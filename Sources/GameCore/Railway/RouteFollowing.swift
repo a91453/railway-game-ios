@@ -331,6 +331,9 @@ extension GameWorld {
         // Decision 636: never left standing on track its line runs only
         // the other way.
         if !blockSections, standsAgainstTheLine(candidate, envelopes, authority: authority, memo: &memo) { return nil }
+        // Decision 1170: nor, with block sections, out of a depot to stand
+        // on its lead.
+        if blockSections, standsOnDepotLead(candidate, envelopes, authority: authority, memo: &memo) { return nil }
         var train = candidate
         train.reservation = authorityEnvelope(envelopes, to: authority).sorted()
         return train
@@ -365,6 +368,85 @@ extension GameWorld {
             if end > tail, end > start, against.contains(stretch.traversal) { return true }
         }
         return false
+    }
+
+    /// Decision 1170: whether `candidate`, an empty train of a line with
+    /// runs about to leave a siding of a depot following the trains ahead
+    /// (Stage U2), would stand, its head `authority` along its route
+    /// short of its end, on the depot's own track or foul it: the track
+    /// of its way before the first edge its line's services run along
+    /// (``plannedEdges(of:length:)``), the lead and the turnouts that join
+    /// it to the line. With block sections only: without them a following
+    /// train claims the rest of its route (decision 56, point 6).
+    ///
+    /// A depot's lead is one track both ways. On the Kagoshima tram's
+    /// Route 2 under the realistic rules, the train out of the depot at
+    /// 21:51 for the 22:00 run from Nakagori followed a service as far as
+    /// the end of the lead and stood there; the next service ended its run
+    /// at Shinden ahead of it, on its way, and was to go into the depot
+    /// over the lead. Neither could move, nor the trains ending their runs
+    /// behind them, until the first runs of the morning, which left 6 to
+    /// 28 minutes late. As a depot's starting signal clears only with the
+    /// way set onto the line, the train now stays on its siding until it
+    /// can stand clear of the lead. Only on a line whose runs stop
+    /// everywhere (decision 605; as decisions 1156 and 1157), whose depot
+    /// has the lead as its only way out (``isOnlyWay(into:lead:from:)``):
+    /// on the Taoyuan Airport MRT, with expresses, the train out of Luzhu
+    /// at 07:03 for Shanbi was kept and Shanbi waited 22.7 minutes at
+    /// 07:44 for a train due every 15.
+    func standsOnDepotLead(_ candidate: Train, _ envelopes: AuthorityEnvelopes, authority: Int64, memo: inout DirectionMemo) -> Bool {
+        guard authority < envelopes.length, candidate.isDeadheading, let first = candidate.timetable.first,
+              station(id: first.station)?.isDepot == true, case .onEdge(let traversal, _)? = candidate.position,
+              network.platforms(on: traversal.edge).contains(where: { $0.station == first.station }),
+              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(candidate.id) }),
+              !line.runs.contains(where: { !$0.passes.isEmpty })
+        else { return false }
+        let key = PathMemo.LineAgainst(line: line.id, length: candidate.length)
+        let planned: Set<TrackEdgeID>
+        if let known = memo.paths.planned[key] { planned = known } else {
+            planned = plannedEdges(of: line, length: candidate.length)
+            memo.paths.planned[key] = planned
+        }
+        guard let onto = envelopes.stretches.firstIndex(where: { planned.contains($0.traversal.edge) }), onto > 0 else { return false }
+        let lead = bodyStretches(of: candidate) + envelopes.stretches[..<onto]
+        let joins = envelopes.stretches[onto - 1].traversal.edge
+        let single: Bool
+        if let known = memo.paths.singleLead[joins] { single = known } else {
+            let edges = Set(lead.map(\.traversal.edge)).filter { edge in !network.platforms(on: edge).contains { $0.station == first.station } }
+            single = network.endNode(of: envelopes.stretches[onto - 1].traversal).map { isOnlyWay(into: first.station, lead: edges, from: $0) } ?? false
+            memo.paths.singleLead[joins] = single
+        }
+        guard single else { return false }
+        var standing = candidate
+        standing.reservation = []
+        let end = travelling(standing, distance: authority, memo: &memo)
+        standing.position = end.position
+        standing.movement.cursor = end.cursor
+        return network.fouls(held(standing), Set(resources(covering: lead)).union(foulingNodes(covering: lead)))
+    }
+
+    /// Decision 1170: whether the edges `lead` are the depot `depot`'s
+    /// only way to the line near `junction`, where they join it: no other
+    /// track within 8 km of the junction, either way, leads to one of the
+    /// depot's sidings. A depot with a lead in and a lead out (Taoyuan
+    /// Airport MRT's Luzhu) has two; the Kagoshima tram's Kotsukyoku depot
+    /// one, which trains in and out share.
+    func isOnlyWay(into depot: StationID, lead: Set<TrackEdgeID>, from junction: TrackNodeID) -> Bool {
+        let reach = 8_000 * Int64(WorldCoordinate.unitsPerMetre)
+        var best: [TrackNodeID: Int64] = [junction: 0]
+        var open: [(node: TrackNodeID, distance: Int64)] = [(junction, 0)]
+        while let (node, distance) = open.popLast() {
+            guard let ends = network.node(node)?.ends else { continue }
+            for end in ends where !lead.contains(end.edge) {
+                if network.platforms(on: end.edge).contains(where: { $0.station == depot }) { return false }
+                guard let edge = network.ends(ofEdge: end.edge) else { continue }
+                let next = edge.from == node ? edge.to : edge.from, far = distance + edge.length
+                guard far <= reach, far < best[next] ?? .max else { continue }
+                best[next] = far
+                open.append((next, far))
+            }
+        }
+        return true
     }
 
     /// Whether train `other`, following a train, waits for any of
