@@ -8,6 +8,8 @@ Pure stdlib Python CLI (zero external dependencies) that:
    computes CIELAB L*/C* outliers (`L* < 20` / `L* > 95`, `C* > 45` for buildings;
    `L* < 12` / `L* > 96`, `C* > 78` for trains), counts non-palette custom RGBs
    per file, and flags very low-poly near-LOD encoded meshes (< 120 triangles).
+   A train's two standard lamp slots (`TRAIN_LAMPS`) are exempt from the train
+   gamut and are not custom colours (decision 1164).
 
 Usage:
     python3 -I tools/landmark-survey/style_audit.py
@@ -32,6 +34,17 @@ DEFAULT_ROOT = HERE.parent.parent
 GAMUT_LIMITS: dict[str, dict[str, float]] = {
     "building": {"l_min": 20.0, "l_max": 95.0, "c_max": 45.0, "accent_c_max": 60.0},
     "train": {"l_min": 12.0, "l_max": 96.0, "c_max": 78.0, "accent_c_max": 78.0},
+}
+
+# Decision 1164: the two lamp colours every studio train is told to use, the
+# game's standard headlamp (`Map3DTrainStyle.headlamp`, L* 96.3) and tail
+# lamp (`Map3DPalette.lantern`, C* 78.4). They glow at night and must be
+# brighter and redder than a body colour may be, so the train gamut does
+# not hold them, and neither counts as a custom colour (the headlamp is
+# not in a `Map3DPalette` block).
+TRAIN_LAMPS: dict[str, str] = {
+    "FFF4D6": "Map3DTrainStyle.headlamp",
+    "E0392C": "Map3DPalette.lantern",
 }
 
 _PALETTE_BLOCK_RE = re.compile(r"(?:public\s+)?(?:enum|extension)\s+Map3DPalette\s*\{")
@@ -180,6 +193,9 @@ def check_palette_gamut(
             in_palette = None
 
         hx = rgb_to_hex(rgb)
+        lamp = kind == "train" and hx in TRAIN_LAMPS
+        if lamp:
+            in_palette = True
         if in_palette is None and palette_rgbs is not None:
             in_palette = _matches_palette(rgb, palette_rgbs, palette_tolerance)
 
@@ -189,12 +205,14 @@ def check_palette_gamut(
 
         reasons: list[str] = []
         color_warnings: list[str] = []
-        if l_star < limits["l_min"]:
+        if lamp:
+            pass
+        elif l_star < limits["l_min"]:
             reasons.append(f"L*={l_star:.1f} < {limits['l_min']:.0f}")
         elif l_star > limits["l_max"]:
             reasons.append(f"L*={l_star:.1f} > {limits['l_max']:.0f}")
 
-        if c_star > limits["c_max"]:
+        if c_star > limits["c_max"] and not lamp:
             if is_accent and c_star <= limits["accent_c_max"]:
                 color_warnings.append(
                     f"small accent ({float(share) * 100:.1f}%) C*={c_star:.1f} > {limits['c_max']:.0f}"
@@ -225,6 +243,7 @@ def check_palette_gamut(
             "share": round(float(share), 4) if share is not None else None,
             "in_palette": in_palette,
             "is_accent": is_accent,
+            "lamp": TRAIN_LAMPS.get(hx) if lamp else None,
             "status": status,
             "reasons": reasons,
         })
@@ -415,10 +434,13 @@ def audit_repo(root: Path, low_poly_threshold: int = 120) -> dict[str, Any]:
             seen_rgb_calls: set[str] = set()
             for hx in _RGB_CALL_RE.findall(rest):
                 hx_u = hx.upper()
-                if hx_u not in palette_hexes and hx_u not in custom_hexes:
+                lamp = kind == "train" and hx_u in TRAIN_LAMPS
+                if hx_u not in palette_hexes and hx_u not in custom_hexes and not lamp:
                     custom_hexes.append(hx_u)
                 if hx_u not in seen_rgb_calls:
                     seen_rgb_calls.add(hx_u)
+                    if kind == "train" and hx_u in TRAIN_LAMPS:
+                        continue
                     l_star, a_star, b_star = srgb_to_lab(*hex_to_rgb(hx_u))
                     c_star = lab_chroma(a_star, b_star)
                     l_r, c_r = round(l_star, 1), round(c_star, 1)

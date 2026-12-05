@@ -26,7 +26,8 @@ final class HohiLineTests: XCTestCase {
     /// above Tateno, on 1,067 mm track;
     /// the Kyushu Odan Express three times each way from end to end, the
     /// ASO BOY! twice each way from Kumamoto to Miyaji, at the timetable's
-    /// times, every train passing Seta and Namino.
+    /// times, every train passing Seta and Namino; decision 1164: ten local
+    /// trains east of Miyaji, calling at every station of the game's.
     func testThePackHasTheLine() throws {
         XCTAssertEqual(FukuokaRailwaysTests.open.issues, [])
         let railways = try FukuokaRailwaysTests.railways()
@@ -42,8 +43,15 @@ final class HohiLineTests: XCTestCase {
 
         let runs = try XCTUnwrap(railways.metroRuns[Self.id])
         XCTAssertEqual(runs.stops, Self.stops)
-        let real = runs.runs.filter { !$0.positioning }
+        let all = runs.runs.filter { !$0.positioning }
+        XCTAssertEqual(all.count, 20)
+        // The limited expresses, those from Kumamoto; decision 1164: the
+        // locals, east of Miyaji, stop at every station and pass none.
+        let real = all.filter { [$0.calls.first?.station, $0.calls.last?.station].contains("熊本") }
         XCTAssertEqual(real.count, 10)
+        let locals = all.filter { !real.contains($0) }
+        XCTAssertTrue(locals.allSatisfy { $0.passes.isEmpty && $0.calls.contains { $0.station == "宮地" } && !$0.calls.contains { $0.station == "阿蘇" } })
+        XCTAssertEqual(locals.filter { $0.calls.contains { $0.station == "大分" || $0.station == "三重町" } }.count, 2)
         let whole = real.filter { $0.calls.count == Self.stops.count }
         // Decision 1161: every train calls at the dead end above Tateno,
         // between Tateno and Aso, to reverse; none has passengers there.
@@ -99,7 +107,7 @@ final class HohiLineTests: XCTestCase {
         let line = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
         XCTAssertFalse(line.isHighSpeed)
         XCTAssertEqual(line.stops.compactMap { world.station(id: $0)?.name }.sorted(), Self.stops.sorted())
-        XCTAssertEqual(line.runs.count, 10)
+        XCTAssertEqual(line.runs.count, 22, "decision 1164: twenty trains and two empty runs to Mie-machi and Oita at night")
         for id in line.trains {
             XCTAssertEqual(try XCTUnwrap(world.train(id: id)).cars, 4)
         }
@@ -141,10 +149,11 @@ final class HohiLineTests: XCTestCase {
         }
         XCTAssertEqual(stuck, 0, "minutes of the day with a deadlock")
         // Decision 1152 (continued): drawn as the Kyushu Odan's KiHa 185,
-        // and on the ASO BOY!'s runs as the ASO BOY!.
-        XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key])
+        // and on the ASO BOY!'s runs as the ASO BOY!; decision 1164: the
+        // locals as the KiHa 220 and the KiHa 200.
+        XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key, Map3DKyushuKiha200.key, Map3DKyushuKiha200.key220])
         let after = try XCTUnwrap(played.line(id: line.id))
-        XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 10, "every run of the day sent")
+        XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 22, "every run of the day sent")
     }
 
     /// On request (`TATENO_PLAN=<file>`): the track laid within 2.5 km of

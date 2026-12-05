@@ -49,7 +49,14 @@ Where each part comes from:
   study lists them, to the minute (`TRIPS`: the Kyushu Ōdan Limited
   Express's three round trips, Kumamoto to Ōita, and the ASO BOY!'s two,
   Kumamoto to Miyaji), each passing Seta and Namino but where it waits
-  there for a train the other way; the line's local trains are not run.
+  there for a train the other way. Decision 1164: and the local trains
+  east of Miyaji (`LOCAL_TRIPS`, Yahoo! Transit's train pages of
+  2026-12-08, to the minute: the five round trips over the Miyaji to
+  Bungo-Taketa mountain section, two of them to or from the Oita side),
+  which call at every station of the line on their way, Namino and
+  Bungo-Ogi among them; the locals west of Miyaji and the Oita side's own
+  are not run (their loops, Akamizu, Uchinomaki, Nakahanda and others, are
+  not stations of the game's line).
   Every train calls at the dead end above Tateno to reverse
   (`REVERSE_STOP`), at a time this project works out from the times
   either side (`trips_of`).
@@ -166,6 +173,33 @@ TRIPS = [
 # English one, all this project's. A train stands there `REVERSE_STOP`
 # seconds to reverse, as the Alishan Forest Railway's do at its zigzags
 # (`extract_metro_runs.REVERSE_STOP`).
+# Decision 1164: the local trains east of Miyaji, the KiHa 200 and KiHa 220
+# railcars' (the 2026-12 timetable, weekdays, Yahoo! Transit's train
+# pages read 2026-12-05, each from its station board at Miyaji or
+# Bungo-Taketa): the five each way over the mountain section between
+# Miyaji and Bungo-Taketa, the only section where the limited expresses
+# and the locals share the loops the game has (Namino and Bungo-Ogi), and
+# of them the 13:46 from Oita and the 17:00 from Mie-machi from where they
+# start. Only the times at the line's stations: the halts between (Takimizu,
+# Tamarai, Asaji, Bungo-Kiyokawa and those nearer Oita) are not stations of
+# the game's line. The others meet at stations both call at: the 7:04 and
+# the 6:43 at Namino, the 11:22 and the 11:01 at Namino, the 12:59 and the
+# Odan 4 at Bungo-Ogi, the 13:46 and the Odan 3 at Mie-machi, the 17:31 and
+# the 17:00 at Bungo-Ogi.
+LOCAL_TRIPS = [
+    ("普通 宮地7:04", [("宮地", "7:04"), ("波野", "7:20"), ("豊後荻", "7:34"), ("豊後竹田", "7:49")]),
+    ("普通 宮地11:22", [("宮地", "11:22"), ("波野", "11:38"), ("豊後荻", "11:54"), ("豊後竹田", "12:09")]),
+    ("普通 宮地12:59", [("宮地", "12:59"), ("波野", "13:14"), ("豊後荻", "13:28"), ("豊後竹田", "13:42")]),
+    ("普通 宮地17:31", [("宮地", "17:31"), ("波野", "17:46"), ("豊後荻", "18:00"), ("豊後竹田", "18:15")]),
+    ("普通 宮地20:01", [("宮地", "20:01"), ("波野", "20:17"), ("豊後荻", "20:30"), ("豊後竹田", "20:45")]),
+    ("普通 豊後竹田6:43", [("豊後竹田", "6:43"), ("豊後荻", "7:02"), ("波野", "7:20"), ("宮地", "7:32")]),
+    ("普通 豊後竹田11:01", [("豊後竹田", "11:01"), ("豊後荻", "11:20"), ("波野", "11:38"), ("宮地", "11:50")]),
+    ("普通 大分13:46", [("大分", "13:46"), ("三重町", "14:32"), ("緒方", "14:46"), ("豊後竹田", "15:01"), ("豊後荻", "15:18"),
+                    ("波野", "15:34"), ("宮地", "15:46")]),
+    ("普通 三重町17:00", [("三重町", "17:00"), ("緒方", "17:13"), ("豊後竹田", "17:41"), ("豊後荻", "18:00"), ("波野", "18:18"),
+                     ("宮地", "18:30")]),
+    ("普通 豊後竹田20:59", [("豊後竹田", "20:59"), ("豊後荻", "21:18"), ("波野", "21:35"), ("宮地", "21:47")]),
+]
 REVERSAL = 150
 SWITCHBACK = ("立野転向線", "立野折返線", "Tateno Switchback")
 REVERSE_STOP = 30
@@ -238,7 +272,8 @@ def set_up():
 
 
 def trips_of(line):
-    """The day's trips (`TRIPS`): each a list of station index and the
+    """The day's trips (`TRIPS`, `LOCAL_TRIPS`), sorted by when they set
+    off, and their kinds (`2` an express, `1` a local train): each a list of station index and the
     second of the day it leaves (the last, arrives). Every trip calls at
     the dead end above Tateno (`SWITCHBACK`) between Tateno and Aso, to
     reverse: a train up the line leaves it the run from Tateno and
@@ -250,7 +285,7 @@ def trips_of(line):
     chinese = {s[1]: s[2] for s in STATIONS}
     tateno, switchback, aso = index["立野"], index[SWITCHBACK[1]], index["阿蘇"]
     out = []
-    for name, calls in TRIPS:
+    for name, calls in TRIPS + LOCAL_TRIPS:
         trip = []
         for station, time in calls:
             hours, minutes = time.split(":")
@@ -266,12 +301,13 @@ def trips_of(line):
             trip += [at, second]
         if switchback not in trip[::2] and tateno in trip[::2]:
             sys.exit(f"{name}: calls at Tateno but not at Aso")
-        out.append(trip)
-    return sorted(out, key=lambda trip: trip[1])
+        out.append((trip, "1" if name.startswith("普通") else "2"))
+    out.sort(key=lambda pair: pair[0][1])
+    return [trip for trip, _ in out], "".join(kind for _, kind in out)
 
 
 # The loops where the limited expresses meet between the stations they
-# call at, which they otherwise pass: every trip is an express (`kinds`
+# call at, which they otherwise pass: every express (`kinds`
 # `2`) that passes the stations of the line it does not list.
 PASSED = ("瀬田", "波野")
 
@@ -280,11 +316,12 @@ NOTE = ("Stations and their Japanese names: " + fk.MLIT_CREDIT + ". Tracks, tunn
         "contributors, ODbL 1.0. Chinese and English names and the colour: this project's. Times: the limited "
         "expresses of JR Kyushu's 2026-03-14 timetable, to the minute, as the owner's timetable study lists them "
         "(the ASO BOY! from JR Kyushu's page, the Kyushu Odan Limited Express from jr-group.jp checked against "
-        "Yahoo! Transit's station boards); the line's local trains are not run.")
+        "Yahoo! Transit's station boards); the local trains east of Miyaji from Yahoo! Transit's train pages "
+        "(decision 1164).")
 
 
 def times_of(line):
-    trips = trips_of(line)
+    trips, kinds = trips_of(line)
     return trips, {
         "system": SYSTEM.upper(), "estimated": False,
         "source_notes": "JR Kyushu's 2026-03-14 timetable, weekdays, its limited expresses only: the Kyushu Odan "
@@ -292,9 +329,12 @@ def times_of(line):
                         "comes from Beppu, off the line) and the ASO BOY!'s two (Kumamoto to Miyaji), the time each "
                         "leaves every station it calls at, as the owner's timetable study (2026-12-04) lists them: "
                         "the ASO BOY! from JR Kyushu's own page, the Kyushu Odan from jr-group.jp checked against "
-                        "Yahoo! Transit's station boards. The line's local trains are not run.",
+                        "Yahoo! Transit's station boards. Decision 1164: and the five local round trips over the "
+                        "Miyaji to Bungo-Taketa section (two of them from Oita and Mie-machi), from Yahoo! Transit's "
+                        "train pages (2026-12-08), only their times at the line's stations; the other local trains "
+                        "are not run.",
         "lines": {line["id"]: {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips},
-                               "kinds": {"每日": "2" * len(trips)}}},
+                               "kinds": {"每日": kinds}}},
     }
 
 

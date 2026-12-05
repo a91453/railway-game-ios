@@ -76,7 +76,8 @@ extension TimetableCheckupBudgets {
         // Decision 1028: the Relay Kamome bought alone (2026-11-27: all 0).
         "fukuoka jrkyushu:RK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka jrkyushu:RK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
-        // Decision 1144: the Hohi Line bought alone from a game begun round Kumamoto (2026-12-04: all 0).
+        // Decision 1144: the Hohi Line bought alone from a game begun round Kumamoto (2026-12-04: all 0;
+        // 2026-12-05, decision 1164's ten locals east of Miyaji: still all 0).
         "fukuoka jrkyushu:HH simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka jrkyushu:HH realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1147: the Nippo Line's two lines bought together from a game begun round Oita

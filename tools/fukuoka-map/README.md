@@ -282,7 +282,8 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **班次**：2026-03-14 改正的平日特急，照 Duet 的時刻研究（素材庫 -2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`）到分：
   - 九州横断特急每向 3 班熊本—大分，ASO BOY! 每向 2 班熊本—宮地（`TRIPS`）。
   - 瀬田、波野是通過的待避站；ASO BOY! 1、橫斷 3、橫斷 6 在那裡運轉停車等對向車（決策 1144）。
-  - 普通車不開。
+  - 普通車（決策 1164，`LOCAL_TRIPS`）：只排宮地以東，交會站都是遊戲的站的那段：宮地—豊後竹田每向 4 班、大分 13:46 與三重町 17:00 開往宮地各 1 班，Yahoo!路線情報 2026-12-08 平日各車次頁的時刻，每站停。宮地鋪 3 股（實站 2 面 3 線），普通車在那裡等下一班時特急還能交會。宮地以西、大分側的區間車要先加赤水、中判田等交會站才排得上。
+  - 哪班畫成哪款車：宮地—豊後竹田キハ220（1 節）、大分與三重町來的キハ200（2 節），`Map3DRealTrains.hohiKiha220Runs`、`hohiKiha200Runs`。
 - **顏色** `#9C5B34`：本專案的（阿蘇火山土的褐色），OSM 沒有線色。
 - **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
 - **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
