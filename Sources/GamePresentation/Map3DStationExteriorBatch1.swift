@@ -42,13 +42,18 @@ public enum Map3DStationExteriorBatch1 {
         let sideShades: [Float] = [1, 0.92, 0.80, 0.70, 0.86]
         switch station {
         case .taichungTRA:
-            return Set(sideShades.map { Map3DColor.shaded(Map3DPalette.glazing, $0) }).union([Map3DPalette.shadedGlass])
+            // Decision 1174: the new station's panes, and the 1917 station's.
+            return [Map3DPalette.paneSky, Map3DPalette.shadedGlass]
         case .hsinchuTRA:
             return [Map3DPalette.shadedGlass]
         case .hualienTRA: colours = [0x9BB7B9]
         case .taitungTRA: colours = [0x8CACB1]
         case .banqiaoTRA: colours = [0x728C94, 0x688189, 0x5B6970]
-        case .nangangTRA: colours = [0x607D84]
+        case .nangangTRA:
+            // Decision 1174: the towers' panes, the dark glass of the
+            // concourse and the north-east wall, the east building's.
+            return Set(sideShades.map { Map3DColor.shaded(Map3DPalette.paneSky, $0) })
+                .union([Map3DPalette.paneSky, Map3DPalette.bracketGreen])
         case .taoyuanHSR: colours = [0x8EABB0, 0x607F86]
         case .hsinchuHSR: colours = [0x8EAEB2, 0x66878B]
         case .taichungHSR: colours = [0x98B7B8, 0x6A8589]
@@ -743,34 +748,14 @@ private extension StationKitBuilder {
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
         footprint(Map3DStationExteriorBatch1.mainFootprint, color: Map3DPalette.concrete)
         footprint(Map3DStationExteriorBatch1.oldFootprint, color: Map3DPalette.brick)
-        let paleRoof: UInt32 = Map3DColor.rgb(0xE5E7E2)
-        let warmWall: UInt32 = Map3DColor.rgb(0xEEE7DA)
-        // New elevated hall: OSM width/depth and height 318.276 × 118.043 × 37 m.
-        // Roof curvature, column rhythm and platform elevation are visual estimates.
-        var hall = StationKitBuilder()
-        hall.box(0, 0.32, 0, 243, 65, 11.7, warmWall)
-        hall.box(0, 12.02, 0, 242, 65, 1.1, Map3DPalette.concrete)
-        hall.canopy(0, 27.8, 0, length: 250, width: 75, rise: 9.2, color: paleRoof)
-        hall.litBox(0, 27.36, -28, 204, 0.34, 0.18, warmWall)
-        hall.box(0, 12.9, 0, 239, 0.55, 14.5, StationKitBuilder.glass)
-        for z: Float in [-32.65, 32.65] {
-            hall.box(0, 13.12, z, 231, 0.24, 14.3, StationKitBuilder.glass)
+        // Decision 1174: the 2016 elevated station, the studio's model
+        // (``Map3DTaichungNewStation``), its hall's middle where the
+        // study's was, turned as OpenStreetMap's smallest rectangle round
+        // the station is (20.9529° from east towards north; the mesh is
+        // written already turned, so east is its x and north its y).
+        if let hall = Map3DTaichungNewStation.model(far: detail == .far) {
+            addExteriorModel(hall, at: Map3DPoint(Map3DTaichungNewStation.origin.east, 0, Map3DTaichungNewStation.origin.north), bearing: 90)
         }
-        if detail == .near {
-            for x in stride(from: Float(-112), through: 112, by: 16) {
-                for z: Float in [-31, 31] { hall.box(x, 0.32, z, 0.75, 0.75, 27.0, StationKitBuilder.white) }
-                hall.box(x, 13.1, 0, 0.35, 64, 0.25, StationKitBuilder.white)
-            }
-            for z in stride(from: Float(-27), through: 27, by: 15) {
-                hall.box(119.5, 2.0, z, 0.18, 10, 7.5, StationKitBuilder.glass)
-            }
-        } else {
-            for x in stride(from: Float(-105), through: 105, by: 34) {
-                for z: Float in [-31, 31] { hall.box(x, 0.32, z, 0.9, 0.9, 27.0, StationKitBuilder.white) }
-            }
-        }
-        // Reference OSM minimum rotated rectangle is 20.9529° east/north.
-        add(.flat(named: "hall", from: hall.mesh), at: Map3DPoint(18, 0, -24), angle: 20.9529 * .pi / 180)
 
         // Decision 945 (continued): Old Taichung 1917 national-monument station
         // (studio model `station-taichung-old`, 58.0 × 14.7 × 19.2 m) aligned to
@@ -1096,120 +1081,26 @@ private extension StationKitBuilder {
             at: Map3DPoint(55.42, 0, 83.86), angle: -36.3842 * .pi / 180)
     }
 
-    mutating func nangangGlassTower(length: Float, width: Float,
-                                   detail: Map3DStationExteriorBatch1.LevelOfDetail,
-                                   glass: UInt32, frame: UInt32, roof: UInt32) {
-        // A/B both carry OSM height=139 and 30 levels; the 28 m starting
-        // plane comes from the reference display and is not an OSM height.
-        box(0, 28.32, 0, length - 0.9, width - 0.9, 109.38, glass)
-        box(0, 137.7, 0, length, width, 1.3, roof)
-        for x: Float in [-length / 2 + 2.5, length / 2 - 2.5] {
-            box(x, 28.32, 0, 0.7, width - 1, 109.38, frame)
-        }
-        let floors = detail == .near ? Array(stride(from: 0, through: 22, by: 1))
-                                        : [0, 11, 22]
-        let frontColumns = detail == .near ? Int(length / 5.0) : 3
-        let sideColumns = detail == .near ? Int(width / 5.0) : 2
-        for floor in floors {
-            let y = Float(31.0 + Double(floor) * 4.55)
-            let height: Float = detail == .near ? 2.6 : 3.1
-            for index in 0..<frontColumns {
-                let x = -length / 2 + (Float(index) + 0.5) * length / Float(frontColumns)
-                for z: Float in [-(width - 0.9) / 2 - 0.05, (width - 0.9) / 2 + 0.05] {
-                    let panel = [Map3DPoint(x - 1.8, y, z), Map3DPoint(x + 1.8, y, z),
-                                 Map3DPoint(x + 1.8, y + height, z),
-                                 Map3DPoint(x - 1.8, y + height, z)]
-                    litFace(panel, inside: Map3DPoint(0, y, 0), color: roof)
-                }
-            }
-            for index in 0..<sideColumns {
-                let z = -width / 2 + (Float(index) + 0.5) * width / Float(sideColumns)
-                for x: Float in [-(length - 0.9) / 2 - 0.05, (length - 0.9) / 2 + 0.05] {
-                    let panel = [Map3DPoint(x, y, z - 1.7), Map3DPoint(x, y, z + 1.7),
-                                 Map3DPoint(x, y + height, z + 1.7),
-                                 Map3DPoint(x, y + height, z - 1.7)]
-                    litFace(panel, inside: Map3DPoint(0, y, 0), color: roof)
-                }
-            }
-        }
-    }
-
     mutating func nangangExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
-        let white = Map3DColor.rgb(0xE8E9E2)
-        let paleRoof = Map3DColor.rgb(0xD8E1DE)
-        let frame = Map3DColor.rgb(0xB7C6C4)
-        let glass = Map3DColor.rgb(0x97B8BA)
-        let concrete = Map3DColor.rgb(0xAAB3B1)
-        let brick = Map3DColor.rgb(0xBE9F91)
-        let darkGlass = Map3DColor.rgb(0x607D84)
-        let darkRim = Map3DColor.rgb(0x6F7879)
+        // Decision 1174: the east-side building keeps its shape, in the
+        // palette's colours the studio's model beside it uses.
+        let white = Map3DPalette.tileWhite
+        let paleRoof = Map3DPalette.roof
+        let frame = Map3DPalette.officeWalls[1]
+        let glass = Map3DPalette.paneSky
+        let darkRim = Map3DPalette.steel
 
-        footprint(Map3DStationExteriorBatch1.nangangMainFootprint, color: brick)
+        footprint(Map3DStationExteriorBatch1.nangangMainFootprint, color: Map3DPalette.heritageBrick)
         footprint(Map3DStationExteriorBatch1.nangangBlockCFootprint, color: white)
         footprint(Map3DStationExteriorBatch1.nangangEastFootprint, color: white)
-        for outline in [Map3DStationExteriorBatch1.nangangBlockAFootprint,
-                        Map3DStationExteriorBatch1.nangangBlockBFootprint] {
-            footprint(outline, color: frame, baseY: 28, height: 0.32)
-        }
 
-        // Seven OSM levels on the station body; the 28 m roof and front
-        // entrance canopy are photo/reference estimates.
-        var main = StationKitBuilder()
-        main.box(0, 0.32, 0, 207, 126, 24.7, brick)
-        main.box(0, 25.02, 0, 212, 133, 2.98, concrete)
-        for y in stride(from: Float(5), through: 23, by: detail == .near ? 4 : 18) {
-            for z: Float in [-63.2, 63.2] {
-                main.box(0, y, z, 204, 0.22, 0.45, white)
-            }
+        // Decision 1174: the station, the two towers on its roof and
+        // block C, the studio's one model (``Map3DNangangStation``), its
+        // origin the middle of the station's body, written already turned
+        // (10.1304° from east towards north).
+        if let station = Map3DNangangStation.model(far: detail == .far) {
+            addExteriorModel(station, at: Map3DPoint(Map3DNangangStation.origin.east, 0, Map3DNangangStation.origin.north), bearing: 90)
         }
-        main.box(0, 1.0, -63.18, 59, 0.26, 15.5, darkGlass)
-        main.canopy(0, 17.0, -67, length: 75, width: 33,
-                    rise: 2.8, color: paleRoof)
-        main.litBox(0, 16.7, -76, 62, 0.34, 0.18, white)
-        for x in stride(from: Float(-32), through: 32, by: detail == .near ? 8 : 32) {
-            main.box(x, 0.32, -76, 0.55, 0.55, 16.6, white)
-            if detail == .near {
-                main.beam(Map3DPoint(x, 9, -76), Map3DPoint(x, 17.5, -58),
-                          0.26, frame)
-            }
-        }
-        add(.flat(named: "nangang-main-station", from: main.mesh),
-            at: Map3DPoint(-5.75, 0, 0.31), angle: 10.1304 * .pi / 180)
-
-        var blockA = StationKitBuilder()
-        blockA.nangangGlassTower(length: 60.0, width: 34.6, detail: detail,
-                                glass: glass, frame: frame, roof: paleRoof)
-        add(.flat(named: "nangang-block-a", from: blockA.mesh),
-            at: Map3DPoint(48.05, 0, 1.59), angle: 10.1912 * .pi / 180)
-
-        var blockB = StationKitBuilder()
-        blockB.nangangGlassTower(length: 83.5, width: 38.8, detail: detail,
-                                glass: glass, frame: frame, roof: paleRoof)
-        add(.flat(named: "nangang-block-b", from: blockB.mesh),
-            at: Map3DPoint(-66.76, 0, -19.95), angle: 9.9422 * .pi / 180)
-
-        // C has its own tagged 70 m/14 levels. White lower walls, a glass
-        // upper band and a rounded dark end follow the developer's photos.
-        var blockC = StationKitBuilder()
-        blockC.box(0, 0.32, 0, 110, 40.8, 43.7, white)
-        blockC.box(0, 44.02, 0, 111, 41.2, 25.3, glass)
-        blockC.box(0, 69.32, 0, 112, 41.65, 0.68, paleRoof)
-        for y: Float in [12, 24, 37] {
-            for z: Float in [-20.6, 20.6] {
-                blockC.box(0, y, z, 103, 0.22, 1.1, darkRim)
-            }
-        }
-        for x in stride(from: Float(-49), through: 49, by: detail == .near ? 7 : 26) {
-            for z: Float in [-20.68, 20.68] {
-                blockC.box(x, 47, z, 4.0, 0.18, 18.5, darkGlass)
-            }
-        }
-        blockC.cylinder(44, 0.32, 25, radius: 9.5, height: 63,
-                        color: darkGlass, sides: detail == .near ? 16 : 10)
-        blockC.cylinder(44, 63.32, 25, radius: 10.1, height: 1.0,
-                        color: darkRim, sides: detail == .near ? 16 : 10)
-        add(.flat(named: "nangang-block-c", from: blockC.mesh),
-            at: Map3DPoint(-163.71, 0, -35.77), angle: 8.3804 * .pi / 180)
 
         // East-side station retail building: OSM has no height. The broad
         // glass entrance and curved steel roof come from exterior photos.

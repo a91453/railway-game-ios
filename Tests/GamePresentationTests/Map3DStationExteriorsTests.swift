@@ -352,9 +352,12 @@ final class Map3DStationExteriorsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(exterior.kept.near, Map3DScene.Builder.exteriorLeast, "\(study)")
             // Decision 946: Hualien's study carries the studio's welcome
             // canopy (8,656 and 2,368 triangles) besides its seven ways.
-            let hualien = study == .hualienTRA
-            XCTAssertLessThanOrEqual(exterior.near.triangleCount, hualien ? 12_000 : 8_000, "\(study) near")
-            XCTAssertLessThanOrEqual(exterior.far.triangleCount, hualien ? 4_000 : 3_000, "\(study) far")
+            // Decision 1174: Taichung's carries the studio's 2016 station
+            // (4,268 and 1,552) beside the 1917 one (decision 945, continued); cut
+            // clear of the track it is 8,607 and 3,747.
+            let large = study == .hualienTRA ? (12_000, 4_000) : study == .taichungTRA ? (10_000, 4_000) : (8_000, 3_000)
+            XCTAssertLessThanOrEqual(exterior.near.triangleCount, large.0, "\(study) near")
+            XCTAssertLessThanOrEqual(exterior.far.triangleCount, large.1, "\(study) far")
             let lowest = exterior.near.vertices.map(\.y).min() ?? 0
             XCTAssertGreaterThanOrEqual(lowest, exterior.origin.y - 0.01, "\(study)")
         }

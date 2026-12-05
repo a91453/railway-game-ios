@@ -32,8 +32,10 @@ final class Map3DFollowSpeedFeelTests: XCTestCase {
                              elapsed: 0, turnsAtOnce: true, reduceMotion: reduceMotion)
     }
 
-    func testTheWideningRunsSmoothlyFromThirtySixToTwoHundredFiftyKilometresAnHour() {
-        for speed: Float in [-3, 0, 5, Map3DFollow.speedFeelStart] {
+    func testTheWideningRunsSmoothlyFromEighteenToAHundredAndEightKilometresAnHour() {
+        XCTAssertEqual(Map3DFollow.speedFeelStart, 5)
+        XCTAssertEqual(Map3DFollow.speedFeelFull, 30)
+        for speed: Float in [-3, 0, 3, Map3DFollow.speedFeelStart] {
             XCTAssertEqual(Map3DFollow.speedFeel(speed: speed, most: 1.6), 1, "at \(speed) m/s, as before")
         }
         XCTAssertEqual(Map3DFollow.speedFeel(speed: .nan, most: 1.6), 1)
@@ -43,11 +45,23 @@ final class Map3DFollowSpeedFeelTests: XCTestCase {
         let feels = speeds.map { Map3DFollow.speedFeel(speed: $0, most: 1.6) }
         for (a, b) in zip(feels, feels.dropFirst()) {
             XCTAssertGreaterThanOrEqual(b, a)
-            XCTAssertLessThan(b - a, 0.05, "no jump between two speeds 2 m/s apart")
+            XCTAssertLessThan(b - a, 0.08, "no jump between two speeds 2 m/s apart")
         }
         XCTAssertEqual(Map3DFollow.widened(30 * .pi / 180, by: 1) * 180 / .pi, 30, accuracy: 1e-4)
-        XCTAssertEqual(Map3DFollow.widened(30 * .pi / 180, by: 1.6) * 180 / .pi, 46.4, accuracy: 0.1)
-        XCTAssertEqual(Map3DFollow.widened(58 * .pi / 180, by: 1.25) * 180 / .pi, 69.4, accuracy: 0.1)
+        XCTAssertEqual(Map3DFollow.widened(30 * .pi / 180, by: Map3DFollow.speedFeelBehind) * 180 / .pi, 56.4, accuracy: 0.1)
+        XCTAssertEqual(Map3DFollow.widened(58 * .pi / 180, by: Map3DFollow.speedFeelSide) * 180 / .pi, 75.6, accuracy: 0.1)
+    }
+
+    /// Decision 1178: an ordinary train at 110 km/h has all of it (decision
+    /// 1160 gave it a quarter: 1.16 of 1.6 from behind, 1.07 beside), and one
+    /// at 60 km/h more than a third.
+    func testAnOrdinaryTrainAtAHundredAndTenKilometresAnHourHasAllOfIt() {
+        let ordinary: Float = 110 / 3.6
+        XCTAssertEqual(Map3DFollow.speedFeel(speed: ordinary, most: Map3DFollow.speedFeelBehind), 2, accuracy: 1e-6)
+        XCTAssertEqual(Map3DFollow.speedFeel(speed: ordinary, most: Map3DFollow.speedFeelSide), 1.4, accuracy: 1e-6)
+        XCTAssertGreaterThan(Map3DFollow.speedFeel(speed: 60 / 3.6, most: Map3DFollow.speedFeelBehind), 1.4)
+        let still = camera(.side, speed: ordinary, reduceMotion: true), fast = camera(.side, speed: ordinary)
+        XCTAssertLessThan(fast.distance, still.distance * 0.72)
     }
 
     /// A train standing in a station, and one under 36 km/h, are seen as
@@ -72,8 +86,10 @@ final class Map3DFollowSpeedFeelTests: XCTestCase {
         for view in [Map3DFollow.View.back, .aboveBack] {
             let still = camera(view, speed: 53, reduceMotion: true)
             let fast = camera(view, speed: 53)
-            let widen = Map3DFollow.speedFeel(speed: 53, most: Map3DFollow.speedFeelBehind)
+            // No nearer than the map's nearest.
+            let widen = min(Map3DFollow.speedFeel(speed: 53, most: Map3DFollow.speedFeelBehind), still.distance / Map3DCamera.nearest)
             XCTAssertGreaterThan(widen, 1.4)
+            XCTAssertGreaterThanOrEqual(fast.distance, Map3DCamera.nearest - 0.001)
             XCTAssertEqual(fast.distance, still.distance / widen, accuracy: 0.01, "\(view): nearer")
             XCTAssertEqual(tanf(fast.fieldOfViewTall / 2), tanf(still.fieldOfViewTall / 2) * widen, accuracy: 1e-4, "\(view): wider")
             // The front, with its lead ahead (decision 1096), sits where it

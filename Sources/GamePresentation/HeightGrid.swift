@@ -40,6 +40,9 @@ public struct HeightGrid: Sendable {
     /// 3D block reading the ground of a bridge's far end unpacked two rows
     /// for each corner of it.
     let rowMemo = RowMemo()
+    /// Decision 1176: the surveyed levels of the streets on this ground,
+    /// where its pack has them (Hong Kong's).
+    public var streetLevels: StreetLevelGrid?
 
     /// Decision 876 (later): rows unpacked (``row(_:)``), at most
     /// ``limit``; past it the memo starts again.

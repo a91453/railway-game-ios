@@ -1,2 +1,0 @@
-en: After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.
-zh: 更新後日本地圖下載不再停在 99%：首頁會跟著進度更新，下載好就告訴你。

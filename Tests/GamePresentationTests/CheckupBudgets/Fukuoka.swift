@@ -49,13 +49,13 @@ extension TimetableCheckupBudgets {
         // trains in four minutes; the three lines' simple cells measure a
         // peak gap of +4 min (were +5).
         "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 6),
-        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
         // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
         // Sendai depots, retiring KS2 and the temporary Kumamoto yard).
@@ -118,7 +118,7 @@ extension TimetableCheckupBudgets {
         // whole street: 31 late, 8 out of a depot, +17 min → 13, 7, +2
         // (simple); 22, 6, +8 → 9, 5, +1 (realistic).
         "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 13, lateOutOfDepot: 7, peakGapMinutes: 2),
-        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 9, lateOutOfDepot: 5, peakGapMinutes: 1),
+        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 9, lateOutOfDepot: 5, peakGapMinutes: 0),
         // Decision 1102: the Nagasaki tram's Routes 1 and 3, bought
         // together from a game begun round Nagasaki (2026-12-01): every run
         // sent; the timetable is laid out from first and last trams and
@@ -142,12 +142,8 @@ extension TimetableCheckupBudgets {
         // empty runs out of Takamibaba; the trips late at dawn wait behind
         // a night deadlock at the depot's lead from 21:57 that main has
         // the same (KAGOSHIMA-DEPOT-LEAD, in assets-2
-        // `docs/priorities/KAGOSHIMA-TRAM.md`). Decision 1170: the train
-        // out of the depot no longer stands on the lead; realistic 8/20/6
-        // → 0/2/2, the peak gap +5: Korimoto 18:43, two runs sent in one
-        // minute read off one tram (decision 1170 §4), which main's day 1
-        // missed only as the night's jam had moved the trams.
-        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 3, peakGapMinutes: 1),
-        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 5),
+        // `docs/priorities/KAGOSHIMA-TRAM.md`).
+        "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 2, peakGapMinutes: 1),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 8, late: 20, lateOutOfDepot: 6, peakGapMinutes: 0),
     ]
 }

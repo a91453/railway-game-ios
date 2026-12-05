@@ -455,7 +455,10 @@ public struct OverseasGround: Sendable {
         population = (try? pack.file("population", "json")).flatMap { try? PopulationGrid(data: $0) }
         baseMaps = pack.baseMapFiles.compactMap { try? Data(contentsOf: $0, options: .alwaysMapped) }
         water = (try? pack.file("water", "json")).flatMap { try? WaterGrid(data: $0) }
-        heights = (try? pack.file("heights", "dat")).flatMap { try? HeightGrid(data: $0) }
+        var heights = (try? pack.file("heights", "dat")).flatMap { try? HeightGrid(data: $0) }
+        // Decision 1176: the pack's surveyed street levels go with its ground.
+        heights?.streetLevels = (try? pack.file("road_levels", "dat")).flatMap { try? StreetLevelGrid(data: $0) }
+        self.heights = heights
         landCover = (try? pack.file("landcover", "dat")).flatMap { try? LandCoverGrid(data: $0) }
     }
 

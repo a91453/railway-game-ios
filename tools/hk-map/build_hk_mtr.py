@@ -305,6 +305,8 @@ OSM, MTR, OURS, WORLDPOP = "OpenStreetMap", "MTR open data", "this project", "Wo
 LANDSD = "Lands Department DTM"
 # Decision 729: the Lands Department's buildings (outlines and heights).
 LANDSD_BUILDINGS = "Lands Department Building"
+# Decision 1176: the Lands Department's surveyed street levels.
+LANDSD_PEDESTRIAN = "Lands Department 3D Pedestrian Network"
 # Decision 835: the Planning Department's land use grid.
 PLAND = "Planning Department land utilization"
 # Decision 1008: the census's residents and the survey's jobs
@@ -341,6 +343,10 @@ SOURCES = {
     "landcover.dat": {"covers (the 2025 land use grid's 10 m classes, the most of each 1.875 arc-second cell's, folded into eight)": PLAND,
                       "the sea, OpenStreetMap's water": OSM, "the fold and the 3 × 3 majority": OURS},
     "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": LANDSD},
+    # Decision 1176 (build_hk_road_levels.py).
+    "road_levels.dat": {"the levels of the pavements and crossings along each street": LANDSD_PEDESTRIAN,
+                        "which roads are drawn": OSM, "the ground they are fitted to (heights.dat)": LANDSD,
+                        "the fit, the 0.00005 degree cells and the fade": OURS},
     "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS},
     "track_stations.geojson": {"geometry": OSM, "name (checked against MTR's list)": OSM, "name of 茘景 and 茘枝角 (MTR's form of 荔)": MTR, "color": OSM,
                                "code (MTR's station code)": MTR},
@@ -379,6 +385,9 @@ def write_manifest(folder):
     if "buildings.pmtiles" in files:
         licences[LANDSD_BUILDINGS] = ("Building, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal; "
                                       "CSDI Portal Terms and Conditions of Use")
+    if "road_levels.dat" in files:
+        licences[LANDSD_PEDESTRIAN] = ("3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI "
+                                       "Portal; CSDI Portal Terms and Conditions of Use")
     if "landcover.dat" in files:
         licences[PLAND] = ("2025 Raster Grids on Land Utilization, Planning Department, Government of the Hong Kong SAR, "
                            "via DATA.GOV.HK and the CSDI Portal; DATA.GOV.HK Terms and Conditions of Use")
