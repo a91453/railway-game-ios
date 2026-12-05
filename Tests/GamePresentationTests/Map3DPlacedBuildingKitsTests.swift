@@ -44,17 +44,63 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
         XCTAssertEqual(Set(Map3DScene.Builder.placedKitLayouts.keys), Set(Self.kinds))
     }
 
-    /// The marina's boats and floating piers sit in its water by their
-    /// waterline (the coastal-kit skill), as the kit's fishing harbour
-    /// does: the dinghy's origin 2 cm under the quay's foot, the pier's
-    /// 8 cm over it.
-    func testTheMarinasBoatsFloatAtTheirWaterline() throws {
-        let marina = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.marina]?.first)
-        let harbour = Map3DCoastalKit.placements(for: .fishingHarbor)
-        XCTAssertEqual(harbour.first { $0.part == .motorDinghy }?.position.z ?? 0, -0.02, accuracy: 0.001)
-        XCTAssertEqual(harbour.first { $0.part == .floatingPontoon }?.position.z ?? 0, 0.08, accuracy: 0.001)
-        let water = try XCTUnwrap(marina.mesh.vertices.filter { $0.color == Map3DPalette.water }.map(\.y).max())
-        XCTAssertEqual(water, 0.3, accuracy: 0.001)
+    /// Decision 1172: a wharf's and a marina's boats and floating piers
+    /// are apart from what stands on the quay, each down by its waterline
+    /// under the water (the layout's 0): the studio's fishing boat 0.45 m,
+    /// its sailing dinghy 0.38 m; all inside the plot, on their own half;
+    /// neither layout has ground or water of its own.
+    func testAShoreLayoutsBoatsFloatAtTheirWaterline() throws {
+        for (kind, deepest, most) in [(PlacedBuildingKind.wharf, Map3DCoastalRedesign.fishingBoatWaterline, Float(11)),
+                                      (.marina, Map3DCoastalRedesign.sailboatWaterline, 15)] {
+            let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[kind]?.first), shore = try XCTUnwrap(layout.shore, "\(kind)")
+            let afloat = try XCTUnwrap(shore.afloat.bounds), ashore = try XCTUnwrap(layout.mesh.bounds)
+            XCTAssertEqual(afloat.min.y, -deepest, accuracy: 0.001, "\(kind)")
+            XCTAssertEqual(ashore.min.y, 0, accuracy: 0.001, "\(kind)")
+            XCTAssertGreaterThanOrEqual(afloat.min.x, shore.water.minX, "\(kind)")
+            XCTAssertLessThanOrEqual(ashore.max.x, shore.quay.maxX + 0.001, "\(kind)")
+            for value in [afloat.min.x, afloat.min.z, -afloat.max.x, -afloat.max.z, shore.quay.minX, shore.quay.minZ, -shore.water.maxX, -shore.water.maxZ] {
+                XCTAssertGreaterThanOrEqual(value, -most, "\(kind) inside its square")
+            }
+            XCTAssertFalse((layout.mesh.vertices + shore.afloat.vertices).contains { $0.color == Map3DPalette.water }, "\(kind)")
+            // From farther the studio's far versions, lighter.
+            XCTAssertFalse(shore.far.isEmpty, "\(kind)")
+            XCTAssertLessThan(shore.far.triangleCount + shore.farAfloat.triangleCount, layout.mesh.triangleCount + shore.afloat.triangleCount, "\(kind)")
+        }
+        let marina = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.marina]?.first?.shore)
+        // Three sailing dinghies at the marina's piers.
+        XCTAssertEqual(marina.afloat.vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count,
+                       3 * (try XCTUnwrap(Map3DCoastalRedesign.sailboat)).vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count)
+    }
+
+    /// Decision 1172: on level ground with its water half over the water,
+    /// a wharf's quay is a pier deck's height over the water, its boats in
+    /// the map's own water (no sheet of its own), no gangway; the quay's
+    /// walls go down under the ground.
+    func testOnLevelShoreTheQuayIsAPierDeckOverTheWater() throws {
+        var world = try makeWorld(width: 40_960, height: 40_960, balance: 1_000_000_000)
+        try world.setWater((0...1).flatMap { row in (0...9).map { CellPosition(row: row, column: $0) } })
+        // Its middle on the shore's line: the water half all over water.
+        let wharf = try world.placeBuilding(.wharf, at: PlanPoint(x: 20_480, y: 8_192))
+        var builder = builder(world)
+        builder.addPlacedBuildings()
+        let layout = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.wharf]?.first), shore = try XCTUnwrap(layout.shore)
+        let base = builder.point(x: Double(wharf.centre.x), y: Double(wharf.centre.y), height: 0)
+        let levels = builder.shoreLevels(shore, base: base, facing: builder.seaward(of: wharf))
+        XCTAssertFalse(levels.basin)
+        XCTAssertEqual(levels.water, 0, accuracy: 0.001)
+        XCTAssertEqual(levels.quay, Map3DScene.Builder.shoreFreeboard, accuracy: 0.001)
+        XCTAssertEqual(Map3DScene.Builder.shoreFreeboard, 0.3, accuracy: 0.001)
+        let always = builder.meshes.values.flatMap(\.vertices), close = builder.closeMeshes.values.flatMap(\.vertices)
+        XCTAssertFalse(always.contains { $0.color == Map3DPalette.water })
+        XCTAssertEqual(try XCTUnwrap(always.map(\.y).max()), levels.quay, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(always.map(\.y).min()), -LandmarkMesh.plinthTuck, accuracy: 0.001)
+        // The boats' keels 0.45 m under the water; no gangway's timber
+        // between the quay and the pier's deck.
+        XCTAssertEqual(try XCTUnwrap(close.map(\.y).min()), -Map3DCoastalRedesign.fishingBoatWaterline, accuracy: 0.001)
+        XCTAssertEqual(triangles(builder.closeMeshes), layout.mesh.triangleCount + shore.afloat.triangleCount)
+        // From farther the far versions, on the same quay and water.
+        XCTAssertEqual(triangles(builder.farMeshes), shore.far.triangleCount + shore.farAfloat.triangleCount)
+        XCTAssertEqual(triangles(builder.standInMeshes), triangles(builder.farMeshes))
     }
 
     /// The estate kit's cream roofs take one of four colours by the

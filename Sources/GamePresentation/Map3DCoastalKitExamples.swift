@@ -25,9 +25,13 @@ extension Map3DCoastalKit {
         }
         switch example {
         case .fishingHarbor:
-            return [p(.auctionShelter,-5,0.3,-4),p(.fishSortingTable,-4,0.42,-4),p(.insulatedFishCrate,-5.7,0.42,-4),
-                    p(.netDryingRack,-5,0.3,3),p(.mooringBollard,0,0.3,-5),p(.lifeRingStand,0,0.3,2),
-                    p(.floatingPontoon,4,0.08,-3),p(.motorDinghy,5.5,-0.02,3,Float.pi/2)]
+            // Decision 1172: the studio's shelter open to the water, the
+            // sorting table and the nets on the quay beside it, a floating
+            // pier with the dinghy; the fishing boats are ``extras(for:)``.
+            return [p(.auctionShelter,-4.5,quayTop,-4.5),p(.fishSortingTable,-3,quayTop,3.2),p(.insulatedFishCrate,-1.4,quayTop,2.2),
+                    p(.netDryingRack,-7,quayTop,6.5),p(.mooringBollard,0.3,quayTop,-7.4),p(.mooringBollard,0.3,quayTop,-1.6),
+                    p(.lifeRingStand,0.3,quayTop,0.6),
+                    p(.floatingPontoon,3.2,0.08,3.5),p(.motorDinghy,3.4,-0.02,1.1)]
         case .boatyard:
             return [p(.boatWorkshop,-4,0.12,-3),p(.boatTrailer,4,0.12,-3),p(.rowingSkiff,4,0.74,-3),
                     p(.netDryingRack,-4,0.12,3),p(.fishSortingTable,0,0.12,3),p(.insulatedFishCrate,0,1.02,3),p(.slipway,4,0.12,3)]
@@ -40,14 +44,28 @@ extension Map3DCoastalKit {
                     p(.lifeRingStand,1,0.12,2),p(.seawallStairs,-4,0.12,3)]
         }
     }
+    /// The fishing harbour's quay top and water, over its foot.
+    static let quayTop: Float = 0.3
+    /// Decision 1172: the studio's models a scene stands that are no part
+    /// of the kit, placed as ``placements(for:)`` places a part: the
+    /// fishing harbour's two fishing boats, one along the quay and one by
+    /// the floating pier, each its waterline at the water.
+    static func extras(for example: Example) -> [(model: Map3DModelPack.Model,position: Map3DPoint,angle: Float)] {
+        guard example == .fishingHarbor,let boat=Map3DCoastalRedesign.fishingBoat else { return [] }
+        let keel=quayTop-Map3DCoastalRedesign.fishingBoatWaterline
+        return [(boat,Map3DPoint(2.6,4.5,keel),Float.pi/2),(boat,Map3DPoint(4.65,-6.4,keel),0)]
+    }
     public static func model(for example: Example) -> Map3DModelPack.Model {
         var b=StationKitBuilder()
         if example == .fishingHarbor {
-            b.box(-4,0,-1,10,16,0.3,Map3DPalette.concrete)
-            b.box(5,-0.15,-1,8,16,0.45,Map3DPalette.water)
+            b.box(-4.5,0,0,11,20,quayTop,Map3DPalette.concrete)
+            b.box(5.5,-0.15,0,9,20,quayTop+0.15,Map3DPalette.water)
         } else { b.box(0,0,0,18,16,0.12,example == .boatyard ? Map3DPalette.concrete:Map3DPalette.forecourt) }
         for p in placements(for:example) {
             b.add(model(for:p.part),at:Map3DPoint(p.position.x,p.position.z,-p.position.y),angle:p.angle)
+        }
+        for e in extras(for:example) {
+            b.add(e.model,at:Map3DPoint(e.position.x,e.position.z,-e.position.y),angle:e.angle)
         }
         return .flat(named:example.id,from:b.mesh)
     }
