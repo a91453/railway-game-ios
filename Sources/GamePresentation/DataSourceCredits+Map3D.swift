@@ -183,6 +183,10 @@ extension DataSourceCredits {
                 // Kameyama in Fukuoka (Map3DFukuokaKameyamaStatue),
                 // generated from a description alone (Yamasaki Chōun's
                 // 1904 statue is in the public domain; no photograph).
+                // Decision 1181: and the species trees, shrubs, lake duck
+                // and kei car (`Map3DRailCTrees`, `Map3DWaterDuck`,
+                // `Map3DJapanCars`), the author's own low-poly COLOR_0
+                // models, not listed.
                 DataSourceCredit(
                     id: "meshy",
                     title: "Meshy",

@@ -59,11 +59,25 @@ extension Map3DScene.Builder {
         let draw = r(82), angle = r(84) * 2 * Float.pi
         let foot = Map3DPoint(x, height, z), forward = Map3DPoint(cosf(angle), 0, sinf(angle))
         if draw < Self.coniferShare(atHeight: height) {
-            // Most of them tall, the young ones fewest.
-            let pick = r(83), model = conifers[pick < 0.45 ? 0 : pick < 0.8 ? 1 : 2]
+            // Most of them tall, the young ones fewest; cedar and pine mixed in.
+            let pick = r(83)
+            if pick >= 0.65 {
+                let unit: Map3DRailCTrees.Unit = pick < 0.85 ? .cedar : .pine
+                if let model = Self.railCTreeModels[unit] {
+                    return .prop(model, at: foot, forward: forward, scale: unit.streetScaleFactor * (0.85 + 0.45 * r(85)),
+                                 tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
+                }
+            }
+            let coniferPick = pick / 0.65
+            let model = conifers[coniferPick < 0.45 ? 0 : coniferPick < 0.8 ? 1 : 2]
             return .prop(model, at: foot, forward: forward, scale: 0.8 + 0.45 * r(85), tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
         }
         guard draw < Self.woodShare, let broadleaf else { return nil }
+        if let species = Map3DRailCTrees.forestBroadleafSpecies(region: look.streets, snow: look.snow, random: r(87)),
+           let model = Self.railCTreeModels[species] {
+            return .prop(model, at: foot, forward: forward, scale: species.streetScaleFactor * (1.15 + 0.50 * r(85)),
+                         tint: Map3DRailCTrees.tint(for: species, random: r(86), woodland: true))
+        }
         // A crown some 6 to 10 m up, wider than a street tree's.
         return .prop(broadleaf, at: foot, forward: forward, scale: 1.25 + 0.55 * r(85), tint: Self.pick(Self.broadleafGreens, r(86)))
     }

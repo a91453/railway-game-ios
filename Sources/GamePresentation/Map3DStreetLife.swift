@@ -76,6 +76,9 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     case suv
     /// Decision 838: Taiwan's yellow taxi, a saloon with its lit roof sign.
     case yellowTaxi
+    /// Decision 1181: Japan's compact kei car (``Map3DJapanCars``),
+    /// drawn in the instance's colour.
+    case keiCar
 
     /// The model's name in ``Map3DModelPack``. `.bus` reuses the tintable
     /// low-floor route bus mesh so the pack carries no duplicate geometry.
@@ -175,6 +178,9 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
             // Decision 838 / 1084: Taiwan's saloon, van, SUV and yellow
             // taxi, decoded from their palette-indexed Swift meshes.
             return Map3DTaiwanCars.model(self)
+        case .keiCar:
+            // Decision 1181: Japan's compact kei car.
+            return Map3DJapanCars.model()
         case .bus:
             // The city's own buses in their paints: the game's low-floor
             // bus with its stripes in the instance's colour, in place of
@@ -883,10 +889,16 @@ public struct Map3DStreetLife: Sendable {
         if bus {
             let variant = r(6)
             model = variant < 0.40 ? .lowFloorBus : variant < 0.60 ? .coachBus : variant < 0.90 ? .midiBus : .bus
-        } else if lane.scooters, region == .japan, kind < Map3DStreetScooters.drawnShare(.japan, taipei: false) {
-            // Decision 1037: Japan's few, the 125 cc step-through alone,
-            // none riding beside another or two up.
-            model = .stepScooter
+        } else if region == .japan {
+            let scooterShare: Float = lane.scooters ? Map3DStreetScooters.drawnShare(.japan, taipei: false) : 0
+            if kind < scooterShare {
+                // Decision 1037: Japan's few, the 125 cc step-through alone,
+                // none riding beside another or two up.
+                model = .stepScooter
+            } else {
+                let carShare = scooterShare < 1 ? (kind - scooterShare) / (1 - scooterShare) : 0
+                model = Map3DJapanCars.streetModel(carShare)
+            }
         } else if lane.scooters, region.hasScooters {
             // Decision 1037: Taipei City's share of scooters, or the rest
             // of Taiwan's, two up in decision 446's share of them.
@@ -983,6 +995,7 @@ extension Map3DStreetModel {
         case .car: 2.2
         case .van: 2.3
         case .suv, .yellowTaxi: Map3DTaiwanCars.size(self).length / 2
+        case .keiCar: Map3DJapanCars.size.length / 2
         case .garbageTruck, .recyclingTruck: Map3DGarbageTruck.size.length / 2
         case .doubleDecker, .minibus, .taxi: Map3DHongKongVehicles.size(self).length / 2
         case .walking, .standing, .commuterStanding, .commuterWalking: 0.2

@@ -47,8 +47,11 @@ public enum Map3DProp: String, CaseIterable, Sendable {
     public static func modelsLeftOut(_ quality: Map3DQuality, in pack: Map3DModelPack = .standard) -> Set<Int> {
         guard quality == .saving else { return [] }
         // Decision 458: and the bushes; decision 467: and the post boxes
-        // and stop poles.
-        return Set((leftOutWhenSaving.map(\.modelName) + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName))
+        // and stop poles; decision 1181: and the shrubs and lake ducks.
+        return Set((leftOutWhenSaving.map(\.modelName)
+                    + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName)
+                    + Map3DRailCTrees.shrubUnits.map(\.rawValue)
+                    + [Map3DWaterDuck.modelName])
             .compactMap { pack.index(of: $0) })
     }
 }
@@ -80,11 +83,14 @@ public enum Map3DPropLOD {
 
     public struct Table: Sendable {
         public let tiers: [Tier]
+        private let farSwaps: [Int: (far: Int, distance: Float)]
 
         public init(pack: Map3DModelPack) {
             let smallNames = Set(
                 Map3DProp.leftOutWhenSaving.map(\.modelName)
                     + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName)
+                    + Map3DRailCTrees.shrubUnits.map(\.rawValue)
+                    + [Map3DWaterDuck.modelName]
             )
             let mediumNames: Set<String> = [
                 Map3DProp.pole.modelName,
@@ -92,10 +98,10 @@ public enum Map3DPropLOD {
                 Map3DProp.signalStop.modelName,
                 Map3DProp.signalAmber.modelName,
             ]
-            let alwaysTallNames: Set<String> = [
-                Map3DProp.tree.modelName,
-                Map3DProp.lamp.modelName,
-            ]
+            let alwaysTallNames = Set(
+                [Map3DProp.tree.modelName, Map3DProp.lamp.modelName]
+                    + Map3DRailCTrees.treeUnits.map(\.rawValue)
+            )
             tiers = pack.models.map { model in
                 if alwaysTallNames.contains(model.name) { return .tall }
                 if smallNames.contains(model.name) { return .small }
@@ -106,6 +112,14 @@ public enum Map3DPropLOD {
                 if height < 7.5 { return .medium }
                 return .tall
             }
+            var swaps: [Int: (far: Int, distance: Float)] = [:]
+            for unit in Map3DRailCTrees.Unit.allCases {
+                guard let far = unit.far,
+                      let nearIndex = pack.index(of: unit.rawValue),
+                      let farIndex = pack.index(of: far.rawValue) else { continue }
+                swaps[nearIndex] = (farIndex, unit.isShrub ? Map3DRailCTrees.shrubFarDistance : Map3DRailCTrees.treeFarDistance)
+            }
+            farSwaps = swaps
         }
 
         public func tier(of model: Int) -> Tier {
@@ -115,6 +129,14 @@ public enum Map3DPropLOD {
 
         public func draws(model: Int, chunkDistance: Float) -> Bool {
             chunkDistance <= tier(of: model).maxDistance
+        }
+
+        /// Decision 1181: returns the culled (`nil`) or LOD-swapped model index
+        /// for `model` at `chunkDistance` metres.
+        public func drawn(model: Int, chunkDistance: Float) -> Int? {
+            guard draws(model: model, chunkDistance: chunkDistance) else { return nil }
+            if let swap = farSwaps[model], chunkDistance > swap.distance { return swap.far }
+            return model
         }
     }
 }
