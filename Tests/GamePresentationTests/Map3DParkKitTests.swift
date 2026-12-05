@@ -55,4 +55,41 @@ final class Map3DParkKitTests: XCTestCase {
         XCTAssertEqual(a.vertices,Map3DParkKit.model(for:.gazebo).vertices)
         let pack=Map3DModelPack(parkKit:[.gazebo,.slide]);XCTAssertEqual(pack.models.count,2);XCTAssertEqual(pack.index(of:"park-slide"),1)
     }
+    /// Decision 1171: the pavilion and the slide are the studio's
+    /// (park-redesign-2026-12, revision-2), as their README measures them,
+    /// in the palette's colours, nothing glowing; the bench and the tree
+    /// too.
+    func testThePavilionSlideBenchAndTreeAreTheStudios() throws {
+        let pavilion=Map3DParkKit.model(for:.gazebo),slide=Map3DParkKit.model(for:.slide)
+        let bench=try XCTUnwrap(Map3DParkRedesign.bench),tree=try XCTUnwrap(Map3DParkRedesign.tree)
+        XCTAssertEqual(pavilion.name,"park-gazebo");XCTAssertEqual(slide.name,"park-slide")
+        let expected: [(Map3DModelPack.Model,Int,Float,Float,Float)]=[(pavilion,1988,4.8,4.8,4.6),(slide,496,2.8,1.1,1.9),(bench,132,1.8,0.7,0.85),(tree,144,3.6,3.6,5.2)]
+        for (m,triangles,length,width,height) in expected {
+            XCTAssertEqual(m.triangleCount,triangles,m.name)
+            XCTAssertEqual(m.maximum.x-m.minimum.x,length,accuracy:0.011,m.name)
+            XCTAssertEqual(m.maximum.y-m.minimum.y,width,accuracy:0.011,m.name)
+            XCTAssertEqual(m.minimum.z,0,accuracy:0.001,m.name);XCTAssertEqual(m.maximum.z,height,accuracy:0.011,m.name)
+            XCTAssertEqual(m.minimum.x+m.maximum.x,0,accuracy:0.011,m.name);XCTAssertEqual(m.minimum.y+m.maximum.y,0,accuracy:0.011,m.name)
+            XCTAssertTrue(m.vertices.allSatisfy { $0.layer==Map3DVertex.plain && Map3DParkRedesign.meshPalette.contains($0.color) },m.name)
+        }
+        // The slide's top at its back, its foot at +x; the bench's back at +y.
+        XCTAssertLessThan(try XCTUnwrap(slide.vertices.filter { $0.z>1.8 }.map(\.x).max()),0)
+        XCTAssertGreaterThan(try XCTUnwrap(bench.vertices.filter { $0.z>0.6 }.map(\.y).min()),0)
+        // The tree in the groves' greens over its trunk.
+        XCTAssertEqual(Set(tree.vertices.map(\.color)),Set(Map3DLandmarkGroves.palette.prefix(5)))
+    }
+    /// Decision 1171: every scene has the studio's trees and benches, all
+    /// on its slab and inside it.
+    func testEveryScenesTreesAndBenchesStandOnItsSlab() throws {
+        let sizes: [Map3DParkKit.Example:(Float,Float)]=[.playground:(22,22),.sportsGround:(38,34),.gardenWalk:(24,24),.pocketPark:(18,20)]
+        for example in Map3DParkKit.Example.allCases {
+            let m=Map3DParkKit.model(for:example),size=try XCTUnwrap(sizes[example])
+            let trunks=m.vertices.filter { $0.color==Map3DPalette.trunk },frames=m.vertices.filter { $0.color==Map3DPalette.timberSiding }
+            XCTAssertGreaterThanOrEqual(trunks.count,3*3*8,example.id);XCTAssertGreaterThanOrEqual(frames.count,2*3*8,example.id)
+            XCTAssertEqual(try XCTUnwrap(trunks.map(\.z).min()),0.12,accuracy:0.001,example.id)
+            XCTAssertEqual(try XCTUnwrap(frames.map(\.z).min()),0.12,accuracy:0.001,example.id)
+            XCTAssertEqual(m.minimum.x,-size.0/2,accuracy:0.001,example.id);XCTAssertEqual(m.maximum.x,size.0/2,accuracy:0.001,example.id)
+            XCTAssertEqual(m.minimum.y,-size.1/2,accuracy:0.001,example.id);XCTAssertEqual(m.maximum.y,size.1/2,accuracy:0.001,example.id)
+        }
+    }
 }

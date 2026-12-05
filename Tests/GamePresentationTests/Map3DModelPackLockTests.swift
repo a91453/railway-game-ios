@@ -42,6 +42,9 @@ final class Map3DModelPackLockTests: XCTestCase {
     static let toolDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("tools/train-models")
 
+    static let busLocksDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("tools/bus-models/locks")
+
     static func lockFile(_ url: URL) throws -> [String: Any] {
         try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any], url.lastPathComponent)
     }
@@ -52,13 +55,24 @@ final class Map3DModelPackLockTests: XCTestCase {
         try lockFile(toolDirectory.appendingPathComponent("locks/\(train.id).json"))
     }
 
-    /// Decision 782: the models' hashes in `hashes.lock.json` and in every
-    /// registered train's own lock file, none in two.
+    /// A registered bus's lock file, `tools/bus-models/locks/<id>.json`.
+    static func lockFile(of bus: Map3DBusRegistration) throws -> [String: Any] {
+        try lockFile(busLocksDirectory.appendingPathComponent("\(bus.id).json"))
+    }
+
+    /// Decision 782: the models' hashes in `hashes.lock.json`, in every
+    /// registered train's lock file, and in every registered bus's lock file,
+    /// none in two.
     static func lockedModels() throws -> [String: [String: Any]] {
         var locked = try XCTUnwrap(lockFile(toolDirectory.appendingPathComponent("hashes.lock.json"))["models"] as? [String: [String: Any]])
         for train in Map3DTrainRegistry.trains {
             let own = try XCTUnwrap(lockFile(of: train)["models"] as? [String: [String: Any]], train.id)
             XCTAssertTrue(Set(own.keys).isDisjoint(with: locked.keys), "\(train.id): its models locked twice")
+            locked.merge(own) { first, _ in first }
+        }
+        for bus in Map3DBusRegistry.buses {
+            let own = try XCTUnwrap(lockFile(of: bus)["models"] as? [String: [String: Any]], bus.id)
+            XCTAssertTrue(Set(own.keys).isDisjoint(with: locked.keys), "\(bus.id): its models locked twice")
             locked.merge(own) { first, _ in first }
         }
         return locked
@@ -139,7 +153,8 @@ final class Map3DModelPackLockTests: XCTestCase {
     static func packLines(_ pack: Map3DModelPack) -> [String] {
         pack.models.indices.compactMap { index -> String? in
             let name = pack.models[index].name
-            guard Map3DTrainRegistry.registration(ofModel: name) == nil else { return nil }
+            guard Map3DTrainRegistry.registration(ofModel: name) == nil,
+                  Map3DBusRegistry.registration(ofModel: name) == nil else { return nil }
             var line = name
             if let car = pack.lights[index] {
                 let vertices = car.front.head + car.front.tail + car.back.head + car.back.tail
@@ -170,6 +185,16 @@ final class Map3DModelPackLockTests: XCTestCase {
             // With what it is now, for the lock file.
             XCTAssertEqual(lock["lampCount"] as? Int, lamps.count, "\(train.id): lampCount \(lamps.count)")
             XCTAssertEqual(lock["lamps"] as? String, Self.digest(lamps), "\(train.id): lamps \(Self.digest(lamps))")
+        }
+    }
+
+    /// Each registered bus's model is exactly what its lock file names.
+    func testEveryRegisteredBusIsAsLocked() throws {
+        let pack = Map3DModelPack.standard
+        for bus in Map3DBusRegistry.buses {
+            let lock = try Self.lockFile(of: bus)
+            let locked = try XCTUnwrap(lock["models"] as? [String: [String: Any]], bus.id)
+            XCTAssertEqual(Set(pack.models.map(\.name).filter(bus.owns)), Set(locked.keys), "\(bus.id): its models")
         }
     }
 

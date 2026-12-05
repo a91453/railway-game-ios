@@ -60,7 +60,8 @@ final class Map3DLowFloorBusTests: XCTestCase {
         let types=Map3DStreetModel.taiwanBuses
         let ids=try types.map { try XCTUnwrap(Map3DStreetLife.models[$0]) }
         XCTAssertEqual(Set(ids).count,types.count)
-        XCTAssertEqual(Map3DModelPack.standard.models[ids[2]].vertices,Map3DLowFloorBus.model().vertices)
+        let lowFloorID=try XCTUnwrap(Map3DStreetLife.models[.lowFloorBus])
+        XCTAssertEqual(Map3DModelPack.standard.models[lowFloorID].vertices,Map3DLowFloorBus.model().vertices)
         let path=try XCTUnwrap(Map3DStreetLife.Path([.zero,Map3DPoint(2000,0,0)]))
         var counts=Array(repeating:0,count:ids.count),total=0
         for seed: Int32 in 0..<12 {

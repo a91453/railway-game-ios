@@ -15,6 +15,7 @@ TRA {0}	台鉄 {0}
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
 Taichung Metro	台中MRT
 Taichung Metro riders by station	台中MRTの駅別利用者
+Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
@@ -102,8 +103,11 @@ Tap a stretch of track for its riders	線路の区間をタップすると利用
 Tap a stretch of track, then Make double track.	線路の区間をタップし、「複線化」をタップしてください。
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
+Tap again or confirm to build	もう一度タップするか確定して建設
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
+Tap an existing track to place a station	既存の線路をタップして駅を置きます
 Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
+Tap destination on the 3D map	3D地図で行き先をタップ
 Tap for help	タップでヘルプ
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
@@ -116,6 +120,8 @@ Tap or drag: growing stations build {0} on empty zoned cells first, those worth 
 Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、4機種×7種のオリジナル塗装を集めましょう。
 Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.	バスが停まる順に道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap roads for its stops, out from {0}. Tap a stop again to take it away.	{0}から外へ、道路をタップして停留所を置きます。もう一度タップすると外れます。
+Tap the 3D map to place {0}	3D地図をタップして{0}を置きます
+Tap the 3D map to start laying track	3D地図をタップして線路を敷き始めます
 Tap the end of a track: the sidings run on from it.	線路の端をタップしてください：そこから留置線を延ばします。
 Tap the end of a track: {0} sidings for the longest train run on from it, with a depot.	線路の端をタップしてください：そこから最長の列車が入る留置線{0}本と車両基地を敷きます。
 Tap the grid to put a note down or take it away. Saved melodies can be played at any station.	マス目をタップして音を置いたり消したりします。保存したメロディはどの駅でも流せます。
@@ -233,7 +239,9 @@ The 3D map now shows subtle directional place labels along the screen edges as y
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
-The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山林業鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
+The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
+The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで急勾配の上限を超えずに上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The DR3100 diesel Tze-Chiang and the DR1000 railcar now run as their own models on the 3D map.	DR3100型ディーゼル自強号とDR1000型気動車が、3Dマップ上でそれぞれの専用車両モデルとして走るようになりました。
 The Danhai and Ankeng light rail, Wenhu line and Taoyuan Airport MRT trains are redrawn from photographs.	淡海・安坑ライトレール、文湖線、桃園空港MRTの車両を、実車の写真をもとに描き直しました。
@@ -245,7 +253,9 @@ The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, 
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
+The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
 The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
+The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.	豊肥本線の宮地以東に普通列車が1日10本加わり、JR九州の赤いキハ200・キハ220で走ります。列車展示でも見られます。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
 The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.	日本地図に大分県と宮崎県が加わり、九州がそろいました。大分・宮崎から始められ、2つの空港と、別府温泉、高千穂峡、青島など20か所の名所が増えました。
 The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
@@ -279,7 +289,6 @@ The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
-The Train Pack’s high-speed train on the 3D map, white with two blue lines: a model the game’s author made.	トレインパックの3D地図の高速列車（白い車体に青い2本線）：ゲーム作者が作ったモデル。
 The Wenhu, Tamsui–Xinyi (with the Xinbeitou branch), Songshan–Xindian (with the Xiaobitan branch), Zhonghe–Xinlu and Bannan Lines, each in its own colour.	文湖線、淡水信義線（新北投支線を含む）、松山新店線（小碧潭支線を含む）、中和新蘆線、板南線。各路線の色で描きます。
 The Western Trunk, Mountain, Coast, Chengzhui, Pingtung, South-Link, Taitung, North-Link and Yilan Lines, and six branch lines: Pingxi, Shenao, Neiwan, Liujia, Jiji and Shalun, all in TRA blue. On a real-world map you can buy the six branch lines, and their trains keep TRA’s real times.	縦貫線、山線、海線、成追線、屏東線、南廻線、台東線、北廻線、宜蘭線と、平渓・深澳・内湾・六家・集集・沙崙の6支線。すべて台鉄ブルーで描きます。実在の地図ではこの6支線を購入でき、列車は台鉄の実際の時刻で走ります。
 The Yilan Line could not be built from the real-world data.	実地図データから宜蘭線を建設できませんでした。
@@ -305,11 +314,11 @@ The city builds nothing new here, and what stands here neither grows nor is rais
 The city has {0} new request{1} for us, paying up to {2}. See Goals.	都市から新しい依頼が{0}件届きました（最高{2}）。「目標」を確認しましょう。
 The city takes it over: its people stay.	都市が引き継ぎます：住民はそのままです。
 The city trusts you with {0} request{1} at a time: finish one first.	都市の信頼で同時に受けられる依頼は{0}件までです：先に1件を完了してください。
-The coaling stage with its conveyor in the old brick plants’ yards on the 3D map: a model the game’s author made.	3D地図の古いれんが工場の敷地にある、コンベヤ付きの給炭台：ゲーム作者が作ったモデル。
 The company is in the red. Bring the balance back above zero before switching to free play, or start a new game.	会社は赤字です。フリープレイに切り替える前に残高を0以上に戻すか、ニューゲームを始めてください。
 The company still has term loans, {0} with their interest. Free play never pays them, so repay them before switching.	会社にはまだ利息込みで{0}の定期借入があります。フリープレイでは返済されないため、切り替える前に返済してください。
 The company still owes {0}. Free play pays no interest, so repay the loan before switching.	会社にはまだ{0}の借入金があります。フリープレイでは利息を払わないため、切り替える前に返済してください。
 The conifers in the 3D map’s mountain woods, the bushes by the stations and the line, the tanks in the factory yards and the cars on the streets: Kenney’s models, reshaped and in the game’s colours.	3D地図の山林の針葉樹、駅前と沿線の植え込み、工場敷地のタンク、街の自動車：Kenney のモデルを形を変えてゲームの配色にしたもの。
+The data sources page no longer lists the author's own models.	データ出典のページに作者自身のモデルを載せなくなりました。
 The dataset	データセット
 The day's service levels must start at 00:00 and change at later times within the day.	1日の運行区分は00:00から始め、同じ日のより後の時刻で切り替えてください。
 The device is warm, so the game slows down for now.	端末が熱くなっているため、しばらく速度を落とします。
@@ -318,6 +327,7 @@ The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
+The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours. The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。福岡・東公園の亀山上皇像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
 The event ends on 6 January. Here are the badges you earned.	イベントは1月6日に終了します。獲得したバッジはこちらです。
 The ferry route is closed.	フェリー航路を廃止しました。
 The file could not be written: {0}	ファイルを書き出せませんでした：{0}
@@ -327,9 +337,6 @@ The first train has left {0} for {1}.	一番列車が{0}を発車し、{1}へ向
 The fullest section is {0}% full	最も混む区間の乗車率 {0}%
 The fullest train of a day leaves {0} full on average	1日で最も混む便の平均乗車率は{0}
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
-The game author’s own model from the game’s earlier version, in the game’s colours, used with the author’s permission.	ゲーム作者が旧バージョンのために作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
-The game author’s own model, in the game’s colours, used with the author’s permission.	ゲーム作者が作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
-The game author’s own models from the game’s earlier version, in the game’s colours, used with the author’s permission.	ゲーム作者が旧バージョンのために作ったモデルを、ゲームの配色にして作者の許可を得て使用しています。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
@@ -343,7 +350,6 @@ The goal was not met in time. Try again?	期限内に目標を達成できませ
 The goods waiting there go with it.	そこで待っている貨物も失われます。
 The ground there has not been read yet.	その場所の地面はまだ読み込まれていません。
 The ground's height; hatching marks slopes steeper than 30%, where the city cannot build.	地面の標高です。斜線は30%を超える急斜面で、都市は開発できません。
-The high-speed line’s 700T on the 3D map, white with an orange band, and the white and blue 700 Series in the garage: models the game’s author made.	3D地図の高鉄700T型（白い車体にオレンジの帯）と、車庫の白と青の700系：ゲーム作者が作ったモデル。
 The hillside is too steep to build or zone on.	斜面が急すぎて、建設も用途地域の指定もできません。
 The industry round it makes about {0} t a day.	周辺の工業が1日に約{0} tの貨物を生み出します。
 The land this line crosses does not touch yours. Use Expand Map to buy up to the line first, then buy it.	この路線が通る土地は自分の土地と接していません。「地図を拡張」で路線まで買い広げてから購入してください。
@@ -364,6 +370,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
 The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地図をダウンロード中です（{1}%）。完了するとここで遊べます。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
@@ -592,6 +599,7 @@ Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
+Tourism & Venues	観光・施設
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
 Tourists ride to a sight from a station within 800 m. A souvenir shop, a hotel or a sightseeing train calling nearby raises its stars, and more of them come.	観光客は名所から800 m以内の駅まで列車で来ます。近くに土産物店やホテルができたり観光列車が停車したりすると星が増え、観光客も増えます。
@@ -614,6 +622,7 @@ Track crosses water only on a bridge at least 4 m above it, or in a tunnel at le
 Track draft clears {0} buildings	線路案で建物{0}棟を解体予定
 Track draft clears {0} buildings (est. {1})	線路案で建物{0}棟を解体予定（解体費 約{1}）
 Track ends here: tap that end	線路の端あり：端をタップ
+Track height (-64 m to +64 m)	線路の高さ（-64 m〜+64 m）
 Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
 Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
@@ -625,6 +634,7 @@ Track, station and platform	線路・駅・ホーム
 Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited’s open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK’s Terms and Conditions of Use. Headways and running times: worked out from MTR’s Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.	線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。
 Track, stations and platforms	線路・駅・ホーム
 Track, stations, trains and buildings bought	線路・駅・車両・建物の購入
+Tracks	線路
 Tracks {0} (platform)	線路 {0}（ホーム）
 Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
@@ -678,6 +688,7 @@ Trains waiting for their next trip change type and keep their cars; the refit is
 Trains waiting on single track	単線で列車が待機中
 Trains would have to turn back at {0} to reach {1}, which they do at a stop only with traffic control on: turn on Traffic control under Whole network in the lines list, or lay track that goes on without turning back.	{1}へ行くには{0}で折り返す必要がありますが、運行管理がオフのとき列車は途中駅で折り返しません：路線一覧の「路線網全体」で「運行管理」をオンにするか、折り返さずに進める線路を敷いてください。
 Transfer Hub	乗換拠点
+Transfer: {0}	乗り換え：{0}
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
 Transfers: {0}	乗り換え：{0}
@@ -696,6 +707,7 @@ Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
 Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
 Tunnel	トンネル
+Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
 Turn down	断る
@@ -730,6 +742,7 @@ Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
+Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -764,6 +777,7 @@ Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 VR’s trains in Lapland	ラップランドのVRの列車
+Vehicle	車両
 Version	バージョン
 Version: {0}	バージョン：{0}
 Viaduct	高架
@@ -846,7 +860,6 @@ Which stretches of the TRA, the High Speed Rail, the metros and the light rails 
 Which track does a train take?	列車はどの線路を通りますか？
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
-White high-speed train	白い高速列車
 Whole network	路線網全体
 Why it loses money	赤字の理由
 Wide-body jet	ワイドボディ機

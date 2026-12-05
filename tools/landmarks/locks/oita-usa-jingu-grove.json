@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark oita-usa-jingu-grove: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "oita-usa-jingu-grove" : {
+      "hash" : "d7bc19e3e90a4ca9",
+      "triangles" : 1138
+    },
+    "oita-usa-jingu-grove-far" : {
+      "hash" : "816a6e90bfee5b1c",
+      "triangles" : 556
+    }
+  }
+}

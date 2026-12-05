@@ -1063,5 +1063,5 @@ fixture 一個位元組都沒動。執行器（`Tests/GameCoreTests/GoldenScenar
   - 午夜重算，第 4 小時：再賣 800 噸 9,600,000；運費 7 × 300,000 加 9 噸的 16,875 進位到整元 16,900 = 2,116,900。
   - 最終：送達 4825 噸，其中外銷累計 1600、今天 800；產出 10033 = 待運 1848 + 車上 160 + 送達 4825 + 溢出 3200。
 - 運費、外銷收入與噸數都是照規則手算的；營運成本、列車位置與餘額是 GameCore 的。差分模型沒有貨運，所以這份 fixture 只在 GameCore 上跑（和 `freight.json` 一樣）。
-- 倉租沒有放進 golden（要先用火車堆出 3,000 噸）：由 `FreightExportTests` 與 `SaveFixtures/v123-freight-export.json` 驗。
+- 倉租沒有放進 golden（要先用火車堆出 3,000 噸）：由 `FreightExportTests` 與 `SaveFixtures/v127-freight-export.json` 驗。
 - 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。

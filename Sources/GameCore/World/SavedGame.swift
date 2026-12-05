@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 123
+    public static let currentVersion = 127
 
     public let world: GameWorld
 
@@ -334,16 +334,29 @@ extension SavedGame: Codable {
         // note). An earlier save's lines send every run, as they did:
         // nothing to turn.
         // Version 120 to 122 (121 was reserved in the work registry for
-        // FREIGHT-EXPORT, which took 123): a station can be a signal station
+        // FREIGHT-EXPORT, which took 127): a station can be a signal station
         // (`"signal": true`, decision 1153). A station of an earlier save
         // is none: nothing to turn.
-        // Version 122 to 123 (121 was reserved for this and never written): cargo can be sold outside and building
-        // materials stored pay rent (decision 1151): freight can hold
-        // `"pendingExport"`, `"exportedToday"` and `"exported"`, a day
-        // `"exportRevenue"` and `"storageRent"`, and the ledger the rows
-        // `hourlyExport` and `dailyStorage`. An earlier save has none of
-        // them: it sold nothing, and its first rent is that of the first
-        // midnight after it is opened, so its books do not jump: nothing
+        // Version 122 to 123: a bus route can hold its vehicle tier
+        // (`"vehicle"`). Earlier saves omit it and read as `"standard"`,
+        // keeping the exact previous capacity, speed and cost: nothing to turn.
+        // Version 123 to 124: bus routes support time-of-day schedules
+        // (`BusService.schedule`), `BusDay` records optional `"subsidy"`,
+        // `GameWorld` holds optional `"busSubsidies"`, and `LedgerEntry.Kind`
+        // adds `.dailyBusSubsidy`. Earlier saves omit these and stay unchanged.
+        // Version 124 to 125: `GameWorld` holds optional `"busSatisfactionFeedback"`
+        // and `BusDay` records optional `"satisfaction"` (0...100). Earlier saves
+        // omit both and stay unchanged.
+        // Version 125 to 126: `GameWorld` holds optional `"transitDisruptions"`
+        // enabling bus fuel/EV price split, roadwork congestion rail shift, and
+        // car-free public-transit days. Earlier saves omit it and stay unchanged.
+        // Version 126 to 127 (121 was reserved for this and never written): cargo
+        // can be sold outside and building materials stored pay rent (decision
+        // 1151): freight can hold `"pendingExport"`, `"exportedToday"` and
+        // `"exported"`, a day `"exportRevenue"` and `"storageRent"`, and the
+        // ledger the rows `hourlyExport` and `dailyStorage`. An earlier save
+        // has none of them: it sold nothing, and its first rent is that of the
+        // first midnight after it is opened, so its books do not jump: nothing
         // to turn.
         self.world = world
     }

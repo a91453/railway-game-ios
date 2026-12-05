@@ -69,14 +69,24 @@ extension TimetableCheckupBudgets {
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
         "thsr_sched:THSR realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 0, peakGapMinutes: 2),
         // Decision 1149: the Alishan Forest Railway, its trains turning
-        // back at its three zigzags; one run late under a new game's rules.
-        "afr:AFR_ALISHAN simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
-        "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 14, peakGapMinutes: 29),
+        // back at its three zigzags; one run late under a new game's rules
+        // until its later note (laid within its 66 in 1000, 屏遮那 out of
+        // the tunnel), none.
+        "afr:AFR_ALISHAN simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        // TIMETABLE-CHECKUP-SAME-MINUTE: 14 → 16 late out of a depot, a
+        // count, not a change in play (runs sent in one minute from one
+        // station, read off one train before, each off its own now).
+        // Traced run by run: the two are the 08:35 from 八堵 (sent 08:43,
+        // before read off train 3, now off train 4 from the depot) and the
+        // 10:56 (sent 11:10 with the 11:08, before both read off train 6,
+        // now off trains 8 and 9 from the depot).
+        "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
-        "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 30, peakGapMinutes: 10),
+        // TIMETABLE-CHECKUP-SAME-MINUTE: 30 → 21 late out of a depot.
+        "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 21, peakGapMinutes: 10),
         "trtc:BR realistic": .init(notSent: 0, late: 159, lateOutOfDepot: 0, peakGapMinutes: 10),
         "tymc:A simple": .init(notSent: 5, late: 123, lateOutOfDepot: 8, peakGapMinutes: 32),
         "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 4, peakGapMinutes: 2),

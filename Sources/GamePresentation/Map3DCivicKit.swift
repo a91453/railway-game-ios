@@ -82,6 +82,12 @@ public enum Map3DCivicKit {
     /// Opt-in revised kit: near/far share colours and the primary silhouette.
     /// The one-argument entry preserves existing map geometry until integration.
     public static func model(for part: Part, far: Bool, traditional: Bool = true) -> Map3DModelPack.Model {
+        // Decision 1173: the clinic and the community hall are the studio's.
+        switch part {
+        case .clinic: if let m=Map3DCivicRedesign.model(Map3DCivicRedesign.clinicName,named:part.id) { return m }
+        case .communityHall: if let m=Map3DCivicRedesign.model(Map3DCivicRedesign.communityHallName,named:part.id) { return m }
+        default: break
+        }
         var b=StationKitBuilder();b.civic(part, far: far, traditional: traditional)
         return .flat(named:part.id,from:b.mesh)
     }

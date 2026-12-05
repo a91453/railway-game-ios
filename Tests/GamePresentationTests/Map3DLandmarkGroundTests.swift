@@ -23,8 +23,10 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     /// roundhouses fixed: a bridge, whose ends stand in the banks; a
     /// building set into its hillside (decision 913's `sink`), its floor
     /// on the ground at its middle; a landmark on a base as tall as it
-    /// may be (LANDMARK-PLINTH-B2, ``Map3DPlacementAuditLandmarksTests/stillSunk``);
-    /// and Taipei's landmarks on the lowest ground at their corners. A
+    /// may be (LANDMARK-PLINTH-B2, ``Map3DPlacementAuditLandmarksTests/stillSunk``).
+    /// Taipei's seven that stood on the lowest ground at their corners
+    /// left it with decision 1162's later note (LANDMARK-GROUND), each on
+    /// its yard; the Grand Hotel stays, set into Yuanshan's slope. A
     /// landmark leaves this list when it is fixed; none joins it without
     /// its reason.
     static let sunkByDesign: Set<String> = Set([
@@ -39,16 +41,19 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "nagasaki-peace-fountain", "yamaguchi-rurikoji-pagoda", "nagasaki-peace-statue", "miyazaki-aoshima-shrine",
         "hk-ocean-park-arctic-blast", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-castle-grounds",
         "tw-dragon-tiger-pagodas",
-        // Taipei's landmarks (decision 370), on the lowest ground at their body's corners.
-        "grandHotel", "kaohsiungMainStation", "kaohsiungMusicCenter", "chiangKaiShekMemorialHall", "taipei101",
-        "taipeiMainStation", "ximenRedHouse", "cijinFerryTerminal",
+        // The Grand Hotel (decision 1162's later note): its entrance on the
+        // ground, its back in Yuanshan's slope, which falls 13.1 m under it.
+        "grandHotel",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
     /// under their foot rises over their floor: their foot, or for one
     /// set into a hillside its `sink` over that.
+    /// A grove (decision 1165) is not stood on its foot but laid on the
+    /// ground (``testTheGrovesLieOnTheGround``).
     static func registeredOver() throws -> [(id: String, over: Float)] {
-        try Map3DPlacementAuditLandmarksTests.standings.get().map { ($0.landmark.id, $0.sunk - max($0.landmark.sink, 0)) }
+        try Map3DPlacementAuditLandmarksTests.standings.get().filter { !$0.landmark.drapes }
+            .map { ($0.landmark.id, $0.sunk - max($0.landmark.sink, 0)) }
     }
 
     /// Taipei's landmarks (decision 370): how far the drawn ground under
@@ -57,16 +62,31 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         try Map3DTaipeiLandmark.allCases.map { landmark in
             var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
                                                                             longitude: landmark.longitude, half: 400)
-            let body = LandmarkMesh.corners(landmark.body, origin: .zero, rotation: landmark.rotation)
-            var ground = body.map { builder.drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
-            let model = landmark.model(full: true)
-            if let colour = landmark.yard, let yard = builder.yard(under: model, colour: colour, centre: .zero, rotation: landmark.rotation) {
-                ground = yard.ground
-            }
-            let mesh = model.placed(origin: .zero, ground: ground, rotation: landmark.rotation)
+            let footing = builder.taipeiFooting(landmark, centre: .zero)
+            let mesh = landmark.model(full: true).placed(origin: .zero, ground: footing.ground, rotation: landmark.rotation)
             let foot = try XCTUnwrap(mesh.vertices.map(\.y).min(), "\(landmark)")
             let high = mesh.vertices.filter { $0.y <= foot + 0.5 }.map { builder.drawnGround(x: $0.x, z: $0.z) }.max() ?? foot
             return ("\(landmark)", high - foot)
+        }
+    }
+
+    /// Hong Kong's landmarks made before the registry (decision 791): how
+    /// far the drawn ground under their foot rises over it, standing as
+    /// ``Map3DScene/Builder/addHongKongLandmarks(frame:snapshot:)`` puts
+    /// them (decision 798's later note, 2026-12-05: the Convention
+    /// Centre's fix was the first of them brought in after decision 1162).
+    static func hongKongOver() throws -> [(id: String, over: Float)] {
+        try Map3DHongKongLandmark.allCases.map { landmark in
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "hongkong", latitude: landmark.latitude,
+                                                                            longitude: landmark.longitude, half: 400)
+            let model = landmark.model(full: true)
+            let body = LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: .zero, rotation: 0)
+            let footing = builder.landmarkFooting(of: model, body: body, centre: .zero, baseHeight: landmark.baseHeight, sink: 0,
+                                                  deck: nil, registration: nil)
+            let mesh = model.placed(origin: .zero, ground: footing.ground, rotation: 0)
+            let foot = try XCTUnwrap(mesh.vertices.map(\.y).min(), "\(landmark)")
+            let high = mesh.vertices.filter { $0.y <= foot + 0.5 }.map { builder.drawnGround(x: $0.x, z: $0.z) }.max() ?? foot
+            return (landmark.rawValue, high - foot)
         }
     }
 
@@ -116,12 +136,187 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(floors.min()), high, "the pit's floor over the ground")
     }
 
+    /// Decision 798's later note: Hong Kong's landmarks made before the
+    /// registry stand on the highest ground under their foot, on a base
+    /// down to the lowest, where the map's ground rose over their surveyed
+    /// foot (the Convention Centre's by 2.0 m, Cheung Kong Center's by
+    /// 5.9 m); none is under it now.
+    func testHongKongLandmarksAreNotUnderTheGround() throws {
+        let measured = try Self.hongKongOver()
+        XCTAssertEqual(measured.count, Map3DHongKongLandmark.allCases.count)
+        // Under the half metre a base is added from (LandmarkMesh.plinthLeast):
+        // the Tsim Sha Tsui Clock Tower's 0.24 m stays as it was.
+        for (id, over) in measured { XCTAssertLessThan(over, Self.sunk, id) }
+        XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
+    }
+
+    /// Decision 1162's later note (LANDMARK-GROUND): Taipei's seven the
+    /// ground was drawn over by 0.65 m to 2 m stand on the highest ground
+    /// under their foot, each on a base that reaches under the lowest and
+    /// is capped under its foot.
+    func testTaipeiLandmarksStandOnTheirYards() throws {
+        let fixed: [Map3DTaipeiLandmark] = [.kaohsiungMainStation, .kaohsiungMusicCenter, .taipei101, .chiangKaiShekMemorialHall,
+                                            .taipeiMainStation, .ximenRedHouse, .cijinFerryTerminal]
+        let over = try Self.taipeiOver()
+        for landmark in fixed {
+            XCTAssertLessThan(try XCTUnwrap(over.first { $0.id == "\(landmark)" }).over, Self.between, "\(landmark): the ground over its foot")
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                            longitude: landmark.longitude, half: 400)
+            let footing = builder.taipeiFooting(landmark, centre: .zero)
+            XCTAssertFalse(footing.bases.isEmpty, "\(landmark)")
+            let model = landmark.model(full: true)
+            let foot = try XCTUnwrap(model.footOutline()).z
+            for base in footing.bases {
+                XCTAssertEqual(base.colour, landmark.yard)
+                XCTAssertLessThan(base.top, foot, "\(landmark): its cap under its foot")
+                // Down to the lowest ground under it and into it.
+                let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
+                let low = try XCTUnwrap(LandmarkMesh.plinthSamples(base.ring, step: 1).map { p in
+                    builder.drawnGround(x: p.x * c - p.y * s, z: -(p.x * s + p.y * c))
+                }.min())
+                XCTAssertLessThanOrEqual(footing.ground + base.bottom, low - LandmarkMesh.plinthTuck + Self.between, "\(landmark)")
+                // And no tower: what shows of it.
+                XCTAssertLessThanOrEqual(footing.ground + base.top - low, 2.1, "\(landmark)")
+            }
+        }
+    }
+
+    /// Kaohsiung Main Station's bases are under its parts, not one under
+    /// the whole of it: the city's blocks between its canopy's arms are
+    /// not under a slab. Its halls, on the highest ground, take none.
+    func testKaohsiungMainStationsBasesAreUnderItsParts() throws {
+        let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
+        XCTAssertTrue(landmark.yardByPart)
+        let parts = try XCTUnwrap(landmark.model(full: true).footParts(gap: Map3DTaipeiLandmark.partGap))
+        XCTAssertGreaterThan(parts.rings.count, 20, "its halls, towers, old station and columns")
+        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                        longitude: landmark.longitude, half: 400)
+        let footing = builder.taipeiFooting(landmark, centre: .zero)
+        XCTAssertGreaterThan(footing.bases.count, 5)
+        XCTAssertLessThan(footing.bases.count, parts.rings.count, "the parts on the highest ground need none")
+        for base in footing.bases {
+            let width = (base.ring.map(\.x).max() ?? 0) - (base.ring.map(\.x).min() ?? 0)
+            let depth = (base.ring.map(\.y).max() ?? 0) - (base.ring.map(\.y).min() ?? 0)
+            XCTAssertLessThan(max(width, depth), 130, "a part's base, not the precinct's")
+        }
+        // The added faces are few beside the model's.
+        var based = landmark.model(full: true)
+        let before = based.indices.count
+        for base in footing.bases { based.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
+        XCTAssertLessThan((based.indices.count - before) / 3, 1_500)
+        print("LANDMARK-GROUND Kaohsiung Main Station: \(parts.rings.count) parts, \(footing.bases.count) bases, \((based.indices.count - before) / 3) triangles")
+    }
+
+    /// The Grand Hotel is set into Yuanshan's slope (decision 913's way):
+    /// its entrance on the ground, the terrace wall under its downhill
+    /// side no taller than a base may be, its back in the hill but its
+    /// floors over the podium out of it at its middle.
+    func testGrandHotelIsSetIntoItsHillside() throws {
+        let landmark = Map3DTaipeiLandmark.grandHotel
+        let entrance = try XCTUnwrap(landmark.hillsideEntrance)
+        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                        longitude: landmark.longitude, half: 400)
+        let footing = builder.taipeiFooting(landmark, centre: .zero)
+        let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
+        func ground(_ p: LandmarkMesh.P2) -> Float { builder.drawnGround(x: p.x * c - p.y * s, z: -(p.x * s + p.y * c)) }
+        XCTAssertEqual(footing.ground, ground(entrance), accuracy: 0.01, "its entrance on the ground")
+        let base = try XCTUnwrap(footing.bases.first)
+        XCTAssertEqual(footing.bases.count, 1)
+        let heights = LandmarkMesh.plinthSamples(base.ring, step: 2).map(ground)
+        let low = try XCTUnwrap(heights.min()), high = try XCTUnwrap(heights.max())
+        XCTAssertLessThanOrEqual(footing.ground - low, LandmarkMesh.plinthMost + 0.01, "the terrace wall")
+        XCTAssertLessThanOrEqual(footing.ground + base.bottom, low - LandmarkMesh.plinthTuck + Self.between)
+        // Before, on the lowest corner, the hill stood 13 m up its back.
+        XCTAssertLessThan(high - footing.ground, 8, "its back in the hill")
+        XCTAssertGreaterThan(high - footing.ground, Self.sunk, "the measure: it is in the hill")
+        XCTAssertTrue(Self.sunkByDesign.contains("grandHotel"))
+    }
+
+    /// Decision 1165: each grove lies on the map's ground, near and far:
+    /// its banks' tops over the ground by their lift at every corner and
+    /// over it inside every triangle (where the ground's 64 m slopes
+    /// fold), their bottoms under the lowest ground under them; every
+    /// tree rooted in the ground, what the studio laid under its surveyed
+    /// ground (a root, a crown's skirt) still under the map's, and what it
+    /// laid half a metre or more over it still over the map's.
+    func testTheGrovesLieOnTheGround() throws {
+        let groves = Map3DLandmarkRegistry.landmarks.filter(\.drapes)
+        XCTAssertEqual(Set(groves.map(\.id)), ["jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "tw-cien-pagoda-grove",
+                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove",
+                                               "jp-castles-karatsu-grove", "jp-shrines-munakata-grove"])
+        for grove in groves {
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
+                                                                            longitude: grove.longitude, half: 300)
+            for full in [true, false] {
+                let model = grove.model(full: full), name = "\(grove.id)\(full ? "" : "-far")"
+                let survey = LandmarkMesh.GroveSurvey(model, bank: Map3DLandmarkGroves.bank)
+                // Munakata's woods are three banks; Karatsu's far trees 17.
+                XCTAssertGreaterThanOrEqual(survey.banks.count, 3, name)
+                XCTAssertGreaterThanOrEqual(survey.others.count, 15, name)
+                let laid = builder.laidGrove(model, centre: .zero)
+                func over(_ v: Map3DVertex) -> Float { v.y - builder.drawnGround(x: v.x, z: v.z) }
+                // The trees' triangles, in the model's order, after the banks'.
+                let trees = Set(survey.others.joined())
+                let treeTriangles = stride(from: 0, to: model.indices.count - 2, by: 3).filter { trees.contains(Int(model.indices[$0])) }
+                let banksEnd = laid.vertices.count - 3 * treeTriangles.count
+                XCTAssertGreaterThan(banksEnd, 0, name)
+                var lowestInside = Float.infinity
+                for at in stride(from: 0, to: banksEnd - 2, by: 3) {
+                    let (a, b, c) = (laid.vertices[at], laid.vertices[at + 1], laid.vertices[at + 2])
+                    if a.color == Map3DLandmarkGroves.top {
+                        XCTAssertTrue([a, b, c].allSatisfy { v in LandmarkMesh.bankLifts.contains { abs(over(v) - $0) < 0.01 } },
+                                      "\(name): a bank's top at its lift over the ground")
+                        for i in 0...6 {
+                            for j in 0...(6 - i) {
+                                let u = Float(i) / 6, w = Float(j) / 6
+                                let x = a.x + (b.x - a.x) * u + (c.x - a.x) * w, z = a.z + (b.z - a.z) * u + (c.z - a.z) * w
+                                let y = a.y + (b.y - a.y) * u + (c.y - a.y) * w
+                                lowestInside = min(lowestInside, y - builder.drawnGround(x: x, z: z))
+                            }
+                        }
+                    } else {
+                        XCTAssertEqual(a.color, Map3DLandmarkGroves.earth, name)
+                        for v in [a, b, c] {
+                            let o = over(v)
+                            if o < 0 { XCTAssertLessThanOrEqual(o, -1 + 0.001, "\(name): a bank's bottom under the ground") }
+                        }
+                    }
+                }
+                XCTAssertGreaterThanOrEqual(lowestInside, LandmarkMesh.bankLifts.min()! - 0.01, "\(name): the ground through a bank's top")
+                var deepest = Float.infinity, rooted = 0
+                var laidAt: [Int: Int] = [:]
+                for (j, at) in treeTriangles.enumerated() {
+                    for k in 0..<3 { laidAt[Int(model.indices[at + k])] = banksEnd + 3 * j + k }
+                }
+                for part in survey.others {
+                    let was = part.map { i -> Float? in survey.ground(model.vertices[i].x, model.vertices[i].y).map { model.vertices[i].z - $0 } }
+                    // A palm's crown over its trunk stands on nothing.
+                    guard let first = was.compactMap({ $0 }).min(), first < 0 else { continue }
+                    rooted += 1
+                    let now = part.map { over(laid.vertices[laidAt[$0]!]) }
+                    XCTAssertLessThan(now.min()!, -0.5, "\(name): a tree's root in the ground")
+                    for (was, now) in zip(was, now) {
+                        guard let was else { continue }
+                        if was < -0.05 { XCTAssertLessThan(now, 0, "\(name): under the surveyed ground, under the map's") }
+                        if was >= 0.5 {
+                            XCTAssertGreaterThan(now, 0, "\(name): over the surveyed ground, over the map's")
+                            deepest = min(deepest, now)
+                        }
+                    }
+                }
+                XCTAssertGreaterThanOrEqual(rooted, 15, name)
+                print(String(format: "LANDMARK-GROVES %@: %d banks, %d trees, bank tops at least %.2f m over the ground, crowns %.2f m, %d triangles",
+                             name, survey.banks.count, rooted, lowestInside, deepest, laid.indices.count / 3))
+            }
+        }
+    }
+
     /// Every other landmark whose ground rises half a metre over its floor
     /// is one written down: a model brought into the game (decision 1162:
     /// the owner, 2026-12-04, 「下次接入3d要看地形」) is not left under the
     /// map's ground unnoticed.
     func testNoNewLandmarkIsUnderTheGround() throws {
-        let measured = try Self.registeredOver() + Self.taipeiOver()
+        let measured = try Self.registeredOver() + Self.taipeiOver() + Self.hongKongOver()
         XCTAssertGreaterThan(measured.count, 100)
         let sunk = measured.filter { $0.over >= Self.sunk }
         for (id, over) in sunk where !Self.sunkByDesign.contains(id) {

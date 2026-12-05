@@ -28,14 +28,18 @@ Where each part comes from:
   §A1) and the two loops where they meet between them (Seta and Namino,
   §A5), each the middle of N02's platform line. The other stations only
   the local trains call at are left out, as the Relay Kamome's are. The
-  codes `HH01`–`HH13` are this project's.
+  codes `HH01`–`HH13` are this project's (the dead end above Tateno, no
+  station, is `HH05S`).
 - **Track, tunnels and viaducts**: OpenStreetMap (osmtoday.com's Kyushu
   extract, read whole): the `railway=rail` ways of the line's
   infrastructure relation (`RELATION`, JR豊肥本線), joined and walked as
   the Relay Kamome's are. At Tateno the real line climbs by a switchback,
-  the trains reversing twice; the game's trains do not reverse between
-  two stations, so at each reversal the line turns round in a loop of
-  60 m radius instead (`turned_round`, `LOOP_RADIUS`): see the decision.
+  the trains reversing twice: at Tateno's platforms and in the dead end
+  925 m west above them. The way is kept as OpenStreetMap draws it,
+  turning back at both (decision 1161; decision 1144 laid a loop at each
+  instead), and the dead end is a stop of the line (`SWITCHBACK`, this
+  project's name: the real one is no station), where the game makes a
+  signal station (decision 1153) for its trains to reverse at.
 - **Chinese and English names**: this project's (N02's names in
   traditional characters; JR Kyushu's romaji without macrons).
 - **The colour**: this project's (`COLOUR`, Aso's volcanic brown):
@@ -45,7 +49,17 @@ Where each part comes from:
   study lists them, to the minute (`TRIPS`: the Kyushu Ōdan Limited
   Express's three round trips, Kumamoto to Ōita, and the ASO BOY!'s two,
   Kumamoto to Miyaji), each passing Seta and Namino but where it waits
-  there for a train the other way; the line's local trains are not run.
+  there for a train the other way. Decision 1164: and the local trains
+  east of Miyaji (`LOCAL_TRIPS`, Yahoo! Transit's train pages of
+  2026-12-08, to the minute: the five round trips over the Miyaji to
+  Bungo-Taketa mountain section, two of them to or from the Oita side),
+  which call at every station of the line on their way, Namino and
+  Bungo-Ogi among them; the locals west of Miyaji and the Oita side's own
+  are not run (their loops, Akamizu, Uchinomaki, Nakahanda and others, are
+  not stations of the game's line).
+  Every train calls at the dead end above Tateno to reverse
+  (`REVERSE_STOP`), at a time this project works out from the times
+  either side (`trips_of`).
   The segments' `run` seconds are the line's own estimate from the
   distance and its 95 km/h, as before.
 - **Gauge**: 1,067 mm; wired (20 kV 60 Hz) only from Kumamoto to
@@ -152,15 +166,43 @@ TRIPS = [
                   ("熊本", "17:08")]),
 ]
 # Tateno: the real trains climb by a switchback, reversing at Tateno's
-# platform and again at the dead end above it. The game's trains do not
-# reverse between two stations, and a way that turns back on itself is not
-# a track the game can lay (decision 1144). At each reversal the line runs
-# on `RUN_ON` metres, turns round in a loop no tighter than `LOOP_RADIUS`
-# metres or a little wider (the shortest Dubins path that crosses neither
-# leg) and joins the other leg
-# `JOIN` metres along it; the legs' real track between is laid as it is.
-REVERSAL = 150          # degrees: a turn at a point sharper than this is a reversal
-RUN_ON, JOIN, LOOP_RADIUS = 80.0, 120.0, 60.0
+# platform and again at the dead end above it (decision 1161). A turn of
+# the way at a point sharper than `REVERSAL` degrees is one of the two.
+# The dead end is a stop of the line after Tateno: its Japanese name (the
+# railway's word for the track, 転向線), the game's Chinese name and its
+# English one, all this project's. A train stands there `REVERSE_STOP`
+# seconds to reverse, as the Alishan Forest Railway's do at its zigzags
+# (`extract_metro_runs.REVERSE_STOP`).
+# Decision 1164: the local trains east of Miyaji, the KiHa 200 and KiHa 220
+# railcars' (the 2026-12 timetable, weekdays, Yahoo! Transit's train
+# pages read 2026-12-05, each from its station board at Miyaji or
+# Bungo-Taketa): the five each way over the mountain section between
+# Miyaji and Bungo-Taketa, the only section where the limited expresses
+# and the locals share the loops the game has (Namino and Bungo-Ogi), and
+# of them the 13:46 from Oita and the 17:00 from Mie-machi from where they
+# start. Only the times at the line's stations: the halts between (Takimizu,
+# Tamarai, Asaji, Bungo-Kiyokawa and those nearer Oita) are not stations of
+# the game's line. The others meet at stations both call at: the 7:04 and
+# the 6:43 at Namino, the 11:22 and the 11:01 at Namino, the 12:59 and the
+# Odan 4 at Bungo-Ogi, the 13:46 and the Odan 3 at Mie-machi, the 17:31 and
+# the 17:00 at Bungo-Ogi.
+LOCAL_TRIPS = [
+    ("普通 宮地7:04", [("宮地", "7:04"), ("波野", "7:20"), ("豊後荻", "7:34"), ("豊後竹田", "7:49")]),
+    ("普通 宮地11:22", [("宮地", "11:22"), ("波野", "11:38"), ("豊後荻", "11:54"), ("豊後竹田", "12:09")]),
+    ("普通 宮地12:59", [("宮地", "12:59"), ("波野", "13:14"), ("豊後荻", "13:28"), ("豊後竹田", "13:42")]),
+    ("普通 宮地17:31", [("宮地", "17:31"), ("波野", "17:46"), ("豊後荻", "18:00"), ("豊後竹田", "18:15")]),
+    ("普通 宮地20:01", [("宮地", "20:01"), ("波野", "20:17"), ("豊後荻", "20:30"), ("豊後竹田", "20:45")]),
+    ("普通 豊後竹田6:43", [("豊後竹田", "6:43"), ("豊後荻", "7:02"), ("波野", "7:20"), ("宮地", "7:32")]),
+    ("普通 豊後竹田11:01", [("豊後竹田", "11:01"), ("豊後荻", "11:20"), ("波野", "11:38"), ("宮地", "11:50")]),
+    ("普通 大分13:46", [("大分", "13:46"), ("三重町", "14:32"), ("緒方", "14:46"), ("豊後竹田", "15:01"), ("豊後荻", "15:18"),
+                    ("波野", "15:34"), ("宮地", "15:46")]),
+    ("普通 三重町17:00", [("三重町", "17:00"), ("緒方", "17:13"), ("豊後竹田", "17:41"), ("豊後荻", "18:00"), ("波野", "18:18"),
+                     ("宮地", "18:30")]),
+    ("普通 豊後竹田20:59", [("豊後竹田", "20:59"), ("豊後荻", "21:18"), ("波野", "21:35"), ("宮地", "21:47")]),
+]
+REVERSAL = 150
+SWITCHBACK = ("立野転向線", "立野折返線", "Tateno Switchback")
+REVERSE_STOP = 30
 
 
 def run_seconds(km):
@@ -230,22 +272,42 @@ def set_up():
 
 
 def trips_of(line):
-    """The day's trips (`TRIPS`): each a list of station index and the
-    second of the day it leaves (the last, arrives)."""
-    index = {s["name"]: n for n, s in enumerate(line["stations"])}
+    """The day's trips (`TRIPS`, `LOCAL_TRIPS`), sorted by when they set
+    off, and their kinds (`2` an express, `1` a local train): each a list of station index and the
+    second of the day it leaves (the last, arrives). Every trip calls at
+    the dead end above Tateno (`SWITCHBACK`) between Tateno and Aso, to
+    reverse: a train up the line leaves it the run from Tateno and
+    `REVERSE_STOP` after it leaves Tateno; one down the line the run from
+    Aso and `REVERSE_STOP` after it leaves Aso, so it is at Tateno, where
+    the trains meet, as early as it can be and waits there for its time."""
+    stations = line["stations"]
+    index = {s["name"]: n for n, s in enumerate(stations)}
     chinese = {s[1]: s[2] for s in STATIONS}
+    tateno, switchback, aso = index["立野"], index[SWITCHBACK[1]], index["阿蘇"]
     out = []
-    for _, calls in TRIPS:
+    for name, calls in TRIPS + LOCAL_TRIPS:
         trip = []
         for station, time in calls:
             hours, minutes = time.split(":")
-            trip += [index[chinese[station]], int(hours) * 3600 + int(minutes) * 60]
-        out.append(trip)
-    return sorted(out, key=lambda trip: trip[1])
+            at, second = index[chinese[station]], int(hours) * 3600 + int(minutes) * 60
+            if trip and {trip[-2], at} == {tateno, aso}:
+                # From Tateno up, or from Aso down.
+                km = abs(stations[switchback]["d"] - stations[trip[-2]]["d"])
+                reverses = trip[-1] + run_seconds(km) + REVERSE_STOP
+                onward = run_seconds(abs(stations[at]["d"] - stations[switchback]["d"]))
+                if reverses + onward > second:
+                    sys.exit(f"{name}: no time to reverse above Tateno")
+                trip += [switchback, reverses]
+            trip += [at, second]
+        if switchback not in trip[::2] and tateno in trip[::2]:
+            sys.exit(f"{name}: calls at Tateno but not at Aso")
+        out.append((trip, "1" if name.startswith("普通") else "2"))
+    out.sort(key=lambda pair: pair[0][1])
+    return [trip for trip, _ in out], "".join(kind for _, kind in out)
 
 
 # The loops where the limited expresses meet between the stations they
-# call at, which they otherwise pass: every trip is an express (`kinds`
+# call at, which they otherwise pass: every express (`kinds`
 # `2`) that passes the stations of the line it does not list.
 PASSED = ("瀬田", "波野")
 
@@ -254,11 +316,12 @@ NOTE = ("Stations and their Japanese names: " + fk.MLIT_CREDIT + ". Tracks, tunn
         "contributors, ODbL 1.0. Chinese and English names and the colour: this project's. Times: the limited "
         "expresses of JR Kyushu's 2026-03-14 timetable, to the minute, as the owner's timetable study lists them "
         "(the ASO BOY! from JR Kyushu's page, the Kyushu Odan Limited Express from jr-group.jp checked against "
-        "Yahoo! Transit's station boards); the line's local trains are not run.")
+        "Yahoo! Transit's station boards); the local trains east of Miyaji from Yahoo! Transit's train pages "
+        "(decision 1164).")
 
 
 def times_of(line):
-    trips = trips_of(line)
+    trips, kinds = trips_of(line)
     return trips, {
         "system": SYSTEM.upper(), "estimated": False,
         "source_notes": "JR Kyushu's 2026-03-14 timetable, weekdays, its limited expresses only: the Kyushu Odan "
@@ -266,153 +329,46 @@ def times_of(line):
                         "comes from Beppu, off the line) and the ASO BOY!'s two (Kumamoto to Miyaji), the time each "
                         "leaves every station it calls at, as the owner's timetable study (2026-12-04) lists them: "
                         "the ASO BOY! from JR Kyushu's own page, the Kyushu Odan from jr-group.jp checked against "
-                        "Yahoo! Transit's station boards. The line's local trains are not run.",
+                        "Yahoo! Transit's station boards. Decision 1164: and the five local round trips over the "
+                        "Miyaji to Bungo-Taketa section (two of them from Oita and Mie-machi), from Yahoo! Transit's "
+                        "train pages (2026-12-08), only their times at the line's stations; the other local trains "
+                        "are not run.",
         "lines": {line["id"]: {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips},
-                               "kinds": {"每日": "2" * len(trips)}}},
+                               "kinds": {"每日": kinds}}},
     }
 
 
-def _plane(origin):
-    """Metres east and north of `origin` ([lon, lat]) and back."""
-    k = math.cos(math.radians(origin[1]))
-    m = fk.metres([origin[0], origin[1]], [origin[0], origin[1] + 0.01]) / 0.01
-
-    def to(p):
-        return ((p[0] - origin[0]) * k * m, (p[1] - origin[1]) * m)
-
-    def back(q):
-        return [round(origin[0] + q[0] / (k * m), 6), round(origin[1] + q[1] / m, 6)]
-    return to, back
-
-
 def _heading(a, b):
-    return math.atan2(b[1] - a[1], b[0] - a[0])
+    k = math.cos(math.radians(a[1]))
+    return math.atan2(b[1] - a[1], (b[0] - a[0]) * k)
 
 
-def dubins(start, end, radius, step=10.0):
-    """The ways from pose `start` to pose `end` ((x, y, heading), metres
-    and radians) that turn no tighter than `radius`, the six Dubins words
-    that exist, shortest first, each (word, points sampled every `step`
-    metres)."""
-    def mod(a):
-        return a % (2 * math.pi)
-    dx, dy = end[0] - start[0], end[1] - start[1]
-    d = math.hypot(dx, dy) / radius
-    th = math.atan2(dy, dx)
-    a, b = mod(start[2] - th), mod(end[2] - th)
-    sa, sb, ca, cb = math.sin(a), math.sin(b), math.cos(a), math.cos(b)
-    words = []
-    p = 2 + d * d - 2 * math.cos(a - b) + 2 * d * (sa - sb)
-    if p >= 0:
-        t = mod(-a + math.atan2(cb - ca, d + sa - sb)); q = mod(b - math.atan2(cb - ca, d + sa - sb))
-        words.append(("LSL", t, math.sqrt(p), q))
-    p = 2 + d * d - 2 * math.cos(a - b) + 2 * d * (sb - sa)
-    if p >= 0:
-        t = mod(a - math.atan2(ca - cb, d - sa + sb)); q = mod(-b + math.atan2(ca - cb, d - sa + sb))
-        words.append(("RSR", t, math.sqrt(p), q))
-    p = -2 + d * d + 2 * math.cos(a - b) + 2 * d * (sa + sb)
-    if p >= 0:
-        u = math.sqrt(p); x = math.atan2(-ca - cb, d + sa + sb) - math.atan2(-2, u)
-        words.append(("LSR", mod(-a + x), u, mod(-mod(b) + x)))
-    p = d * d - 2 + 2 * math.cos(a - b) - 2 * d * (sa + sb)
-    if p >= 0:
-        u = math.sqrt(p); x = math.atan2(ca + cb, d - sa - sb) - math.atan2(2, u)
-        words.append(("RSL", mod(a - x), u, mod(b - x)))
-    p = (6 - d * d + 2 * math.cos(a - b) + 2 * d * (sa - sb)) / 8
-    if abs(p) <= 1:
-        u = mod(2 * math.pi - math.acos(p)); t = mod(a - math.atan2(ca - cb, d - sa + sb) + u / 2)
-        words.append(("RLR", t, u, mod(a - b - t + u)))
-    p = (6 - d * d + 2 * math.cos(a - b) + 2 * d * (sb - sa)) / 8
-    if abs(p) <= 1:
-        u = mod(2 * math.pi - math.acos(p)); t = mod(-a - math.atan2(ca - cb, d + sa - sb) + u / 2)
-        words.append(("LRL", t, u, mod(b - a - t + u)))
-    return [(word, _sampled(start, word, parts, radius, step)) for word, *parts in sorted(words, key=lambda w: w[1] + w[2] + w[3])]
-
-
-def _sampled(start, word, parts, radius, step):
-    x, y, h = start
-    points = [(x, y)]
-    for kind, length in zip(word, parts):
-        metres = length * radius
-        n = max(1, int(math.ceil(metres / step)))
-        for _ in range(n):
-            ds = metres / n
-            if kind == "S":
-                x, y = x + ds * math.cos(h), y + ds * math.sin(h)
-            else:
-                turn = (ds / radius) * (1 if kind == "L" else -1)
-                cx, cy = x - radius * math.sin(h) * (1 if kind == "L" else -1), y + radius * math.cos(h) * (1 if kind == "L" else -1)
-                h += turn
-                x, y = cx + radius * math.sin(h) * (1 if kind == "L" else -1), cy - radius * math.cos(h) * (1 if kind == "L" else -1)
-            points.append((x, y))
-    return points
-
-
-def _crosses(path, others):
-    """Whether polyline `path` crosses any of polylines `others`."""
-    def ccw(a, b, c):
-        return (c[1] - a[1]) * (b[0] - a[0]) - (b[1] - a[1]) * (c[0] - a[0])
-    for p, q in zip(path, path[1:]):
-        for other in others:
-            for r, t in zip(other, other[1:]):
-                if ccw(p, q, r) * ccw(p, q, t) < 0 and ccw(r, t, p) * ccw(r, t, q) < 0:
-                    return True
-    return False
-
-
-def turned_round(line):
-    """`line` (from `fk.line_of`) with each reversal of its way, Tateno's
-    switchback, laid as a loop (`REVERSAL`, `RUN_ON`, `JOIN`,
-    `LOOP_RADIUS`); its stations' distances measured again along it.
-    Returns the loops' notes too."""
-    shape = [list(p) for p in line["shape"]]
-    station_at = [shape.index([s["lon"], s["lat"]]) for s in line["stations"]]
-    notes, i = [], 1
-    while i < len(shape) - 1:
-        to, back = _plane(shape[i])
-        a, b, c = to(shape[i - 1]), to(shape[i]), to(shape[i + 1])
-        turn = abs(math.degrees((_heading(b, c) - _heading(a, b) + math.pi) % (2 * math.pi) - math.pi))
-        if turn < REVERSAL:
-            i += 1
-            continue
-        # The leg in: on past the tip as it came; the leg out: from `JOIN`
-        # metres along it, the way it runs.
-        h_in = _heading(a, b)
-        start = (b[0] + RUN_ON * math.cos(h_in), b[1] + RUN_ON * math.sin(h_in), h_in)
-        along, j = 0.0, i
-        while j < len(shape) - 1 and along < JOIN:
-            along += fk.metres(shape[j], shape[j + 1])
-            j += 1
-        q0, q1 = to(shape[j]), to(shape[j + 1])
-        end = (q0[0], q0[1], _heading(q0, q1))
-        # The shortest loop, of the tightest radius from `LOOP_RADIUS` up,
-        # that crosses neither leg (the line 2 km either side).
-        near = [to(p) for p in shape[max(0, i - 200):i + 1]], [to(p) for p in shape[j + 1:j + 200]]
-        found = None
-        for radius in (LOOP_RADIUS, LOOP_RADIUS * 1.25, LOOP_RADIUS * 1.5, LOOP_RADIUS * 2):
-            for word, loop in dubins(start, end, radius):
-                if math.hypot(loop[-1][0] - end[0], loop[-1][1] - end[1]) > 1:
-                    continue
-                if not _crosses(loop[1:-1], [near[0][:-1], near[1]]):
-                    found = (word, loop, radius)
-                    break
-            if found:
-                break
-        if found is None:
-            sys.exit(f"no loop at {shape[i]} crosses neither leg")
-        word, loop, radius = found
-        made = [back(p) for p in [b] + loop[:-1]]
-        shape[i:j] = made
-        moved = len(made) - (j - i)
-        station_at = [v + moved if v > i else v for v in station_at]
-        notes.append({"at": shape[i], "word": word, "radiusMetres": radius, "loopMetres": round(sum(
-            fk.metres(p, q) for p, q in zip(made, made[1:] + [shape[i + len(made)]]))), "realLegSkippedPoints": j - i - 1})
-        i += len(made)
+def with_switchback(line):
+    """`line` (from `fk.line_of`) with the stop in the dead end above
+    Tateno (`SWITCHBACK`) after Tateno, where the way turns back the second
+    time. Its way must turn back (`REVERSAL`) exactly twice: at Tateno's
+    station and at that dead end. Returns the two turns' notes too."""
+    shape = line["shape"]
     along = [0.0]
     for p, q in zip(shape, shape[1:]):
         along.append(along[-1] + fk.metres(p, q))
-    stations = [dict(s, d=round(along[v] / 1000, 4)) for s, v in zip(line["stations"], station_at)]
-    return dict(line, shape=shape, stations=stations), notes
+    turns = []
+    for i in range(1, len(shape) - 1):
+        turn = abs(math.degrees((_heading(shape[i], shape[i + 1]) - _heading(shape[i - 1], shape[i]) + math.pi) % (2 * math.pi) - math.pi))
+        if turn >= REVERSAL:
+            turns.append((i, turn))
+    stations = list(line["stations"])
+    tateno = next(n for n, s in enumerate(stations) if s["ja"] == "立野")
+    at_tateno = [stations[tateno]["lon"], stations[tateno]["lat"]]
+    if len(turns) != 2 or shape[turns[0][0]] != at_tateno:
+        sys.exit(f"the way turns back at {[shape[i] for i, _ in turns]}, not at Tateno {at_tateno} and once above it")
+    i = turns[1][0]
+    ja, chinese, english = SWITCHBACK
+    stations.insert(tateno + 1, {"code": f"{stations[tateno]['code']}S", "ja": ja, "name": chinese, "english": english,
+                                 "lon": shape[i][0], "lat": shape[i][1], "d": round(along[i] / 1000, 4)})
+    notes = [{"at": shape[j], "turnDegrees": round(turn, 1), "stop": stop}
+             for (j, turn), stop in zip(turns, ("立野", chinese))]
+    return dict(line, stations=stations), notes
 
 
 def main(n02_path, extract, out):
@@ -425,7 +381,7 @@ def main(n02_path, extract, out):
     parts.apply_file(extract, locations=True, filters=[osmium.filter.KeyFilter("railway")])
     graph, at, way_of = fk.track(parts)
     joins = rk.joined(graph, at, way_of)
-    line, loops = turned_round(fk.line_of(fk.LINES[0], n02, parts, graph, at, way_of))
+    line, turns = with_switchback(fk.line_of(fk.LINES[0], n02, parts, graph, at, way_of))
     km = line["stations"][-1]["d"]
     if abs(km - REAL_KM) > REAL_KM * KM_TOLERANCE:
         sys.exit(f"Kumamoto to Oita measures {km:.2f} km, the fare distance is {REAL_KM} km")
@@ -480,7 +436,7 @@ def main(n02_path, extract, out):
     end_to_end = sum(run_seconds(b["d"] - a["d"]) + DWELL for a, b in zip(stations, stations[1:])) - DWELL
     here = os.path.dirname(os.path.abspath(__file__))
     fk.write(here, "hohi_line_sources.json", {
-        "task": "HOHI-LINE", "decision": 1144, "staged": os.path.relpath(out, os.path.join(here, "..", "..")),
+        "task": "HOHI-LINE", "decision": 1144, "switchbackDecision": 1161, "staged": os.path.relpath(out, os.path.join(here, "..", "..")),
         "inputs": {
             os.path.basename(n02_path): {
                 "sha256": fk.sha256(n02_path), "from": "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip "
@@ -492,14 +448,14 @@ def main(n02_path, extract, out):
         "line": {"id": line["id"], "osmRelations": [RELATION], "stations": len(stations), "km": km, "realKm": REAL_KM,
                  "tunnelKm": round(by_kind["tunnel"], 2), "viaductKm": round(by_kind["bridge"], 2),
                  "groundKm": round(km - by_kind["tunnel"] - by_kind["bridge"], 2),
-                 "endToEndSec": end_to_end, "trips": len(trips), "reversalsLaidAsLoops": loops},
+                 "endToEndSec": end_to_end, "trips": len(trips), "switchback": turns},
         "files": {name: os.path.getsize(os.path.join(out, name)) for name in sorted(os.listdir(out)) if name.endswith("json")},
     })
     print(f"{line['id']} {len(stations)} stations {km:.2f} km (fare {REAL_KM}) {len(line['shape'])} points; "
           f"tunnels {by_kind['tunnel']:.1f} km, viaducts {by_kind['bridge']:.1f} km; "
           f"{end_to_end // 60} min {end_to_end % 60} s end to end, {len(trips)} trips a day; {len(joins)} ends joined")
-    for loop in loops:
-        print(f"  reversal at {loop['at']} laid as a {loop['word']} loop of {loop['loopMetres']} m, radius {loop['radiusMetres']} m")
+    for turn in turns:
+        print(f"  the way turns back {turn['turnDegrees']}° at {turn['at']} ({turn['stop']})")
     for a, b in zip(stations, stations[1:]):
         print(f"  {a['ja']} → {b['ja']}: {b['d'] - a['d']:6.2f} km, {run_seconds(b['d'] - a['d'])} s")
 

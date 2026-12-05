@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fukuoka-statue-kameyama: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fukuoka-statue-kameyama" : {
+      "hash" : "13ecdbc6b3693904",
+      "triangles" : 2607
+    },
+    "fukuoka-statue-kameyama-far" : {
+      "hash" : "3990dcceddbd983f",
+      "triangles" : 1113
+    }
+  }
+}

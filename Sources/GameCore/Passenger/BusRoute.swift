@@ -58,6 +58,10 @@ public enum BusService: Hashable, Sendable {
     /// At these minutes of the day (0 to 1439), in order: a real
     /// route's timetable.
     case runs([Int64])
+    /// Headways by time of day aligned with ``ServiceDay/standard``:
+    /// peak (07:00–10:00, 16:00–20:00), off-peak (10:00–16:00, 20:00–21:00),
+    /// and low/night (21:00–07:00, or `nil` when overnight service rests).
+    case schedule(peak: Int64, offPeak: Int64, low: Int64?)
 
     /// The longest headway set: half a day.
     public static let longestHeadway: Int64 = 720
@@ -71,11 +75,30 @@ public enum BusService: Hashable, Sendable {
         case .runs(let minutes):
             (1...Self.maximumRuns).contains(minutes.count) && minutes.allSatisfy { (0..<GameTime.minutesPerDay).contains($0) }
                 && zip(minutes, minutes.dropFirst()).allSatisfy { $0 < $1 }
+        case .schedule(let peak, let offPeak, let low):
+            (1...Self.longestHeadway).contains(peak) && (1...Self.longestHeadway).contains(offPeak)
+                && (low.map { (1...Self.longestHeadway).contains($0) } ?? true)
         }
     }
 
-    /// The minutes between buses it sets: the headway, or the runs'
-    /// average gap, rounded half up (a day for one run).
+    /// The target headway in minutes for `level`, or `nil` when service rests.
+    public func targetMinutes(for level: ServiceLevel) -> Int64? {
+        switch self {
+        case .every(let minutes):
+            return minutes
+        case .runs:
+            return minutesApart
+        case .schedule(let peak, let offPeak, let low):
+            switch level {
+            case .peak: return peak
+            case .offPeak: return offPeak
+            case .low: return low
+            }
+        }
+    }
+
+    /// The minutes between buses it sets: the headway, the runs' average gap,
+    /// or the daytime weighted average of peak and off-peak headways.
     var minutesApart: Int64 {
         switch self {
         case .every(let minutes):
@@ -83,16 +106,59 @@ public enum BusService: Hashable, Sendable {
         case .runs(let minutes):
             minutes.count < 2 ? GameTime.minutesPerDay
                 : ((minutes.last! - minutes.first!) * 2 + Int64(minutes.count - 1)) / (2 * Int64(minutes.count - 1))
+        case .schedule(let peak, let offPeak, _):
+            (peak + offPeak + 1) / 2
         }
     }
 }
 
 /// One day of a route's takings.
-public struct BusDay: Hashable, Codable, Sendable {
+public struct BusDay: Hashable, Sendable {
     public let day: Int64
     public let riders: Int64
     public let fares: Money
     public let cost: Money
+    /// Public-transit operating subsidy credited for this day (always ≤ operating deficit).
+    public let subsidy: Money
+    /// Service satisfaction score (`0...100`) recorded when bus satisfaction feedback is active.
+    public let satisfaction: Int?
+
+    public init(day: Int64, riders: Int64, fares: Money, cost: Money, subsidy: Money = .zero, satisfaction: Int? = nil) {
+        self.day = day
+        self.riders = riders
+        self.fares = fares
+        self.cost = cost
+        self.subsidy = subsidy
+        self.satisfaction = satisfaction
+    }
+}
+
+extension BusDay: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case day, riders, fares, cost, subsidy, satisfaction
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(Int64.self, forKey: .day)
+        riders = try container.decode(Int64.self, forKey: .riders)
+        fares = try container.decode(Money.self, forKey: .fares)
+        cost = try container.decode(Money.self, forKey: .cost)
+        subsidy = try container.decodeIfPresent(Money.self, forKey: .subsidy) ?? .zero
+        satisfaction = try container.decodeIfPresent(Int.self, forKey: .satisfaction)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(day, forKey: .day)
+        try container.encode(riders, forKey: .riders)
+        try container.encode(fares, forKey: .fares)
+        try container.encode(cost, forKey: .cost)
+        if subsidy != .zero {
+            try container.encode(subsidy, forKey: .subsidy)
+        }
+        try container.encodeIfPresent(satisfaction, forKey: .satisfaction)
+    }
 }
 
 /// Where a city route meets a station (decision 438): the station, and the
@@ -104,6 +170,73 @@ public struct BusTransfer: Hashable, Codable, Sendable {
     public init(station: StationID, stop: Int) {
         self.station = station
         self.stop = stop
+    }
+}
+
+/// A bus route's vehicle tier: smaller minibuses save money on quiet rural
+/// feeders, electric buses cut daily running cost on busy city routes,
+/// articulated buses carry trunk demand before rail, and high-deck coaches
+/// run faster with full seating for longer or scenic corridors.
+public enum BusVehicleKind: String, CaseIterable, Hashable, Codable, Sendable {
+    case minibus
+    case standard
+    case electric
+    case articulated
+    case coach
+
+    /// Riders one bus carries one way.
+    public var capacity: Int64 {
+        switch self {
+        case .minibus: 32
+        case .standard: 70
+        case .electric: 76
+        case .articulated: 150
+        case .coach: 50
+        }
+    }
+
+    /// Seated places inside ``capacity``.
+    public var seats: Int64 {
+        switch self {
+        case .minibus: 20
+        case .standard: 26
+        case .electric: 28
+        case .articulated: 46
+        case .coach: 50
+        }
+    }
+
+    /// Average speed with stops, metres per hour.
+    public var metresPerHour: Int64 {
+        switch self {
+        case .minibus: 20_000
+        case .standard: 18_000
+        case .electric: 19_000
+        case .articulated: 17_000
+        case .coach: 26_000
+        }
+    }
+
+    /// Purchase price per bus.
+    public var price: Money {
+        switch self {
+        case .minibus: Money(9_000_000)
+        case .standard: Money(15_000_000)
+        case .electric: Money(24_000_000)
+        case .articulated: Money(32_000_000)
+        case .coach: Money(26_000_000)
+        }
+    }
+
+    /// Operating cost per bus-kilometre (driver, energy and upkeep).
+    public var costPerKilometre: Money {
+        switch self {
+        case .minibus: Money(3_600)
+        case .standard: Money(6_000)
+        case .electric: Money(4_500)
+        case .articulated: Money(9_600)
+        case .coach: Money(7_200)
+        }
     }
 }
 
@@ -122,6 +255,9 @@ public struct BusRoute: Hashable, Sendable {
     public internal(set) var legMetres: [Int64]
     public internal(set) var service: BusService
     public internal(set) var buses: Int
+    /// The type of bus running this route; saves before version 119 use
+    /// ``BusVehicleKind/standard``.
+    public internal(set) var vehicle: BusVehicleKind = .standard
     /// The trips a day its land makes, and their door-to-door minutes to
     /// the station, the people's average: worked out with the land's
     /// demand (``GameWorld/refreshLandDemand()``), 0 while it does not run.
@@ -185,33 +321,147 @@ public struct BusRoute: Hashable, Sendable {
 
     /// The minutes there and back, the layovers with them, rounded up.
     public var roundTripMinutes: Int64 {
-        (2 * metres * 60 + Self.metresPerHour - 1) / Self.metresPerHour + Self.layoverMinutes
+        (2 * metres * 60 + vehicle.metresPerHour - 1) / vehicle.metresPerHour + Self.layoverMinutes
+    }
+
+    /// The minutes between buses at `level`, bounded by what `buses` can keep,
+    /// or `nil` when no bus runs at `level`.
+    public func headway(for level: ServiceLevel) -> Int64? {
+        guard buses > 0, let target = service.targetMinutes(for: level) else { return nil }
+        let fewest = (roundTripMinutes + Int64(buses) - 1) / Int64(buses)
+        return max(target, fewest)
     }
 
     /// The minutes between buses: as set, but no closer than its buses
-    /// can keep; `nil` with no bus.
+    /// can keep; `nil` with no bus. For time-of-day schedules, the effective
+    /// daytime (peak + off-peak) average headway.
     public var headway: Int64? {
         guard buses > 0 else { return nil }
         let fewest = (roundTripMinutes + Int64(buses) - 1) / Int64(buses)
-        return max(service.minutesApart, fewest)
-    }
-
-    /// The buses that leave its first stop a day, and as many back: one
-    /// each headway all day, or its runs, as many as its buses keep; none
-    /// without a bus.
-    public var dailyDepartures: Int64 {
-        guard let headway else { return 0 }
-        let kept = GameTime.minutesPerDay / headway
         switch service {
-        case .every: return kept
-        case .runs(let minutes): return min(Int64(minutes.count), max(1, kept))
+        case .every, .runs:
+            return max(service.minutesApart, fewest)
+        case .schedule(let peak, let offPeak, _):
+            let effPeak = max(peak, fewest)
+            let effOffPeak = max(offPeak, fewest)
+            return (effPeak + effOffPeak + 1) / 2
         }
     }
 
-    /// What its buses cost a day: ``costPerKilometre`` for each kilometre
-    /// there and back of each departure, rounded half up to the cent.
+    /// The buses that leave its first stop a day, and as many back: one
+    /// each headway all day, per ``ServiceDay/standard`` band for schedules,
+    /// or its runs, as many as its buses keep; none without a bus.
+    public var dailyDepartures: Int64 {
+        guard let headway else { return 0 }
+        switch service {
+        case .every:
+            return GameTime.minutesPerDay / headway
+        case .runs(let minutes):
+            let kept = GameTime.minutesPerDay / headway
+            return min(Int64(minutes.count), max(1, kept))
+        case .schedule:
+            let bands = ServiceDay.standard.bands
+            var total: Int64 = 0
+            for index in bands.indices {
+                let start = Int64(bands[index].start)
+                let end = index + 1 < bands.count ? Int64(bands[index + 1].start) : GameTime.minutesPerDay
+                guard let bandHeadway = self.headway(for: bands[index].level), bandHeadway > 0 else { continue }
+                total += (end - start) / bandHeadway
+            }
+            return total
+        }
+    }
+
+    /// Daily potential trips threshold below which a corridor qualifies for
+    /// higher rural public-service subsidy coverage.
+    public static let ruralDemandThreshold: Int64 = 300
+
+    /// Daily operating cost adjusted for today's `fuelIndex` (thousandths, 1000 = normal)
+    /// and `roadCongestionBump` (thousandths). Diesel/fuel buses carry 40% fuel sensitivity,
+    /// while `.electric` buses carry only 15% electricity grid variance — shielding them
+    /// during oil price spikes.
+    public func adjustedDailyCost(fuelIndex: Int64, roadCongestionBump: Int64) -> Money {
+        let energyShare: Int64 = vehicle == .electric ? 150 : 400
+        let energyMultiplier = 1_000 + ((fuelIndex - 1_000) * energyShare) / 1_000
+        let totalMultiplier = max(500, energyMultiplier + roadCongestionBump)
+        return Money((dailyCost.amount * totalMultiplier + 500) / 1_000)
+    }
+
+    /// Public-transit operating subsidy for a day with `fares` and `cost`.
+    /// Covers part of an operating deficit (`cost > fares`) on rural corridors
+    /// (70% feeder / 50% rural city) and rail feeders (35%), with +10% eco
+    /// coverage (capped at 80%, or 90% during car-free promotion days) for
+    /// electric buses. Never exceeds the deficit and returns zero for ghost
+    /// routes with zero served demand.
+    public func dailySubsidy(fares: Money, cost: Money, extraCoveragePercent: Int64 = 0) -> Money {
+        guard dailyDepartures > 0, cost > fares else { return .zero }
+        let potentialTrips = feederTrips + localTrips
+        guard potentialTrips > 0 else { return .zero }
+        let isRural = potentialTrips < Self.ruralDemandThreshold
+        var coveragePercent: Int64 = if feeds != nil {
+            isRural ? 70 : 35
+        } else {
+            isRural ? 50 : 0
+        }
+        if extraCoveragePercent > 0 {
+            coveragePercent += extraCoveragePercent
+        }
+        guard coveragePercent > 0 else { return .zero }
+        if vehicle == .electric {
+            coveragePercent += 10
+        }
+        let maxCoverage: Int64 = extraCoveragePercent > 0 ? 90 : 80
+        coveragePercent = min(maxCoverage, coveragePercent)
+        let deficit = cost.amount - fares.amount
+        return Money((deficit * coveragePercent) / 100)
+    }
+
+    /// Deterministic service satisfaction score (`0...100`) combining
+    /// headway frequency (0–40), crowding / load factor (0–40), and vehicle
+    /// seated comfort & ride quality (0–20).
+    public func satisfactionScore(demandRiders: Int64? = nil) -> Int {
+        guard let headway, dailyCapacity > 0 else { return 0 }
+        let headwayPoints: Int = switch headway {
+        case ...10: 40
+        case 11...20: 40 - Int(headway - 10)
+        case 21...30: 30 - Int(headway - 20)
+        case 31...60: 20 - Int((headway - 30) / 3)
+        default: 5
+        }
+        let loadRiders = demandRiders ?? days.last?.riders ?? (feederTrips + localTrips)
+        let loadPoints: Int
+        if loadRiders > dailyCapacity {
+            loadPoints = 10
+        } else {
+            let loadPct = loadRiders * 100 / dailyCapacity
+            if loadPct <= 65 {
+                loadPoints = 40
+            } else if loadPct <= 85 {
+                loadPoints = 32
+            } else {
+                loadPoints = 20
+            }
+        }
+        let comfortPoints: Int = switch vehicle {
+        case .coach: 20
+        case .electric: 18
+        case .articulated: 14
+        case .standard: 12
+        case .minibus: (feederTrips + localTrips) < Self.ruralDemandThreshold ? 14 : 10
+        }
+        return min(100, max(0, headwayPoints + loadPoints + comfortPoints))
+    }
+
+    /// Bounded deterministic ridership multiplier in thousandths (`850...1150`)
+    /// derived from `score`: 70 is neutral (1.00×), 100 adds +15%, 40 trims −15%.
+    public static func satisfactionMultiplier(score: Int) -> Int64 {
+        max(850, min(1_150, 1_000 + Int64(score - 70) * 5))
+    }
+
+    /// What its buses cost a day: the vehicle's ``BusVehicleKind/costPerKilometre``
+    /// for each kilometre there and back of each departure, rounded half up to the cent.
     public var dailyCost: Money {
-        Money((dailyDepartures * 2 * metres * Self.costPerKilometre.amount + 500) / 1_000)
+        Money((dailyDepartures * 2 * metres * vehicle.costPerKilometre.amount + 500) / 1_000)
     }
 
     /// The station its land rides the trains from: its own, or the one a
@@ -222,7 +472,7 @@ public struct BusRoute: Hashable, Sendable {
 
     /// The most riders its buses carry a day, there and back.
     public var dailyCapacity: Int64 {
-        dailyDepartures * 2 * Self.capacity
+        dailyDepartures * 2 * vehicle.capacity
     }
 
     /// Minutes on board from stop `index` to the station, rounded half up.
@@ -234,7 +484,7 @@ public struct BusRoute: Hashable, Sendable {
     /// last), rounded half up.
     func rideMinutes(from a: Int, to b: Int) -> Int64 {
         let metres = legMetres[min(a, b)..<max(a, b)].reduce(0, +)
-        return (metres * 60 + Self.metresPerHour / 2) / Self.metresPerHour
+        return (metres * 60 + vehicle.metresPerHour / 2) / vehicle.metresPerHour
     }
 
     /// Minutes walking `units` in a straight line: 1.25 times as far, at
@@ -251,7 +501,7 @@ public struct BusRoute: Hashable, Sendable {
             && legMetres.allSatisfy { (0...Self.maximumLegMetres).contains($0) } && service.isValid
             && (0...Self.maximumBuses).contains(buses) && (0...StationDemand.maximumDailyTrips).contains(feederTrips)
             && feederMinutes >= 0 && feederMinutes <= GameTime.minutesPerDay && ridersToday >= 0 && (0..<1_000).contains(riderThousandths)
-            && days.count <= Self.keptDays && days.allSatisfy { $0.riders >= 0 && $0.fares >= .zero && $0.cost >= .zero }
+            && days.count <= Self.keptDays && days.allSatisfy { $0.riders >= 0 && $0.fares >= .zero && $0.cost >= .zero && $0.subsidy >= .zero && ($0.satisfaction.map { (0...100).contains($0) } ?? true) }
             && zip(days, days.dropFirst()).allSatisfy { $0.day < $1.day }
     }
 }
@@ -260,17 +510,28 @@ public struct BusRoute: Hashable, Sendable {
 
 extension BusService: Codable {
     private enum CodingKeys: String, CodingKey {
-        case every, runs
+        case every, runs, schedule
     }
 
-    /// `{"every": minutes}` or `{"runs": [minutes]}`.
+    private struct SchedulePayload: Codable {
+        let peak: Int64
+        let offPeak: Int64
+        let low: Int64?
+    }
+
+    /// `{"every": minutes}`, `{"runs": [minutes]}`, or `{"schedule": {"peak": ..., "offPeak": ..., "low": ...}}`.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        switch (try container.decodeIfPresent(Int64.self, forKey: .every), try container.decodeIfPresent([Int64].self, forKey: .runs)) {
-        case (let minutes?, nil): self = .every(minutes: minutes)
-        case (nil, let runs?): self = .runs(runs)
+        switch (
+            try container.decodeIfPresent(Int64.self, forKey: .every),
+            try container.decodeIfPresent([Int64].self, forKey: .runs),
+            try container.decodeIfPresent(SchedulePayload.self, forKey: .schedule)
+        ) {
+        case (let minutes?, nil, nil): self = .every(minutes: minutes)
+        case (nil, let runs?, nil): self = .runs(runs)
+        case (nil, nil, let s?): self = .schedule(peak: s.peak, offPeak: s.offPeak, low: s.low)
         default:
-            throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "A bus service is a headway or runs, one of them."))
+            throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "A bus service is a headway, runs, or schedule, one of them."))
         }
     }
 
@@ -279,13 +540,15 @@ extension BusService: Codable {
         switch self {
         case .every(let minutes): try container.encode(minutes, forKey: .every)
         case .runs(let minutes): try container.encode(minutes, forKey: .runs)
+        case .schedule(let peak, let offPeak, let low):
+            try container.encode(SchedulePayload(peak: peak, offPeak: offPeak, low: low), forKey: .schedule)
         }
     }
 }
 
 extension BusRoute: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, station, stops, legMetres, service, buses, feederTrips, feederMinutes, localTrips, localMinutes, transfer, ridersToday,
+        case id, station, stops, legMetres, service, buses, vehicle, feederTrips, feederMinutes, localTrips, localMinutes, transfer, ridersToday,
              riderThousandths, days
     }
 
@@ -309,6 +572,7 @@ extension BusRoute: Codable {
         legMetres = try container.decode([Int64].self, forKey: .legMetres)
         service = try container.decode(BusService.self, forKey: .service)
         buses = try container.decode(Int.self, forKey: .buses)
+        vehicle = try container.decodeIfPresent(BusVehicleKind.self, forKey: .vehicle) ?? .standard
         feederTrips = try container.decodeIfPresent(Int64.self, forKey: .feederTrips) ?? 0
         feederMinutes = try container.decodeIfPresent(Int64.self, forKey: .feederMinutes) ?? 0
         localTrips = try container.decodeIfPresent(Int64.self, forKey: .localTrips) ?? 0
@@ -330,6 +594,7 @@ extension BusRoute: Codable {
         try container.encode(legMetres, forKey: .legMetres)
         try container.encode(service, forKey: .service)
         try container.encode(buses, forKey: .buses)
+        if vehicle != .standard { try container.encode(vehicle, forKey: .vehicle) }
         if feederTrips != 0 { try container.encode(feederTrips, forKey: .feederTrips) }
         if feederMinutes != 0 { try container.encode(feederMinutes, forKey: .feederMinutes) }
         if localTrips != 0 { try container.encode(localTrips, forKey: .localTrips) }
@@ -363,15 +628,15 @@ extension GameWorld {
     ///   then unchanged.
     @discardableResult
     public mutating func createBusRoute(to station: StationID?, stops: [CellPosition], legMetres: [Int64]? = nil,
-                                        service: BusService, buses: Int) throws(GameError) -> BusRoute {
+                                        service: BusService, buses: Int, vehicle: BusVehicleKind = .standard) throws(GameError) -> BusRoute {
         guard roads != nil else { throw .roadsNotEnabled }
         if let station, !stations.contains(where: { $0.id == station }) { throw .unknownStation(station) }
         guard service.isValid, (0...BusRoute.maximumBuses).contains(buses) else { throw .invalidBusRoute }
         let (id, next) = try Self.allocateID(from: nextBusRouteID)
         let legs = try busLegs(to: station, stops: stops, given: legMetres)
-        let route = BusRoute(id: BusRouteID(rawValue: id), station: station, stops: stops, legMetres: legs, service: service, buses: buses)
+        let route = BusRoute(id: BusRouteID(rawValue: id), station: station, stops: stops, legMetres: legs, service: service, buses: buses, vehicle: vehicle)
         guard route.isValid else { throw .invalidBusRoute }
-        let price = Money(BusRoute.stopPrice.amount * Int64(stops.count) + BusRoute.busPrice.amount * Int64(buses))
+        let price = Money(BusRoute.stopPrice.amount * Int64(stops.count) + vehicle.price.amount * Int64(buses))
         try spendOnBuses(price)
         busRoutes.append(route)
         nextBusRouteID = next
@@ -399,7 +664,7 @@ extension GameWorld {
         busRoutesChanged()
     }
 
-    /// Runs `buses` buses on route `id`, paying ``BusRoute/busPrice`` for
+    /// Runs `buses` buses on route `id`, paying the route's vehicle price for
     /// each more; fewer are sold for nothing. None stops the route.
     ///
     /// - Throws: ``GameError/unknownBusRoute(_:)``;
@@ -409,8 +674,23 @@ extension GameWorld {
         let index = try busRouteIndex(of: id)
         guard (0...BusRoute.maximumBuses).contains(buses) else { throw .invalidBusRoute }
         guard buses != busRoutes[index].buses else { return }
-        try spendOnBuses(Money(BusRoute.busPrice.amount * Int64(max(0, buses - busRoutes[index].buses))))
+        let unitPrice = busRoutes[index].vehicle.price.amount
+        try spendOnBuses(Money(unitPrice * Int64(max(0, buses - busRoutes[index].buses))))
         busRoutes[index].buses = buses
+        busRoutesChanged()
+    }
+
+    /// Switches route `id` to `vehicle`, paying the positive price difference
+    /// per active bus; downgrading or switching with no buses is free (no refund).
+    ///
+    /// - Throws: ``GameError/unknownBusRoute(_:)``;
+    ///   ``GameError/insufficientFunds(required:available:)``.
+    public mutating func setBusVehicle(_ id: BusRouteID, to vehicle: BusVehicleKind) throws(GameError) {
+        let index = try busRouteIndex(of: id)
+        guard vehicle != busRoutes[index].vehicle else { return }
+        let diff = max(0, vehicle.price.amount - busRoutes[index].vehicle.price.amount)
+        try spendOnBuses(Money(diff * Int64(busRoutes[index].buses)))
+        busRoutes[index].vehicle = vehicle
         busRoutesChanged()
     }
 
@@ -765,6 +1045,18 @@ extension GameWorld {
         }
     }
 
+    /// Turns daily public-transit operating subsidies for rural and rail-feeder
+    /// bus routes on or off. Free.
+    public mutating func setBusSubsidies(_ enabled: Bool) {
+        busSubsidies = enabled
+    }
+
+    /// Turns deterministic bus satisfaction scoring and bounded ridership
+    /// feedback (`0.85×...1.15×`) on or off. Free.
+    public mutating func setBusSatisfactionFeedback(_ enabled: Bool) {
+        busSatisfactionFeedback = enabled
+    }
+
     /// The day's buses, a row for them all: each route's riders'
     /// ``BusRoute/fare`` in, its ``BusRoute/dailyCost`` out, kept
     /// on the route for ``BusRoute/keptDays`` days.
@@ -774,23 +1066,52 @@ extension GameWorld {
     /// ``BusRoute/dailyCapacity``, the rest staying off.
     mutating func settleBuses(day: Int64, time: GameTime) {
         guard accounts.mode == .management, !busRoutes.isEmpty else { return }
-        var fares = Money.zero, cost = Money.zero
+        let fuelIndex = transitDisruptions ? (disruptions?.fuelSpell(onDay: day)?.index ?? 1_000) : 1_000
+        let congestionBump = roadCongestion(onDay: day)?.busCostBump ?? 0
+        let carFreeBonus = carFreeDay(onDay: day)?.subsidyBonusPercent ?? 0
+        let carFreeBusBoost = carFreeDay(onDay: day)?.demandBoost ?? 0
+        var fares = Money.zero, cost = Money.zero, totalSubsidy = Money.zero
         for index in busRoutes.indices {
             let route = busRoutes[index]
-            let riders = min(route.dailyCapacity, route.ridersToday + route.localTrips)
+            let baseDemand = route.ridersToday + route.localTrips
+            let rawDemand = carFreeBusBoost > 0 ? (baseDemand * (1_000 + carFreeBusBoost) + 500) / 1_000 : baseDemand
+            let riders: Int64
+            let daySatisfaction: Int?
+            if busSatisfactionFeedback {
+                let prevScore = route.days.last?.satisfaction ?? route.satisfactionScore(demandRiders: rawDemand)
+                let mult = BusRoute.satisfactionMultiplier(score: prevScore)
+                let adjustedDemand = (rawDemand * mult + 500) / 1_000
+                riders = min(route.dailyCapacity, adjustedDemand)
+                daySatisfaction = route.satisfactionScore(demandRiders: adjustedDemand)
+            } else {
+                riders = min(route.dailyCapacity, rawDemand)
+                daySatisfaction = nil
+            }
             let routeFares = Money(riders * BusRoute.fare.amount)
-            let routeCost = route.dailyCost
+            let routeCost = transitDisruptions ? route.adjustedDailyCost(fuelIndex: fuelIndex, roadCongestionBump: congestionBump) : route.dailyCost
+            let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost, extraCoveragePercent: carFreeBonus) : .zero
             fares = fares + routeFares
             cost = cost + routeCost
-            busRoutes[index].days.append(BusDay(day: day, riders: riders, fares: routeFares, cost: routeCost))
+            totalSubsidy = totalSubsidy + routeSubsidy
+            busRoutes[index].days.append(BusDay(
+                day: day, riders: riders, fares: routeFares, cost: routeCost,
+                subsidy: routeSubsidy, satisfaction: daySatisfaction
+            ))
             if busRoutes[index].days.count > BusRoute.keptDays { busRoutes[index].days.removeFirst() }
             busRoutes[index].ridersToday = 0
         }
-        guard fares > .zero || cost > .zero else { return }
-        write(LedgerEntry(
-            kind: .dailyBuses, time: time, amount: fares - cost,
-            breakdown: [LedgerLine(item: .busFares, amount: fares), LedgerLine(item: .busRunning, amount: .zero - cost)]
-        ), day: day)
+        if fares > .zero || cost > .zero {
+            write(LedgerEntry(
+                kind: .dailyBuses, time: time, amount: fares - cost,
+                breakdown: [LedgerLine(item: .busFares, amount: fares), LedgerLine(item: .busRunning, amount: .zero - cost)]
+            ), day: day)
+        }
+        if totalSubsidy > .zero {
+            write(LedgerEntry(
+                kind: .dailyBusSubsidy, time: time, amount: totalSubsidy,
+                breakdown: [LedgerLine(item: .subsidy, amount: totalSubsidy)]
+            ), day: day)
+        }
     }
 
     // MARK: - Validation

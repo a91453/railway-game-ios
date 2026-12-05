@@ -272,8 +272,12 @@ extension Map3DRealTrains {
     /// REAL-CAR-LENGTH (decision 399, later): its cars laid as
     /// ``add(to:second:day:dayBefore:models:eye:reach:)`` lays them with
     /// `models`, each its model's own length.
+    /// Decision 1178: with the speed it is drawn moving at, its
+    /// timetable's over the second around `second` times `pace` (the
+    /// drawn clock's, ``RealTrainClock/pace(glides:)``), for the follow
+    /// camera's speed feel (decision 1160), which a real train never had.
     public func pose(of id: RealTrainID, second: Double, day: RealServiceDay, dayBefore: RealServiceDay,
-                     models: Map3DModelPack? = nil) -> Map3DFollow.Pose? {
+                     models: Map3DModelPack? = nil, pace: Double = 1) -> Map3DFollow.Pose? {
         guard let index = traffic.lines.firstIndex(where: { $0.system == id.system && $0.line.id == id.line }), !tracks[index].isEmpty,
               let place = traffic.places(of: traffic.lines[index], at: second, on: day, dayBefore: dayBefore).first(where: { $0.key == id.place })
         else { return nil }
@@ -300,7 +304,16 @@ extension Map3DRealTrains {
             if let p = at(start), let q = at(start - way * car.length) { bases.append((p + q) * 0.5) }
         }
         let middle = bases.isEmpty ? nil : bases.reduce(Map3DPoint(0, 0, 0), +) * (1 / Float(bases.count))
+        // Decision 1178: how far it runs in the second before (after, in
+        // the day's first second), in metres.
+        var speed: Float = 0
+        if pace > 0 {
+            let other = second >= 1 ? second - 1 : second + 1
+            if let then = traffic.places(of: line, at: other, on: day, dayBefore: dayBefore).first(where: { $0.key == id.place }) {
+                speed = Float(abs(RealTrainRun.way(from: then.km, to: place.km, ringKm: isRing ? ring : nil)) * 1_000 * pace)
+            }
+        }
         return Map3DFollow.Pose(forward: forward, nose: a, rail: (a + b) * 0.5, middle: middle,
-                                length: Float(length * 1_000))
+                                length: Float(length * 1_000), speed: speed)
     }
 }

@@ -335,6 +335,9 @@ enum MapPackDownloader {
                 // version now, named or not (iOS 26.4 on; before it only
                 // the named ones can be), and an earlier one read is asked
                 // for again (``keepFetching(_:refetch:)``).
+                // MAP-PACK-99: what is on the device counted as all
+                // come; the new version's download starts from nothing.
+                MapPackDownloads.restartProgress(city)
                 let updating = (try? await manager.checkForUpdates()).map { $0.0 } ?? []
                 let named = city.assetPackIDs.filter(updating.contains)
                 var ids = named
@@ -357,6 +360,7 @@ enum MapPackDownloader {
                 MapPackDownloads.forget(city)
                 Copier(city: city, manager: manager).removeCopies()
                 MapPackDownloads.note(city, .downloading)
+                MapPackDownloads.restartProgress(city)
                 for id in city.assetPackIDs {
                     try? await manager.remove(assetPackWithID: id)
                 }
@@ -374,6 +378,7 @@ enum MapPackDownloader {
             if refusal == .noManifest, !refetched, !city.isCarried || refetchOnceThisBuild(city) {
                 log.notice("map pack \(city.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
                 MapPackDownloads.note(city, .downloading)
+                MapPackDownloads.restartProgress(city)
                 for id in city.assetPackIDs {
                     try? await manager.remove(assetPackWithID: id)
                 }

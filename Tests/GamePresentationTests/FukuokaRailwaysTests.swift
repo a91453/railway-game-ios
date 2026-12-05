@@ -185,7 +185,8 @@ final class FukuokaRailwaysTests: XCTestCase {
         XCTAssertEqual(RealLineDepotSite.hashimoto.beyond, ends[0])
         XCTAssertTrue(runs.runs.allSatisfy { !($0.positioning || $0.train == "回送") })
         let real = runs.runs
-        XCTAssertEqual(real.count, 514)
+        // Decision 1157: 516 (514 before the times held the game's station stops).
+        XCTAssertEqual(real.count, 516)
         XCTAssertTrue(real.allSatisfy { $0.calls.count == runs.stops.count }, "every run goes the whole way")
 
         for together in [false, true] {

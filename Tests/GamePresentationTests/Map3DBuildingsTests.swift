@@ -117,6 +117,36 @@ final class Map3DBuildingsTests: XCTestCase {
         }
     }
 
+    /// Decision 1173: a civic lot's kit layout stands on the highest drawn
+    /// ground under its paving, a wall round the paving down to under the
+    /// lowest, so the ground covers none of it (at the lot's middle height
+    /// it covered the paving and a door's step on the higher side); and a
+    /// lot whose ground falls over 2 m takes no kit layout.
+    func testACivicLotsKitStandsOnTheHighestGroundUnderIt() throws {
+        let hall = try XCTUnwrap(Map3DScene.Builder.cityKitOffices.first { $0.lot == 16 })
+        // Tamsui, where the ground under a lot falls half a metre.
+        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: 25.1700, longitude: 121.4420, half: 300)
+        let cell = Double(Land.cellLength)
+        let x = ((builder.originX / cell).rounded(.down) + 0.5) * cell, y = ((builder.originY / cell).rounded(.down) + 0.5) * cell
+        let centre = builder.point(x: x, y: y, height: 0)
+        let base = Map3DPoint(centre.x, builder.ground(x: x, y: y), centre.z)
+        let ground = builder.parkGround(Map3DScene.Builder.cityKitFootprint(base: base, lot: 16))
+        XCTAssertGreaterThan(ground.high - ground.low, 0.3)
+        XCTAssertTrue(builder.cityKitLotHolds(base: base, lot: 16))
+        builder.addCityKitLayout(hall, base: base, lot: 16, forward: Map3DPoint(1, 0, 0))
+        let model = try XCTUnwrap(builder.closeMeshes.values.first)
+        XCTAssertEqual(try XCTUnwrap(model.vertices.map(\.y).min()), ground.high, accuracy: 0.001, "the hall's foot on the highest ground")
+        let paved = try XCTUnwrap(builder.meshes.values.first)
+        XCTAssertEqual(try XCTUnwrap(paved.vertices.map(\.y).max()), ground.high + 0.03, accuracy: 0.001)
+        XCTAssertLessThan(try XCTUnwrap(paved.vertices.map(\.y).min()), ground.low - 0.2, "the wall reaches under the lowest ground")
+        XCTAssertEqual(paved.indices.count / 3, 2 + 8, "the paving and four walls")
+        // Beitou's slope: 4 m under one lot.
+        var (steep, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: 25.1362, longitude: 121.5065, half: 300)
+        let sx = ((steep.originX / cell).rounded(.down) + 0.5) * cell, sy = ((steep.originY / cell).rounded(.down) + 0.5) * cell
+        let middle = steep.point(x: sx, y: sy, height: 0)
+        XCTAssertFalse(steep.cityKitLotHolds(base: Map3DPoint(middle.x, steep.ground(x: sx, y: sy), middle.z), lot: 16))
+    }
+
     /// Decision 1134: a civic lot with room for them draws the kits'
     /// models close up and a box round each building from farther; the
     /// school, clinic and fire station each on a 40 m lot (the city's
@@ -136,6 +166,13 @@ final class Map3DBuildingsTests: XCTestCase {
         XCTAssertNil(Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.6, floors: 5, look: 0), "a tower stays decision 235's")
         XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 26, pick: 0.6, floors: 3, look: 0.9)?.lot, 26)
         XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.6, floors: 3, look: 0.9)?.lot, 13, "the clinic alone")
+        // Decision 1173: or the community hall, where the lot is too small
+        // for two offices; its box from farther its tiles over its walls.
+        let hall = Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.6, floors: 3, look: 0)
+        XCTAssertEqual(hall?.lot, 16, "the community hall")
+        XCTAssertEqual(hall?.boxes.map(\.top), [Map3DPalette.terracottaTile])
+        XCTAssertEqual(hall?.boxes.first?.height ?? 0, 7.8, accuracy: 0.01)
+        XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 15, pick: 0.6, floors: 3, look: 0)?.lot, 13, "too small for the hall")
         XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: lot, pick: 0.9, floors: 3, look: 0)?.lot, 28, "fire station and police post")
         XCTAssertEqual(Map3DScene.Builder.civicKitLayout(lot: 20, pick: 0.9, floors: 3, look: 0)?.lot, 15)
         // Each layout's models stay within the lot it asks for, and each

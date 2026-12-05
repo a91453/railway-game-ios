@@ -22,6 +22,7 @@ A built line's first and last train can now be moved in Lines, ten minutes at a 
 A bus every	運行間隔
 A bus every {0} min from now on.	今後は{0}分間隔で運行します。
 A bus every {0} min · {1}	{0}分間隔 · {1}
+A bus every {0} min · {1} ({2}, {3} pax)	{0}分間隔 · {1}（{2}、{3}人）
 A bus now runs to {0}, for {1}.	{0}へのバスが開通しました（{1}）。
 A bus route has at most {0} stops.	バス路線の停留所は最大{0}か所です。
 A bus route needs 1 to 64 stops, a bus every 1 to 720 minutes and at most 99 buses.	バス路線には停留所1〜64か所、運行間隔1〜720分、バス99台以下が必要です。
@@ -61,6 +62,7 @@ A line opens between 00:00 and 23:59 and closes after it opens, by 06:00 the nex
 A line runs between stations. Lay track under Build, then put a station at each end.	路線は駅と駅の間を走ります。「建設」で線路を敷き、両端に駅を置いてください。
 A line runs from 0 to 1,000 trains at each level.	路線の各時間帯の列車数は0〜1,000本です。
 A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
+A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、始発や最終の便を走らせないこともできます。残した便は実際の時刻で走ります。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
@@ -206,6 +208,7 @@ Add a crossover between the two tracks ({0})	2線の間に渡り線を追加（{
 Add a platform to try next	次に使う番線を追加
 Add an express (stopping pattern)	急行を追加（停車パターン）
 Add for {0}	増設（{0}）
+Add platform at {0}	{0}にホームを追加
 Add the loop to the lines?	待避線を路線に加えますか？
 Add to Lines	路線に追加
 Add to the line	路線に追加
@@ -229,6 +232,7 @@ Adds {0}	{0}延長
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
 Advanced	詳細設定
 Advanced: 	詳細：
+After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.	アップデート後、日本地図のダウンロードが99%で止まらなくなりました。スタート画面が進み具合に合わせて更新され、準備ができたら知らせます。
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
 Against stop order	停車順と逆
 Ah-Kun's letter home	阿坤から家族への手紙
@@ -309,6 +313,7 @@ Arrived	到着
 Arrived at {0}	{0}に到着
 Arriving	まもなく到着
 Arriving Soon	まもなく到着
+Articulated Bus	連節バス
 As real	実際どおり
 Asia	アジア
 Assets	資産
@@ -347,6 +352,7 @@ Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あた�
 Avg Load	平均乗車率
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
+Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
 Back to the cab	運転台に戻る
@@ -471,16 +477,20 @@ Built {0}: {1}, {2}, for {3}{4}.	{0}を建設しました：{1}、{2}、費用{3
 Built {0}{1}.	{0}を建てました{1}。
 Built-in data	内蔵データ
 Bureau Director	局長
+Bus Stop	バス停
 Bus fares	バス運賃
 Bus routes	バス路線
+Bus routes can now run five kinds of bus, from minibuses and standard buses to electric, articulated and intercity coaches, each with its own seats, speed and running cost; pick one on the route's panel.	バス路線で5種類の車両を選べるようになりました。小型・標準・電気・連節・高速バスで、それぞれ定員、速度、運行費が違います。路線パネルで切り替えます。
 Bus routes on Japan, Hong Kong and Rovaniemi maps now snap to real streets instead of requiring own-built roads.	日本・香港・ロヴァニエミのマップでバス路線が実在の道路に正しく沿うようになり、自前道路の敷設が不要になりました。
 Bus running costs	バス運行費
 Bus stop	停留所
 Bus stops go on roads.	停留所は道路上に置きます。
 Bus stops, and the station the route ends at, must be on a road.	停留所と路線の終点の駅は道路上に置いてください。
+Bus subsidy (daily)	バス補助金（日額）
 Buses	バス
 Buses (daily)	バス（日次）
 Buses bring riders from the stops to this station. Their fares and costs are counted with the company's properties.	バスは停留所の周辺からこの駅へ乗客を運びます。運賃と費用は会社の不動産として計上されます。
+Buses can run different headways at the peaks, off-peak and at night, or stop overnight, and rural and rail-feeder routes get a subsidy toward their losses.	バスはピーク・オフピーク・夜間で運転間隔を分けられ、夜間運休もできます。過疎地や鉄道接続の路線は赤字の一部に補助金が出ます。
 Buses: {0}	バス：{0}台
 Busiest	最混雑区間
 Busiest sections and unmet demand	最混雑区間と未充足の需要
@@ -527,9 +537,12 @@ Cable car	ロープウェイ
 Cable car stations in the 3D map stand on the ground with a base on slopes, and towers are tall enough for cabins to clear hills and roofs.	3D地図のロープウェイ駅が地面に建ち、斜面では基礎が付きました。支柱も高くなり、ゴンドラが山肌や屋根を突き抜けなくなりました。
 Cable car {0}	ロープウェイ{0}
 Cable cars up close	ロープウェイを間近で
+Cableway	ロープウェイ
 Cableway fares	ロープウェイ運賃
 Cableway running costs	ロープウェイ運行費
+Cableway station	ロープウェイ駅
 Cableways (daily)	ロープウェイ（日次）
+Calculating track…	線路を計算中…
 Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.	台鉄の公式データ384箇所をもとに、台湾3Dマップの踏切位置・線路幅・遮断機の向きを精密に補正しました。
 Calls at	停車
 Camera Spots	ビューポイント
@@ -538,7 +551,11 @@ Can't branch off where the slope changes	勾配の変わる所では分岐でき
 Can't cross other track on the level	他の線路と平面交差できません
 Can't trace this stretch	この区間はトレース不可
 Cancel	キャンセル
+Cancel building site	建設予定地を取り消す
 Cancel closing	閉鎖を取り消す
+Cancel station placement	駅の配置を取り消す
+Cancel track draft	線路の下書きを取り消す
+Cannot build here	ここには建設できません
 Cannot run the line from here: check the track to {0}	ここから路線を運行できません：{0}までの線路を確認
 Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
@@ -608,9 +625,12 @@ City Building	都市の建物
 City airport	都市の空港
 City airport up close	都市空港を間近で
 City bus routes	市内バス路線
+City bus stop	市内バス停
 City bus {0}	市内バス{0}系統
 City buses on the 3D streets are now low-floor buses drawn in the same style as the other buses.	3Dの街を走る路線バスが、ほかのバスと同じ画風のノンステップバスになりました。
+City clinics have a new building with a white cross on blue, and some civic lots now hold a community centre with a tiled roof and a porch.	都市の診療所が青地に白十字の新しい建物になり、公共用地の一部には瓦屋根と玄関ポーチのあるコミュニティセンターが建ちます。
 City demand: homes {0} · shops {1} · work {2}	都市の需要：住宅 {0} · 商業 {1} · 職場 {2}
+City parks have a new pavilion with upturned eaves and a new slide, and now have benches and trees.	都市の公園に反り屋根のあずまやと新しいすべり台が入り、ベンチと木も加わりました。
 City request	都市からの依頼
 City requests	都市からの依頼
 City subsidies	都市の補助金
@@ -649,7 +669,6 @@ Closes the flight and shows the airport it left on the 3D map.	フライトを�
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
-Coaling stage	給炭台
 Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}
@@ -777,7 +796,9 @@ buy this air route	この航空路線を買収
 buy this land	この土地を買う
 buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
+c	c
 career goal: {0}	経営目標：{0}
+change bus model	バス車種を変更
 change the aircraft	機材を変更
 change the train's type	車種を変更
 change this bus route	このバス路線を変更

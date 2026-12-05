@@ -375,8 +375,10 @@ final class Map3DTrainFeed {
 
     /// Decision 831: whether the winter event's decorations are switched
     /// on in the settings (Santa flies only with them).
+    /// Decision 1166: kept until a setting changes (``SettingsCache``);
+    /// asked every frame.
     private static var festive: Bool {
-        UserDefaults.standard.object(forKey: WinterEvent.decorationsKey) as? Bool ?? true
+        SettingsCache.shared.bool(forKey: WinterEvent.decorationsKey, default: true)
     }
 
     /// Decision 889: the yellow tit now, on the platform nearest `target`;
@@ -467,7 +469,7 @@ final class Map3DTrainFeed {
     func realTrainPose(_ id: RealTrainID, in scene: Map3DScene) -> Map3DFollow.Pose? {
         guard let real = scene.realTrains, let clock = realClock else { return nil }
         return real.pose(of: id, second: clock.second(at: Date().timeIntervalSinceReferenceDate, glides: realGlides),
-                         day: clock.today, dayBefore: clock.dayBefore, models: realModels)
+                         day: clock.today, dayBefore: clock.dayBefore, models: realModels, pace: clock.pace(glides: realGlides))
     }
 
     /// Decision 585 PR-4 (FERRYFOLLOW): where boat `id` is now, as the

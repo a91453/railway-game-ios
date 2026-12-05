@@ -72,6 +72,42 @@ final class Map3DParksTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(lowest), Map3DScene.Builder.lift(of: .park), accuracy: 0.01)
     }
 
+    /// Decision 1171: on ground that falls under it, a scene stands on the
+    /// highest of it, a wall round it down under the lowest; where the
+    /// ground falls over ``Map3DScene/Builder/parkFall``, the park has no
+    /// scene there.
+    func testOnTheHighestGroundUnderIt() throws {
+        // Yangmingshan's slopes and Beitou's below them.
+        var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: 25.1375, longitude: 121.5060, half: 600)
+        let map = Map3DBaseMap(tiles: try Self.tiles.get(), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        var flat = builder
+        flat.addParks(map, clearOf: [])
+        XCTAssertFalse(flat.closeMeshes.isEmpty)
+        var walls = 0
+        for mesh in flat.closeMeshes.values {
+            let wall = mesh.vertices.filter { $0.color == Map3DPalette.concrete && $0.ny == 0 && abs($0.nx) + abs($0.nz) > 0.99 }
+            walls += wall.count
+            // Nothing of a scene is under the ground it stands on but its
+            // wall.
+            for vertex in mesh.vertices where !(vertex.color == Map3DPalette.concrete && vertex.ny == 0) {
+                XCTAssertGreaterThan(vertex.y, flat.drawnGround(x: vertex.x, z: vertex.z) - 0.07, "\(vertex.position)")
+            }
+        }
+        XCTAssertGreaterThan(walls, 0, "a scene on falling ground")
+        // A footprint the ground falls over the limit under takes none.
+        let steep = try XCTUnwrap(stride(from: Float(-500), through: 500, by: 20).lazy.flatMap { x in
+            stride(from: Float(-500), through: 500, by: 20).map { z in
+                Map3DScene.Builder.parkFootprint(Map3DScene.Builder.parkModels[.pocketPark]!, centre: Map3DPoint(x, 0, z), facing: Map3DPoint(1, 0, 0))
+            }
+        }.first { footprint in
+            let ground = builder.parkGround(footprint)
+            return ground.high - ground.low > Map3DScene.Builder.parkFall + 1
+        })
+        let ring = steep.map { (Double($0.x), Double($0.z)) }
+        builder.addParks(Map3DBaseMap(areas: [park(ring)]), clearOf: [])
+        XCTAssertTrue(builder.closeMeshes.isEmpty)
+    }
+
     /// Not on a cell another thing holds, nor across the track.
     func testNotOnACellTakenNorTheTrack() throws {
         let world = GameWorld.newGame(anchor: anchor)

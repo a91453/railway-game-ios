@@ -113,7 +113,7 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPackDownloads.use(.hongKong, root: manifestOnly, bundled: try bundled), .incomplete("airfields.json"))
         XCTAssertNil(MapPackDownloads.root(.hongKong))
         let clue = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(clue.contains("found 0 of 16 files"), clue)
+        XCTAssertTrue(clue.contains("found 0 of 17 files"), clue)
         XCTAssertTrue(clue.contains("manifest-only/hongkong (1 item)"), clue)
 
         // Looked for one by one, it is taken, and read from where each lies.
@@ -136,7 +136,7 @@ final class MapPackDownloadsTests: XCTestCase {
         apart["water.json"] = nil
         XCTAssertEqual(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled), .incomplete("water.json"))
         let missing = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(missing.contains("found 15 of 16 files (0, 15 by locator)"), missing)
+        XCTAssertTrue(missing.contains("found 16 of 17 files (0, 16 by locator)"), missing)
     }
 
     /// CRASH-159: 0.6.0 (159) stopped on a player's iPhone while it looked
@@ -558,6 +558,30 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertNil(MapPackDownloads.percent(.hongKong))
         MapPackDownloads.note(.fukuoka, .failed("offline"))
         XCTAssertNil(MapPackDownloads.percent(.fukuoka), "the next try starts again")
+    }
+
+    /// MAP-PACK-99: the first launch after an update of the app. The
+    /// earlier version of the pack is on the device, so making sure of it
+    /// counts as all come (99%); the new version's download that follows
+    /// starts from nothing rather than stand at 99% to its end.
+    func testANewVersionsDownloadStartsItsProgressAgain() {
+        MapPackDownloads.note(.fukuoka, .downloading)
+        MapPackDownloads.restartProgress(.fukuoka)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99, "the earlier version, on the device")
+        // The app says the same once more as it asks for the new version.
+        MapPackDownloads.note(.fukuoka, .downloading)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99)
+        let heard = expectation(forNotification: MapPackDownloads.progressChanged, object: nil)
+        MapPackDownloads.restartProgress(.fukuoka)
+        wait(for: [heard], timeout: 1)
+        XCTAssertNil(MapPackDownloads.percent(.fukuoka))
+        XCTAssertEqual(MapPackDownloads.status(.fukuoka), .downloading)
+        MapPackDownloads.noteProgress(.fukuoka, 0.12)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 12)
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        XCTAssertEqual(MapPackDownloads.percent(.fukuoka), 99)
     }
 
     /// What the player reads of a pack that waits for their word: in the

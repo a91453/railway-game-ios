@@ -714,6 +714,20 @@ public struct RealBranchLine: Hashable, Sendable {
     /// short of Kōrimoto, heading for Route 1's track some 180 m on.
     var runsOnOnlyPastItsLoops: Bool { system == "kagoshimatram" }
 
+    /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
+    /// with a depot between its ends, it keeps the timetable's positioning
+    /// runs that take trains away from its ends (decision 479 has the
+    /// depot's own empty runs take them in and out instead). The
+    /// Kagoshima City Tram's Route 2, laid from Takamibaba once Route 1 is
+    /// the company's: its real trams run on to Kagoshima-ekimae and from
+    /// the morning on go on as Route 1 or back to the depot beside Shinden,
+    /// so 13 to 17 stood at Takamibaba's three tracks with nothing to run,
+    /// and at Korimoto those that came in after the evening's peak stood
+    /// till morning; under block sections a line's end sends none of them
+    /// to the depot (decision 948). The tool sends each back as soon as no
+    /// later run there needs it (`extract_metro_runs.BACK_EARLY`).
+    var keepsRunsAwayFromItsEnds: Bool { system == "kagoshimatram" && network == "2" && after != nil }
+
     /// Whether it is the Taoyuan Airport MRT (decision 556).
     var isTaoyuanAirport: Bool { system == "tymc" && network == "A" }
 
@@ -1024,6 +1038,17 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         /// (decision 515), steeper than other track may be; `nil` for
         /// not (and in the logs of before).
         public var mountain: Bool? = nil
+        /// TATENO-ZIGZAG (decision 1161): where its track folds at a
+        /// switchback: no edge is built from node `edge` (a dead-end
+        /// tail's end) to the next, and that next node is node `turnout`
+        /// again, which the edge after leaves back the way the tail came.
+        public struct Fold: Hashable, Sendable, Codable {
+            public let edge: Int
+            public let turnout: Int
+        }
+        /// TATENO-ZIGZAG (decision 1161): its folds, in order; `nil` for
+        /// none (and in the logs of before).
+        public var folds: [Fold]? = nil
     }
 
     /// SHALUN-ONE-ISLAND: a line whose trains run on the track of the
@@ -2271,7 +2296,9 @@ extension RealLineLaying {
         }
         // Decision 1149 (ZIGZAG-REVERSE): a line that climbs by zigzags
         // is laid leg by leg, each zigzag's station on its tail.
-        if let zigzags = line.zigzags {
+        // Decision 1161 (TATENO-ZIGZAG): not a line laid as every other is,
+        // its way only folded at its switchbacks (below).
+        if let zigzags = line.zigzags, !zigzags.lines.isEmpty {
             return zigzagOffer(for: line, zigzags: zigzags, runs: runs, points: points, railways: railways, frame: frame)
         }
         // The real line's way from the junction to the terminal, run on
@@ -2588,7 +2615,37 @@ extension RealLineLaying {
         if besideThrough, besideShared?.moved.contains(where: { $0 > 0 && $0 < runs.stops.count - 1 }) != true {
             return refused("No station between the line's ends is beside the company's track.", "這條線中間沒有和公司軌道並排的共用車站。")
         }
-        let path = besideShared?.path ?? inItsLane
+        // Decision 1161 (TATENO-ZIGZAG): a line whose trains reverse at a
+        // switchback on the way (the Hohi Line at Tateno) has its way
+        // folded there: a dead-end tail with the stop's station past each
+        // turnout, the next leg out of the turnout the way the train came
+        // (``folded(_:at:offset:ramp:)``). A single track only, on its own
+        // way from end to end.
+        let unfolded = besideShared?.path ?? inItsLane
+        let path: WorldPath
+        let folds: [RealWorldDemo.TrackPlan.Fold]
+        let foldedStops: [Int: Double]
+        let besideFolds: [ClosedRange<Double>]
+        if let zigzags = line.zigzags, zigzags.lines.isEmpty {
+            let turning = runs.stops.indices.filter { zigzags.stops.contains(runs.stops[$0]) && $0 > 0 && $0 < runs.stops.count - 1 }
+            let stood: [(point: WorldVector, reach: Double)] = turning.map { index in
+                let name = runs.stops[index], loops = (runs.tracks[name] ?? 1) - 1
+                let deepest = endSides(index, name: name, loops: loops).prefix(max(0, loops)).map(\.1).max() ?? 1
+                return (points[index], loops > 0 ? layouts[index].reach(level: deepest) : halves[index] + RealWorldDemo.platformMargin)
+            }
+            guard !double, joined == nil, let way = Self.folded(unfolded, at: stood, offset: layout.loopOffset + Self.foldSpacing, ramp: layout.ramp(level: 1)) else {
+                return refused("The real line's track could not be followed here.", "這裡沒辦法沿著真實鐵路鋪軌。")
+            }
+            path = way.path
+            folds = way.folds
+            foldedStops = Dictionary(uniqueKeysWithValues: zip(turning, way.stops))
+            besideFolds = way.beside
+        } else {
+            path = unfolded
+            folds = []
+            foldedStops = [:]
+            besideFolds = []
+        }
         // GRADE-CROSSING-SHALUN: where its first track crosses the other
         // line's on the flat.
         var crossing: (along: Double, at: WorldCoordinate)?
@@ -2598,7 +2655,8 @@ extension RealLineLaying {
             }
             crossing = found
         }
-        let atPoints = points.map { path.nearest($0) }
+        // Decision 1161: a switchback's stop on its tail.
+        let atPoints = points.indices.map { index in foldedStops[index].map { (along: $0, away: 0.0) } ?? path.nearest(points[index]) }
         guard atPoints.allSatisfy({ $0.away <= RealLineAcquisition.stationReach }), zip(atPoints, atPoints.dropFirst()).allSatisfy({ $0.along < $1.along }) else {
             return refused("The real line's stations are not along its track here.", "真實車站不在這段鐵路上。")
         }
@@ -2608,7 +2666,7 @@ extension RealLineLaying {
         // trains'). Not the station it leaves another line's track past
         // (SHALUN-ONE-ISLAND), whose platform is the other line's.
         let realEnds: [(Double, Double)?] = runs.stops.indices.map { index in
-            guard alignsPlatforms, !(joined != nil && index == 0),
+            guard alignsPlatforms, !(joined != nil && index == 0), foldedStops[index] == nil,
                   let ends = railways.platformEnds?.ends(line: line.id, station: runs.stops[index]) else { return nil }
             let first = path.nearest(WorldVector(frame.worldPosition(latitude: ends.first.latitude, longitude: ends.first.longitude)))
             let last = path.nearest(WorldVector(frame.worldPosition(latitude: ends.last.latitude, longitude: ends.last.longitude)))
@@ -2701,6 +2759,11 @@ extension RealLineLaying {
         // a station between the ends has the second track's platform too,
         // and a loop only on the other side.
         var forced = [0, path.length] + (crossing.map { [$0.along] } ?? [])
+        // Decision 1161: a node at each switchback's turnout, at its tail's
+        // end, and where the way is back at the turnout.
+        for fold in folds {
+            forced += [fold.turnout, fold.tail, fold.onward]
+        }
         // GRADE-CROSSING-SHALUN: at the crossed track's height where it
         // crosses it.
         var levels: [TrackRise.Level] = crossing.map { [TrackRise.Level($0.along...$0.along, at: Double($0.at.z))] } ?? []
@@ -2727,7 +2790,10 @@ extension RealLineLaying {
         // its platforms stood on the ground 10 to 17 m under the other's
         // at seven stations.
         let lane = ownLane
-        let carried = railways.structures?.stretches(along: path, frame: frame, system: line.system, reach: RealRailStructures.reach + lane) ?? []
+        // Decision 1161: none along a switchback's tail and the stretch
+        // back from it, which lie level and off the real line's drawing.
+        let carried = (railways.structures?.stretches(along: path, frame: frame, system: line.system, reach: RealRailStructures.reach + lane) ?? [])
+            .filter { stretch in !folds.contains { ($0.turnout...$0.onward).overlaps(stretch.range) } }
         // Decision 678: the stations in the line's real tunnel (the Wenhu
         // Line's first; decision 867, Hong Kong's and Fukuoka's; decision
         // 871, every line's: Qizhang on the Xiaobitan branch, Huanbei on
@@ -2872,6 +2938,11 @@ extension RealLineLaying {
             if index == 0, let joined {
                 level = TrackRise.Level(at...at, at: Double(joined.node.z))
                 followed.remove(index)
+            }
+            // Decision 1161: a switchback's tail level from its turnout to
+            // its end, and so back to the turnout, at its station's height.
+            if foldedStops[index] != nil, let fold = folds.first(where: { ($0.turnout...$0.tail).contains(at) }) {
+                level = TrackRise.Level(fold.turnout...fold.onward, from: level.low, to: level.high)
             }
             levels.append(level)
         }
@@ -3061,8 +3132,8 @@ extension RealLineLaying {
         func mainPlan(rise: TrackRise) -> (plan: RealWorldDemo.TrackPlan, shortBridges: [ClosedRange<Double>]) {
             let shortBridges = RealLineAcquisition.shortBridges(carried, length: path.length, forced: forced, keepOut: zones, rise: rise)
             let plan = RealWorldDemo.TrackPlan(
-                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b },
-                start: joined.map { ($0.node.plan, $0.way) }, rise: rise, structure: .automatic
+                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b } + besideFolds,
+                start: joined.map { ($0.node.plan, $0.way) }, rise: rise, structure: .automatic, folds: folds
             )
             return (plan, shortBridges)
         }
@@ -3257,6 +3328,17 @@ extension RealLineLaying {
             }
             return piece
         }
+        // Decision 1161: the main track's folds, by its nodes.
+        if !folds.isEmpty {
+            let laidFolds = folds.compactMap { fold -> RealLineAcquisition.Piece.Fold? in
+                guard let turnout = mainNode(fold.turnout), let tail = mainNode(fold.tail), mainNode(fold.onward) == tail + 1 else { return nil }
+                return RealLineAcquisition.Piece.Fold(edge: tail, turnout: turnout)
+            }
+            guard laidFolds.count == folds.count else {
+                return refused("The real line's track could not be followed here.", "這裡沒辦法沿著真實鐵路鋪軌。")
+            }
+            pieces[0].folds = laidFolds
+        }
         // SHALUN-ONE-ISLAND: its first node the one it leaves the track
         // from, to the unit.
         if let joined, var first = pieces.first {
@@ -3343,8 +3425,11 @@ extension RealLineLaying {
         var stops = runs.stops.enumerated().map { index, name in
             let at = dryStop(along[index].along)
             let real = railways.stations.first { $0.id == "\(line.system)|\(name)" }
+            // Decision 1153: a signal station is always the line's own.
+            let signal = line.zigzags?.signals.contains(name) == true
             return RealLineAcquisition.Stop(
-                name: real?.name(in: language) ?? name, at: at, existing: index == 0 ? junctionStation?.id : sameName(index), demand: newStationDemand(at: at)
+                name: real?.name(in: language) ?? name, at: at, existing: signal ? nil : index == 0 ? junctionStation?.id : sameName(index),
+                demand: newStationDemand(at: at), signal: signal ? true : nil
             )
         }
         // SHALUN-ONE-ISLAND: the other line's stations before, the
@@ -3502,6 +3587,8 @@ extension RealLineLaying {
         // Decision 489: a depot past an end takes in and sends out only
         // that end's; the runs taking the other end's trains back there
         // for the night stay.
+        // KAGOSHIMA-REALISTIC-2: a line that keeps those taking trains
+        // away from its ends (``RealBranchLine/keepsRunsAwayFromItsEnds``).
         // Decision 605: an express run passes the stations it does not
         // stop at.
         // SHALUN-ONE-ISLAND: the whole line's runs, its empty ones too:
@@ -3510,11 +3597,15 @@ extension RealLineLaying {
         // line's platforms stand there again each night.
         let lineRuns = joined.map { joined in
             joined.full.runs.map { $0.lineRun(stops: joined.full.stops) }
-        } ?? runs.runs.filter { depotsLaid.isEmpty || !depotEnds.isEmpty || !($0.positioning || $0.train == "回送") }.map { run in
+        } ?? runs.runs.filter {
+            depotsLaid.isEmpty || !depotEnds.isEmpty || !($0.positioning || $0.train == "回送")
+                || line.keepsRunsAwayFromItsEnds && [runs.stops.first, runs.stops.last].contains($0.calls.first?.station)
+        }.map { run in
             run.lineRun(stops: runs.stops)
         }
         let riders = (line.paysForFirstStop ? runs.stops[...] : runs.stops.dropFirst()).reduce(Int64(0)) { total, name in
-            guard let real = railways.stations.first(where: { $0.id == "\(line.system)|\(name)" }) else { return total }
+            guard line.zigzags?.signals.contains(name) != true,
+                  let real = railways.stations.first(where: { $0.id == "\(line.system)|\(name)" }) else { return total }
             return total + Int64(railways.ridership?.riders(of: real, data: railways.stationData) ?? 0)
         }
         // KS-OLD-SAVE-SOUTH: Kumamoto to Shin-Minamata, which the map's
@@ -3872,11 +3963,17 @@ extension RealLineLaying {
                         ids.append(nodes[start.piece][start.node])
                     } else if index == piece.nodes.count - 1, let end = piece.end {
                         ids.append(nodes[end.piece][end.node])
+                    } else if let fold = piece.folds?.first(where: { $0.edge + 1 == index }) {
+                        // Decision 1161: back at the switchback's turnout.
+                        guard ids.indices.contains(fold.turnout), fold.edge > 0 else { throw .invalidTrackGeometry }
+                        ids.append(ids[fold.turnout])
                     } else {
                         ids.append(try world.buildTrackNode(at: position))
                     }
                 }
                 if piece.together {
+                    // Decision 1161: only a track laid edge by edge folds.
+                    guard piece.folds == nil else { throw .invalidTrackGeometry }
                     edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
                         TrackEdgePlan(
                             from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), mountain: piece.mountain == true,
@@ -3886,6 +3983,14 @@ extension RealLineLaying {
                 } else {
                     var built: [TrackEdgeID] = []
                     for (index, curve) in piece.curves.enumerated() {
+                        // Decision 1161: no track from a tail's end back
+                        // to its turnout; the edge before stands in its
+                        // place, so the edges stay one to each stretch of
+                        // ``Piece/distances`` (nothing stands on a fold).
+                        if piece.folds?.contains(where: { $0.edge == index }) == true, let before = built.last {
+                            built.append(before)
+                            continue
+                        }
                         built.append(try world.buildTrackEdge(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index),
                                                              mountain: piece.mountain == true, gauge: TrackGauge.ofRealLine(acquisition.realLine)))
                     }
@@ -4320,7 +4425,12 @@ extension RealLineAcquired {
         let metres = ring
             ? Int64(acquisition.pieces.prefix(3).enumerated().filter { $0.offset != 1 }.reduce(0) { $0 + ($1.element.distances.last ?? 0) } / RealLineAcquisition.metre)
             : main.map { piece in
-                Int64(((piece.distances.last ?? 0) - 2 * RealLineAcquisition.runOn) / RealLineAcquisition.metre)
+                // Decision 1161: nor a switchback's tail, there and back.
+                let folded = (piece.folds ?? []).reduce(0.0) { total, fold in
+                    guard piece.distances.indices.contains(fold.edge + 1), piece.distances.indices.contains(fold.turnout) else { return total }
+                    return total + piece.distances[fold.edge + 1] - piece.distances[fold.turnout]
+                }
+                return Int64(((piece.distances.last ?? 0) - folded - 2 * RealLineAcquisition.runOn) / RealLineAcquisition.metre)
             } ?? 0
         // Wednesday: 1 << 3.
         let weekday = acquisition.runs.count { $0.days & (1 << 3) != 0 }

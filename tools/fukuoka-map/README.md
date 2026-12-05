@@ -175,7 +175,7 @@ PLATEAU 用 CityGML（`api.plateau.reearth.io/datacatalog/citygml/<市町代碼>
 - 博多（空港線、七隈線）與中洲川端（空港線、箱崎線）兩站共站。照「共站的線綁在一起賣」，開圖時三條線會是一組。
 - 隧道約 30 km、高架約 0.6 km（姪濱一帶），其餘是地面。
 - 七隈線尖峰用平均 3 分 15 秒，不用最短的 3 分：3 分時，尖峰轉離峰多出來的車，兩端各要 6 股，沒有機廠的線遊戲只鋪 5 股。真實的機廠在橋本，決策 898 起收購時一起蓋（`RealLineDepotSite.hashimoto`，位置與為什麼不在真實的位置見 `tools/rail-depots/README.md`）。
-- **七隈線整天從橋本端排車**（決策 898，`SERVICE["N"]["depotEnd"]`、`FAR_TURN`）：博多的每一班都是橋本開來的車到站 6 分鐘後折返，夜裡 23 組車都在橋本（4 組在站、19 組在機廠），博多不留夜車。博多離機廠 13.5 km，留在那裡的車夜裡會被收回機廠、清晨再空車開回去，擋住博多的頭幾班。只重排時刻不重讀 OSM：`python3 -I tools/fukuoka-map/build_fukuoka_rail.py times RailwayGameApp/Resources/MapPacks/fukuoka`，再跑 `extract_fukuoka_runs.py`。車組數照遊戲的最短停站 36 秒算（時刻表每站 25 秒），橋本再留 3 分鐘讓晚到的車追回來（`extract_branch_runs.RECOVERY`），所以是 23 組不是 20 組。
+- **七隈線整天從橋本端排車**（決策 898，`SERVICE["N"]["depotEnd"]`、`FAR_TURN`）：博多的每一班都是橋本開來的車到站 4 分鐘後折返（決策 1157 以前 6 分鐘；同一決策起七隈線的站間時間含遊戲的最短停站 36 秒，`gameDwell`、`GAME_CALL`），夜裡 23 組車都在橋本（4 組在站、19 組在機廠），博多不留夜車。博多離機廠 13.5 km，留在那裡的車夜裡會被收回機廠、清晨再空車開回去，擋住博多的頭幾班。只重排時刻不重讀 OSM：`python3 -I tools/fukuoka-map/build_fukuoka_rail.py times RailwayGameApp/Resources/MapPacks/fukuoka`，再跑 `extract_fukuoka_runs.py`。車組數照遊戲的最短停站 36 秒算（時刻表每站 25 秒），橋本再留 3 分鐘讓晚到的車追回來（`extract_branch_runs.RECOVERY`），所以是 23 組不是 20 組。
 - **建物**：OSM 的外形與用途，樓層或高度有標的照標（福岡約九成有標，是圖友匯入的福岡市 3D 模型），沒標的照羅瓦涅米的規則估（同類、同人口密度、同面積的四分位數）。約 28.5 萬棟、4.5 MB，最高 48 層；統計在 `fukuoka_buildings.json`。決策 1001 起再疊上 PLATEAU 與 Overture，見下一節。
 
 ## 九州新幹線（博多—熊本，KYUSHU-SHINKANSEN-DATA）
@@ -269,18 +269,21 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 
 每次讀了什麼、量到多少寫在 `hohi_line_sources.json`。
 
-- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 148.32 km（營業キロ 148.0 km；含立野兩個迴圈），隧道 9.0 km、高架與橋 5.6 km。
+- **線形**：OSM JR豊肥本線 infrastructure relation 10105833 的 `railway=rail` 正線。量到 147.57 km（營業キロ 148.0 km；立野照 OSM 的 Z 字，進出立野站各算一次），隧道 9.0 km、高架與橋 5.6 km。
   三重町西邊的正線（way 24461012）在 OSM 標成 `service=siding`，特地收進來（`SIDINGS_KEPT`），不然中間斷 718 m。
 - **範圍**：用地圖現在的範圍（`fk.EXTENT`，東到 132.25°）；九州新幹線那份舊範圍東界 131.33°，豐後竹田、大分在外面。
   決策 1115 以前開的日本地圖存檔不賣這條線（`HohiLineTests.testAnOldMapIsNotOfferedTheLine`）。
-- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的。
+- **車站**：N02 的 13 站，代碼 `HH01`–`HH13` 是本專案的；另有立野上方的折返線一個停點（`SWITCHBACK`，代碼 `HH05S`，名字是本專案取的，不是車站）。
   - 特急停的 11 站：熊本、新水前寺、肥後大津、立野、阿蘇、宮地、豊後荻、豊後竹田、緒方、三重町、大分。
   - 特急交會的待避站瀬田、波野（`PASSED`）。
-- **立野的之字形折返**：見決策 1144。
+- **立野的之字形折返**（決策 1161，取代決策 1144 的兩個迴圈）：線形照 OSM，在立野站與西邊約 925 m 的折返線各折返一次（`REVERSAL`，工具會檢查正好兩處）。
+  折返線是線上的一個停點「立野折返線」，遊戲收購時做成號誌站（決策 1153，`RealBranchLine.zigzags`）；每班車在那裡停 30 秒換向（`REVERSE_STOP`）。
+  上行從立野開車時刻加站間運轉時間推，下行從阿蘇開車時刻推（早到立野等交會）。
 - **班次**：2026-03-14 改正的平日特急，照 Duet 的時刻研究（素材庫 -2 `duet-ultra-1129/results/HOHI-NIPPO-TIMETABLE-2026-12.md`）到分：
   - 九州横断特急每向 3 班熊本—大分，ASO BOY! 每向 2 班熊本—宮地（`TRIPS`）。
   - 瀬田、波野是通過的待避站；ASO BOY! 1、橫斷 3、橫斷 6 在那裡運轉停車等對向車（決策 1144）。
-  - 普通車不開。
+  - 普通車（決策 1164，`LOCAL_TRIPS`）：只排宮地以東，交會站都是遊戲的站的那段：宮地—豊後竹田每向 4 班、大分 13:46 與三重町 17:00 開往宮地各 1 班，Yahoo!路線情報 2026-12-08 平日各車次頁的時刻，每站停。宮地鋪 3 股（實站 2 面 3 線），普通車在那裡等下一班時特急還能交會。宮地以西、大分側的區間車要先加赤水、中判田等交會站才排得上。
+  - 哪班畫成哪款車：宮地—豊後竹田キハ220（1 節）、大分與三重町來的キハ200（2 節），`Map3DRealTrains.hohiKiha220Runs`、`hohiKiha200Runs`。
 - **顏色** `#9C5B34`：本專案的（阿蘇火山土的褐色），OSM 沒有線色。
 - **架空線**：只有熊本—肥後大津（`Map3DScene.hohiWiresEnd`），其餘是柴油車。
 - **節數**：4 節（ASO BOY! 的編組，`DemoRealLines.cars(ofLine:system:)`），車畫成 ASO BOY!；九州横断特急的キハ185 做好再換。
@@ -369,6 +372,9 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **新水俣**：3 股（`extract_fukuoka_runs.py` 的 `TRACKS_AT_LEAST`），照真實 2 面 3 線（JR 九州構內圖，Duet 研究）。
 
 ## 熊本市電 A、B 系統（決策 1041）
+
+
+**早上往健軍町的出庫班**（決策 1158，`extract_fukuoka_runs.OUT_OF_DEPOT_IN_SERVICE`）：A 系統 09:00 以前從交通局前到健軍町、健軍交番前、神水交差點的 13 班回送，在 `metro_runs.json` 裡是這條線的班次（`出庫1`–`出庫13`），從味噌天神前發車、逐站停；其餘回送照舊由遊戲自己的空車出入庫。
 
 熊本市電的資料放在 `tools/fukuoka-map/kumamoto-tram/`，已併進地圖包：日本地圖的系統 `kumamotocity`（線 `A`、`B`），標準軌、
 路面電車，在收購清單一起賣（A 先鋪，B 從辛島町鋪到上熊本）。指令都在 repo 根目錄跑：

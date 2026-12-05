@@ -109,6 +109,7 @@ Dotted half	付点2分音符
 Dotted quarter	付点4分音符
 Double	複線
 Double the track so trains no longer wait to pass.	複線化して、列車が行き違いを待たないようにします。
+Double track	複線
 Double track, as the real railway is here.	実際の路線どおり複線です。
 Double, island	複線・島式
 Double, two islands	複線・島式2面
@@ -184,9 +185,12 @@ Easy to reach + {0}	交通の便 + {0}
 Edit {0}	「{0}」を編集
 Eid al-Adha	犠牲祭
 Eid al-Fitr	断食明け祭
+Eight landmarks now stand among their own woods: Yūtoku Inari, Usa Jingū, Rurikō-ji, Karatsu Castle and Munakata Taisha in Japan, and the Ci'en Pagoda, Zhinan Temple and the Wenwu Temple in Taiwan.	8つのランドマークの周りに森ができました。日本の祐徳稲荷、宇佐神宮、瑠璃光寺、唐津城、宗像大社と、台湾の慈恩塔、指南宮、文武廟です。
 Eighth	8分音符
+Electric Bus	電気バス
 Electric train recordings	電車の録音
 Elevated	高架
+Elevated +{0} m	高架 +{0} m
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
@@ -246,6 +250,7 @@ Expected if late	遅れ時の予測
 Expert	エキスパート
 Export	書き出し
 Express 	急行 
+Express Coach	高速バス
 Extend a line and read its card.	路線を延長し、路線カードを読みます。
 Extra {0}	臨時{0}
 Failed: {0} {1}	失敗：{0} {1}
@@ -268,7 +273,9 @@ Feeder bus {0}	フィーダーバス{0}系統
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
 Ferries up close	フェリーを間近で
+Ferry Pier	フェリー乗り場
 Ferry fares	フェリー運賃
+Ferry pier	フェリー乗り場
 Ferry running costs	フェリー運行費
 Ferry {0}	フェリー {0}
 Festival	祭り
@@ -280,9 +287,11 @@ Fewer	減便
 Files that could not be read	読み込めなかったファイル
 Fills to	最大乗車率
 Filter	絞り込み
+Finance	財務
 Financing activities	財務活動
 Finding a height…	高さを探しています…
 Finding routes…	経路を検索中…
+Fine adjust (±2 m)	微調整（±2 m）
 Finish	完了
 Finland	フィンランド
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
@@ -292,6 +301,7 @@ First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
 First, build two stations	まず駅を2つ建設
+Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Fixed	修正
@@ -324,6 +334,8 @@ Follow in 3D	3Dで追従
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
+Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
+Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
 Following a train, tap Window again to look out of the other side.	列車を追いかけているとき、「車窓」をもう一度タップすると反対側の車窓に切り替わります。
 Following {0}	{0}に続行
 Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
@@ -332,6 +344,7 @@ Follows the boat from above and behind.	船を後ろ上方から追います。
 Follows the sleigh from behind.	そりの後ろから追います。
 Follows the train from above and behind.	列車を後ろ上方から追います。
 Follows the train from behind.	列車を後ろから追います。
+Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
 Forecast	予報
 Formosa Star sightseeing train	環島之星
@@ -372,6 +385,7 @@ Fukuoka	福岡
 Fukuoka Airport	福岡空港
 Fukuoka City Subway	福岡市地下鉄
 Fukuoka City: Fukuoka Airport	福岡市：福岡空港について
+Fukuoka's Higashi Park now has the statue of the Retired Emperor Kameyama on its granite base, facing Hakata Bay.	福岡の東公園に、花崗岩の台座に立ち博多湾を望む亀山上皇像ができました。
 Fukuoka's traffic light poles are no longer half black, and their lamp frames are whole.	福岡の信号機の柱が半分黒くならなくなり、灯器の枠も欠けなくなりました。
 Fukuoka’s Railways	福岡の鉄道
 Fukuoka’s buildings	福岡の建物
@@ -392,6 +406,7 @@ Fullest train yesterday {0}%	昨日の最混雑列車 {0}%
 Fullest {0}: {1} riders with no trains	最混雑{0}：{1}人、列車なし
 Fullest {0}: {1} riders, {2}% of the seats	最混雑{0}：{1}人、座席の{2}%
 Funds	資金
+Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
 GSI terms of use	国土地理院の利用規約
 Gain or loss on sale (realized)	売却損益（実現）
@@ -430,6 +445,7 @@ Goes to one of your stations. Tap again for the next one.	あなたの駅の1つ
 Gold	金
 Gold within {0} days · silver {1} · bronze {2}	金は{0}日以内 · 銀{1} · 銅{2}
 Golden Week	ゴールデンウィーク
+Gondola	ゴンドラ
 Gone elsewhere	他手段へ流出
 Good	良い
 Good track. Now add a platform on it for a station.	いい線路です。次はホームを追加して駅を作りましょう。
@@ -442,6 +458,7 @@ Granny Peng	彭阿婆
 Green	緑
 Grey	グレー
 Ground	地面
+Ground 0 m	地上 0 m
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
 Grow the town round {0}	{0}周辺の町を育てる
@@ -450,6 +467,7 @@ Guideway	軌道桁
 Guishan recording	亀山の録音
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
+HSR	高速鉄道
 Hai-Feng sightseeing train	海風号
 Half	2分音符
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
@@ -484,7 +502,6 @@ High speed	高速鉄道
 High-Speed Rail	高速鉄道
 High-rises	高層ビル
 High-speed	高速鉄道
-High-speed 700T and 700 Series	高鉄700T型と700系
 High-speed and intercity express trains with time to spare in their timetable now hold their top speed on long open stretches and slow down approaching the station, still arriving on time.	時刻表に余裕のある新幹線・高鉄・長距離急行は、見通しの良い長い区間で最高速度を維持し、駅の手前で減速して定刻どおりに到着します。
 High-speed crossovers and station tracks are drawn whole again.	高速線の渡り線と駅構内の線路が欠けずに描かれるようになりました。
 High-speed line upkeep	高速鉄道維持費
@@ -508,11 +525,13 @@ Holidays, weather and typhoons disturb the traffic gently.	休日・天気・台
 Holidays, weather and typhoons disturb the traffic in full.	休日・天気・台風が交通にフルに影響します。
 Home	ふるさと
 Homes	住宅
+Homes & Commerce	住宅・商業
 Hong Kong	香港
 Hong Kong International Airport	香港国際空港
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
 Hong Kong dollars	香港ドル
+Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
@@ -568,6 +587,7 @@ In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
 In iCloud	iCloudに保存済み
+In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
 In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
 In stop order	停車順
 In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.	3D表示で、線路をまたぐ道路橋が架線より高くなり、淡海ライトレールの高架下の道路は高架の下に収まるようになりました。
@@ -590,6 +610,7 @@ Indigo	藍
 Industrial	工業
 Industrial Building	工業施設
 Industry	工業
+Inspects this stop in 3D.	この停留所を3Dで見ます。
 Intensity	利用密度
 Interchange bell	乗換駅のベル
 Intercity Coaches	高速バス
@@ -664,6 +685,9 @@ Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty 
 Keikyu New 1000	京急新1000形
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
+KiHa 185 series	キハ185系
+KiHa 200 series	キハ200系
+KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
 Kumamoto City Tram	熊本市電

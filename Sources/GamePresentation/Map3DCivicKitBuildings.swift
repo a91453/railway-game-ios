@@ -5,12 +5,7 @@ extension StationKitBuilder {
         let white=Self.white,blue=Map3DPalette.canopy,concrete=Map3DPalette.concreteWalls[0],red=Self.civicRed,green=Self.civicGreen
         switch part {
         case .clinic:
-            box(0,0,0,12,13,0.15,Map3DPalette.plaza)
-            civicBlock(-1,0.15,0,length:8,width:10,floors:2,color:white)
-            civicEntrance(3,0.15,0,width:2.2)
-            civicBoard(3.04,4.2,0,width:2.4,height:1.4,color:blue)
-            box(3.11,4.75,0,0.03,1.0,0.20,white);box(3.11,4.45,0,0.03,0.20,0.80,white)
-            for z: Float in [-4,4] { cylinder(4,0.15,z,radius:0.45,height:0.32,color:Map3DPalette.trunk);tree(4,0.47,z,size:0.4) }
+            break // The studio's (Map3DCivicRedesign, decision 1173).
         case .policePost:
             box(0,0,0,12,12,0.15,Map3DPalette.plaza)
             civicBlock(-0.7,0.15,0,length:8,width:8.8,floors:2,color:concrete,roof:blue)
@@ -63,12 +58,7 @@ extension StationKitBuilder {
             box(5.2,0.15,0,2.8,7,0.18,concrete)
             for z: Float in [-6,6] { bench(5,0.15,z) }
         case .communityHall:
-            box(0,0,0,16,18,0.15,Map3DPalette.plaza)
-            civicBlock(-1,0.15,0,length:10,width:12,floors:1,color:Map3DPalette.playerRoof)
-            gable(-1,3.33,0,10,12,1.6,blue)
-            civicEntrance(4,0.15,0,width:3.5)
-            for z: Float in [-5,-2.5,2.5,5] { box(5.5,0.15,z,0.16,0.16,2.75,Self.steel) }
-            box(4.8,2.9,0,2.0,13,0.15,blue)
+            break // The studio's (Map3DCivicRedesign, decision 1173).
         case .schoolGym:
             box(0,0,0,20,24,0.15,Map3DPalette.plaza)
             box(0,0.15,0,15,18,5,concrete)

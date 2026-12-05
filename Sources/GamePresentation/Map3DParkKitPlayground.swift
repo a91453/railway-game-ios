@@ -4,7 +4,7 @@ extension StationKitBuilder {
     mutating func parkPlayground(_ p: Map3DParkKit.Part) {
         let blue=Self.parkBlue,red=Self.parkRed,wood=Self.parkWood,steel=Self.steel
         switch p {
-        case .slide: parkSlide(height:1.8,length:2.7,width:0.65)
+        case .slide: break // The studio's (Map3DParkRedesign, decision 1171).
         case .toddlerSlide: parkSlide(height:0.65,length:1.35,width:0.48)
         case .swingSet:
             for z: Float in [-1.9,1.9] { for x: Float in [-0.85,0.85] {

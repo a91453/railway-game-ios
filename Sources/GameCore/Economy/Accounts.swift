@@ -198,6 +198,8 @@ public struct LedgerEntry: Hashable, Sendable {
         case dailyDayPass
         /// A day's buses: fares and running (decision 400, 10i-2).
         case dailyBuses
+        /// Public-transit operating subsidy for rural and rail-feeder bus routes.
+        case dailyBusSubsidy
         /// A day's cableways: fares and running (decision 574).
         case dailyCableways
         /// A day's ferries: fares and running (decision 585).

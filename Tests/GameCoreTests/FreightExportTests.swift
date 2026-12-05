@@ -297,7 +297,7 @@ final class FreightExportTests: XCTestCase {
         try refused({ $0["pendingExport"] = 150 }, "not whole dollars")
     }
 
-    /// A save of before version 123 sold nothing and paid no rent: it
+    /// A save of before version 127 sold nothing and paid no rent: it
     /// loads, its books as they were, and its first rent is that of the
     /// first midnight after.
     func testASaveOfBeforeStartsItsRentTheNightItIsOpened() throws {
@@ -361,22 +361,22 @@ final class FreightExportTests: XCTestCase {
     /// The fixture: a day and a half of materials trains to an outside
     /// connection, with sales in the ledger, the day's and the hour's, and
     /// a night's rent.
-    func testTheVersion123SaveKeepsItsSalesAndRent() throws {
+    func testTheVersion127SaveKeepsItsSalesAndRent() throws {
         var world = try world(product: .materials)
         world.freight?.count(4_200, in: \.materialsReceived)
         _ = world.freight?.storeMaterials(4_200, at: inland, byTrain: true)
         try world.advance(ticks: 1_440 + 12 * 60 + 30)
 
-        // The file is version 123's, whatever this build writes: never
+        // The file is version 127's, whatever this build writes: never
         // written again under a later version's name.
-        let url = SavedGameTests.fixtures.appendingPathComponent("v123-freight-export.json")
+        let url = SavedGameTests.fixtures.appendingPathComponent("v127-freight-export.json")
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if ProcessInfo.processInfo.environment["FREIGHT_EXPORT_SAVE_NEW"] != nil, SavedGame.currentVersion == 123 {
+        if ProcessInfo.processInfo.environment["FREIGHT_EXPORT_SAVE_NEW"] != nil, SavedGame.currentVersion == 127 {
             try encoder.encode(SavedGame(world: world)).write(to: url)
         }
         let data = try Data(contentsOf: url)
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"saveVersion\" : 123"), "the fixture is a version 123 save")
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"saveVersion\" : 127"), "the fixture is a version 127 save")
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
         let state = try XCTUnwrap(loaded.freight)
         XCTAssertEqual(state.exported, 1_600)

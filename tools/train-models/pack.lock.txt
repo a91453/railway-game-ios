@@ -179,7 +179,6 @@ jp-signal-red
 jp-walk-dark
 jp-walk-stop
 jp-walk-walk
-life-bus
 life-car
 life-coachBus
 life-coachBus-blue-white-far
@@ -209,7 +208,6 @@ life-minibus
 life-recyclingTruck
 life-scooter
 life-scooterPair
-life-shuttleBus
 life-standing
 life-stepScooter
 life-stepScooterPair

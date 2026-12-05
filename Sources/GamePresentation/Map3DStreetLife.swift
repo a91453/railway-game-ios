@@ -33,12 +33,9 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     case car
     /// A van or a tall hatchback.
     case van
-    /// A 12 m city bus: drawn from the Meshy model the app bundles
-    /// (``Map3DCityBus``); this box-built one stands in where that file
-    /// cannot be read.
+    /// A 12 m city bus: shares ``Map3DLowFloorBus/routeModel()`` in the
+    /// instance's paint rather than storing a duplicate mesh.
     case bus
-    /// High-roof short-bonnet shuttle minibus, in teal and off-white.
-    case shuttleBus
     /// Full-size front/middle-door low-floor bus, in warm white and blue.
     case lowFloorBus
     /// A three-axle high-deck touring coach, in off-white and warm red.
@@ -80,12 +77,15 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     /// Decision 838: Taiwan's yellow taxi, a saloon with its lit roof sign.
     case yellowTaxi
 
-    /// The model's name in ``Map3DModelPack``.
-    public var modelName: String { "life-" + rawValue }
+    /// The model's name in ``Map3DModelPack``. `.bus` reuses the tintable
+    /// low-floor route bus mesh so the pack carries no duplicate geometry.
+    public var modelName: String {
+        self == .bus ? Map3DLowFloorBus.routeModelName : "life-" + rawValue
+    }
 
-    /// Any of the full-size buses or the high-roof shuttle.
+    /// Any of the full-size buses or the midibus.
     public var isBus: Bool {
-        self == .bus || self == .shuttleBus || self == .lowFloorBus || self == .coachBus || self == .midiBus || self == .doubleDecker
+        self == .bus || self == .lowFloorBus || self == .coachBus || self == .midiBus || self == .doubleDecker
     }
 
     /// Decision 743: the buses of Taiwan's streets (every bus but Hong
@@ -132,7 +132,6 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
             if let figure = Map3DCommuterFigure.model(self) { return figure }
             let block = (self == .commuterWalking ? Map3DStreetModel.walking : .standing).model()
             return Map3DModelPack.Model(name: modelName, vertices: block.vertices, minimum: block.minimum, maximum: block.maximum)
-        case .shuttleBus: return Map3DShuttleBus.model()
         case .lowFloorBus: return Map3DLowFloorBus.model()
         case .coachBus: return Map3DCoachBus.model()
         case .midiBus: return Map3DMidiBus.model()
@@ -883,7 +882,7 @@ public struct Map3DStreetLife: Sendable {
         }
         if bus {
             let variant = r(6)
-            model = variant < 0.30 ? .shuttleBus : variant < 0.65 ? .lowFloorBus : variant < 0.85 ? .coachBus : variant < 0.95 ? .midiBus : .bus
+            model = variant < 0.40 ? .lowFloorBus : variant < 0.60 ? .coachBus : variant < 0.90 ? .midiBus : .bus
         } else if lane.scooters, region == .japan, kind < Map3DStreetScooters.drawnShare(.japan, taipei: false) {
             // Decision 1037: Japan's few, the 125 cc step-through alone,
             // none riding beside another or two up.
@@ -978,7 +977,6 @@ extension Map3DStreetModel {
     /// Half its length, metres (a scooter's, a car's, a van's, each bus's).
     var half: Float {
         switch self {
-        case .shuttleBus: Map3DShuttleBus.length / 2
         case .lowFloorBus, .bus: Map3DLowFloorBus.length / 2
         case .coachBus: Map3DCoachBus.length / 2
         case .midiBus: Map3DMidiBus.length / 2

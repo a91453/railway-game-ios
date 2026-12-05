@@ -39,6 +39,118 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 162: buses (five kinds, peak and night headways, subsidies, satisfaction, road events), Tateno switchback, Hohi locals KiHa 200/220, Alishan push-pull and signal stations, real-line first/last trains, follow-camera speed feel, Kameyama statue, landmark woods, park, seaside and civic kits, Changhua roundhouse, HKCEC, Taichung and Nangang stations, credits; Japan map 99%, Nanakuma, Kumamoto and Kagoshima mornings, Yilan simple, landmarks on slopes, Alishan 66‰, mountain follow.
+        Entry(
+            id: "2026-12-05-162",
+            items: [
+                Line(
+                    english: "Bus routes can now run five kinds of bus, from minibuses and standard buses to electric, articulated and intercity coaches, each with its own seats, speed and running cost; pick one on the route's panel.",
+                    chinese: "公車路線可選五種車：小巴、標準、電動、雙節與城際客運，各有座位、速度與營運費，在路線面板裡換。"
+                ),
+                Line(
+                    english: "Buses can run different headways at the peaks, off-peak and at night, or stop overnight, and rural and rail-feeder routes get a subsidy toward their losses.",
+                    chinese: "公車可分尖峰、離峰、夜間設班距，夜間也能停駛；偏鄉與鐵路接駁路線虧損時可拿營運補貼。"
+                ),
+                Line(
+                    english: "In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.",
+                    chinese: "新遊戲中公車路線每天有滿意度，會讓乘客增減；也會遇到道路施工、油電價波動與無車日。"
+                ),
+                Line(
+                    english: "The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.",
+                    chinese: "豐肥本線在立野照真實的 Z 字折返爬山：列車在立野倒車一次、在上面的折返線再倒車一次，不再繞兩個迴圈。"
+                ),
+                Line(
+                    english: "The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.",
+                    chinese: "豐肥本線宮地以東每天多十班普通車，畫成 JR 九州的紅色キハ200、キハ220，列車展示也看得到。"
+                ),
+                Line(
+                    english: "On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.",
+                    chinese: "阿里山林鐵過之字形折返時，機車留在同一端，和真的一樣上山推、下山拉，不再整列掉頭。"
+                ),
+                Line(
+                    english: "Signal stations: on the Alishan Forest Railway, trains now stop at Diyi Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.",
+                    chinese: "號誌站：阿里山林鐵的第一分道、第二分道和真的一樣，列車只停車倒車爬上之字形，乘客不上下車；地圖上是小菱形。"
+                ),
+                Line(
+                    english: "A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.",
+                    chinese: "照真實時刻表的路線，也能不開最早或最晚的班次，留下的班次照真實時刻行駛。"
+                ),
+                Line(
+                    english: "Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.",
+                    chinese: "從後方或旁邊跟車時，車越快鏡頭越近越廣，速度感更明顯；開「減少動態效果」就不會。"
+                ),
+                Line(
+                    english: "Fukuoka's Higashi Park now has the statue of the Retired Emperor Kameyama on its granite base, facing Hakata Bay.",
+                    chinese: "福岡東公園立起龜山上皇像，站在方石台座上望向博多灣。"
+                ),
+                Line(
+                    english: "Eight landmarks now stand among their own woods: Yūtoku Inari, Usa Jingū, Rurikō-ji, Karatsu Castle and Munakata Taisha in Japan, and the Ci'en Pagoda, Zhinan Temple and the Wenwu Temple in Taiwan.",
+                    chinese: "八座地標周圍多了樹林：祐德稻荷、宇佐神宮、瑠璃光寺、唐津城、宗像大社，與慈恩塔、指南宮、文武廟。"
+                ),
+                Line(
+                    english: "City parks have a new pavilion with upturned eaves and a new slide, and now have benches and trees.",
+                    chinese: "城市公園換上飛簷涼亭與新溜滑梯，也多了長椅和樹。"
+                ),
+                Line(
+                    english: "Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.",
+                    chinese: "漁港與遊艇港換上新拍賣棚與燈塔，碼頭多了漁船、遊艇會所與帆船。"
+                ),
+                Line(
+                    english: "City clinics have a new building with a white cross on blue, and some civic lots now hold a community centre with a tiled roof and a porch.",
+                    chinese: "城市診所換上藍底白十字的新建築，部分公共地塊多了陶瓦屋頂、有前廊的社區活動中心。"
+                ),
+                Line(
+                    english: "The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.",
+                    chinese: "彰化扇形車庫照實景重建，十二股道與轉車台在真實位置。"
+                ),
+                Line(
+                    english: "Hong Kong's Convention and Exhibition Centre has a touched-up model.",
+                    chinese: "香港會議展覽中心換上修整版的模型。"
+                ),
+                Line(
+                    english: "Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.",
+                    chinese: "臺中車站高架新站與南港車站（含 A、B 雙塔與 C 棟）換上照實景做的新模型。"
+                ),
+                Line(
+                    english: "The data sources page no longer lists the author's own models.",
+                    chinese: "資料來源頁不再列出作者自己做的模型。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.",
+                    chinese: "更新後日本地圖下載不再停在 99%：首頁會跟著進度更新，下載好就告訴你。"
+                ),
+                Line(
+                    english: "On the Japan map, the Fukuoka subway Nanakuma Line keeps to its timetable after the rush hours.",
+                    chinese: "日本地圖的福岡地鐵七隈線，尖峰過後不再整批誤點。"
+                ),
+                Line(
+                    english: "On the Japan map, the Kumamoto tram no longer leaves Kengunmachi without a tram for half an hour in the morning.",
+                    chinese: "日本地圖的熊本市電，早上健軍町不再半小時等不到電車。"
+                ),
+                Line(
+                    english: "Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.",
+                    chinese: "寫實規則下，九州新幹線清晨不再卡在鹿兒島中央；鹿兒島市電 2 系統清晨的車照常發出。"
+                ),
+                Line(
+                    english: "On the TRA Yilan Line under simple rules, fewer trains are missed or leave the depot late.",
+                    chinese: "宜蘭線在簡易規則下，沒發與出庫誤點的班次變少。"
+                ),
+                Line(
+                    english: "Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.",
+                    chinese: "斜坡上的地標不再陷進地裡：豐後森與彰化的扇形車庫、台北 101、台北與高雄車站、香港會展等，坡地公共建築也是。"
+                ),
+                Line(
+                    english: "The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.",
+                    chinese: "阿里山林鐵一路照陡坡上限爬到阿里山站，屏遮那月台不再埋在隧道裡。"
+                ),
+                Line(
+                    english: "Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.",
+                    chinese: "在豐肥本線等山線用駕駛室視角 10 倍速跟車更順。"
+                ),
+            ]
+        ),
         // 161: Oita and Miyazaki, playable 3D map, Alishan Forest Railway, fare classes, Hohi and Nippo lines, JR Kyushu 815/883/KiHa 185, Mizuho/Sakura through, Kyushu and Yamaguchi landmarks, Saigo statue, TRA and KLRT models, Yilan expresses, line hours, blocked-line reasons, window side, city kit and roofs, crossings and cranes, snow music; map pack update, depot turnout, Fukuoka/Kumamoto, HSR blank, older iPhones, HSBC.
         Entry(
             id: "2026-12-04-161",

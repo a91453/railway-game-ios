@@ -1,0 +1,9 @@
+{
+  "comment": "Registered bus coach-bus-route: FNV-1a of every vertex field (tools/train-models/export.swift --lock, Map3DBusRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models": {
+    "life-coachBus-route": {
+      "hash": "7387ac6562109c1a",
+      "triangles": 2884
+    }
+  }
+}

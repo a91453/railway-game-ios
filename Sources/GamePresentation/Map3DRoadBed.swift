@@ -342,7 +342,11 @@ extension Map3DScene.Builder {
         // the bank (``bankGround(x:z:)``); a bridge's bed is the drawn
         // ground, the water's level under it.
         let own = onBridge ? drawnGround(x: Float(p.x), z: Float(p.z)) : bankGround(x: Float(p.x), z: Float(p.z))
-        return max(own, highest - Map3DRoadBed.slack)
+        let bed = max(own, highest - Map3DRoadBed.slack)
+        // Decision 1176: a surveyed street's bed lifted towards its level,
+        // so it keeps the street's grade over the ground's facets.
+        guard !onBridge, let levels = state.streets.levels else { return bed }
+        return levels.lifted(bed, x: p.x, z: p.z)
     }
 
     /// Decision 865: the beds of `map`'s roads: every bridge's, and those

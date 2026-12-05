@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-wenwu-main-hall-grove: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-wenwu-main-hall-grove" : {
+      "hash" : "84ba1e8acaa49240",
+      "triangles" : 1234
+    },
+    "tw-wenwu-main-hall-grove-far" : {
+      "hash" : "5e14dddfedb4cd02",
+      "triangles" : 610
+    }
+  }
+}

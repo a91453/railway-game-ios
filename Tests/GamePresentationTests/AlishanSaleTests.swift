@@ -54,6 +54,45 @@ final class AlishanSaleTests: XCTestCase {
         XCTAssertEqual(world.stations.filter { $0.operationMode == .closed }.count, 2)
     }
 
+    /// Laid within its own ruling grade, 66 in 1000, on every edge, and
+    /// no platform floating or cut into by the ground: the whole placement
+    /// audit's R4, R1 and R2 (`Map3DPlacementAuditTests`), which counted
+    /// 194 edges at 66.1–66.7‰ and 屏遮那's platform, its upper end in a
+    /// tunnel, when the line came on sale (decision 1149's later note).
+    func testTheLineHoldsThePlacementAudit() throws {
+        try Self.holdsThePlacementAudit(try Self.game())
+    }
+
+    /// The same on the whole-Taiwan map, the game players buy it in and
+    /// the one the whole placement audit lays it on: its ground is read
+    /// at other points than a game round the line's, and ten edges of its
+    /// last leg, 神木 to 阿里山, stood at 66.1–67.1‰ there after the game
+    /// round the line had none (run 47474848444, `R4 taiwan 12 > 2`;
+    /// ``RealLineLaying/zigzagSlack``).
+    func testTheLineHoldsThePlacementAuditOnTheWholeTaiwanMap() throws {
+        try Self.holdsThePlacementAudit(try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic))
+    }
+
+    static func holdsThePlacementAudit(_ session: GameSession, file: StaticString = #filePath, line at: UInt = #line) throws {
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, file: file, line: at)
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "", file: file, line: at)
+        let world = session.world
+        let snapshot = world.railwaySnapshot()
+        let steep = Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: [Self.id: line.rulingGrade])
+        XCTAssertEqual(steep, [], "edges steeper than the line's ruling grade", file: file, line: at)
+        let bought = try XCTUnwrap(world.acquisition(of: Self.id), file: file, line: at)
+        let built = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line, file: file, line: at)), file: file, line: at)
+        let platformed = Set(snapshot.platforms.filter { $0.structure == .surface }.map(\.platform.station))
+        var faults: [String] = []
+        for id in built.stops where platformed.contains(id) {
+            let station = try XCTUnwrap(world.station(id: id), file: file, line: at)
+            let found = Map3DPlacementAuditTests.platforms(of: id, at: station.point, world: world, session: session, snapshot: snapshot)
+            if found.floating { faults.append("\(station.name) R1") }
+            if found.buried { faults.append("\(station.name) R2") }
+        }
+        XCTAssertEqual(faults, [], "platforms floating (R1) or cut into (R2)", file: file, line: at)
+    }
+
     /// A whole day: every run sent, none in a deadlock.
     func testTheLineRunsItsDay() throws {
         let session = try Self.game()

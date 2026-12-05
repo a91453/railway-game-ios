@@ -96,7 +96,22 @@ def main(folder):
     # its last run of the day. Not Route 2's: the game takes its trams in
     # and out of its depot beside Shinden by empty runs of its own, not the
     # timetable's positioning runs (decision 479).
-    tool.BACK_EARLY = {f"{KAGOSHIMA}:1": ("鹿兒島站前",)}
+    # KAGOSHIMA-REALISTIC-2: Route 2, laid from Takamibaba once Route 1
+    # is the company's, ends there, where its real trams run on to
+    # Kagoshima-ekimae and, from the morning's peak on, go on as Route 1
+    # or back to the depot beside Shinden out of service (the operator's
+    # stop tables, assets-2 `duet-ultra-1129/results/
+    # KAGOSHIMA-TRAM-DEPOT-RUNS-2026-12.md` §5–6): as many as 13 to 17
+    # stood at its three tracks; and at Korimoto, its other end, those that
+    # came in after the evening's peak stood till late at night, then went
+    # empty to Takamibaba and on to the depot. They leave as soon as none
+    # of the end's later runs needs them, Korimoto's straight for the
+    # depot (the only one, §2), and the game keeps these runs
+    # (`RealBranchLine.keepsRunsAwayFromItsEnds`).
+    tool.BACK_EARLY = {
+        f"{KAGOSHIMA}:1": ("鹿兒島站前",),
+        f"{KAGOSHIMA}:2": ("高見馬場", ("郡元", "神田（交通局前）")),
+    }
     # Decision 898: the Nanakuma Line is bought with a depot past
     # Hashimoto, its end (`RealLineDepotSite.hashimoto`), counts its trains
     # by the game's dwell, and has three minutes at Hashimoto to make a
@@ -117,6 +132,8 @@ def main(folder):
     tool.PASSING_LINES = set(tool.PASSING_LINES) | {f"{SHINKANSEN}:KS", "sanyoshinkansen:SY", f"{CONVENTIONAL}:HH",
                                                     f"{CONVENTIONAL}:NP", f"{CONVENTIONAL}:NS"}
     tool.COUNT_GAME_DWELL = True
+    # Decision 1157: the Nanakuma Line's times hold the game's dwell.
+    tool.GAME_DWELL_IN_TIMES = {f"{SYSTEM}:N"}
     tool.RECOVERY = {"橋本": 180, "熊本": 300, "鹿兒島中央": 300}
     # Decision 975 / 995 / 1082: Hakata 2 own tracks (+4 Sanyo = 6 total via
     # realLoops), Kumamoto 4 (2面4線), Shin-Minamata 3 (2面3線), Kagoshima-Chuo 4 (2面4線).
@@ -129,8 +146,12 @@ def main(folder):
         NIPPO_SOUTH_LOOPS = {s["name"]: 2 for line in json.load(f)["lines"] if line["id"] == "NS"
                              for s in line["stations"]}
     tool.TRACKS_AT_LEAST = {f"{SHINKANSEN}:KS": {"博多": 2, "熊本": 4, "新水俁": 3, "鹿兒島中央": 4},
-                            f"{CONVENTIONAL}:HH": {s: 2 for s in ("熊本", "肥後大津", "瀨田", "立野", "宮地", "波野",
-                                                                  "豐後荻", "豐後竹田", "緒方", "三重町", "大分")},
+                            # Decision 1164: Miyaji 3 (a side platform and an island,
+                            # 2面3線), where the locals east of it stand between runs
+                            # while the expresses meet there.
+                            f"{CONVENTIONAL}:HH": {s: 3 if s == "宮地" else 2
+                                                   for s in ("熊本", "肥後大津", "瀨田", "立野", "宮地", "波野",
+                                                             "豐後荻", "豐後竹田", "緒方", "三重町", "大分")},
                             # Decision 1147: the Nippo Line south of Oita is single track
                             # too, every station of it with a loop (the timetable
                             # study's §B3), its limited expresses meeting there.
@@ -153,6 +174,7 @@ def main(folder):
     # were before decision 1120, Hakata to Kokura, for a game on a map laid
     # before decision 1115, which does not hold Asa.
     append_runs_before_1082(out, os.path.join("sanyo-shinkansen", "runs_before_1120.json"))
+    out_of_depot_in_service(out)
     with open(out, encoding="utf-8") as f:
         text = f.read()
     head, rest = text.split(',"lines":[', 1)
@@ -166,6 +188,67 @@ def main(folder):
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     refresh_pack_manifest(folder)
+
+
+# Decision 1158 (KUMAMOTO-DEPOT-LATE-8): the positioning runs out of a
+# depot beside the line that the game runs as they are timed, stop by stop,
+# as runs of the line: by the line's game id, the stop they leave (the
+# depot's), the stop on from it where the game starts them, the stops they
+# end at and the second of the day they leave before. The game drops a
+# line's positioning runs when its depot is beside the line and sends its
+# own empty runs to each run's first stop (decision 479). Without block
+# sections such an empty run takes its whole way at once: on Kumamoto's
+# Route A, with a tram every five minutes on the street, the ones for the
+# morning's runs from Kengunmachi, Kengun-koban-mae and Kuwamizu-kosaten, 3
+# to 5 km east of the Oe depot, found it free only minutes after their
+# runs were due (6 of the morning's runs out of the depot 6 to 20 minutes
+# late, and Kengunmachi 27 minutes without a tram at 08:19). As a run the
+# tram goes east a stop at a time behind the others and is at Kengunmachi
+# when the timetable has it there. It starts at Miso-tenjin-mae, the stop
+# the depot's track comes out towards (its junction is east of
+# Kotsukyoku-mae, as Kagoshima's `STARTS_PAST`): started at
+# Kotsukyoku-mae, where a tram out of the depot turns back on the street,
+# the runs themselves left 6 to 20 minutes late.
+OUT_OF_DEPOT_IN_SERVICE = {f"{TRAM}:A": ("交通局前", "味噌天神前", ("健軍町", "健軍交番前", "神水交差點"), 9 * 3600)}
+
+
+def out_of_depot_in_service(out):
+    """Decision 1158: turn `OUT_OF_DEPOT_IN_SERVICE`'s positioning runs in
+    `metro_runs.json` into runs of their line from the stop the game
+    starts them at, named `出庫` and a number, of the type of the line's
+    other runs; each run keeps its own line of the file."""
+    with open(out, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    wanted, kind, count = None, None, 0
+    for n, text in enumerate(lines):
+        if text.startswith('{"id":'):
+            line = json.loads(text + "]}")
+            wanted = None if "after" in line else OUT_OF_DEPOT_IN_SERVICE.get(line["id"])
+            kind, count = None, 0
+            continue
+        if wanted is None or not text.startswith('{"train":'):
+            continue
+        comma = "," if text.endswith(",") else ""
+        run = json.loads(text[:len(text) - len(comma)])
+        if not run.get("positioning"):
+            continue
+        if kind is None:
+            later = (json.loads(t.rstrip(",")) for t in lines[n:] if t.startswith('{"train":'))
+            kind = next(r["type"] for r in later if not r.get("positioning"))
+        first, start, ends, before = wanted
+        calls = run["calls"]
+        if calls[0][0] != first or calls[1][0] != start or calls[-1][0] not in ends or calls[0][2] >= before:
+            continue
+        count += 1
+        # From `start`, leaving it when the positioning run did.
+        calls = [[start, calls[1][2], calls[1][2]]] + calls[2:]
+        run = dict(run, train=f"出庫{count}", type=kind, calls=calls)
+        del run["positioning"]
+        lines[n] = json.dumps(run, ensure_ascii=False, separators=(",", ":")) + comma
+    text = "\n".join(lines)
+    json.loads(text)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 def refresh_pack_manifest(folder):
