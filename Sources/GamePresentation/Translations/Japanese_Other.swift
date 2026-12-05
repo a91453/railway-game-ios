@@ -99,6 +99,7 @@ extension TranslationTable {
  · never over the seats	 · 座席超過なし
  · new best	 · 新記録
  · over the seats {0} {1}	 · 座席超過{0}時間
+ · satisfaction {0}/100	 · 満足度 {0}/100
  · the platform is too short for all its cars	 · ホームが短く全車両が収まりません
  · trains at {0}	 · {0}で列車に乗り換え
  · unsteady	 · 不安定
@@ -106,6 +107,7 @@ extension TranslationTable {
  · {0} cars	 · {0}両
  · {0} residents, {1} jobs	 · 住民{0}人、雇用{1}人
  · {0} {1}	 · ループ{0}か所
++2 m	+2 m
 +{0} min	+{0}分
 +{0} more	ほか{0}件
 +{0}/yr	+{0}/年
@@ -133,6 +135,7 @@ extension TranslationTable {
 , {0} built again	、再構築 {0}
 , {0} frames not on screen	、画面に出なかったフレーム{0}
 , {0} km/h in {1}	、{1}先 {0} km/h制限
+-2 m	-2 m
 -{0}/yr	-{0}/年
 .	。
 . 	。
@@ -140,6 +143,7 @@ extension TranslationTable {
 . House tax: {0}% of the stations and buildings, paid at the end of month {1}; land tax: {2}% of the land bought, paid at the end of month {3}. As things stand: {4} and {5}	。家屋税：駅と建物の{0}%、{1}月末に納付。地価税：購入した土地の{2}%、{3}月末に納付。現時点で：{4}、{5}
 . Serve it well and the town round it grows.	。よく運べば周りの町が成長します。
 0 m	0 m
+0m	0m
 1 save, or import one from a file	セーブデータ1件、ファイルから読み込みも可
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
 1 transfer	乗り換え1回
@@ -157,12 +161,14 @@ extension TranslationTable {
 1887: the governor wants Taiwan's first railway. Lay it from Keelung's harbour through Shiqiuling to Twatutia, then over the Tamsui to Hsinchu, within {0} years. Steam trains carry only 50 a car, so make them long. Tap Build, then Network, to begin!	1887年、巡撫が台湾初の鉄道を望んでいます。基隆港から獅球嶺を抜けて大稲埕へ、さらに淡水河を越えて新竹まで、{0}年以内に敷いてください。蒸気列車は1両50人しか乗れないので、長編成にしましょう。「建設」→「路線網」をタップして始めましょう！
 19-seat commuter	19席のコミューター機
 19-seat twin propeller	19席の双発プロペラ機
+1×	1×
 2021 Population Census	2021年人口センサス
 24-hour ridership	24時間の利用者推移
 25.3 m long · 170 passengers	全長25.3 m · 定員170人
 2D Map	平面地図
 2D beat (the main thread waking for a frame, not when it reached the screen)	2Dビート（メインスレッドがフレームのために起動した間隔で、画面表示の時刻ではありません）
 2D pan and zoom	2Dパン・ズーム
+2×	2×
 3,500 m	3,500 m
 30 days	30日
 30 frames a second, fewer shadows, cars and people: cooler and easier on the battery.	毎秒30フレーム、影・車・人を減らし、発熱と電池消費を抑えます。
@@ -210,14 +216,17 @@ extension TranslationTable {
 ; median {0}, p95 {1}, p99 {2}	；中央値 {0}、p95 {1}、p99 {2}
 ; slowest: {0}	；最遅：{0}
 < 1 min	まもなく
+{0}	{0}
 {0} #{1}	{0} #{1}
 {0} (in {1})	{0}（{1}後）
 {0} (on a trip)	{0}（運行中）
 {0} (other device)	{0}（他の端末）
 {0} (second copy)	{0}（コピー）
 {0} ({1} each way) · {2} each way	{0}（片道{1}本） · 片道{2}
+{0} ({1} pax · {2} km/h)	{0}（{1}人 · 時速{2}km）
 {0} ({1})	{0}（{1}）
 {0} ({1}: {2})	{0}（{1}：{2}）
+{0} +{1} more	{0} ほか{1}
 {0} - Fork	{0} - 分岐
 {0} / {1} calls a day	1日{0}/{1}回停車
 {0} / {1} operating lines profitable	運行路線の黒字 {0} / {1} 本
@@ -254,6 +263,7 @@ extension TranslationTable {
 {0} cannot be added: 	{0}を追加できません：
 {0} cannot be rebuilt: 	{0}を改良できません：
 {0} carries passengers again.	{0}は旅客路線に戻りました。
+{0} cars ({1} m)	{0}両（{1} m）
 {0} cells of your road	自分の道路 {0} マス
 {0} closing	{0}決算
 {0} coach routes	高速バス {0} 路線
@@ -424,6 +434,7 @@ extension TranslationTable {
 {0} people	{0}人
 {0} people an hour each way · {1} a ride	片道毎時{0}人 · 1回{1}
 {0} people live and work there with no station. Within {1} days, have a station within 800 m called at {2} times a day.	{0}人が住み働く場所に駅がありません。{1}日以内に、800 m以内の駅に1日{2}回停車させてください。
+{0} piers · every {1} min · {2} boats	乗り場{0}か所 · {1}分間隔 · {2}隻
 {0} piers · {1} m · {2} min across	桟橋{0}か所 · {1} m · 所要{2}分
 {0} plans its journeys as {1}.	{0}は{1}で行程を計画します。
 {0} platform here	ここに{0}のホーム
@@ -531,7 +542,9 @@ extension TranslationTable {
 {0} {1}, {2} along	{0} {1}、起点から{2}
 {0} {1}: a problem	{0} {1}：問題の報告
 {0} · Funds {1}	{0} · 資金 {1}
+{0} · every {1} min · {2}	{0} · {1}分間隔 · {2}
 {0} · existing building	{0} · 既存の建物
+{0} · no buses	{0} · バスなし
 {0} · the next {1}	{0} · 次のマス {1}
 {0} · the next {1}, from {2} riders a day (best {3})	{0} · 次のマス {1}、1日{2}人から（最高 {3}）
 {0} · {1}	{0} · {1}
@@ -541,6 +554,7 @@ extension TranslationTable {
 {0} · {1} of {2} people ({3}%)	{0} · 入居 {1}／{2}人（{3}%）
 {0} · {1} riders a car · {2} km/h	{0} · 1両{1}人 · {2} km/h
 {0} · {1} riders, no trains	{0} · {1}人、列車なし
+{0} · {1} stations	{0} · {1}駅
 {0} · {1} storeys	{0} · {1}階建て
 {0} · {1} there · {2} back	{0} · 行き{1} · 帰り{2}
 {0} · {1} {2}	{0} · {1}旅客

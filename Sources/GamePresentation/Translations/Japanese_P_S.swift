@@ -13,6 +13,7 @@ Paid {0}{1}	購入額 {0}{1}
 Paints this line's trains red with a white band and a gold line.	この路線の列車を、白帯と金色のラインが入った赤い塗装にします。
 Parallel to the track	線路と平行
 Park	公園
+Parks & Civic	公園・公共
 Parks are no longer built in nature reserves, national parks or on water.	公園が自然保護区・国立公園・水上に造られなくなりました。
 Part of this stretch already has a second track. Choose “This piece only” to double the piece picked.	この区間の一部はすでに複線です。「この区間のみ」を選び、選んだ区間だけを複線化してください。
 Pass lesson {0} to open it.	レッスン{0}をクリアすると開きます。
@@ -49,6 +50,8 @@ Pays {0} when due	期日に{0}支払い
 Peace Memorial Day	和平記念日
 Peak	ピーク
 Peak trains	ピーク時列車
+Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
+Peak/Off-peak + Night	ピーク／オフピーク＋夜間
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -83,6 +86,7 @@ Planning the line and its price…	路線と価格を計画中…
 Platform	ホーム
 Platform for {0} · {1}	{0}分のホーム · {1}
 Platform layout	ホームの配置
+Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
@@ -165,6 +169,7 @@ Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
 Raise	上げる
+Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
@@ -402,6 +407,8 @@ Saves the 3D view as a picture to share.	3Dの画面を共有用の写真とし�
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saving…	保存中…
 Scenic	観光
+Schedule	ダイヤ
+Schedule set to {0}.	ダイヤを{0}にしました。
 Scheduled service	定期便
 School	学校
 School · about {0} {1} ride here today, in the morning and home after school	学校 · 今日は約{0}人の生徒が利用（朝に通学、放課後に帰宅）
@@ -458,6 +465,8 @@ Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿い
 Series 700	700系
 Series 787	787系
 Series 800	800系
+Series 815	815系
+Series 883	883系
 Series 885	885系
 Series 885 / 787	885／787系
 Service	運行
@@ -539,6 +548,7 @@ Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
 Signal station	信号場
+Signal stations: on the Alishan Forest Railway, trains now stop at Dijiu Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.	信号場：阿里山森林鉄道の第一分道・第二分道では、実物どおり列車はスイッチバックで折り返すためだけに停まり、乗り降りはありません。地図では小さなひし形で表示します。
 Signal {0}	信号場 {0}
 Signal: caution, reserved for {0}	信号：注意（{0}が進路確保）
 Signal: clear	信号：進行
@@ -549,6 +559,7 @@ Simple	シンプル
 Simple Station	簡易駅
 Simulator: a reference for the CPU side only, not GPU figures.	シミュレーター：CPU側の参考値のみで、GPUの数値ではありません。
 Since opening: profit {0}	開業以来の利益 {0}
+Single track	単線
 Single track ahead is taken: add a passing platform or double the track	前方の単線が使用中：行き違い用ホームを追加するか複線化
 Single track with no passing station: under traffic control the line runs at most {0} {1}. Add a second platform track at a station on the way, or double the track.	行き違いできる駅のない単線：運行管理では最大{0}本しか運行できません。途中駅にホームの線路を追加するか、複線化してください。
 Single track, as the real railway is here.	実際の路線どおり単線です。
@@ -618,6 +629,7 @@ Stall alley	屋台通り
 Stand	駐機スポット
 Stand aside	待避
 Standard	標準
+Standard Bus	標準バス
 Standard Day	標準ダイヤ
 Standard cabins and crystal cabins with a glass floor	通常ゴンドラと床がガラスのクリスタルキャビン
 Standard service day	標準ダイヤ
@@ -631,6 +643,7 @@ Start	開始
 Start Free Play	フリープレイを始める
 Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
+Start Maps in 3D	地図を3Dで始める
 Start New Game	ゲームを始める
 Start Over	最初から
 Start a New Game from This Network	この路線網で新しいゲームを始める
@@ -676,6 +689,7 @@ Stationmaster	駅長
 Stations	駅
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels, viaducts and line colours: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Fukuoka City Transportation Bureau or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは福岡市交通局および日本国政府とは関係ありません。
+Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と駅名（日本語）：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路・トンネル・高架橋：© OpenStreetMap contributors、ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with West Japan Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは西日本旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations of lines you buy line up with the real platforms, and Tainan's 1936 station building stands where it really is.	買収した路線の駅は実際のホームの位置にそろい、台南の1936年の駅舎は本来の場所に移りました。
@@ -729,10 +743,13 @@ Stops, their names and the timetable: Kagoshima City Transportation Bureau’s r
 Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.	電停、電停名と時刻表：熊本市交通局のGTFSデータ、CC BY 2.1 JP、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは熊本市交通局とは関係ありません。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Structure	構造
 Structure comparison	構造の比較
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
+Style — {0}	スタイル — {0}
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用
 Subsidiary sales	子会社売上
@@ -743,12 +760,15 @@ Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-b
 Sunset Amber	サンセットアンバー
 Surface	地平
 Surroundings	周辺と土地
+Susp.	懸垂
 Suspended (no buses)	運休中（配車なし）
 Suspended monorail beam	懸垂式モノレール軌道桁
 Switch any line between modern and vintage style on the 3D map, with wooden or lattice masts, semaphores and timber fences.	路線パネルで現代／レトロ様式を切り替えられ、3Dマップ沿線に木柱・トラス架線柱・腕木式信号機・木柵が表示されます。
 Switch to LED Board	LED表示に切り替え
 Switch to Split-Flap	パタパタ表示に切り替え
 Switch to {0}	{0}に切り替え
+Switched to {0}, for {1}.	{0}に切り替えました（{1}）。
+Switched to {0}.	{0}に切り替えました。
 Switches no longer take time to throw.	分岐器の転換に時間がかからなくなりました。
 Switches now take time to throw. A train waits for them before it moves.	分岐器の転換に時間がかかるようになりました。列車は転換を待ってから動きます。
 Switches this line's 3D catenary masts, semaphores and trackside fences to vintage style. Kept on this device; trains and passengers are unchanged.	3D地図上でこの路線の架線柱・腕木式信号機・線路脇の木柵をレトロ仕様に切り替えます。この端末のみに保存され、列車や乗客の挙動は変わりません。
