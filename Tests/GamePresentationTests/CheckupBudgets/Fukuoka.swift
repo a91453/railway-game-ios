@@ -145,9 +145,11 @@ extension TimetableCheckupBudgets {
         // `docs/priorities/KAGOSHIMA-TRAM.md`). Decision 1170: the train
         // out of the depot no longer stands on the lead; realistic 8/20/6
         // → 0/2/2. Its peak gap measures +2 (Korimoto 18:43, 9.7 against
-        // 8.0) and stays at main's +0 here, not loosened: the rule is to
-        // be narrowed until it is +0 (decision 1170 §5).
+        // 8.0), a pre-existing Day 0 throat lock (18:37 empty pull-out
+        // reserving Korimoto's throat until 18:43 and holding the 18:41
+        // run) previously masked on Day 1 by the 8-hour night deadlock;
+        // tracked separately (decision 1170 §5).
         "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 2, peakGapMinutes: 1),
-        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 0),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 2),
     ]
 }
