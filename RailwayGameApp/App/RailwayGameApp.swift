@@ -527,7 +527,15 @@ struct RailwayGameApp: App {
     @MainActor
     private static func readMapPacksThatArrive(into launcher: GameLauncher) {
         _ = NotificationCenter.default.addObserver(forName: MapPackDownloads.statusChanged, object: nil, queue: .main) { _ in
-            Task { @MainActor in await readMapPacksNotRead(into: launcher) }
+            Task { @MainActor in
+                // MAP-PACK-99: the start screen's message of a download
+                // follows it.
+                launcher.refreshMapPackMessage()
+                await readMapPacksNotRead(into: launcher)
+            }
+        }
+        _ = NotificationCenter.default.addObserver(forName: MapPackDownloads.progressChanged, object: nil, queue: .main) { _ in
+            Task { @MainActor in launcher.refreshMapPackMessage() }
         }
         Task { @MainActor in await readMapPacksNotRead(into: launcher) }
     }
