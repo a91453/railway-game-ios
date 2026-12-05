@@ -47,6 +47,9 @@ final class GameAudio {
     /// heard, and the one heard now.
     @ObservationIgnored private var motorLoops: [MotorSound.Loop: AVAudioPlayer] = [:]
     @ObservationIgnored private var audibleMotor: MotorSound.Loop?
+    /// Decision 1180: steel truss bridge low-frequency boom over the running loop.
+    @ObservationIgnored private var bridgePlayer: AVAudioPlayer?
+    @ObservationIgnored private var audibleBridge = false
     /// Decision 346: the sound of the weather the session last asked for
     /// (``WeatherSound``), `nil` for a clear sky.
     @ObservationIgnored private var weather: WeatherSound?
@@ -67,6 +70,9 @@ final class GameAudio {
     /// them (``SantaFlight/Sound``), `nil` for none near; and their loop.
     @ObservationIgnored private var sleighBells: SantaFlight.Sound?
     @ObservationIgnored private var sleighBellsPlayer: AVAudioPlayer?
+    /// Decision 1180: station crowd murmur loop heard near platforms or when standing.
+    @ObservationIgnored private var platformAmbience: PlatformAmbienceSound?
+    @ObservationIgnored private var platformPlayer: AVAudioPlayer?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var music: AVAudioPlayer?
@@ -157,6 +163,7 @@ final class GameAudio {
         updateWeather()
         updateGarbageTruck()
         updateSleighBells()
+        updatePlatformAmbience()
     }
 
     /// Sets one of the three volumes (decision 219, stage 2); the music
@@ -172,6 +179,7 @@ final class GameAudio {
             updateWeather()
             updateGarbageTruck()
             updateSleighBells()
+            updatePlatformAmbience()
         }
     }
 
@@ -208,6 +216,13 @@ final class GameAudio {
         guard sound != sleighBells else { return }
         sleighBells = sound
         updateSleighBells()
+    }
+
+    /// Decision 1180: starts, moves or silences the station platform crowd murmur.
+    func setPlatformAmbience(_ sound: PlatformAmbienceSound?) {
+        guard sound != platformAmbience else { return }
+        platformAmbience = sound
+        updatePlatformAmbience()
     }
 
     /// Takes the music down by `gain` (``MusicDuck``), or brings it back
@@ -322,6 +337,7 @@ final class GameAudio {
         updateWeather()
         updateGarbageTruck()
         updateSleighBells()
+        updatePlatformAmbience()
     }
 
     /// Plays the sound for `cue`, unless sounds are off, the app is not
@@ -559,6 +575,33 @@ final class GameAudio {
                 }
             }
         }
+        // Decision 1180: bridge low-frequency rumble layered beneath running wheels.
+        let bridge = running?.bridge
+        let bridgeLevel = bridge.map { volumes.volume(Self.bridgeVolume * Float($0.volume), for: .effects) } ?? 0
+        let bridgePlaying = plays && soundsOn && isActive && bridgeLevel > 0
+        audibleBridge = bridgePlaying
+        if bridgePlaying, let bridge {
+            if bridgePlayer == nil {
+                let file = RunningSound.Bridge.resource
+                bridgePlayer = Self.player(named: file.name, extension: file.extension, volume: 0, rate: true)
+                bridgePlayer?.numberOfLoops = -1
+            }
+            if let player = bridgePlayer {
+                player.rate = Float(bridge.rate)
+                if !player.isPlaying {
+                    player.volume = 0
+                    player.play()
+                }
+                player.setVolume(bridgeLevel, fadeDuration: 0.5)
+            }
+        } else if let player = bridgePlayer, player.isPlaying {
+            player.setVolume(0, fadeDuration: 0.5)
+            Task { @MainActor [weak self, weak player] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, let player, !self.audibleBridge else { return }
+                player.pause()
+            }
+        }
     }
 
     /// Starts, moves or fades out the weather's loops (decision 346) as
@@ -663,6 +706,35 @@ final class GameAudio {
     /// garbage truck's loudspeaker.
     private static let sleighBellsVolume: Float = 0.4
 
+    /// Decision 1180: station crowd murmur loop, blended gently under chimes.
+    private func updatePlatformAmbience() {
+        let level = platformAmbience.map { volumes.volume(Self.platformVolume * Float($0.volume), for: .effects) } ?? 0
+        if plays, soundsOn, isActive, level > 0, let platformAmbience {
+            if platformPlayer == nil {
+                let file = PlatformAmbienceSound.resource
+                platformPlayer = Self.player(named: file.name, extension: file.extension, volume: 0)
+                platformPlayer?.numberOfLoops = -1
+            }
+            guard let player = platformPlayer else { return }
+            player.pan = Float(platformAmbience.pan)
+            if !player.isPlaying {
+                player.volume = 0
+                player.play()
+            }
+            player.setVolume(level, fadeDuration: 0.8)
+        } else if let player = platformPlayer, player.isPlaying {
+            player.setVolume(0, fadeDuration: 0.8)
+            Task { @MainActor [weak self, weak player] in
+                try? await Task.sleep(for: .milliseconds(900))
+                guard let self, let player, !(self.plays && self.soundsOn && self.isActive && self.platformAmbience != nil) else { return }
+                player.pause()
+            }
+        }
+    }
+
+    private static let platformVolume: Float = 0.25
+    private static let bridgeVolume: Float = 0.28
+
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
         plays && soundsOn && isActive && garbageTruck != nil
@@ -762,6 +834,11 @@ final class GameAudio {
         case .departure: 0.5
         // Decision 883: as loud as an official one (the same peak).
         case .playerDeparture: 0.5
+        case .notchClick: 0.35
+        case .airBrake: 0.42
+        case .brakeRelease: 0.40
+        case .passingTrain: 0.58
+        case .doorLock: 0.48
         }
     }
 
@@ -816,6 +893,10 @@ final class GameAudio {
         // Decision 883: a press of the workshop's play button plays it
         // again from the start (``CuePlayers``).
         case .playerDeparture: .milliseconds(300)
+        case .notchClick: .milliseconds(35)
+        case .airBrake, .brakeRelease: .milliseconds(200)
+        case .passingTrain: .seconds(1)
+        case .doorLock: .seconds(2)
         }
     }
 
@@ -826,7 +907,8 @@ final class GameAudio {
         case .warning: .warning
         case .built, .goalMet, .lineAcquired, .newTrain, .lineOpened: .success
         case .arrival, .track, .transition, .income, .ticketIssued, .horn,
-             .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .departure, .playerDeparture: nil
+             .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .departure, .playerDeparture,
+             .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock: nil
         }
     }
 

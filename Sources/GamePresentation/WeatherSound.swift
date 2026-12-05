@@ -13,6 +13,7 @@ public struct WeatherSound: Hashable, Sendable {
     public enum Loop: String, CaseIterable, Hashable, Sendable {
         case rain
         case typhoon
+        case cabRain
 
         /// The loop's file in the app's `Resources/Audio/` (made by
         /// `tools/audio/make_game_audio.py`).
@@ -20,6 +21,7 @@ public struct WeatherSound: Hashable, Sendable {
             switch self {
             case .rain: ("rain-steady", "caf")
             case .typhoon: ("rain-typhoon", "caf")
+            case .cabRain: ("rain-cab", "caf")
             }
         }
     }
@@ -37,11 +39,20 @@ public struct WeatherSound: Hashable, Sendable {
 
     /// The sound of `weather`, `nil` under a clear sky.
     public init?(weather: MapWeather) {
+        self.init(weather: weather, inCab: false)
+    }
+
+    /// Decision 1180: when driving or riding in cab/window 3D view (`inCab`),
+    /// wet weather plays the roof-muffled `rain-cab.caf` instead of open-air loops.
+    public init?(weather: MapWeather, inCab: Bool) {
         switch weather.sky {
         case .clear: return nil
-        case .rain: self.init(loop: .rain, volume: pow(10, Self.lightRainDecibels / 20), thunders: false)
-        case .thunderstorm: self.init(loop: .rain, volume: 1, thunders: true)
-        case .typhoon: self.init(loop: .typhoon, volume: 1, thunders: true)
+        case .rain:
+            self.init(loop: inCab ? .cabRain : .rain, volume: pow(10, Self.lightRainDecibels / 20), thunders: false)
+        case .thunderstorm:
+            self.init(loop: inCab ? .cabRain : .rain, volume: 1, thunders: true)
+        case .typhoon:
+            self.init(loop: inCab ? .cabRain : .typhoon, volume: 1, thunders: true)
         }
     }
 

@@ -140,8 +140,13 @@ extension GameSession {
     }
 
     public func setManualDriveNotch(_ notch: ManualDrive.Notch) {
-        guard manualDriveRun?.driving != nil else { return }
+        guard let old = manualDriveRun?.driving?.drive.notch else { return }
         manualDriveRun?.driving?.drive.set(notch)
+        if let current = manualDriveRun?.driving?.drive.notch {
+            for cue in ManualDrive.notchCues(from: old, to: current) {
+                playSound?(cue)
+            }
+        }
         publishManualDrive()
     }
 
@@ -256,6 +261,13 @@ extension GameSession {
         // it is heard standing too, not running until the card is closed.
         if drive.isOver { return (0, nil) }
         return (drive.speedKMH, drive.drive)
+    }
+
+    /// Decision 1180: whether the hand-driven train's head is currently on a
+    /// bridge span (`nil` outside manual driving or after the run ended).
+    var manualDriveOnBridge: Bool? {
+        guard let driving = manualDriveRun?.driving, !driving.drive.isOver else { return nil }
+        return driving.track.isOnBridge(at: driving.drive.distance)
     }
 
     private func publishManualDrive() {

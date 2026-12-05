@@ -196,6 +196,12 @@ public final class GameLauncher {
         didSet { session?.weatherSound = weatherSound }
     }
 
+    /// Decision 1180: station crowd murmur heard while a watched train stands
+    /// at or approaches a platform (<= 60×), or when near a platform in 3D view.
+    @ObservationIgnored public var platformAmbienceSound: (@MainActor (PlatformAmbienceSound?) -> Void)? {
+        didSet { session?.platformAmbienceSound = platformAmbienceSound }
+    }
+
     /// Decision 1088 (REF-MUSIC-MOOD-POOLS): tells the app the resolved
     /// ambient music mood pool whenever the camera focus or in-game period
     /// changes.
@@ -2056,6 +2062,8 @@ public final class GameLauncher {
         runningSound?(nil)
         weatherSound?(nil)
         started.weatherSound = weatherSound
+        started.platformAmbienceSound = platformAmbienceSound
+        platformAmbienceSound?(nil)
         started.musicMoodTarget = musicMoodTarget
         started.refreshMusicMood(at: ProcessInfo.processInfo.systemUptime)
         if let news { started.restoreNews(news) }
@@ -2559,6 +2567,7 @@ public final class GameLauncher {
         duckMusic?(1)
         runningSound?(nil)
         weatherSound?(nil)
+        platformAmbienceSound?(nil)
         message = nil
         if left {
             playSound?(.transition)

@@ -716,6 +716,13 @@ public struct Map3DRealTrains: Sendable {
                     guard let a = at(start), let b = at(start - way * laid.length) else { continue }
                     let along = (a - b).length
                     guard along > 1 else { continue }
+                    if car == 0 {
+                        frame.passingTargets.append(TrainPassingTarget(
+                            id: "real:\(index):\(place.key)",
+                            nose: a,
+                            forward: a - b
+                        ))
+                    }
                     shown = true
                     let base = (a + b) * 0.5
                     let bed = Map3DPoint(0, 0.05 - Map3DScene.Builder.bedDrop, 0)

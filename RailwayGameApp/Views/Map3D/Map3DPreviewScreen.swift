@@ -460,6 +460,9 @@ struct Map3DPreviewScreen: View {
             feed.sleighBells = { [weak audio] sound in audio?.setSleighBells(sound) }
             let session = session
             feed.manualDrive = { [weak session] now in session?.stepManualDrive(at: now) }
+            feed.onPassingTrain = { [weak session] in session?.playSound?(.passingTrain) }
+            feed.nearbyStationAmbience = { [weak session] ambience in session?.nearbyStationAmbience = ambience }
+            session.isCabView = isInCabView
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
@@ -467,6 +470,9 @@ struct Map3DPreviewScreen: View {
                 session?.updateMusicMoodFocus(worldX: worldX, worldY: worldY, place: place, at: time)
             }
             refreshCameraSpots()
+        }
+        .onChange(of: isInCabView, initial: true) { _, inCab in
+            session.isCabView = inCab
         }
         .onDisappear {
             if quickBuildTool != nil {
@@ -488,6 +494,10 @@ struct Map3DPreviewScreen: View {
             audio?.setGarbageTruck(nil)
             feed.sleighBells = nil
             audio?.setSleighBells(nil)
+            feed.onPassingTrain = nil
+            feed.nearbyStationAmbience = nil
+            session.nearbyStationAmbience = nil
+            session.isCabView = false
         }
         .sheet(item: $photo.snapshot) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
@@ -860,6 +870,16 @@ struct Map3DPreviewScreen: View {
     /// Decision 333: what the camera follows, a train or (decision 400,
     /// FOLLOWBUS) a bus; a bus has no platform, so its station view is from
     /// behind.
+    private var isInCabView: Bool {
+        guard let follow = followed(ambient: ambientScreen?.ambient) else { return false }
+        switch follow.subject {
+        case .train, .realTrain:
+            return follow.view == .cab || follow.view == .window
+        case .bus, .cabin, .ferry, .aircraft:
+            return false
+        }
+    }
+
     private func followed(ambient: AmbientScreen?) -> Map3DFollow? {
         // Decision 987: a train the photo mode follows, from its own view.
         var view = ambient?.view3D ?? photoMode.followView ?? followView

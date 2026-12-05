@@ -148,6 +148,12 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text($0.place.english, $0.place.chinese), url: "https://archive.org/details/\($0.id)")
                     } + [DataSourceCredit.Link(title: "CC BY 3.0", url: ccBy3URL)]
                 ),
+                // Decision 1180: the cab and trackside effects (notch-click,
+                // air-brake, brake-release, run-bridge, passing-wind,
+                // door-lock, rain-cab) are newly synthesized from third-octave
+                // spectra without bundled third-party audio, and the station
+                // crowd murmur (`crowd-murmur.caf`) is the author's own
+                // recording converted to a loop; none takes a third-party row.
             ]
         )
     }

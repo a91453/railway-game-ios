@@ -1334,6 +1334,32 @@ public final class GameSession {
     /// What the weather was last worked out from: the day and the world's
     /// weather, all it changes with.
     @ObservationIgnored var weatherKey: WeatherKey?
+    /// Decision 1180: background crowd murmur at station platforms, told when
+    /// it changes and silenced (`nil`) away from stations or when paused/fast.
+    @ObservationIgnored public var platformAmbienceSound: (@MainActor (PlatformAmbienceSound?) -> Void)? {
+        didSet {
+            lastPlatformAmbienceSound = nil
+            updatePlatformAmbienceSound()
+        }
+    }
+    @ObservationIgnored var lastPlatformAmbienceSound: PlatformAmbienceSound?
+    /// Decision 1180: `true` while the 3D camera rides in cab/window view,
+    /// muffling exterior rain (`WeatherSound/Loop/cabRain`) and station murmur.
+    @ObservationIgnored public var isCabView = false {
+        didSet {
+            guard oldValue != isCabView else { return }
+            updateWeatherSound()
+            updateFollowSounds()
+        }
+    }
+    /// Decision 1180: spatial station murmur heard from the 3D camera near a
+    /// platform, combined with followed-train station ambience.
+    @ObservationIgnored public var nearbyStationAmbience: PlatformAmbienceSound? {
+        didSet {
+            guard oldValue != nearbyStationAmbience else { return }
+            updatePlatformAmbienceSound()
+        }
+    }
 
     /// The last thing the player put up, which the map marks (decision
     /// 117, ``notePutUp(at:)``); `nil` before any. Never saved.

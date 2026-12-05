@@ -591,6 +591,19 @@ extension ManualDrive {
         }
     }
 
+    /// Decision 1180: mechanical detent and pneumatic valve cues emitted when
+    /// moving the cab master controller from `old` to `new`.
+    public static func notchCues(from old: Notch, to new: Notch) -> [SoundCue] {
+        guard old != new else { return [] }
+        var cues: [SoundCue] = [.notchClick]
+        if new.step < 0, new.step < old.step {
+            cues.append(.airBrake)
+        } else if old.step < 0, new.step > old.step {
+            cues.append(.brakeRelease)
+        }
+        return cues
+    }
+
     public static func leverText(in language: DisplayLanguage) -> String {
         language.text("Handle", "把手")
     }

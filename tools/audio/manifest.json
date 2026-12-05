@@ -9,6 +9,30 @@
   },
   "files": [
     {
+      "file": "air-brake.wav",
+      "kind": "sound",
+      "synth": "make_game_audio.py air_brake(), decision 1180",
+      "sha256": "1c5d447f562bb0dc783f1524fc38318bfbe52a422636914f86978713d90bf3e1",
+      "frames": 57600,
+      "seconds": 1.2,
+      "peakDbfs": -6.94,
+      "rmsDbfs": -25.56,
+      "largestStep": 0.33191,
+      "endLevel": 0.0
+    },
+    {
+      "file": "brake-release.wav",
+      "kind": "sound",
+      "synth": "make_game_audio.py brake_release(), decision 1180",
+      "sha256": "d25d386510516e0650a3c583545629fad61d99ab4d4e09fcacbddd396d7f5b74",
+      "frames": 31200,
+      "seconds": 0.65,
+      "peakDbfs": -6.38,
+      "rmsDbfs": -27.25,
+      "largestStep": 0.38931,
+      "endLevel": 0.0
+    },
+    {
       "file": "build-done.wav",
       "kind": "sound",
       "synth": "make_game_audio.py clack() and pluck(), decision 117",
@@ -100,6 +124,19 @@
       "rmsDbfs": -18.9,
       "largestStep": 0.245,
       "endLevel": 0.0
+    },
+    {
+      "file": "crowd-murmur.caf",
+      "kind": "ambience",
+      "authored": "convert_crowd_murmur(crowd-murmur.wav), decision 1180",
+      "sourceSha256": "71005387c2496bfd66d251e074628fa0be5d0569d89d2e7ba108237f02cae107",
+      "sha256": "71005387c2496bfd66d251e074628fa0be5d0569d89d2e7ba108237f02cae107",
+      "frames": 744000,
+      "seconds": 15.5,
+      "peakDbfs": -7.97,
+      "rmsDbfs": -25.47,
+      "largestStep": 0.1142,
+      "loopSeam": 0.00388
     },
     {
       "file": "departure-a.m4a",
@@ -298,6 +335,18 @@
       "largestStep": 0.10715,
       "endLevel": 0.0,
       "loudnessLufs": -15.69
+    },
+    {
+      "file": "door-lock.wav",
+      "kind": "sound",
+      "synth": "make_game_audio.py door_lock(), decision 1180",
+      "sha256": "abbb95b6b2d664712a24f27ee8f75ee27e5423ca607c6b4d50c2b00c75227472",
+      "frames": 9600,
+      "seconds": 0.2,
+      "peakDbfs": -5.19,
+      "rmsDbfs": -18.88,
+      "largestStep": 0.07056,
+      "endLevel": 0.0
     },
     {
       "file": "garbage-truck.caf",
@@ -910,6 +959,30 @@
       "endLevel": 0.0
     },
     {
+      "file": "notch-click.wav",
+      "kind": "sound",
+      "synth": "make_game_audio.py notch_click(), decision 1180",
+      "sha256": "ef6019f81fd9481fe9b4decb87e0be2a638ad03d2fa736329fbad2263e6163e4",
+      "frames": 4320,
+      "seconds": 0.09,
+      "peakDbfs": -5.19,
+      "rmsDbfs": -24.75,
+      "largestStep": 0.35007,
+      "endLevel": 0.0
+    },
+    {
+      "file": "passing-wind.wav",
+      "kind": "sound",
+      "synth": "make_game_audio.py passing_wind(), decision 1180",
+      "sha256": "ce24bfa9c703cc31ee0e46a19dbd5b60a27cca0d2bacbda4b0ab289b01758dcd",
+      "frames": 43200,
+      "seconds": 0.9,
+      "peakDbfs": -4.44,
+      "rmsDbfs": -21.25,
+      "largestStep": 0.28998,
+      "endLevel": 0.0
+    },
+    {
       "file": "rail-joint.wav",
       "kind": "sound",
       "synth": "make_game_audio.py clack()",
@@ -920,6 +993,18 @@
       "rmsDbfs": -24.39,
       "largestStep": 0.25958,
       "endLevel": 0.0
+    },
+    {
+      "file": "rain-cab.caf",
+      "kind": "weather",
+      "synth": "make_game_audio.py weather(\"cabRain\"), decision 1180",
+      "sha256": "520e8b2c14c972539252039dab845c930998d04b332afda510761852866712b2",
+      "frames": 384000,
+      "seconds": 8.0,
+      "peakDbfs": -5.99,
+      "rmsDbfs": -19.89,
+      "largestStep": 0.05328,
+      "loopSeam": 0.00021
     },
     {
       "file": "rain-steady.caf",
@@ -956,6 +1041,18 @@
       "rmsDbfs": -16.41,
       "largestStep": 0.03964,
       "endLevel": 0.0
+    },
+    {
+      "file": "run-bridge.caf",
+      "kind": "running",
+      "synth": "make_game_audio.py bridge_rumble(), decision 1180",
+      "sha256": "80457eb8ea690d9a9c2569a5547931fc28de38cb584cac493b80e97d8f821d00",
+      "frames": 192000,
+      "seconds": 4.0,
+      "peakDbfs": -6.0,
+      "rmsDbfs": -18.97,
+      "largestStep": 0.07697,
+      "loopSeam": 0.00531
     },
     {
       "file": "run-diesel-coast.caf",

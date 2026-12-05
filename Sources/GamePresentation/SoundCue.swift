@@ -63,6 +63,21 @@ public enum SoundCue: Hashable, Sendable {
     /// set to a melody the player wrote, and these notes play, made on the
     /// device from the piano's samples (``PlayerMelodySynth``).
     case playerDeparture([MelodyNote])
+    /// Decision 1180: the cab master-controller / brake handle moved into
+    /// a new notch during manual driving.
+    case notchClick
+    /// Decision 1180: the manual-drive pneumatic brake valve engaged or
+    /// notched deeper, venting compressed air.
+    case airBrake
+    /// Decision 1180: the manual-drive brake stepped back toward coasting
+    /// and released cylinder pressure.
+    case brakeRelease
+    /// Decision 1180: an opposing train swept close past the followed
+    /// train at speed in 3D view.
+    case passingTrain
+    /// Decision 1180: a followed train's cab/passenger doors locked just as
+    /// its departure began at slow speed (60× or slower).
+    case doorLock
 
     /// When each train in service last arrived at a call, as its service
     /// times record it (`ServiceTimes/arrival`), and whether it stands at
@@ -207,6 +222,29 @@ public enum SoundCue: Hashable, Sendable {
         // Decision 883: made on the device; this file plays only when the
         // samples cannot be read.
         case .playerDeparture: ("departure-a", "m4a")
+        // Decision 1180: cab / trackside cues synthesized to third-octave spectra.
+        case .notchClick: ("notch-click", "wav")
+        case .airBrake: ("air-brake", "wav")
+        case .brakeRelease: ("brake-release", "wav")
+        case .passingTrain: ("passing-wind", "wav")
+        case .doorLock: ("door-lock", "wav")
+        }
+    }
+
+    /// Decision 1180: the `watched` trains whose doors locked to begin leaving
+    /// a stop in this step, at 60× or slower.
+    static func doorLocks(from before: GameWorld, to after: GameWorld, watched: Set<TrainID>) -> [TrainID] {
+        guard !watched.isEmpty,
+              !after.clock.isPaused,
+              after.clock.speed.tenthsPerTick <= DepartureMelody.upTo.tenthsPerTick
+        else { return [] }
+        return watched.sorted().filter { id in
+            guard let earlier = before.train(id: id),
+                  let now = after.train(id: id),
+                  case .waitingAtStop = earlier.execution,
+                  case .travellingToStop = now.execution
+            else { return false }
+            return true
         }
     }
 }

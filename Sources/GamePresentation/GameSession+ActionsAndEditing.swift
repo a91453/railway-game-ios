@@ -234,6 +234,7 @@ extension GameSession {
     struct WeatherKey: Equatable {
         let day: Int64
         let disruptions: Disruptions?
+        let isCabView: Bool
     }
 
     /// Tells the app the sound of the weather the map shows
@@ -242,10 +243,10 @@ extension GameSession {
     /// edit, ``endFollowIfGone()``), and when the app's player is set.
     func updateWeatherSound() {
         guard let weatherSound else { return }
-        let key = WeatherKey(day: world.clock.now.seconds / GameTime.secondsPerDay, disruptions: world.disruptions)
+        let key = WeatherKey(day: world.clock.now.seconds / GameTime.secondsPerDay, disruptions: world.disruptions, isCabView: isCabView)
         guard key != weatherKey else { return }
         weatherKey = key
-        let sound = WeatherSound(weather: MapWeather(world: world))
+        let sound = WeatherSound(weather: MapWeather(world: world), inCab: isCabView)
         guard sound != lastWeatherSound else { return }
         lastWeatherSound = sound
         weatherSound(sound)
