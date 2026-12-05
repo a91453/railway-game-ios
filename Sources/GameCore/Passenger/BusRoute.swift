@@ -120,19 +120,22 @@ public struct BusDay: Hashable, Sendable {
     public let cost: Money
     /// Public-transit operating subsidy credited for this day (always ≤ operating deficit).
     public let subsidy: Money
+    /// Service satisfaction score (`0...100`) recorded when bus satisfaction feedback is active.
+    public let satisfaction: Int?
 
-    public init(day: Int64, riders: Int64, fares: Money, cost: Money, subsidy: Money = .zero) {
+    public init(day: Int64, riders: Int64, fares: Money, cost: Money, subsidy: Money = .zero, satisfaction: Int? = nil) {
         self.day = day
         self.riders = riders
         self.fares = fares
         self.cost = cost
         self.subsidy = subsidy
+        self.satisfaction = satisfaction
     }
 }
 
 extension BusDay: Codable {
     private enum CodingKeys: String, CodingKey {
-        case day, riders, fares, cost, subsidy
+        case day, riders, fares, cost, subsidy, satisfaction
     }
 
     public init(from decoder: any Decoder) throws {
@@ -142,6 +145,7 @@ extension BusDay: Codable {
         fares = try container.decode(Money.self, forKey: .fares)
         cost = try container.decode(Money.self, forKey: .cost)
         subsidy = try container.decodeIfPresent(Money.self, forKey: .subsidy) ?? .zero
+        satisfaction = try container.decodeIfPresent(Int.self, forKey: .satisfaction)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -153,6 +157,7 @@ extension BusDay: Codable {
         if subsidy != .zero {
             try container.encode(subsidy, forKey: .subsidy)
         }
+        try container.encodeIfPresent(satisfaction, forKey: .satisfaction)
     }
 }
 
@@ -371,12 +376,24 @@ public struct BusRoute: Hashable, Sendable {
     /// higher rural public-service subsidy coverage.
     public static let ruralDemandThreshold: Int64 = 300
 
+    /// Daily operating cost adjusted for today's `fuelIndex` (thousandths, 1000 = normal)
+    /// and `roadCongestionBump` (thousandths). Diesel/fuel buses carry 40% fuel sensitivity,
+    /// while `.electric` buses carry only 15% electricity grid variance — shielding them
+    /// during oil price spikes.
+    public func adjustedDailyCost(fuelIndex: Int64, roadCongestionBump: Int64) -> Money {
+        let energyShare: Int64 = vehicle == .electric ? 150 : 400
+        let energyMultiplier = 1_000 + ((fuelIndex - 1_000) * energyShare) / 1_000
+        let totalMultiplier = max(500, energyMultiplier + roadCongestionBump)
+        return Money((dailyCost.amount * totalMultiplier + 500) / 1_000)
+    }
+
     /// Public-transit operating subsidy for a day with `fares` and `cost`.
     /// Covers part of an operating deficit (`cost > fares`) on rural corridors
     /// (70% feeder / 50% rural city) and rail feeders (35%), with +10% eco
-    /// coverage (capped at 80%) for electric buses. Never exceeds the deficit
-    /// and returns zero for ghost routes with zero served demand.
-    public func dailySubsidy(fares: Money, cost: Money) -> Money {
+    /// coverage (capped at 80%, or 90% during car-free promotion days) for
+    /// electric buses. Never exceeds the deficit and returns zero for ghost
+    /// routes with zero served demand.
+    public func dailySubsidy(fares: Money, cost: Money, extraCoveragePercent: Int64 = 0) -> Money {
         guard dailyDepartures > 0, cost > fares else { return .zero }
         let potentialTrips = feederTrips + localTrips
         guard potentialTrips > 0 else { return .zero }
@@ -386,12 +403,59 @@ public struct BusRoute: Hashable, Sendable {
         } else {
             isRural ? 50 : 0
         }
+        if extraCoveragePercent > 0 {
+            coveragePercent += extraCoveragePercent
+        }
         guard coveragePercent > 0 else { return .zero }
         if vehicle == .electric {
-            coveragePercent = min(80, coveragePercent + 10)
+            coveragePercent += 10
         }
+        let maxCoverage: Int64 = extraCoveragePercent > 0 ? 90 : 80
+        coveragePercent = min(maxCoverage, coveragePercent)
         let deficit = cost.amount - fares.amount
         return Money((deficit * coveragePercent) / 100)
+    }
+
+    /// Deterministic service satisfaction score (`0...100`) combining
+    /// headway frequency (0–40), crowding / load factor (0–40), and vehicle
+    /// seated comfort & ride quality (0–20).
+    public func satisfactionScore(demandRiders: Int64? = nil) -> Int {
+        guard let headway, dailyCapacity > 0 else { return 0 }
+        let headwayPoints: Int = switch headway {
+        case ...10: 40
+        case 11...20: 40 - Int(headway - 10)
+        case 21...30: 30 - Int(headway - 20)
+        case 31...60: 20 - Int((headway - 30) / 3)
+        default: 5
+        }
+        let loadRiders = demandRiders ?? days.last?.riders ?? (feederTrips + localTrips)
+        let loadPoints: Int
+        if loadRiders > dailyCapacity {
+            loadPoints = 10
+        } else {
+            let loadPct = loadRiders * 100 / dailyCapacity
+            if loadPct <= 65 {
+                loadPoints = 40
+            } else if loadPct <= 85 {
+                loadPoints = 32
+            } else {
+                loadPoints = 20
+            }
+        }
+        let comfortPoints: Int = switch vehicle {
+        case .coach: 20
+        case .electric: 18
+        case .articulated: 14
+        case .standard: 12
+        case .minibus: (feederTrips + localTrips) < Self.ruralDemandThreshold ? 14 : 10
+        }
+        return min(100, max(0, headwayPoints + loadPoints + comfortPoints))
+    }
+
+    /// Bounded deterministic ridership multiplier in thousandths (`850...1150`)
+    /// derived from `score`: 70 is neutral (1.00×), 100 adds +15%, 40 trims −15%.
+    public static func satisfactionMultiplier(score: Int) -> Int64 {
+        max(850, min(1_150, 1_000 + Int64(score - 70) * 5))
     }
 
     /// What its buses cost a day: the vehicle's ``BusVehicleKind/costPerKilometre``
@@ -437,7 +501,7 @@ public struct BusRoute: Hashable, Sendable {
             && legMetres.allSatisfy { (0...Self.maximumLegMetres).contains($0) } && service.isValid
             && (0...Self.maximumBuses).contains(buses) && (0...StationDemand.maximumDailyTrips).contains(feederTrips)
             && feederMinutes >= 0 && feederMinutes <= GameTime.minutesPerDay && ridersToday >= 0 && (0..<1_000).contains(riderThousandths)
-            && days.count <= Self.keptDays && days.allSatisfy { $0.riders >= 0 && $0.fares >= .zero && $0.cost >= .zero && $0.subsidy >= .zero }
+            && days.count <= Self.keptDays && days.allSatisfy { $0.riders >= 0 && $0.fares >= .zero && $0.cost >= .zero && $0.subsidy >= .zero && ($0.satisfaction.map { (0...100).contains($0) } ?? true) }
             && zip(days, days.dropFirst()).allSatisfy { $0.day < $1.day }
     }
 }
@@ -987,6 +1051,12 @@ extension GameWorld {
         busSubsidies = enabled
     }
 
+    /// Turns deterministic bus satisfaction scoring and bounded ridership
+    /// feedback (`0.85×...1.15×`) on or off. Free.
+    public mutating func setBusSatisfactionFeedback(_ enabled: Bool) {
+        busSatisfactionFeedback = enabled
+    }
+
     /// The day's buses, a row for them all: each route's riders'
     /// ``BusRoute/fare`` in, its ``BusRoute/dailyCost`` out, kept
     /// on the route for ``BusRoute/keptDays`` days.
@@ -996,17 +1066,37 @@ extension GameWorld {
     /// ``BusRoute/dailyCapacity``, the rest staying off.
     mutating func settleBuses(day: Int64, time: GameTime) {
         guard accounts.mode == .management, !busRoutes.isEmpty else { return }
+        let fuelIndex = transitDisruptions ? (disruptions?.fuelSpell(onDay: day)?.index ?? 1_000) : 1_000
+        let congestionBump = roadCongestion(onDay: day)?.busCostBump ?? 0
+        let carFreeBonus = carFreeDay(onDay: day)?.subsidyBonusPercent ?? 0
+        let carFreeBusBoost = carFreeDay(onDay: day)?.demandBoost ?? 0
         var fares = Money.zero, cost = Money.zero, totalSubsidy = Money.zero
         for index in busRoutes.indices {
             let route = busRoutes[index]
-            let riders = min(route.dailyCapacity, route.ridersToday + route.localTrips)
+            let baseDemand = route.ridersToday + route.localTrips
+            let rawDemand = carFreeBusBoost > 0 ? (baseDemand * (1_000 + carFreeBusBoost) + 500) / 1_000 : baseDemand
+            let riders: Int64
+            let daySatisfaction: Int?
+            if busSatisfactionFeedback {
+                let prevScore = route.days.last?.satisfaction ?? route.satisfactionScore(demandRiders: rawDemand)
+                let mult = BusRoute.satisfactionMultiplier(score: prevScore)
+                let adjustedDemand = (rawDemand * mult + 500) / 1_000
+                riders = min(route.dailyCapacity, adjustedDemand)
+                daySatisfaction = route.satisfactionScore(demandRiders: adjustedDemand)
+            } else {
+                riders = min(route.dailyCapacity, rawDemand)
+                daySatisfaction = nil
+            }
             let routeFares = Money(riders * BusRoute.fare.amount)
-            let routeCost = route.dailyCost
-            let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost) : .zero
+            let routeCost = transitDisruptions ? route.adjustedDailyCost(fuelIndex: fuelIndex, roadCongestionBump: congestionBump) : route.dailyCost
+            let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost, extraCoveragePercent: carFreeBonus) : .zero
             fares = fares + routeFares
             cost = cost + routeCost
             totalSubsidy = totalSubsidy + routeSubsidy
-            busRoutes[index].days.append(BusDay(day: day, riders: riders, fares: routeFares, cost: routeCost, subsidy: routeSubsidy))
+            busRoutes[index].days.append(BusDay(
+                day: day, riders: riders, fares: routeFares, cost: routeCost,
+                subsidy: routeSubsidy, satisfaction: daySatisfaction
+            ))
             if busRoutes[index].days.count > BusRoute.keptDays { busRoutes[index].days.removeFirst() }
             busRoutes[index].ridersToday = 0
         }

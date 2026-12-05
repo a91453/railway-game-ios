@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-shrines-munakata-grove: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-shrines-munakata-grove" : {
+      "hash" : "3e5c0be8f38e92ed",
+      "triangles" : 1218
+    },
+    "jp-shrines-munakata-grove-far" : {
+      "hash" : "d15fae784b09a4a9",
+      "triangles" : 600
+    }
+  }
+}

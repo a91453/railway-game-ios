@@ -70,6 +70,26 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         }
     }
 
+    /// Hong Kong's landmarks made before the registry (decision 791): how
+    /// far the drawn ground under their foot rises over it, standing as
+    /// ``Map3DScene/Builder/addHongKongLandmarks(frame:snapshot:)`` puts
+    /// them (decision 798's later note, 2026-12-05: the Convention
+    /// Centre's fix was the first of them brought in after decision 1162).
+    static func hongKongOver() throws -> [(id: String, over: Float)] {
+        try Map3DHongKongLandmark.allCases.map { landmark in
+            var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "hongkong", latitude: landmark.latitude,
+                                                                            longitude: landmark.longitude, half: 400)
+            let model = landmark.model(full: true)
+            let body = LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: .zero, rotation: 0)
+            let footing = builder.landmarkFooting(of: model, body: body, centre: .zero, baseHeight: landmark.baseHeight, sink: 0,
+                                                  deck: nil, registration: nil)
+            let mesh = model.placed(origin: .zero, ground: footing.ground, rotation: 0)
+            let foot = try XCTUnwrap(mesh.vertices.map(\.y).min(), "\(landmark)")
+            let high = mesh.vertices.filter { $0.y <= foot + 0.5 }.map { builder.drawnGround(x: $0.x, z: $0.z) }.max() ?? foot
+            return (landmark.rawValue, high - foot)
+        }
+    }
+
     /// Bungo-Mori: on the highest ground under its foot (1 m apart), its
     /// grass yard capped under its stalls, pit and tracks and reaching
     /// under the lowest.
@@ -114,6 +134,20 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // The pit's floor, 3 cm over its foot, over all of the ground.
         let floors = table.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DDepotFacilities.dark }.map(\.position.y)
         XCTAssertGreaterThan(try XCTUnwrap(floors.min()), high, "the pit's floor over the ground")
+    }
+
+    /// Decision 798's later note: Hong Kong's landmarks made before the
+    /// registry stand on the highest ground under their foot, on a base
+    /// down to the lowest, where the map's ground rose over their surveyed
+    /// foot (the Convention Centre's by 2.0 m, Cheung Kong Center's by
+    /// 5.9 m); none is under it now.
+    func testHongKongLandmarksAreNotUnderTheGround() throws {
+        let measured = try Self.hongKongOver()
+        XCTAssertEqual(measured.count, Map3DHongKongLandmark.allCases.count)
+        // Under the half metre a base is added from (LandmarkMesh.plinthLeast):
+        // the Tsim Sha Tsui Clock Tower's 0.24 m stays as it was.
+        for (id, over) in measured { XCTAssertLessThan(over, Self.sunk, id) }
+        XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
     }
 
     /// Decision 1162's later note (LANDMARK-GROUND): Taipei's seven the
@@ -208,15 +242,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     func testTheGrovesLieOnTheGround() throws {
         let groves = Map3DLandmarkRegistry.landmarks.filter(\.drapes)
         XCTAssertEqual(Set(groves.map(\.id)), ["jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "tw-cien-pagoda-grove",
-                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove"])
+                                               "tpe-temple-zhinan-grove", "tw-wenwu-main-hall-grove", "yamaguchi-rurikoji-pagoda-grove",
+                                               "jp-castles-karatsu-grove", "jp-shrines-munakata-grove"])
         for grove in groves {
             var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
                                                                             longitude: grove.longitude, half: 300)
             for full in [true, false] {
                 let model = grove.model(full: full), name = "\(grove.id)\(full ? "" : "-far")"
                 let survey = LandmarkMesh.GroveSurvey(model, bank: Map3DLandmarkGroves.bank)
-                XCTAssertGreaterThanOrEqual(survey.banks.count, 4, name)
-                XCTAssertGreaterThanOrEqual(survey.others.count, 20, name)
+                // Munakata's woods are three banks; Karatsu's far trees 17.
+                XCTAssertGreaterThanOrEqual(survey.banks.count, 3, name)
+                XCTAssertGreaterThanOrEqual(survey.others.count, 15, name)
                 let laid = builder.laidGrove(model, centre: .zero)
                 func over(_ v: Map3DVertex) -> Float { v.y - builder.drawnGround(x: v.x, z: v.z) }
                 // The trees' triangles, in the model's order, after the banks'.
@@ -268,7 +304,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
                         }
                     }
                 }
-                XCTAssertGreaterThanOrEqual(rooted, 20, name)
+                XCTAssertGreaterThanOrEqual(rooted, 15, name)
                 print(String(format: "LANDMARK-GROVES %@: %d banks, %d trees, bank tops at least %.2f m over the ground, crowns %.2f m, %d triangles",
                              name, survey.banks.count, rooted, lowestInside, deepest, laid.indices.count / 3))
             }
@@ -280,7 +316,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     /// the owner, 2026-12-04, 「下次接入3d要看地形」) is not left under the
     /// map's ground unnoticed.
     func testNoNewLandmarkIsUnderTheGround() throws {
-        let measured = try Self.registeredOver() + Self.taipeiOver()
+        let measured = try Self.registeredOver() + Self.taipeiOver() + Self.hongKongOver()
         XCTAssertGreaterThan(measured.count, 100)
         let sunk = measured.filter { $0.over >= Self.sunk }
         for (id, over) in sunk where !Self.sunkByDesign.contains(id) {

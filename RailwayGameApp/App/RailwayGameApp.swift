@@ -282,6 +282,28 @@ struct RailwayGameApp: App {
                 _ = await session.followAtStopForScreenshot(on: parts[0], near: (latitude, longitude))
             }
         }
+        // MOUNTAIN-FOLLOW-FPS (2026-12-05): the Hohi Line bought from a
+        // game begun round Kumamoto (Fukuoka's map, its third start), a
+        // train 6 km before Aso followed from the cab on the 3D map at 10×,
+        // for a Time Profiler run on the Simulator. In the demo mode, which
+        // has the map open and the money to buy the line.
+        if DebugLaunch.isSet("-profile-follow-aso") {
+            Task {
+                for _ in 0..<480 where !launcher.overseasGrounds.contains(where: { $0.city == .fukuoka }) {
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+                launcher.isDemoMode = true
+                guard launcher.startOverseasMap(.fukuoka, start: 2), let session = launcher.session else { return }
+                for _ in 0..<240 {
+                    if session.buyForScreenshot("jrkyushu:HH") { break }
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+                guard await session.followNearingForScreenshot(on: "jrkyushu:HH", station: "阿蘇", metres: 6_000) else { return }
+                UserDefaults.standard.set(Map3DFollow.View.cab.rawValue, forKey: "map3DFollowView")
+                FrameTimeBenchRunner.shared.open3D?()
+                session.setSpeed(.x10)
+            }
+        }
         if let name = DebugLaunch.value(of: "-screenshot-scene"), let scene = ScreenshotScene(rawValue: name) {
             let opening = launcher.openScreenshotScene(scene)
             // Decision 522: the zoning drag held down, its far cells grey.
@@ -333,6 +355,13 @@ struct RailwayGameApp: App {
                         for _ in 0..<240 {
                             if session.buyForScreenshot(real) { break }
                             try? await Task.sleep(for: .milliseconds(500))
+                        }
+                        // Decision 1159: `-screenshot-follow-zigzag
+                        // <stop>,in` or `<stop>,out`: a train followed
+                        // into or out of that zigzag instead.
+                        if let asked = DebugLaunch.value(of: "-screenshot-follow-zigzag")?.split(separator: ","), asked.count == 2 {
+                            _ = await session.followAtZigzagForScreenshot(on: real, stop: String(asked[0]), leaving: asked[1] == "out")
+                            return
                         }
                         await session.runForScreenshot(until: 7 * 3_600 + 40 * 60)
                         if let train = session.screenshotTrainMidway(on: real) {

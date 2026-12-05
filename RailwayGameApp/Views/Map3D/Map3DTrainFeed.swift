@@ -375,8 +375,10 @@ final class Map3DTrainFeed {
 
     /// Decision 831: whether the winter event's decorations are switched
     /// on in the settings (Santa flies only with them).
+    /// Decision 1166: kept until a setting changes (``SettingsCache``);
+    /// asked every frame.
     private static var festive: Bool {
-        UserDefaults.standard.object(forKey: WinterEvent.decorationsKey) as? Bool ?? true
+        SettingsCache.shared.bool(forKey: WinterEvent.decorationsKey, default: true)
     }
 
     /// Decision 889: the yellow tit now, on the platform nearest `target`;
