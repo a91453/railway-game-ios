@@ -647,7 +647,6 @@ Closes the flight and shows the airport it left on the 3D map.	フライトを�
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
-Coaling stage	給炭台
 Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}

@@ -484,7 +484,6 @@ High speed	高速鉄道
 High-Speed Rail	高速鉄道
 High-rises	高層ビル
 High-speed	高速鉄道
-High-speed 700T and 700 Series	高鉄700T型と700系
 High-speed and intercity express trains with time to spare in their timetable now hold their top speed on long open stretches and slow down approaching the station, still arriving on time.	時刻表に余裕のある新幹線・高鉄・長距離急行は、見通しの良い長い区間で最高速度を維持し、駅の手前で減速して定刻どおりに到着します。
 High-speed crossovers and station tracks are drawn whole again.	高速線の渡り線と駅構内の線路が欠けずに描かれるようになりました。
 High-speed line upkeep	高速鉄道維持費
