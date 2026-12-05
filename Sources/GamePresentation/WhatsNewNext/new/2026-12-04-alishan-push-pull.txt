@@ -1,2 +1,0 @@
-en: On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.
-zh: 阿里山林鐵過之字形折返時，機車留在同一端，和真的一樣上山推、下山拉，不再整列掉頭。

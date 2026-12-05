@@ -228,6 +228,17 @@ final class Map3DBoxInstanceTests: XCTestCase {
                 after += new.far.vertices.count * 40 + new.far.indices.count * 4 + new.farBoxes.count * MemoryLayout<Map3DBoxInstance>.stride
             }
             XCTAssertEqual(instances.chunks.map(\.farBoxes), again.chunks.map(\.farBoxes), label)
+            // Decision 1174 (later note): a station's exterior study that
+            // stands in the scene (Taichung's two stations, 7,180 vertices
+            // far, 324 KB) is a landmark's far model, drawn in the far mesh
+            // the same either way; it is no part of the simplified city
+            // whose memory this measures, so it is counted on neither side.
+            let studies = instances.stationExteriors.reduce(0) { $0 + $1.far.vertices.count * 40 + $1.far.indices.count * 4 }
+            XCTAssertEqual(studies, vertices.stationExteriors.reduce(0) { $0 + $1.far.vertices.count * 40 + $1.far.indices.count * 4 }, label)
+            XCTAssertLessThanOrEqual(studies, after, label)
+            before -= studies
+            after -= studies
+            print("\(label): \(instances.stationExteriors.count) station studies, \(studies / 1_000) KB far, left out")
             XCTAssertGreaterThan(boxes, least, label)
             print("\(label): \(boxes) boxes, the simplified city \(before / 1_000) KB as vertices, \(after / 1_000) KB with instances")
             if cityTiles.isEmpty { XCTAssertLessThan(after * 3, before, "the simplified city in a third of the memory or less") }
