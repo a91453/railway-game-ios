@@ -808,4 +808,68 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(session.world.geoAnchor, world.geoAnchor)
         XCTAssertEqual(asked.cities, [.fukuoka])
     }
+
+    /// MAP-PACK-99: the first launch after an update of the app, with a
+    /// save on Japan's map: the pack on the device is the earlier
+    /// version, so the save is not opened and the start screen says the
+    /// map is downloading. What it says follows the download (0.6.0 (161)
+    /// went on saying 99% until the app was opened again), and once the
+    /// pack is read it says the map can be played, in the same launch.
+    func testTheMessageOfJapansDownloadFollowsItAfterAnUpdate() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = await launcher(in: directory, japan: true)
+        XCTAssertTrue(first.startOverseasMap(.fukuoka), first.message?.text ?? "")
+        first.returnToStart()
+
+        _ = asked()
+        let later = await launcher(in: directory, japan: false)
+        // The app at launch: the earlier version is not taken, the pack is
+        // fetched, and what is on the device counts as all come.
+        MapPackDownloads.note(.fukuoka, .downloading)
+        MapPackDownloads.noteProgress(.fukuoka, 1)
+        await later.continueGame()?.value
+        XCTAssertNil(later.session)
+        XCTAssertEqual(later.message?.text, "日本的地圖下載中（99%），下載完就可以玩。")
+
+        // The new version's download begins, and moves.
+        MapPackDownloads.restartProgress(.fukuoka)
+        later.refreshMapPackMessage()
+        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        MapPackDownloads.noteProgress(.fukuoka, 0.305)
+        later.refreshMapPackMessage()
+        XCTAssertEqual(later.message, StatusMessage(kind: .failure, text: "日本的地圖下載中（30%），下載完就可以玩。"))
+
+        // It is taken, and read without the app being opened again.
+        MapPackDownloads.note(.fukuoka, .downloaded)
+        later.refreshMapPackMessage()
+        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。", "not read yet")
+        await later.reloadRealWorldData {
+            RealWorldData.load(overseas: [.hongKong, .fukuoka], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
+        }.value
+        XCTAssertEqual(later.message, StatusMessage(kind: .success, text: "日本的地圖下載好了，現在可以玩。"))
+        await later.continueGame()?.value
+        XCTAssertNotNil(later.session, later.message?.text ?? "")
+    }
+
+    /// MAP-PACK-99: a message that is no longer the download's is left as
+    /// it is, and the download's is said in Japanese and English too.
+    func testAnotherMessageIsNotTakenForTheDownloads() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = asked()
+        let launcher = await launcher(in: directory, japan: false)
+        XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
+        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        launcher.message = StatusMessage(kind: .failure, text: "別的事")
+        MapPackDownloads.noteProgress(.fukuoka, 0.5)
+        launcher.refreshMapPackMessage()
+        XCTAssertEqual(launcher.message?.text, "別的事")
+        launcher.message = StatusMessage(kind: .failure, text: "日本的地圖下載中，下載完就可以玩。")
+        launcher.refreshMapPackMessage()
+        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。", "forgotten once another message stood")
+
+        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .english), "The map of Japan has downloaded. You can play here now.")
+        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .japanese), "日本の地図のダウンロードが完了しました。ここで遊べます。")
+    }
 }

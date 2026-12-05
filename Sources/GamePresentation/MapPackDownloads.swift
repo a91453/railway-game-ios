@@ -273,6 +273,19 @@ public enum MapPackDownloads {
         if moved { NotificationCenter.default.post(name: progressChanged, object: nil) }
     }
 
+    /// MAP-PACK-99: says a new download of `city`'s pack begins in the same
+    /// try (the new version of one that is on the device, or the pack
+    /// fetched whole again): how much has come starts from nothing again.
+    /// 0.6.0 (161): the packs an update of the app found on the device
+    /// counted as all come, so the new version's download, some minutes,
+    /// stood at 99% from its first moment to its last.
+    public static func restartProgress(_ city: OverseasMap) {
+        store.lock.lock()
+        let moved = store.percents.removeValue(forKey: city) != nil
+        store.lock.unlock()
+        if moved { NotificationCenter.default.post(name: progressChanged, object: nil) }
+    }
+
     /// Decision 1118: the app's way to fetch a city's pack at the player's
     /// word (``ask(_:)``); `nil` in an app that downloads none.
     public static func setAsker(_ asker: (@Sendable (OverseasMap) -> Void)?) {
@@ -601,6 +614,16 @@ extension OverseasMap {
             "你刪除了\(name)的地圖。到設定重新下載就可以玩。"
         )
         }
+    }
+
+    /// MAP-PACK-99: what the start screen says once the map pack it said
+    /// was downloading has been read.
+    public func downloadedText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "The map of \(name) has downloaded. You can play here now.",
+            "\(name)的地圖下載好了，現在可以玩。"
+        )
     }
 
     /// Decision 1118: ``notDownloadedText(_:in:percent:megabytes:)`` of

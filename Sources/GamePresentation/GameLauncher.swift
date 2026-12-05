@@ -34,6 +34,9 @@ public final class GameLauncher {
     /// The outcome of the last start-screen action, such as a save that
     /// would not load.
     public internal(set) var message: StatusMessage?
+    /// MAP-PACK-99: the city and the text of ``message`` while it says
+    /// that city's map pack is not here yet (``refreshMapPackMessage()``).
+    @ObservationIgnored private var mapPackMessage: (city: OverseasMap, text: String)?
     public let language: DisplayLanguage
 
     /// The reference's `AUTOSAVE_INTERVAL_MS`: 15 minutes.
@@ -852,8 +855,11 @@ public final class GameLauncher {
             // asked for now.
             let awaited = overseasAwaited.contains { $0.city == city }
             if awaited { askForMapPack(of: city) }
-            let waiting = awaited ? city.notDownloadedText(in: language) : nil
-            message = StatusMessage(kind: .failure, text: waiting ?? language.text("The real-world data is not ready yet.", "實景資料還沒準備好。"))
+            if awaited {
+                sayNotDownloaded(city)
+            } else {
+                message = StatusMessage(kind: .failure, text: language.text("The real-world data is not ready yet.", "實景資料還沒準備好。"))
+            }
             return false
         }
         // Decision 712: the city's flights open its map.
@@ -1992,7 +1998,7 @@ public final class GameLauncher {
         // asked for now, so the save opens once it is down.
         if let city = awaitedCity(of: world) {
             MapPackDownloads.ask(city)
-            message = StatusMessage(kind: .failure, text: city.notDownloadedText(in: language))
+            sayNotDownloaded(city)
             return false
         }
         // Decision 969: a game on a city's map as it was before the map
@@ -2197,10 +2203,47 @@ public final class GameLauncher {
             // the pack is, and the player is told why.
             if let city = awaitedCity(of: session.world) {
                 MapPackDownloads.ask(city)
-                message = StatusMessage(kind: .failure, text: city.notDownloadedText(in: language))
+                sayNotDownloaded(city)
             }
         }
         isLoadingRealWorldData = false
+        // MAP-PACK-99: the pack the start screen said was downloading may
+        // be among what was read just now.
+        refreshMapPackMessage()
+    }
+
+    /// MAP-PACK-99: the message that `city`'s map pack is not here yet
+    /// (``OverseasMap/notDownloadedText(in:)``), kept so that it follows
+    /// the download (``refreshMapPackMessage()``).
+    private func sayNotDownloaded(_ city: OverseasMap) {
+        let text = city.notDownloadedText(in: language)
+        message = StatusMessage(kind: .failure, text: text)
+        mapPackMessage = (city, text)
+    }
+
+    /// MAP-PACK-99: brings the message that a city's map pack is
+    /// downloading up to date: how far the download is now, and, once the
+    /// pack is read, that the map can be played. The app calls it when a
+    /// download's status or progress changes
+    /// (``MapPackDownloads/statusChanged``, ``MapPackDownloads/progressChanged``).
+    /// Nothing when the message is no longer that one. 0.6.0 (161): the
+    /// message was written once, so the start screen went on saying 99%
+    /// after the map was there, until the app was opened again.
+    public func refreshMapPackMessage() {
+        guard let held = mapPackMessage else { return }
+        guard message?.text == held.text else {
+            mapPackMessage = nil
+            return
+        }
+        if overseasGrounds.contains(where: { $0.city == held.city }) {
+            mapPackMessage = nil
+            message = StatusMessage(kind: .success, text: held.city.downloadedText(in: language))
+            return
+        }
+        let text = held.city.notDownloadedText(in: language)
+        guard text != held.text else { return }
+        message = StatusMessage(kind: .failure, text: text)
+        mapPackMessage = (held.city, text)
     }
 
     // MARK: - Saving
