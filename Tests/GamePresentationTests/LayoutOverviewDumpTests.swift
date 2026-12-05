@@ -242,6 +242,112 @@ final class LayoutOverviewDumpTests: XCTestCase {
         }
     }
 
+    /// Decision 1174: a first-batch station study on the map's drawn
+    /// ground with the demo's real lines laid round it, as the game
+    /// stands it (cut clear of the track): the ground as a grid of the
+    /// drawn heights in the grass's colour 40 m beyond it, the study, and
+    /// the base map's buildings that still stand round it (in one grey),
+    /// `<study>.bin`; and how the ground lies against its foot and how
+    /// many of those buildings any part of it stands over.
+    /// `STATION_STUDY_GROUND` names the studies (`tra-taichung,tra-nangang`).
+    /// Does nothing unless `STATION_STUDY_GROUND_DIR` names a directory.
+    @MainActor
+    func testWriteStationStudiesOnTheirGround() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["STATION_STUDY_GROUND_DIR"], let ids = environment["STATION_STUDY_GROUND"] else {
+            throw XCTSkip("STATION_STUDY_GROUND_DIR or STATION_STUDY_GROUND not set")
+        }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let tiles = try Map3DStationExteriorFootprintsTests.tiles.get()
+        for id in ids.split(separator: ",").map(String.init) {
+            let study = try XCTUnwrap(Map3DStationExteriorBatch1.Station(rawValue: id), id)
+            let (_, built) = try await Map3DStationExteriorsTests.built(round: study)
+            var builder = built.builder
+            let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(study) }, id)
+            let stood = exterior.near
+            let xs = stood.vertices.map(\.x), zs = stood.vertices.map(\.z)
+            let x0 = (xs.min() ?? 0) - 40, x1 = (xs.max() ?? 0) + 40, z0 = (zs.min() ?? 0) - 40, z1 = (zs.max() ?? 0) + 40
+            let step: Float = 2
+            let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = []
+            for row in 0...rows {
+                for column in 0...columns {
+                    let x = x0 + Float(column) * step, z = z0 + Float(row) * step
+                    points.append(Map3DVertex(Map3DPoint(x, builder.drawnGround(x: x, z: z), z), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.cover(.grass), u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var whole = Map3DMesh(vertices: points, indices: corners)
+            whole.append(stood)
+            // The study's plan, metre by metre: every triangle's points.
+            var plan = Set<SIMD2<Int32>>()
+            for start in stride(from: 0, to: stood.indices.count, by: 3) {
+                let a = stood.vertices[Int(stood.indices[start])], b = stood.vertices[Int(stood.indices[start + 1])], c = stood.vertices[Int(stood.indices[start + 2])]
+                guard max(a.y, b.y, c.y) > exterior.origin.y + 0.5 else { continue }
+                let n = max(1, Int(max(hypotf(b.x - a.x, b.z - a.z), hypotf(c.x - a.x, c.z - a.z), hypotf(c.x - b.x, c.z - b.z)).rounded(.up)))
+                for i in 0...n {
+                    for j in 0...(n - i) {
+                        let u = Float(i) / Float(n), v = Float(j) / Float(n)
+                        let x = a.x + (b.x - a.x) * u + (c.x - a.x) * v, z = a.z + (b.z - a.z) * u + (c.z - a.z) * v
+                        plan.insert(SIMD2(Int32(x.rounded(.down)), Int32(z.rounded(.down))))
+                    }
+                }
+            }
+            // The base map's buildings that still stand: not under the
+            // study's outlines (decision 1022), not in a cell the track
+            // or a station took.
+            let m = Double(WorldCoordinate.unitsPerMetre)
+            let region = WorldRegion(minX: builder.originX + Double(x0) * m, minY: builder.originY + Double(z0) * m,
+                                     maxX: builder.originX + Double(x1) * m, maxY: builder.originY + Double(z1) * m)
+            let cleared = built.stations.union(built.exteriors.values.reduce(into: Set<Map3DScene.ChunkKey>()) { $0.formUnion($1) })
+            var standing = 0, covered = 0, deepest: Float = 0
+            let grey = Map3DPalette.concreteWalls[0]
+            for building in Map3DFootprints(tiles: tiles, frame: built.frame, region: region).buildings {
+                guard let ring = building.rings.first, ring.count >= 3 else { continue }
+                let scene = ring.map { builder.point(x: $0.x, y: $0.y, height: 0) }
+                let middle = scene.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(scene.count))
+                guard middle.x >= x0, middle.x <= x1, middle.z >= z0, middle.z <= z1 else { continue }
+                if exterior.outlines.contains(where: { Map3DStationExteriorFootprintsTests.overlaps(scene, $0) }) { continue }
+                let cell = Double(Land.cellLength)
+                let key = Map3DScene.ChunkKey(column: Int(((builder.originX + Double(middle.x) * m) / cell).rounded(.down)),
+                                              row: Int(((builder.originY + Double(middle.z) * m) / cell).rounded(.down)))
+                if cleared.contains(key) { continue }
+                standing += 1
+                let bx = scene.map(\.x), bz = scene.map(\.z)
+                var inside = 0
+                for x in Int32((bx.min() ?? 0).rounded(.down))...Int32((bx.max() ?? 0).rounded(.up)) {
+                    for z in Int32((bz.min() ?? 0).rounded(.down))...Int32((bz.max() ?? 0).rounded(.up)) where plan.contains(SIMD2(x, z)) {
+                        if Map3DStationExterior.distance(from: Map3DPoint(Float(x) + 0.5, 0, Float(z) + 0.5), to: scene) == 0 { inside += 1 }
+                    }
+                }
+                if inside > 0 { covered += 1; deepest = max(deepest, Float(inside)) }
+                let height = Float(max(building.storeys, 1)) * 3.3, ground = scene.map { builder.drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+                var box = LandmarkMesh(full: true)
+                let flat = scene.map { (x: $0.x, y: $0.z) }
+                box.wallBand(flat, ground, flat, ground + height, inside > 0 ? Map3DScene.Builder.barrierRed : grey, LandmarkMesh.plain)
+                box.cap(flat, ground + height, inside > 0 ? Map3DScene.Builder.barrierRed : grey)
+                // LandmarkMesh is x, y, z up: to the scene's x, up, z.
+                let vertices = box.vertices.map { Map3DVertex(Map3DPoint($0.x, $0.z, $0.y), normal: Map3DPoint($0.nx, $0.nz, $0.ny), color: $0.color, u: 0, v: 0, layer: Map3DVertex.plain) }
+                whole.append(Map3DMesh(vertices: vertices, indices: box.indices))
+            }
+            let foot = stood.vertices.map(\.y).min() ?? 0
+            let under = stood.vertices.filter { $0.y <= foot + 0.5 }.map { builder.drawnGround(x: $0.x, z: $0.z) }
+            let outline = exterior.outlines.flatMap { $0 }.map { builder.drawnGround(x: $0.x, z: $0.z) }
+            print("study \(id): kept \(exterior.kept.near) near, \(exterior.kept.far) far; \(exterior.near.triangleCount) and \(exterior.far.triangleCount) triangles; "
+                  + "stands at \(exterior.origin.y) m; the ground at its outlines' corners \(outline.min() ?? 0)...\(outline.max() ?? 0) m, "
+                  + "under its foot \(under.min() ?? 0)...\(under.max() ?? 0) m (rises \((under.max() ?? foot) - foot) m over it); "
+                  + "\(standing) base-map buildings stand in the picture, \(covered) of them under a part of it (the most \(deepest) m2)")
+            try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("\(id).bin"))
+        }
+    }
+
     /// Decision 1167: registered landmarks, each on the map's drawn ground
     /// (a grid of the drawn heights, in the grass's colour, 8 m beyond
     /// it), the ground alone (`<id>-before.bin`) and with the landmark

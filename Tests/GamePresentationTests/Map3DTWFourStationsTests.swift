@@ -199,8 +199,9 @@ final class Map3DTWFourStationsTests: XCTestCase {
     /// `Map3DStudioStation` for Hsinchu and Taichung:
     /// - `hsinchuTRA` replaces the old procedural boxes with the exact studio
     ///   `station-hsinchu` mesh (3,536 near / 1,496 far) plus OSM outline only.
-    /// - `taichungTRA` keeps the 2016 elevated hall and replaces the old
-    ///   procedural brick station with `station-taichung-old` (3,532 / 1,472).
+    /// - `taichungTRA` replaces the old procedural brick station with
+    ///   `station-taichung-old` (3,532 / 1,472); its 2016 elevated hall is
+    ///   the studio's too since decision 1174.
     /// - Neither retains the retired procedural colours (`0x899780`, `0xE5D8C3`,
     ///   `0xC79C89`, `0x90979E`), and `Map3DExteriorStudy.study(for:)` maps
     ///   both profiles so `addStations` never double-draws `addHouse` beside them.
@@ -226,7 +227,7 @@ final class Map3DTWFourStationsTests: XCTestCase {
                                  "hsinchuTRA \(detail) curtainGlass")
         }
 
-        // Taichung Batch-1 study = 2016 elevated hall + studio Old Taichung mesh + outlines (no retired brick/roof).
+        // Taichung Batch-1 study = the studio's 2016 station (decision 1174) + studio Old Taichung mesh + outlines (no retired brick/roof).
         let taichungNear = Map3DStationExteriorBatch1.model(for: .taichungTRA, detail: .near)
         let taichungFar = Map3DStationExteriorBatch1.model(for: .taichungTRA, detail: .far)
         XCTAssertGreaterThan(taichungNear.triangleCount, 3532)
