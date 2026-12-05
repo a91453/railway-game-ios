@@ -1,7 +1,25 @@
+import Foundation
 import XCTest
 @testable import GamePresentation
 
 final class Map3DStationExteriorBatch2Tests: XCTestCase {
+    private static func fenqihuLocal(_ vertex: Map3DVertex) -> (u: Float, w: Float) {
+        let center = Map3DStationExteriorBatch2.fenqihuCenter
+        let angle = Map3DStationExteriorBatch2.fenqihuAngle
+        let c = cosf(angle), s = sinf(angle)
+        let dx = vertex.x - center.east, dz = -vertex.y - center.north
+        return (dx * c + dz * s, -dx * s + dz * c)
+    }
+
+    private static func fenqihuModelPoint(u: Float, w: Float) -> (Float, Float) {
+        let center = Map3DStationExteriorBatch2.fenqihuCenter
+        let angle = Map3DStationExteriorBatch2.fenqihuAngle
+        let c = cosf(angle), s = sinf(angle)
+        let east = u * c - w * s + center.east
+        let north = u * s + w * c + center.north
+        return (east, -north)
+    }
+
     func testAlishanEveryUpperDeckCornerHasConcreteBelow() {
         let model = Map3DStationExteriorBatch2.model(for: .alishan, detail: .near)
         let concrete = Map3DColor.rgb(0xD2D4CF)
@@ -45,11 +63,13 @@ final class Map3DStationExteriorBatch2Tests: XCTestCase {
         let roof = model.vertices.filter { $0.color == Map3DColor.rgb(0x697973) && $0.z >= 3.87 }
         XCTAssertFalse(roof.isEmpty)
         guard !wall.isEmpty,!roof.isEmpty else { return }
-        let wallX=wall.map(\.x),wallY=wall.map(\.y),roofX=roof.map(\.x),roofY=roof.map(\.y)
-        let wallArea=(wallX.max()!-wallX.min()!)*(wallY.max()!-wallY.min()!)
-        let roofArea=(roofX.max()!-roofX.min()!)*(roofY.max()!-roofY.min()!)
+        let wallLocal = wall.map(Self.fenqihuLocal), roofLocal = roof.map(Self.fenqihuLocal)
+        let wallU = wallLocal.map(\.u), wallW = wallLocal.map(\.w)
+        let roofU = roofLocal.map(\.u), roofW = roofLocal.map(\.w)
+        let wallArea = (wallU.max()! - wallU.min()!) * (wallW.max()! - wallW.min()!)
+        let roofArea = (roofU.max()! - roofU.min()!) * (roofW.max()! - roofW.min()!)
         XCTAssertLessThanOrEqual(roofArea/wallArea,1.4)
-        for eave in [wallX.min()!-roofX.min()!,roofX.max()!-wallX.max()!,wallY.min()!-roofY.min()!,roofY.max()!-wallY.max()!] {
+        for eave in [wallU.min()!-roofU.min()!,roofU.max()!-wallU.max()!,wallW.min()!-roofW.min()!,roofW.max()!-wallW.max()!] {
             XCTAssertGreaterThanOrEqual(eave,0.79)
             XCTAssertLessThanOrEqual(eave,1.21)
         }
@@ -62,9 +82,10 @@ final class Map3DStationExteriorBatch2Tests: XCTestCase {
                 return signed.allSatisfy { $0 >= -0.001 } || signed.allSatisfy { $0 <= 0.001 }
             }
         }
-        for east in [roofX.min()!+1.5,roofX.max()!-1.5] {
-            for south in [roofY.min()!+1.5,roofY.max()!-1.5] {
-                XCTAssertTrue(coveredByWall((east,south)),"No wall under roof corner inset 1.5 m at (\(east),\(south))")
+        for u in [roofU.min()!+1.5,roofU.max()!-1.5] {
+            for w in [roofW.min()!+1.5,roofW.max()!-1.5] {
+                let point = Self.fenqihuModelPoint(u: u, w: w)
+                XCTAssertTrue(coveredByWall(point),"No wall under roof corner inset 1.5 m at (\(u),\(w))")
             }
         }
     }
@@ -78,7 +99,7 @@ final class Map3DStationExteriorBatch2Tests: XCTestCase {
             $0.z > 3.9 && abs($0.y - 7) < 9
         })
         XCTAssertFalse(model.vertices.contains {
-            $0.color == Map3DColor.rgb(0xEDEDE8) && $0.x < 20 && $0.z > 1.0
+            $0.color == Map3DColor.rgb(0xEDEDE8) && Self.fenqihuLocal($0).u < 0 && $0.z > 1.0
         }, "Rear white window frames were clipped into detached rods")
     }
     func testFenqihuShelterIsBelowAndSeparateFromMainRoof() {
@@ -87,8 +108,8 @@ final class Map3DStationExteriorBatch2Tests: XCTestCase {
         XCTAssertFalse(shelter.isEmpty)
         // The shelter starts past the front wall and remains below the roof
         // eave, leaving no triangle intersection despite a shallow eave overlap.
-        guard let shelterFront = shelter.map(\.x).min(),let shelterTop=shelter.map(\.z).max() else { return }
-        XCTAssertGreaterThan(shelterFront, 30.5)
+        guard let shelterFront = shelter.map({ Self.fenqihuLocal($0).u }).min(), let shelterTop = shelter.map(\.z).max() else { return }
+        XCTAssertGreaterThan(shelterFront, 3.0)
         XCTAssertLessThan(shelterTop + 0.3, 5.48)
     }
     func testKeelungSouthInternalSteelStaysBelowCanopyAndOldRoofCannotFragment() {

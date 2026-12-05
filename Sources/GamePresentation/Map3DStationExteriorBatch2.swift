@@ -203,6 +203,12 @@ public enum Map3DStationExteriorBatch2 {
         (36.959, 8.304),
     ]
     static let fenqihuOrigin: (Double, Double) = (120.69492, 23.50534)
+    /// Decision 1175 (LANDMARK-OSM-ALIGN): Fenqihu's timber station volume
+    /// turned 43° clockwise to match OSM way 444296747 (47° / -43°) and
+    /// centred on the outline while keeping the north-west roof eave clear
+    /// of platform 444714191's 2.2 m rail clearance corridor (2.34 m).
+    static let fenqihuCenter: (east: Float, north: Float) = (21.30, -7.36)
+    static let fenqihuAngle: Float = -43 * .pi / 180
     // way 444296747; height=none, levels=none, roof=none.
     static let way444296747: [(Float, Float)] = [
         (8.820, -8.416),
@@ -757,33 +763,40 @@ private extension StationKitBuilder {
         }
     }
     mutating func fenqihuTimber(_ detail: Detail) {
-        // The OSM way includes the platform-side roof projection. A 4 m wall
-        // across that whole polygon was removed by the rail clearance cut,
-        // leaving a large roof with only a facade strip. Keep the photographed
-        // station volume in the safe south-east part of the surveyed outline.
-        let x:Float=27.5,z:Float = -9,wood=rgb(0x858784),dark=rgb(0x697973),frame=rgb(0xEDEDE8)
-        box(x,0,z,8,18,4,wood)
+        // Decision 1175 (LANDMARK-OSM-ALIGN): build the photographed timber
+        // station volume around its local origin, then turn it 43° clockwise
+        // onto OSM way 444296747 while keeping the north-west roof eave clear
+        // of platform 444714191's 2.2 m rail clearance corridor.
+        var s = StationKitBuilder()
+        let x: Float = 0, z: Float = 0, wood = rgb(0x858784), dark = rgb(0x697973), frame = rgb(0xEDEDE8)
+        s.box(x, 0, z, 8, 18, 4, wood)
         // studyHip adds 0.4 m per edge: 10 x 20 m roof, 8 x 18 m wall.
         // All four 1 m eaves remain outside the mapped rail corridor.
-        studyHip(x,4,z,9.2,19.2,1.7,dark)
-        windows(x+4.1,1.0,z,16,count:6,glass:rgb(0xAFC2BF),frame:frame,tall:2.3,detail:detail)
+        s.studyHip(x, 4, z, 9.2, 19.2, 1.7, dark)
+        s.windows(x + 4.1, 1.0, z, 16, count: 6, glass: rgb(0xAFC2BF), frame: frame, tall: 2.3, detail: detail)
         if detail == .near {
             for i in 0..<54 {
-                let zz=z-9+(Float(i)+0.5)*18/54
-                box(x+4.08,0.25,zz,0.10,0.07,3.6,rgb(0x747B78))
+                let zz = z - 9 + (Float(i) + 0.5) * 18 / 54
+                s.box(x + 4.08, 0.25, zz, 0.10, 0.07, 3.6, rgb(0x747B78))
             }
-            for side: Float in [-1,1] {
+            for side: Float in [-1, 1] {
                 for i in 0..<5 {
-                    box(x-3.2+Float(i)*1.6,0.25,z+side*9.03,0.10,0.10,3.6,rgb(0x747B78))
+                    s.box(x - 3.2 + Float(i) * 1.6, 0.25, z + side * 9.03, 0.10, 0.10, 3.6, rgb(0x747B78))
                 }
             }
         }
         // Separate platform shelter attaches below the station eave.
-        canopy(x+7,2.7,z,length:6,width:21,rise:0.12,color:rgb(0x77746D))
-        for i in 0..<(detail == .near ? 8 : 4) { let zz=z-9.5+Float(i)*19/Float(detail == .near ? 7:3);box(x+9.9,0,zz,0.34,0.34,2.5,rgb(0x666863)) }
-        box(x,5.65,z,0.22,3,0.18,rgb(0x475651))
-        stationSign(x+4.4,3.15,z,width:10)
-        eaveLights(x+4.4,3.82,z,17,detail:detail)
+        s.canopy(x + 7, 2.7, z, length: 6, width: 21, rise: 0.12, color: rgb(0x77746D))
+        for i in 0..<(detail == .near ? 8 : 4) {
+            let zz = z - 9.5 + Float(i) * 19 / Float(detail == .near ? 7 : 3)
+            s.box(x + 9.9, 0, zz, 0.34, 0.34, 2.5, rgb(0x666863))
+        }
+        s.box(x, 5.65, z, 0.22, 3, 0.18, rgb(0x475651))
+        s.stationSign(x + 4.4, 3.15, z, width: 10)
+        s.eaveLights(x + 4.4, 3.82, z, 17, detail: detail)
+        add(.flat(named: "fenqihu-timber", from: s.mesh),
+            at: Map3DPoint(Map3DStationExteriorBatch2.fenqihuCenter.east, 0, Map3DStationExteriorBatch2.fenqihuCenter.north),
+            angle: Map3DStationExteriorBatch2.fenqihuAngle)
     }
     mutating func alishanCurrent(_ detail: Detail) {
         let x:Float = -2,z:Float=9,concrete=rgb(0xD2D4CF),timber=rgb(0x815C48),roof=rgb(0x5C4845)

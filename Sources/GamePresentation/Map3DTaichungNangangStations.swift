@@ -23,8 +23,9 @@ enum Map3DTaichungNewStation {
     /// The middle of its hall, metres east and north of the study's origin
     /// (``Map3DStationExteriorBatch1/origin(of:)``): where the first
     /// batch's hall stood. The mesh is written turned 20.9529° from east
-    /// towards north about this point, as OpenStreetMap's smallest
-    /// rectangle round the station lies.
+    /// towards north about this point, and ``Map3DStationExteriorBatch1``
+    /// places it at `bearing: 87` (+3° counter-clockwise to 23.9529°) to
+    /// match the real tracks in station (decision 1175).
     static let origin: (east: Float, north: Float) = (18, -24)
 
     /// The model (x east, y north, z up, centimetres), near or `far`;
