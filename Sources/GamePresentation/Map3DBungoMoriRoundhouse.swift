@@ -25,14 +25,19 @@ enum Map3DBungoMoriRoundhouse {
         id: "jp-bungo-mori-roundhouse", map: "fukuoka",
         // The middle of the box round the fan and its turntable.
         latitude: 33.281095, longitude: 131.158469,
-        // The ground under the fan falls 1.4 m (GSI 5 m DEM): the model
-        // stands on a 1.1 m skirt of its own, its floor on the ground at
-        // its middle.
-        sink: 1.1,
         palette: palette,
         encoded: encoded,
+        // Decision 1162: the ground under the fan falls 1.4 m (GSI 5 m
+        // DEM) and the map's 64 m ground 1.0-1.4 m: the yard stands level
+        // on the highest of it, the stalls, the pit and the tracks on a
+        // base of grass (the GSI aerial photograph: gravel tracks in
+        // grass), capped under them, down to the lowest (LANDMARK-PLINTH).
+        // Decision 1135's 1.1 m skirt with the floor on the ground at the
+        // middle left the yard, the pit and the stalls' floor up to 0.8 m
+        // under the ground on its uphill side.
+        plinth: Map3DPalette.cover(.grass),
         // The fan (12 open stalls, 1,921 m² against OpenStreetMap's
         // 1,928 m²) and the flush turntable pit north-west of it, the
-        // smokejacks' caps 11.8 m over the skirt's foot.
-        size: (70.85, 61.45, 11.8))
+        // smokejacks' caps 10.7 m over the floor.
+        size: (70.67, 61.36, 10.7))
 }
