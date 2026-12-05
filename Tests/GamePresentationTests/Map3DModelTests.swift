@@ -70,11 +70,14 @@ final class Map3DModelTests: XCTestCase {
         // 575: the cable car; decision 585, PR-3: the ferries and their pier;
         // decision 699: the aircraft and the airfields' vehicles; decision
         // 708: the coaches and the coach stop.
-        XCTAssertEqual(pack.models.filter { !$0.name.hasPrefix(Map3DTrainLights.prefix) }.count, baseModels + shortSets + longSets + rest
-                       + Map3DCableCar.drawn.count + Map3DFerry.drawn.count + Map3DAircraft.drawn.count + Map3DCoaches.drawn.count + hongKongSignals + winterDecor
-                       + santa + herd + plainWalks + finlandStreet + yellowTit + japanSignals
-                       + japanStreet + bicycles + crossingBoom + bikeParking + secondPeople + oceanPark + turning + tracksideMicroAnim
-                       + railCTreesAndDuck + routeBuses)
+        let modelCounts: [Int] = [
+            baseModels, shortSets, longSets, rest,
+            Map3DCableCar.drawn.count, Map3DFerry.drawn.count, Map3DAircraft.drawn.count, Map3DCoaches.drawn.count,
+            hongKongSignals, winterDecor, santa, herd, plainWalks, finlandStreet, yellowTit, japanSignals,
+            japanStreet, bicycles, crossingBoom, bikeParking, secondPeople, oceanPark, turning,
+            tracksideMicroAnim, railCTreesAndDuck, routeBuses,
+        ]
+        XCTAssertEqual(pack.models.filter { !$0.name.hasPrefix(Map3DTrainLights.prefix) }.count, modelCounts.reduce(0, +))
         // One term per line, typed: as a single sum of 30 terms the type
         // checker took 213 s on it (decision 563).
         let studyModels: [Int] = [

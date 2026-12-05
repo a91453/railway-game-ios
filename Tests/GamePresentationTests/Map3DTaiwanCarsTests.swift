@@ -63,12 +63,25 @@ final class Map3DTaiwanCarsTests: XCTestCase {
         let sleigh = try XCTUnwrap(standard.index(of: SantaFlight.Model.name))
         XCTAssertEqual(standard.index(of: Map3DStreetModel.suv.modelName), sleigh + 1)
         XCTAssertEqual(standard.index(of: Map3DStreetModel.yellowTaxi.modelName), sleigh + 2)
-        let between = Map3DReindeerHerd.drawn.count + Map3DPedestrianSignal.plainDrawn.count + Map3DFinlandStreet.Unit.allCases.count
-            + Map3DYellowTit.drawn.count + Map3DJapanSignal.Unit.allCases.count
-            + Map3DJapanStreet.Unit.allCases.count + Map3DBicycle.Unit.allCases.count + Map3DPedestrian.drawn.count + Map3DCrossingGate.drawn.count
-            + Map3DBikeParking.Unit.allCases.count + Map3DPedestrian.secondDrawn.count + Map3DOceanParkCableway.drawn.count
-            + Map3DTurningRides.drawn.count + Map3DTracksideMicroAnim.drawn.count
-            + Map3DRailCTrees.drawn.count + 2 + Map3DBusRegistry.drawn.count
+        let betweenCounts: [Int] = [
+            Map3DReindeerHerd.drawn.count,
+            Map3DPedestrianSignal.plainDrawn.count,
+            Map3DFinlandStreet.Unit.allCases.count,
+            Map3DYellowTit.drawn.count,
+            Map3DJapanSignal.Unit.allCases.count,
+            Map3DJapanStreet.Unit.allCases.count,
+            Map3DBicycle.Unit.allCases.count,
+            Map3DPedestrian.drawn.count,
+            Map3DCrossingGate.drawn.count,
+            Map3DBikeParking.Unit.allCases.count,
+            Map3DPedestrian.secondDrawn.count,
+            Map3DOceanParkCableway.drawn.count,
+            Map3DTurningRides.drawn.count,
+            Map3DTracksideMicroAnim.drawn.count,
+            Map3DRailCTrees.drawn.count + 2,
+            Map3DBusRegistry.drawn.count,
+        ]
+        let between = betweenCounts.reduce(0, +)
         XCTAssertEqual(standard.models[sleigh + 3 + between].name, Map3DLowFloorBus.routeModel().name)
     }
 
