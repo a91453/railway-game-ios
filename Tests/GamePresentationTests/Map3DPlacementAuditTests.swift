@@ -213,9 +213,27 @@ final class Map3DPlacementAuditTests: XCTestCase {
 
     /// Writes `line` to the test's log at once (`PLACEMENT-AUDIT` lines,
     /// which the nightly job's summary keeps).
+    ///
+    /// HEALTH-161: and, with `PLACEMENT_AUDIT_LOG=<path>`, to that file as
+    /// it is said, with the seconds since the first line. `swift test`
+    /// on Linux prints a test's lines only when the test ends, so a job
+    /// cancelled at its limit showed nothing of how far the audit came;
+    /// ci.yml's placement-audit jobs print the file whatever happened.
     static func say(_ line: String) {
         FileHandle.standardError.write(Data(line.utf8))
+        guard let path = ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_LOG"] else { return }
+        let stamped = String(format: "%5.0f s  ", Date().timeIntervalSince(saidFirst)) + line
+        if let handle = FileHandle(forWritingAtPath: path) {
+            handle.seekToEndOfFile()
+            handle.write(Data(stamped.utf8))
+            try? handle.close()
+        } else {
+            _ = FileManager.default.createFile(atPath: path, contents: Data(stamped.utf8))
+        }
     }
+
+    /// When the first line was said (``say(_:)``).
+    private static let saidFirst = Date()
 
     // MARK: - A country
 
