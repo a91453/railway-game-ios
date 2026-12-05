@@ -202,7 +202,14 @@ extension Map3DScene.Builder {
                 if let plinth = footing.plinth {
                     for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
                 }
-                for full in [true, false] { meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0) }
+                for full in [true, false] {
+                    // Decision 1165: a grove laid on the ground tree by tree.
+                    if landmark.registration?.drapes == true {
+                        meshes[full] = laidGrove(models[full]!, centre: centre)
+                    } else {
+                        meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0)
+                    }
+                }
                 if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
                 // Decision 1110: its parts that turn, at its foot.
                 if let registration = landmark.registration, !registration.turning.isEmpty {
@@ -222,7 +229,9 @@ extension Map3DScene.Builder {
             // OLD-PORT-AUDIT: the ground the model itself covers, not the
             // rectangle round it (Hakata station's, 197 m by 400 m, left
             // 13 real buildings beside it undrawn).
-            state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!))
+            // Decision 1165: a grove stands in no building's place (its
+            // trees keep clear of every outline the map has).
+            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach

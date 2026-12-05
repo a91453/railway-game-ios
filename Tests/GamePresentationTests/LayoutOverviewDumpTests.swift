@@ -83,6 +83,56 @@ final class LayoutOverviewDumpTests: XCTestCase {
         }
     }
 
+    /// Decision 1165 (LANDMARK-GROVES): each grove's landmark on the map's
+    /// drawn ground (a grid of the drawn heights, in the grass's colour,
+    /// 20 m beyond the grove), alone (`<grove>-before.bin`) and with its
+    /// grove laid on the ground as the game lays it (`<grove>-after.bin`).
+    /// Does nothing unless `LANDMARK_GROVES_DIR` names a directory.
+    func testWriteGrovesOnTheirGround() throws {
+        guard let path = ProcessInfo.processInfo.environment["LANDMARK_GROVES_DIR"] else { throw XCTSkip("LANDMARK_GROVES_DIR not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        for grove in Map3DLandmarkRegistry.landmarks where grove.drapes {
+            let landmark = try XCTUnwrap(Map3DLandmarkRegistry.landmarks.first { $0.id + "-grove" == grove.id }, grove.id)
+            var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
+                                                                                longitude: grove.longitude, half: 500)
+            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let centre = builder.point(x: place.x, y: place.y, height: 0)
+            var model = landmark.model(full: true)
+            let body = landmark.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
+                ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: centre, rotation: 0)
+            let footing = builder.landmarkFooting(of: model, body: body, centre: centre, baseHeight: landmark.baseHeight, sink: landmark.sink,
+                                                  deck: landmark.deck, registration: landmark)
+            if let plinth = footing.plinth { model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
+            let stood = model.placed(origin: centre, ground: footing.ground, rotation: 0)
+            let laid = builder.laidGrove(grove.model(full: true), centre: .zero)
+            let xs = laid.vertices.map(\.x), zs = laid.vertices.map(\.z)
+            let x0 = (xs.min() ?? 0) - 20, x1 = (xs.max() ?? 0) + 20, z0 = (zs.min() ?? 0) - 20, z1 = (zs.max() ?? 0) + 20
+            let step = max(1, max(x1 - x0, z1 - z0) / 160)
+            let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = []
+            for row in 0...rows {
+                for column in 0...columns {
+                    let x = x0 + Float(column) * step, z = z0 + Float(row) * step
+                    points.append(Map3DVertex(Map3DPoint(x, builder.drawnGround(x: x, z: z), z), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.cover(.grass), u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var before = Map3DMesh(vertices: points, indices: corners)
+            before.append(stood)
+            var after = before
+            after.append(laid)
+            try write(before, pad: nil, side: 0, to: directory.appendingPathComponent("\(grove.id)-before.bin"))
+            try write(after, pad: nil, side: 0, to: directory.appendingPathComponent("\(grove.id)-after.bin"))
+        }
+    }
+
     func testWriteTheMeshes() throws {
         guard let path = ProcessInfo.processInfo.environment["LAYOUT_OVERVIEW_DIR"] else { throw XCTSkip("LAYOUT_OVERVIEW_DIR not set") }
         let directory = URL(fileURLWithPath: path)
