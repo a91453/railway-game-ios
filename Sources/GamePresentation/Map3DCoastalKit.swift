@@ -14,7 +14,7 @@ public enum Map3DCoastalKit {
         case .coastShelter: "海岸候憩亭"
         case .lifeguardTower: "海灘救生瞭望台"
         case .boatWorkshop: "小船修理屋"
-        case .auctionShelter: "漁港理貨棚"
+        case .auctionShelter: "漁港拍賣棚"
         case .slipway: "小船下水斜台"
         case .seawallStairs: "海堤階梯"
         case .floatingPontoon: "浮筒登船台"
@@ -67,6 +67,12 @@ public enum Map3DCoastalKit {
         public let normal: Map3DPoint
     }
     public static func model(for part: Part) -> Map3DModelPack.Model {
+        // Decision 1172: the auction shelter and the beacon tower are the studio's.
+        switch part {
+        case .auctionShelter: if let m=Map3DCoastalRedesign.model(Map3DCoastalRedesign.shelterName,named:part.id) { return m }
+        case .beaconTower: if let m=Map3DCoastalRedesign.model(Map3DCoastalRedesign.towerName,named:part.id) { return m }
+        default: break
+        }
         var b=StationKitBuilder();b.coastal(part)
         return .flat(named:part.id,from:b.mesh)
     }

@@ -13,6 +13,10 @@ import GameCore
 // commercial kit's stalls and the civic kit's market, the same way.
 // Decision 1104: its venues the studio's models (#2958), each alone on its
 // plot with its far version.
+// Decision 1172: its wharves and marinas with the studio's auction shelter,
+// fishing boats, beacon tower, clubhouse and sailing dinghies, the quay on
+// the highest ground under it and the boats on the map's water
+// (`Map3DPlacedShore.swift`).
 
 extension Map3DScene.Builder {
     /// Each park look's model (``PlacedBuildingKind/looks``): a community
@@ -88,6 +92,12 @@ extension Map3DScene.Builder {
                 ? Self.placedHouseLayouts[building.id.rawValue % Self.placedHouseLayouts.count]
                 : Self.placedKitLayouts[building.kind]?[building.look] else { return false }
             let facing = building.kind.standsOnShore ? seaward(of: building) : facing
+            // Decision 1172: a wharf or a marina its quay on the highest
+            // ground under it and its boats on the map's water.
+            if let shore = layout.shore {
+                addShoreLayout(layout, shore, base: base, facing: facing)
+                return true
+            }
             let right = facing.cross(.up)
             // Decision 398's sequel: a studio model in one of its colour
             // groups by the building's number, from farther its far version.
@@ -168,6 +178,10 @@ extension Map3DScene.Builder {
         /// the building's number and drawn instead of ``mesh``, its far
         /// version instead of ``boxes``; none for the rest.
         var variants: [(mesh: Map3DMesh, far: Map3DMesh)] = []
+        /// Decision 1172: what a layout on the shore has besides ``mesh``
+        /// (what stands on its quay, the quay's top at 0); `nil` for the
+        /// rest (``Map3DScene/Builder/addShoreLayout(_:_:base:facing:)``).
+        var shore: Shore?
 
         /// `parts`' models, each at `x` ahead and `right` of the middle,
         /// `lift` up, turned `angle` (StationKitBuilder's: clockwise seen
@@ -253,16 +267,6 @@ extension Map3DScene.Builder {
         func estate(_ part: Estate, _ x: Float = 0, _ right: Float = 0, _ angle: Float = 0) -> (model: Map3DModelPack.Model, x: Float, right: Float, lift: Float, angle: Float) {
             (Map3DEstateKit.model(for: part), x, right, 0, angle)
         }
-        func coastal(_ part: Map3DCoastalKit.Part, _ x: Float, _ right: Float, lift: Float, _ angle: Float = 0) -> (model: Map3DModelPack.Model, x: Float, right: Float, lift: Float, angle: Float) {
-            (Map3DCoastalKit.model(for: part), x, right, lift, angle)
-        }
-        // The coastal kit's harbour (Map3DCoastalKit.Example.fishingHarbor):
-        // its quay top and water 0.3 m up, a floating thing's origin the
-        // water less its waterline (the coastal-kit skill).
-        let water: Float = 0.3
-        func afloat(_ part: Map3DCoastalKit.Part) -> Float {
-            water - part.connectors.first { $0.name == "waterline" }!.position.z
-        }
         let forecourt = Map3DPalette.forecourt
         typealias Part = (model: Map3DModelPack.Model, x: Float, right: Float, lift: Float, angle: Float)
         func civic(_ part: Map3DCivicKit.Part, _ x: Float, _ right: Float, _ angle: Float = 0) -> Part {
@@ -320,31 +324,14 @@ extension Map3DScene.Builder {
         }, pad: Map3DPalette.plaza) {
             park = studio
         }
-        // The wharf (22 m): the kit's own small fishing harbour, its quay
-        // and water as the kit lays them (``Map3DCoastalKit/model(for:)``),
-        // its water to the sea.
-        let wharf = PlacedKitLayout(Map3DCoastalKit.placements(for: .fishingHarbor).map {
-            (Map3DCoastalKit.model(for: $0.part), $0.position.x, -$0.position.y, $0.position.z, $0.angle)
-        }, pad: nil, recolours: false) { builder in
-            builder.box(-4, 0, -1, 10, 16, water, Map3DPalette.concrete)
-            builder.box(5, -0.15, -1, 8, 16, water + 0.15, Map3DPalette.water)
-        }
-        // The marina (30 m): a quay on the land half, two floating piers
-        // out into the water half with boats moored along them.
-        let marina = PlacedKitLayout([
-            coastal(.floatingPontoon, 2.1, -6, lift: afloat(.floatingPontoon)), coastal(.floatingPontoon, 6.3, -6, lift: afloat(.floatingPontoon)),
-            coastal(.floatingPontoon, 10.5, -6, lift: afloat(.floatingPontoon)),
-            coastal(.floatingPontoon, 2.1, 6, lift: afloat(.floatingPontoon)), coastal(.floatingPontoon, 6.3, 6, lift: afloat(.floatingPontoon)),
-            coastal(.floatingPontoon, 10.5, 6, lift: afloat(.floatingPontoon)),
-            coastal(.motorDinghy, 5, -2.6, lift: afloat(.motorDinghy)), coastal(.motorDinghy, 10, -9.4, lift: afloat(.motorDinghy)),
-            coastal(.rowingSkiff, 9, 2.6, lift: afloat(.rowingSkiff)), coastal(.motorDinghy, 4.5, 9.4, lift: afloat(.motorDinghy)),
-            coastal(.mooringBollard, -0.6, -2.6, lift: water), coastal(.mooringBollard, -0.6, 2.6, lift: water),
-            coastal(.lifeRingStand, -1, 0, lift: water), coastal(.beaconTower, -2, -13, lift: water),
-            coastal(.coastShelter, -10, -6, lift: water), coastal(.kayakRack, -10, 7, lift: water, .pi / 2),
-        ], pad: nil, recolours: false) { builder in
-            builder.box(-7.5, 0, 0, 15, 30, water, Map3DPalette.concrete)
-            builder.box(7.5, -0.15, 0, 15, 30, water + 0.15, Map3DPalette.water)
-        }
+        // Decision 1172. The wharf (22 m): the kit's own small fishing
+        // harbour (``Map3DCoastalKit/placements(for:)`` and
+        // ``Map3DCoastalKit/extras(for:)``): the studio's auction shelter
+        // on the quay, its fishing boats along the quay and by the
+        // floating pier. The marina (30 m): the studio's clubhouse and
+        // beacon tower on the quay, two floating piers out into the water
+        // with its sailing dinghies moored along them.
+        let wharf = PlacedKitLayout.wharf, marina = PlacedKitLayout.marina
         // Decision 361's sequel. A school (46 m): the primary school and its
         // gym facing the street, a pitch and play things behind; or a
         // kindergarten with a playground, a court behind.

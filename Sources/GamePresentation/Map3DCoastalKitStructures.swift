@@ -4,23 +4,7 @@ extension StationKitBuilder {
     mutating func coastalStructure(_ part: Map3DCoastalKit.Part) {
         let wood=Self.coastalWood,blue=Self.coastalBlue,sand=Self.coastalSand,white=Self.white,steel=Self.steel
         switch part {
-        case .beaconTower:
-            // Short broad octagonal tower with an offset service vestibule;
-            // no striped cylinder, cottage, rocky base or animated light beam.
-            cylinder(0,0,0,radius:1.35,height:0.22,color:Map3DPalette.granite,sides:8)
-            coastalFrustum(0,0.22,0,0.95,0.70,3.4,white,sides:8)
-            cylinder(0,3.55,0,radius:1.0,height:0.18,color:blue,sides:8)
-            cylinder(0,3.73,0,radius:0.45,height:0.88,color:white,sides:8)
-            cylinder(0,3.73,0,radius:0.53,height:0.88,color:Self.glass,sides:8)
-            for i in 0..<8 { let a=Float(i)*Float.pi/4
-                box(cosf(a)*0.52,3.73,sinf(a)*0.52,0.065,0.065,0.88,steel)
-                box(cosf(a)*0.92,3.73,sinf(a)*0.92,0.045,0.045,0.65,steel)
-            }
-            coastalRing(Map3DPoint(0,4.37,0),radius:0.92,tube:0.035,color:steel,segments:8)
-            coastalFrustum(0,4.58,0,0.72,0.16,0.42,blue,sides:8)
-            cylinder(0,4.98,0,radius:0.055,height:0.32,color:steel,sides:8)
-            box(0.86,0.22,0,0.70,0.85,1.60,white);pane(1.215,0.23,0,0.5,1.3)
-            for y: Float in [1.6,2.6] { pane(0.84-(y-1.6)*0.073,y,0,0.25,0.4) }
+        case .beaconTower,.auctionShelter: break // The studio's (Map3DCoastalRedesign, decision 1172).
         case .coastShelter:
             box(0,0,0,4.8,3.8,0.12,sand)
             for x: Float in [-1.9,1.9] { for z: Float in [-1.4,1.4] { box(x,0.12,z,0.16,0.16,2.48,steel) } }
@@ -54,13 +38,6 @@ extension StationKitBuilder {
             box(-3.30,1.3,0,0.04,1.8,0.8,Self.glass)
             box(-2.5,0.15,-1.6,0.8,1.1,0.9,wood)
             for z: Float in [-1,1] { box(0,0.15,z,4.8,0.2,0.15,steel) }
-        case .auctionShelter:
-            box(0,0,0,7.8,5.8,0.12,Map3DPalette.concrete)
-            for x: Float in [-3.2,0,3.2] { for z: Float in [-2.4,2.4] { box(x,0.12,z,0.18,0.18,2.8,steel) } }
-            for z: Float in [-2.4,2.4] { box(0,2.78,z,6.7,0.2,0.22,steel) }
-            gable(0,3,0,6.8,5.0,0.6,Map3DPalette.tinRoofs[2])
-            box(-3.25,0.12,0,0.12,4.8,1.2,white)
-            for z: Float in [-2.6,2.6] { box(0,0.12,z,7,0.12,0.04,steel) }
         case .slipway:
             let p=[Map3DPoint(-3,0,-1.5),Map3DPoint(3,0,-1.5),Map3DPoint(3,0.12,-1.5),Map3DPoint(-3,1.2,-1.5)]
             coastalPrism(p,p.map { $0+Map3DPoint(0,0,3) },Map3DPalette.concrete)
