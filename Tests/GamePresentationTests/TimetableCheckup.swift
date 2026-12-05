@@ -136,25 +136,16 @@ enum TimetableCheckup {
             try world.advance(ticks: 1)
             for id in timetabled {
                 guard let line = world.line(id: id), let old = sent[id] else { continue }
-                // KAGOSHIMA-DEPOT-LEAD (decision 1170): two runs sent out
-                // of one stop in the same tick each have their own train,
-                // the earlier run the one that leaves first. (Both were
-                // read off the first train found: at Korimoto the 18:48
-                // run was given the 18:43 run's departure, and the peak
-                // showed a gap of 12 minutes no passenger waited.)
-                var matched: Set<TrainID> = []
-                let sentNow = line.runs.indices.filter { line.runDays[$0] == day && old[$0] != day && looked(line.runs[$0]) }
-                    .sorted { (line.runs[$0].start(onDay: day), $0) < (line.runs[$1].start(onDay: day), $1) }
-                for index in sentNow {
+                for index in line.runs.indices where line.runDays[index] == day && old[index] != day && looked(line.runs[index]) {
                     let run = line.runs[index]
                     let first = line.stops[run.calls(stopCount: line.stops.count)[0]]
                     var train: Train?
-                    for candidate in line.assignedTrains where !matched.contains(candidate) {
+                    for candidate in line.assignedTrains {
                         guard let found = world.train(id: candidate), let stop = found.timetable.first,
                               stop.station == first, stop.arrival.seconds >= before else { continue }
-                        if train.map({ stop.departure < $0.timetable[0].departure }) ?? true { train = found }
+                        train = found
+                        break
                     }
-                    if let train { matched.insert(train.id) }
                     guard let train, let stop = train.timetable.first else {
                         unmatched[id, default: 0] += 1
                         departures[id, default: [:]][index] = world.clock.now.seconds

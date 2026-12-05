@@ -388,12 +388,18 @@ extension GameWorld {
     /// behind them, until the first runs of the morning, which left 6 to
     /// 28 minutes late. As a depot's starting signal clears only with the
     /// way set onto the line, the train now stays on its siding until it
-    /// can stand clear of the lead.
+    /// can stand clear of the lead. Only on a line whose runs stop
+    /// everywhere (decision 605; as decisions 1156 and 1157), whose depot
+    /// has the lead as its only way out (``isOnlyWay(into:lead:from:)``):
+    /// on the Taoyuan Airport MRT, with expresses, the train out of Luzhu
+    /// at 07:03 for Shanbi was kept and Shanbi waited 22.7 minutes at
+    /// 07:44 for a train due every 15.
     func standsOnDepotLead(_ candidate: Train, _ envelopes: AuthorityEnvelopes, authority: Int64, memo: inout DirectionMemo) -> Bool {
         guard authority < envelopes.length, candidate.isDeadheading, let first = candidate.timetable.first,
               station(id: first.station)?.isDepot == true, case .onEdge(let traversal, _)? = candidate.position,
               network.platforms(on: traversal.edge).contains(where: { $0.station == first.station }),
-              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(candidate.id) })
+              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(candidate.id) }),
+              !line.runs.contains(where: { !$0.passes.isEmpty })
         else { return false }
         let key = PathMemo.LineAgainst(line: line.id, length: candidate.length)
         let planned: Set<TrackEdgeID>
@@ -403,12 +409,44 @@ extension GameWorld {
         }
         guard let onto = envelopes.stretches.firstIndex(where: { planned.contains($0.traversal.edge) }), onto > 0 else { return false }
         let lead = bodyStretches(of: candidate) + envelopes.stretches[..<onto]
+        let joins = envelopes.stretches[onto - 1].traversal.edge
+        let single: Bool
+        if let known = memo.paths.singleLead[joins] { single = known } else {
+            let edges = Set(lead.map(\.traversal.edge)).filter { edge in !network.platforms(on: edge).contains { $0.station == first.station } }
+            single = network.endNode(of: envelopes.stretches[onto - 1].traversal).map { isOnlyWay(into: first.station, lead: edges, from: $0) } ?? false
+            memo.paths.singleLead[joins] = single
+        }
+        guard single else { return false }
         var standing = candidate
         standing.reservation = []
         let end = travelling(standing, distance: authority, memo: &memo)
         standing.position = end.position
         standing.movement.cursor = end.cursor
         return network.fouls(held(standing), Set(resources(covering: lead)).union(foulingNodes(covering: lead)))
+    }
+
+    /// Decision 1170: whether the edges `lead` are the depot `depot`'s
+    /// only way to the line near `junction`, where they join it: no other
+    /// track within 8 km of the junction, either way, leads to one of the
+    /// depot's sidings. A depot with a lead in and a lead out (Taoyuan
+    /// Airport MRT's Luzhu) has two; the Kagoshima tram's Kotsukyoku depot
+    /// one, which trains in and out share.
+    func isOnlyWay(into depot: StationID, lead: Set<TrackEdgeID>, from junction: TrackNodeID) -> Bool {
+        let reach = 8_000 * Int64(WorldCoordinate.unitsPerMetre)
+        var best: [TrackNodeID: Int64] = [junction: 0]
+        var open: [(node: TrackNodeID, distance: Int64)] = [(junction, 0)]
+        while let (node, distance) = open.popLast() {
+            guard let ends = network.node(node)?.ends else { continue }
+            for end in ends where !lead.contains(end.edge) {
+                if network.platforms(on: end.edge).contains(where: { $0.station == depot }) { return false }
+                guard let edge = network.ends(ofEdge: end.edge) else { continue }
+                let next = edge.from == node ? edge.to : edge.from, far = distance + edge.length
+                guard far <= reach, far < best[next] ?? .max else { continue }
+                best[next] = far
+                open.append((next, far))
+            }
+        }
+        return true
     }
 
     /// Whether train `other`, following a train, waits for any of
