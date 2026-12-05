@@ -34,7 +34,7 @@ public enum Map3DParkKit {
         case .balanceBeam: "平衡木"
         case .skateQuarterPipe: "滑板四分之一管"
         case .bleachers: "階梯看台"
-        case .gazebo: "八角涼亭"
+        case .gazebo: "飛簷涼亭"
         case .pergola: "格柵花架"
         case .archedFootbridge: "拱形步橋"
         case .parkGate: "公園入口架"
@@ -62,6 +62,12 @@ public enum Map3DParkKit {
     }
     public struct Connector: Sendable { public let name: String;public let position: Map3DPoint;public let normal: Map3DPoint }
     public static func model(for part: Part) -> Map3DModelPack.Model {
+        // Decision 1171: the pavilion and the slide are the studio's.
+        switch part {
+        case .gazebo: if let m=Map3DParkRedesign.model(Map3DParkRedesign.pavilionName,named:part.id) { return m }
+        case .slide: if let m=Map3DParkRedesign.model(Map3DParkRedesign.slideName,named:part.id) { return m }
+        default: break
+        }
         var b=StationKitBuilder();b.park(part);return .flat(named:part.id,from:b.mesh)
     }
 }

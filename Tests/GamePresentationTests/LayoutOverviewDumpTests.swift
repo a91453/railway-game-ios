@@ -137,6 +137,58 @@ final class LayoutOverviewDumpTests: XCTestCase {
         }
     }
 
+    /// Decision 1171: the park kit's scenes round a place of the Taiwan
+    /// map, each on the map's drawn ground (a grid of the drawn heights, in
+    /// the park's colour, 5 m beyond it), as the game stands it
+    /// (`park-<n>.bin`, nearest the place first), and how far the ground
+    /// under each rises over its slab. `PARK_GROUND_AT` is the place,
+    /// `latitude,longitude`. Does nothing unless `PARK_GROUND_DIR` names a
+    /// directory.
+    func testWriteParksOnTheirGround() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["PARK_GROUND_DIR"], let at = environment["PARK_GROUND_AT"]?.split(separator: ",").compactMap({ Double($0) }),
+              at.count == 2 else { throw XCTSkip("PARK_GROUND_DIR and PARK_GROUND_AT not set") }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let tiles = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+        var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: at[0], longitude: at[1], half: 600)
+        let map = Map3DBaseMap(tiles: tiles, frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
+        builder.addParks(map, clearOf: [])
+        var scenes: [(mesh: Map3DMesh, bounds: (min: Map3DPoint, max: Map3DPoint), away: Float)] = []
+        for mesh in builder.closeMeshes.values {
+            guard let bounds = mesh.bounds else { continue }
+            let x: Float = (bounds.min.x + bounds.max.x) / 2, z: Float = (bounds.min.z + bounds.max.z) / 2
+            scenes.append((mesh, bounds, (x * x + z * z).squareRoot()))
+        }
+        scenes.sort { $0.away < $1.away }
+        for (number, scene) in scenes.enumerated() {
+            let mesh = scene.mesh, bounds = scene.bounds
+            let x0 = bounds.min.x - 5, x1 = bounds.max.x + 5, z0 = bounds.min.z - 5, z1 = bounds.max.z + 5
+            let step: Float = 1
+            let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+            var points: [Map3DVertex] = [], corners: [UInt32] = [], over: Float = -.infinity, low = Float.infinity
+            for row in 0...rows {
+                for column in 0...columns {
+                    let x = x0 + Float(column) * step, z = z0 + Float(row) * step, y = builder.drawnGround(x: x, z: z)
+                    if x >= bounds.min.x, x <= bounds.max.x, z >= bounds.min.z, z <= bounds.max.z { over = max(over, y); low = min(low, y) }
+                    points.append(Map3DVertex(Map3DPoint(x, y, z), normal: Map3DPoint(0, 1, 0),
+                                              color: Map3DPalette.cover(.park), u: 0, v: 0, layer: Map3DVertex.plain))
+                }
+            }
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                    corners += [a, c, b, b, c, d]
+                }
+            }
+            var whole = Map3DMesh(vertices: points, indices: corners)
+            whole.append(mesh)
+            print("park-\(number): \(mesh.indices.count / 3) triangles, \(bounds.max.x - bounds.min.x) x \(bounds.max.z - bounds.min.z) m at \((bounds.min.x + bounds.max.x) / 2), \((bounds.min.z + bounds.max.z) / 2); lowest vertex \(bounds.min.y), ground under it \(low) to \(over)")
+            try write(whole, pad: nil, side: 0, to: directory.appendingPathComponent("park-\(number).bin"))
+        }
+    }
+
     /// Decision 1167: registered landmarks, each on the map's drawn ground
     /// (a grid of the drawn heights, in the grass's colour, 8 m beyond
     /// it), the ground alone (`<id>-before.bin`) and with the landmark
