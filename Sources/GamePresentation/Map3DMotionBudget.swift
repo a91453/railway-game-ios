@@ -1,3 +1,5 @@
+import GameCore
+
 // Decision 417: what moves on the 3D map (the trains, the player's buses,
 // the streets' people and vehicles) shares one budget of triangles a
 // frame. The player's trains and buses come first, never fewer; the
@@ -21,9 +23,28 @@ public struct Map3DStreetLimits: Equatable, Sendable {
         self.buses = buses
     }
 
-    /// All `detail` draws (decision 259), with ``Map3DStreetLife/mostBuses``.
+    /// All `detail` draws (decision 259, trimmed in decision 1208), with
+    /// ``Map3DStreetLife/mostBuses``.
     public init(_ detail: Map3DStreetDetail) {
         self.init(people: detail.people, vehicles: detail.vehicles, buses: detail == .off ? 0 : Map3DStreetLife.mostBuses)
+    }
+
+    /// Decision 1208: simulation speed from which decorative street crowds
+    /// halve to spare CPU/GPU/thermal headroom during fast-forward.
+    public static let highSpeedThreshold: GameSpeed = .x60
+
+    /// Decision 1208: whether `speed` trims decorative street people and
+    /// vehicles (`60×` and above; paused, `1×` and `10×` restore normal
+    /// limits immediately).
+    public static func trimsStreets(at speed: GameSpeed) -> Bool {
+        speed.tenthsPerTick >= highSpeedThreshold.tenthsPerTick
+    }
+
+    /// Decision 1208: halves decorative `people` and `vehicles` when `speed`
+    /// is `60×` or above while leaving `buses` untouched.
+    public func scaledForSpeed(_ speed: GameSpeed) -> Map3DStreetLimits {
+        guard Self.trimsStreets(at: speed) else { return self }
+        return Map3DStreetLimits(people: people / 2, vehicles: vehicles / 2, buses: buses)
     }
 }
 
@@ -72,13 +93,15 @@ public enum Map3DDeviceTier: Int, CaseIterable, Comparable, Sendable {
         }
     }
 
-    /// The most of the streets' people, vehicles and buses: on the
-    /// A12–A14 a third of the buses, each the triangles of 15 cars.
+    /// The most of the streets' people, vehicles and buses (decision 417;
+    /// decorative people and vehicles trimmed in decision 1208 while buses
+    /// stay untouched): on the A12–A14 a third of the buses, each the
+    /// triangles of 15 cars.
     public var streetLimits: Map3DStreetLimits {
         switch self {
         case .lower: Map3DStreetLimits(people: Map3DStreetDetail.reduced.people, vehicles: Map3DStreetDetail.reduced.vehicles, buses: 10)
         case .standard: Map3DStreetLimits(streetDetail)
-        case .higher: Map3DStreetLimits(people: 2_000, vehicles: 600, buses: 45)
+        case .higher: Map3DStreetLimits(people: 1_000, vehicles: 280, buses: 45)
         }
     }
 
@@ -110,12 +133,18 @@ public struct Map3DMotionBudget: Equatable, Sendable {
     /// Decision 445: the pedestrian signals' this frame (their faces and
     /// countdowns, close up), taken before the streets'.
     public var signalTriangles: Int
+    /// Decision 1208: the active simulation speed; at `60×` and above,
+    /// decorative street people and vehicles halve while player trains and
+    /// buses stay untouched.
+    public var simulationSpeed: GameSpeed
 
-    public init(tier: Map3DDeviceTier?, step: Map3DLoadStep = .full, trainTriangles: Int = 0, signalTriangles: Int = 0) {
+    public init(tier: Map3DDeviceTier?, step: Map3DLoadStep = .full, trainTriangles: Int = 0, signalTriangles: Int = 0,
+                simulationSpeed: GameSpeed = .x1) {
         self.tier = tier
         self.step = step
         self.trainTriangles = trainTriangles
         self.signalTriangles = signalTriangles
+        self.simulationSpeed = simulationSpeed
     }
 
     /// Decision 445: whether the pedestrian signals are drawn: as long as
@@ -147,7 +176,7 @@ public struct Map3DMotionBudget: Equatable, Sendable {
     /// ``Map3DDeviceTier/streetShare(at:)``.
     public func limits(routeBuses: Int = 0) -> Map3DStreetLimits {
         guard let tier else { return Map3DStreetLimits(people: 0, vehicles: routeBuses, buses: routeBuses) }
-        let full = tier.streetLimits
+        let full = tier.streetLimits.scaledForSpeed(simulationSpeed)
         let streetBuses = max(full.buses - routeBuses, 0)
         let left = Float(tier.triangles - trainTriangles - signalTriangles - routeBuses * Self.busTriangles)
         let vehicles = Float(full.vehicles * Self.vehicleTriangles + streetBuses * Self.busTriangles)

@@ -321,6 +321,10 @@ final class Map3DMetalView: MTKView {
     /// green).
     private var signalModels: Map3DSignalTiming.Models?
     var signalClock: Map3DSignalTiming.Clock?
+    /// Decision 1208: the active simulation speed, forwarded to
+    /// ``Map3DMotionBudget`` so decorative street crowds halve at 60× and
+    /// above and restore immediately when paused or at 1×/10×.
+    var simulationSpeed: GameSpeed = .x1
     /// Decision 445: the pedestrian signals' faces and countdowns in
     /// `models`, drawn close up as `signalClock` shows.
     private var walkModels: Map3DPedestrianSignal.Models?
@@ -1784,7 +1788,10 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 259: the people and vehicles near the target.
         // Decision 417: in what the trains leave of the budget.
-        var budget = Map3DMotionBudget(tier: level?.tier, step: level?.streets ?? .full, trainTriangles: frame?.triangles(in: models?.pack) ?? 0)
+        // Decision 1208: halve decorative street crowds at 60× and above.
+        var budget = Map3DMotionBudget(tier: level?.tier, step: level?.streets ?? .full,
+                                       trainTriangles: frame?.triangles(in: models?.pack) ?? 0,
+                                       simulationSpeed: simulationSpeed)
         // Decision 445: and the pedestrian signals close up, while the
         // streets' people are drawn.
         let drawsWalks = !below && budget.drawsPedestrianSignals

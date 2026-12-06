@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 @testable import GamePresentation
 import XCTest
 
@@ -13,9 +14,12 @@ final class Map3DMotionBudgetTests: XCTestCase {
         XCTAssertEqual(Map3DDeviceTier.forGPUFamily(8), .standard, "the A15–A16 and the M2")
         XCTAssertEqual(Map3DDeviceTier.forGPUFamily(9), .higher, "the A17 Pro, the M3 and on")
         XCTAssertEqual(Map3DDeviceTier.forGPUFamily(10), .higher)
-        // Decision 259's, as before, on the lower two.
-        XCTAssertEqual(Map3DDeviceTier.lower.streetLimits, Map3DStreetLimits(people: 500, vehicles: 150, buses: 10), "a third of the buses")
+        // Decision 1208: decorative people and vehicles trimmed across tiers
+        // while buses stay untouched (10 / 30 / 45).
+        XCTAssertEqual(Map3DDeviceTier.lower.streetLimits, Map3DStreetLimits(people: 300, vehicles: 90, buses: 10), "a third of the buses")
         XCTAssertEqual(Map3DDeviceTier.standard.streetLimits, Map3DStreetLimits(.full))
+        XCTAssertEqual(Map3DDeviceTier.standard.streetLimits, Map3DStreetLimits(people: 700, vehicles: 180, buses: 30))
+        XCTAssertEqual(Map3DDeviceTier.higher.streetLimits, Map3DStreetLimits(people: 1_000, vehicles: 280, buses: 45))
         let higher = Map3DDeviceTier.higher.streetLimits, standard = Map3DDeviceTier.standard.streetLimits
         XCTAssertGreaterThan(higher.people, standard.people)
         XCTAssertGreaterThan(higher.vehicles, standard.vehicles)
@@ -34,11 +38,12 @@ final class Map3DMotionBudgetTests: XCTestCase {
     }
 
     func testAStrongerDeviceKeepsItsStreetsWithMoreLines() {
-        // Five lines of EMU3000s near the eye (the measured 400,000).
-        let standard = Map3DMotionBudget(tier: .standard, trainTriangles: 400_000).limits(routeBuses: 10)
-        let higher = Map3DMotionBudget(tier: .higher, trainTriangles: 400_000).limits(routeBuses: 10)
+        // Heavy EMU3000 traffic near the eye (500,000 triangles) squeezes
+        // standard's vehicles while higher still draws its streets in full.
+        let standard = Map3DMotionBudget(tier: .standard, trainTriangles: 500_000).limits(routeBuses: 10)
+        let higher = Map3DMotionBudget(tier: .higher, trainTriangles: 500_000).limits(routeBuses: 10)
         XCTAssertLessThan(standard.vehicles, 10 + Map3DStreetDetail.full.vehicles)
-        XCTAssertEqual(higher, Map3DStreetLimits(people: 2_000, vehicles: 610, buses: 45))
+        XCTAssertEqual(higher, Map3DStreetLimits(people: 1_000, vehicles: 290, buses: 45))
     }
 
     func testMoreTrainsLeaveTheStreetsFewerVehiclesFirstThenFewerPeople() {
@@ -54,7 +59,7 @@ final class Map3DMotionBudgetTests: XCTestCase {
         }
         XCTAssertTrue(vehiclesFellBeforePeople)
         // However many trains, a tenth of the streets stays.
-        XCTAssertEqual(last, Map3DStreetLimits(people: 140, vehicles: 40, buses: 3))
+        XCTAssertEqual(last, Map3DStreetLimits(people: 70, vehicles: 18, buses: 3))
     }
 
     func testThePlayersBusesAreNeverCutAndShareTheStreetsBuses() {
@@ -66,7 +71,7 @@ final class Map3DMotionBudgetTests: XCTestCase {
         // However busy the lines, the player's buses are all drawn.
         let crowded = Map3DMotionBudget(tier: .standard, trainTriangles: 2_000_000).limits(routeBuses: 40)
         XCTAssertEqual(crowded.buses, 40)
-        XCTAssertEqual(crowded.vehicles, 40 + 40)
+        XCTAssertEqual(crowded.vehicles, 40 + 18)
         // A bus takes a car's room 15 times over.
         let one = Map3DMotionBudget(tier: .standard, trainTriangles: 470_000)
         XCTAssertLessThan(one.limits(routeBuses: 20).vehicles - 20, one.limits().vehicles)
@@ -74,13 +79,66 @@ final class Map3DMotionBudgetTests: XCTestCase {
 
     func testAStepDownTakesAShareOfTheStreets() {
         let budget = Map3DMotionBudget(tier: .standard, step: .fewerOnStreets)
-        XCTAssertEqual(budget.limits(), Map3DStreetLimits(people: 700, vehicles: 200, buses: 15))
-        XCTAssertEqual(Map3DMotionBudget(tier: .standard, step: .fewerPixels).limits(), Map3DStreetLimits(people: 280, vehicles: 80, buses: 6))
+        XCTAssertEqual(budget.limits(), Map3DStreetLimits(people: 350, vehicles: 90, buses: 15))
+        XCTAssertEqual(Map3DMotionBudget(tier: .standard, step: .fewerPixels).limits(), Map3DStreetLimits(people: 140, vehicles: 36, buses: 6))
         // The player's buses still all.
         XCTAssertEqual(Map3DMotionBudget(tier: .standard, step: .fewestOnStreets).limits(routeBuses: 7).buses, 7 + 5)
         // The A12–A14 leave the streets to the player's trains and buses.
-        XCTAssertEqual(Map3DMotionBudget(tier: .lower, step: .fewerOnStreets).limits(), Map3DStreetLimits(people: 250, vehicles: 75, buses: 5))
+        XCTAssertEqual(Map3DMotionBudget(tier: .lower, step: .fewerOnStreets).limits(), Map3DStreetLimits(people: 150, vehicles: 45, buses: 5))
         XCTAssertEqual(Map3DMotionBudget(tier: .lower, step: .fewestOnStreets).limits(routeBuses: 6), Map3DStreetLimits(people: 0, vehicles: 6, buses: 6))
+    }
+
+    /// Decision 1208: at 60× and above, decorative street people and vehicles
+    /// halve while player buses stay untouched; paused, 1× and 10× restore
+    /// normal limits immediately.
+    func testHighSpeedHalvesDecorativeStreetsAndKeepsBusesIntact() {
+        let normalSpeeds: [GameSpeed] = [.paused, .x1, .x10]
+        let highSpeeds: [GameSpeed] = [.x60, .normal, .double, .fast]
+        XCTAssertEqual(Set(normalSpeeds + highSpeeds), Set(GameSpeed.allCases), "every speed covered")
+
+        for speed in normalSpeeds {
+            XCTAssertFalse(Map3DStreetLimits.trimsStreets(at: speed), "\(speed)")
+            for tier in Map3DDeviceTier.allCases {
+                XCTAssertEqual(tier.streetLimits.scaledForSpeed(speed), tier.streetLimits, "\(tier) \(speed)")
+                XCTAssertEqual(Map3DMotionBudget(tier: tier, simulationSpeed: speed).limits(), tier.streetLimits, "\(tier) \(speed)")
+            }
+        }
+
+        let expectedHigh: [Map3DDeviceTier: Map3DStreetLimits] = [
+            .lower: Map3DStreetLimits(people: 150, vehicles: 45, buses: 10),
+            .standard: Map3DStreetLimits(people: 350, vehicles: 90, buses: 30),
+            .higher: Map3DStreetLimits(people: 500, vehicles: 140, buses: 45),
+        ]
+        for speed in highSpeeds {
+            XCTAssertTrue(Map3DStreetLimits.trimsStreets(at: speed), "\(speed)")
+            for tier in Map3DDeviceTier.allCases {
+                let expected = expectedHigh[tier]!
+                XCTAssertEqual(tier.streetLimits.scaledForSpeed(speed), expected, "\(tier) \(speed)")
+                XCTAssertEqual(Map3DMotionBudget(tier: tier, simulationSpeed: speed).limits(), expected, "\(tier) \(speed)")
+                // Player route buses are never reduced at high speed; only
+                // decorative people and non-route vehicles halve.
+                let withBuses = Map3DMotionBudget(tier: tier, simulationSpeed: speed).limits(routeBuses: 10)
+                XCTAssertEqual(withBuses.people, expected.people, "\(tier) \(speed)")
+                XCTAssertEqual(withBuses.vehicles, 10 + expected.vehicles, "\(tier) \(speed)")
+                XCTAssertEqual(withBuses.buses, max(expected.buses, 10), "\(tier) \(speed)")
+            }
+            // Even when lines are heavily crowded, all player buses stay drawn.
+            let crowded = Map3DMotionBudget(tier: .standard, trainTriangles: 2_000_000, simulationSpeed: speed).limits(routeBuses: 40)
+            XCTAssertEqual(crowded.buses, 40, "\(speed)")
+            XCTAssertEqual(crowded.vehicles, 40 + 9, "\(speed)")
+            XCTAssertEqual(crowded.people, 35, "\(speed)")
+            // A device without streets still keeps player route buses.
+            XCTAssertEqual(Map3DMotionBudget(tier: nil, simulationSpeed: speed).limits(routeBuses: 3),
+                           Map3DStreetLimits(people: 0, vehicles: 3, buses: 3), "\(speed)")
+        }
+
+        // Switching from high speed back to paused / 1× / 10× restores immediately.
+        var budget = Map3DMotionBudget(tier: .higher, simulationSpeed: .fast)
+        XCTAssertEqual(budget.limits(), Map3DStreetLimits(people: 500, vehicles: 140, buses: 45))
+        for restored in normalSpeeds {
+            budget.simulationSpeed = restored
+            XCTAssertEqual(budget.limits(), Map3DDeviceTier.higher.streetLimits, "restored at \(restored)")
+        }
     }
 
     func testTheTrainsTrianglesAreTheirModelsBoxesAndShadows() throws {

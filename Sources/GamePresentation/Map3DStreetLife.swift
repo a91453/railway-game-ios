@@ -236,24 +236,25 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     static let helmets = [Map3DColor.rgb(0xFFC86B), Map3DColor.rgb(0xF2F2EE)]
 }
 
-/// How much street life a device draws (decision 259): the most figures
-/// and vehicles in a frame, the nearest first.
+/// How much street life a device draws (decision 259; trimmed in decision
+/// 1208 to reserve GPU/CPU/thermal headroom for 3D real-world models): the
+/// most figures and vehicles in a frame, the nearest first.
 public enum Map3DStreetDetail: Int, CaseIterable, Comparable, Sendable {
     case off, reduced, full
 
     public var people: Int {
         switch self {
         case .off: 0
-        case .reduced: 500
-        case .full: 1_400
+        case .reduced: 300
+        case .full: 700
         }
     }
 
     public var vehicles: Int {
         switch self {
         case .off: 0
-        case .reduced: 150
-        case .full: 400
+        case .reduced: 90
+        case .full: 180
         }
     }
 
