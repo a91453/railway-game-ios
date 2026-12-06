@@ -239,6 +239,27 @@ extension Map3DScene {
         var streetLife = old.streetLife
         streetLife.spots.removeAll { Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0])) }
         streetLife.spots += life.spots
+        // Decision 1210: ensure retained sidewalk/temple spots in rebuilt
+        // chunks stay clear of any newly added or moved track.
+        var rebuiltTracks: [(points: [Map3DPoint], isTunnel: Bool)] = []
+        for alignment in snapshot.edges {
+            let pts = alignment.geometry.points.map { builder.point($0) + Builder.lifted }
+            if pts.count >= 2 {
+                rebuiltTracks.append((points: pts, isTunnel: alignment.edge.structure == .tunnel))
+            }
+        }
+        for lane in realTrains?.shownLanes ?? [] where lane.count >= 2 {
+            rebuiltTracks.append((points: lane, isTunnel: false))
+        }
+        let clearanceGrid = Map3DTrackClearance.Grid(tracks: rebuiltTracks)
+        let crossingZones = crossings.map { crossing in
+            Map3DTrackClearance.CrossingZone(
+                point: crossing.point, along: crossing.along,
+                halfLength: crossing.spread / 2 + 4.5,
+                halfWidth: crossing.kind.width(ramp: false) / 2 + 4.5
+            )
+        }
+        streetLife.spots = Map3DTrackClearance.clipSpots(streetLife.spots, against: clearanceGrid, crossings: crossingZones)
         // Decision 941 (later): the traffic kept over the level crossings
         // there are now (none where the track was taken up).
         streetLife.lift(over: crossings)

@@ -170,6 +170,142 @@ public enum Map3DAircraft {
         /// is doing; `nil` for one parked all day.
         public var flight: FlightID?
         public var phase: Phase?
+        /// Decision 1210: normalized landing-gear deployment (`1` extended on
+        /// the ground/approach, smoothly retracting to `0` during climb).
+        public var gearDeployment: Float = 1
+    }
+
+    /// Decision 1210: pure landing flare, nose-wheel derotation, take-off
+    /// rotation, smooth climb transition and landing-gear retraction kinematics
+    /// shared across platforms.
+    public enum Kinematics {
+        /// Horizontal distance before touchdown over which the landing flare
+        /// transitions from the 3° glide slope to zero touchdown sink rate (m).
+        public static let flareDistance: Double = 300
+        /// Nose-up approach pitch on the 3° glide slope (radians, ~2.9°).
+        public static let approachPitch: Double = 0.05
+        /// Main-gear touchdown nose-up pitch at the end of flare (radians, ~5.7°).
+        public static let touchdownPitch: Double = 0.10
+        /// Duration over which the nose gear lowers smoothly onto the runway
+        /// after main-gear touchdown (seconds).
+        public static let derotationDuration: Double = 4.5
+        /// Duration of the pre-lift-off nose-up rotation on the runway (seconds).
+        public static let rotationDuration: Double = 3.5
+        /// Nose-up pitch at lift-off (radians, ~10.3°).
+        public static let liftOffPitch: Double = 0.18
+        /// Initial climb pitch right after lift-off (radians, ~12.0°).
+        public static let initialClimbPitch: Double = 0.21
+        /// Steady climb pitch once gear retracts and airspeed builds (radians, ~9.7°).
+        public static let steadyClimbPitch: Double = 0.17
+        /// Seconds after lift-off to blend from ``liftOffPitch`` to ``initialClimbPitch``.
+        public static let initialClimbPitchDuration: Double = 4.0
+        /// Seconds after lift-off when landing-gear retraction begins and its duration.
+        public static let gearRetractStart: Double = 5.0
+        public static let gearRetractDuration: Double = 6.0
+        /// Horizontal distance past lift-off over which vertical climb slope
+        /// ramps smoothly from `0` to the 9° climb gradient (m).
+        public static let liftOffBlendDistance: Double = 240
+        /// Seconds after lift-off over which forward speed accelerates from
+        /// `liftOff` to `liftOff + climbSpeedBoost` (m/s).
+        public static let climbAccelDuration: Double = 6.0
+        /// Forward speed gain during initial climb acceleration (m/s).
+        public static let climbSpeedBoost: Double = 8.0
+
+        /// Smooth `x + (1 - x) * x^5` flare progression in `[0, 1]`:
+        /// `f(0) = 0, f'(0) = 1` (C¹ match to the 3° glide path) and
+        /// `f(1) = 1, f'(1) = 0` (vertical velocity approaches 0 at touchdown).
+        public static func flareProgress(_ x: Double) -> Double {
+            guard x.isFinite else { return 0 }
+            let u = min(max(x, 0), 1)
+            let u2 = u * u
+            let u5 = u2 * u2 * u
+            return u + (1 - u) * u5
+        }
+
+        /// Altitude AGL (metres) at `distanceOut` metres before touchdown.
+        public static func landingApproachHeight(distanceOut: Double) -> Double {
+            guard distanceOut.isFinite, distanceOut > 0 else { return 0 }
+            if distanceOut >= flareDistance {
+                return distanceOut * Map3DAircraft.glide
+            }
+            let x = 1 - distanceOut / flareDistance
+            return flareDistance * Map3DAircraft.glide * (1 - flareProgress(x))
+        }
+
+        /// Pitch (radians, nose-up positive) at `distanceOut` metres before touchdown.
+        public static func landingApproachPitch(distanceOut: Double) -> Double {
+            guard distanceOut.isFinite else { return approachPitch }
+            if distanceOut >= flareDistance { return approachPitch }
+            let u = min(max(1 - distanceOut / flareDistance, 0), 1)
+            return approachPitch + (touchdownPitch - approachPitch) * smoothstep(u)
+        }
+
+        /// Pitch (radians) during post-touchdown nose-wheel derotation at
+        /// `secondsAfterTouchdown >= 0`: starts smoothly at ``touchdownPitch``
+        /// with zero slope and settles smoothly to `0` at ``derotationDuration``.
+        public static func landingDerotationPitch(secondsAfterTouchdown: Double) -> Double {
+            guard secondsAfterTouchdown.isFinite else { return 0 }
+            guard secondsAfterTouchdown > 0 else { return touchdownPitch }
+            if secondsAfterTouchdown >= derotationDuration { return 0 }
+            return touchdownPitch * (1 - smoothstep(secondsAfterTouchdown / derotationDuration))
+        }
+
+        /// Pitch (radians) during take-off roll rotation (`rollTime` in `0...rollDuration`).
+        public static func takeOffRotationPitch(rollTime: Double, rollDuration: Double) -> Double {
+            guard rollTime.isFinite, rollDuration.isFinite, rollDuration > 0 else { return 0 }
+            let start = max(0, rollDuration - rotationDuration)
+            guard rollTime > start else { return 0 }
+            let span = max(rollDuration - start, 1e-6)
+            return liftOffPitch * smoothstep((rollTime - start) / span)
+        }
+
+        /// Horizontal distance past lift-off and altitude AGL (metres) at
+        /// `secondsAfterLiftOff >= 0` for a given `liftOffSpeed` (m/s).
+        /// Horizontal velocity is C¹ continuous at lift-off and vertical velocity
+        /// ramps C¹ smoothly from `0` to the 9° climb gradient over ``liftOffBlendDistance``.
+        public static func climbPosition(secondsAfterLiftOff dt: Double, liftOffSpeed: Double) -> (distance: Double, height: Double) {
+            guard dt.isFinite, liftOffSpeed.isFinite, dt > 0, liftOffSpeed > 0 else { return (0, 0) }
+            let up: Double
+            if dt <= climbAccelDuration {
+                up = liftOffSpeed * dt + 0.5 * (climbSpeedBoost / climbAccelDuration) * dt * dt
+            } else {
+                up = liftOffSpeed * dt + climbSpeedBoost * (dt - 0.5 * climbAccelDuration)
+            }
+            let height: Double
+            if up <= liftOffBlendDistance {
+                let w = up / liftOffBlendDistance
+                height = Map3DAircraft.climb * liftOffBlendDistance * w * w * w * (1 - 0.5 * w)
+            } else {
+                height = Map3DAircraft.climb * (up - 0.5 * liftOffBlendDistance)
+            }
+            return (up, height)
+        }
+
+        /// Pitch (radians) during climb at `secondsAfterLiftOff >= 0`: matches
+        /// ``liftOffPitch`` at `dt == 0`, rises smoothly to ``initialClimbPitch``,
+        /// then settles gently to ``steadyClimbPitch`` as the landing gear retracts.
+        public static func climbPitch(secondsAfterLiftOff dt: Double) -> Double {
+            guard dt.isFinite, dt > 0 else { return liftOffPitch }
+            if dt <= initialClimbPitchDuration {
+                return liftOffPitch + (initialClimbPitch - liftOffPitch) * smoothstep(dt / initialClimbPitchDuration)
+            }
+            if dt <= gearRetractStart {
+                return initialClimbPitch
+            }
+            return initialClimbPitch + (steadyClimbPitch - initialClimbPitch) * smoothstep((dt - gearRetractStart) / gearRetractDuration)
+        }
+
+        /// Normalized landing-gear deployment (`1` extended, `0` retracted)
+        /// for `phase` at `secondsAfterLiftOff` (ignored outside `.climb`).
+        public static func gearDeployment(phase: Phase, secondsAfterLiftOff dt: Double = 0) -> Float {
+            guard phase == .climb, dt.isFinite, dt > gearRetractStart else { return 1 }
+            return Float(1 - smoothstep((dt - gearRetractStart) / gearRetractDuration))
+        }
+
+        private static func smoothstep(_ u: Double) -> Double {
+            let t = min(max(u, 0), 1)
+            return t * t * (3 - 2 * t)
+        }
     }
 
     /// Decision 702: a flight, for the camera that follows its aircraft:
@@ -846,12 +982,15 @@ public enum Map3DAircraft {
                 if t < 0 {
                     let out = -t * plan.speed
                     guard out < Map3DAircraft.seenFrom else { return nil }
-                    // The flare: the last 200 m level out.
-                    return doing(.approach, plan.onRunway(plan.aim - out, height: out > 200 ? out * Map3DAircraft.glide : out * out / 200 * Map3DAircraft.glide,
-                                                          pitch: out > 200 ? 0.05 : 0.05 + 0.04 * (1 - out / 200)))
+                    // Decision 1210: smooth flare curve (`x + (1 - x) * x^5`)
+                    // with C¹ glide-slope entry and zero touchdown sink rate.
+                    return doing(.approach, plan.onRunway(plan.aim - out,
+                                                          height: Map3DAircraft.Kinematics.landingApproachHeight(distanceOut: out),
+                                                          pitch: Map3DAircraft.Kinematics.landingApproachPitch(distanceOut: out)))
                 }
                 if t < plan.stop {
-                    return doing(.landingRoll, plan.onRunway(plan.aim + plan.speed * t - Map3DAircraft.braking * t * t / 2, pitch: max(0, 0.09 * (1 - t / 4))))
+                    return doing(.landingRoll, plan.onRunway(plan.aim + plan.speed * t - Map3DAircraft.braking * t * t / 2,
+                                                             pitch: Map3DAircraft.Kinematics.landingDerotationPitch(secondsAfterTouchdown: t)))
                 }
                 guard let rolled = plan.rolled else {
                     // No way to a stand: gone by the runway's end.
@@ -870,22 +1009,28 @@ public enum Map3DAircraft {
             if t > 0 {
                 let liftOff = plan.roll * Map3DAircraft.thrust
                 if t < plan.roll {
-                    return doing(.takeOffRoll, plan.onRunway(plan.start + Map3DAircraft.thrust * t * t / 2, pitch: t > plan.roll - 3 ? 0.07 * (t - (plan.roll - 3)) : 0))
+                    return doing(.takeOffRoll, plan.onRunway(plan.start + Map3DAircraft.thrust * t * t / 2,
+                                                             pitch: Map3DAircraft.Kinematics.takeOffRotationPitch(rollTime: t, rollDuration: plan.roll)))
                 }
-                let up = (t - plan.roll) * (liftOff + 8)
+                let climbTime = t - plan.roll
+                let (up, climbHeight) = Map3DAircraft.Kinematics.climbPosition(secondsAfterLiftOff: climbTime, liftOffSpeed: liftOff)
+                let climbPitch = Map3DAircraft.Kinematics.climbPitch(secondsAfterLiftOff: climbTime)
+                let gear = Map3DAircraft.Kinematics.gearDeployment(phase: .climb, secondsAfterLiftOff: climbTime)
                 let lifted = plan.start + Map3DAircraft.thrust * plan.roll * plan.roll / 2
                 guard flight.id.leg != nil else {
                     guard up < Map3DAircraft.seenFrom else { return nil }
-                    return doing(.climb, plan.onRunway(lifted + up, height: up * Map3DAircraft.climb, pitch: 0.21))
+                    var drawn = plan.onRunway(lifted + up, height: climbHeight, pitch: climbPitch)
+                    drawn.gearDeployment = gear
+                    return doing(.climb, drawn)
                 }
                 // Decision 771: a route's aircraft climbs on to its
                 // cruise's start, turning towards where it flies.
-                guard up * Map3DAircraft.climb < Map3DAircraft.cruiseHeight else { return nil }
+                guard climbHeight < Map3DAircraft.cruiseHeight else { return nil }
                 let off = plan.onRunway(lifted).ground
                 let toward = flight.target.flatMap { Map3DPoint($0.x - off.x, 0, $0.z - off.z).normalized }
                 let at = Self.climbed(up, from: off, forward: plan.forward, toward: toward)
-                return doing(.climb, Drawn(ground: at.ground, height: Float(up * Map3DAircraft.climb), forward: at.forward, pitch: 0.21,
-                                           kind: flight.kind, livery: flight.livery, flying: true, flight: flight.id))
+                return doing(.climb, Drawn(ground: at.ground, height: Float(climbHeight), forward: at.forward, pitch: Float(climbPitch),
+                                           kind: flight.kind, livery: flight.livery, flying: true, flight: flight.id, gearDeployment: gear))
             }
             // It waits lined up for 25 seconds.
             if t > -25 { return doing(.lineUp, plan.onRunway(plan.start)) }

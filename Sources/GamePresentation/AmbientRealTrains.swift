@@ -299,11 +299,27 @@ extension Map3DRealTrains {
         ahead.y = 0
         guard let forward = ahead.normalized else { return nil }
         var bases: [Map3DPoint] = []
-        for car in cars {
+        var secondForward: Map3DPoint?
+        var secondSpan: Float = 0
+        for (carIndex, car) in cars.enumerated() {
             let start = front - way * car.start
-            if let p = at(start), let q = at(start - way * car.length) { bases.append((p + q) * 0.5) }
+            if let p = at(start), let q = at(start - way * car.length) {
+                bases.append((p + q) * 0.5)
+                if carIndex == 1 {
+                    var delta = p - q
+                    delta.y = 0
+                    let span = (Map3DPoint(a.x - b.x, 0, a.z - b.z).length + delta.length) * 0.5
+                    if span > 1, let norm = delta.normalized {
+                        secondForward = norm
+                        secondSpan = span
+                    }
+                }
+            }
         }
         let middle = bases.isEmpty ? nil : bases.reduce(Map3DPoint(0, 0, 0), +) * (1 / Float(bases.count))
+        let curvature: Float? = secondForward.map { backForward in
+            Map3DCamera.turnFromNorth(Map3DFollow.heading(of: forward) - Map3DFollow.heading(of: backForward)) / secondSpan
+        }
         // Decision 1178: how far it runs in the second before (after, in
         // the day's first second), in metres.
         var speed: Float = 0
@@ -315,6 +331,7 @@ extension Map3DRealTrains {
         }
         return Map3DFollow.Pose(forward: forward, nose: a, rail: (a + b) * 0.5, middle: middle,
                                 length: Float(length * 1_000), speed: speed,
-                                cabVariant: Map3DCabModels.variant(forModelKey: formation.key))
+                                cabVariant: Map3DCabModels.variant(forModelKey: formation.key),
+                                curvature: curvature)
     }
 }

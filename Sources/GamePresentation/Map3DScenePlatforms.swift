@@ -97,9 +97,12 @@ extension Map3DScene.Builder {
             // back as far as its straight ends would reach in.
             let standBack = stop ? Map3DTramStop.standBack(track: line, side: side, edge: edge) : 0
             let offset = side * (edge + standBack + width / 2)
-            // Decision 259: its waiting crowd, and the station's
-            // passengers outside.
-            addStationLife(line: laid, offset: offset, width: width, station: platform.platform.station)
+            // Decision 259: its waiting crowd, and the station's passengers
+            // outside; decision 1210: omit `.stationFront` behind island
+            // platforms (partner track sits 5 m out), elevated/bridge decks,
+            // and street tram stops so pedestrians never land on tracks.
+            let hasStationFront = !island && !stop && platform.structure == .surface
+            addStationLife(line: laid, offset: offset, width: width, station: platform.platform.station, outside: hasStationFront)
             if stop, let path = Map3DStreetLife.Path(line) {
                 // HEIGHT-AUDIT 1: the model's foot is the rails (its z 0),
                 // so it is placed on `line`, not on `laid`, which is

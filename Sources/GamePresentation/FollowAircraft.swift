@@ -69,6 +69,26 @@ extension Map3DAircraft {
         return phase != .climb || Double(drawn.height) < followedOut * climb
     }
 
+    /// Decision 1210: climb altitude (metres AGL) below which the follow camera
+    /// keeps tight heading lock during initial lift-off before relaxing into
+    /// smooth chase tracking for high-altitude climb and cruise turns.
+    public static let initialClimbLockHeight: Float = 150
+
+    /// Decision 1210: whether following `aircraft` uses tight heading lock
+    /// (`LerpFactor = 1.0`) to eliminate lag during approach, touchdown rollout,
+    /// take-off roll, and initial lift-off climb.
+    public static func usesTightFollow(_ aircraft: Drawn) -> Bool {
+        guard let phase = aircraft.phase else { return false }
+        switch phase {
+        case .approach, .landingRoll, .takeOffRoll:
+            return true
+        case .climb:
+            return aircraft.height < initialClimbLockHeight
+        case .taxiIn, .parked, .pushBack, .taxiOut, .lineUp:
+            return false
+        }
+    }
+
     /// Where `aircraft` is and which way it faces, as the follow camera
     /// reads it: the camera looks at the middle of its body; its window
     /// seat is on the left, ahead of the wing of a jet and of the
@@ -94,7 +114,8 @@ extension Map3DAircraft {
         return Map3DFollow.Pose(forward: forward, nose: at(0, 0, shape.centre), rail: middle,
                                 middle: middle - Map3DPoint(0, shape.centre, 0), length: sideLength(size.length), ground: nil, inTunnel: false,
                                 bodyHeight: 2 * shape.centre,
-                                window: .init(across: seat.dot(left), height: seat.y + shape.centre, lookDown: windowLookDown, ahead: seat.dot(forward)))
+                                window: .init(across: seat.dot(left), height: seat.y + shape.centre, lookDown: windowLookDown, ahead: seat.dot(forward)),
+                                tightFollow: usesTightFollow(aircraft))
     }
 
     /// The length the view from beside an aircraft `length` metres long

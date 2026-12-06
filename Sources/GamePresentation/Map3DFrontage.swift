@@ -520,7 +520,7 @@ extension Map3DScene.Builder {
             guard !state.realCover.footprintCover.reaches(box, cells: cells),
                   !state.realCover.tileCover.reaches(box, cells: cells) else { return false }
         }
-        guard !onPlacedGround(corners) else { return false }
+        guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         for index in near {
             let piece = state.roadside.frontage.pieces[index]
             if flatiron.distance(from: piece.a, to: piece.b) < piece.half + 0.2 { return false }
@@ -616,7 +616,7 @@ extension Map3DScene.Builder {
             }
             guard !state.realCover.footprintCover.reaches(house, cells: cells), !state.realCover.tileCover.reaches(house, cells: cells) else { return false }
         }
-        guard !onPlacedGround(corners) else { return false }
+        guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         let radius = (house.width * house.width + house.depth * house.depth).squareRoot() / 2
         for index in near {
             let piece = state.roadside.frontage.pieces[index]
