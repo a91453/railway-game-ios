@@ -48,6 +48,34 @@ final class SettingsCacheTests: XCTestCase {
         XCTAssertEqual(cache.string(forKey: Map3DScreenDoors.PlayerDoors.key), "7@1,2=full")
     }
 
+    /// REVIEW-L46 P3-1: a cache registered on a custom `NotificationCenter`
+    /// removes its observer from that same center when deallocated.
+    func testDeinitRemovesObserverFromCustomCenter() throws {
+        let defaults = try suite()
+        let center = NotificationCenter()
+        weak var weakObserver: AnyObject?
+
+        func exerciseCache() {
+            let cache = SettingsCache(defaults: defaults, center: center)
+            weakObserver = cache.observer
+            XCTAssertNotNil(weakObserver)
+            XCTAssertNil(cache.string(forKey: "palette"))
+            defaults.set("colourBlindSafe", forKey: "palette")
+            center.post(name: UserDefaults.didChangeNotification, object: defaults)
+            XCTAssertEqual(cache.string(forKey: "palette"), "colourBlindSafe")
+        }
+
+        #if canImport(ObjectiveC)
+        autoreleasepool { exerciseCache() }
+        #else
+        exerciseCache()
+        #endif
+
+        XCTAssertNil(weakObserver, "deinit must remove its observer from the custom NotificationCenter")
+        // Posting after deinit must remain a clean no-op with no residual observer.
+        center.post(name: UserDefaults.didChangeNotification, object: defaults)
+    }
+
     /// The app's own: a `set` on the standard defaults is read at once
     /// (`UserDefaults` says so with its notification).
     func testTheSharedCacheTakesAStandardChange() {
