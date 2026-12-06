@@ -7,7 +7,7 @@ import XCTest
 /// geometry/bounds/winding, train-to-cab variant mapping, toggle localization,
 /// cross-platform windshield raindrop & wiper kinematics, and reversed-Z depth partitioning.
 final class Map3DCabInteriorTests: XCTestCase {
-    private static let expectedTriangles: [Map3DCabVariant: Int] = [
+    private static let expectedBaseTriangles: [Map3DCabVariant: Int] = [
         .standard: 3_154,
         .airport: 2_515,
         .maglev: 2_222,
@@ -22,9 +22,11 @@ final class Map3DCabInteriorTests: XCTestCase {
 
         for variant in Map3DCabVariant.allCases {
             let model = try XCTUnwrap(Map3DCabModels.model(for: variant), "Missing cab model \(variant.rawValue)")
+            let enclosure = Map3DCabModels.enclosureVertices(for: variant)
+            let expectedTris = try XCTUnwrap(Self.expectedBaseTriangles[variant]) + enclosure.count / 3
             XCTAssertEqual(model.name, variant.rawValue)
-            XCTAssertEqual(model.triangleCount, Self.expectedTriangles[variant])
-            XCTAssertEqual(model.vertices.count, (Self.expectedTriangles[variant] ?? 0) * 3)
+            XCTAssertEqual(model.triangleCount, expectedTris)
+            XCTAssertEqual(model.vertices.count, expectedTris * 3)
             XCTAssertGreaterThan(model.maximum.x, model.minimum.x)
             XCTAssertGreaterThan(model.maximum.y, model.minimum.y)
             XCTAssertGreaterThan(model.maximum.z, model.minimum.z)
@@ -257,5 +259,109 @@ final class Map3DCabInteriorTests: XCTestCase {
         XCTAssertEqual(Map3DCabViewMode.modeLabel(showsCab: true, in: .english), "Cab Visible")
         XCTAssertEqual(Map3DCabViewMode.modeLabel(showsCab: false, in: .english), "Clean View")
         XCTAssertTrue(Map3DCabViewMode.defaultShowsCabInterior)
+    }
+
+    func testCabEnclosurePanelsSealWithoutObstructingWindshield() throws {
+        let allowedPalette = Set(Map3DCabModels.meshPalette)
+
+        func rayHitsTriangle(origin: Map3DPoint, direction: Map3DPoint, a: Map3DPoint, b: Map3DPoint, c: Map3DPoint) -> Float? {
+            let e1 = b - a
+            let e2 = c - a
+            let h = direction.cross(e2)
+            let det = e1.dot(h)
+            guard abs(det) > 1e-6 else { return nil }
+            let invDet = 1.0 / det
+            let s = origin - a
+            let u = s.dot(h) * invDet
+            guard u >= 0, u <= 1 else { return nil }
+            let q = s.cross(e1)
+            let v = direction.dot(q) * invDet
+            guard v >= 0, u + v <= 1 else { return nil }
+            let t = e2.dot(q) * invDet
+            return t > 1e-4 ? t : nil
+        }
+
+        func hitsAnyEnclosure(origin: Map3DPoint, target: Map3DPoint, vertices: [Map3DVertex]) -> Bool {
+            guard let dir = (target - origin).normalized else { return false }
+            for i in stride(from: 0, to: vertices.count, by: 3) {
+                let a = Map3DPoint(vertices[i].x, vertices[i].y, vertices[i].z)
+                let b = Map3DPoint(vertices[i + 1].x, vertices[i + 1].y, vertices[i + 1].z)
+                let c = Map3DPoint(vertices[i + 2].x, vertices[i + 2].y, vertices[i + 2].z)
+                if rayHitsTriangle(origin: origin, direction: dir, a: a, b: b, c: c) != nil {
+                    return true
+                }
+            }
+            return false
+        }
+
+        for variant in Map3DCabVariant.allCases {
+            let spec = variant.spec
+            let frame = spec.windshield
+            let enclosure = Map3DCabModels.enclosureVertices(for: variant)
+
+            XCTAssertFalse(enclosure.isEmpty, "Cab \(variant.rawValue) must include enclosure panels")
+            XCTAssertEqual(enclosure.count % 3, 0, "Cab \(variant.rawValue) enclosure must be complete triangles")
+
+            for i in stride(from: 0, to: enclosure.count, by: 3) {
+                let v0 = enclosure[i]
+                let v1 = enclosure[i + 1]
+                let v2 = enclosure[i + 2]
+                for v in [v0, v1, v2] {
+                    XCTAssertTrue(allowedPalette.contains(v.color), "Enclosure color must come from Map3DPalette")
+                    XCTAssertEqual(v.layer, Map3DVertex.plain, "Enclosure panels must not glow")
+                }
+                let a = Map3DPoint(v0.x, v0.y, v0.z)
+                let b = Map3DPoint(v1.x, v1.y, v1.z)
+                let c = Map3DPoint(v2.x, v2.y, v2.z)
+                let cross = (b - a).cross(c - a)
+                XCTAssertGreaterThan(cross.length, 1e-5, "Cab \(variant.rawValue) enclosure triangle must be non-degenerate")
+                let unitNormal = try XCTUnwrap(cross.normalized)
+                let storedNormal = Map3DPoint(v0.nx, v0.ny, v0.nz)
+                XCTAssertEqual(storedNormal.length, 1.0, accuracy: 0.01)
+                XCTAssertGreaterThan(storedNormal.dot(unitNormal), 0.99)
+
+                // Every enclosure face winds inward toward the driver eye for portable backface culling.
+                let centroid = Map3DPoint((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3)
+                let toEye = spec.eyeOffset - centroid
+                XCTAssertGreaterThan(unitNormal.dot(toEye), 0, "Cab \(variant.rawValue) enclosure tri \(i / 3) should face inward toward driver")
+            }
+
+            // Rays from the driver eye through the interior of the windshield must NOT be blocked by enclosure panels.
+            for u: Float in [0.25, 0.5, 0.75] {
+                for v: Float in [0.25, 0.5, 0.75] {
+                    let target = frame.point(u: u, v: v)
+                    XCTAssertFalse(
+                        hitsAnyEnclosure(origin: spec.eyeOffset, target: target, vertices: enclosure),
+                        "Cab \(variant.rawValue) enclosure must not obstruct windshield at uv=(\(u), \(v))"
+                    )
+                }
+            }
+        }
+
+        // Verify key previously exposed gaps are sealed by the procedural enclosure panels.
+        for variant: Map3DCabVariant in [.standard, .slim, .maglev] {
+            let spec = variant.spec
+            let enclosure = Map3DCabModels.enclosureVertices(for: variant)
+            let belowSillTarget = Map3DPoint(spec.windshield.bottomX, spec.eyeOffset.y, spec.windshield.bottomZ - 0.35)
+            XCTAssertTrue(
+                hitsAnyEnclosure(origin: spec.eyeOffset, target: belowSillTarget, vertices: enclosure),
+                "Cab \(variant.rawValue) lower nose apron should seal below the front sill"
+            )
+            let outsideLeftTarget = Map3DPoint(spec.eyeOffset.x + 0.45, spec.windshield.leftY + 0.65, spec.eyeOffset.z)
+            XCTAssertTrue(
+                hitsAnyEnclosure(origin: spec.eyeOffset, target: outsideLeftTarget, vertices: enclosure),
+                "Cab \(variant.rawValue) left cab wall should seal outside the left A-pillar"
+            )
+        }
+
+        // Steam cab seals the open outer-left edge outside the left spectacle pillar while keeping forward eye close to glass.
+        let steamSpec = Map3DCabVariant.steam.spec
+        let steamEnclosure = Map3DCabModels.enclosureVertices(for: .steam)
+        XCTAssertLessThan(steamSpec.windshield.bottomX - steamSpec.eyeOffset.x, 0.75, "Steam cab eye should sit close behind the spectacle window")
+        let steamOutsideLeft = Map3DPoint(steamSpec.eyeOffset.x + 0.30, steamSpec.windshield.leftY + 0.45, steamSpec.eyeOffset.z)
+        XCTAssertTrue(
+            hitsAnyEnclosure(origin: steamSpec.eyeOffset, target: steamOutsideLeft, vertices: steamEnclosure),
+            "Steam cab outer-left bulkhead should seal outside the left spectacle pillar"
+        )
     }
 }

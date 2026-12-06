@@ -106,7 +106,7 @@ public enum Map3DCabVariant: String, CaseIterable, Codable, Sendable {
         case .standard:
             Spec(
                 eyeOffset: Map3DPoint(8.72, 0.68, 2.58),
-                windshield: WindshieldFrame(bottomX: 9.85, topX: 9.72, leftY: 1.22, rightY: -1.22, bottomZ: 2.24, topZ: 3.24),
+                windshield: WindshieldFrame(bottomX: 9.86, topX: 9.72, leftY: 1.22, rightY: -1.22, bottomZ: 2.20, topZ: 3.24),
                 wipers: [
                     WiperPivot(pivotY: 0.74, bladeLength: 0.64),
                     WiperPivot(pivotY: -0.45, bladeLength: 0.64),
@@ -115,7 +115,7 @@ public enum Map3DCabVariant: String, CaseIterable, Codable, Sendable {
         case .slim:
             Spec(
                 eyeOffset: Map3DPoint(8.72, 0.54, 2.52),
-                windshield: WindshieldFrame(bottomX: 9.86, topX: 9.52, leftY: 1.15, rightY: -1.15, bottomZ: 2.30, topZ: 2.94),
+                windshield: WindshieldFrame(bottomX: 9.88, topX: 9.52, leftY: 1.15, rightY: -1.15, bottomZ: 2.22, topZ: 2.94),
                 wipers: [
                     WiperPivot(pivotY: 0.56, bladeLength: 0.52),
                     WiperPivot(pivotY: -0.42, bladeLength: 0.52),
@@ -144,15 +144,15 @@ public enum Map3DCabVariant: String, CaseIterable, Codable, Sendable {
                 eyeOffset: Map3DPoint(8.70, 0.00, 2.46),
                 windshield: WindshieldFrame(bottomX: 9.66, topX: 9.66, leftY: 1.10, rightY: -1.10, bottomZ: 2.22, topZ: 2.88),
                 wipers: [
-                    WiperPivot(pivotY: 0.00, pivotZ: 2.65, bladeLength: 0.36, topHung: true, maxSweepRadians: 0.52),
+                    WiperPivot(pivotY: 0.00, pivotZ: 2.69, bladeLength: 0.36, topHung: true, maxSweepRadians: 0.52),
                 ]
             )
         case .steam:
             Spec(
-                eyeOffset: Map3DPoint(-0.85, 0.94, 3.00),
-                windshield: WindshieldFrame(bottomX: 0.22, topX: 0.22, leftY: 1.24, rightY: 0.65, bottomZ: 2.72, topZ: 3.50),
+                eyeOffset: Map3DPoint(-0.46, 0.95, 3.12),
+                windshield: WindshieldFrame(bottomX: 0.21, topX: 0.21, leftY: 1.32, rightY: 0.58, bottomZ: 2.68, topZ: 3.56),
                 wipers: [
-                    WiperPivot(pivotY: 0.96, pivotZ: 3.50, bladeLength: 0.42, topHung: true, maxSweepRadians: 0.44),
+                    WiperPivot(pivotY: 0.96, pivotZ: 3.55, bladeLength: 0.44, topHung: true, maxSweepRadians: 0.44),
                 ]
             )
         }
@@ -212,9 +212,302 @@ public enum Map3DCabModels {
 
     static func decodeModel(_ variant: Map3DCabVariant) -> Map3DModelPack.Model? {
         guard let encoded = Map3DCabMeshData.encoded[variant.rawValue],
-              let data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters)
+              let data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters),
+              let base = Map3DRedCommuter.decodedMesh([UInt8](data), named: variant.rawValue, palette: meshPalette, lamps: consoleLampIndices)
         else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: variant.rawValue, palette: meshPalette, lamps: consoleLampIndices)
+        let enclosure = enclosureVertices(for: variant)
+        guard !enclosure.isEmpty else { return base }
+        var vertices = base.vertices
+        vertices.reserveCapacity(vertices.count + enclosure.count)
+        var low = base.minimum
+        var high = base.maximum
+        for v in enclosure {
+            vertices.append(v)
+            low = Map3DPoint(min(low.x, v.x), min(low.y, v.y), min(low.z, v.z))
+            high = Map3DPoint(max(high.x, v.x), max(high.y, v.y), max(high.z, v.z))
+        }
+        return Map3DModelPack.Model(name: base.name, vertices: vertices, minimum: low, maximum: high)
+    }
+
+    /// Decision 1186 addendum: procedural interior enclosure, nose apron, side-wall, and
+    /// brow-backing panels appended to each decoded cab mesh so wide FOV (`68°–75°`) and
+    /// ultra-wide/portrait viewports show zero accidental holes below sills, at A-pillar
+    /// roots, behind curved brows, or outside left/right cab frames, while keeping every
+    /// front windshield aperture and interior console completely unobstructed.
+    public static func enclosureVertices(for variant: Map3DCabVariant) -> [Map3DVertex] {
+        var out: [Map3DVertex] = []
+
+        func addTriangle(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, color: UInt32) {
+            guard let normal = (b - a).cross(c - a).normalized else { return }
+            out.append(Map3DVertex(a, normal: normal, color: color, layer: Map3DVertex.plain))
+            out.append(Map3DVertex(b, normal: normal, color: color, layer: Map3DVertex.plain))
+            out.append(Map3DVertex(c, normal: normal, color: color, layer: Map3DVertex.plain))
+        }
+
+        func addQuad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint, color: UInt32) {
+            addTriangle(a, b, c, color: color)
+            addTriangle(a, c, d, color: color)
+        }
+
+        // Emits a cab outer side wall split cleanly in X around `splitX` (just ahead of the
+        // driver's eye plane) with inward-facing winding toward the cabin interior.
+        func addSideWall(
+            y: Float,
+            backX: Float,
+            splitX: Float,
+            frontBottomX: Float,
+            frontTopX: Float,
+            bottomZ: Float,
+            sillZ: Float,
+            topZ: Float,
+            color: UInt32,
+            isLeft: Bool
+        ) {
+            func panel(_ x0: Float, _ x1Bottom: Float, _ x1Top: Float, _ z0: Float, _ z1: Float) {
+                let p0 = Map3DPoint(x0, y, z0)
+                let p1 = Map3DPoint(x1Bottom, y, z0)
+                let p2 = Map3DPoint(x1Top, y, z1)
+                let p3 = Map3DPoint(x0, y, z1)
+                if isLeft {
+                    // Normal points -Y (inward from left wall).
+                    addQuad(p0, p1, p2, p3, color: color)
+                } else {
+                    // Normal points +Y (inward from right wall).
+                    addQuad(p0, p3, p2, p1, color: color)
+                }
+            }
+            panel(backX, splitX, splitX, bottomZ, topZ)
+            panel(splitX, frontBottomX, frontBottomX, bottomZ, sillZ)
+            panel(splitX, frontBottomX, frontTopX, sillZ, topZ)
+        }
+
+        let dark = Map3DPalette.dark
+        let slate = Map3DPalette.slateRoofTile
+        let red = Map3DPalette.trainRed
+
+        switch variant {
+        case .standard:
+            // Lower front nose apron below front sill (Z = 1.16...2.24, normal -X).
+            addQuad(
+                Map3DPoint(9.92, -1.43, 1.16),
+                Map3DPoint(9.92, -1.43, 2.24),
+                Map3DPoint(9.92, 1.43, 2.24),
+                Map3DPoint(9.92, 1.43, 1.16),
+                color: dark
+            )
+            // Upper front header above windshield (Z = 3.24...3.63, normal -X).
+            addQuad(
+                Map3DPoint(9.81, -1.43, 3.24),
+                Map3DPoint(9.81, -1.43, 3.63),
+                Map3DPoint(9.81, 1.43, 3.63),
+                Map3DPoint(9.81, 1.43, 3.24),
+                color: slate
+            )
+            // Ceiling cap (normal -Z) and floor cap (normal +Z).
+            addQuad(
+                Map3DPoint(7.18, -1.43, 3.63),
+                Map3DPoint(7.18, 1.43, 3.63),
+                Map3DPoint(9.81, 1.43, 3.63),
+                Map3DPoint(9.81, -1.43, 3.63),
+                color: slate
+            )
+            addQuad(
+                Map3DPoint(7.18, -1.43, 1.16),
+                Map3DPoint(9.92, -1.43, 1.16),
+                Map3DPoint(9.92, 1.43, 1.16),
+                Map3DPoint(7.18, 1.43, 1.16),
+                color: dark
+            )
+            // Outer left & right side cab bulkheads sealing openings outside the A-pillars.
+            addSideWall(y: 1.43, backX: 7.18, splitX: 8.82, frontBottomX: 9.92, frontTopX: 9.81, bottomZ: 1.16, sillZ: 2.24, topZ: 3.63, color: dark, isLeft: true)
+            addSideWall(y: -1.43, backX: 7.18, splitX: 8.82, frontBottomX: 9.92, frontTopX: 9.81, bottomZ: 1.16, sillZ: 2.24, topZ: 3.63, color: dark, isLeft: false)
+
+        case .slim:
+            // Lower front nose apron below front sill (Z = 1.16...2.25, normal -X).
+            addQuad(
+                Map3DPoint(9.92, -1.31, 1.16),
+                Map3DPoint(9.92, -1.31, 2.25),
+                Map3DPoint(9.92, 1.31, 2.25),
+                Map3DPoint(9.92, 1.31, 1.16),
+                color: dark
+            )
+            // Upper front header above windshield (Z = 2.94...3.41, normal -X).
+            addQuad(
+                Map3DPoint(9.56, -1.31, 2.94),
+                Map3DPoint(9.56, -1.31, 3.41),
+                Map3DPoint(9.56, 1.31, 3.41),
+                Map3DPoint(9.56, 1.31, 2.94),
+                color: slate
+            )
+            // Ceiling cap (normal -Z) and floor cap (normal +Z).
+            addQuad(
+                Map3DPoint(7.18, -1.31, 3.41),
+                Map3DPoint(7.18, 1.31, 3.41),
+                Map3DPoint(9.56, 1.31, 3.41),
+                Map3DPoint(9.56, -1.31, 3.41),
+                color: slate
+            )
+            addQuad(
+                Map3DPoint(7.18, -1.31, 1.16),
+                Map3DPoint(9.92, -1.31, 1.16),
+                Map3DPoint(9.92, 1.31, 1.16),
+                Map3DPoint(7.18, 1.31, 1.16),
+                color: dark
+            )
+            // Outer left & right side cab bulkheads sealing openings outside the A-pillars.
+            addSideWall(y: 1.31, backX: 7.18, splitX: 8.82, frontBottomX: 9.92, frontTopX: 9.56, bottomZ: 1.16, sillZ: 2.25, topZ: 3.41, color: dark, isLeft: true)
+            addSideWall(y: -1.31, backX: 7.18, splitX: 8.82, frontBottomX: 9.92, frontTopX: 9.56, bottomZ: 1.16, sillZ: 2.25, topZ: 3.41, color: dark, isLeft: false)
+
+        case .airport:
+            // Curved brow backing skirt & ceiling fan sealing brow-to-frame corner gaps
+            // strictly above Z = 2.78 so the wraparound panoramic windshield stays wide open.
+            let browArc: [(x: Float, y: Float)] = [
+                (8.30, -1.48), (8.68, -1.35), (8.98, -1.08), (9.22, -0.72),
+                (9.37, -0.32), (9.42, 0.00), (9.37, 0.32), (9.22, 0.72),
+                (8.98, 1.08), (8.68, 1.35), (8.30, 1.48),
+            ]
+            let ceilingHub = Map3DPoint(8.20, 0.00, 3.25)
+            for i in 0..<(browArc.count - 1) {
+                let p0 = browArc[i]
+                let p1 = browArc[i + 1]
+                // Inward-facing brow skirt from Z = 2.78 to Z = 3.25.
+                addQuad(
+                    Map3DPoint(p0.x, p0.y, 2.78),
+                    Map3DPoint(p0.x, p0.y, 3.25),
+                    Map3DPoint(p1.x, p1.y, 3.25),
+                    Map3DPoint(p1.x, p1.y, 2.78),
+                    color: slate
+                )
+                // Downward-facing ceiling fan triangle (normal -Z).
+                addTriangle(
+                    ceilingHub,
+                    Map3DPoint(p1.x, p1.y, 3.25),
+                    Map3DPoint(p0.x, p0.y, 3.25),
+                    color: slate
+                )
+            }
+            // Lower curved nose apron strictly beneath the dashboard sill (Z = 1.13...2.18).
+            let lowerArc: [(x: Float, y: Float)] = [
+                (8.30, -1.48), (8.80, -1.35), (9.30, -1.08), (9.65, -0.72),
+                (9.86, -0.32), (9.92, 0.00), (9.86, 0.32), (9.65, 0.72),
+                (9.30, 1.08), (8.80, 1.35), (8.30, 1.48),
+            ]
+            for i in 0..<(lowerArc.count - 1) {
+                let p0 = lowerArc[i]
+                let p1 = lowerArc[i + 1]
+                addQuad(
+                    Map3DPoint(p0.x, p0.y, 1.13),
+                    Map3DPoint(p0.x, p0.y, 2.18),
+                    Map3DPoint(p1.x, p1.y, 2.18),
+                    Map3DPoint(p1.x, p1.y, 1.13),
+                    color: dark
+                )
+            }
+
+        case .maglev:
+            // Lower front apron below windshield sill (Z = 1.11...2.20, normal -X).
+            addQuad(
+                Map3DPoint(9.97, -1.33, 1.11),
+                Map3DPoint(9.97, -1.33, 2.20),
+                Map3DPoint(9.97, 1.33, 2.20),
+                Map3DPoint(9.97, 1.33, 1.11),
+                color: dark
+            )
+            // Left & right A-pillar root gusset decks sealing bottom corner gaps (normal +Z).
+            addQuad(
+                Map3DPoint(8.55, 1.14, 2.13),
+                Map3DPoint(9.97, 1.14, 2.13),
+                Map3DPoint(9.97, 1.33, 2.13),
+                Map3DPoint(8.55, 1.33, 2.13),
+                color: dark
+            )
+            addQuad(
+                Map3DPoint(8.55, -1.33, 2.13),
+                Map3DPoint(9.97, -1.33, 2.13),
+                Map3DPoint(9.97, -1.14, 2.13),
+                Map3DPoint(8.55, -1.14, 2.13),
+                color: dark
+            )
+            // Upper front header & ceiling cap.
+            addQuad(
+                Map3DPoint(9.66, -1.33, 2.89),
+                Map3DPoint(9.66, -1.33, 3.23),
+                Map3DPoint(9.66, 1.33, 3.23),
+                Map3DPoint(9.66, 1.33, 2.89),
+                color: slate
+            )
+            addQuad(
+                Map3DPoint(7.25, -1.33, 3.23),
+                Map3DPoint(7.25, 1.33, 3.23),
+                Map3DPoint(9.66, 1.33, 3.23),
+                Map3DPoint(9.66, -1.33, 3.23),
+                color: slate
+            )
+            // Outer side cab bulkheads sealing wide-FOV slits outside the angled A-pillars.
+            addSideWall(y: 1.33, backX: 7.25, splitX: 8.75, frontBottomX: 9.97, frontTopX: 9.66, bottomZ: 1.11, sillZ: 2.20, topZ: 3.23, color: dark, isLeft: true)
+            addSideWall(y: -1.33, backX: 7.25, splitX: 8.75, frontBottomX: 9.97, frontTopX: 9.66, bottomZ: 1.11, sillZ: 2.20, topZ: 3.23, color: dark, isLeft: false)
+
+        case .meiji:
+            // Protective lower wainscoting apron, floor, and ceiling caps strictly outside
+            // the three authentic front bay windows.
+            addQuad(
+                Map3DPoint(9.68, -1.30, 1.10),
+                Map3DPoint(9.68, -1.30, 2.20),
+                Map3DPoint(9.68, 1.30, 2.20),
+                Map3DPoint(9.68, 1.30, 1.10),
+                color: red
+            )
+            addQuad(
+                Map3DPoint(7.38, -1.30, 1.10),
+                Map3DPoint(9.68, -1.30, 1.10),
+                Map3DPoint(9.68, 1.30, 1.10),
+                Map3DPoint(7.38, 1.30, 1.10),
+                color: dark
+            )
+            addQuad(
+                Map3DPoint(7.38, -1.30, 3.33),
+                Map3DPoint(7.38, 1.30, 3.33),
+                Map3DPoint(9.68, 1.30, 3.33),
+                Map3DPoint(9.68, -1.30, 3.33),
+                color: red
+            )
+
+        case .steam:
+            // Outer left cab side wall sealing the open side edge outside the left spectacle
+            // window frame (split at X = -0.35 ahead of the engineer's eye), leaving the front
+            // spectacle window (X = 0.21, Y = 0.58...1.32, Z = 2.68...3.56) completely open.
+            addQuad(
+                Map3DPoint(-1.20, 1.38, 1.52),
+                Map3DPoint(-0.35, 1.38, 1.52),
+                Map3DPoint(-0.35, 1.38, 3.86),
+                Map3DPoint(-1.20, 1.38, 3.86),
+                color: dark
+            )
+            addQuad(
+                Map3DPoint(-0.35, 1.38, 1.52),
+                Map3DPoint(0.23, 1.38, 1.52),
+                Map3DPoint(0.23, 1.38, 3.86),
+                Map3DPoint(-0.35, 1.38, 3.86),
+                color: dark
+            )
+            // Left cab roof cap (normal -Z) and floor cap (normal +Z).
+            addQuad(
+                Map3DPoint(-1.20, 0.20, 3.86),
+                Map3DPoint(-1.20, 1.38, 3.86),
+                Map3DPoint(0.23, 1.38, 3.86),
+                Map3DPoint(0.23, 0.20, 3.86),
+                color: dark
+            )
+            addQuad(
+                Map3DPoint(-1.20, 0.20, 1.52),
+                Map3DPoint(0.23, 0.20, 1.52),
+                Map3DPoint(0.23, 1.38, 1.52),
+                Map3DPoint(-1.20, 1.38, 1.52),
+                color: dark
+            )
+        }
+
+        return out
     }
 
     /// Chooses the appropriate cab variant for a resolved 3D train model/set key
