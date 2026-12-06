@@ -50,6 +50,7 @@ extension Map3DScene.Builder {
     struct StationLandmarkPlace {
         let centre: Map3DPoint
         let ground: Float
+        let plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
         let rails: (model: Float, drawn: Float)?
         let room: Map3DTrainRoom
         let intrusion: Float
@@ -65,6 +66,10 @@ extension Map3DScene.Builder {
 
         /// `model` stood here, not cut.
         func stood(_ model: LandmarkMesh) -> Map3DMesh {
+            var model = model
+            if let plinth {
+                model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+            }
             let mesh = model.placed(origin: centre, ground: ground, rotation: 0)
             guard let rails, rails.drawn > rails.model else { return mesh }
             let ground = ground
@@ -149,7 +154,15 @@ extension Map3DScene.Builder {
         let room = stationRoom(snapshot, within: box)
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
             let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
-            let found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+            var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
+            if let colour = landmark.plinth, landmark.sink == 0, landmark.station?.railHeight == nil, let foot = near.footOutline() {
+                let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+                if let high = heights.max(), let low = heights.min() {
+                    found = high
+                    plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
+                }
+            }
             var ground = max(found, landmark.baseHeight) - landmark.sink
             var rails: (model: Float, drawn: Float)?
             if let model = landmark.station?.railHeight, let height = room.railHeight(near: centre, within: max(half.x, half.y)) {
@@ -159,11 +172,11 @@ extension Map3DScene.Builder {
                     ground = height - model
                 }
             }
-            let stood = StationLandmarkPlace(centre: centre, ground: ground, rails: rails, room: room, intrusion: 0, share: 0,
+            let stood = StationLandmarkPlace(centre: centre, ground: ground, plinth: plinth, rails: rails, room: room, intrusion: 0, share: 0,
                                              plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)))
             let mesh = stood.stood(near)
             let intrusion = room.intrusion(of: mesh)
-            return StationLandmarkPlace(centre: centre, ground: ground, rails: rails, room: room, intrusion: intrusion,
+            return StationLandmarkPlace(centre: centre, ground: ground, plinth: plinth, rails: rails, room: room, intrusion: intrusion,
                                         share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
         }
         var made = placed(at: real)
@@ -182,10 +195,10 @@ extension Map3DScene.Builder {
     }
 
     /// The stations of the game a standing station landmark stands for:
-    /// those whose platforms' middle (of the longest, from the whole
-    /// network) it stands over.
+    /// those with any platform whose middle (from the whole network) it
+    /// stands over.
     mutating func stationsUnderLandmarks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
-                                         anchors: [StationID: Map3DPoint]) -> Set<StationID> {
+                                         anchors: [StationID: [Map3DPoint]]) -> Set<StationID> {
         guard let frame else { return [] }
         // Only those whose ground may reach into the scene.
         let margin = 400 * Self.metre
@@ -195,7 +208,7 @@ extension Map3DScene.Builder {
             return place.x > region.minX - margin && place.x < region.maxX + margin && place.y > region.minY - margin && place.y < region.maxY + margin
         }.map { stationLandmarkPlace($0, snapshot: snapshot, frame: frame) }.filter(\.stands)
         guard !stood.isEmpty else { return [] }
-        return Set(anchors.filter { _, anchor in stood.contains { $0.plan.covers(anchor) } }.keys)
+        return Set(anchors.filter { _, points in points.contains { point in stood.contains { $0.plan.covers(point) } } }.keys)
     }
 }
 
