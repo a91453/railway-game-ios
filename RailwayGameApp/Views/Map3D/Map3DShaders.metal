@@ -1391,6 +1391,198 @@ fragment float4 map3dRainFragment(Map3DRainOut in [[stage_in]]) {
     return in.colour;
 }
 
+// MARK: - 3D Cab Interior, Animated Wipers & Windshield Raindrops (Decision 1186)
+// Written strictly with cross-platform standard vertex/fragment math (no Metal-only
+// features) so the exact algorithm ports cleanly to Filament/Vulkan on Android.
+
+struct Map3DCabUniforms {
+    float4x4 cabViewProjection; // Eye-origin cab projection mapped into reversed-Z [0.991, 1.0]
+    float4 cabBasisForward;     // xyz = world forward axis, w = night/tunnel illumination factor (0..1)
+    float4 cabBasisLeft;        // xyz = world left axis, w = liquid rain intensity (0..1.5)
+    float4 cabEyeOffset;        // xyz = driver eye offset in cab model space (m), w = elapsed seconds
+    float4 sunDirection;        // xyz = world sun direction, w = wiperActive (0 or 1)
+    float4 sunColor;            // rgb = sun light colour
+    float4 ambientSky;          // rgb = sky ambient colour
+    float4 ambientGround;       // rgb = ground ambient colour
+    float4 colourGrade;         // rgb = scene temperature grade
+    float4 glassOrigin;         // xyz = bottom-right windshield corner in cab space, w = glass width (m)
+    float4 glassTopDelta;       // xyz = vector from bottom-right to top-right in cab space, w = glass height (m)
+    float4 wiper0;              // x = pivot u (m), y = pivot v (m), z = blade length (m), w = angle (rad)
+    float4 wiper1;              // x = pivot u (m), y = pivot v (m), z = blade length (m), w = angle (rad)
+    float4 wiperFlags;          // x = topHung0, y = topHung1, z = returningStroke (0/1), w = maxSweep (rad)
+};
+
+struct Map3DCabVertexOut {
+    float4 position [[position]];
+    float3 worldNormal;
+    float3 eyeRelativePos;
+    float4 color;
+    float isLamp;
+};
+
+vertex Map3DCabVertexOut map3dCabVertex(Map3DVertexIn in [[stage_in]],
+                                        constant Map3DCabUniforms &cab [[buffer(1)]]) {
+    float3 delta = in.position - cab.cabEyeOffset.xyz;
+    float3 forward = cab.cabBasisForward.xyz;
+    float3 left = cab.cabBasisLeft.xyz;
+    float3 worldOffset = forward * delta.x + left * delta.y + float3(0.0, delta.z, 0.0);
+    float3 worldNormal = normalize(forward * in.normal.x + left * in.normal.y + float3(0.0, in.normal.z, 0.0));
+
+    Map3DCabVertexOut out;
+    out.position = cab.cabViewProjection * float4(worldOffset, 1.0);
+    out.worldNormal = worldNormal;
+    out.eyeRelativePos = worldOffset;
+    out.color = in.color;
+    // Map3DVertex.glowing stores -2.0 in texture.z (`layer`)
+    out.isLamp = in.texture.z < -1.5 && in.texture.z > -2.5 ? 1.0 : 0.0;
+    return out;
+}
+
+fragment float4 map3dCabFragment(Map3DCabVertexOut in [[stage_in]],
+                                 constant Map3DCabUniforms &cab [[buffer(1)]]) {
+    float3 base = in.color.rgb;
+    float3 n = normalize(in.worldNormal);
+    float3 sunDir = normalize(cab.sunDirection.xyz);
+    float3 viewDir = normalize(-in.eyeRelativePos);
+
+    // Sun + sky/ground hemisphere + gentle night/tunnel interior console readability fill.
+    float sunDot = max(dot(n, sunDir), 0.0);
+    float hemi = n.y * 0.5 + 0.5;
+    float3 ambient = mix(cab.ambientGround.rgb, cab.ambientSky.rgb, hemi);
+    float rim = abs(dot(n, viewDir));
+    float nightMix = clamp(cab.cabBasisForward.w, 0.0, 1.0);
+    float3 interiorDome = float3(0.16, 0.165, 0.18) * (0.25 + 0.75 * nightMix) * (0.60 + 0.40 * rim);
+    float3 light = ambient * (0.72 + 0.28 * rim) + cab.sunColor.rgb * (sunDot * 0.85) + interiorDome;
+
+    float3 lit = base * light * mix(cab.colourGrade.rgb, float3(1.0), 0.35);
+    if (in.isLamp > 0.5) {
+        lit = mix(lit, base * (0.85 + 0.55 * nightMix), 0.55 + 0.35 * nightMix);
+    }
+    return float4(clamp(lit, 0.0, 1.0), 1.0);
+}
+
+struct Map3DWindshieldOut {
+    float4 position [[position]];
+    float2 uv;
+    float2 metricPos;
+    float3 worldNormal;
+    float3 viewDir;
+};
+
+vertex Map3DWindshieldOut map3dWindshieldVertex(uint corner [[vertex_id]],
+                                                constant Map3DCabUniforms &cab [[buffer(1)]]) {
+    // Triangle strip corners: (0,0), (1,0), (0,1), (1,1).
+    float u = (corner & 1u) != 0u ? 1.0 : 0.0;
+    float v = corner >= 2u ? 1.0 : 0.0;
+    // Across edge in cab space is +Y (right -> left) of length cab.glassOrigin.w.
+    float3 cabPos = cab.glassOrigin.xyz + float3(0.0, cab.glassOrigin.w * u, 0.0) + cab.glassTopDelta.xyz * v;
+    float3 delta = cabPos - cab.cabEyeOffset.xyz;
+    float3 forward = cab.cabBasisForward.xyz;
+    float3 left = cab.cabBasisLeft.xyz;
+    float3 worldOffset = forward * delta.x + left * delta.y + float3(0.0, delta.z, 0.0);
+
+    float3 cabUp = normalize(cab.glassTopDelta.xyz);
+    float3 cabRight = float3(0.0, -1.0, 0.0);
+    float3 cabNormal = normalize(cross(cabRight, cabUp));
+    float3 worldNormal = normalize(forward * cabNormal.x + left * cabNormal.y + float3(0.0, cabNormal.z, 0.0));
+
+    Map3DWindshieldOut out;
+    out.position = cab.cabViewProjection * float4(worldOffset, 1.0);
+    out.uv = float2(u, v);
+    out.metricPos = float2(u * cab.glassOrigin.w, v * cab.glassTopDelta.w);
+    out.worldNormal = worldNormal;
+    out.viewDir = normalize(-worldOffset);
+    return out;
+}
+
+static float2 map3dCabHash22(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+static float3 map3dWindshieldDropLayer(float2 metricPos, float scale, float time, float fallSpeed) {
+    float2 gridScale = float2(scale, scale * 0.45);
+    float2 st = metricPos * gridScale;
+    float2 id = floor(st);
+    float2 local = fract(st) - 0.5;
+    float2 h = map3dCabHash22(id);
+
+    float phase = fract(time * fallSpeed + h.y + id.x * 0.17);
+    float life = smoothstep(0.0, 0.12, phase) * smoothstep(1.0, 0.78, phase);
+    float dropY = 0.42 - 0.84 * phase;
+    float dropX = (h.x - 0.5) * 0.48 + 0.07 * sin(dropY * 9.0 + h.x * 6.28318);
+    float2 delta = float2((local.x - dropX) * 1.4, (local.y - dropY) * 0.85);
+    float dist = length(delta);
+    float radius = 0.16 + 0.07 * h.x;
+    float drop = smoothstep(radius, radius * 0.25, dist) * life;
+
+    // Subtle trail streak trailing above the sliding droplet.
+    float trailWidth = smoothstep(0.08, 0.01, abs(local.x - dropX));
+    float trailLen = smoothstep(dropY, min(0.48, dropY + 0.42), local.y) * (1.0 - smoothstep(min(0.48, dropY + 0.42), 0.50, local.y));
+    float trail = trailWidth * trailLen * 0.38 * life;
+
+    float2 grad = drop > 0.01 ? normalize(delta + float2(1e-4, 1e-4)) * drop : float2(0.0);
+    return float3(max(drop, trail), grad.x, grad.y);
+}
+
+static float map3dWiperClearMask(float2 metricPos, float4 wiper, float topHung, float returning, float maxSweep, float active) {
+    if (active < 0.5 || wiper.z <= 0.01) { return 1.0; }
+    float2 delta = metricPos - wiper.xy;
+    float r = length(delta);
+    if (r < wiper.z * 0.12 || r > wiper.z * 1.03) { return 1.0; }
+
+    float minA = topHung > 0.5 ? -maxSweep : -0.62;
+    float maxA = topHung > 0.5 ? 0.62 : maxSweep;
+    float theta = topHung > 0.5 ? atan2(delta.x, -delta.y) : atan2(delta.x, delta.y);
+    if (theta < minA - 0.04 || theta > maxA + 0.04) { return 1.0; }
+
+    float uPixel = clamp((theta - minA) / max(0.01, maxA - minA), 0.0, 1.0);
+    float uBlade = clamp((wiper.w - minA) / max(0.01, maxA - minA), 0.0, 1.0);
+    // Outward sweep moves park -> far (decreasing u when topHung, increasing u when bottom-mounted).
+    bool sweepsUpwardInU = (topHung > 0.5) ? (returning > 0.5) : (returning < 0.5);
+    float behind = sweepsUpwardInU ? (uBlade - uPixel) : (uPixel - uBlade);
+    if (behind >= 0.0) {
+        return mix(0.05, 0.58, clamp(behind, 0.0, 1.0));
+    }
+    return mix(0.58, 1.0, clamp(-behind, 0.0, 1.0));
+}
+
+fragment float4 map3dWindshieldFragment(Map3DWindshieldOut in [[stage_in]],
+                                        constant Map3DCabUniforms &cab [[buffer(1)]]) {
+    float rain = clamp(cab.cabBasisLeft.w, 0.0, 1.5);
+    float time = cab.cabEyeOffset.w;
+    float nightMix = clamp(cab.cabBasisForward.w, 0.0, 1.0);
+
+    // Very subtle glass sheen along edge Fresnel so clean dry glass barely dims outdoors.
+    float fresnel = pow(1.0 - clamp(abs(dot(normalize(in.worldNormal), normalize(in.viewDir))), 0.0, 1.0), 3.0);
+    float3 glassColor = mix(cab.ambientSky.rgb, float3(0.75, 0.86, 0.96), 0.45);
+    float glassAlpha = mix(0.015, 0.075, fresnel) * mix(1.0, 0.45, nightMix);
+
+    if (rain <= 0.01) {
+        return float4(glassColor, glassAlpha);
+    }
+
+    float intensityScale = clamp(rain / 1.25, 0.25, 1.25);
+    float3 layerA = map3dWindshieldDropLayer(in.metricPos, 8.0, time, 0.34 + 0.22 * intensityScale);
+    float3 layerB = map3dWindshieldDropLayer(in.metricPos + float2(0.37, 0.19), 15.0, time * 1.15, 0.18 + 0.14 * intensityScale);
+
+    float wipe0 = map3dWiperClearMask(in.metricPos, cab.wiper0, cab.wiperFlags.x, cab.wiperFlags.z, cab.wiperFlags.w, cab.sunDirection.w);
+    float wipe1 = map3dWiperClearMask(in.metricPos, cab.wiper1, cab.wiperFlags.y, cab.wiperFlags.z, cab.wiperFlags.w, cab.sunDirection.w);
+    float wipeMask = min(wipe0, wipe1);
+
+    float dropMask = clamp((layerA.x * 0.90 + layerB.x * 0.65) * intensityScale * wipeMask, 0.0, 1.0);
+    float2 refractedGrad = (layerA.yz * 0.7 + layerB.yz * 0.45) * wipeMask;
+
+    float3 sunDir = normalize(cab.sunDirection.xyz);
+    float3 glintVec = normalize(float3(refractedGrad.x, refractedGrad.y, 1.0));
+    float spec = pow(max(dot(glintVec, normalize(float3(sunDir.x, max(sunDir.y, 0.25), 0.75))), 0.0), 10.0);
+    float3 beadColor = mix(cab.ambientSky.rgb * 0.85 + float3(0.18, 0.22, 0.26), cab.sunColor.rgb + float3(0.45), spec * 0.65);
+
+    float3 finalColor = mix(glassColor, beadColor, clamp(dropMask * 1.2, 0.0, 1.0));
+    float finalAlpha = clamp(glassAlpha + dropMask * 0.48, 0.0, 0.65);
+    return float4(finalColor, finalAlpha);
+}
 
 // Decision 1189 (TRAIN-SIM-STEAM-RODS): Cross-platform standard vertex/fragment
 // steam exhaust plume for steam locomotives (CT273 & Duplex Steam). Uses only

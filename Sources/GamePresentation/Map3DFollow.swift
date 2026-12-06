@@ -226,6 +226,10 @@ public struct Map3DFollow: Hashable, Sendable {
         /// in metres a second (0 standing), used to blend forward leading
         /// headroom smoothly without jumping when starting or stopping.
         public var speed: Float
+        /// Decision 1186 (`TRAIN-SIM-3D-CAB`): interior 3D cab variant for trains
+        /// (player trains and real trains); `nil` for non-train vehicles (bus,
+        /// cable car, ferry, aircraft) so cab view stays unobstructed.
+        public var cabVariant: Map3DCabVariant?
 
         /// Decision 583: where the window view sits in a vehicle.
         public struct Window: Equatable, Sendable {
@@ -250,7 +254,7 @@ public struct Map3DFollow: Hashable, Sendable {
         public init(forward: Map3DPoint, nose: Map3DPoint, rail: Map3DPoint, middle: Map3DPoint? = nil, length: Float = 0,
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
-                    speed: Float = 0) {
+                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil) {
             self.cabLookDown = cabLookDown
             self.bodyHeight = bodyHeight
             self.window = window
@@ -263,6 +267,7 @@ public struct Map3DFollow: Hashable, Sendable {
             self.inTunnel = inTunnel
             self.eyeHeight = eyeHeight
             self.speed = speed
+            self.cabVariant = cabVariant
         }
     }
 

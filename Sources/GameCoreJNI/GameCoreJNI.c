@@ -50,6 +50,20 @@ static jlong seconds(JNIEnv *env, jclass type, jlong world) {
     return rg_world_seconds(world_of(world));
 }
 
+static jdouble time_of_day(JNIEnv *env, jclass type, jlong world) {
+    (void)env; (void)type;
+    return rg_world_time_of_day(world_of(world));
+}
+
+static jboolean lighting_3d(JNIEnv *env, jclass type, jlong world, jfloatArray out) {
+    (void)type;
+    if (out == NULL || (*env)->GetArrayLength(env, out) < RG_LIGHTING_3D_FLOATS) return JNI_FALSE;
+    jfloat buf[RG_LIGHTING_3D_FLOATS];
+    if (!rg_world_lighting_3d(world_of(world), buf)) return JNI_FALSE;
+    (*env)->SetFloatArrayRegion(env, out, 0, RG_LIGHTING_3D_FLOATS, buf);
+    return JNI_TRUE;
+}
+
 static jdoubleArray anchor(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     jdouble place[2];
@@ -149,6 +163,8 @@ static const JNINativeMethod methods[] = {
     {"setSpeed", "(JI)Z", (void *)set_speed},
     {"advance", "(JI)Z", (void *)advance},
     {"seconds", "(J)J", (void *)seconds},
+    {"timeOfDay", "(J)D", (void *)time_of_day},
+    {"lighting3d", "(J[F)Z", (void *)lighting_3d},
     {"anchor", "(J)[D", (void *)anchor},
     {"trains", "(JLjava/nio/ByteBuffer;)I", (void *)trains},
     {"tracks", "(J)[D", (void *)tracks},

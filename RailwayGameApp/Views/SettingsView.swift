@@ -63,6 +63,8 @@ struct SettingsView: View {
     @AppStorage(WinterEvent.decorationsKey) private var showsFestiveDecorations = true
     /// Decision 672: the tunnels seen through the ground in the 3D map.
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): show 3D cab interior in `.cab` view.
+    @AppStorage(MapAmbienceSettings.cabInteriorKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 216: the lines' colours, on the device.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
     /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
@@ -338,6 +340,14 @@ struct SettingsView: View {
                 Label("Real Trains", systemImage: "tram")
             }
             .accessibilityIdentifier("settings.realTrains")
+            Toggle(isOn: $showsCabInterior) {
+                Label {
+                    Text(verbatim: Map3DCabViewMode.toggleTitle(in: DisplayLanguage.app))
+                } icon: {
+                    Image(systemName: "tram.fill")
+                }
+            }
+            .accessibilityIdentifier("settings.cabInterior")
             Toggle(isOn: $showsFrameRate) {
                 Label("Frame Rate", systemImage: "speedometer")
             }
@@ -1227,6 +1237,8 @@ enum MapAmbienceSettings {
     static let frameRateKey = "map.showsFrameRate"
     /// Decision 672: the 3D map's tunnels seen through the ground.
     static let undergroundKey = "map.showsUnderground"
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether `.cab` follow mode shows the 3D cab interior.
+    static let cabInteriorKey = Map3DCabViewMode.storageKey
 }
 
 /// Decision 338: whether this is a test build, Xcode's or TestFlight's,

@@ -1,6 +1,8 @@
 package io.github.a91453.railwaygame
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,9 @@ fun GameScreen(
     initialMode: ViewMode = ViewMode.MAP_2D,
     initialPreset: CameraPreset3D = CameraPreset3D.TAIPEI,
     preferOpenGL3D: Boolean = false,
+    initialFocusX: Float? = null,
+    initialFocusZ: Float? = null,
+    initialFocusDistance: Float? = null,
 ) {
     val state by session.state.collectAsStateWithLifecycle()
     val frame by session.frame.collectAsStateWithLifecycle()
@@ -63,6 +68,9 @@ fun GameScreen(
                         preset = preset,
                         dark = dark,
                         preferOpenGL = preferOpenGL3D,
+                        initialFocusX = initialFocusX,
+                        initialFocusZ = initialFocusZ,
+                        initialFocusDistance = initialFocusDistance,
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onStats = { stats3d = it },
                         modifier = Modifier.fillMaxSize(),
@@ -141,7 +149,10 @@ private fun Status(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for (choice in Speed.entries) {
                     FilterChip(
                         selected = speed == choice,

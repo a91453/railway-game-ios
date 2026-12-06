@@ -88,6 +88,8 @@ struct Map3DView: UIViewRepresentable {
     let transitMarks: Map3DTransitMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior when in `.cab` follow mode.
+    var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Playable 3D (Step 1): whether a management sheet currently covers the
     /// 3D map, and whether the simulation clock is paused, for frame pacing.
     var isCoveredBySheet = false
@@ -167,6 +169,7 @@ struct Map3DView: UIViewRepresentable {
         view.lighting = lighting
         view.weather = weather
         view.rain = rain
+        view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
         view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)

@@ -132,6 +132,8 @@ struct Map3DPreviewScreen: View {
     @AppStorage("map3DFollowView") private var followView: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
+    @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 710: whether a run driven by hand that has just stopped is
     /// being looked at from beside the train (``ManualDrive/StopLook``).
     @State private var looksAtStop = false
@@ -153,6 +155,7 @@ struct Map3DPreviewScreen: View {
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
+                      showsCabInterior: showsCabInterior,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
                       buildingWireframe: activeBuilding.card?.wireframe,
                       buildingWireframeRevision: activeBuilding.revision,

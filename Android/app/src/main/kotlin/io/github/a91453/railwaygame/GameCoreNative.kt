@@ -16,7 +16,9 @@ object GameCoreNative {
     /** How many floats [trains3d] writes for a train: `RG_TRAIN_3D_STRIDE`. */
     const val TRAIN_3D_STRIDE = 8
     /** Byte stride of one Filament-ready vertex from [sceneMeshCopy]: `RG_VERTEX_3D_BYTES`. */
-    const val VERTEX_3D_BYTES = 24
+    const val VERTEX_3D_BYTES = 36
+    /** Float count written by [lighting3d]: `RG_LIGHTING_3D_FLOATS`. */
+    const val LIGHTING_3D_FLOATS = 32
 
     init {
         System.loadLibrary("GameCoreC")
@@ -34,6 +36,12 @@ object GameCoreNative {
 
     /** Game time, in seconds since the game's first midnight. */
     @JvmStatic external fun seconds(world: Long): Long
+
+    /** Simulation time of day in seconds since midnight `[0, 86400)`, including sub-second tenths. */
+    @JvmStatic external fun timeOfDay(world: Long): Double
+
+    /** Writes [LIGHTING_3D_FLOATS] floats of solar, ambient hemisphere, sky/fog, night and colour-grade state into [out]. */
+    @JvmStatic external fun lighting3d(world: Long, out: FloatArray): Boolean
 
     /** The middle of the map: longitude, latitude. `null` for a blank map. */
     @JvmStatic external fun anchor(world: Long): DoubleArray?
@@ -71,7 +79,7 @@ object GameCoreNative {
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
     /**
-     * Copies the cached 3D scene mesh into direct [vertices] (`24 B × vertexCount`)
+     * Copies the cached 3D scene mesh into direct [vertices] (`36 B × vertexCount`)
      * and [indices] (`4 B × indexCount`) buffers.
      */
     @JvmStatic external fun sceneMeshCopy(

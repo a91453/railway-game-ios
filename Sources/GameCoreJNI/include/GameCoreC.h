@@ -44,13 +44,20 @@ int32_t rg_world_station_count(void *world);
 // with a zero, cut to `capacity`.
 int32_t rg_world_station(void *world, int32_t index, double *longitude, double *latitude, char *name, int32_t capacity);
 
-// Decision 1184 (Android Spike 3): 3D scene bridge for Google Filament.
-// Right-handed metres relative to the scene origin (x east, y up, z south).
+// Decision 1184 (Android Spike 3) + Decision 1185 (Material Detail & Day-Night):
+// 3D scene bridge for Google Filament. Right-handed metres relative to the
+// scene origin (x east, y up, z south).
 #define RG_TRAIN_3D_STRIDE 8
-#define RG_VERTEX_3D_BYTES 24
+#define RG_VERTEX_3D_BYTES 36
+#define RG_LIGHTING_3D_FLOATS 32
 
 // The 3D scene origin in world units (1/64 m). 1 on success, 0 on null handle.
 int32_t rg_world_scene_origin(void *world, double *origin_x, double *origin_y);
+// Simulation time of day in seconds since midnight [0, 86400), including sub-second tenths.
+double rg_world_time_of_day(void *world);
+// Writes RG_LIGHTING_3D_FLOATS floats of sun, hemisphere ambient, sky/fog,
+// night factor, and colour grade for the world's clock. 1 on success, 0 on null handle.
+int32_t rg_world_lighting_3d(void *world, float *out);
 // Writes at most `capacity` trains (RG_TRAIN_3D_STRIDE floats each: id, x, y,
 // z, yawRadians, state, cars, carPitchMetres) and returns total placed trains.
 int32_t rg_world_trains_3d(void *world, float *out, int32_t capacity);
