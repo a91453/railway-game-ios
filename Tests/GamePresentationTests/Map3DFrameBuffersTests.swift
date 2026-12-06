@@ -74,8 +74,8 @@ final class Map3DFrameBuffersTests: XCTestCase {
         }
         for n in 0..<30 { frame(n) }
         let warmed = ring.madeCount
-        // At most a few growths a buffer: 7 uses × 3 sets, each from 32 KB.
-        XCTAssertLessThanOrEqual(warmed, 7 * 3 * 2)
+        // At most a few growths a buffer: each use × 3 sets, each from 32 KB to 64 KB.
+        XCTAssertLessThanOrEqual(warmed, Map3DFrameBuffers<Fake>.Use.allCases.count * Map3DFrameBuffers<Fake>.sets * 2)
         for n in 0..<600 { frame(n % 30) }
         XCTAssertEqual(ring.madeCount, warmed)
     }
