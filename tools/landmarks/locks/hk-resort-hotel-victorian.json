@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-resort-hotel-victorian: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-resort-hotel-victorian" : {
+      "hash" : "da2476998a06a842",
+      "triangles" : 5312
+    },
+    "hk-resort-hotel-victorian-far" : {
+      "hash" : "16503fac219c976e",
+      "triangles" : 2346
+    }
+  }
+}

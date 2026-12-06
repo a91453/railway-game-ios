@@ -185,6 +185,13 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// is a tenth of the lowest tier's frame (``Map3DSceneBudget``, 1.0
     /// million): Hong Kong's fairy-tale park, 21 landmarks in 900 m, some
     /// 83,000.
+    /// Decision 1198: 120,000 (12% of the lowest tier's 1.0 million frame
+    /// budget), once Penny's Bay's full resort precinct — the 21 park
+    /// landmarks (82,814), the terminus station hall (decision 1187, 5,340),
+    /// and the three waterfront resort hotels (Victorian 5,312, expedition
+    /// courtyard 5,447, modern Art Deco 2,218) — reached 101,131 near
+    /// triangles inside one 8.192 km square (whole-map Hong Kong GPU meshes
+    /// 24.72 MB, well within the 36 MB cap).
     func testTheBudgets() {
         let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
@@ -218,7 +225,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                     }.reduce(0) { $0 + $1.triangles })
                 }
             }
-            XCTAssertLessThanOrEqual(most, 100_000, "\(map): the near triangles of one 8 km square")
+            XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 36_000_000, "\(map): every landmark's meshes, near and far")
         }
     }
