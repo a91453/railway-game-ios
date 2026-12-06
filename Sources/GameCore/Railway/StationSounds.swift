@@ -37,3 +37,43 @@ public enum DepartureMelody: String, Codable, CaseIterable, Hashable, Sendable {
     /// harp and soft strings.
     case f
 }
+
+/// Decision 1195: a departure melody assigned to a line direction, either
+/// one of the official six or a melody the player wrote.
+public enum AssignedDepartureMelody: Hashable, Sendable {
+    case official(DepartureMelody)
+    case player(PlayerMelodyID)
+}
+
+extension AssignedDepartureMelody: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case official, player
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard container.allKeys.count == 1 else {
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: container.codingPath,
+                    debugDescription: "An assigned departure melody specifies either \"official\" or \"player\"."
+                )
+            )
+        }
+        if container.contains(.official) {
+            self = .official(try container.decode(DepartureMelody.self, forKey: .official))
+        } else {
+            self = .player(try container.decode(PlayerMelodyID.self, forKey: .player))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .official(let melody):
+            try container.encode(melody, forKey: .official)
+        case .player(let id):
+            try container.encode(id, forKey: .player)
+        }
+    }
+}

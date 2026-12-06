@@ -433,4 +433,181 @@ final class CabAnnouncerTests: XCTestCase {
         session.stopFollowingTrain()
         XCTAssertNil(events.last ?? nil)
     }
+
+    // MARK: - Decision 1201 (CAB-ANNOUNCER-PRONUNCIATION)
+
+    func testPronunciationOverridesAcrossFourRegionsAndLanguages() {
+        // Taiwan (zh-TW)
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("唭哩岸", for: .traditionalChinese), "七里岸")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("崁頂", for: .traditionalChinese), "看頂")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("港墘", for: .traditionalChinese), "港前")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("行天宮", for: .traditionalChinese), "邢天宮")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("白沙屯", for: .traditionalChinese), "白砂屯")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("屏遮那", for: .traditionalChinese), "平遮那")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("龍華國小", for: .traditionalChinese), "龍滑國小")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("猴硐", for: .traditionalChinese), "侯洞")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("先嗇宮", for: .traditionalChinese), "先瑟宮")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("坑口站", for: .traditionalChinese), "坑口 站")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("太麻里", for: .traditionalChinese), "太麻李")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("台北101/世貿", for: .traditionalChinese), "台北一零一 世貿")
+
+        // Hong Kong (zh-TW)
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("鰂魚涌", for: .traditionalChinese), "則魚沖")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("東涌", for: .traditionalChinese), "東沖")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("紅磡", for: .traditionalChinese), "洪看")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("調景嶺", for: .traditionalChinese), "條景嶺")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("黃埔", for: .traditionalChinese), "黃浦")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("朗屏", for: .traditionalChinese), "朗平")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("杏花邨", for: .traditionalChinese), "杏花村")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("大埔墟", for: .traditionalChinese), "大埔虛")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("宋皇臺", for: .traditionalChinese), "宋皇台")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("深水埗", for: .traditionalChinese), "深水步")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("石硤尾", for: .traditionalChinese), "石狹尾")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("茘景", for: .traditionalChinese), "荔景")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("茘枝角", for: .traditionalChinese), "荔枝角")
+
+        // Kyushu (ja-JP — both Shinjitai and Traditional Chinese save variants)
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("柳ケ浦", for: .japanese), "やなぎがうら")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("柳之浦", for: .japanese), "やなぎがうら")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("朽網", for: .japanese), "くさみ")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("小倉", for: .japanese), "こくら")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("宮地", for: .japanese), "みやじ")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("出水", for: .japanese), "いずみ")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("日向市", for: .japanese), "ひゅうが市")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("土々呂", for: .japanese), "ととろ")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("土土呂", for: .japanese), "ととろ")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("梅林", for: .japanese), "うめばやし")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("姪濱", for: .japanese), "めいのはま")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("藥院", for: .japanese), "やくいん")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("櫻坂", for: .japanese), "さくらざか")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("鹿兒島中央", for: .japanese), "鹿児島中央")
+
+        // Kyushu (zh-TW)
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("櫛田神社前", for: .traditionalChinese), "節田神社前")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("杵築", for: .traditionalChinese), "杵竹")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("笹貫", for: .traditionalChinese), "替貫")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("花畑町", for: .traditionalChinese), "花田町")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("いづろ通", for: .traditionalChinese), "伊豆路通")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("七隈", for: .traditionalChinese), "七威")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("新水俁", for: .traditionalChinese), "新水禹")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("姪濱", for: .traditionalChinese), "直濱")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("諫早", for: .traditionalChinese), "見早")
+
+        // Finland (en-US — lowercase hyphenated, never ALL CAPS)
+        for name in ["Rovaniemi", "Kemijärvi", "Muurola", "Misi"] {
+            let spoken = CabAnnouncerPronunciation.spoken(name, for: .english)
+            XCTAssertNotEqual(spoken, name)
+            XCTAssertEqual(spoken, spoken.lowercased(), "en-US hint for \(name) must stay lowercase so TTS does not spell letters")
+        }
+
+        // Trimming & unmapped passthrough
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("  唭哩岸\n", for: .traditionalChinese), "七里岸")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("  桃園  ", for: .traditionalChinese), "桃園")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("堅尼地城", for: .traditionalChinese), "堅尼地城")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("博多", for: .japanese), "博多")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("鳥栖", for: .japanese), "鳥栖")
+        XCTAssertEqual(CabAnnouncerPronunciation.spoken("   ", for: .english), "")
+    }
+
+    func testPronunciationTablesAreIdempotentAndPreserveExistingTestNames() {
+        for language in DisplayLanguage.allCases {
+            let table = CabAnnouncerPronunciation.overrides(for: language)
+            XCTAssertFalse(table.isEmpty)
+            for (key, value) in table {
+                XCTAssertEqual(key, key.trimmingCharacters(in: .whitespacesAndNewlines))
+                XCTAssertFalse(value.isEmpty)
+                XCTAssertNil(table[value], "value '\(value)' must not also be a key in \(language)")
+                let once = CabAnnouncerPronunciation.spoken(key, for: language)
+                let twice = CabAnnouncerPronunciation.spoken(once, for: language)
+                XCTAssertEqual(once, twice, "spoken(_:for:) must be idempotent for \(key) in \(language)")
+                if language == .english {
+                    XCTAssertEqual(value, value.lowercased(), "no uppercase in en-US TTS hint \(value)")
+                }
+            }
+        }
+    }
+
+    func testScriptAndEvaluateKeepStationNameDisplayIntactWhileSpeakingPronunciation() throws {
+        // Direct script() verification
+        let zhScript = CabAnnouncer.script(
+            phase: .departure,
+            serviceName: "淡水信義線",
+            destinationName: " 紅磡 ",
+            stationName: " 唭哩岸 ",
+            isTerminus: false,
+            transferLines: [],
+            hasRealTransfer: false,
+            in: .traditionalChinese
+        )
+        XCTAssertTrue(zhScript.contains("開往洪看"))
+        XCTAssertTrue(zhScript.contains("下一站，七里岸"))
+        XCTAssertFalse(zhScript.contains("紅磡"))
+        XCTAssertFalse(zhScript.contains("唭哩岸"))
+
+        let jaScript = CabAnnouncer.script(
+            phase: .departure,
+            serviceName: "日豊本線",
+            destinationName: "朽網",
+            stationName: "柳ケ浦",
+            isTerminus: false,
+            transferLines: [],
+            hasRealTransfer: false,
+            in: .japanese
+        )
+        XCTAssertTrue(jaScript.contains("くさみ行き"))
+        XCTAssertTrue(jaScript.contains("次は、やなぎがうらです"))
+
+        let enScript = CabAnnouncer.script(
+            phase: .approaching,
+            serviceName: nil,
+            destinationName: nil,
+            stationName: "Kemijärvi",
+            isTerminus: true,
+            transferLines: [],
+            hasRealTransfer: false,
+            in: .english
+        )
+        XCTAssertTrue(enScript.contains("keh-mee-yair-vee"))
+        XCTAssertFalse(enScript.contains("Kemijärvi"))
+
+        // Same station + destination after trimming suppresses destination prefix even when replaced
+        let sameDest = CabAnnouncer.script(
+            phase: .departure,
+            serviceName: nil,
+            destinationName: " 唭哩岸 ",
+            stationName: "唭哩岸",
+            isTerminus: true,
+            transferLines: [],
+            hasRealTransfer: false,
+            in: .traditionalChinese
+        )
+        XCTAssertFalse(sameDest.contains("開往"))
+        XCTAssertTrue(sameDest.contains("終點站，七里岸"))
+
+        // End-to-end evaluate() keeps world Station.name and CabAnnouncement.stationName intact
+        var world = try makeCorridorWorld(
+            speed: .x10,
+            names: ("北投", "唭哩岸", "紅磡"),
+            lineName: "淡水信義線",
+            transferLineName: nil
+        )
+        var planner = CabAnnouncerPlanner()
+        var firstAnnouncement: CabAnnouncement?
+        for _ in 0..<240 where firstAnnouncement == nil {
+            try world.advance(ticks: 1)
+            firstAnnouncement = planner.nextAnnouncement(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: .traditionalChinese
+            )
+        }
+        let announcement = try XCTUnwrap(firstAnnouncement)
+        XCTAssertEqual(world.station(id: Self.stationB)?.name, "唭哩岸")
+        XCTAssertEqual(world.station(id: Self.stationC)?.name, "紅磡")
+        XCTAssertEqual(announcement.stationName, "唭哩岸")
+        XCTAssertTrue(announcement.text.contains("淡水信義線"))
+        XCTAssertTrue(announcement.text.contains("開往洪看"))
+        XCTAssertTrue(announcement.text.contains("下一站，七里岸"))
+    }
 }

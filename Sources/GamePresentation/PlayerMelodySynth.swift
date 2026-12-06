@@ -1,23 +1,56 @@
 import Foundation
 import GameCore
 
-/// Decision 883: plays a melody the player wrote (``PlayerMelody``) on
-/// the music's sampled piano, as the official departure melodies are
-/// (decision 853: 150 bpm, 3/4, four bars and the last chord ringing on,
-/// 7.8 s), made on the device from a few recorded notes
+/// Decision 883 & 1195: plays a melody the player wrote (``PlayerMelody``)
+/// or a 1-bar cabin announcement chime on the music's sampled piano, as the
+/// official departure melodies are (decision 853: 150 bpm, 3/4; four bars
+/// with 3.0 s tail = 7.8 s for departure, or one bar with 0.6 s tail = 1.8 s
+/// for cabin chimes), made on the device from a few recorded notes
 /// (`melody-piano-<root>.wav`, `tools/audio/make_game_audio.py`), with no
 /// audio framework: each note is the nearest recording, played faster or
 /// slower to its pitch, its key let go a beat after it ends at the
 /// earliest (as the official melodies' pedal holds it), the whole through
 /// a small room (Freeverb's algorithm, public domain) and levelled to
-/// sound as loud as the official melodies. The app plays the result
-/// (``wav(_:)``) as it plays a sound file. Pure and deterministic, so a
-/// Linux test can hold it.
+/// sound as loud as the official melodies (`peak = 0.85`). The app plays the
+/// result (``wav(_:)``) as it plays a sound file. Pure and deterministic, so
+/// a Linux test can hold it.
 public struct PlayerMelodySynth: Sendable {
+    /// Whether the synth renders a full 4-bar departure melody (7.8 s) or a
+    /// crisp 1-bar cabin announcement chime (1.8 s).
+    public enum RenderLength: Hashable, Sendable {
+        /// Four bars of 3/4 at 150 bpm (4.8 s) + 3.0 s ring-out = 7.8 s.
+        case departure
+        /// One bar of 3/4 at 150 bpm (1.2 s) + 0.6 s short tail = 1.8 s.
+        case chime
+
+        var musicalTicks: Int {
+            switch self {
+            case .departure: PlayerMelody.length
+            case .chime: PlayerMelodySynth.chimeLength
+            }
+        }
+
+        var tailSeconds: Double {
+            switch self {
+            case .departure: PlayerMelodySynth.tail
+            case .chime: PlayerMelodySynth.chimeTail
+            }
+        }
+
+        var fadeSeconds: Double {
+            switch self {
+            case .departure: PlayerMelodySynth.fade
+            case .chime: PlayerMelodySynth.chimeFade
+            }
+        }
+    }
+
     /// The samples' and the result's rate.
     public static let rate = 32_000
     /// The tempo, as the official melodies'.
     public static let tempo = 150
+    /// Ticks in a 1-bar cabin chime: one bar of 3/4 (1.2 s at 150 bpm).
+    public static let chimeLength = 3 * PlayerMelody.ticksPerBeat
     /// The recorded notes' pitches (MIDI), a major third apart up to A6,
     /// and C7, the top of ``PlayerMelody/pitches``: every note a player
     /// can write is within two semitones of one.
@@ -31,6 +64,12 @@ public struct PlayerMelodySynth: Sendable {
     /// Seconds the result rings on after the melody's four bars, as the
     /// official melodies' (`tools/audio`: 7.8 s in all).
     static let tail = 3.0
+    /// Seconds a 1-bar cabin chime rings on after its bar (1.8 s in all).
+    static let chimeTail = 0.6
+    /// Seconds faded out at the end of a 4-bar departure melody.
+    static let fade = 0.3
+    /// Seconds faded out at the end of a 1-bar cabin chime.
+    static let chimeFade = 0.2
     /// The result's peak: a piano alone peaks some 3 dB higher than the
     /// official melodies (piano and accompaniment, peak 0.6, decision
     /// 853) at the same loudness, so it peaks there to sound as loud
@@ -67,25 +106,33 @@ public struct PlayerMelodySynth: Sendable {
         ticks * rate * 60 / (tempo * PlayerMelody.ticksPerBeat)
     }
 
-    /// `notes` played, mono at ``rate``: the four bars and ``tail``.
+    /// `notes` played, mono at ``rate``: four bars and ``tail`` (7.8 s).
     public func render(_ notes: [MelodyNote]) -> [Float] {
-        let count = Self.frame(PlayerMelody.length) + Int(Self.tail * Double(Self.rate))
+        render(notes, length: .departure)
+    }
+
+    /// `notes` played, mono at ``rate``, in either 4-bar departure form
+    /// (7.8 s) or 1-bar cabin chime form (1.8 s).
+    public func render(_ notes: [MelodyNote], length: RenderLength) -> [Float] {
+        let musicalTicks = length.musicalTicks
+        let count = Self.frame(musicalTicks) + Int(length.tailSeconds * Double(Self.rate))
         var out = [Float](repeating: 0, count: count)
         let beat = Self.frame(PlayerMelody.ticksPerBeat)
         let bar = 3 * PlayerMelody.ticksPerBeat
         let decay = Float(1 / (Self.damping * Double(Self.rate)))
         for note in notes {
+            guard note.start >= 0, note.start < musicalTicks, note.length > 0 else { continue }
             let root = Self.roots.min { abs($0 - note.pitch) < abs($1 - note.pitch) } ?? Self.roots[0]
             guard let sample = samples[root] else { continue }
             let step = Float(pow(2, Double(note.pitch - root) / 12))
             let start = Self.frame(note.start)
-            let end = note.start + note.length
+            let end = min(note.start + note.length, musicalTicks)
             // The last notes ring on; any other key is let go a beat after
             // it was struck at the earliest.
-            let release = end >= PlayerMelody.length ? Int.max : max(Self.frame(end), start + beat)
+            let release = end >= musicalTicks ? Int.max : max(Self.frame(end), start + beat)
             // A phrase swells to its middle and eases off, a bar's first
             // beat leans a little (`sampled_music.played`).
-            let contour = 0.90 + 0.14 * sin(Double.pi * (Double(note.start) + Double(note.length) / 2) / Double(PlayerMelody.length))
+            let contour = 0.90 + 0.14 * sin(Double.pi * (Double(note.start) + Double(end - note.start) / 2) / Double(musicalTicks))
             let accent = note.start % bar == 0 ? 1.05 : note.start % PlayerMelody.ticksPerBeat == 0 ? 1.0 : 0.95
             let gain = Float(contour * accent)
             var position: Float = 0
@@ -109,8 +156,8 @@ public struct PlayerMelodySynth: Sendable {
         for index in out.indices {
             out[index] += Self.wet * room.process(out[index])
         }
-        // The last 0.3 s fade out, so the file ends in silence.
-        let fade = Int(0.3 * Double(Self.rate))
+        // Fade out cleanly at the end so the file ends in silence.
+        let fade = min(count, Int(length.fadeSeconds * Double(Self.rate)))
         for index in 0..<fade {
             out[count - fade + index] *= Float(fade - index) / Float(fade)
         }

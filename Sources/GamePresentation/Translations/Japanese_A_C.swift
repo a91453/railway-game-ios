@@ -34,6 +34,7 @@ A challenge is being played: its goals are judged only for a managed company. Fi
 A challenge's rules are fixed and the same for every player: no holidays, weather, typhoons or fuel spells.	チャレンジのルールは固定で、全プレイヤー共通です：祝日・天気・台風・燃料価格の変動はありません。
 A challenge's rules are fixed: it has no holidays, weather or other events.	チャレンジのルールは固定です：祝日、天気などのイベントはありません。
 A company worth {0}	企業価値{0}
+A crisp 1-bar piano chime plays before each cab announcement while following or driving a passenger train at 10× or slower. Follows Sound Effects and stops immediately if muted, paused, unfollowed, or sped up.	旅客列車の追従または手動運転中（10倍速以下）、車内放送の前に軽やかな1小節ピアノチャイムを鳴らします。効果音設定と音量に従い、消音・一時停止・追従解除・早送り時に即座に停止します。
 A crossing is longer than {0} km: add a pier between.	{0} kmを超える区間があります：間に桟橋を追加してください。
 A day that makes money	黒字の1日
 A day, one car	1日（1両）
@@ -230,6 +231,7 @@ Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追�
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
+Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
 Advanced	詳細設定
 Advanced: 	詳細：
 After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.	アップデート後、日本地図のダウンロードが99%で止まらなくなりました。スタート画面が進み具合に合わせて更新され、準備ができたら知らせます。
@@ -275,6 +277,7 @@ All requests	すべての依頼
 All running well. Keep it up!	すべて順調です。この調子で！
 All stops 	各駅停車 
 All years	全期間
+All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
 All {0} steps done	{0}ステップすべて完了
 Along	経路
 Along {0} of road already there, free	既存の道路沿い{0}、無料
@@ -307,6 +310,7 @@ Appearance	外観
 Apple Maps	Appleマップ
 Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しました。
 Approach	進入中
+Approaching chime	到着予告チャイム
 Area	周辺
 Arrange	配置
 Arrival	到着進入
@@ -344,7 +348,9 @@ Auto	自動
 Auto gauge	自動軌間
 Automated shuttle	自動運転シャトル
 Automatic	自動
+Automatic (Departure & Arrival)	自動（発車／到着で切替）
 Automatic (as the track it joins)	自動（接続する線路と同じ）
+Automatic ({0} / {1})	自動（{0}／{1}）
 Automatic ({0})	自動（{0}）
 Automatic colour	自動配色
 Automatic: {0}	自動：{0}
@@ -368,6 +374,8 @@ Balance sheet at year end	年度末の貸借対照表
 Bankrupt on day {0}: too long in the red	{0}日目に破産：赤字が長すぎました
 Bankruptcy in {0} day{1}	破産まであと{0}日
 Banqiao recording	板橋の録音
+Bar 1 → Cab chime	1小節目を車内チャイムに
+Bar 1: {0}	1小節目: {0}
 Base {0}	基本 {0}
 Battery Saver	省電力
 Before that	それ以前
@@ -532,9 +540,13 @@ By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
+Cab Announcement Chime	車内放送チャイム
 Cab Announcements	車内放送
+Cab Chime	車内チャイム
 Cab Visible	運転台を表示
 Cab announcements are muted. Tap to turn on.	車内放送はミュート中です。タップしてオンにします。
+Cab chime (1 bar)	車内チャイム（1小節）
+Cab chime: {0}	車内チャイム: {0}
 Cabin	ゴンドラ
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ
@@ -550,6 +562,7 @@ Cableways (daily)	ロープウェイ（日次）
 Calculating track…	線路を計算中…
 Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.	台鉄の公式データ384箇所をもとに、台湾3Dマップの踏切位置・線路幅・遮断機の向きを精密に補正しました。
 Calls at	停車
+Calm three-beat cadence	終点向けの落ち着いた3拍カデンツ
 Camera Spots	ビューポイント
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
@@ -601,6 +614,7 @@ Changing {0}	{0}を変更中
 Charge by distance from {0}	距離制運賃にする（{0}から）
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
 Chi Gu No. 2	旗鼓二号
+Chime name	チャイム名
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
 Choose a route for a leg of this service.	この停車パターンの区間の経路を選んでください。
@@ -656,6 +670,7 @@ Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
 Clears ground roads	地上道路をふさがない
 Climbing	上昇中
 Climbing away	上昇中
+Clipboard is empty.	クリップボードが空です。
 Close	閉じる
 Close Route	航路を廃止
 Close Story	紹介を閉じる
@@ -695,6 +710,8 @@ Company rank	会社の格付け
 Company worth (equity)	企業価値（純資産）
 Company · {0}	自社塗装 · {0}
 Completed in {0} days: {1}	{0}日で達成：{1}
+Compose	作曲
+Compose length	小節数
 Constitution Day	行憲記念日
 Construction	建設
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
@@ -706,6 +723,7 @@ Convenience store	コンビニ
 Copied {0} as {1}. Assign trains to run it.	{0}を{1}としてコピーしました。運行する列車を割り当ててください。
 Copied {0}'s ridership: {1}.	{0}の利用者をコピーしました：{1}。
 Copy	コピー
+Copy Code	コードをコピー
 Copy a station's ridership first.	先に駅の利用者をコピーしてください。
 Copy the Results	結果をコピー
 Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox, under the BSD 2-Clause License. The licence and the notices of the software it includes come with the app and are at the link below.	Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox、BSD 2-Clause License に基づき利用。ライセンスと、含まれるソフトウェアの表示はアプリに同梱しており、下のリンクからも読めます。
@@ -748,7 +766,9 @@ Curve ahead: {0} km/h	前方カーブ：{0} km/h
 Curve limit {0} km/h	曲線制限 {0} km/h
 Curve too sharp: lay it longer	カーブが急すぎます：長く敷いてください
 Custom	カスタム
+Custom 1-bar chime	カスタム1小節チャイム
 Custom performance	カスタム性能
+Custom: {0}	カスタム: {0}
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図
 a mix of work	多様な職種

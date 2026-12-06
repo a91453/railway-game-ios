@@ -15,18 +15,18 @@ import Foundation
 /// paper (not a factory drawing), the 48 mm floor is the metro's own, and the
 /// hanger, door frame, seats and glass area are proportions read off photos.
 enum CableParts {
-    /// Codex's palette (the studies' own look).
+    /// Codex's palette (the studies' own look), matched to ``Map3DPalette``.
     enum Paint {
-        static let white = Map3DColor.rgb(0xEDEFF0)
-        static let blue = Map3DColor.rgb(0x5F8BC0)
-        static let red = Map3DColor.rgb(0xC65A4E)
-        static let green = Map3DColor.rgb(0x5E8F86)
-        static let steel = Map3DColor.rgb(0x6E747B)
-        static let dark = Map3DColor.rgb(0x26385C)
-        static let deck = Map3DColor.rgb(0xDCD6C8)
-        static let glass = Map3DColor.rgb(0x9DB3C2)
-        static let warm = Map3DColor.rgb(0xFFE2A6)
-        static let wood = Map3DColor.rgb(0x8E6E52)
+        static let white = Map3DPalette.tileWhite
+        static let blue = Map3DPalette.tinRoofs[0]
+        static let red = Map3DPalette.shopAwnings[1]
+        static let green = Map3DPalette.gymGreen
+        static let steel = Map3DPalette.tankStand
+        static let dark = Map3DPalette.playerRim
+        static let deck = Map3DPalette.platform
+        static let glass = Map3DPalette.glazing
+        static let warm = Map3DPalette.playerRoof
+        static let wood = Map3DPalette.counters[1]
     }
 
     /// Where a cabin's floor is below the rope: the body shifted 0.78 m down

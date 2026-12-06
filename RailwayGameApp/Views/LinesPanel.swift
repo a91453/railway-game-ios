@@ -106,6 +106,8 @@ struct LinesPanel: View {
     @State private var routeChoosing: RouteChoosing?
     /// Decision 512: whether the selected line's train roster is open.
     @State private var showsRoster = false
+    /// Decision 1195: Melody Workshop & Sound Hub modal sheet.
+    @State private var soundHub: MelodyWorkshopSheet?
     /// Decision 779: the page of a line's page shown, kept while the arrows
     /// go to the line before or after; the overview again once the list
     /// is back.
@@ -1937,6 +1939,7 @@ struct LinesPanel: View {
             if !line.isFreight {
                 TrainPaintRows(session: session, line: line.id,
                                offersEveryLine: session.world.lines.filter({ !$0.isFreight }).count > 1)
+                lineDepartureMelodyControls(line)
             }
             // Decision 1095 (FUSE-LINE-ERA): 3D trackside line-era style
             // (modern vs vintage catenary masts, semaphores and timber fences),
@@ -3408,6 +3411,82 @@ extension LinesPanel {
         .accessibilityIdentifier("line.block.\(row.id)")
     }
 
+    /// Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): line outbound/inbound
+    /// departure melody pickers, quick previews, and Sound Hub entry.
+    @ViewBuilder
+    private func lineDepartureMelodyControls(_ line: ServiceLine) -> some View {
+        let language = session.language
+        if let sounds = session.lineSoundsChoice(for: line.id) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: LineSoundsChoice.sectionTitle(in: language))
+                    .font(.subheadline.weight(.medium))
+                lineMelodyRow(sounds: sounds, direction: .outbound, identifier: "line.melody.outbound")
+                lineMelodyRow(sounds: sounds, direction: .inbound, identifier: "line.melody.inbound")
+                Button {
+                    soundHub = MelodyWorkshopSheet(
+                        id: (soundHub?.id ?? 0) + 1,
+                        draft: MelodyDraft(newIn: session.world, language: language),
+                        initialTab: .library,
+                        lineID: line.id
+                    )
+                } label: {
+                    Label {
+                        Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
+                    } icon: {
+                        Image(systemName: "music.note.house")
+                    }
+                    .font(.footnote)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("line.soundHub")
+                Text(verbatim: LineSoundsChoice.note(in: language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    private func lineMelodyRow(
+        sounds: LineSoundsChoice,
+        direction: LineDirection,
+        identifier: String
+    ) -> some View {
+        let language = session.language
+        return HStack(spacing: 4) {
+            Picker(selection: Binding(
+                get: { sounds.pick(for: direction) },
+                set: { session.setLineDepartureMelody(sounds.lineID, direction: direction, to: $0) }
+            )) {
+                ForEach(sounds.picks, id: \.self) { pick in
+                    Text(verbatim: sounds.title(for: pick, in: language)).tag(pick)
+                }
+            } label: {
+                Text(verbatim: sounds.directionTitle(direction, in: language))
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier(identifier)
+
+            Button {
+                session.previewLineMelody(sounds.lineID, direction: direction)
+            } label: {
+                Label {
+                    Text(verbatim: language.text(
+                        "Play \(sounds.directionTitle(direction, in: language))",
+                        "試聽\(sounds.directionTitle(direction, in: language))"
+                    ))
+                } icon: {
+                    Image(systemName: "play.circle.fill")
+                }
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(minWidth: 36, minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("\(identifier).play")
+        }
+    }
+
     /// The selected line's rename and code alerts and its train diagram,
     /// on the page that shows its sections (decision 481); `active` false
     /// leaves them to the other page.
@@ -3442,6 +3521,15 @@ extension LinesPanel {
                     TrainRosterView(session: session, line: id)
                         .coversTheMap(session)
                 }
+            }
+            .sheet(item: active ? $soundHub : .constant(nil)) { sheet in
+                MelodyWorkshopView(
+                    session: session,
+                    draft: sheet.draft,
+                    initialTab: sheet.initialTab,
+                    lineID: sheet.lineID
+                )
+                .coversTheMap(session)
             }
     }
 

@@ -171,6 +171,14 @@ extension GameWorld {
             guard ids.contains(melody) else { return "Station \(station.id.rawValue) plays player melody \(melody.rawValue), which does not exist." }
             guard station.departureMelody == nil else { return "Station \(station.id.rawValue) is set to a player melody and an official one." }
         }
+        for line in lines {
+            if case .player(let melody) = line.outboundMelody, !ids.contains(melody) {
+                return "Line \(line.id.rawValue) plays outbound player melody \(melody.rawValue), which does not exist."
+            }
+            if case .player(let melody) = line.inboundMelody, !ids.contains(melody) {
+                return "Line \(line.id.rawValue) plays inbound player melody \(melody.rawValue), which does not exist."
+            }
+        }
         return nil
     }
 }

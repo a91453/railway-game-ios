@@ -162,4 +162,141 @@ final class PlayerMelodyTests: XCTestCase {
         try running.advance(ticks: 600)
         XCTAssertEqual(loaded, running)
     }
+
+    func testLineDualMelodiesAndDirectionResolution() throws {
+        var (world, a, b) = try world()
+        let lineID = try XCTUnwrap(world.lines.first?.id)
+        let mine = try world.addPlayerMelody(named: "Taipei Line", notes: tune)
+
+        try world.setLineDepartureMelody(lineID, direction: .outbound, to: .player(mine.id))
+        try world.setLineDepartureMelody(lineID, direction: .inbound, to: .official(.e))
+        XCTAssertEqual(world.line(id: lineID)?.outboundMelody, .player(mine.id))
+        XCTAssertEqual(world.line(id: lineID)?.inboundMelody, .official(.e))
+        XCTAssertEqual(world.line(id: lineID)?.departureMelody(for: .outbound), .player(mine.id))
+        XCTAssertEqual(world.line(id: lineID)?.departureMelody(for: .inbound), .official(.e))
+
+        // Reversing swaps outbound/inbound (on a line with no active trains) so each direction keeps its melody.
+        let trainID = try XCTUnwrap(world.trains.first?.id)
+        try world.unassignTrain(trainID)
+        try world.reverseLineStops(lineID)
+        XCTAssertEqual(world.line(id: lineID)?.outboundMelody, .official(.e))
+        XCTAssertEqual(world.line(id: lineID)?.inboundMelody, .player(mine.id))
+
+        // Duplicating preserves both directions.
+        let copy = try world.duplicateLine(lineID, named: "L2")
+        XCTAssertEqual(copy.outboundMelody, .official(.e))
+        XCTAssertEqual(copy.inboundMelody, .player(mine.id))
+
+        // Deleting a player melody clears only references to that melody.
+        try world.removePlayerMelody(mine.id)
+        XCTAssertEqual(world.line(id: lineID)?.outboundMelody, .official(.e))
+        XCTAssertNil(world.line(id: lineID)?.inboundMelody)
+
+        // Dangling player ID in a line's directional melody fails validation.
+        let data = try JSONEncoder().encode(world)
+        let text = try XCTUnwrap(String(data: data, encoding: .utf8))
+        let corrupted = text.replacingOccurrences(of: #""outboundMelody":{"official":"e"}"#, with: #""outboundMelody":{"player":99}"#)
+        XCTAssertNotEqual(corrupted, text)
+        XCTAssertThrowsError(try JSONDecoder().decode(GameWorld.self, from: Data(corrupted.utf8)))
+
+        // Rejects empty/ambiguous AssignedDepartureMelody JSON.
+        XCTAssertThrowsError(try JSONDecoder().decode(AssignedDepartureMelody.self, from: Data("{}".utf8)))
+        XCTAssertThrowsError(try JSONDecoder().decode(AssignedDepartureMelody.self, from: Data(#"{"official":"a","player":1}"#.utf8)))
+
+        // Direction resolution: non-ring round-trip (s1-s2-s3-s2) & ring inner/outer.
+        let s1 = StationID(rawValue: 1)
+        let s2 = StationID(rawValue: 2)
+        let s3 = StationID(rawValue: 3)
+        let linear = ServiceLine(id: LineID(rawValue: 10), name: "Linear", stops: [s1, s2, s3])
+        XCTAssertEqual(linear.direction(at: s1), .outbound)
+        XCTAssertEqual(linear.direction(at: s3), .inbound)
+        XCTAssertEqual(linear.direction(from: s1, to: s2), .outbound)
+        XCTAssertEqual(linear.direction(from: s3, to: s2), .inbound)
+
+        var roundTripTrain = Train(id: TrainID(rawValue: 1), name: "T-Linear")
+        roundTripTrain.timetable = [s1, s2, s3, s2].enumerated().map { idx, stop in
+            let t = GameTime(seconds: Int64(idx * 120))
+            return ScheduledStop(station: stop, arrival: t, departure: t)
+        }
+        roundTripTrain.timetablePeriod = 600
+        XCTAssertEqual(linear.direction(of: roundTripTrain, leavingStopAt: 0), .outbound)
+        XCTAssertEqual(linear.direction(of: roundTripTrain, leavingStopAt: 1), .outbound)
+        XCTAssertEqual(linear.direction(of: roundTripTrain, leavingStopAt: 2), .inbound)
+        XCTAssertEqual(linear.direction(of: roundTripTrain, leavingStopAt: 3), .inbound)
+
+        var ring = ServiceLine(id: LineID(rawValue: 11), name: "Ring", stops: [s1, s2, s3])
+        ring.isRing = true
+        XCTAssertEqual(ring.direction(from: s1, to: s2), .outbound)
+        XCTAssertEqual(ring.direction(from: s2, to: s1), .inbound)
+        var innerTrain = Train(id: TrainID(rawValue: 2), name: "Inner")
+        innerTrain.timetable = [s1, s2, s3].enumerated().map { idx, stop in
+            let t = GameTime(seconds: Int64(idx * 120))
+            return ScheduledStop(station: stop, arrival: t, departure: t)
+        }
+        innerTrain.timetablePeriod = 600
+        XCTAssertEqual(ring.direction(of: innerTrain, leavingStopAt: 2), .outbound)
+        var outerTrain = Train(id: TrainID(rawValue: 3), name: "Outer")
+        outerTrain.timetable = [s1, s3, s2].enumerated().map { idx, stop in
+            let t = GameTime(seconds: Int64(idx * 120))
+            return ScheduledStop(station: stop, arrival: t, departure: t)
+        }
+        outerTrain.timetablePeriod = 600
+        XCTAssertEqual(ring.direction(of: outerTrain, leavingStopAt: 0), .inbound)
+        _ = (a, b)
+    }
+
+    func testMelodyShareCodeRoundTripsAndRejectsInvalidPayloads() throws {
+        let code = try XCTUnwrap(MelodyShareCode.encode(name: "  板南發車  ", notes: tune))
+        XCTAssertTrue(code.hasPrefix("ATL1:"))
+
+        // Tolerates leading/trailing whitespace & line breaks inside email/chat pastes.
+        let wrapped = "\n  \(code.prefix(12))\n\(code.dropFirst(12))  \n"
+        let decoded = try MelodyShareCode.decode(wrapped).get()
+        XCTAssertEqual(decoded.name, "板南發車")
+        XCTAssertEqual(decoded.notes, tune)
+
+        // Checksum tamper detection (flip a character in payload or tag).
+        var chars = Array(code)
+        chars[8] = chars[8] == "A" ? "B" : "A"
+        XCTAssertEqual(MelodyShareCode.decode(String(chars)), .failure(.checksumMismatch))
+
+        // Format / version / domain errors.
+        XCTAssertEqual(MelodyShareCode.decode("hello world"), .failure(.invalidFormat))
+        XCTAssertEqual(MelodyShareCode.decode("ATL2:abc-12345678"), .failure(.invalidFormat))
+        let v2Payload: [UInt8] = [2, 0, 1, 65, 0]
+        let v2Code = "ATL1:\(MelodyShareCode.base64URLEncode(v2Payload))-\(MelodyShareCode.crc32Hex(MelodyShareCode.crc32(v2Payload)))"
+        XCTAssertEqual(MelodyShareCode.decode(v2Code), .failure(.unsupportedVersion))
+        XCTAssertNil(MelodyShareCode.encode(name: "   ", notes: tune))
+        XCTAssertNil(MelodyShareCode.encode(name: "Bad", notes: [MelodyNote(pitch: 60, start: 0, length: 480)]))
+    }
+
+    /// Decision 1195 (save version 128): line outbound/inbound dual melodies
+    /// survive save/load and deterministic simulation. Written with
+    /// `LINE_MELODIES_SAVE_NEW=1` by the build that first made it.
+    func testTheVersion128SaveKeepsLineDualMelodies() throws {
+        var (world, _, _) = try world()
+        let lineID = try XCTUnwrap(world.lines.first?.id)
+        let melody = try world.addPlayerMelody(named: "Line Melody 1", notes: tune)
+        try world.setLineDepartureMelody(lineID, direction: .outbound, to: .player(melody.id))
+        try world.setLineDepartureMelody(lineID, direction: .inbound, to: .official(.e))
+        try world.advance(ticks: 1_800)
+
+        let url = SavedGameTests.fixtures.appendingPathComponent("v128-line-melodies.json")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if ProcessInfo.processInfo.environment["LINE_MELODIES_SAVE_NEW"] != nil, SavedGame.currentVersion == 128 {
+            try encoder.encode(SavedGame(world: world)).write(to: url)
+        }
+        let data = try Data(contentsOf: url)
+        let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["saveVersion"] as? Int, 128)
+        var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
+        XCTAssertEqual(loaded.line(id: lineID)?.outboundMelody, .player(melody.id))
+        XCTAssertEqual(loaded.line(id: lineID)?.inboundMelody, .official(.e))
+        XCTAssertEqual(loaded, world, "the save is the world this build makes the same way")
+        var running = world
+        try loaded.advance(ticks: 600)
+        try running.advance(ticks: 600)
+        XCTAssertEqual(loaded, running)
+    }
 }

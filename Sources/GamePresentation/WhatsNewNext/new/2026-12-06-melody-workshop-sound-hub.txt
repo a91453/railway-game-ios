@@ -1,0 +1,2 @@
+en: Customize 1-bar cab announcement chimes, assign outbound and inbound melodies per passenger line, and exchange melodies via offline ATL1 share codes in the Sound Hub.
+zh: 旋律工作坊升級聲音中樞：可設路線去返程發車雙曲、車內廣播 1 小節提示音，並用純文字分享碼交換旋律。

@@ -298,7 +298,10 @@ Museum exhibits	博物館の展示
 Music	音楽
 Music Volume	音楽の音量
 Music © 2026 {0}. All rights reserved. Instrument samples: Salamander Grand Piano V3 by Alexander Holm, under CC BY 3.0, changed (one microphone, levels and tone); VS Chamber Orchestra: Community Edition by Versilian Studios, under CC0 1.0; GeneralUser GS by S. Christian Collins, under the GeneralUser GS License v2.0.	音楽 © 2026 {0}. All rights reserved. 楽器サンプル：Alexander HolmのSalamander Grand Piano V3、CC BY 3.0、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。S. Christian CollinsのGeneralUser GS、GeneralUser GS License v2.0。
+My Melodies	マイメロディ
+My Melodies ({0}/{1})	マイメロディ（{0}/{1}）
 My Railway	マイ鉄道
+My cab chime	マイ車内チャイム
 My melody {0}	マイメロディ {0}
 N	北
 N700	N700
@@ -469,6 +472,7 @@ No route for {0} to {1}: it needs a platform on the track network as long as the
 No route from where tourists come. Join its station to one where people live, or to the map's edge.	観光客の出発地からの経路がありません。この駅を人が住む駅か地図の端につなげてください。
 No route from where tourists come. Join its station to one where people live.	観光客の出発地からの経路がありません。この駅を人が住む駅につなげてください。
 No sailings today: typhoon	本日欠航：台風
+No saved melodies yet.	保存されたマイメロディはまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
@@ -532,6 +536,7 @@ Normal	通常
 North	北
 Nose	機首
 Not Now	今はしない
+Not a valid melody share code (expected ATL1:…).	有効なメロディ共有コードではありません（ATL1:…が必要です）。
 Not assigned to a line	路線未割当
 Not at the first stop {0}: send it there	最初の停車駅{0}にいません：そこへ送る
 Not counted on a map opened whole.	全域を開いた地図では実績に数えません。
@@ -590,6 +595,7 @@ Of which business tax	うち事業税
 Of which sold outside	うち域外販売収入
 Of which storage rent	うち保管料
 Off	オフ
+Off (Voice only)	オフ（音声のみ）
 Off your map ({0})	地図外（{0}）
 Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
@@ -599,6 +605,7 @@ Office tower	オフィスタワー
 Office tower · about {0} office {1} here today, home late in the evening	オフィスタワー · 今日は会社員約{0}人が来て夜遅めに帰宅
 Office workers ride your trains to it in the morning and home late in the evening; its desk rents are its income. Weekdays only.	会社員が朝あなたの列車で通勤し、夜遅めに帰ります。オフィス席の賃料が収入です。平日のみ。
 Offices	オフィス
+Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
 Old town	古い町並み
 Oldest first	古い順
 On	オン
@@ -741,7 +748,11 @@ Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
 Out of days	時間切れ
+Outbound	往路
+Outbound (To {0})	往路（{0}方面）
+Outer ring (reverse)	外回り（逆順）
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
+Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Outside Map Bounds	マップ範囲外
 Outside connection: +{0} a trip	外部接続駅：1乗車 +{0}
 Outside connection: travellers from beyond the map's edge ride from here, paying {0} more a trip.	外部接続駅：地図の外から来る旅客がここから乗り、1乗車ごとに{0}多く支払います。

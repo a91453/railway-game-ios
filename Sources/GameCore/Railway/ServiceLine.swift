@@ -414,6 +414,35 @@ public struct ServiceLine: Identifiable, Hashable, Sendable {
     /// as every line before it. Set by ``GameWorld/setLineRunHours(_:to:)``
     /// only.
     public internal(set) var runHours: LineRunHours?
+    private var directionalMelodies: DirectionalMelodiesBox?
+
+    /// Decision 1195 (save version 128): the departure melody played when a
+    /// train on this line leaves in the ``LineDirection/outbound`` direction
+    /// (from the first stop toward the last, or ``RingDirection/inner`` on a
+    /// ring); `nil` for the line's automatic pair. Set by
+    /// ``GameWorld/setLineDepartureMelody(_:direction:to:)``,
+    /// ``GameWorld/reverseLineStops(_:)`` and
+    /// ``GameWorld/removePlayerMelody(_:)`` only; no rule reads it.
+    public internal(set) var outboundMelody: AssignedDepartureMelody? {
+        get { directionalMelodies?.outbound }
+        set { setDirectionalMelodies(outbound: newValue, inbound: directionalMelodies?.inbound) }
+    }
+    /// Decision 1195 (save version 128): the departure melody played when a
+    /// train on this line leaves in the ``LineDirection/inbound`` direction
+    /// (from the last stop toward the first, or ``RingDirection/outer`` on a
+    /// ring); `nil` for the line's automatic pair.
+    public internal(set) var inboundMelody: AssignedDepartureMelody? {
+        get { directionalMelodies?.inbound }
+        set { setDirectionalMelodies(outbound: directionalMelodies?.outbound, inbound: newValue) }
+    }
+
+    private mutating func setDirectionalMelodies(outbound: AssignedDepartureMelody?, inbound: AssignedDepartureMelody?) {
+        if outbound == nil, inbound == nil {
+            directionalMelodies = nil
+        } else {
+            directionalMelodies = DirectionalMelodiesBox(outbound: outbound, inbound: inbound)
+        }
+    }
 
     /// The line's first depot, or `nil` if it has none: its only one but
     /// on a line given several (decision 221).
@@ -1052,6 +1081,7 @@ extension ServiceLine: Codable {
         case id, name, stops, performance, window, trainsInService, targetHeadways, trains, lastDispatch, patterns, ring, outerLastDispatch, routePreferences, color
         case runs, runDays, freight, deadheadDistance, dwellSeconds, depot, depots, code
         case dispatchPattern, endLastDispatch, opensPair, keepsRight, runHours
+        case outboundMelody, inboundMelody
     }
 
     /// Decodes a line, rejecting stops, a performance, a window, train counts or
@@ -1098,6 +1128,14 @@ extension ServiceLine: Codable {
         // Decision 1150, later (save version 120): the runs it sends, on a
         // line with runs only.
         runHours = try container.decodeIfPresent(LineRunHours.self, forKey: .runHours)
+        // Decision 1195 (save version 128): optional outbound and inbound
+        // departure melodies, omitted when automatic.
+        outboundMelody = container.contains(.outboundMelody)
+            ? try container.decode(AssignedDepartureMelody.self, forKey: .outboundMelody)
+            : nil
+        inboundMelody = container.contains(.inboundMelody)
+            ? try container.decode(AssignedDepartureMelody.self, forKey: .inboundMelody)
+            : nil
         guard runHours.map({ !runs.isEmpty && $0.isValid }) ?? true else {
             throw DecodingError.dataCorruptedError(
                 forKey: .runHours, in: container,
@@ -1276,6 +1314,133 @@ extension ServiceLine: Codable {
             }
             try container.encodeIfPresent(runHours, forKey: .runHours)
         }
+        try container.encodeIfPresent(outboundMelody, forKey: .outboundMelody)
+        try container.encodeIfPresent(inboundMelody, forKey: .inboundMelody)
+    }
+}
+
+extension ServiceLine {
+    /// Decision 1195: the departure melody explicitly assigned to `direction`,
+    /// or `nil` when automatic.
+    public func departureMelody(for direction: LineDirection) -> AssignedDepartureMelody? {
+        switch direction {
+        case .outbound: outboundMelody
+        case .inbound: inboundMelody
+        }
+    }
+
+    /// Decision 1195: the natural departure direction when inspecting `station`
+    /// along this line (`inbound` at the far terminus of a non-ring line,
+    /// `outbound` everywhere else).
+    public func direction(at station: StationID) -> LineDirection {
+        if !isRing, stops.last == station, stops.first != station {
+            return .inbound
+        }
+        return .outbound
+    }
+
+    /// Decision 1195: determines whether `train`, leaving timetable entry
+    /// `stopIndex` (or using its active execution when `stopIndex` is `nil`),
+    /// runs ``LineDirection/outbound`` or ``LineDirection/inbound`` along this
+    /// line. Deterministic across rings, round trips, express runs, patterns,
+    /// and trains awaiting their first dispatch.
+    public func direction(of train: Train, leavingStopAt stopIndex: Int? = nil, at station: StationID? = nil) -> LineDirection {
+        let departing: Int? = stopIndex ?? {
+            switch train.execution {
+            case .waitingAtStop(let stop, _)?: stop
+            case .travellingToStop(let stop, _)?: stop > 0 ? stop - 1 : (train.timetable.isEmpty ? nil : train.timetable.count - 1)
+            case nil: nil
+            }
+        }()
+
+        if let departing, train.timetable.indices.contains(departing) {
+            let next: Int? = if departing + 1 < train.timetable.count {
+                departing + 1
+            } else if isRing || train.timetablePeriod != nil, !train.timetable.isEmpty {
+                0
+            } else {
+                nil
+            }
+            if let next {
+                let previous = departing > 0 ? train.timetable[departing - 1].station : nil
+                if let resolved = direction(
+                    from: train.timetable[departing].station,
+                    to: train.timetable[next].station,
+                    cameFrom: previous
+                ) {
+                    return resolved
+                }
+            } else if departing > 0,
+                      let resolved = direction(
+                          from: train.timetable[departing - 1].station,
+                          to: train.timetable[departing].station,
+                          cameFrom: departing > 1 ? train.timetable[departing - 2].station : nil
+                      ) {
+                return resolved
+            }
+        }
+
+        if isRing {
+            return ringDirection(of: train.id).map { $0 == .inner ? .outbound : .inbound } ?? .outbound
+        }
+        if let station {
+            return direction(at: station)
+        }
+        return .outbound
+    }
+
+    /// Resolves direction between two stops on this line, preferring the
+    /// stop occurrence matching `cameFrom` when a station is called at twice.
+    func direction(from fromStation: StationID, to toStation: StationID, cameFrom previousStation: StationID? = nil) -> LineDirection? {
+        guard fromStation != toStation, !stops.isEmpty else { return nil }
+        if isRing {
+            let count = stops.count
+            guard count >= 3 else { return nil }
+            let fromIndices = stops.indices.filter { stops[$0] == fromStation }
+            let toIndices = stops.indices.filter { stops[$0] == toStation }
+            var best: (distance: Int, direction: LineDirection)?
+            for i in fromIndices {
+                for j in toIndices where i != j {
+                    let forward = (j - i + count) % count
+                    let backward = (i - j + count) % count
+                    guard forward != backward else { continue }
+                    let distance = min(forward, backward)
+                    let dir: LineDirection = forward < backward ? .outbound : .inbound
+                    if best == nil || distance < best!.distance {
+                        best = (distance, dir)
+                    }
+                }
+            }
+            return best?.direction
+        }
+
+        let fromIndices = stops.indices.filter { stops[$0] == fromStation }
+        let toIndices = stops.indices.filter { stops[$0] == toStation }
+        var best: (cameMatch: Bool, distance: Int, direction: LineDirection)?
+        for i in fromIndices {
+            let matchesPrev: Bool
+            if let previousStation {
+                let prevMatchBefore = i > 0 && stops[i - 1] == previousStation
+                let prevMatchAfter = i + 1 < stops.count && stops[i + 1] == previousStation
+                matchesPrev = prevMatchBefore || prevMatchAfter
+            } else {
+                matchesPrev = false
+            }
+            for j in toIndices where i != j {
+                let distance = abs(j - i)
+                let dir: LineDirection = i < j ? .outbound : .inbound
+                if let current = best {
+                    if matchesPrev != current.cameMatch {
+                        if matchesPrev { best = (matchesPrev, distance, dir) }
+                    } else if distance < current.distance {
+                        best = (matchesPrev, distance, dir)
+                    }
+                } else {
+                    best = (matchesPrev, distance, dir)
+                }
+            }
+        }
+        return best?.direction
     }
 }
 
@@ -1405,5 +1570,26 @@ extension LineCode: Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(text)
+    }
+}
+
+/// Compact immutable reference holder so optional directional melodies add only
+/// 8 bytes (and 0 heap allocations when unset) to value-copied `ServiceLine`.
+private final class DirectionalMelodiesBox: Hashable, Sendable {
+    let outbound: AssignedDepartureMelody?
+    let inbound: AssignedDepartureMelody?
+
+    init(outbound: AssignedDepartureMelody?, inbound: AssignedDepartureMelody?) {
+        self.outbound = outbound
+        self.inbound = inbound
+    }
+
+    static func == (lhs: DirectionalMelodiesBox, rhs: DirectionalMelodiesBox) -> Bool {
+        lhs.outbound == rhs.outbound && lhs.inbound == rhs.inbound
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(outbound)
+        hasher.combine(inbound)
     }
 }

@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 127
+    public static let currentVersion = 128
 
     public let world: GameWorld
 
@@ -358,6 +358,9 @@ extension SavedGame: Codable {
         // has none of them: it sold nothing, and its first rent is that of the
         // first midnight after it is opened, so its books do not jump: nothing
         // to turn.
+        // Version 127 to 128: a line can hold `"outboundMelody"` and
+        // `"inboundMelody"` (decision 1195), each `"official"` or `"player"`.
+        // An earlier save has neither (both automatic): nothing to turn.
         self.world = world
     }
 
