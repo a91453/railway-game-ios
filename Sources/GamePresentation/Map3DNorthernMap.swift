@@ -154,14 +154,6 @@ public enum Map3DSnowTrees {
         for bush in [Map3DSceneryProp.bushes, .bushesLarge] {
             if let index = catalog.index(of: bush.modelName) { shares[index] = bushShare }
         }
-        for unit in Map3DRailCTrees.treeUnits {
-            if let index = catalog.index(of: unit.rawValue) {
-                shares[index] = unit.isConifer ? coniferShare : broadleafShare
-            }
-        }
-        for unit in Map3DRailCTrees.shrubUnits {
-            if let index = catalog.index(of: unit.rawValue) { shares[index] = bushShare }
-        }
         return shares
     }()
 
