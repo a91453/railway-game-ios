@@ -1,11 +1,16 @@
 package io.github.a91453.railwaygame
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import android.view.Choreographer
+import android.view.Display
+import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PointerIcon
 import android.view.Surface
 import android.view.TextureView
+import android.view.View as AndroidViewWidget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +49,7 @@ import java.util.ArrayDeque
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -67,19 +73,37 @@ data class Stats3D(
 )
 
 /**
- * Decision 1184 & 1185: Google Filament 3D Taipei scene view (Vulkan with
- * automatic OpenGL ES 3.0 fallback), rendering:
- * - Real `GamePresentation` Taipei landmarks (`Map3DTaipeiLandmark`) with
- *   procedural curtain walls, horizontal floor lines, roof tiles, Taipei 101
- *   nighttime tower glass & floodlit crown
- * - Live `GameCoreC` Taipei terrain, animated Tamsui River water ripples with
- *   sky Fresnel & sun glint, elevated concrete viaducts + piers, night-lit
- *   rails, avenues with amber streetlamp pools, and urban city blocks with
- *   lit nighttime windows
- * - Real `GamePresentation` studio train models (`Map3DTaoyuanAirport` 1000 &
- *   2000 + `Map3DEMU3000`) moving live on the elevated viaducts
- * - Full GameCore simulation clock day-night solar arc, hemisphere ambient IBL,
- *   sky/fog gradients, and Decision 1083 colour-temperature grading.
+ * Imperative bridge allowing external keyboard shortcuts (`WASD`/Arrows pan,
+ * `+`/`-` zoom) to drive the live Filament camera without recomposing the HUD.
+ */
+class Camera3DControlBridge {
+    private var panHandler: ((Float, Float) -> Unit)? = null
+    private var zoomHandler: ((Double) -> Unit)? = null
+
+    internal fun bind(onPan: (Float, Float) -> Unit, onZoom: (Double) -> Unit) {
+        panHandler = onPan
+        zoomHandler = onZoom
+    }
+
+    internal fun unbind() {
+        panHandler = null
+        zoomHandler = null
+    }
+
+    fun panScreenDp(dxDp: Float, dyDp: Float) {
+        panHandler?.invoke(dxDp, dyDp)
+    }
+
+    fun zoomByFactor(factor: Double) {
+        zoomHandler?.invoke(factor)
+    }
+}
+
+/**
+ * Decision 1184, 1185 & 1193: Google Filament 3D Taipei scene view (Vulkan with
+ * automatic OpenGL ES 3.0 fallback), supporting adaptive foldable/tablet
+ * viewport & projection resync, smooth camera framing offset when side/bottom
+ * panels open, S-Pen hover/drag, mouse wheel & touchpad zoom, and multi-resume.
  */
 @Composable
 fun FilamentMap3D(
@@ -93,6 +117,9 @@ fun FilamentMap3D(
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
+    framingShiftX: Float = 0f,
+    framingShiftY: Float = 0f,
+    cameraBridge: Camera3DControlBridge? = null,
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
     onResolvedTrackedTrain: (Int) -> Unit = {},
@@ -113,6 +140,9 @@ fun FilamentMap3D(
     LaunchedEffect(controller, lowPowerMode) {
         controller.setLowPowerMode(lowPowerMode)
     }
+    LaunchedEffect(controller, framingShiftX, framingShiftY) {
+        controller.setFramingShift(framingShiftX, framingShiftY)
+    }
     val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
     LaunchedEffect(controller, preset, trackedTrainIndex) {
         controller.applyPreset(preset, trackedTrainIndex)
@@ -122,16 +152,24 @@ fun FilamentMap3D(
         }
     }
 
+    DisposableEffect(controller, cameraBridge) {
+        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor)
+        onDispose {
+            cameraBridge?.unbind()
+        }
+    }
+
     DisposableEffect(lifecycle, controller) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> controller.resume()
-                Lifecycle.Event.ON_PAUSE -> controller.pause()
+                // Multi-Resume (Play Tier 3): keep rendering while visible in split-screen/DeX
+                Lifecycle.Event.ON_START -> controller.resume()
+                Lifecycle.Event.ON_STOP -> controller.pause()
                 else -> {}
             }
         }
         lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             controller.resume()
         }
         onDispose {
@@ -220,16 +258,24 @@ private class FilamentTaipeiController(
     private var hasExplicitTrackedTrain = false
     private var viewportWidth = 1
     private var viewportHeight = 1
+    private var attachedDisplayId = Display.INVALID_DISPLAY
+    @Volatile private var targetShiftX = 0f
+    @Volatile private var targetShiftY = 0f
+    private var currentShiftX = 0f
+    private var currentShiftY = 0f
+    private var appliedShiftX = Float.NaN
+    private var appliedShiftY = Float.NaN
     @Volatile private var lowPowerMode = false
     private var lastRenderedFrameNanos = 0L
 
-    // Touch gesture state
+    // Touch / stylus / pointer gesture state
     private var prevX0 = 0f
     private var prevY0 = 0f
     private var prevMidX = 0f
     private var prevMidY = 0f
     private var prevPinchDist = 0f
     private var pointerCount = 0
+    private var lastCameraFrameNanos = 0L
 
     @Volatile private var latestFrame: WorldFrame? = null
     private var running = false
@@ -238,6 +284,15 @@ private class FilamentTaipeiController(
     private var fpsWindowStartNanos = 0L
     private var lastRenderDurationMs = 0f
     private var startWallNanos = System.nanoTime()
+
+    private val layoutListener = AndroidViewWidget.OnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+        val w = right - left
+        val h = bottom - top
+        if (w > 0 && h > 0 && (w != viewportWidth || h != viewportHeight)) {
+            updateViewportAndProjection(w, h)
+        }
+        syncDisplayIfChanged()
+    }
 
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -326,7 +381,10 @@ private class FilamentTaipeiController(
 
         // Load real GamePresentation Taipei landmarks & studio train car models
         loadTaipeiAssetPack(context)
-        setupTouchGestures()
+        surfaceView.isFocusable = false
+        surfaceView.isFocusableInTouchMode = false
+        surfaceView.addOnLayoutChangeListener(layoutListener)
+        setupInputGestures()
         setupSurface()
     }
 
@@ -657,20 +715,67 @@ private class FilamentTaipeiController(
             .build(engine)
     }
 
+    fun setFramingShift(shiftX: Float, shiftY: Float) {
+        targetShiftX = shiftX.coerceIn(-0.30f, 0.30f)
+        targetShiftY = shiftY.coerceIn(-0.30f, 0.30f)
+    }
+
+    fun panByDp(dxDp: Float, dyDp: Float) {
+        val density = surfaceView.resources.displayMetrics.density.coerceAtLeast(1f)
+        panByPixels(dxDp * density, dyDp * density)
+    }
+
+    fun zoomByFactor(factor: Double) {
+        if (!factor.isFinite() || factor <= 0.0) return
+        distance = (distance * factor).coerceIn(110.0, 5200.0)
+    }
+
+    private fun panByPixels(panX: Float, panY: Float) {
+        val scale = distance * 0.0014
+        val rad = Math.toRadians(yawDeg)
+        val rightX = cos(rad)
+        val rightZ = sin(rad)
+        val fwdX = -sin(rad)
+        val fwdZ = cos(rad)
+        targetX -= (panX * rightX - panY * fwdX) * scale
+        targetZ -= (panX * rightZ - panY * fwdZ) * scale
+        maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
+    }
+
+    private fun syncDisplayIfChanged() {
+        val disp = surfaceView.display ?: return
+        if (disp.displayId != attachedDisplayId) {
+            attachedDisplayId = disp.displayId
+            displayHelper.attach(renderer, disp)
+        }
+    }
+
+    private fun updateViewportAndProjection(width: Int, height: Int) {
+        viewportWidth = max(1, width)
+        viewportHeight = max(1, height)
+        view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
+        val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
+        val verticalFov = computeAdaptiveVerticalFovDegrees(aspect)
+        camera.setProjection(verticalFov, aspect, 4.0, 18_000.0, Camera.Fov.VERTICAL)
+        Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} aspect=$aspect vFov=$verticalFov")
+    }
+
     private fun setupSurface() {
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
                 swapChain?.let { engine.destroySwapChain(it) }
                 swapChain = engine.createSwapChain(surface, uiHelper.swapChainFlags)
-                surfaceView.display?.let { displayHelper.attach(renderer, it) }
+                attachedDisplayId = Display.INVALID_DISPLAY
+                syncDisplayIfChanged()
                 val w = max(1, surfaceView.width)
                 val h = max(1, surfaceView.height)
-                if (w > 1 && h > 1) onResized(w, h)
+                if (w > 1 && h > 1) updateViewportAndProjection(w, h)
                 Log.i(TAG, "onNativeWindowChanged: view=${surfaceView.width}x${surfaceView.height}")
             }
 
             override fun onDetachedFromSurface() {
                 displayHelper.detach()
+                attachedDisplayId = Display.INVALID_DISPLAY
                 swapChain?.let {
                     engine.destroySwapChain(it)
                     engine.flushAndWait()
@@ -679,24 +784,66 @@ private class FilamentTaipeiController(
             }
 
             override fun onResized(width: Int, height: Int) {
-                viewportWidth = max(1, width)
-                viewportHeight = max(1, height)
-                view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
-                val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-                camera.setProjection(42.0, aspect, 4.0, 18_000.0, Camera.Fov.VERTICAL)
-                Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} aspect=$aspect")
+                updateViewportAndProjection(width, height)
+                syncDisplayIfChanged()
             }
         }
         uiHelper.attachTo(surfaceView)
     }
 
-    private fun setupTouchGestures() {
+    private fun setupInputGestures() {
+        val ctx = surfaceView.context
+        val grabIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_GRAB)
+        val grabbingIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_GRABBING)
+        val stylusIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_CROSSHAIR)
+        val defaultIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_ARROW)
+
+        surfaceView.setOnGenericMotionListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_SCROLL -> {
+                    val vScroll = ev.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                    val hScroll = ev.getAxisValue(MotionEvent.AXIS_HSCROLL)
+                    if (abs(vScroll) > 1e-4f) {
+                        if ((ev.metaState and KeyEvent.META_SHIFT_ON) != 0) {
+                            panByPixels(-vScroll * 42f, 0f)
+                        } else {
+                            zoomByFactor(exp(-vScroll.toDouble() * 0.14))
+                        }
+                    }
+                    if (abs(hScroll) > 1e-4f) {
+                        panByPixels(-hScroll * 42f, 0f)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> {
+                    val toolType = ev.getToolType(0)
+                    if (toolType == MotionEvent.TOOL_TYPE_STYLUS || toolType == MotionEvent.TOOL_TYPE_ERASER) {
+                        // Read stylus hover distance without hard-gating core actions on exact hardware range.
+                        ev.getAxisValue(MotionEvent.AXIS_DISTANCE)
+                        surfaceView.pointerIcon = stylusIcon
+                    } else if (toolType == MotionEvent.TOOL_TYPE_MOUSE) {
+                        surfaceView.pointerIcon = grabIcon
+                    }
+                    true
+                }
+                MotionEvent.ACTION_HOVER_EXIT -> {
+                    surfaceView.pointerIcon = defaultIcon
+                    true
+                }
+                else -> false
+            }
+        }
+
         surfaceView.setOnTouchListener { _, ev ->
+            val canceledFlag = (ev.flags and MotionEvent.FLAG_CANCELED) != 0
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pointerCount = 1
                     prevX0 = ev.x
                     prevY0 = ev.y
+                    if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) {
+                        surfaceView.pointerIcon = grabbingIcon
+                    }
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     pointerCount = ev.pointerCount
@@ -707,13 +854,25 @@ private class FilamentTaipeiController(
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (ev.pointerCount == 1 && pointerCount == 1) {
+                    if (Build.VERSION.SDK_INT >= 34 && ev.classification == MotionEvent.CLASSIFICATION_PINCH) {
+                        val pinchScale = ev.getAxisValue(MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR)
+                        if (pinchScale > 0.01f) {
+                            zoomByFactor(1.0 / pinchScale.toDouble())
+                        }
+                    } else if (ev.pointerCount == 1 && pointerCount == 1) {
                         val dx = ev.x - prevX0
                         val dy = ev.y - prevY0
                         prevX0 = ev.x
                         prevY0 = ev.y
-                        yawDeg = (yawDeg + dx * 0.28) % 360.0
-                        pitchDeg = (pitchDeg + dy * 0.24).coerceIn(12.0, 80.0)
+                        val isPanDrag =
+                            (ev.buttonState and (MotionEvent.BUTTON_SECONDARY or MotionEvent.BUTTON_TERTIARY or MotionEvent.BUTTON_STYLUS_PRIMARY)) != 0 ||
+                                (ev.metaState and (KeyEvent.META_SHIFT_ON or KeyEvent.META_ALT_ON or KeyEvent.META_CTRL_ON)) != 0
+                        if (isPanDrag) {
+                            panByPixels(dx, dy)
+                        } else {
+                            yawDeg = (yawDeg + dx * 0.28) % 360.0
+                            pitchDeg = (pitchDeg + dy * 0.24).coerceIn(12.0, 80.0)
+                        }
                     } else if (ev.pointerCount >= 2) {
                         val midX = 0.5f * (ev.getX(0) + ev.getX(1))
                         val midY = 0.5f * (ev.getY(0) + ev.getY(1))
@@ -721,19 +880,9 @@ private class FilamentTaipeiController(
                         if (pointerCount >= 2) {
                             if (prevPinchDist > 10f && pinch > 10f) {
                                 val factor = prevPinchDist / pinch
-                                distance = (distance * factor).coerceIn(110.0, 5200.0)
+                                zoomByFactor(factor.toDouble())
                             }
-                            val panX = midX - prevMidX
-                            val panY = midY - prevMidY
-                            val scale = distance * 0.0014
-                            val rad = Math.toRadians(yawDeg)
-                            // Right vector on ground plane and forward vector on ground plane
-                            val rightX = cos(rad)
-                            val rightZ = sin(rad)
-                            val fwdX = -sin(rad)
-                            val fwdZ = cos(rad)
-                            targetX -= (panX * rightX - panY * fwdX) * scale
-                            targetZ -= (panX * rightZ - panY * fwdZ) * scale
+                            panByPixels(midX - prevMidX, midY - prevMidY)
                         }
                         prevMidX = midX
                         prevMidY = midY
@@ -743,13 +892,23 @@ private class FilamentTaipeiController(
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     pointerCount = 0
+                    if (canceledFlag) {
+                        Log.d(TAG, "Palm-rejected / canceled touch stroke")
+                    }
+                    if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) {
+                        surfaceView.pointerIcon = grabIcon
+                    }
                 }
                 MotionEvent.ACTION_POINTER_UP -> {
-                    pointerCount = max(0, ev.pointerCount - 1)
-                    if (pointerCount == 1) {
-                        val remaining = if (ev.actionIndex == 0) 1 else 0
-                        prevX0 = ev.getX(remaining)
-                        prevY0 = ev.getY(remaining)
+                    if (canceledFlag) {
+                        pointerCount = 0
+                    } else {
+                        pointerCount = max(0, ev.pointerCount - 1)
+                        if (pointerCount == 1) {
+                            val remaining = if (ev.actionIndex == 0) 1 else 0
+                            prevX0 = ev.getX(remaining)
+                            prevY0 = ev.getY(remaining)
+                        }
                     }
                 }
             }
@@ -778,6 +937,14 @@ private class FilamentTaipeiController(
             return
         }
         lastRenderedFrameNanos = frameTimeNanos
+
+        // Ensure viewport/projection track instant foldable/multi-window size changes even before a callback arrives.
+        val viewW = surfaceView.width
+        val viewH = surfaceView.height
+        if (viewW > 0 && viewH > 0 && (viewW != viewportWidth || viewH != viewportHeight)) {
+            updateViewportAndProjection(viewW, viewH)
+        }
+        syncDisplayIfChanged()
 
         while (retiredIndirectLights.isNotEmpty() && retiredIndirectLights.peekFirst()!!.first <= renderedFrames) {
             engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
@@ -862,7 +1029,7 @@ private class FilamentTaipeiController(
             placeConsist(tm, showcaseConsists[1], xMrt, 16.2f, -55.8f, 0f, 20.5f)
         }
 
-        // 3. Position orbital camera
+        // 3. Position orbital camera + smoothly interpolate safe framing shift
         val yawRad = Math.toRadians(yawDeg)
         val pitchRad = Math.toRadians(pitchDeg)
         val horiz = distance * cos(pitchRad)
@@ -870,6 +1037,20 @@ private class FilamentTaipeiController(
         val eyeY = targetY + distance * sin(pitchRad)
         val eyeZ = targetZ + horiz * cos(yawRad)
         camera.lookAt(eyeX, eyeY, eyeZ, targetX, targetY, targetZ, 0.0, 1.0, 0.0)
+
+        val camDt = if (lastCameraFrameNanos == 0L) 0.016f
+        else ((frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.1f)
+        lastCameraFrameNanos = frameTimeNanos
+        val alpha = 1f - exp(-camDt * 10f)
+        val tx = targetShiftX
+        val ty = targetShiftY
+        currentShiftX = if (abs(tx - currentShiftX) < 0.0005f) tx else currentShiftX + (tx - currentShiftX) * alpha
+        currentShiftY = if (abs(ty - currentShiftY) < 0.0005f) ty else currentShiftY + (ty - currentShiftY) * alpha
+        if (currentShiftX != appliedShiftX || currentShiftY != appliedShiftY) {
+            appliedShiftX = currentShiftX
+            appliedShiftY = currentShiftY
+            camera.setShift(currentShiftX.toDouble(), currentShiftY.toDouble())
+        }
     }
 
     private fun applyDayNightLighting(frame: WorldFrame?, frameTimeNanos: Long) {
@@ -1048,6 +1229,7 @@ private class FilamentTaipeiController(
         if (destroyed) return
         destroyed = true
         pause()
+        surfaceView.removeOnLayoutChangeListener(layoutListener)
         uiHelper.detach()
         displayHelper.detach()
 

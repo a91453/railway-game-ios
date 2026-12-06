@@ -220,8 +220,7 @@ public struct Map3DModelPack: Sendable {
         // taxi (after Santa's sleigh).
         groups.append {
             Map3DStreetModel.allCases.filter {
-                $0 != .bus && $0 != .keiCar && !Map3DHongKongVehicles.models.contains($0) && !Map3DCommuterFigure.models.contains($0)
-                    && !Map3DTaiwanCars.added.contains($0)
+                $0 != .bus && !Map3DHongKongVehicles.models.contains($0) && !Map3DCommuterFigure.models.contains($0) && !Map3DTaiwanCars.added.contains($0)
             }.map { $0.model() }
         }
         // Decision 318: and the sets that had none.
@@ -317,9 +316,6 @@ public struct Map3DModelPack: Sendable {
         // Phase 4b: trackside rigid-body micro-animation parts (freight gantry
         // crane trolley near/far), before the route bus.
         groups.append { Map3DTracksideMicroAnim.drawn }
-        // Decision 1181: species trees and shrubs (near and far LOD), calm-water
-        // ducks and Japan's kei car, before the route buses.
-        groups.append { Map3DRailCTrees.drawn + [Map3DWaterDuck.model(), Map3DJapanCars.model()] }
         // Registered bus models (Map3DBusRegistry), placed immediately before
         // the standard route bus so it remains last.
         groups.append { Map3DBusRegistry.drawn }

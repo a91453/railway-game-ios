@@ -1189,10 +1189,6 @@
       "hash": "560c57ed520af8ef",
       "triangles": 846
     },
-    "life-keiCar": {
-      "hash": "e6fcab48b7912f29",
-      "triangles": 214
-    },
     "life-lowFloorBus": {
       "hash": "282e0ae07ead859e",
       "triangles": 2212
@@ -2793,10 +2789,6 @@
       "hash": "8f8a77422e678144",
       "triangles": 288
     },
-    "prop-duck": {
-      "hash": "7736a124093519ce",
-      "triangles": 180
-    },
     "prop-lamp": {
       "hash": "82058d830255363b",
       "triangles": 152
@@ -2804,22 +2796,6 @@
     "prop-pole": {
       "hash": "e61f4d08a66ec252",
       "triangles": 276
-    },
-    "prop-shrub": {
-      "hash": "fcbb4338e50fc9f1",
-      "triangles": 20
-    },
-    "prop-shrub-bank": {
-      "hash": "54f833e1fbe581ae",
-      "triangles": 20
-    },
-    "prop-shrub-bank-far": {
-      "hash": "ee62540610d88b97",
-      "triangles": 6
-    },
-    "prop-shrub-far": {
-      "hash": "8a370331b3f55919",
-      "triangles": 6
     },
     "prop-signalAmber": {
       "hash": "37d1c6fe4dbf87d6",
@@ -2836,54 +2812,6 @@
     "prop-tree": {
       "hash": "1d955bff82c6ceb3",
       "triangles": 76
-    },
-    "prop-tree-cedar": {
-      "hash": "2fe3e7e56b6c5b4e",
-      "triangles": 90
-    },
-    "prop-tree-cedar-far": {
-      "hash": "c4b55e16e15673fd",
-      "triangles": 4
-    },
-    "prop-tree-icho": {
-      "hash": "bb94c07f6a551ad5",
-      "triangles": 74
-    },
-    "prop-tree-icho-far": {
-      "hash": "93ad3b5611bca655",
-      "triangles": 6
-    },
-    "prop-tree-keyaki": {
-      "hash": "e984bc72c4c2c19d",
-      "triangles": 86
-    },
-    "prop-tree-keyaki-far": {
-      "hash": "e8bcccc13bd53101",
-      "triangles": 6
-    },
-    "prop-tree-kusu": {
-      "hash": "a97ea6cf570e83e4",
-      "triangles": 82
-    },
-    "prop-tree-kusu-far": {
-      "hash": "ad66c4c67c7b1255",
-      "triangles": 6
-    },
-    "prop-tree-pine": {
-      "hash": "e8ede23eb81c99a",
-      "triangles": 66
-    },
-    "prop-tree-pine-far": {
-      "hash": "e1dfdd8751054d41",
-      "triangles": 6
-    },
-    "prop-tree-sakura": {
-      "hash": "f2c83da6d016faf7",
-      "triangles": 74
-    },
-    "prop-tree-sakura-far": {
-      "hash": "7c7032ece0114485",
-      "triangles": 6
     },
     "prop-vending": {
       "hash": "b7460e927afec7f3",

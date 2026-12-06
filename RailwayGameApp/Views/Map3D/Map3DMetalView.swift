@@ -2101,15 +2101,10 @@ final class Map3DMetalView: MTKView {
                     } else {
                         drawn = signalModels?.model(run.model, group: run.group, clock: signalClock) ?? run.model
                     }
-                    // Track 4b + decision 1181: skip sub-pixel small/medium street props beyond their LOD
-                    // reach and swap detailed species trees/shrubs to 4–6-face far LODs at range.
-                    var drawnModel = drawn
-                    if let propLOD {
-                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance) else { continue }
-                        drawnModel = lod
-                    }
-                    guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
-                    runs.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    // Track 4b: skip sub-pixel small/medium street props beyond their LOD reach.
+                    if let propLOD, !propLOD.draws(model: drawn, chunkDistance: chunkDistance) { continue }
+                    guard drawn < models.buffers.count, models.buffers[drawn] != nil else { continue }
+                    runs.append(Map3DPropBatch.Run(source: source, model: drawn, first: run.first, count: run.count))
                     used = true
                 }
                 if used { sources.append(props.instances) }

@@ -197,5 +197,6 @@ extension Map3DLandmarkRegistry {
         Map3DHKResortHotelVictorian.registration,
         Map3DHKResortHotelLodge.registration,
         Map3DHKResortHotelArtDeco.registration,
+        Map3DKurumeStation.registration,
     ]
 }
