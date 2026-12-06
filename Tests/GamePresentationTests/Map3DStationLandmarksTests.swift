@@ -13,11 +13,12 @@ import XCTest
 final class Map3DStationLandmarksTests: XCTestCase {
     private static let metre = Double(WorldCoordinate.unitsPerMetre)
 
-    /// The four station landmarks (Mojiko's too) are registered as such, and Kumamoto's
-    /// tower is not (no track runs through it).
+    /// The five station landmarks (Mojiko's and Penny's Bay's too) are
+    /// registered as such, and Kumamoto's tower is not (no track runs
+    /// through it).
     func testTheStationLandmarks() {
         let stations = Map3DLandmarkRegistry.landmarks.filter { $0.station != nil }.map(\.id)
-        XCTAssertEqual(Set(stations), ["hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station"])
+        XCTAssertEqual(Set(stations), ["hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station", "hk-resort-station"])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
     }
@@ -158,6 +159,60 @@ final class Map3DStationLandmarksTests: XCTestCase {
             XCTAssertTrue(place.stands, "hakata-station must stand after acquiring \(acquired) (share=\(place.share))")
             XCTAssertTrue(built.contains(landmark.id), "hakata-station must be built after acquiring \(acquired)")
             XCTAssertLessThan(place.room.intrusion(of: place.mesh(landmark.model(full: true))), 0.01, "hakata-station cut clear after \(acquired)")
+        }
+    }
+
+    /// Decision 1187: Penny's Bay resort line terminus (`hk-resort-station`)
+    /// stands on Hong Kong's map both before and after acquiring `hkmtr:DRL`,
+    /// its open north track corridor clearing the branch line's tracks and
+    /// platform, replacing the game's generic station house and kit canopy
+    /// while keeping the laid platform, and staying above Hong Kong's
+    /// `drawnGround` without sinking half a metre under terrain.
+    func testHKResortStationStandsOverTheBranchLine() throws {
+        let landmark = Map3DHKResortStation.registration
+        let session = try HongKongMapTests.hongKong()
+        let (_, before) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+        XCTAssertTrue(before.contains(landmark.id), "hk-resort-station before hkmtr:DRL is bought")
+
+        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == "hkmtr:DRL" }, "hkmtr:DRL buyable")
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let world = session.world
+        let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: "hkmtr:DRL")?.line)))
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let anchorWorld = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let stop = try XCTUnwrap(line.stops.min { a, b in
+            let pa = world.station(id: a)?.location ?? PlanPoint(x: 0, y: 0)
+            let pb = world.station(id: b)?.location ?? PlanPoint(x: 0, y: 0)
+            return hypot(Double(pa.x) - anchorWorld.x, Double(pa.y) - anchorWorld.y)
+                < hypot(Double(pb.x) - anchorWorld.x, Double(pb.y) - anchorWorld.y)
+        })
+
+        let (builder, built) = try Self.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
+        var probe = builder
+        let place = probe.stationLandmarkPlace(landmark, snapshot: world.railwaySnapshot(), frame: frame)
+        let model = landmark.model(full: true)
+        let foot = try XCTUnwrap(model.footOutline())
+        let groundSamples = LandmarkMesh.plinthSamples(foot.ring, step: 1).map { p in
+            probe.drawnGround(x: place.centre.x + p.x, z: place.centre.z - p.y)
+        }
+        let groundMin = try XCTUnwrap(groundSamples.min()), groundMax = try XCTUnwrap(groundSamples.max())
+        let sunk = groundMax - (place.ground + foot.z)
+        let stopPlatforms = world.railwaySnapshot().platforms.filter { $0.platform.station == stop }
+        let platformAnchors = stopPlatforms.compactMap { Map3DStreetLife.Path($0.points.map { probe.point($0) }) }
+            .map { $0.at($0.length / 2).point }
+        print("STATION-LANDMARK hk-resort-station: ground \(place.ground) m, drawnGround [\(groundMin), \(groundMax)] m (sunk \(sunk) m), centre \(place.centre), intrusion \(place.intrusion) m² (\(place.share * 100) %) cut, stands=\(place.stands), platformAnchors=\(platformAnchors), under=\(builder.state.stations.underStationLandmarks.contains(stop)), roofed=\(builder.state.stations.shellRoofed.contains(stop))")
+
+        XCTAssertTrue(place.stands, "hk-resort-station must stand after hkmtr:DRL is bought (share=\(place.share))")
+        XCTAssertTrue(built.contains(landmark.id), "hk-resort-station built after hkmtr:DRL is bought")
+        XCTAssertLessThanOrEqual(place.share, Map3DScene.Builder.stationCutShare)
+        XCTAssertLessThan(place.room.intrusion(of: place.mesh(model)), 0.01, "hk-resort-station cut clear")
+        XCTAssertLessThan(sunk, Map3DLandmarkGroundTests.sunk, "hk-resort-station floor must not sink 0.5 m under drawnGround")
+        XCTAssertTrue(builder.state.stations.underStationLandmarks.contains(stop), "terminus stands under hk-resort-station")
+        XCTAssertTrue(builder.state.stations.shellRoofed.contains(stop), "no generic kit canopy under hk-resort-station")
+        XCTAssertFalse(builder.state.platforms.laidPlatforms.filter { $0.station == stop }.isEmpty, "laid platform stays")
+        for footprint in builder.state.stations.houseFootprints {
+            let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+            XCTAssertFalse(place.plan.covers(middle), "no generic station house under hk-resort-station")
         }
     }
 }
