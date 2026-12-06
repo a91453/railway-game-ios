@@ -115,10 +115,10 @@ extension DataSourceCredits {
                         dataGovHKTerms(in: language),
                     ]
                 ),
-                // Decisions 712, 729 and 791: the buildings of Hong Kong's
+                // Decisions 712, 729, 791 and 1198: the buildings of Hong Kong's
                 // map (`MapPacks/hongkong/buildings.pmtiles`): the
-                // Lands Department's outlines and heights,
-                // OpenStreetMap's uses.
+                // Lands Department's outlines, heights and 3D Visualisation Map
+                // non-textured individualised models, and OpenStreetMap's uses.
                 DataSourceCredit(
                     id: "hongKongBuildings",
                     title: language.text("Hong Kong’s buildings", "香港的建物"),
@@ -127,8 +127,8 @@ extension DataSourceCredits {
                         "香港的 3D 地圖上每棟建物的位置、外形與高度。"
                     ),
                     notice: language.text(
-                        "Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.",
-                        "外形與高度：建築物資料，香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供，依空間數據共享平台的使用條款使用；資料的智慧財產權屬香港特別行政區政府與地政總署。建物的用途：© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 11 月；由它們做成的檔與產生它的工具隨 App 提供。沒有記載高度的建物，由遊戲依同類有記載的建物與 WorldPop 的人口（CC BY 4.0）估計。地標大樓的外形，以及青馬大橋橋塔的位置與高度：三維視像化地圖（無紋理單體模型），香港特別行政區政府地政總署，經 Open3Dhk 提供；資料的智慧財產權屬香港特別行政區政府與地政總署。"
+                        "Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.",
+                        "外形與高度：建築物資料，香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供，依空間數據共享平台的使用條款使用；資料的智慧財產權屬香港特別行政區政府與地政總署。建物的用途：© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 11 月；由它們做成的檔與產生它的工具隨 App 提供。沒有記載高度的建物，由遊戲依同類有記載的建物與 WorldPop 的人口（CC BY 4.0）估計。地標大樓與竹篙灣海濱三座度假酒店的外形，以及青馬大橋橋塔的位置與高度：香港特別行政區政府地政總署 3D 視覺化地圖（無貼圖單棟模型），經 Open3Dhk 與空間數據共享平台（CSDI）提供，依空間數據共享平台的使用條款使用；資料的智慧財產權屬香港特別行政區政府與地政總署。"
                     ),
                     links: [
                         DataSourceCredit.Link(

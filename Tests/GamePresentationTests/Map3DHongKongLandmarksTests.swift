@@ -166,4 +166,37 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
                 "香港維多利亞公園的維多利亞女王像：AI 生成（Meshy），依文字描述生成")))
         }
     }
+
+    /// Decision 1198: Penny's Bay's three waterfront resort hotels (Victorian,
+    /// expedition courtyard, modern Art Deco) stand at their Lands Department
+    /// GLTF0 anchors on Hong Kong's `drawnGround` with matching plinths, zero
+    /// trademark strings, and CSDI 3D Visualisation Map attribution.
+    func testPennysBayWaterfrontResortHotelsStandOnTheirPlinthsAndAreCredited() throws {
+        let expected: [(registration: Map3DLandmarkRegistration, nearTris: Int, farTris: Int, plinth: UInt32)] = [
+            (Map3DHKResortHotelVictorian.registration, 5_312, 2_346, Map3DPalette.limestoneWarm),
+            (Map3DHKResortHotelLodge.registration, 5_447, 2_394, Map3DPalette.limestoneWarm),
+            (Map3DHKResortHotelArtDeco.registration, 2_218, 1_077, Map3DPalette.concrete),
+        ]
+        for entry in expected {
+            let hotel = entry.registration
+            XCTAssertEqual(hotel.map, "hongkong")
+            XCTAssertEqual(hotel.glass, [2], hotel.id)
+            XCTAssertEqual(hotel.plinth, entry.plinth, hotel.id)
+            let near = hotel.model(full: true), far = hotel.model(full: false)
+            XCTAssertEqual(near.indices.count / 3, entry.nearTris, hotel.id)
+            XCTAssertEqual(far.indices.count / 3, entry.farTris, hotel.id)
+            let stood = try Map3DLandmarkPlinthTests.built(hotel)
+            XCTAssertGreaterThan(stood.high - stood.low, 0.5, "\(hotel.id): coastal slope > 0.5 m requires plinth")
+            XCTAssertEqual(stood.foot, stood.high, accuracy: 0.05, "\(hotel.id): foot on highest drawnGround")
+            XCTAssertLessThanOrEqual(stood.lowest, stood.low - LandmarkMesh.plinthTuck + 0.05, "\(hotel.id): plinth tucked below lowest ground")
+            XCTAssertTrue(stood.colours.contains(entry.plinth), "\(hotel.id): plinth colour present")
+        }
+        let zhBuildings = try XCTUnwrap(DataSourceCredits.sections(in: .traditionalChinese).flatMap(\.credits).first { $0.id == "hongKongBuildings" })
+        XCTAssertTrue(zhBuildings.notice.contains("香港特別行政區政府地政總署 3D 視覺化地圖（無貼圖單棟模型）"))
+        XCTAssertTrue(zhBuildings.links.contains { $0.url == "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC" })
+        let enBuildings = try XCTUnwrap(DataSourceCredits.sections(in: .english).flatMap(\.credits).first { $0.id == "hongKongBuildings" })
+        XCTAssertTrue(enBuildings.notice.contains("3D Visualisation Map (non-textured individualised models)"))
+        XCTAssertTrue(enBuildings.notice.contains("Penny’s Bay waterfront resort hotels"))
+        XCTAssertTrue(enBuildings.links.contains { $0.url == "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC" })
+    }
 }
