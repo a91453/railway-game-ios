@@ -980,9 +980,24 @@ struct StationPanel: View {
                 }
                 .disabled(sounds.playerMelodies.count >= PlayerMelody.maximumMelodies)
                 .accessibilityIdentifier("station.writeMelody")
+                Button {
+                    openWorkshop(MelodyDraft(newIn: session.world, language: language), tab: .library)
+                } label: {
+                    Label {
+                        Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
+                    } icon: {
+                        Image(systemName: "music.note.house")
+                    }
+                }
+                .accessibilityIdentifier("station.soundHub")
                 .sheet(item: $workshop) { sheet in
-                    MelodyWorkshopView(session: session, draft: sheet.draft)
-                        .coversTheMap(session)
+                    MelodyWorkshopView(
+                        session: session,
+                        draft: sheet.draft,
+                        initialTab: sheet.initialTab,
+                        lineID: sheet.lineID
+                    )
+                    .coversTheMap(session)
                 }
             } header: {
                 Text(verbatim: language.text("Station Sounds", "車站鈴聲"))
@@ -1011,9 +1026,9 @@ struct StationPanel: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Decision 883: opens the melody workshop on `draft`.
-    private func openWorkshop(_ draft: MelodyDraft) {
-        workshop = MelodyWorkshopSheet(id: (workshop?.id ?? 0) + 1, draft: draft)
+    /// Decision 883 + 1195: opens the melody workshop or sound hub on `tab`.
+    private func openWorkshop(_ draft: MelodyDraft, tab: MelodyWorkshopHubText.Tab = .compose) {
+        workshop = MelodyWorkshopSheet(id: (workshop?.id ?? 0) + 1, draft: draft, initialTab: tab)
     }
 
     /// Decision 214: make the station a depot (decision 209), or an

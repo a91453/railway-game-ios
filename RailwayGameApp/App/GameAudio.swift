@@ -75,6 +75,11 @@ final class GameAudio {
     @ObservationIgnored private var platformPlayer: AVAudioPlayer?
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcer.
     @ObservationIgnored private let cabAnnouncer = CabAnnouncerSpeaker()
+    /// Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): chosen 1-bar cabin announcement chime.
+    private(set) var cabChimeMode: CabChimeSelection
+    /// Pending lead-in timer between the 1-bar cab chime and spoken TTS.
+    @ObservationIgnored private var cabAnnouncementTask: Task<Void, Never>?
+    @ObservationIgnored private var cabAnnouncementSerial = 0
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var music: AVAudioPlayer?
@@ -136,6 +141,7 @@ final class GameAudio {
         moodMode = storedMood
         moodTracker = tracker
         activeMoodPool = tracker.activePool
+        cabChimeMode = CabChime.load(stored: { defaults.object(forKey: $0) })
         // A call, an alarm or another app can stop the music while the app
         // stays active (a call declined from its banner): pick it up again
         // when iOS says the interruption is over. The observer lives as
@@ -162,7 +168,7 @@ final class GameAudio {
         soundsOn = on
         defaults.set(on, forKey: Key.sounds)
         if !on {
-            cabAnnouncer.stop()
+            stopCabAnnouncement()
         }
         updateRunning()
         updateWeather()
@@ -181,7 +187,7 @@ final class GameAudio {
         }
         if category == .effects {
             if volumes.level(of: .effects) <= 0 {
-                cabAnnouncer.stop()
+                stopCabAnnouncement()
             }
             updateRunning()
             updateWeather()
@@ -233,19 +239,58 @@ final class GameAudio {
         updatePlatformAmbience()
     }
 
-    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): speaks a cabin announcement
-    /// via native iOS TTS when active and unmuted, or stops immediately on `nil`.
+    /// Decision 1195: updates and persists the player's 1-bar cabin announcement chime.
+    func setCabChimeMode(_ selection: CabChimeSelection) {
+        let valid: CabChimeSelection
+        if case .custom(let notes, _) = selection, !CabChime.isValid(notes) {
+            valid = .automatic
+        } else {
+            valid = selection
+        }
+        cabChimeMode = valid
+        CabChime.save(valid, to: defaults)
+    }
+
+    /// Stops any in-flight cab chime, pending TTS lead-in, and active speech together.
+    private func stopCabAnnouncement() {
+        cabAnnouncementTask?.cancel()
+        cabAnnouncementTask = nil
+        cabAnnouncementSerial &+= 1
+        cues.stopCabChime()
+        cabAnnouncer.stop()
+    }
+
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`) + 1195 (`MELODY-WORKSHOP-SOUND-HUB`):
+    /// lightly rings the selected 1-bar cab chime then speaks the cabin announcement
+    /// via native iOS TTS when active and unmuted, or dual-stops immediately on `nil`.
     func handleCabAnnouncement(_ announcement: CabAnnouncement?) {
-        guard let announcement, plays, isActive, soundsOn else {
-            cabAnnouncer.stop()
-            return
-        }
+        stopCabAnnouncement()
+        guard let announcement, plays, isActive, soundsOn else { return }
         let level = volumes.volume(Self.cabAnnouncementVolume, for: .effects)
-        guard level > 0 else {
-            cabAnnouncer.stop()
+        guard level > 0 else { return }
+        guard let chimeNotes = cabChimeMode.notes(for: announcement.key.phase, isTerminus: announcement.isTerminus) else {
+            cabAnnouncer.speak(announcement, volume: level)
             return
         }
-        cabAnnouncer.speak(announcement, volume: level)
+        let chimeLevel = volumes.volume(Self.cabChimeVolume, for: .effects)
+        guard chimeLevel > 0 else {
+            cabAnnouncer.speak(announcement, volume: level)
+            return
+        }
+        cues.play(.cabChime(chimeNotes), volume: chimeLevel)
+        let expectedSerial = cabAnnouncementSerial
+        cabAnnouncementTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(CabChime.speechLeadInSeconds))
+            guard let self,
+                  !Task.isCancelled,
+                  self.cabAnnouncementSerial == expectedSerial,
+                  self.plays,
+                  self.isActive,
+                  self.soundsOn else { return }
+            let currentLevel = self.volumes.volume(Self.cabAnnouncementVolume, for: .effects)
+            guard currentLevel > 0 else { return }
+            self.cabAnnouncer.speak(announcement, volume: currentLevel)
+        }
     }
 
     /// Takes the music down by `gain` (``MusicDuck``), or brings it back
@@ -325,7 +370,7 @@ final class GameAudio {
             // The next time the app is active sets the session again.
             // A sound the player asked for stops with the app.
             cues.stopPreviews()
-            cabAnnouncer.stop()
+            stopCabAnnouncement()
             isActive = false
             updatePlayers()
             return
@@ -760,6 +805,8 @@ final class GameAudio {
     private static let bridgeVolume: Float = 0.28
     /// Decision 1190: cabin PA loudness before the effects slider, clear over wheels/motors.
     private static let cabAnnouncementVolume: Float = 0.72
+    /// Decision 1195: gentle 1-bar cab chime sitting cleanly under spoken announcements.
+    private static let cabChimeVolume: Float = 0.42
 
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
@@ -865,6 +912,7 @@ final class GameAudio {
         case .brakeRelease: 0.40
         case .passingTrain: 0.58
         case .doorLock: 0.48
+        case .cabChime: Self.cabChimeVolume
         }
     }
 
@@ -878,6 +926,8 @@ final class GameAudio {
         // Decision 883: every player melody shares one spacing, its own,
         // so the workshop's play button answers each press.
         if case .playerDeparture = cue { return .playerDeparture([]) }
+        // Decision 1195: custom cab chimes share spacing across presets.
+        if case .cabChime = cue { return .cabChime([]) }
         return cue
     }
 
@@ -923,6 +973,7 @@ final class GameAudio {
         case .airBrake, .brakeRelease: .milliseconds(200)
         case .passingTrain: .seconds(1)
         case .doorLock: .seconds(2)
+        case .cabChime: .milliseconds(200)
         }
     }
 
@@ -934,7 +985,7 @@ final class GameAudio {
         case .built, .goalMet, .lineAcquired, .newTrain, .lineOpened: .success
         case .arrival, .track, .transition, .income, .ticketIssued, .horn,
              .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .departure, .playerDeparture,
-             .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock: nil
+             .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock, .cabChime: nil
         }
     }
 
@@ -980,9 +1031,11 @@ private extension Array where Element == Float {
 /// main thread what plays and when; the players are touched only here.
 private final class CuePlayers: @unchecked Sendable {
     private let queue = DispatchQueue(label: "RailwayGame.cues", qos: .userInitiated)
-    /// Each cue's few players, so a sound can overlap itself; only on
-    /// ``queue``.
-    private var players: [SoundCue: [AVAudioPlayer]] = [:]
+    /// Static cue players (file-backed cues and fallbacks); only on ``queue``.
+    private var staticPlayers: [SoundCue: [AVAudioPlayer]] = [:]
+    /// Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): bounded true-LRU cache of
+    /// synthesized player departure melodies and 1-bar cab chimes; only on ``queue``.
+    private var synthesizedCache = LRUCache<SoundCue, [AVAudioPlayer]>(capacity: 16)
     /// Decision 883: the piano the player's melodies are made on, read
     /// from the app's seven `melody-piano-<root>.wav` the first time one
     /// plays; `nil` when a file cannot be read (the official melody 1
@@ -997,17 +1050,23 @@ private final class CuePlayers: @unchecked Sendable {
         return PlayerMelodySynth(wavFiles: files)
     }()
 
-    /// Plays `cue` at `volume`, on a free player of its few, soon after.
-    /// Decision 883 (later): the cue a preview last played, stopped when
-    /// another preview starts or the app leaves the foreground; only on
-    /// ``queue``.
-    private var previewed: SoundCue?
+    /// Currently active preview players and live cab-chime players; only on ``queue``.
+    private var previewedPlayers: [AVAudioPlayer] = []
+    private var activeCabChimePlayers: [AVAudioPlayer] = []
 
     /// Stops the preview still sounding, if any.
     func stopPreviews() {
         queue.async { [self] in
-            if let previewed { players[previewed]?.forEach { $0.stop() } }
-            previewed = nil
+            previewedPlayers.forEach { $0.stop() }
+            previewedPlayers = []
+        }
+    }
+
+    /// Stops any live in-cab announcement chime immediately.
+    func stopCabChime() {
+        queue.async { [self] in
+            activeCabChimePlayers.forEach { $0.stop() }
+            activeCabChimePlayers = []
         }
     }
 
@@ -1016,16 +1075,24 @@ private final class CuePlayers: @unchecked Sendable {
     func play(_ cue: SoundCue, volume: Float, again: Bool = false) {
         queue.async { [self] in
             FrameCostMeter.shared.measure(.soundPlayback) {
-                let players = players[cue] ?? load(cue)
-                // Decision 883: a player melody starts again from the
-                // start rather than over itself.
-                if case .playerDeparture = cue { players.forEach { $0.stop() } }
-                if again {
-                    if let previewed, previewed != cue { self.players[previewed]?.forEach { $0.stop() } }
-                    players.forEach { $0.stop() }
-                    previewed = cue
+                let loaded = players(for: cue)
+                // Decision 883 / 1195: synthesized melodies and chimes restart
+                // cleanly instead of layering over themselves.
+                switch cue {
+                case .playerDeparture, .cabChime:
+                    loaded.forEach { $0.stop() }
+                default:
+                    break
                 }
-                guard let player = players.first(where: { !$0.isPlaying }) ?? players.first else { return }
+                if again {
+                    previewedPlayers.forEach { $0.stop() }
+                    loaded.forEach { $0.stop() }
+                    previewedPlayers = loaded
+                } else if case .cabChime = cue {
+                    activeCabChimePlayers.forEach { $0.stop() }
+                    activeCabChimePlayers = loaded
+                }
+                guard let player = loaded.first(where: { !$0.isPlaying }) ?? loaded.first else { return }
                 player.volume = volume
                 player.currentTime = 0
                 player.play()
@@ -1033,28 +1100,48 @@ private final class CuePlayers: @unchecked Sendable {
         }
     }
 
-    /// Decision 219: the file is the cue's (``SoundCue/resource``): the
-    /// station's chime, or its motif at high speed. Each play sets its
-    /// volume.
-    private func load(_ cue: SoundCue) -> [AVAudioPlayer] {
-        // Decision 883: a melody the player wrote, made here once from the
-        // piano's notes (only the latest few are kept).
-        if case .playerDeparture(let notes) = cue, let wav = Self.synth?.render(notes).wavData {
-            if players.keys.count(where: { if case .playerDeparture = $0 { true } else { false } }) >= 4 {
-                players = players.filter { if case .playerDeparture = $0.key { false } else { true } }
+    private func players(for cue: SoundCue) -> [AVAudioPlayer] {
+        switch cue {
+        case .playerDeparture, .cabChime:
+            if let hit = synthesizedCache.value(for: cue) {
+                return hit
             }
-            let made = (0..<1).compactMap { _ in try? AVAudioPlayer(data: wav, fileTypeHint: AVFileType.wav.rawValue) }
+            return loadSynthesized(cue)
+        default:
+            return staticPlayers[cue] ?? loadStatic(cue)
+        }
+    }
+
+    /// Decision 883 + 1195: synthesizes a 4-bar player departure melody or 1-bar
+    /// cab announcement chime into a bounded LRU cache, falling back to
+    /// bundled audio rather than silence if sample synthesis is unavailable.
+    private func loadSynthesized(_ cue: SoundCue) -> [AVAudioPlayer] {
+        let wavData: Data? = switch cue {
+        case .playerDeparture(let notes):
+            Self.synth?.render(notes, length: .departure).wavData
+        case .cabChime(let notes):
+            Self.synth?.render(notes, length: .chime).wavData
+        default:
+            nil
+        }
+        if let wavData {
+            let made = (0..<1).compactMap { _ in try? AVAudioPlayer(data: wavData, fileTypeHint: AVFileType.wav.rawValue) }
             made.forEach { $0.volume = GameAudio.baseVolume(of: cue); $0.prepareToPlay() }
-            // Decision 883 (later): a melody that cannot be played from memory
-            // falls through to the file below rather than to silence.
             if !made.isEmpty {
-                players[cue] = made
+                synthesizedCache.insert(made, for: cue)
                 return made
             }
         }
+        return staticPlayers[cue] ?? loadStatic(cue)
+    }
+
+    /// Decision 219: the file is the cue's (``SoundCue/resource``): the
+    /// station's chime, or its motif at high speed. Each play sets its
+    /// volume.
+    private func loadStatic(_ cue: SoundCue) -> [AVAudioPlayer] {
         let file = cue.resource
         let made = (0..<3).compactMap { _ in GameAudio.player(named: file.name, extension: file.extension, volume: GameAudio.baseVolume(of: cue)) }
-        players[cue] = made
+        staticPlayers[cue] = made
         return made
     }
 }

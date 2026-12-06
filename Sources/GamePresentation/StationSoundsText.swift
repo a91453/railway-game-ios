@@ -154,8 +154,19 @@ extension GameSession {
     private func selectedStationMelodyCue(_ station: Station) -> SoundCue {
         if let melody = station.playerMelody.flatMap({ world.playerMelody(id: $0) }) { return .playerDeparture(melody.notes) }
         if let melody = station.departureMelody { return .departure(melody) }
-        let line = world.lines.first { !$0.isFreight && $0.stops.contains(station.id) }
-        return .departure(line.map { DepartureMelody.of(lineNamed: $0.name, atStationNamed: station.name) } ?? .a)
+        guard let line = world.lines.first(where: { !$0.isFreight && $0.stops.contains(station.id) }) else {
+            return .departure(.a)
+        }
+        let direction = line.direction(at: station.id)
+        if let assigned = line.departureMelody(for: direction) {
+            switch assigned {
+            case .player(let id):
+                if let melody = world.playerMelody(id: id) { return .playerDeparture(melody.notes) }
+            case .official(let official):
+                return .departure(official)
+            }
+        }
+        return .departure(DepartureMelody.of(lineNamed: line.name, atStationNamed: station.name))
     }
 }
 
@@ -199,5 +210,176 @@ extension GameSession {
         case .official(let melody): setSelectedStationDepartureMelody(melody)
         case .player(let id): setSelectedStationPlayerMelody(id)
         }
+    }
+}
+
+/// Decision 1195: what a line's outbound or inbound departure melody picker
+/// can select: automatic (the line's hashed pair), one of the official six,
+/// or a player-authored melody.
+public enum LineMelodyPick: Hashable, Sendable {
+    case automatic
+    case official(DepartureMelody)
+    case player(PlayerMelodyID)
+
+    public init(_ assigned: AssignedDepartureMelody?) {
+        switch assigned {
+        case nil: self = .automatic
+        case .official(let melody): self = .official(melody)
+        case .player(let id): self = .player(id)
+        }
+    }
+
+    public var assigned: AssignedDepartureMelody? {
+        switch self {
+        case .automatic: nil
+        case .official(let melody): .official(melody)
+        case .player(let id): .player(id)
+        }
+    }
+}
+
+/// Decision 1195: the line panel's and Sound Hub's dual outbound/inbound
+/// departure melody state for one passenger line.
+public struct LineSoundsChoice: Hashable, Sendable {
+    public let lineID: LineID
+    public let lineName: String
+    public let isRing: Bool
+    public let firstStopName: String
+    public let lastStopName: String
+    public let automaticBase: DepartureMelody
+    public let outbound: AssignedDepartureMelody?
+    public let inbound: AssignedDepartureMelody?
+    public let playerMelodies: [PlayerMelody]
+
+    public init?(of id: LineID, in world: GameWorld) {
+        guard let line = world.line(id: id) else { return nil }
+        lineID = line.id
+        lineName = line.name
+        isRing = line.isRing
+        firstStopName = line.stops.first.flatMap { world.station(id: $0)?.name } ?? ""
+        lastStopName = line.stops.last.flatMap { world.station(id: $0)?.name } ?? ""
+        automaticBase = DepartureMelody.of(lineNamed: line.name)
+        outbound = line.outboundMelody
+        inbound = line.inboundMelody
+        playerMelodies = world.playerMelodies
+    }
+
+    public var outboundPick: LineMelodyPick { LineMelodyPick(outbound) }
+    public var inboundPick: LineMelodyPick { LineMelodyPick(inbound) }
+
+    public func pick(for direction: LineDirection) -> LineMelodyPick {
+        switch direction {
+        case .outbound: outboundPick
+        case .inbound: inboundPick
+        }
+    }
+
+    /// All picker choices in order: automatic, official A–F, then player melodies.
+    public var picks: [LineMelodyPick] {
+        [.automatic] + DepartureMelody.allCases.map(LineMelodyPick.official) + playerMelodies.map { .player($0.id) }
+    }
+
+    /// Localized direction heading (using terminal names or inner/outer ring).
+    public func directionTitle(_ direction: LineDirection, in language: DisplayLanguage) -> String {
+        if isRing {
+            return switch direction {
+            case .outbound: language.text("Inner ring (stop order)", "內環（順著站序）")
+            case .inbound: language.text("Outer ring (reverse)", "外環（逆著站序）")
+            }
+        }
+        return switch direction {
+        case .outbound:
+            lastStopName.isEmpty
+                ? language.text("Outbound", "去程")
+                : language.text("Outbound (To \(lastStopName))", "去程（往 \(lastStopName)）")
+        case .inbound:
+            firstStopName.isEmpty
+                ? language.text("Inbound", "返程")
+                : language.text("Inbound (To \(firstStopName))", "返程（往 \(firstStopName)）")
+        }
+    }
+
+    /// Picker label for `pick`.
+    public func title(for pick: LineMelodyPick, in language: DisplayLanguage) -> String {
+        switch pick {
+        case .automatic:
+            let base = automaticBase.title(in: language)
+            let pair = automaticBase.companion.title(in: language)
+            return language.text("Automatic (\(base) / \(pair))", "自動（\(base)／\(pair)）")
+        case .official(let melody):
+            return melody.title(in: language)
+        case .player(let id):
+            return playerMelodies.first { $0.id == id }?.name ?? ""
+        }
+    }
+
+    /// SoundCue that plays when previewing `direction` of this line.
+    public func previewCue(for direction: LineDirection) -> SoundCue {
+        switch pick(for: direction) {
+        case .automatic:
+            return .departure(direction == .outbound ? automaticBase : automaticBase.companion)
+        case .official(let melody):
+            return .departure(melody)
+        case .player(let id):
+            if let notes = playerMelodies.first(where: { $0.id == id })?.notes {
+                return .playerDeparture(notes)
+            }
+            return .departure(automaticBase)
+        }
+    }
+
+    /// Explanatory section title and footer note.
+    public static func sectionTitle(in language: DisplayLanguage) -> String {
+        language.text("Departure Melodies", "發車旋律")
+    }
+
+    public static func note(in language: DisplayLanguage) -> String {
+        language.text(
+            "Sets outbound and inbound melodies for this line; station overrides take priority.",
+            "設定這條路線的去程與返程發車旋律；車站個別設定會優先於路線。"
+        )
+    }
+}
+
+extension GameSession {
+    /// Decision 1195: the sounds configuration for `lineID`, or `nil` if unknown.
+    public func lineSoundsChoice(for lineID: LineID) -> LineSoundsChoice? {
+        LineSoundsChoice(of: lineID, in: world)
+    }
+
+    /// Decision 1195: sets `lineID`'s outbound or inbound departure melody,
+    /// and plays it once when applied.
+    public func setLineDepartureMelody(_ lineID: LineID, direction: LineDirection, to pick: LineMelodyPick) {
+        guard let line = world.line(id: lineID) else { return }
+        let choiceBefore = LineSoundsChoice(of: lineID, in: world)
+        let dirName = choiceBefore?.directionTitle(direction, in: language) ?? ""
+        let done = perform(.setLineDepartureMelody(lineID, direction: direction, melody: pick.assigned)) { _, _, after in
+            let choiceAfter = LineSoundsChoice(of: lineID, in: after)
+            let melodyName = choiceAfter?.title(for: pick, in: language) ?? ""
+            return language.text(
+                "\(line.name) \(dirName) melody: \(melodyName).",
+                "\(line.name) \(dirName)發車旋律改為\(melodyName)。"
+            )
+        }
+        if done != nil {
+            previewLineMelody(lineID, direction: direction)
+        }
+    }
+
+    /// Decision 1195: previews `lineID`'s melody in `direction`.
+    public func previewLineMelody(_ lineID: LineID, direction: LineDirection) {
+        guard let choice = LineSoundsChoice(of: lineID, in: world) else { return }
+        preview(choice.previewCue(for: direction))
+    }
+
+    /// Decision 1195: plays a 1-bar cabin announcement chime preview.
+    public func previewCabChime(_ notes: [MelodyNote]) {
+        guard CabChime.isValid(notes) else { return }
+        preview(.cabChime(notes))
+    }
+
+    /// Decision 1195: plays an official 1-bar cabin announcement chime preset.
+    public func previewCabChime(_ preset: CabChimePreset) {
+        preview(.cabChime(preset.notes))
     }
 }

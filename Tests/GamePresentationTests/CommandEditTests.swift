@@ -171,6 +171,7 @@ final class CommandEditTests: XCTestCase {
             (.setLineStops(made.id, [stops[0]]), { world in try world.setLineStops(made.id, to: [stops[0]]) }),
             (.reverseLineStops(made.id), { world in try world.reverseLineStops(made.id) }),
             (.setLineRing(made.id, true), { world in try world.setLineRing(made.id, to: true) }),
+            (.setLineDepartureMelody(made.id, direction: .outbound, melody: .official(.d)), { world in try world.setLineDepartureMelody(made.id, direction: .outbound, to: .official(.d)) }),
             (.setTrainCars(train.id, cars: 3), { world in try world.setTrainCars(train.id, to: 3) }),
             (.setTrainCars(train.id, cars: 99), { world in try world.setTrainCars(train.id, to: 99) }),
             (.reverseTrain(train.id), { world in try world.reverseTrain(train.id) }),

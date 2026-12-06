@@ -78,6 +78,10 @@ public enum SoundCue: Hashable, Sendable {
     /// Decision 1180: a followed train's cab/passenger doors locked just as
     /// its departure began at slow speed (60× or slower).
     case doorLock
+    /// Decision 1195: 1-bar piano chime played before a native-TTS cabin
+    /// announcement, synthesized on device via ``PlayerMelodySynth`` in
+    /// `.chime` length.
+    case cabChime([MelodyNote])
 
     /// When each train in service last arrived at a call, as its service
     /// times record it (`ServiceTimes/arrival`), and whether it stands at
@@ -228,6 +232,9 @@ public enum SoundCue: Hashable, Sendable {
         case .brakeRelease: ("brake-release", "wav")
         case .passingTrain: ("passing-wind", "wav")
         case .doorLock: ("door-lock", "wav")
+        // Decision 1195: synthesized 1-bar chime on device; falls back to
+        // local station chime only if piano samples cannot be read.
+        case .cabChime: ("station-chime", "wav")
         }
     }
 

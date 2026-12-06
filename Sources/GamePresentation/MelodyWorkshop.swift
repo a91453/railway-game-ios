@@ -203,4 +203,86 @@ extension GameSession {
         }
         if done != nil { playMelodyPreview(melody.notes) }
     }
+
+    /// Decision 1195: encodes `draft` as an offline plain-text share code, or
+    /// `nil` if the draft cannot be saved yet.
+    public func shareCode(for draft: MelodyDraft) -> String? {
+        MelodyShareCode.encode(name: draft.name, notes: draft.notes)
+    }
+
+    /// Decision 1195: encodes saved melody `melody` as an offline plain-text
+    /// share code.
+    public func shareCode(for melody: PlayerMelody) -> String? {
+        MelodyShareCode.encode(melody)
+    }
+
+    /// Decision 1195: decodes an offline plain-text `ATL1:...` share code,
+    /// validates it strictly, adds it to `world.playerMelodies`, and previews
+    /// it. Sets a failure message and returns `nil` when invalid or full.
+    @discardableResult
+    public func importPlayerMelody(fromShareCode rawCode: String) -> PlayerMelody? {
+        let decoded: MelodyShareCode.Decoded
+        switch MelodyShareCode.decode(rawCode) {
+        case .success(let value):
+            decoded = value
+        case .failure(let error):
+            message = StatusMessage(kind: .failure, text: Self.shareCodeErrorText(error, in: language))
+            return nil
+        }
+        let done = perform(.addPlayerMelody(name: decoded.name, notes: decoded.notes)) { _, _, _ in
+            language.text("Imported melody \"\(decoded.name)\".", "已匯入旋律「\(decoded.name)」。")
+        }
+        guard done != nil, let added = world.playerMelodies.last else { return nil }
+        playMelodyPreview(added.notes)
+        return added
+    }
+
+    /// Decision 1195: localized failure copy for malformed or tampered share codes.
+    public static func shareCodeErrorText(_ error: MelodyShareCode.DecodeError, in language: DisplayLanguage) -> String {
+        switch error {
+        case .invalidFormat:
+            language.text("Not a valid melody share code (expected ATL1:…).", "這不是有效的旋律分享碼（應為 ATL1:…）。")
+        case .checksumMismatch:
+            language.text("That share code has a typo or was altered: checksum did not match.", "分享碼可能有缺字或被改動，校驗碼不符。")
+        case .unsupportedVersion:
+            language.text("This share code was made by a newer version.", "這個分享碼來自較新版本的遊戲。")
+        case .invalidName:
+            language.text("The shared melody has an invalid name.", "分享碼裡的旋律名稱無效。")
+        case .invalidMelody:
+            language.text("The shared melody contains notes outside the workshop's range.", "分享碼裡的音符超出工作坊允許範圍。")
+        }
+    }
+}
+
+/// Decision 1195: localized copy for the Melody Workshop Sound Hub tabs and actions.
+public enum MelodyWorkshopHubText: Sendable {
+    public enum Tab: String, CaseIterable, Hashable, Sendable {
+        case compose
+        case library
+        case cabChime
+
+        public func title(in language: DisplayLanguage) -> String {
+            switch self {
+            case .compose: language.text("Compose", "編曲")
+            case .library: language.text("My Melodies", "我的旋律")
+            case .cabChime: language.text("Cab Chime", "廣播提示音")
+            }
+        }
+    }
+
+    public static func openHubButtonTitle(in language: DisplayLanguage) -> String {
+        language.text("Sound Hub & Share Codes…", "聲音中樞與分享碼…")
+    }
+
+    public static func copyShareCodeTitle(in language: DisplayLanguage) -> String {
+        language.text("Copy Code", "複製分享碼")
+    }
+
+    public static func shareCodeCopiedBanner(in language: DisplayLanguage) -> String {
+        language.text("Share code copied", "已複製分享碼")
+    }
+
+    public static func importShareCodeTitle(in language: DisplayLanguage) -> String {
+        language.text("Import Code", "貼上分享碼匯入")
+    }
 }

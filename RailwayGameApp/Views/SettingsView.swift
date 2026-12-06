@@ -40,6 +40,8 @@ struct SettingsView: View {
     /// Whether the game's website is open (decision 163), in Safari's view
     /// in the app.
     @State private var showsWebsite = false
+    /// Decision 1195: opens the Melody Workshop Sound Hub when in an active game.
+    @State private var showsSoundHub = false
     /// Decision 175: the secretary room's settings, on the device.
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
@@ -163,6 +165,16 @@ struct SettingsView: View {
                 if let home = GameWebsite.home, let url = URL(string: home) {
                     SafariView(url: url)
                         .ignoresSafeArea()
+                }
+            }
+            .sheet(isPresented: $showsSoundHub) {
+                if let session {
+                    MelodyWorkshopView(
+                        session: session,
+                        draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
+                        initialTab: .cabChime
+                    )
+                    .coversTheMap(session)
                 }
             }
             .navigationTitle("Settings")
@@ -294,6 +306,42 @@ struct SettingsView: View {
                 .disabled(!audio.soundsOn)
             volumeSlider(.effects, title: language.text("Other Effects", "其他音效"), systemImage: "hammer")
                 .disabled(!audio.soundsOn)
+            // Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): 1-bar cab announcement chime.
+            let cabChoices: [CabChimeSelection] = {
+                var list: [CabChimeSelection] = [.automatic]
+                    + CabChimePreset.allCases.map(CabChimeSelection.official)
+                if case .custom = audio.cabChimeMode {
+                    list.append(audio.cabChimeMode)
+                }
+                list.append(.off)
+                return list
+            }()
+            Picker(selection: Binding(get: { audio.cabChimeMode }, set: { audio.setCabChimeMode($0) })) {
+                ForEach(cabChoices, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: CabChime.title(in: language))
+                } icon: {
+                    Image(systemName: "bell.and.waves.left.and.right")
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!audio.soundsOn)
+            .accessibilityIdentifier("settings.cabChime")
+            if session != nil {
+                Button {
+                    showsSoundHub = true
+                } label: {
+                    Label {
+                        Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
+                    } icon: {
+                        Image(systemName: "music.note.house")
+                    }
+                }
+                .accessibilityIdentifier("settings.soundHub")
+            }
         } header: {
             Text("Sound")
         } footer: {

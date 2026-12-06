@@ -13,7 +13,7 @@ extension SoundCue {
     public var category: SoundCategory {
         switch self {
         case .arrival, .departure, .playerDeparture: .chimes
-        case .track, .transition, .built, .income, .refused, .warning, .goalMet, .lineAcquired, .ticketIssued, .horn, .newTrain, .lineOpened, .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock: .effects
+        case .track, .transition, .built, .income, .refused, .warning, .goalMet, .lineAcquired, .ticketIssued, .horn, .newTrain, .lineOpened, .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock, .cabChime: .effects
         }
     }
 }

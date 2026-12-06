@@ -35,6 +35,7 @@ Passers-by change with the place and the hour, and there are as many scooters as
 Passes	通過
 Past	行き過ぎ
 Past, {0} past the stopping point	行き過ぎ、停止位置を{0}超過
+Paste & Import	貼り付けて読み込み
 Path: stops {0} ahead	進路：{0}先で停車
 Patients and visitors ride your trains to it by day. People settle nearby, and land around it is worth more.	日中は患者や見舞い客があなたの列車で訪れます。近くに人が定住し、周辺の地価も上がります。
 Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, tap Remove This Pattern under it.	停車パターン{0}（{1}）が{2}に停車します。先にそのパターンを削除してください：路線パネルで、その下の「この停車パターンを削除」をタップします。
@@ -105,6 +106,7 @@ Play at your own pace with no long-term milestone.	長期目標を設けず、�
 Play or pause	再生・一時停止
 Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
+Play {0}	{0}を再生
 Playground	遊び場
 Pond garden	池のある庭園
 Poor	悪い
@@ -118,6 +120,8 @@ Power	力行
 Power {0}	力行{0}
 Preparing the map…	地図を準備中…
 Preview	プレビュー
+Preview bar 1 of {0}	{0}の1小節目を試聴
+Preview {0}	{0}を試聴
 Previous	前へ
 Previous Line	前の路線
 Previous Spot	前の見どころ
@@ -474,7 +478,9 @@ Service	運行
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
 Set by {0}	価格を決める駅：{0}
+Set for {0}	{0}に設定
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
+Sets outbound and inbound melodies for this line; station overrides take priority.	この路線の往路と復路の発車メロディを設定します。駅の個別設定が優先されます。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
@@ -485,6 +491,7 @@ Shaping the ground	地形を作成中
 Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
+Share code copied	共有コードをコピーしました
 Shenao Line	深澳線
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
@@ -600,6 +607,8 @@ Sort Again Now	今すぐ並べ替え
 Sort by	並べ替え
 Sort by {0}	並べ替え：{0}
 Sort: {0}	並べ替え：{0}
+Sound Hub	サウンドハブ
+Sound Hub & Share Codes…	サウンドハブ＆共有コード…
 Sounds	サウンド
 Sounds the train's horn.	列車の警笛を鳴らします。
 Source: Civil Aviation Administration, Ministry of Transportation and Communications, Civil Aviation Statistics annual report 2025 and its timetable of scheduled domestic flights. Terminal positions: OpenStreetMap contributors.	出典：台湾交通部民用航空局『民航統計年報』2025年と国内定期便時刻表。ターミナルの位置：OpenStreetMap contributors。
@@ -614,6 +623,7 @@ Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
 Souvenir shop upkeep	土産物店維持費
 Souvenir shops (daily)	土産物店（日次）
 Spare {0}	予備{0}
+Speaks cabin announcements without a chime	チャイムを鳴らさず音声案内のみ再生します
 Speaks next-stop and arrival announcements while following a train. Tap to mute.	列車に追従している間、次の停車駅と到着の車内放送を再生します。タップしてミュートします。
 Special	特殊
 Special Class	特等駅
@@ -694,6 +704,7 @@ Station {0}	駅 {0}
 Station: {0}	駅：{0}
 Stationmaster	駅長
 Stations	駅
+Stations and line directions playing it fall back to automatic.	このメロディを設定していた駅や路線方向は自動設定に戻ります。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels, viaducts and line colours: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Fukuoka City Transportation Bureau or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは福岡市交通局および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と駅名（日本語）：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路・トンネル・高架橋：© OpenStreetMap contributors、ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
