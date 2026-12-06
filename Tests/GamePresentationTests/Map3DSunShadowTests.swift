@@ -221,7 +221,8 @@ final class Map3DSunShadowTests: XCTestCase {
         XCTAssertEqual(Map3DSunShadow.rows(region, lighting: noon), Map3DSunShadow.rows(region, lighting: noon, taps: 4))
         let shaders = try String(contentsOf: Self.app.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
         XCTAssertTrue(shaders.contains("float texel = abs(uniforms.sunShadow.y)"))
-        XCTAssertTrue(shaders.contains("if (uniforms.sunShadow.y < 0.0) { return mix(1.0, sunShadow.sample_compare(s, uv, depth), fade); }"))
+        XCTAssertTrue(shaders.contains("if (shadowSingleTap || uniforms.sunShadow.y < 0.0) { return mix(1.0, sunShadow.sample_compare(s, uv, depth), fade); }"))
+        XCTAssertTrue(shaders.contains("if (!enableSunShadow) { return 1.0; }"))
         let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
         XCTAssertTrue(view.contains("Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)"))
     }

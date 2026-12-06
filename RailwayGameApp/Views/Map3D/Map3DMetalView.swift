@@ -465,11 +465,9 @@ final class Map3DMetalView: MTKView {
     }
 
     private let queue: MTLCommandQueue
-    private let pipeline: MTLRenderPipelineState
-    /// Decision 230: the same, each vertex through its car's instance.
-    /// `instancedOpaquePipeline` skips the transparent-glass discard so Apple
-    /// GPU Early-Z stays active for props and fully opaque model packs.
-    private let instancedOpaquePipeline: MTLRenderPipelineState
+    /// Decision 1211: compile-time specialized opaque/instanced pipeline matrix
+    /// (<= 10 PSOs) keyed by runtime shadow, tap, reflection and street-life needs.
+    private let specialized: SpecializedPipelines
     private let instancedPipeline: MTLRenderPipelineState
     /// Decision 342: the city in front of the trains, seen through
     /// (``Map3DSeeThrough``).
@@ -477,7 +475,6 @@ final class Map3DMetalView: MTKView {
     /// Decision 455: the simplified city's boxes, each vertex made of its
     /// box's instance and its number in the one box's
     /// (``Map3DBoxInstance/indices``), solid and seen through.
-    private let boxPipeline: MTLRenderPipelineState
     private let boxSeeThroughPipeline: MTLRenderPipelineState
     private let boxIndices: MTLBuffer
     /// Decision 232: the ground shadows, blended over what is drawn,
@@ -550,14 +547,9 @@ final class Map3DMetalView: MTKView {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary(),
               let packedVertexFunction = library.makeFunction(name: "map3dPackedVertex"),
-              let opaqueFragmentFunction = library.makeFunction(name: "map3dOpaqueFragment"),
-              let fragmentFunction = library.makeFunction(name: "map3dFragment"),
-              let farFragmentFunction = library.makeFunction(name: "map3dFarFragment"),
               let instancedFunction = library.makeFunction(name: "map3dInstancedVertex"),
               let packedShadowVertex = library.makeFunction(name: "map3dPackedShadowVertex"),
               let shadowFragment = library.makeFunction(name: "map3dShadowFragment"),
-              let seeThroughFragment = library.makeFunction(name: "map3dSeeThroughFragment"),
-              let farSeeThroughFragment = library.makeFunction(name: "map3dFarSeeThroughFragment"),
               let boxVertex = library.makeFunction(name: "map3dBoxVertex"),
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
               let skyFragment = library.makeFunction(name: "map3dSkyFragment")
@@ -596,47 +588,173 @@ final class Map3DMetalView: MTKView {
         packedVertexDescriptor.attributes[4].offset = 28
         packedVertexDescriptor.attributes[4].bufferIndex = 0
         packedVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DPackedVertex>.stride
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = packedVertexFunction
-        descriptor.fragmentFunction = opaqueFragmentFunction
-        descriptor.vertexDescriptor = packedVertexDescriptor
-        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
-        descriptor.depthAttachmentPixelFormat = .depth32Float
-        descriptor.rasterSampleCount = samples
+
+        let archiveURL = shaderArchiveURL(deviceName: device.name)
+        var loadedArchive = false
+        var archiveHitFailed = false
+        var archive: MTLBinaryArchive?
+        #if !targetEnvironment(simulator)
+        if let archiveURL {
+            let archiveDesc = MTLBinaryArchiveDescriptor()
+            if FileManager.default.fileExists(atPath: archiveURL.path) {
+                archiveDesc.url = archiveURL
+                if let existing = try? device.makeBinaryArchive(descriptor: archiveDesc) {
+                    archive = existing
+                    loadedArchive = true
+                }
+            }
+            if archive == nil {
+                archiveDesc.url = nil
+                archive = try? device.makeBinaryArchive(descriptor: archiveDesc)
+            }
+        }
+        #endif
+        var archiveDescriptors: [MTLRenderPipelineDescriptor] = []
+
+        func makeSpecializedPipeline(
+            vertex: MTLFunction,
+            fragmentName: String,
+            constants: Map3DShaderConstants,
+            vertexLayout: MTLVertexDescriptor?,
+            alphaToCoverage: Bool = false
+        ) -> MTLRenderPipelineState? {
+            guard let fragment = try? library.makeFunction(name: fragmentName, constantValues: constants.makeValues()) else {
+                return nil
+            }
+            let specDesc = MTLRenderPipelineDescriptor()
+            specDesc.vertexFunction = vertex
+            specDesc.fragmentFunction = fragment
+            specDesc.vertexDescriptor = vertexLayout
+            specDesc.colorAttachments[0].pixelFormat = .bgra8Unorm
+            specDesc.depthAttachmentPixelFormat = .depth32Float
+            specDesc.rasterSampleCount = samples
+            specDesc.isAlphaToCoverageEnabled = alphaToCoverage
+            let archiveCopy = specDesc.copy() as? MTLRenderPipelineDescriptor
+            if let archive {
+                specDesc.binaryArchives = [archive]
+                if let state = try? device.makeRenderPipelineState(descriptor: specDesc) {
+                    if let archiveCopy { archiveDescriptors.append(archiveCopy) }
+                    return state
+                }
+                specDesc.binaryArchives = nil
+                archiveHitFailed = true
+            }
+            guard let state = try? device.makeRenderPipelineState(descriptor: specDesc) else { return nil }
+            if let archiveCopy { archiveDescriptors.append(archiveCopy) }
+            return state
+        }
+
+        // Specialized opaque/instanced matrix (strictly <= 10 PSOs).
+        guard let chunkFull = makeSpecializedPipeline(
+            vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
+                                            enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false),
+            vertexLayout: packedVertexDescriptor
+        ),
+              let chunkFull1Tap = makeSpecializedPipeline(
+                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                                  enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
+                  vertexLayout: packedVertexDescriptor
+              ),
+              let chunkNoShadow = makeSpecializedPipeline(
+                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: true,
+                                                  enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false),
+                  vertexLayout: packedVertexDescriptor
+              ),
+              let chunkNoShadowLite = makeSpecializedPipeline(
+                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: false,
+                                                  enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
+                  vertexLayout: packedVertexDescriptor
+              ),
+              let farBoxShadow = makeSpecializedPipeline(
+                  vertex: boxVertex, fragmentName: "map3dFarFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                                  enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
+                  vertexLayout: nil
+              ),
+              let farBoxNoShadow = makeSpecializedPipeline(
+                  vertex: boxVertex, fragmentName: "map3dFarFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: false,
+                                                  enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
+                  vertexLayout: nil
+              ),
+              let trainHero = makeSpecializedPipeline(
+                  vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
+                                                  enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
+                  vertexLayout: vertexDescriptor
+              ),
+              let trainHeroNoShadow = makeSpecializedPipeline(
+                  vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: true,
+                                                  enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
+                  vertexLayout: vertexDescriptor
+              ),
+              let propOpaque = makeSpecializedPipeline(
+                  vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: false,
+                                                  enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
+                  vertexLayout: vertexDescriptor
+              ),
+              let streetLifeLite = makeSpecializedPipeline(
+                  vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: false,
+                                                  enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
+                  vertexLayout: vertexDescriptor
+              )
+        else { return nil }
+        let specialized = SpecializedPipelines(
+            chunkFull: chunkFull,
+            chunkFull1Tap: chunkFull1Tap,
+            chunkNoShadow: chunkNoShadow,
+            chunkNoShadowLite: chunkNoShadowLite,
+            farBoxShadow: farBoxShadow,
+            farBoxNoShadow: farBoxNoShadow,
+            trainHero: trainHero,
+            trainHeroNoShadow: trainHeroNoShadow,
+            propOpaque: propOpaque,
+            streetLifeLite: streetLifeLite
+        )
+
         let depthDescriptor = MTLDepthStencilDescriptor()
         // Decision 342: the depth runs from 1 near to 0 far
         // (``Map3DCamera/projection``), so the nearer is the greater.
         depthDescriptor.depthCompareFunction = .greater
         depthDescriptor.isDepthWriteEnabled = true
-        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
-        descriptor.vertexFunction = instancedFunction
-        descriptor.vertexDescriptor = vertexDescriptor
-        guard let instancedOpaquePipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
-        descriptor.fragmentFunction = fragmentFunction
-        guard let instancedPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
+        guard let instancedPipeline = makeSpecializedPipeline(
+            vertex: instancedFunction, fragmentName: "map3dAlphaFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: true),
+            vertexLayout: vertexDescriptor
+        ),
               let depthState = device.makeDepthStencilState(descriptor: depthDescriptor),
-              let surfaces = makeSurfaces(device: device, queue: queue)
-        else { return nil }
-        // Decision 342: the city in front of a train, its alpha turned
-        // into the share of a pixel's samples it covers.
-        descriptor.vertexFunction = packedVertexFunction
-        descriptor.fragmentFunction = seeThroughFragment
-        descriptor.vertexDescriptor = packedVertexDescriptor
-        descriptor.isAlphaToCoverageEnabled = true
-        guard let seeThroughPipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
-        // Decision 455: the same two for the simplified city's boxes,
-        // which read no vertices but their instances.
-        descriptor.vertexFunction = boxVertex
-        descriptor.fragmentFunction = farSeeThroughFragment
-        descriptor.vertexDescriptor = nil
-        guard let boxSeeThroughPipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
-        descriptor.isAlphaToCoverageEnabled = false
-        descriptor.fragmentFunction = farFragmentFunction
-        guard let boxPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
+              let surfaces = makeSurfaces(device: device, queue: queue),
+              let seeThroughPipeline = makeSpecializedPipeline(
+                  vertex: packedVertexFunction, fragmentName: "map3dSeeThroughFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
+                                                  enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false,
+                                                  enableSeeThrough: true),
+                  vertexLayout: packedVertexDescriptor, alphaToCoverage: true
+              ),
+              let boxSeeThroughPipeline = makeSpecializedPipeline(
+                  vertex: boxVertex, fragmentName: "map3dFarSeeThroughFragment",
+                  constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                                  enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false,
+                                                  enableSeeThrough: true),
+                  vertexLayout: nil, alphaToCoverage: true
+              ),
               let boxIndices = Map3DBoxInstance.indices.withUnsafeBytes({ bytes in
                   bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
               })
         else { return nil }
+
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.depthAttachmentPixelFormat = .depth32Float
+        descriptor.rasterSampleCount = samples
         // Decision 347: the sky, one triangle at the far plane, where the
         // depth is still the cleared 0 (nothing drawn there).
         descriptor.vertexFunction = skyVertex
@@ -666,30 +784,43 @@ final class Map3DMetalView: MTKView {
         guard let shadowPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
               let shadowDepthState = device.makeDepthStencilState(descriptor: shadowDepthDescriptor)
         else { return nil }
-        let view = Map3DMetalView(device: device, queue: queue, pipeline: pipeline, instancedOpaquePipeline: instancedOpaquePipeline,
-                                  instancedPipeline: instancedPipeline, seeThroughPipeline: seeThroughPipeline, boxPipeline: boxPipeline,
+        let view = Map3DMetalView(device: device, queue: queue, specialized: specialized,
+                                  instancedPipeline: instancedPipeline, seeThroughPipeline: seeThroughPipeline,
                                   boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices, shadowPipeline: shadowPipeline,
                                   shadowDepthState: shadowDepthState, depthState: depthState, skyPipeline: skyPipeline,
                                   skyDepthState: skyDepthState, surfaces: surfaces, samples: samples)
         guard let glassDrawing = Map3DGlassPipeline.make(device: device, library: library, vertexDescriptor: vertexDescriptor, samples: samples) else { return nil }
         view.glassDrawing = glassDrawing
         // Track 4b: dedicated Bayer 4×4 dissolve pipelines for newly streamed chunks.
-        if let revealFragment = library.makeFunction(name: "map3dRevealFragment"),
-           let farRevealFragment = library.makeFunction(name: "map3dFarRevealFragment") {
-            let revealDesc = MTLRenderPipelineDescriptor()
-            revealDesc.vertexFunction = packedVertexFunction
-            revealDesc.fragmentFunction = revealFragment
-            revealDesc.vertexDescriptor = packedVertexDescriptor
-            revealDesc.colorAttachments[0].pixelFormat = .bgra8Unorm
-            revealDesc.depthAttachmentPixelFormat = .depth32Float
-            revealDesc.rasterSampleCount = samples
-            view.revealPipeline = try? device.makeRenderPipelineState(descriptor: revealDesc)
-
-            revealDesc.vertexFunction = boxVertex
-            revealDesc.fragmentFunction = farRevealFragment
-            revealDesc.vertexDescriptor = nil
-            view.boxRevealPipeline = try? device.makeRenderPipelineState(descriptor: revealDesc)
+        view.revealPipeline = makeSpecializedPipeline(
+            vertex: packedVertexFunction, fragmentName: "map3dRevealFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false,
+                                            enableRevealDither: true),
+            vertexLayout: packedVertexDescriptor
+        )
+        view.boxRevealPipeline = makeSpecializedPipeline(
+            vertex: boxVertex, fragmentName: "map3dFarRevealFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false,
+                                            enableRevealDither: true),
+            vertexLayout: nil
+        )
+        #if !targetEnvironment(simulator)
+        if let archiveURL, !archiveDescriptors.isEmpty, !loadedArchive || archiveHitFailed {
+            var targetArchive = archive
+            if archiveHitFailed {
+                let freshDesc = MTLBinaryArchiveDescriptor()
+                targetArchive = try? device.makeBinaryArchive(descriptor: freshDesc)
+            }
+            if let targetArchive {
+                let archiveBox = Map3DShaderArchiveBox(archive: targetArchive, descriptors: archiveDescriptors, destinationURL: archiveURL)
+                DispatchQueue.global(qos: .utility).async {
+                    archiveBox.serialize()
+                }
+            }
         }
+        #endif
         // Decision 352: the signs, four corners an instance, solid, tested
         // and written into the depth as the city is.
         if let signVertex = library.makeFunction(name: "map3dSignVertex"), let signFragment = library.makeFunction(name: "map3dSignFragment"),
@@ -810,18 +941,16 @@ final class Map3DMetalView: MTKView {
     }
 
     private init(
-        device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLRenderPipelineState, instancedOpaquePipeline: MTLRenderPipelineState,
-        instancedPipeline: MTLRenderPipelineState, seeThroughPipeline: MTLRenderPipelineState, boxPipeline: MTLRenderPipelineState,
+        device: MTLDevice, queue: MTLCommandQueue, specialized: SpecializedPipelines,
+        instancedPipeline: MTLRenderPipelineState, seeThroughPipeline: MTLRenderPipelineState,
         boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer, shadowPipeline: MTLRenderPipelineState,
         shadowDepthState: MTLDepthStencilState, depthState: MTLDepthStencilState, skyPipeline: MTLRenderPipelineState,
         skyDepthState: MTLDepthStencilState, surfaces: MTLTexture, samples: Int
     ) {
         self.queue = queue
-        self.pipeline = pipeline
-        self.instancedOpaquePipeline = instancedOpaquePipeline
+        self.specialized = specialized
         self.instancedPipeline = instancedPipeline
         self.seeThroughPipeline = seeThroughPipeline
-        self.boxPipeline = boxPipeline
         self.boxSeeThroughPipeline = boxSeeThroughPipeline
         self.boxIndices = boxIndices
         self.shadowPipeline = shadowPipeline
@@ -1897,7 +2026,16 @@ final class Map3DMetalView: MTKView {
             if sunRegion.redraw != nil { sunDrawn = nil }
             return
         }
-        encoder.setRenderPipelineState(pipeline)
+        let activeChunkPipeline: MTLRenderPipelineState
+        if sunRegion.drawn == nil {
+            activeChunkPipeline = sunPlan == nil ? specialized.chunkNoShadowLite : specialized.chunkNoShadow
+        } else if sunPlan?.taps == 1 || (quality == .automatic && load.level.drawing.fewerPixels) {
+            activeChunkPipeline = specialized.chunkFull1Tap
+        } else {
+            activeChunkPipeline = specialized.chunkFull
+        }
+        let activeBoxPipeline = sunRegion.drawn != nil ? specialized.farBoxShadow : specialized.farBoxNoShadow
+        encoder.setRenderPipelineState(activeChunkPipeline)
         encoder.setDepthStencilState(depthState)
         // Phase 2b: Metal defaults to .clockwise; Map3D geometry (including all
         // 5 faces of Map3DBoxInstance) is outward counter-clockwise.
@@ -1974,7 +2112,7 @@ final class Map3DMetalView: MTKView {
                 var r = reveal
                 encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
             } else if usingRevealPipeline {
-                encoder.setRenderPipelineState(pipeline)
+                encoder.setRenderPipelineState(activeChunkPipeline)
                 usingRevealPipeline = false
             }
             let count = detailed ? (!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.base
@@ -2010,12 +2148,12 @@ final class Map3DMetalView: MTKView {
             }
         }
         if usingRevealPipeline {
-            encoder.setRenderPipelineState(pipeline)
+            encoder.setRenderPipelineState(activeChunkPipeline)
         }
         if !seenChunks.isEmpty {
             encoder.setRenderPipelineState(seeThroughPipeline)
             for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
-            encoder.setRenderPipelineState(pipeline)
+            encoder.setRenderPipelineState(activeChunkPipeline)
         }
         // Decision 455 & Phase 2b: the simplified city's boxes, a draw a chunk,
         // solid front-to-back then seen through; all 5 faces of Map3DBoxInstance
@@ -2037,7 +2175,7 @@ final class Map3DMetalView: MTKView {
                     var r = reveal
                     encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
                 } else if currentBoxMode != 0 {
-                    encoder.setRenderPipelineState(boxPipeline)
+                    encoder.setRenderPipelineState(activeBoxPipeline)
                     currentBoxMode = 0
                 }
                 encoder.setVertexBuffer(instances, offset: 0, index: 2)
@@ -2047,7 +2185,7 @@ final class Map3DMetalView: MTKView {
                 triangles += boxTriangles
             }
             encoder.setCullMode(.none)
-            encoder.setRenderPipelineState(pipeline)
+            encoder.setRenderPipelineState(activeChunkPipeline)
         }
         if let boxes = trainBoxes {
             encoder.setVertexBuffer(boxes.mesh.vertices, offset: 0, index: 0)
@@ -2058,8 +2196,24 @@ final class Map3DMetalView: MTKView {
         }
         if let models {
             // Decision 230: the cars; decision 259: the people and vehicles.
-            let modelPipeline = transparentGlass.isEmpty ? instancedOpaquePipeline : instancedPipeline
-            for (sorted, buffer) in [cars, lifeDraw].compactMap({ $0 }) {
+            let carPipeline: MTLRenderPipelineState
+            if transparentGlass.isEmpty {
+                if sunRegion.drawn != nil {
+                    carPipeline = specialized.trainHero
+                } else if trainMaterials > 0 {
+                    carPipeline = specialized.trainHeroNoShadow
+                } else {
+                    carPipeline = specialized.streetLifeLite
+                }
+            } else {
+                carPipeline = instancedPipeline
+            }
+            let lifePipeline = transparentGlass.isEmpty ? specialized.streetLifeLite : instancedPipeline
+            let instancedBatches: [(sorted: [Map3DInstance], buffer: MTLBuffer, pipeline: MTLRenderPipelineState)] = [
+                cars.map { ($0.sorted, $0.buffer, carPipeline) },
+                lifeDraw.map { ($0.sorted, $0.buffer, lifePipeline) },
+            ].compactMap { $0 }
+            for (sorted, buffer, modelPipeline) in instancedBatches {
                 encoder.setRenderPipelineState(modelPipeline)
                 var first = 0
                 while first < sorted.count {
@@ -2156,7 +2310,8 @@ final class Map3DMetalView: MTKView {
                 }
             }
             if !runs.isEmpty, let propBatch {
-                encoder.setRenderPipelineState(instancedOpaquePipeline)
+                let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite
+                encoder.setRenderPipelineState(propPipeline)
                 for draw in propBatch.batch.draws {
                     guard let vertices = models.buffers[draw.model] else { continue }
                     encoder.setVertexBuffer(vertices, offset: 0, index: 0)
@@ -2890,4 +3045,100 @@ final class Map3DChunkMaker: @unchecked Sendable {
 /// to the main thread once; nothing touches them on the way.
 struct Map3DReadyChunks: @unchecked Sendable {
     let chunks: [Map3DMetalView.Chunk]
+}
+
+private extension Map3DMetalView {
+    struct SpecializedPipelines {
+        let chunkFull: MTLRenderPipelineState
+        let chunkFull1Tap: MTLRenderPipelineState
+        let chunkNoShadow: MTLRenderPipelineState
+        let chunkNoShadowLite: MTLRenderPipelineState
+        let farBoxShadow: MTLRenderPipelineState
+        let farBoxNoShadow: MTLRenderPipelineState
+        let trainHero: MTLRenderPipelineState
+        let trainHeroNoShadow: MTLRenderPipelineState
+        let propOpaque: MTLRenderPipelineState
+        let streetLifeLite: MTLRenderPipelineState
+    }
+
+    struct Map3DShaderConstants {
+        var enableSunShadow = true
+        var shadowSingleTap = false
+        var enableReflections = true
+        var enableDetailTex = true
+        var enableSurfaceArray = true
+        var enableAlphaDiscard = false
+        var enableRevealDither = false
+        var enableSeeThrough = false
+
+        func makeValues() -> MTLFunctionConstantValues {
+            let values = MTLFunctionConstantValues()
+            var b0 = enableSunShadow
+            var b1 = shadowSingleTap
+            var b2 = enableReflections
+            var b3 = enableDetailTex
+            var b4 = enableSurfaceArray
+            var b5 = enableAlphaDiscard
+            var b6 = enableRevealDither
+            var b7 = enableSeeThrough
+            values.setConstantValue(&b0, type: .bool, index: 0)
+            values.setConstantValue(&b1, type: .bool, index: 1)
+            values.setConstantValue(&b2, type: .bool, index: 2)
+            values.setConstantValue(&b3, type: .bool, index: 3)
+            values.setConstantValue(&b4, type: .bool, index: 4)
+            values.setConstantValue(&b5, type: .bool, index: 5)
+            values.setConstantValue(&b6, type: .bool, index: 6)
+            values.setConstantValue(&b7, type: .bool, index: 7)
+            return values
+        }
+    }
+
+    final class Map3DShaderArchiveBox: @unchecked Sendable {
+        private let archive: MTLBinaryArchive
+        private let descriptors: [MTLRenderPipelineDescriptor]
+        private let destinationURL: URL
+
+        init(archive: MTLBinaryArchive, descriptors: [MTLRenderPipelineDescriptor], destinationURL: URL) {
+            self.archive = archive
+            self.descriptors = descriptors
+            self.destinationURL = destinationURL
+        }
+
+        func serialize() {
+            let fileManager = FileManager.default
+            let directory = destinationURL.deletingLastPathComponent()
+            try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+            if let existing = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+                for url in existing where url.pathExtension == "metallibcache" && url.lastPathComponent != destinationURL.lastPathComponent {
+                    try? fileManager.removeItem(at: url)
+                }
+            }
+            for descriptor in descriptors {
+                try? archive.addRenderPipelineFunctions(descriptor: descriptor)
+            }
+            try? archive.serialize(to: destinationURL)
+        }
+    }
+
+    static func sanitizedCacheComponent(_ raw: String, fallback: String) -> String {
+        let scalars = raw.unicodeScalars.map { scalar -> Character in
+            if scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar) || scalar == "-" || scalar == "_") {
+                return Character(scalar)
+            }
+            return "-"
+        }
+        let joined = String(scalars).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return joined.isEmpty ? fallback : joined
+    }
+
+    static func shaderArchiveURL(deviceName: String) -> URL? {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let directory = caches.appendingPathComponent("Map3DShaders", isDirectory: true)
+        let build = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+            ?? "dev"
+        let buildPart = sanitizedCacheComponent(build, fallback: "dev")
+        let gpuPart = sanitizedCacheComponent(deviceName, fallback: "gpu")
+        return directory.appendingPathComponent("\(buildPart)-\(gpuPart).metallibcache")
+    }
 }
