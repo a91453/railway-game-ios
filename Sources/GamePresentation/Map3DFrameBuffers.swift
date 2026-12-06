@@ -32,6 +32,9 @@ public struct Map3DFrameBuffers<Buffer> {
         /// Decision 1189: cross-platform steam locomotive exhaust puffs
         /// (``Map3DSteamExhaust/Puff``).
         case steamPuffs
+        /// Decision 1212: merged per-frame batches for street props (main & sun shadow),
+        /// distant city boxes (solid, see-through & sun shadow), and street signs.
+        case propBatch, propShadowBatch, farBoxSolid, farBoxSeeThrough, farBoxShadow, signBatch
     }
 
     /// How many sets there are: as many frames as the GPU may have in
@@ -61,6 +64,7 @@ public struct Map3DFrameBuffers<Buffer> {
     /// not.
     private var fitted: [[Bool]]
     private var slack: [[Int]]
+    private var generations: [[Int]]
     /// The set this frame fills; `nil` before the first frame took one.
     public private(set) var current: Int?
     /// How many buffers have been made in all.
@@ -70,6 +74,7 @@ public struct Map3DFrameBuffers<Buffer> {
         made = Array(repeating: Array(repeating: nil, count: Use.allCases.count), count: Self.sets)
         fitted = Array(repeating: Array(repeating: false, count: Use.allCases.count), count: Self.sets)
         slack = Array(repeating: Array(repeating: 0, count: Use.allCases.count), count: Self.sets)
+        generations = Array(repeating: Array(repeating: 0, count: Use.allCases.count), count: Self.sets)
     }
 
     /// Moves to the next set; the caller has waited for the GPU to be done
@@ -121,6 +126,7 @@ public struct Map3DFrameBuffers<Buffer> {
         made[current][use.rawValue] = (buffer, capacity)
         fitted[current][use.rawValue] = true
         slack[current][use.rawValue] = 0
+        generations[current][use.rawValue] += 1
         return buffer
     }
 
@@ -128,5 +134,14 @@ public struct Map3DFrameBuffers<Buffer> {
     public func bytes(_ use: Use) -> Int {
         guard let current else { return 0 }
         return made[current][use.rawValue]?.bytes ?? 0
+    }
+
+    /// Monotonic allocation generation for the current set's `use` buffer
+    /// (`0` when no set is current or no buffer is held). Increments whenever
+    /// a new buffer is made for that slot so signature caches detect shrink or
+    /// `release()` resets.
+    public func generation(_ use: Use) -> Int {
+        guard let current, made[current][use.rawValue] != nil else { return 0 }
+        return generations[current][use.rawValue]
     }
 }

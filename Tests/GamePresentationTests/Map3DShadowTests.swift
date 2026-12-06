@@ -89,4 +89,42 @@ final class Map3DShadowTests: XCTestCase {
         let floor = try XCTUnwrap(frame.boxes.bounds).min.y, lowest = try XCTUnwrap(frame.shadows.bounds).min.y
         XCTAssertEqual(lowest, floor - 0.6, accuracy: 0.01)
     }
+
+    /// Decision 1212: `Map3DShadowKinds` separates dark AO shadows (`rgb == 0 && alpha > 0`)
+    /// from night light pools (`any(rgb > 0)`) once at chunk build time so inactive kinds
+    /// are skipped in the main pass.
+    func testShadowKindsClassifiesDarkShadowsLightPoolsAndSceneChunks() throws {
+        XCTAssertEqual(Map3DShadowKinds(mesh: Map3DMesh()), Map3DShadowKinds(hasDarkShadow: false, hasLightPool: false))
+
+        var darkOnly = Map3DMesh()
+        let inner = Map3DMesh.footprint(centre: Map3DPoint(0, 1, 0), length: 8, width: 4)
+        let outer = Map3DMesh.footprint(centre: Map3DPoint(0, 1, 0), length: 12, width: 8)
+        darkOnly.addShadow(inner: inner, outer: outer, darkness: 0.35)
+        let darkKinds = Map3DShadowKinds(mesh: darkOnly)
+        XCTAssertEqual(darkKinds, Map3DShadowKinds(hasDarkShadow: true, hasLightPool: false))
+        XCTAssertTrue(darkKinds.draws(darkShadowsActive: true, lightPoolsActive: false))
+        XCTAssertFalse(darkKinds.draws(darkShadowsActive: false, lightPoolsActive: true))
+
+        var poolOnly = Map3DMesh()
+        let ring = Map3DProp.poolRing.map { $0 * 8 }
+        poolOnly.addPool(centre: .zero, ring: ring, colour: Map3DProp.lampLight, strength: 0.55)
+        let poolKinds = Map3DShadowKinds(mesh: poolOnly)
+        XCTAssertEqual(poolKinds, Map3DShadowKinds(hasDarkShadow: false, hasLightPool: true))
+        XCTAssertFalse(poolKinds.draws(darkShadowsActive: true, lightPoolsActive: false))
+        XCTAssertTrue(poolKinds.draws(darkShadowsActive: false, lightPoolsActive: true))
+
+        var both = darkOnly
+        both.addPool(centre: .zero, ring: ring, colour: Map3DProp.lampLight, strength: 0.55)
+        let bothKinds = Map3DShadowKinds(mesh: both)
+        XCTAssertEqual(bothKinds, Map3DShadowKinds(hasDarkShadow: true, hasLightPool: true))
+        XCTAssertTrue(bothKinds.draws(darkShadowsActive: true, lightPoolsActive: false))
+        XCTAssertTrue(bothKinds.draws(darkShadowsActive: false, lightPoolsActive: true))
+        XCTAssertFalse(bothKinds.draws(darkShadowsActive: false, lightPoolsActive: false))
+
+        let world = try lineBetweenTwoTowns()
+        let scene = Map3DScene(world: world)
+        let classified = scene.chunks.map { Map3DShadowKinds(mesh: $0.shadows) }
+        XCTAssertTrue(classified.contains(where: \.hasDarkShadow))
+        XCTAssertTrue(classified.contains(where: \.hasLightPool))
+    }
 }

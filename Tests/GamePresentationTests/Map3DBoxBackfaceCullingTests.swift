@@ -117,4 +117,72 @@ final class Map3DBoxBackfaceCullingTests: XCTestCase {
                                              "must restore .none culling immediately after farBoxes")
         XCTAssertLessThan(cullBackRange.lowerBound, restoreNoneRange.lowerBound)
     }
+
+    /// Decision 1212: `Map3DSunShadow.Region.matrix` uses the same left-handed
+    /// NDC handedness as `Map3DCamera`, so sun-facing box faces wind CCW and
+    /// back-facing faces wind CW and are culled by `.back` when `drawSunMap`
+    /// sets `.counterClockwise`.
+    func testSunShadowMatrixPreservesOutwardCCWWindingForBoxes() throws {
+        let sunDirections = [
+            Map3DLighting(minute: 8 * 60).sunDirection,
+            Map3DLighting(minute: 12 * 60).sunDirection,
+            Map3DLighting(minute: 16 * 60).sunDirection,
+        ]
+        for angle in [Float(0), Float.pi / 4, Float.pi / 2] {
+            let box = try XCTUnwrap(Map3DBoxInstance(
+                base: Map3DPoint(40, 0, -25),
+                along: Map3DPoint(cosf(angle), 0, sinf(angle)),
+                length: 16,
+                width: 12,
+                height: 28,
+                top: Map3DPalette.roof,
+                side: Map3DPalette.concrete,
+                topPaint: nil,
+                frontPaint: nil,
+                flankPaint: nil,
+                capped: true
+            ))
+            for sun in sunDirections {
+                let region = try XCTUnwrap(Map3DSunShadow.region(target: box.base, distance: 800, sun: sun, size: 2_048))
+                let matrix = region.matrix
+                let sunWay = Map3DSunShadow.sunWay(sun)
+                var frontFaces = 0
+                var backFaces = 0
+                for face in 0..<5 {
+                    let corners = (0..<4).map { box.vertex(face: face, corner: $0) }
+                    let normal = Map3DPoint(corners[0].nx, corners[0].ny, corners[0].nz)
+                    let dot = normal.dot(sunWay)
+                    if abs(dot) < 1e-3 { continue }
+                    let facingSun = dot > 0
+                    if facingSun { frontFaces += 1 } else { backFaces += 1 }
+                    for tri in [[0, 1, 2], [0, 2, 3]] {
+                        let p0 = Self.project(corners[tri[0]].position, through: matrix)
+                        let p1 = Self.project(corners[tri[1]].position, through: matrix)
+                        let p2 = Self.project(corners[tri[2]].position, through: matrix)
+                        let signedArea2 = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)
+                        if facingSun {
+                            XCTAssertGreaterThan(signedArea2, 0, "sun-facing face \(face) must be CCW in sun NDC")
+                        } else {
+                            XCTAssertLessThan(signedArea2, 0, "away-facing face \(face) must be CW (culled by .back) in sun NDC")
+                        }
+                    }
+                }
+                XCTAssertGreaterThanOrEqual(frontFaces, 1)
+                XCTAssertGreaterThanOrEqual(backFaces, 1)
+            }
+        }
+    }
+
+    func testMetalViewDrawSunMapEnablesCCWBackfaceCullingForBatchedFarBoxes() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DMetalView.swift"), encoding: .utf8)
+        let sunStart = try XCTUnwrap(source.range(of: "private func drawSunMap("))
+        let sunBody = source[sunStart.lowerBound...]
+        XCTAssertTrue(sunBody.contains("encoder.setFrontFacing(.counterClockwise)"))
+        let boxBatchStart = try XCTUnwrap(sunBody.range(of: "encoder.setRenderPipelineState(sunDrawing.boxes)"))
+        let afterBoxes = sunBody[boxBatchStart.lowerBound...]
+        let cullBack = try XCTUnwrap(afterBoxes.range(of: "encoder.setCullMode(.back)"))
+        let restoreNone = try XCTUnwrap(afterBoxes[cullBack.upperBound...].range(of: "encoder.setCullMode(.none)"))
+        XCTAssertLessThan(cullBack.lowerBound, restoreNone.lowerBound)
+    }
 }

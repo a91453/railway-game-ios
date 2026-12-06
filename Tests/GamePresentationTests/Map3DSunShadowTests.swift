@@ -279,4 +279,94 @@ final class Map3DSunShadowTests: XCTestCase {
         XCTAssertTrue(view.contains("Map3DSunShadow.keepsFinest(gpuName: device.name)"))
         XCTAssertTrue(view.contains("Map3DSunShadow.farLevel(level, fine: fine)"))
     }
+
+    /// Decision 1212: dynamic train ground shadows floating above a farther surface
+    /// in the sun shadow map fade smoothly over `1.0–2.5 m` vertical drop, while
+    /// ground/deck contact shadows stay at full opacity across sun angles and map sizes.
+    func testElevatedShadowHeightGuardThresholds() throws {
+        for minute in [8 * 60, 12 * 60, 16 * 60] {
+            let sun = Map3DLighting(minute: Double(minute)).sunDirection
+            let sunWay = Map3DSunShadow.sunWay(sun)
+            for size in [1_024, 2_048] {
+                let region = try XCTUnwrap(Map3DSunShadow.region(target: .zero, distance: 400, sun: sun, size: size))
+                let groundWorld = Map3DPoint(12, 0.55, -8)
+                let groundProj = try XCTUnwrap(region.matrix.project(groundWorld))
+
+                // Level terrain directly beneath track bed (with worst-case hardware slopeScale bias).
+                let horizontal = max(0, 1 - sunWay.y * sunWay.y).squareRoot()
+                let rayBias = min(Map3DSunShadow.slopeScale * region.texel * horizontal / sunWay.y, Map3DSunShadow.slopeClamp)
+                let groundDepthWithBias = groundProj.z + (0.55 / sunWay.y + rayBias) / (2 * Map3DSunShadow.depthReach)
+                XCTAssertEqual(
+                    Map3DSunShadow.heightGuardAlphaScale(
+                        world: groundWorld,
+                        blockerDepth: groundDepthWithBias,
+                        matrix: region.matrix,
+                        sunDirectionY: sun.y,
+                        texelMetres: region.texel
+                    ),
+                    1.0,
+                    accuracy: 1e-5,
+                    "ground shadow must stay opaque at minute=\(minute) size=\(size)"
+                )
+
+                // Under an overpass (blocker closer to sun than train shadow).
+                XCTAssertEqual(
+                    Map3DSunShadow.heightGuardAlphaScale(
+                        world: groundWorld,
+                        blockerDepth: max(0.01, groundProj.z - 0.01),
+                        matrix: region.matrix,
+                        sunDirectionY: sun.y,
+                        texelMetres: region.texel
+                    ),
+                    1.0,
+                    accuracy: 1e-5
+                )
+
+                // Floating above open terrain from a viaduct or truss bridge (>= 4.5 m drop).
+                let viaductWorld = Map3DPoint(12, 5.0, -8)
+                let viaductProj = try XCTUnwrap(region.matrix.project(viaductWorld))
+                let dropAtGround = viaductProj.z + (5.0 / sunWay.y) / (2 * Map3DSunShadow.depthReach)
+                XCTAssertEqual(
+                    Map3DSunShadow.heightGuardAlphaScale(
+                        world: viaductWorld,
+                        blockerDepth: dropAtGround,
+                        matrix: region.matrix,
+                        sunDirectionY: sun.y,
+                        texelMetres: region.texel
+                    ),
+                    0.0,
+                    accuracy: 1e-5,
+                    "floating shadow over 5m viaduct drop must fade out completely"
+                )
+            }
+        }
+
+        // Mid-transition at 1.75 m drop (with zero slope bias at zenith sun) hits 0.5 smoothstep.
+        let noonRegion = try XCTUnwrap(Map3DSunShadow.region(target: .zero, distance: 400, sun: .up, size: 2_048))
+        let midWorld = Map3DPoint(0, 1.75, 0)
+        let midProj = try XCTUnwrap(noonRegion.matrix.project(midWorld))
+        let midGroundDepth = midProj.z + 1.75 / (2 * Map3DSunShadow.depthReach)
+        XCTAssertEqual(
+            Map3DSunShadow.heightGuardAlphaScale(
+                world: midWorld,
+                blockerDepth: midGroundDepth,
+                matrix: noonRegion.matrix,
+                sunDirectionY: 1,
+                texelMetres: noonRegion.texel
+            ),
+            0.5,
+            accuracy: 1e-3
+        )
+    }
+
+    func testMetalViewDrawSunMapBatchesPropsWithLODAndFarBoxes() throws {
+        let view = try String(contentsOf: Self.app.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        let sunStart = try XCTUnwrap(view.range(of: "private func drawSunMap("))
+        let sunBody = view[sunStart.lowerBound...]
+        XCTAssertTrue(sunBody.contains("Map3DFarBoxBatch.shadowGroup("))
+        XCTAssertTrue(sunBody.contains("frameBuffers.buffer(.farBoxShadow"))
+        XCTAssertTrue(sunBody.contains("propLOD.drawn(model: run.model, chunkDistance: chunkDistance)"))
+        XCTAssertTrue(sunBody.contains("Map3DPropBatch(shadowRuns)"))
+        XCTAssertTrue(sunBody.contains("frameBuffers.buffer(.propShadowBatch"))
+    }
 }

@@ -132,4 +132,42 @@ final class Map3DFrameBuffersTests: XCTestCase {
         frame([.cars: 6_000])
         XCTAssertEqual(ring.kept.count, 1)
     }
+
+    /// Decision 1212: batch buffers (propBatch, propShadowBatch, farBoxSolid,
+    /// farBoxSeeThrough, farBoxShadow, signBatch) occupy distinct slots within
+    /// each set so encoders in the same command buffer never alias.
+    func testBatchUseSlotsAreDistinctAndGenerationTracksReallocations() {
+        var ring = Map3DFrameBuffers<Fake>()
+        let batchUses: [Map3DFrameBuffers<Fake>.Use] = [
+            .propBatch, .propShadowBatch, .farBoxSolid, .farBoxSeeThrough, .farBoxShadow, .signBatch,
+        ]
+        XCTAssertTrue(batchUses.allSatisfy { Map3DFrameBuffers<Fake>.Use.allCases.contains($0) })
+        XCTAssertEqual(ring.generation(.propBatch), 0)
+
+        ring.advance()
+        var slot0IDs: [Int] = []
+        for use in batchUses {
+            let buf = ring.buffer(use, bytes: 1_024, make: make)!
+            slot0IDs.append(buf.id)
+            XCTAssertEqual(ring.generation(use), 1)
+        }
+        XCTAssertEqual(Set(slot0IDs).count, batchUses.count, "every batch use must have its own buffer in a set")
+
+        // Reusing a large-enough buffer preserves its generation.
+        let reused = ring.buffer(.propBatch, bytes: 512, make: make)!
+        XCTAssertEqual(reused.id, slot0IDs[0])
+        XCTAssertEqual(ring.generation(.propBatch), 1)
+
+        // Growing past capacity allocates a new buffer and increments generation.
+        let grown = ring.buffer(.propBatch, bytes: 16_384, make: make)!
+        XCTAssertNotEqual(grown.id, slot0IDs[0])
+        XCTAssertEqual(ring.generation(.propBatch), 2)
+
+        // Releasing resets current generation to 0 until reallocated (> old generation).
+        ring.release()
+        XCTAssertEqual(ring.generation(.propBatch), 0)
+        let afterRelease = ring.buffer(.propBatch, bytes: 512, make: make)!
+        XCTAssertNotEqual(afterRelease.id, grown.id)
+        XCTAssertGreaterThan(ring.generation(.propBatch), 2)
+    }
 }

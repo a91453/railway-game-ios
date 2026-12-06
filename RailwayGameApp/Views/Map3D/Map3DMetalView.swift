@@ -245,14 +245,11 @@ final class Map3DMetalView: MTKView {
     private var retiredBuffers: [MTLBuffer] = []
     private struct RetiredBuffers: @unchecked Sendable { let buffers: [MTLBuffer] }
     private var transparentGlass = Map3DTransparentGlass.Cache(models: [])
-    /// Map3D phone performance, step 3 (2026-12-03): the street furniture
-    /// of the chunks drawn in full gathered into one buffer, one draw a
-    /// model (``Map3DPropBatch``), kept while the runs and the models they
-    /// show stay the same (a signal changing its light makes a new one;
-    /// the frames still drawing keep the old one alive). It holds the
-    /// chunks' buffers it copied from, so a buffer made again is never
-    /// taken for the one before it.
-    private var propBatch: (runs: [Map3DPropBatch.Run], sources: [MTLBuffer], batch: Map3DPropBatch, instances: MTLBuffer)?
+    /// Decision 1212: three-slot ring signature cache for ``Map3DPropBatch``,
+    /// paired with `frameBuffers.buffer(.propBatch, ...)`. Holds each ring
+    /// slot's source buffers so `ObjectIdentifier` cannot alias across chunk reloads.
+    private var propBatchCache = Map3DPropBatch.RingCache<ObjectIdentifier>()
+    private var propBatchSources: [[MTLBuffer]] = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
     private var glassDrawing: Map3DGlassPipeline?
     /// Decision 672: seeing underground, see-through, neither tested
     /// against the depth nor writing it.
@@ -404,6 +401,10 @@ final class Map3DMetalView: MTKView {
         let standIn: IndexedMesh?
         /// Decision 232: its shadows, if it has any.
         let shadows: IndexedMesh?
+        /// Decision 1212: static metadata for skipping dark-only or light-pool-only
+        /// chunks when the active pass draws none of that kind.
+        let shadowsHasDarkShadow: Bool
+        let shadowsHasLightPool: Bool
         /// Decision 244: its street furniture's instances, sorted by model,
         /// and where each model's run of them starts.
         /// Decision 429: a run a model and signal group for the frame, one
@@ -477,9 +478,11 @@ final class Map3DMetalView: MTKView {
     /// (``Map3DBoxInstance/indices``), solid and seen through.
     private let boxSeeThroughPipeline: MTLRenderPipelineState
     private let boxIndices: MTLBuffer
-    /// Decision 232: the ground shadows, blended over what is drawn,
-    /// tested against the depth but not writing it.
-    private let shadowPipeline: MTLRenderPipelineState
+    /// Decision 232 + Decision 1212: ground shadows and street light pools,
+    /// split so static chunks keep `kEnableShadowHeightGuard = false` while
+    /// dynamic train/aircraft shadows fade out when floating over lower terrain.
+    private let chunkShadowPipeline: MTLRenderPipelineState
+    private let dynamicShadowPipeline: MTLRenderPipelineState
     private let shadowDepthState: MTLDepthStencilState
     private let depthState: MTLDepthStencilState
     /// Decision 347: the sky behind everything.
@@ -549,7 +552,7 @@ final class Map3DMetalView: MTKView {
               let packedVertexFunction = library.makeFunction(name: "map3dPackedVertex"),
               let instancedFunction = library.makeFunction(name: "map3dInstancedVertex"),
               let packedShadowVertex = library.makeFunction(name: "map3dPackedShadowVertex"),
-              let shadowFragment = library.makeFunction(name: "map3dShadowFragment"),
+              let shadowVertex = library.makeFunction(name: "map3dShadowVertex"),
               let boxVertex = library.makeFunction(name: "map3dBoxVertex"),
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
               let skyFragment = library.makeFunction(name: "map3dSkyFragment")
@@ -611,6 +614,32 @@ final class Map3DMetalView: MTKView {
         #endif
         var archiveDescriptors: [MTLRenderPipelineDescriptor] = []
 
+        func buildPipeline(_ desc: MTLRenderPipelineDescriptor) -> MTLRenderPipelineState? {
+            let archiveCopy = desc.copy() as? MTLRenderPipelineDescriptor
+            if let archive {
+                desc.binaryArchives = [archive]
+                if let state = try? device.makeRenderPipelineState(descriptor: desc) {
+                    if let archiveCopy { archiveDescriptors.append(archiveCopy) }
+                    return state
+                }
+                desc.binaryArchives = nil
+                archiveHitFailed = true
+            }
+            guard let state = try? device.makeRenderPipelineState(descriptor: desc) else { return nil }
+            if let archiveCopy { archiveDescriptors.append(archiveCopy) }
+            return state
+        }
+
+        func configureShadowAlphaBlend(_ attachment: MTLRenderPipelineColorAttachmentDescriptor) {
+            attachment.isBlendingEnabled = true
+            attachment.rgbBlendOperation = .add
+            attachment.alphaBlendOperation = .add
+            attachment.sourceRGBBlendFactor = .sourceAlpha
+            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            attachment.sourceAlphaBlendFactor = .zero
+            attachment.destinationAlphaBlendFactor = .one
+        }
+
         func makeSpecializedPipeline(
             vertex: MTLFunction,
             fragmentName: String,
@@ -629,19 +658,27 @@ final class Map3DMetalView: MTKView {
             specDesc.depthAttachmentPixelFormat = .depth32Float
             specDesc.rasterSampleCount = samples
             specDesc.isAlphaToCoverageEnabled = alphaToCoverage
-            let archiveCopy = specDesc.copy() as? MTLRenderPipelineDescriptor
-            if let archive {
-                specDesc.binaryArchives = [archive]
-                if let state = try? device.makeRenderPipelineState(descriptor: specDesc) {
-                    if let archiveCopy { archiveDescriptors.append(archiveCopy) }
-                    return state
-                }
-                specDesc.binaryArchives = nil
-                archiveHitFailed = true
+            return buildPipeline(specDesc)
+        }
+
+        func makeShadowPipeline(
+            vertex: MTLFunction,
+            vertexLayout: MTLVertexDescriptor,
+            enableHeightGuard: Bool
+        ) -> MTLRenderPipelineState? {
+            let constants = Map3DShaderConstants(enableShadowHeightGuard: enableHeightGuard)
+            guard let fragment = try? library.makeFunction(name: "map3dShadowFragment", constantValues: constants.makeValues()) else {
+                return nil
             }
-            guard let state = try? device.makeRenderPipelineState(descriptor: specDesc) else { return nil }
-            if let archiveCopy { archiveDescriptors.append(archiveCopy) }
-            return state
+            let shadowDesc = MTLRenderPipelineDescriptor()
+            shadowDesc.vertexFunction = vertex
+            shadowDesc.fragmentFunction = fragment
+            shadowDesc.vertexDescriptor = vertexLayout
+            shadowDesc.colorAttachments[0].pixelFormat = .bgra8Unorm
+            configureShadowAlphaBlend(shadowDesc.colorAttachments[0])
+            shadowDesc.depthAttachmentPixelFormat = .depth32Float
+            shadowDesc.rasterSampleCount = samples
+            return buildPipeline(shadowDesc)
         }
 
         // Specialized opaque/instanced matrix (strictly <= 10 PSOs).
@@ -766,27 +803,29 @@ final class Map3DMetalView: MTKView {
         guard let skyPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
               let skyDepthState = device.makeDepthStencilState(descriptor: skyDepthDescriptor)
         else { return nil }
-        descriptor.vertexDescriptor = packedVertexDescriptor
-        // Decision 232: what is drawn times one less the shadow's alpha,
-        // plus its tint times the alpha.
-        descriptor.vertexFunction = packedShadowVertex
-        descriptor.fragmentFunction = shadowFragment
-        descriptor.colorAttachments[0].isBlendingEnabled = true
-        descriptor.colorAttachments[0].rgbBlendOperation = .add
-        descriptor.colorAttachments[0].alphaBlendOperation = .add
-        descriptor.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
-        descriptor.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
-        descriptor.colorAttachments[0].sourceAlphaBlendFactor = .zero
-        descriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
+        // Decision 232 + Decision 1212: split chunk shadows (packed vertices,
+        // no height guard) from dynamic train/aircraft shadows (unpacked vertices,
+        // elevated height guard active when sun shadows are drawn).
+        configureShadowAlphaBlend(descriptor.colorAttachments[0])
         let shadowDepthDescriptor = MTLDepthStencilDescriptor()
         shadowDepthDescriptor.depthCompareFunction = .greaterEqual
         shadowDepthDescriptor.isDepthWriteEnabled = false
-        guard let shadowPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
+        guard let chunkShadowPipeline = makeShadowPipeline(
+                  vertex: packedShadowVertex,
+                  vertexLayout: packedVertexDescriptor,
+                  enableHeightGuard: false
+              ),
+              let dynamicShadowPipeline = makeShadowPipeline(
+                  vertex: shadowVertex,
+                  vertexLayout: vertexDescriptor,
+                  enableHeightGuard: true
+              ),
               let shadowDepthState = device.makeDepthStencilState(descriptor: shadowDepthDescriptor)
         else { return nil }
         let view = Map3DMetalView(device: device, queue: queue, specialized: specialized,
                                   instancedPipeline: instancedPipeline, seeThroughPipeline: seeThroughPipeline,
-                                  boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices, shadowPipeline: shadowPipeline,
+                                  boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices,
+                                  chunkShadowPipeline: chunkShadowPipeline, dynamicShadowPipeline: dynamicShadowPipeline,
                                   shadowDepthState: shadowDepthState, depthState: depthState, skyPipeline: skyPipeline,
                                   skyDepthState: skyDepthState, surfaces: surfaces, samples: samples)
         guard let glassDrawing = Map3DGlassPipeline.make(device: device, library: library, vertexDescriptor: vertexDescriptor, samples: samples) else { return nil }
@@ -943,7 +982,8 @@ final class Map3DMetalView: MTKView {
     private init(
         device: MTLDevice, queue: MTLCommandQueue, specialized: SpecializedPipelines,
         instancedPipeline: MTLRenderPipelineState, seeThroughPipeline: MTLRenderPipelineState,
-        boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer, shadowPipeline: MTLRenderPipelineState,
+        boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer,
+        chunkShadowPipeline: MTLRenderPipelineState, dynamicShadowPipeline: MTLRenderPipelineState,
         shadowDepthState: MTLDepthStencilState, depthState: MTLDepthStencilState, skyPipeline: MTLRenderPipelineState,
         skyDepthState: MTLDepthStencilState, surfaces: MTLTexture, samples: Int
     ) {
@@ -953,7 +993,8 @@ final class Map3DMetalView: MTKView {
         self.seeThroughPipeline = seeThroughPipeline
         self.boxSeeThroughPipeline = boxSeeThroughPipeline
         self.boxIndices = boxIndices
-        self.shadowPipeline = shadowPipeline
+        self.chunkShadowPipeline = chunkShadowPipeline
+        self.dynamicShadowPipeline = dynamicShadowPipeline
         self.shadowDepthState = shadowDepthState
         self.depthState = depthState
         self.skyPipeline = skyPipeline
@@ -1061,6 +1102,7 @@ final class Map3DMetalView: MTKView {
         }
         encoder.setRenderPipelineState(sunDrawing.chunks)
         encoder.setDepthStencilState(sunDrawing.depth)
+        encoder.setFrontFacing(.counterClockwise)
         encoder.setCullMode(.none)
         encoder.setDepthBias(0, slopeScale: Map3DSunShadow.slopeScale, clamp: Map3DSunShadow.slopeClampDepth)
         let matrix = region.matrix
@@ -1076,6 +1118,8 @@ final class Map3DMetalView: MTKView {
         // unless the plan is fine (the highest device tier).
         let fine = sunPlan?.fine == true
         let sunLevel = Map3DSunShadow.farLevel(level, fine: fine)
+        var shadowBoxSources: [MTLBuffer] = []
+        var shadowBoxEntries: [Map3DFarBoxBatch.Entry] = []
         for chunk in seen {
             let afar = chunk.farLevels[level]
             let sunAfar = chunk.farLevels[sunLevel]
@@ -1099,36 +1143,71 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += sunAfar.far / 3
             }
+            if !chunk.detailed, chunk.share < .ground, let boxes = chunk.farBoxes, sunAfar.boxes > 0 {
+                let source = shadowBoxSources.count
+                shadowBoxSources.append(boxes.instances)
+                shadowBoxEntries.append(Map3DFarBoxBatch.Entry(source: source, count: sunAfar.boxes, triangles: sunAfar.boxTriangles))
+            }
         }
-        // Decision 455: the simplified city's boxes, a draw a chunk.
-        encoder.setRenderPipelineState(sunDrawing.boxes)
-        for chunk in seen where !chunk.detailed && chunk.share < .ground {
-            let afar = chunk.farLevels[sunLevel]
-            guard let boxes = chunk.farBoxes, afar.boxes > 0 else { continue }
-            encoder.setVertexBuffer(boxes.instances, offset: 0, index: 2)
+        // Decision 455 + Decision 1212: merge the simplified city's boxes into
+        // one ring buffer (1 DC) with outward CCW backface culling.
+        let shadowBoxGroup = Map3DFarBoxBatch.shadowGroup(shadowBoxEntries)
+        if !shadowBoxGroup.isEmpty, let device,
+           let shadowBoxBuffer = frameBuffers.buffer(.farBoxShadow, bytes: shadowBoxGroup.byteCount,
+                                                     make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+            Self.copyFarBoxGroup(shadowBoxGroup, from: shadowBoxSources, into: shadowBoxBuffer)
+            encoder.setRenderPipelineState(sunDrawing.boxes)
+            encoder.setCullMode(.back)
+            encoder.setVertexBuffer(shadowBoxBuffer, offset: 0, index: 2)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16, indexBuffer: boxIndices,
-                                          indexBufferOffset: 0, instanceCount: afar.boxes)
+                                          indexBufferOffset: 0, instanceCount: shadowBoxGroup.instanceCount)
+            encoder.setCullMode(.none)
             drawCalls += 1
-            triangles += afar.boxTriangles
+            triangles += shadowBoxGroup.triangleCount
         }
         if let models {
-            encoder.setRenderPipelineState(sunDrawing.instanced)
             let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
+            var shadowRuns: [Map3DPropBatch.Run] = []
+            var shadowSources: [MTLBuffer] = []
             for chunk in seen where chunk.detailed {
                 guard let props = chunk.props else { continue }
+                let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunk.column, row: chunk.row), to: camera.eye)
+                let source = shadowSources.count
+                var used = false
                 // Decision 445: the pedestrian signals, small and close up,
                 // cast none. Map3D phone performance, step 5: nor the
                 // small street furniture (Map3DSunShadow.propsCastingNone), but
-                // on a fine plan.
+                // on a fine plan. Decision 1212: apply propLOD distance culling
+                // and -far LOD swaps, then merge into .propShadowBatch (1 DC/model).
                 for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && (fine || !sunCastingNone.contains(run.model))
                     && walkModels?.places(run.model) != true {
-                    guard let vertices = models.buffers[run.model] else { continue }
-                    encoder.setVertexBuffer(vertices, offset: 0, index: 0)
-                    encoder.setVertexBuffer(props.instances, offset: run.first * Self.instanceStride, index: 2)
-                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[run.model].vertexCount,
-                                           instanceCount: run.count)
-                    drawCalls += 1
-                    triangles += models.pack.models[run.model].triangleCount * run.count
+                    var drawnModel = run.model
+                    if let propLOD {
+                        guard let lod = propLOD.drawn(model: run.model, chunkDistance: chunkDistance) else { continue }
+                        drawnModel = lod
+                    }
+                    guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
+                    shadowRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    used = true
+                }
+                if used { shadowSources.append(props.instances) }
+            }
+            if !shadowRuns.isEmpty, let device {
+                let shadowBatch = Map3DPropBatch(shadowRuns)
+                if shadowBatch.instanceCount > 0,
+                   let shadowPropBuffer = frameBuffers.buffer(.propShadowBatch, bytes: shadowBatch.instanceCount * Self.instanceStride,
+                                                              make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+                    Self.copyPropBatch(shadowBatch, from: shadowSources, into: shadowPropBuffer)
+                    encoder.setRenderPipelineState(sunDrawing.instanced)
+                    for draw in shadowBatch.draws {
+                        guard let vertices = models.buffers[draw.model] else { continue }
+                        encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+                        encoder.setVertexBuffer(shadowPropBuffer, offset: draw.first * Self.instanceStride, index: 2)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[draw.model].vertexCount,
+                                               instanceCount: draw.count)
+                        drawCalls += 1
+                        triangles += models.pack.models[draw.model].triangleCount * draw.count
+                    }
                 }
             }
         }
@@ -1151,6 +1230,8 @@ final class Map3DMetalView: MTKView {
         // the largest frame drawn; the next frames make them again at
         // what they need (a frame in flight keeps those it reads).
         frameBuffers.release()
+        propBatchCache.release()
+        propBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
         // Decision 711: and the chunks out of the camera's reach.
         onMemoryShort?()
     }
@@ -1378,6 +1459,34 @@ final class Map3DMetalView: MTKView {
     /// matrix and a colour.
     /// Track 4a: packed GPU instance stride (56 bytes, down from 80 bytes, -30%).
     private static let instanceStride = MemoryLayout<Map3DPackedInstance>.stride
+    private static let boxInstanceStride = MemoryLayout<Map3DBoxInstance>.stride
+
+    private static func copyPropBatch(_ batch: Map3DPropBatch, from sources: [MTLBuffer], into destination: MTLBuffer) {
+        var at = 0
+        for piece in batch.pieces {
+            let bytes = piece.count * instanceStride
+            (destination.contents() + at).copyMemory(from: sources[piece.source].contents() + piece.first * instanceStride, byteCount: bytes)
+            at += bytes
+        }
+    }
+
+    private static func copyFarBoxGroup(_ group: Map3DFarBoxBatch.Group, from sources: [MTLBuffer], into destination: MTLBuffer) {
+        var at = 0
+        for piece in group.pieces {
+            let bytes = piece.count * boxInstanceStride
+            (destination.contents() + at).copyMemory(from: sources[piece.source].contents(), byteCount: bytes)
+            at += bytes
+        }
+    }
+
+    private static func copySignPlan(_ plan: Map3DSignBatch.Plan, from sources: [MTLBuffer], into destination: MTLBuffer) {
+        var at = 0
+        for piece in plan.pieces {
+            let bytes = piece.count * Map3DSign.stride
+            (destination.contents() + at).copyMemory(from: sources[piece.source].contents(), byteCount: bytes)
+            at += bytes
+        }
+    }
     /// Decision 617: one instance that leaves the scene as it is, for the
     /// trains' lamps' glows, already placed.
     private static let sceneInstance: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1]
@@ -1703,6 +1812,7 @@ final class Map3DMetalView: MTKView {
         func buffer<Element>(_ array: [Element]) -> MTLBuffer? { Map3DMetalView.makeBuffer(array, device: device) }
         guard let main = makeIndexedMesh(chunk.mesh, device: device) else { return nil }
         let shadows = makeIndexedMesh(chunk.shadows, device: device)
+        let shadowKinds = Map3DShadowKinds(mesh: chunk.shadows)
         let far = makeIndexedMesh(chunk.far, device: device)
         // Decision 455: its boxes as they are, 88 bytes each, for the
         // shader to make into vertices.
@@ -1718,7 +1828,9 @@ final class Map3DMetalView: MTKView {
         }
         let signs = buffer(chunk.signs.flatMap(\.floats)).map { (instances: $0, count: chunk.signs.count) }
         var made = Chunk(vertices: main.vertices, indices: main.indices, indexCount: main.indexCount, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
-                     far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, standIn: standIn, shadows: shadows, props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
+                     far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, standIn: standIn, shadows: shadows,
+                     shadowsHasDarkShadow: shadowKinds.hasDarkShadow, shadowsHasLightPool: shadowKinds.hasLightPool,
+                     props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
                      column: chunk.column, row: chunk.row, cityTops: chunk.cityTops, coarse: chunk.coarse, facadeMesh: chunk.facade)
         let buffers: [MTLBuffer?] = [main.vertices, main.indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices,
                                      standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
@@ -1963,8 +2075,89 @@ final class Map3DMetalView: MTKView {
             Map3DXRay.addCars(buried, to: &mesh)
             xrayCarMesh = mesh.isEmpty ? nil : mesh
         }
-        let fills = boxMesh != nil || shadowMesh != nil || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
+        // Decision 1212: pre-plan cross-chunk batches (farBoxes, propBatch, signs)
+        // and dynamic shadow visibility before taking a ring slot so `fills`
+        // guarantees `frameBuffers.advance()` whenever any slot buffer is used.
+        let batchFarLevel = farLevel
+        var visibleNearestMeta: [(seen: Bool, reveal: Float)] = []
+        visibleNearestMeta.reserveCapacity(visibleNearest.count)
+        var farBoxes: [Map3DFarBoxBatch.Entry] = []
+        var farBoxSources: [MTLBuffer] = []
+        for chunk in visibleNearest {
+            let afar = chunk.farLevels[batchFarLevel]
+            let seen = !below && seeThrough.cuts(column: chunk.column, row: chunk.row, tops: chunk.cityTops)
+            let reveal: Float = chunk.revealedAt.map { Map3DChunkReveal.factor(elapsed: start - $0, reduceMotion: reduceMotion) } ?? 1
+            visibleNearestMeta.append((seen, reveal))
+            if !below, !chunk.detailed, chunk.share < .ground, let boxes = chunk.farBoxes, afar.boxes > 0 {
+                let source = farBoxSources.count
+                farBoxSources.append(boxes.instances)
+                farBoxes.append(Map3DFarBoxBatch.Entry(source: source, count: afar.boxes, triangles: afar.boxTriangles,
+                                                       seen: seen, reveal: reveal))
+            }
+        }
+        let farBoxPlan = Map3DFarBoxBatch.mainPlan(farBoxes, allowsReveal: boxRevealPipeline != nil)
+
+        walkPace.advance(to: start, clock: signalClock, reduceMotion: reduceMotion)
+        var propRuns: [Map3DPropBatch.Run] = []
+        var propSources: [MTLBuffer] = []
+        if let models, !below {
+            let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
+            for chunk in visible where chunk.detailed {
+                guard let props = chunk.props else { continue }
+                let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunk.column, row: chunk.row), to: camera.eye)
+                let source = propSources.count
+                var used = false
+                for run in props.runs where run.model < models.buffers.count && !leftOut.contains(run.model) {
+                    let drawn: Int
+                    if let walkModels, walkModels.places(run.model) {
+                        // Decision 445: a pedestrian signal only close up,
+                        // its face and countdown as the clock shows (a
+                        // blank digit not at all).
+                        guard drawsWalks, chunk.walksClose,
+                              let shown = walkModels.model(run.model, group: run.group, clock: signalClock, time: start, pace: walkPace,
+                                                                reduceMotion: reduceMotion)
+                        else { continue }
+                        drawn = shown
+                    } else {
+                        drawn = signalModels?.model(run.model, group: run.group, clock: signalClock) ?? run.model
+                    }
+                    // Track 4b + decision 1204: skip sub-pixel small/medium street props beyond their LOD
+                    // reach and swap detailed studio species trees/shrubs to closed low-poly far LODs at range.
+                    var drawnModel = drawn
+                    if let propLOD {
+                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance) else { continue }
+                        drawnModel = lod
+                    }
+                    guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
+                    propRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    used = true
+                }
+                if used { propSources.append(props.instances) }
+            }
+        }
+
+        var signSources: [MTLBuffer] = []
+        var signEntries: [Map3DSignBatch.Entry] = []
+        if !below, signDrawing != nil {
+            for chunk in visible where chunk.detailed {
+                guard let signs = chunk.signs, signs.count > 0 else { continue }
+                let source = signSources.count
+                signSources.append(signs.instances)
+                signEntries.append(Map3DSignBatch.Entry(source: source, count: signs.count))
+            }
+        }
+        let signPlan = Map3DSignBatch.Plan(signEntries)
+
+        let hasDarkShadowsActive = Map3DSunShadow.blobStrength(shown, drawn: sunRegion.drawn != nil) > 0
+        let hasLightPoolsActive = shown.lights > 0
+        let drawsDynamicShadows = shadowMesh.map {
+            Map3DShadowKinds(mesh: $0).draws(darkShadowsActive: hasDarkShadowsActive, lightPoolsActive: hasLightPoolsActive)
+        } ?? false
+
+        let hasMainFarBoxBatch = !farBoxPlan.solid.isEmpty || !farBoxPlan.seeThrough.isEmpty
+        let fills = boxMesh != nil || drawsDynamicShadows || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
             || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || xrayCarMesh != nil
+            || sunRegion.redraw != nil || !propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty
         if fills {
             let waiting = CACurrentMediaTime()
             frameInFlight.wait()
@@ -1981,12 +2174,51 @@ final class Map3DMetalView: MTKView {
             }
         }
         var trainShadows: (mesh: IndexedMesh, triangles: Int)?
-        if let mesh = shadowMesh, let vertices = fill(.shadowVertices, Map3DPackedVertex.pack(mesh.vertices)) {
+        if drawsDynamicShadows, let mesh = shadowMesh, let vertices = fill(.shadowVertices, mesh.vertices) {
             if Map3DPackedVertex.canUseUInt16Indices(vertexCount: mesh.vertices.count),
                let indices = fill(.shadowIndices, Map3DPackedVertex.packUInt16Indices(mesh.indices)) {
                 trainShadows = (IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint16), mesh.triangleCount)
             } else if let indices = fill(.shadowIndices, mesh.indices) {
                 trainShadows = (IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint32), mesh.triangleCount)
+            }
+        }
+        var farBoxSolidBuffer: MTLBuffer?
+        if !farBoxPlan.solid.isEmpty, let device,
+           let buffer = frameBuffers.buffer(.farBoxSolid, bytes: farBoxPlan.solid.byteCount,
+                                            make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+            Self.copyFarBoxGroup(farBoxPlan.solid, from: farBoxSources, into: buffer)
+            farBoxSolidBuffer = buffer
+        }
+        var farBoxSeeThroughBuffer: MTLBuffer?
+        if !farBoxPlan.seeThrough.isEmpty, let device,
+           let buffer = frameBuffers.buffer(.farBoxSeeThrough, bytes: farBoxPlan.seeThrough.byteCount,
+                                            make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+            Self.copyFarBoxGroup(farBoxPlan.seeThrough, from: farBoxSources, into: buffer)
+            farBoxSeeThroughBuffer = buffer
+        }
+        var signBatchBuffer: MTLBuffer?
+        if !signPlan.isEmpty, let device,
+           let buffer = frameBuffers.buffer(.signBatch, bytes: signPlan.byteCount,
+                                            make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+            Self.copySignPlan(signPlan, from: signSources, into: buffer)
+            signBatchBuffer = buffer
+        }
+        var activePropBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
+        if fills, let slot = frameBuffers.current {
+            let sourceIDs = propSources.map(ObjectIdentifier.init)
+            if let batch = propBatchCache.batch(for: propRuns, sourceIDs: sourceIDs, slot: slot), let device,
+               let buffer = frameBuffers.buffer(.propBatch, bytes: batch.instanceCount * Self.instanceStride,
+                                                make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+                let generation = frameBuffers.generation(.propBatch)
+                if propBatchCache.needsCopy(slot: slot, runs: propRuns, sourceIDs: sourceIDs, generation: generation) {
+                    Self.copyPropBatch(batch, from: propSources, into: buffer)
+                    propBatchCache.record(slot: slot, runs: propRuns, sourceIDs: sourceIDs, batch: batch, generation: generation)
+                    propBatchSources[slot] = propSources
+                }
+                activePropBatch = (batch, buffer)
+            } else {
+                propBatchCache.clear(slot: slot)
+                propBatchSources[slot] = []
             }
         }
         var xrayCars: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
@@ -2054,7 +2286,6 @@ final class Map3DMetalView: MTKView {
                 encoder.setFragmentBytes(base, length: bytes.count, index: 2)
             }
         }
-        var farBoxes: [(instances: MTLBuffer, count: Int, triangles: Int, seen: Bool, reveal: Float)] = []
         // Decision 709: the farther the camera, the larger the smallest
         // thing a chunk drawn from afar draws (nothing left out up to
         // where chunks are drawn in full).
@@ -2094,16 +2325,19 @@ final class Map3DMetalView: MTKView {
         // whatever the order).
         var seenChunks: [(chunk: Chunk, afar: Map3DFarDetail.Counts)] = []
         var usingRevealPipeline = false
+        var nearIndex = 0
         for chunk in visibleNearest {
+            let meta = visibleNearestMeta[nearIndex]
+            nearIndex += 1
             let afar = chunk.farLevels[farLevel]
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
             let detailed = chunk.detailed
             // Decision 342: a chunk a cone crosses draws its city apart,
             // seen through in front of the trains.
-            let seen = seeThrough.cuts(column: chunk.column, row: chunk.row, tops: chunk.cityTops)
+            let seen = meta.seen
             // Track 4b: smoothstep reveal for brand-new streamed chunks (0.28 s).
-            let reveal: Float = chunk.revealedAt.map { Map3DChunkReveal.factor(elapsed: start - $0, reduceMotion: reduceMotion) } ?? 1
+            let reveal = meta.reveal
             if reveal < 0.999, let revealPipeline {
                 if !usingRevealPipeline {
                     encoder.setRenderPipelineState(revealPipeline)
@@ -2143,9 +2377,6 @@ final class Map3DMetalView: MTKView {
                 triangles += facade.indexCount / 3
             }
             if seen { seenChunks.append((chunk, afar)) } else { drawCity(chunk, afar: afar, detailed: detailed, seen: false) }
-            if !detailed, chunk.share < .ground, let boxes = chunk.farBoxes, afar.boxes > 0 {
-                farBoxes.append((boxes.instances, afar.boxes, afar.boxTriangles, seen, reveal))
-            }
         }
         if usingRevealPipeline {
             encoder.setRenderPipelineState(activeChunkPipeline)
@@ -2155,34 +2386,50 @@ final class Map3DMetalView: MTKView {
             for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
-        // Decision 455 & Phase 2b: the simplified city's boxes, a draw a chunk,
-        // solid front-to-back then seen through; all 5 faces of Map3DBoxInstance
-        // are strictly outward CCW, so cull back faces here and restore .none.
+        // Decision 455 + Phase 2b + Decision 1212: merge distant city boxes
+        // across chunks into `.farBoxSolid` (1 DC) and `.farBoxSeeThrough` (1 DC)
+        // with outward CCW backface culling, keeping transient revealing chunks
+        // separate until their 0.28 s fade finishes.
         if !farBoxes.isEmpty {
             encoder.setCullMode(.back)
             var currentBoxMode = -1 // 0 = solid, 1 = reveal, 2 = seeThrough
-            for (instances, count, boxTriangles, seen, reveal) in farBoxes.sorted(by: { !$0.seen && $1.seen }) {
-                if seen {
-                    if currentBoxMode != 2 {
-                        encoder.setRenderPipelineState(boxSeeThroughPipeline)
-                        currentBoxMode = 2
-                    }
-                } else if reveal < 0.999, let boxRevealPipeline {
+            if !farBoxPlan.solid.isEmpty, let farBoxSolidBuffer {
+                encoder.setRenderPipelineState(activeBoxPipeline)
+                currentBoxMode = 0
+                encoder.setVertexBuffer(farBoxSolidBuffer, offset: 0, index: 2)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16,
+                                              indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: farBoxPlan.solid.instanceCount)
+                drawCalls += 1
+                triangles += farBoxPlan.solid.triangleCount
+            }
+            for entry in farBoxPlan.revealing {
+                if let boxRevealPipeline {
                     if currentBoxMode != 1 {
                         encoder.setRenderPipelineState(boxRevealPipeline)
                         currentBoxMode = 1
                     }
-                    var r = reveal
+                    var r = entry.reveal
                     encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
                 } else if currentBoxMode != 0 {
                     encoder.setRenderPipelineState(activeBoxPipeline)
                     currentBoxMode = 0
                 }
-                encoder.setVertexBuffer(instances, offset: 0, index: 2)
+                encoder.setVertexBuffer(farBoxSources[entry.source], offset: 0, index: 2)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16,
-                                              indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: count)
+                                              indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: entry.count)
                 drawCalls += 1
-                triangles += boxTriangles
+                triangles += entry.triangles
+            }
+            if !farBoxPlan.seeThrough.isEmpty, let farBoxSeeThroughBuffer {
+                if currentBoxMode != 2 {
+                    encoder.setRenderPipelineState(boxSeeThroughPipeline)
+                    currentBoxMode = 2
+                }
+                encoder.setVertexBuffer(farBoxSeeThroughBuffer, offset: 0, index: 2)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16,
+                                              indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: farBoxPlan.seeThrough.instanceCount)
+                drawCalls += 1
+                triangles += farBoxPlan.seeThrough.triangleCount
             }
             encoder.setCullMode(.none)
             encoder.setRenderPipelineState(activeChunkPipeline)
@@ -2243,90 +2490,25 @@ final class Map3DMetalView: MTKView {
                 }
             }
         }
-        // Decision 244: the street furniture of the chunks drawn in full,
-        // one draw call a model and chunk (since 2026-12-03 one a model,
-        // Map3DPropBatch). Decision 355: Saving leaves the
-        // bus stops and vending machines out. Decision 429: the signals
-        // one a light group, each drawn lit as the game clock shows
-        // (Saving and Reduce Motion too: the light changes colour, nothing
-        // moves). Decision 445: the pedestrian signals close up, their
-        // figure walking and flashing with the screen's clock (still with
-        // Reduce Motion or paused).
-        walkPace.advance(to: start, clock: signalClock, reduceMotion: reduceMotion)
-        if let models, !below {
-            let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
-            // Map3D phone performance, step 3 (2026-12-03): the runs as
-            // decision 244 drew them, a model and chunk, each with the model
-            // it shows this frame; then one draw a model over every chunk.
-            var runs: [Map3DPropBatch.Run] = []
-            var sources: [MTLBuffer] = []
-            for chunk in visible where chunk.detailed {
-                guard let props = chunk.props else { continue }
-                let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunk.column, row: chunk.row), to: camera.eye)
-                let source = sources.count
-                var used = false
-                for run in props.runs where run.model < models.buffers.count && !leftOut.contains(run.model) {
-                    let drawn: Int
-                    if let walkModels, walkModels.places(run.model) {
-                        // Decision 445: a pedestrian signal only close up,
-                        // its face and countdown as the clock shows (a
-                        // blank digit not at all).
-                        guard drawsWalks, chunk.walksClose,
-                              let shown = walkModels.model(run.model, group: run.group, clock: signalClock, time: start, pace: walkPace,
-                                                                reduceMotion: reduceMotion)
-                        else { continue }
-                        drawn = shown
-                    } else {
-                        drawn = signalModels?.model(run.model, group: run.group, clock: signalClock) ?? run.model
-                    }
-                    // Track 4b + decision 1204: skip sub-pixel small/medium street props beyond their LOD
-                    // reach and swap detailed studio species trees/shrubs to closed low-poly far LODs at range.
-                    var drawnModel = drawn
-                    if let propLOD {
-                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance) else { continue }
-                        drawnModel = lod
-                    }
-                    guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
-                    runs.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
-                    used = true
-                }
-                if used { sources.append(props.instances) }
-            }
-            let same = propBatch.map { $0.runs == runs && $0.sources.count == sources.count && zip($0.sources, sources).allSatisfy { $0 === $1 } } ?? false
-            if runs.isEmpty {
-                propBatch = nil
-            } else if !same {
-                let batch = Map3DPropBatch(runs)
-                if let merged = device?.makeBuffer(length: batch.instanceCount * Self.instanceStride, options: .storageModeShared) {
-                    var at = 0
-                    for piece in batch.pieces {
-                        let bytes = piece.count * Self.instanceStride
-                        (merged.contents() + at).copyMemory(from: sources[piece.source].contents() + piece.first * Self.instanceStride, byteCount: bytes)
-                        at += bytes
-                    }
-                    propBatch = (runs, sources, batch, merged)
-                } else {
-                    propBatch = nil
-                }
-            }
-            if !runs.isEmpty, let propBatch {
-                let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite
-                encoder.setRenderPipelineState(propPipeline)
-                for draw in propBatch.batch.draws {
-                    guard let vertices = models.buffers[draw.model] else { continue }
-                    encoder.setVertexBuffer(vertices, offset: 0, index: 0)
-                    encoder.setVertexBuffer(propBatch.instances, offset: draw.first * Self.instanceStride, index: 2)
-                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[draw.model].vertexCount,
-                                           instanceCount: draw.count)
-                    drawCalls += 1
-                    triangles += models.pack.models[draw.model].triangleCount * draw.count
-                    glowRun(propBatch.instances, offset: draw.first * Self.instanceStride, model: draw.model, count: draw.count)
-                }
+        // Decision 244 + Decision 1212: street furniture drawn 1 DC per model via
+        // the three-slot `propBatch` ring buffer (zero allocations after warmup).
+        if let models, let activePropBatch {
+            let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite
+            encoder.setRenderPipelineState(propPipeline)
+            for draw in activePropBatch.batch.draws {
+                guard let vertices = models.buffers[draw.model] else { continue }
+                encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+                encoder.setVertexBuffer(activePropBatch.buffer, offset: draw.first * Self.instanceStride, index: 2)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[draw.model].vertexCount,
+                                       instanceCount: draw.count)
+                drawCalls += 1
+                triangles += models.pack.models[draw.model].triangleCount * draw.count
+                glowRun(activePropBatch.buffer, offset: draw.first * Self.instanceStride, model: draw.model, count: draw.count)
             }
         }
-        // Decision 352: the signs of the chunks drawn in full, one draw
-        // call a chunk, four corners a sign.
-        if let signDrawing, !below, visible.contains(where: { $0.detailed && $0.signs != nil }) {
+        // Decision 352 + Decision 1212: merge visible detailed chunks' signs
+        // into `.signBatch` (1 DC here, reused by `signGlows` below).
+        if let signDrawing, let signBatchBuffer, !signPlan.isEmpty {
             encoder.setRenderPipelineState(signDrawing.pipeline)
             encoder.setFragmentTexture(signDrawing.atlas, index: 0)
             Map3DSign.clock(seconds: start, hour: shown.hour, quality: quality, reduceMotion: reduceMotion).withUnsafeBytes { bytes in
@@ -2334,13 +2516,10 @@ final class Map3DMetalView: MTKView {
                 encoder.setVertexBytes(base, length: bytes.count, index: 3)
                 encoder.setFragmentBytes(base, length: bytes.count, index: 3)
             }
-            for chunk in visible where chunk.detailed {
-                guard let signs = chunk.signs else { continue }
-                encoder.setVertexBuffer(signs.instances, offset: 0, index: 2)
-                encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: signs.count)
-                drawCalls += 1
-                triangles += 2 * signs.count
-            }
+            encoder.setVertexBuffer(signBatchBuffer, offset: 0, index: 2)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: signPlan.instanceCount)
+            drawCalls += 1
+            triangles += signPlan.triangleCount
         }
         // Decision 347: the sky where nothing was drawn.
         if !below {
@@ -2357,27 +2536,42 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += 1
         }
-        // Decision 232: the ground shadows last, over everything drawn;
-        // decision 394: under the ground, only the trains'.
-        encoder.setRenderPipelineState(shadowPipeline)
-        encoder.setDepthStencilState(shadowDepthState)
-        for chunk in visible where !below && chunk.share < .ground {
-            guard let shadows = chunk.shadows else { continue }
-            // Decision 709: from afar, only the shadows of what is drawn.
-            let count = chunk.detailed ? shadows.indexCount : chunk.farLevels[farLevel].shadows
-            guard count > 0 else { continue }
-            encoder.setVertexBuffer(shadows.vertices, offset: 0, index: 0)
-            encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: shadows.indexType,
-                                          indexBuffer: shadows.indices, indexBufferOffset: 0)
-            drawCalls += 1
-            triangles += count / 3
+        // Decision 232 + Decision 1212: ground shadows and street light pools,
+        // skipping static chunks whose kind is inactive this frame (e.g., pools
+        // by day). Dynamic train/aircraft shadows use `dynamicShadowPipeline`
+        // (height guard enabled) while static chunks keep `chunkShadowPipeline`.
+        var chunkShadowDraws: [(mesh: IndexedMesh, count: Int)] = []
+        if !below, hasDarkShadowsActive || hasLightPoolsActive {
+            for chunk in visible where chunk.share < .ground {
+                guard let shadows = chunk.shadows else { continue }
+                if !hasDarkShadowsActive && !chunk.shadowsHasLightPool { continue }
+                if !hasLightPoolsActive && !chunk.shadowsHasDarkShadow { continue }
+                // Decision 709: from afar, only the shadows of what is drawn.
+                let count = chunk.detailed ? shadows.indexCount : chunk.farLevels[farLevel].shadows
+                if count > 0 { chunkShadowDraws.append((shadows, count)) }
+            }
         }
-        if let shadows = trainShadows {
-            encoder.setVertexBuffer(shadows.mesh.vertices, offset: 0, index: 0)
-            encoder.drawIndexedPrimitives(type: .triangle, indexCount: shadows.mesh.indexCount, indexType: shadows.mesh.indexType,
-                                          indexBuffer: shadows.mesh.indices, indexBufferOffset: 0)
-            drawCalls += 1
-            triangles += shadows.triangles
+        if !chunkShadowDraws.isEmpty || trainShadows != nil {
+            encoder.setDepthStencilState(shadowDepthState)
+            encoder.setFragmentTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)
+            if !chunkShadowDraws.isEmpty {
+                encoder.setRenderPipelineState(chunkShadowPipeline)
+                for (shadows, count) in chunkShadowDraws {
+                    encoder.setVertexBuffer(shadows.vertices, offset: 0, index: 0)
+                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: shadows.indexType,
+                                                  indexBuffer: shadows.indices, indexBufferOffset: 0)
+                    drawCalls += 1
+                    triangles += count / 3
+                }
+            }
+            if let shadows = trainShadows {
+                encoder.setRenderPipelineState(dynamicShadowPipeline)
+                encoder.setVertexBuffer(shadows.mesh.vertices, offset: 0, index: 0)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: shadows.mesh.indexCount, indexType: shadows.mesh.indexType,
+                                              indexBuffer: shadows.mesh.indices, indexBufferOffset: 0)
+                drawCalls += 1
+                triangles += shadows.triangles
+            }
         }
         // Decision 672: seeing underground, through everything drawn: the
         // tunnels and platforms, then the cars in them.
@@ -2486,7 +2680,7 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += 2 * spots
             }
-            if let signs = glowDrawing.signs, let signDrawing, !below, visible.contains(where: { $0.detailed && $0.signs != nil }) {
+            if let signs = glowDrawing.signs, let signDrawing, let signBatchBuffer, !signPlan.isEmpty {
                 encoder.setRenderPipelineState(signs)
                 encoder.setVertexTexture(signDrawing.atlas, index: 0)
                 Map3DSign.clock(seconds: start, hour: shown.hour, quality: quality, reduceMotion: reduceMotion).withUnsafeBytes { bytes in
@@ -2497,13 +2691,10 @@ final class Map3DMetalView: MTKView {
                     guard let base = bytes.baseAddress else { return }
                     encoder.setVertexBytes(base, length: bytes.count, index: 4)
                 }
-                for chunk in visible where chunk.detailed {
-                    guard let signs = chunk.signs else { continue }
-                    encoder.setVertexBuffer(signs.instances, offset: 0, index: 2)
-                    encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: signs.count)
-                    drawCalls += 1
-                    triangles += 2 * signs.count
-                }
+                encoder.setVertexBuffer(signBatchBuffer, offset: 0, index: 2)
+                encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: signPlan.instanceCount)
+                drawCalls += 1
+                triangles += signPlan.triangleCount
             }
         }
         // Decision 1189: cross-platform steam locomotive exhaust puffs, depth-tested
@@ -3070,6 +3261,7 @@ private extension Map3DMetalView {
         var enableAlphaDiscard = false
         var enableRevealDither = false
         var enableSeeThrough = false
+        var enableShadowHeightGuard = false
 
         func makeValues() -> MTLFunctionConstantValues {
             let values = MTLFunctionConstantValues()
@@ -3081,6 +3273,7 @@ private extension Map3DMetalView {
             var b5 = enableAlphaDiscard
             var b6 = enableRevealDither
             var b7 = enableSeeThrough
+            var b8 = enableShadowHeightGuard
             values.setConstantValue(&b0, type: .bool, index: 0)
             values.setConstantValue(&b1, type: .bool, index: 1)
             values.setConstantValue(&b2, type: .bool, index: 2)
@@ -3089,6 +3282,7 @@ private extension Map3DMetalView {
             values.setConstantValue(&b5, type: .bool, index: 5)
             values.setConstantValue(&b6, type: .bool, index: 6)
             values.setConstantValue(&b7, type: .bool, index: 7)
+            values.setConstantValue(&b8, type: .bool, index: 8)
             return values
         }
     }

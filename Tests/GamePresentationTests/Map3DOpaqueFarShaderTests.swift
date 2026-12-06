@@ -180,4 +180,38 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
         XCTAssertTrue(swift.contains("#if !targetEnvironment(simulator)"))
         XCTAssertTrue(swift.contains("DispatchQueue.global(qos: .utility).async"))
     }
+
+    func testShadowHeightGuardSpecializationAndSplitShadowPipelines() throws {
+        let metal = try String(contentsOf: Self.map3DDirectory.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
+        XCTAssertTrue(metal.contains("constant bool kEnableShadowHeightGuardRaw [[function_constant(8)]];"))
+        XCTAssertTrue(metal.contains("constant bool kEnableShadowHeightGuard = is_function_constant_defined(kEnableShadowHeightGuardRaw) ? kEnableShadowHeightGuardRaw : false;"))
+
+        let shadowFragBody = try body(of: "fragment float4 map3dShadowFragment(", in: metal)
+        XCTAssertFalse(shadowFragBody.contains("discard_fragment"))
+        XCTAssertTrue(shadowFragBody.contains("kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0"))
+        XCTAssertTrue(shadowFragBody.contains("if (any(in.light > 0.0))"))
+
+        let guardBody = try body(of: "static inline float map3dShadowHeightGuard(", in: metal)
+        XCTAssertTrue(guardBody.contains("sunShadow.sample(s, uv)"))
+        XCTAssertTrue(guardBody.contains("smoothstep(1.0, 2.5, verticalDrop)"))
+        XCTAssertTrue(guardBody.contains("uniforms.sunMatrix[0].z"))
+        XCTAssertTrue(guardBody.contains("uniforms.sunDirection.y"))
+
+        let swift = try String(contentsOf: Self.map3DDirectory.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(swift.contains("chunkShadowPipeline = makeShadowPipeline("))
+        XCTAssertTrue(swift.contains("dynamicShadowPipeline = makeShadowPipeline("))
+        XCTAssertTrue(swift.contains("enableHeightGuard: false"))
+        XCTAssertTrue(swift.contains("enableHeightGuard: true"))
+        XCTAssertTrue(swift.contains("shadowsHasDarkShadow"))
+        XCTAssertTrue(swift.contains("shadowsHasLightPool"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.propBatch"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.propShadowBatch"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.farBoxSolid"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.farBoxSeeThrough"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.farBoxShadow"))
+        XCTAssertTrue(swift.contains("frameBuffers.buffer(.signBatch"))
+        XCTAssertTrue(swift.contains("encoder.setRenderPipelineState(chunkShadowPipeline)"))
+        XCTAssertTrue(swift.contains("encoder.setRenderPipelineState(dynamicShadowPipeline)"))
+        XCTAssertTrue(swift.contains("encoder.setFragmentTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)"))
+    }
 }
