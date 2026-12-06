@@ -31,7 +31,8 @@
     <string name="camera_desc_taipei">台北車站與高架鐵道群</string>
     <string name="camera_desc_101">信義區天際線與台北101</string>
     <string name="camera_desc_train">鎖定線上行駛列車即時跟拍</string>
-    <string name="camera_gesture_hint">單指旋轉視角 · 雙指縮放與平移場景</string>
+    <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移</string>
+    <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · C/T/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
 
     <string name="panel_trains_title">線上列車</string>
     <string name="panel_trains_subtitle">點選任一列車即刻進入 3D 跟車</string>

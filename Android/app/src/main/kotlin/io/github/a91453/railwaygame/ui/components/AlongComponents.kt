@@ -5,10 +5,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +19,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -29,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +45,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -82,19 +90,52 @@ fun AlongSafeHudBox(
 }
 
 /**
- * Visual overlay helper used solely in cutout verification `@Preview`s to render
- * simulated Android punch-hole camera, status bar, and bottom gesture bar zones.
+ * Visual overlay helper used solely in cutout & hinge verification `@Preview`s to
+ * render simulated Android punch-hole cameras, top-center tablet notches, status bar,
+ * bottom gesture bar, and foldable hinge crease bands.
  */
 @Composable
 fun BoxScope.SimulatedDeviceCutoutOverlay(
     safePadding: PaddingValues,
     leftPunchHole: Boolean = true,
     rightPunchHole: Boolean = false,
+    topCenterCutout: Boolean = false,
+    hingeVerticalFraction: Float? = null,
+    hingeHorizontalFraction: Float? = null,
 ) {
     val startPad = safePadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
     val endPad = safePadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
     val topPad = safePadding.calculateTopPadding()
     val bottomPad = safePadding.calculateBottomPadding()
+
+    if (hingeVerticalFraction != null) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val bandWidth = 14.dp
+            val xOffset = (maxWidth * hingeVerticalFraction) - (bandWidth / 2)
+            Box(
+                modifier = Modifier
+                    .offset(x = xOffset)
+                    .fillMaxHeight()
+                    .width(bandWidth)
+                    .background(Color(0x3338C6B4))
+                    .border(0.5.dp, Color(0x6638C6B4)),
+            )
+        }
+    }
+    if (hingeHorizontalFraction != null) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val bandHeight = 14.dp
+            val yOffset = (maxHeight * hingeHorizontalFraction) - (bandHeight / 2)
+            Box(
+                modifier = Modifier
+                    .offset(y = yOffset)
+                    .fillMaxWidth()
+                    .height(bandHeight)
+                    .background(Color(0x3338C6B4))
+                    .border(0.5.dp, Color(0x6638C6B4)),
+            )
+        }
+    }
 
     if (topPad > 0.dp) {
         Box(
@@ -104,13 +145,39 @@ fun BoxScope.SimulatedDeviceCutoutOverlay(
                 .height(topPad)
                 .background(Color(0x55FF5252)),
         ) {
-            Text(
-                text = "Status Bar Safe Inset (${topPad.value.toInt()}dp)",
-                color = Color(0xFFFFD6D6),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            if (topCenterCutout) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .width(126.dp)
+                        .height(minOf(topPad, 28.dp))
+                        .background(
+                            Color(0xFF000000),
+                            RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                        )
+                        .border(
+                            1.dp,
+                            Color(0xFFFF6E6E),
+                            RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .background(Color(0xFF1C2733), CircleShape)
+                            .border(1.dp, Color(0xFFFF6E6E), CircleShape),
+                    )
+                }
+            } else {
+                Text(
+                    text = "Status Bar Safe Inset (${topPad.value.toInt()}dp)",
+                    color = Color(0xFFFFD6D6),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
         }
     }
     if (bottomPad > 0.dp) {
@@ -214,9 +281,20 @@ fun AlongHudPill(
 }
 
 /**
+ * Enables S-Pen / mouse cursor tracking and pointer-hover state observation on
+ * interactive HUD controls.
+ */
+fun Modifier.alongPointerHover(
+    interactionSource: MutableInteractionSource,
+    pointerIcon: PointerIcon = PointerIcon.Hand,
+): Modifier = this
+    .pointerHoverIcon(pointerIcon)
+    .hoverable(interactionSource = interactionSource)
+
+/**
  * Tactile floating icon button with >=44dp hit target, crisp clipped silhouette
  * (avoiding square bounding-box halo artifacts inside sheets/cards), optional
- * subtle teal highlight ring, and red notification dot or count badge.
+ * subtle teal highlight ring, S-Pen/mouse hover feedback, and red badge.
  */
 @Composable
 fun AlongHudIconTile(
@@ -232,23 +310,34 @@ fun AlongHudIconTile(
     onClick: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
     val shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
     val baseBg = if (elevated) c.surfaceHud else c.surfaceInset
-    val bg = if (isActive) {
-        c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
-    } else {
-        baseBg
+    val bg = when {
+        isActive -> c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
+        hovered -> c.accentTeal.copy(alpha = if (c.isDark) 0.14f else 0.08f).compositeOver(baseBg)
+        else -> baseBg
     }
-    val fg = if (isActive) c.accentTeal else c.textPrimary
-    val border = if (isActive) c.accentTeal else c.borderSubtle
-    val borderWidth = if (isActive) 1.5.dp else 1.dp
+    val fg = when {
+        isActive -> c.accentTeal
+        hovered -> c.accentTeal
+        else -> c.textPrimary
+    }
+    val border = when {
+        isActive -> c.accentTeal
+        hovered -> c.accentTeal.copy(alpha = 0.72f)
+        else -> c.borderSubtle
+    }
+    val borderWidth = if (isActive || hovered) 1.5.dp else 1.dp
     val hitSize = if (tileSize > 44.dp) tileSize else 44.dp
 
     Box(
         modifier = modifier
             .size(hitSize)
+            .alongPointerHover(interactionSource)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
             ),
@@ -476,19 +565,32 @@ fun AlongActionButton(
     onClick: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
-    val (bg, fg, border) = when (style) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val (baseBg, fg, baseBorder) = when (style) {
         CtaStyle.GOLD -> Triple(c.accentGoldCta, c.onAccentGoldCta, c.accentGoldCta)
         CtaStyle.TEAL -> Triple(c.accentTeal, c.onAccentTeal, c.accentTeal)
         CtaStyle.SECONDARY -> Triple(c.surfaceInset, c.textPrimary, c.borderStrong)
     }
+    val bg = if (hovered && style == CtaStyle.SECONDARY) {
+        c.accentTeal.copy(alpha = 0.12f).compositeOver(baseBg)
+    } else {
+        baseBg
+    }
+    val border = if (hovered) c.accentTeal else baseBorder
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 42.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
+            .alongPointerHover(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
         shape = RoundedCornerShape(10.dp),
         color = bg,
-        border = BorderStroke(1.dp, border),
+        border = BorderStroke(if (hovered) 1.5.dp else 1.dp, border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
