@@ -1583,3 +1583,74 @@ fragment float4 map3dWindshieldFragment(Map3DWindshieldOut in [[stage_in]],
     float finalAlpha = clamp(glassAlpha + dropMask * 0.48, 0.0, 0.65);
     return float4(finalColor, finalAlpha);
 }
+
+// Decision 1189 (TRAIN-SIM-STEAM-RODS): Cross-platform standard vertex/fragment
+// steam exhaust plume for steam locomotives (CT273 & Duplex Steam). Uses only
+// portable billboard quad expansion, standard trigonometry, exponential falloff,
+// and straight alpha blending — zero Metal-only features so Filament/Vulkan can
+// port directly. Each puff is 3 x float4 (48 bytes), matching Map3DSteamExhaust.Puff.
+struct Map3DSteamPuff {
+    float4 centreRadius;
+    float4 colourOpacity;
+    float4 meta;
+};
+
+struct Map3DSteamAxes {
+    float4 right;
+    float4 up;
+};
+
+struct Map3DSteamPuffOut {
+    float4 position [[position]];
+    float2 at;
+    float3 world;
+    float4 colourOpacity [[flat]];
+    float4 meta [[flat]];
+};
+
+vertex Map3DSteamPuffOut map3dSteamPuffVertex(uint vertexID [[vertex_id]],
+                                              const device Map3DSteamPuff *puffs [[buffer(0)]],
+                                              constant Map3DUniforms &uniforms [[buffer(1)]],
+                                              constant Map3DSteamAxes &axes [[buffer(3)]]) {
+    Map3DSteamPuff puff = puffs[vertexID / 6u];
+    uint corner = vertexID % 6u;
+    uint index = corner < 3u ? corner : (corner == 3u ? 0u : corner - 2u);
+    float2 at = float2((index == 1u || index == 2u) ? 1.0 : -1.0, index >= 2u ? 1.0 : -1.0);
+    float radius = puff.centreRadius.w;
+    float3 world = puff.centreRadius.xyz + (axes.right.xyz * at.x + axes.up.xyz * at.y) * radius;
+    Map3DSteamPuffOut out;
+    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.at = at;
+    out.world = world;
+    out.colourOpacity = puff.colourOpacity;
+    out.meta = puff.meta;
+    if (radius <= 0.0 || puff.colourOpacity.a <= 0.001) {
+        out.position = float4(0.0, 0.0, -1.0, 1.0);
+    }
+    return out;
+}
+
+fragment float4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
+                                        constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    float r = length(in.at);
+    float angle = atan2(in.at.y, in.at.x);
+    float lobe = 1.0 + 0.14 * cos(angle * 3.0 + in.meta.y) + 0.08 * sin(angle * 5.0 - in.meta.y * 1.7);
+    float warped = r / lobe;
+    float edge = 1.0 - smoothstep(0.45, 1.0, warped);
+    float core = exp(-2.6 * warped * warped);
+    float density = clamp(edge * (0.55 + 0.45 * core), 0.0, 1.0);
+
+    // Gentle miniature hemisphere shading (bright sunlit top, softly shaded underside).
+    float vertical = clamp(in.at.y * 0.5 + 0.5, 0.0, 1.0);
+    float3 skyLight = uniforms.ambientSky.rgb * (0.72 + 0.24 * vertical);
+    float sunLift = clamp(uniforms.sunDirection.y, 0.0, 1.0) * (0.20 + 0.30 * vertical);
+    float3 light = skyLight + uniforms.sunColor.rgb * sunLift;
+    float nightDimFactor = mix(1.0, 0.55, map3dNightFall(uniforms.shade.y));
+    float3 colour = in.colourOpacity.rgb * light * nightDimFactor;
+
+    float far = distance(in.world, uniforms.eye.xyz);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    colour = mix(colour, uniforms.fogColor.rgb, fog * 0.75);
+    float alpha = density * in.colourOpacity.a * (1.0 - fog * 0.85);
+    return float4(clamp(colour, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
+}
