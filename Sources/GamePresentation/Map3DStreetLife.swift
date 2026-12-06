@@ -219,7 +219,7 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     static let steel = Map3DColor.rgb(0x9AA0A8)
     static let trim = Map3DColor.rgb(0x41464F)
     static let glass = Map3DColor.rgb(0x26313D)
-    static let headlamp = Map3DColor.rgb(0xFFF4D6)
+    static let headlamp = Map3DTrainStyle.headlamp
     static let tailLamp = Map3DColor.rgb(0xE0402F)
     static let riderShirt = Map3DColor.rgb(0x2F6DB5)
     static let pillionShirt = Map3DColor.rgb(0xE8574A)

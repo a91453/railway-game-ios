@@ -26,8 +26,6 @@ Map3DCableCar.swift 3A4048
 Map3DCableCar.swift 5E6A78
 Map3DChuKuangPassenger.swift ECE2BC
 Map3DCityBus.swift F0A93C
-Map3DCommercialKitGeometry.swift 454A52
-Map3DCommercialKitGeometry.swift AFC6D2
 Map3DContainerWagon.swift 292725
 Map3DContainerWagon.swift 2F2D2A
 Map3DContainerWagon.swift 2F5F8F
@@ -282,7 +280,6 @@ Map3DStreetLife.swift E0402F
 Map3DStreetLife.swift E8574A
 Map3DStreetLife.swift EDC4A0
 Map3DStreetLife.swift F2F2EE
-Map3DStreetLife.swift FFF4D6
 Map3DStreets.swift 2B2E34
 Map3DStreets.swift B4B8C2
 Map3DStreets.swift D9473F

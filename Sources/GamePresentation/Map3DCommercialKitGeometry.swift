@@ -1,19 +1,16 @@
 import Foundation
 
-extension StationKitBuilder {
-    static let commBlue: UInt32 = Map3DPalette.canopy
-    static let commYellow: UInt32 = Map3DPalette.platformEdge
-    static let commRed: UInt32 = Map3DPalette.templeRidge
+extension Map3DPalette {
+    /// Commercial kit (`Map3DCommercialKit`) colours not already in the shared
+    /// palette. The `0xFF______` literals are preserved bit-for-bit in vertex
+    /// `UInt32` order so zero visual change occurs.
     static let commCrimson: UInt32 = 0xFFA0241E
     static let commMint: UInt32 = 0xFF48A878
     static let commBusGreen: UInt32 = 0xFF28854E
     static let commCyan: UInt32 = 0xFF2292A4
     static let commOrange: UInt32 = 0xFFF06520
     static let commWarmWhite: UInt32 = 0xFFFAF6EE
-    static let commDark: UInt32 = Map3DPalette.playerRim
     static let commDarkRoof: UInt32 = Map3DColor.rgb(0x454A52)
-    static let commConcrete: UInt32 = Map3DPalette.concrete
-    static let commBrick: UInt32 = Map3DPalette.counters[1]
     static let commWarmWood: UInt32 = 0xFFB87842
     static let commDarkWood: UInt32 = 0xFF4A2E18
     static let commTatungGreen: UInt32 = 0xFF1B6B46
@@ -22,6 +19,30 @@ extension StationKitBuilder {
     static let commDarkGlass: UInt32 = 0xFF1C222C
     /// Glass railings and canopies you see through, kept apart from window glazing.
     static let commPanelGlass: UInt32 = Map3DColor.rgb(0xAFC6D2)
+}
+
+extension StationKitBuilder {
+    static let commBlue: UInt32 = Map3DPalette.canopy
+    static let commYellow: UInt32 = Map3DPalette.platformEdge
+    static let commRed: UInt32 = Map3DPalette.templeRidge
+    static let commCrimson: UInt32 = Map3DPalette.commCrimson
+    static let commMint: UInt32 = Map3DPalette.commMint
+    static let commBusGreen: UInt32 = Map3DPalette.commBusGreen
+    static let commCyan: UInt32 = Map3DPalette.commCyan
+    static let commOrange: UInt32 = Map3DPalette.commOrange
+    static let commWarmWhite: UInt32 = Map3DPalette.commWarmWhite
+    static let commDark: UInt32 = Map3DPalette.playerRim
+    static let commDarkRoof: UInt32 = Map3DPalette.commDarkRoof
+    static let commConcrete: UInt32 = Map3DPalette.concrete
+    static let commBrick: UInt32 = Map3DPalette.counters[1]
+    static let commWarmWood: UInt32 = Map3DPalette.commWarmWood
+    static let commDarkWood: UInt32 = Map3DPalette.commDarkWood
+    static let commTatungGreen: UInt32 = Map3DPalette.commTatungGreen
+    static let commChrome: UInt32 = Map3DPalette.commChrome
+    static let commWarmGlow: UInt32 = Map3DPalette.commWarmGlow
+    static let commDarkGlass: UInt32 = Map3DPalette.commDarkGlass
+    /// Glass railings and canopies you see through, kept apart from window glazing.
+    static let commPanelGlass: UInt32 = Map3DPalette.commPanelGlass
 
     mutating func commercial(_ part: Map3DCommercialKit.Part) {
         switch part.category {
