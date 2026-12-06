@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -616,5 +619,195 @@ fun MainHudLandscapeCutoutSafePreview() {
             simulatedSafePadding = PaddingValues(start = 44.dp, top = 24.dp, end = 12.dp, bottom = 16.dp),
             showCutoutOverlay = true,
         )
+    }
+}
+
+/**
+ * Decision 892 & 1191 verification preview: 3D-First landscape HUD with a
+ * right-edge camera cutout (landscape-right orientation), verifying that both
+ * the trailing vertical tool rail and the trailing-side expanding panel stay
+ * completely clear of the 44dp right punch-hole inset.
+ */
+@Preview(name = "HUD 3D-First Right-Cutout Trailing Rail", widthDp = 854, heightDp = 393, showBackground = true)
+@Composable
+fun MainHudLandscapeRightCutoutTrailingRailPreview() {
+    val safePadding = PaddingValues(start = 12.dp, top = 24.dp, end = 44.dp, bottom = 16.dp)
+    AlongTheme(darkTheme = true) {
+        val c = AlongTheme.colors
+        Box(modifier = Modifier.fillMaxSize()) {
+            Taipei3DSceneBackdrop()
+            SimulatedDeviceCutoutOverlay(
+                safePadding = safePadding,
+                leftPunchHole = false,
+                rightPunchHole = true,
+            )
+            AlongSafeHudBox(simulatedSafePadding = safePadding) {
+                // Top HUD: Menu + Clock/Speed on start, 3D Camera View Modes on end
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Menu,
+                            contentDescription = "選單",
+                            tileSize = 38.dp,
+                        )
+                        StatusBarPill(selectedSpeed = "10×")
+                    }
+                    CameraPresetStrip3DFirst(selected = "台北101")
+                }
+
+                // Decision 892: Expanding panel + primary vertical tool rail on the SAME trailing edge
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 10.dp, top = 56.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AlongFloatingCard(
+                        modifier = Modifier
+                            .width(252.dp)
+                            .wrapContentHeight()
+                            .heightIn(max = 260.dp),
+                        contentPadding = PaddingValues(11.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "3D 視角與省電檔",
+                                    color = c.textPrimary,
+                                    style = AlongTheme.typography.cardTitle,
+                                )
+                                AlongStatusBadge(text = "標準 3D", tone = StatusTone.ON_TIME)
+                            }
+                            listOf(
+                                Triple("俯瞰戰略", "高空俯瞰台北盆地", false),
+                                Triple("台北車站", "台北車站與高架鐵道群", false),
+                                Triple("台北101", "信義區天際線與台北101", true),
+                                Triple("追蹤列車", "鎖定線上列車即時跟拍", false),
+                            ).forEach { (title, sub, active) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            if (active) c.accentTeal.copy(alpha = 0.16f) else c.surfaceInset,
+                                            RoundedCornerShape(8.dp),
+                                        )
+                                        .border(
+                                            if (active) 1.5.dp else 1.dp,
+                                            if (active) c.accentTeal else c.divider,
+                                            RoundedCornerShape(8.dp),
+                                        )
+                                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = title,
+                                            color = if (active) c.accentTeal else c.textPrimary,
+                                            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                                        )
+                                        Text(
+                                            text = sub,
+                                            color = c.textTertiary,
+                                            style = AlongTheme.typography.microLabel,
+                                        )
+                                    }
+                                    if (active) {
+                                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTeal, size = 14.dp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Camera3D,
+                            contentDescription = "視角",
+                            circular = true,
+                            isActive = true,
+                            tileSize = 36.dp,
+                        )
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Train,
+                            contentDescription = "列車",
+                            circular = true,
+                            tileSize = 36.dp,
+                        )
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Target,
+                            contentDescription = "追蹤",
+                            circular = true,
+                            isActive = true,
+                            tileSize = 36.dp,
+                        )
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Settings,
+                            contentDescription = "設定",
+                            circular = true,
+                            tileSize = 36.dp,
+                        )
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Eye,
+                            contentDescription = "隱藏介面",
+                            circular = true,
+                            tileSize = 36.dp,
+                        )
+                    }
+                }
+
+                // Bottom-start: Selected train follow mini-card
+                TrainFollowMiniCard(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 12.dp, bottom = 10.dp)
+                        .widthIn(min = 256.dp, max = 286.dp),
+                    is3DMode = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CameraPresetStrip3DFirst(selected: String) {
+    val c = AlongTheme.colors
+    AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            AlongGlyphIcon(glyph = AlongGlyph.Camera3D, tint = c.accentTeal, size = 14.dp)
+            listOf("俯瞰戰略", "台北車站", "台北101", "追蹤列車").forEach { name ->
+                val active = name == selected
+                Box(
+                    modifier = Modifier
+                        .background(if (active) c.accentTeal.copy(alpha = 0.20f) else Color.Transparent, RoundedCornerShape(7.dp))
+                        .border(1.dp, if (active) c.accentTeal else Color.Transparent, RoundedCornerShape(7.dp))
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = name,
+                        color = if (active) c.accentTeal else c.textSecondary,
+                        style = AlongTheme.typography.chipLabel,
+                    )
+                }
+            }
+        }
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -88,8 +89,10 @@ fun AlongSafeHudBox(
 fun BoxScope.SimulatedDeviceCutoutOverlay(
     safePadding: PaddingValues,
     leftPunchHole: Boolean = true,
+    rightPunchHole: Boolean = false,
 ) {
     val startPad = safePadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+    val endPad = safePadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
     val topPad = safePadding.calculateTopPadding()
     val bottomPad = safePadding.calculateBottomPadding()
 
@@ -132,6 +135,23 @@ fun BoxScope.SimulatedDeviceCutoutOverlay(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .width(startPad)
+                .height(220.dp)
+                .background(Color(0x44FF5252)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .background(Color(0xFF000000), CircleShape)
+                    .border(1.5.dp, Color(0xFFFF6E6E), CircleShape),
+            )
+        }
+    }
+    if (rightPunchHole && endPad > 0.dp) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(endPad)
                 .height(220.dp)
                 .background(Color(0x44FF5252)),
             contentAlignment = Alignment.Center,
@@ -213,10 +233,11 @@ fun AlongHudIconTile(
 ) {
     val c = AlongTheme.colors
     val shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
-    val bg = when {
-        isActive -> c.accentTeal.copy(alpha = 0.16f)
-        elevated -> c.surfaceHud
-        else -> c.surfaceInset
+    val baseBg = if (elevated) c.surfaceHud else c.surfaceInset
+    val bg = if (isActive) {
+        c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
+    } else {
+        baseBg
     }
     val fg = if (isActive) c.accentTeal else c.textPrimary
     val border = if (isActive) c.accentTeal else c.borderSubtle

@@ -16,6 +16,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.StateFlow
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -41,7 +42,12 @@ import java.io.File
  * stations over it and a dot for every train, moved each tick.
  */
 @Composable
-fun TrainMap(map: WorldMap, frame: WorldFrame?, dark: Boolean, modifier: Modifier = Modifier) {
+fun TrainMap(
+    map: WorldMap,
+    frameFlow: StateFlow<WorldFrame?>,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
@@ -129,10 +135,11 @@ fun TrainMap(map: WorldMap, frame: WorldFrame?, dark: Boolean, modifier: Modifie
         }
     }
 
-    LaunchedEffect(trains, frame) {
+    LaunchedEffect(trains, frameFlow) {
         val source = trains ?: return@LaunchedEffect
-        val current = frame ?: return@LaunchedEffect
-        source.setGeoJson(trainFeatures(current))
+        frameFlow.collect { current ->
+            if (current != null) source.setGeoJson(trainFeatures(current))
+        }
     }
 
     AndroidView({ view }, modifier)
