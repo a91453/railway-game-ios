@@ -2789,6 +2789,10 @@
       "hash": "8f8a77422e678144",
       "triangles": 288
     },
+    "prop-duck": {
+      "hash": "9966ca63985a3dc6",
+      "triangles": 208
+    },
     "prop-lamp": {
       "hash": "82058d830255363b",
       "triangles": 152
@@ -2808,6 +2812,14 @@
     "prop-signalStop": {
       "hash": "8ebb498488720de2",
       "triangles": 308
+    },
+    "prop-swan": {
+      "hash": "ee542a91481d0be6",
+      "triangles": 316
+    },
+    "prop-swanling": {
+      "hash": "be8dcbeadbc6df4b",
+      "triangles": 232
     },
     "prop-tree": {
       "hash": "1d955bff82c6ceb3",

@@ -589,11 +589,14 @@ ped-worker-walking
 peopleMover-cab lamps light-peopleMover-cab 82ea7634ef3dcabf
 peopleMover-car lamps light-peopleMover-car e863433f6f5722e5
 prop-busStop
+prop-duck
 prop-lamp
 prop-pole
 prop-signalAmber
 prop-signalGo
 prop-signalStop
+prop-swan
+prop-swanling
 prop-tree
 prop-vending
 public-bike
