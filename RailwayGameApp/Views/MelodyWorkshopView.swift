@@ -157,7 +157,7 @@ struct MelodyWorkshopView: View {
     private func feedbackBanner(_ banner: (text: String, isError: Bool)) -> some View {
         HStack(spacing: 8) {
             Image(systemName: banner.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(banner.isError ? Theme.danger : Theme.positive)
+                .foregroundStyle(banner.isError ? Theme.error : Theme.success)
             Text(verbatim: banner.text)
                 .font(.footnote)
                 .foregroundStyle(Theme.textPrimary)
