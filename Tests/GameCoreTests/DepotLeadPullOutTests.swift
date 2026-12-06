@@ -25,7 +25,7 @@ final class DepotLeadPullOutTests: XCTestCase {
 
     private static let lead: Set<TrackEdgeID> = [.edge(4), .edge(5)]
 
-    private func makeScene(blockSections: Bool = true) throws -> Scene {
+    private func makeScene(blockSections: Bool = true, returnRunFromC: Bool = false, deadheadIntoDepot: Bool = false) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 262_144, height: 16_384), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 590), speed: .normal)
@@ -57,10 +57,17 @@ final class DepotLeadPullOutTests: XCTestCase {
         try world.setStationDepot(depot, to: true)
         let line = try world.createLine(named: "L", stops: [b, m, c]).id
         func time(_ minute: Int64) -> LineRunTime { LineRunTime(arrival: minute * 60, departure: minute * 60) }
-        try world.setLineRuns(line, to: [
+        var runs = [
             LineRun(from: 0, to: 2, times: [time(600), time(606), time(630)]),
             LineRun(from: 1, to: 2, times: [time(Self.runFromM), time(Self.runFromM + 20)]),
-        ])
+        ]
+        if returnRunFromC {
+            // A return run from C within `runDepotLookahead` of S's arrival at
+            // 630, as during a morning peak ramp-up: S turns back rather than
+            // returning to the depot.
+            runs.append(LineRun(from: 2, to: 0, times: [time(635), time(655), time(661)]))
+        }
+        try world.setLineRuns(line, to: runs)
         try world.setLineDepots(line, to: [depot])
         func train(_ name: String, on edge: Int, at offset: Int64, rate: Int64) throws -> TrainID {
             let id = try world.purchaseTrain(named: name).id
@@ -73,6 +80,26 @@ final class DepotLeadPullOutTests: XCTestCase {
         }
         let s = try train("S", on: 1, at: 9_216, rate: 128)
         let t = try train("T", on: 6, at: siding - 2_048, rate: 256)
+        if deadheadIntoDepot {
+            let far = try world.buildTrackNode(at: WorldCoordinate(x: 235_520, y: 8_192))
+            try world.buildTrackEdge(from: end, to: far) // e7
+            let sidetrack = try world.buildStation(named: "E", at: PlanPoint(x: 230_000, y: 10_240)).id
+            let e7 = try XCTUnwrap(world.trackEdge(.edge(7))?.length)
+            try world.addTrackPlatform(sidetrack, on: .edge(7), from: 2_048, to: e7 - 2_048)
+            let r = try world.purchaseTrain(named: "R").id
+            try world.setTrainCars(r, to: 2)
+            try world.placeTrain(r, at: .onEdge(TrackTraversal(edge: .edge(7), direction: .backward), offset: e7 - 2_048))
+            try world.setTrainContinuation(r, along: [], stoppingAt: e7 - 2_048)
+            try world.setTrainMovementRate(r, to: 256)
+            try world.setTrainTimetable(r, to: [
+                ScheduledStop(station: sidetrack, arrival: GameTime(minutes: 640), departure: GameTime(minutes: 640)),
+                ScheduledStop(station: depot, arrival: GameTime(minutes: 660), departure: GameTime(minutes: 660)),
+            ])
+            try world.startTrainService(r)
+            if let index = world.trains.firstIndex(where: { $0.id == r }) {
+                world.trains[index].isDeadheading = true
+            }
+        }
         try world.setTrafficControl(true)
         world.setBlockSections(blockSections)
         return Scene(world: world, m: m, depot: depot, s: s, t: t)
@@ -122,6 +149,41 @@ final class DepotLeadPullOutTests: XCTestCase {
     /// Minute by minute and in one batch end alike.
     func testABatchEndsWhereMinutesDo() throws {
         let scene = try makeScene()
+        var single = scene.world
+        for _ in 0..<60 { try single.advance(ticks: 1) }
+        var batched = scene.world
+        try batched.advance(ticks: 60)
+        XCTAssertEqual(batched, single)
+    }
+
+    /// Decision 1207: when every active service has a next run within
+    /// `runDepotLookahead` and no train is returning to the depot (as during
+    /// a morning peak ramp-up on Hong Kong SIL/TCL), T is not kept on its
+    /// siding past its scheduled departure time.
+    func testPullOutIsNotHeldWhenNoTrainIsReturningToDepot() throws {
+        var scene = try makeScene(returnRunFromC: true)
+        let played = try play(&scene, trace: ProcessInfo.processInfo.environment["DEPOT_LEAD_TRACE"] != nil)
+        XCTAssertFalse(played.waited, "T was not kept on its siding when no train returns to the depot")
+        XCTAssertTrue(played.arrived, "T came to M")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1207: even when other services turn back at their ends, if
+    /// another train is deadheading back into the depot, T stays on its
+    /// siding until it can clear the single lead.
+    func testPullOutIsHeldWhenAnotherTrainIsDeadheadingIntoDepot() throws {
+        var scene = try makeScene(returnRunFromC: true, deadheadIntoDepot: true)
+        let played = try play(&scene, trace: ProcessInfo.processInfo.environment["DEPOT_LEAD_TRACE"] != nil)
+        XCTAssertTrue(played.waited, "T was kept on its siding while another train is returning to the depot")
+        XCTAssertEqual(played.onLead, 0, "T never stood on the depot's lead")
+        XCTAssertTrue(played.arrived, "T came to M")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1207: minute by minute and in one batch end alike when no
+    /// train returns to the depot.
+    func testBatchEndsWhereMinutesDoWithoutIncomingTrain() throws {
+        let scene = try makeScene(returnRunFromC: true)
         var single = scene.world
         for _ in 0..<60 { try single.advance(ticks: 1) }
         var batched = scene.world
