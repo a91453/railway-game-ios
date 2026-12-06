@@ -49,24 +49,24 @@ enum Map3DTaipeiMRTStation: String, CaseIterable, Sendable {
     /// The materials' colours, in `tools/landmarks/glb_to_swift.py`'s `TPE_MRT` order,
     /// each one the game already has.
     static let materialColours: [UInt32] = [
-        0xF2C94C, // roofGold: Map3DPalette.platformEdge (round 4, deeper than hallWalls[4])
-        0xDADCDD, // trimWhite: cityConcreteWalls[4]
-        0xE3DCCB, // stoneBeige: Map3DPalette.terrazzo
-        0xE3002C, // lineRed: the line's colour (RealRailways mrt|R)
-        0x8A9099, // eaveTrim: Map3DPalette.steel
-        0x2B2F36, // windowGlass: Map3DPalette.dark
-        0xCFCBC2, // pier: Map3DPalette.concrete
-        0xC9CCD5, // graniteGrey: concreteWalls[0]
-        0xC8CDD2, // frameSilver: Map3DPalette.tankSteel
-        0xC4C8D6, // roofPale: Map3DPalette.roof
-        0xBFC8B4, // roofSeam: houseWalls[7]
-        0x2B2F36, // cable: Map3DPalette.dark
-        0xF2C94C, // clampGold: Map3DPalette.platformEdge
+        Map3DPalette.platformEdge, // roofGold: Map3DPalette.platformEdge (round 4, deeper than hallWalls[4])
+        Map3DPalette.cityConcreteWalls[4], // trimWhite: cityConcreteWalls[4]
+        Map3DPalette.terrazzo, // stoneBeige: Map3DPalette.terrazzo
+        Map3DColor.rgb(RealRailways.System.all.first { $0.id == "mrt" }?.color(ofLine: "mrt|R") ?? RealRailways.RGB(0xE3002C)), // lineRed: the line's colour (RealRailways mrt|R)
+        Map3DPalette.steel, // eaveTrim: Map3DPalette.steel
+        Map3DPalette.dark, // windowGlass: Map3DPalette.dark
+        Map3DPalette.concrete, // pier: Map3DPalette.concrete
+        Map3DPalette.concreteWalls[0], // graniteGrey: concreteWalls[0]
+        Map3DPalette.tankSteel, // frameSilver: Map3DPalette.tankSteel
+        Map3DPalette.roof, // roofPale: Map3DPalette.roof
+        Map3DPalette.houseWalls[7].color, // roofSeam: houseWalls[7]
+        Map3DPalette.dark, // cable: Map3DPalette.dark
+        Map3DPalette.platformEdge, // clampGold: Map3DPalette.platformEdge
         // graniteDark, Beitou's end towers: stoneBeige as the other
         // stations' walls, not the darker grey (coordinator, 2026-11-20).
-        0xE3DCCB, // graniteDark: Map3DPalette.terrazzo
-        0xDAE2E6, // glassBright: cityOfficeWalls[4] (Beitou's truss glass)
-    ].map(Map3DColor.rgb)
+        Map3DPalette.terrazzo, // graniteDark: Map3DPalette.terrazzo
+        Map3DPalette.cityOfficeWalls[4], // glassBright: cityOfficeWalls[4] (Beitou's truss glass)
+    ]
 
     /// The rails' height in the model, and how far under and over them,
     /// and either side of the middle, the model leaves room for the

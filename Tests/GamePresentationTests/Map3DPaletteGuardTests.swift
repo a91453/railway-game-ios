@@ -157,4 +157,85 @@ final class Map3DPaletteGuardTests: XCTestCase {
             XCTAssertLessThanOrEqual(c, 45.0, "\(slot.name) C*=\(c) above building gamut max 45")
         }
     }
+
+    func testCleanedUpPaletteReferencesMatchOriginalExactRGBBytes() {
+        // 1. CableParts.Paint (10 constants)
+        let cablePairs: [(String, UInt32, UInt32)] = [
+            ("white", CableParts.Paint.white, Map3DColor.rgb(0xEDEFF0)),
+            ("blue", CableParts.Paint.blue, Map3DColor.rgb(0x5F8BC0)),
+            ("red", CableParts.Paint.red, Map3DColor.rgb(0xC65A4E)),
+            ("green", CableParts.Paint.green, Map3DColor.rgb(0x5E8F86)),
+            ("steel", CableParts.Paint.steel, Map3DColor.rgb(0x6E747B)),
+            ("dark", CableParts.Paint.dark, Map3DColor.rgb(0x26385C)),
+            ("deck", CableParts.Paint.deck, Map3DColor.rgb(0xDCD6C8)),
+            ("glass", CableParts.Paint.glass, Map3DColor.rgb(0x9DB3C2)),
+            ("warm", CableParts.Paint.warm, Map3DColor.rgb(0xFFE2A6)),
+            ("wood", CableParts.Paint.wood, Map3DColor.rgb(0x8E6E52)),
+        ]
+        for (name, actual, expected) in cablePairs {
+            XCTAssertEqual(actual, expected, name)
+        }
+
+        // 2. Map3DLook.kept played colours + waterTankShades
+        let expectedPlayed: [UInt32] = [
+            0xFFC86B, 0xFFE2A6, 0x26385C,
+            0x6E7379, 0xC9CED4,
+            0xDCD6C8, 0xF2C94C, 0x2F6DB5,
+            0xCFCBC2, 0x8E9CA8, 0x9DB07E,
+            0x3B7DD8, 0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8,
+        ].map(Map3DColor.rgb)
+        for colour in expectedPlayed {
+            XCTAssertTrue(Map3DLook.kept.contains(colour), String(colour, radix: 16))
+        }
+        XCTAssertEqual(Map3DPalette.waterTankShades, [0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8].map(Map3DColor.rgb))
+
+        // 3. Map3DTaipeiMRTStation.materialColours (15 entries)
+        let expectedMRT: [UInt32] = [
+            0xF2C94C, 0xDADCDD, 0xE3DCCB, 0xE3002C, 0x8A9099,
+            0x2B2F36, 0xCFCBC2, 0xC9CCD5, 0xC8CDD2, 0xC4C8D6,
+            0xBFC8B4, 0x2B2F36, 0xF2C94C, 0xE3DCCB, 0xDAE2E6,
+        ].map(Map3DColor.rgb)
+        XCTAssertEqual(Map3DTaipeiMRTStation.materialColours, expectedMRT)
+
+        // 4. Map3DCommercialKitGeometry comm* colours (exact UInt32 bytes)
+        let commPalettePairs: [(String, UInt32, UInt32, UInt32)] = [
+            ("commCrimson", StationKitBuilder.commCrimson, Map3DPalette.commCrimson, 0xFFA0241E),
+            ("commMint", StationKitBuilder.commMint, Map3DPalette.commMint, 0xFF48A878),
+            ("commBusGreen", StationKitBuilder.commBusGreen, Map3DPalette.commBusGreen, 0xFF28854E),
+            ("commCyan", StationKitBuilder.commCyan, Map3DPalette.commCyan, 0xFF2292A4),
+            ("commOrange", StationKitBuilder.commOrange, Map3DPalette.commOrange, 0xFFF06520),
+            ("commWarmWhite", StationKitBuilder.commWarmWhite, Map3DPalette.commWarmWhite, 0xFFFAF6EE),
+            ("commDarkRoof", StationKitBuilder.commDarkRoof, Map3DPalette.commDarkRoof, Map3DColor.rgb(0x454A52)),
+            ("commWarmWood", StationKitBuilder.commWarmWood, Map3DPalette.commWarmWood, 0xFFB87842),
+            ("commDarkWood", StationKitBuilder.commDarkWood, Map3DPalette.commDarkWood, 0xFF4A2E18),
+            ("commTatungGreen", StationKitBuilder.commTatungGreen, Map3DPalette.commTatungGreen, 0xFF1B6B46),
+            ("commChrome", StationKitBuilder.commChrome, Map3DPalette.commChrome, 0xFFE0E6ED),
+            ("commWarmGlow", StationKitBuilder.commWarmGlow, Map3DPalette.commWarmGlow, 0xFFFFEA88),
+            ("commDarkGlass", StationKitBuilder.commDarkGlass, Map3DPalette.commDarkGlass, 0xFF1C222C),
+            ("commPanelGlass", StationKitBuilder.commPanelGlass, Map3DPalette.commPanelGlass, Map3DColor.rgb(0xAFC6D2)),
+        ]
+        for (name, kitValue, paletteValue, expected) in commPalettePairs {
+            XCTAssertEqual(kitValue, expected, name)
+            XCTAssertEqual(paletteValue, expected, name)
+        }
+        let commSharedPairs: [(String, UInt32, UInt32)] = [
+            ("commBlue", StationKitBuilder.commBlue, Map3DColor.rgb(0x2F6DB5)),
+            ("commYellow", StationKitBuilder.commYellow, Map3DColor.rgb(0xF2C94C)),
+            ("commRed", StationKitBuilder.commRed, Map3DColor.rgb(0xC64C36)),
+            ("commDark", StationKitBuilder.commDark, Map3DColor.rgb(0x26385C)),
+            ("commConcrete", StationKitBuilder.commConcrete, Map3DColor.rgb(0xCFCBC2)),
+            ("commBrick", StationKitBuilder.commBrick, Map3DColor.rgb(0x8E6E52)),
+        ]
+        for (name, actual, expected) in commSharedPairs {
+            XCTAssertEqual(actual, expected, name)
+        }
+
+        // 5. Cross-file checks
+        XCTAssertEqual(Map3DStreetModel.headlamp, Map3DColor.rgb(0xFFF4D6))
+        XCTAssertEqual(Map3DStreetModel.headlamp, Map3DTrainStyle.headlamp)
+        XCTAssertEqual(Map3DScene.Builder.walkwayGreen, Map3DColor.rgb(0x4E9E3E))
+        XCTAssertNotEqual(Map3DScene.Builder.walkwayGreen, Map3DProp.greens[1])
+        XCTAssertEqual(Map3DScene.Builder.Airfield.terminalRoof, Map3DColor.rgb(0x6F86A6))
+        XCTAssertNotEqual(Map3DScene.Builder.Airfield.terminalRoof, Map3DPalette.paneSky)
+    }
 }

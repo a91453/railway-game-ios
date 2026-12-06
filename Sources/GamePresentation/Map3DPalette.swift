@@ -180,6 +180,9 @@ public enum Map3DPalette {
     public static let slateRoofTile = Map3DColor.rgb(0x4F5660)
     public static let terracottaTile = Map3DColor.rgb(0xB56A4C)
     public static let tankBlue = Map3DColor.rgb(0x3B7DD8)
+    /// Shaded cylinder sides of ``tankBlue`` rooftop water tanks
+    /// (``Map3DShapes/addCylinder``), kept un-paled in ``Map3DLook/kept``.
+    static let waterTankShades: [UInt32] = [0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8].map(rgb)
     public static let tankSteel = Map3DColor.rgb(0xC8CDD2)
     public static let trunk = Map3DColor.rgb(0x8A6A4F)
     public static let crown = Map3DColor.rgb(0x8DC27A)

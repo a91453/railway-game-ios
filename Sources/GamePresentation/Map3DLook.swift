@@ -31,12 +31,12 @@ public enum Map3DLook {
             Map3DPalette.portal, Map3DPalette.tunnelWall, Map3DPalette.tunnelLining, Map3DPalette.tunnelLamp,
         ] + Map3DRoadTunnelPortals.liningShades + [Map3DRoadTunnelPortals.capColor] // decision 611: the road portals' dark lining
         let played: [UInt32] = [
-            0xFFC86B, 0xFFE2A6, 0x26385C, // the player's buildings (decision 205)
-            0x6E7379, 0xC9CED4, // rail, rail top
-            0xDCD6C8, 0xF2C94C, 0x2F6DB5, // platform, its edge, canopy blue
-            0xCFCBC2, 0x8E9CA8, 0x9DB07E, // viaduct concrete, bridge, embankment
-            0x3B7DD8, 0x285491, 0x2C5DA1, 0x326BB8, 0x3774C8, // rooftop water tanks
-        ].map(Map3DColor.rgb)
+            Map3DPalette.player, Map3DPalette.playerRoof, Map3DPalette.playerRim, // the player's buildings (decision 205)
+            Map3DPalette.rail, Map3DPalette.railTop, // rail, rail top
+            Map3DPalette.platform, Map3DPalette.platformEdge, Map3DPalette.canopy, // platform, its edge, canopy blue
+            Map3DPalette.concrete, Map3DPalette.bridge, Map3DPalette.embankment, // viaduct concrete, bridge, embankment
+            Map3DPalette.tankBlue, // rooftop water tanks
+        ] + Map3DPalette.waterTankShades
         // Decision 446: the scooters parked in the arcades, vehicles too.
         // Decision 699: the airfields' pavement and paint, which a paler
         // grey would lose on the pale ground.
