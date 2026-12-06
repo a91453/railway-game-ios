@@ -256,13 +256,13 @@ public enum Map3DSteamExhaust {
             let radius = startRadius + (endRadius - startRadius) * powf(u, 0.72)
 
             // Crisp emergence from stack mouth + soft dissipation with age.
-            let fadeIn = smoothstep(edge0: 0.0, edge1: 0.09, x: u)
-            let fadeOut = powf(max(1.0 - u, 0), 1.55)
-            let peakOpacity: Float = isMoving ? (0.48 + 0.24 * chuffStrength) : 0.34
+            let fadeIn = smoothstep(edge0: 0.0, edge1: 0.08, x: u)
+            let fadeOut = powf(max(1.0 - u, 0), 1.45)
+            let peakOpacity: Float = isMoving ? (0.58 + 0.24 * chuffStrength) : 0.42
             let opacity = peakOpacity * fadeIn * fadeOut
 
-            // Young exhaust is slightly denser/cooler coal-steam grey, lightening to white vapor as it expands.
-            let tintMix = min(max(0.28 + 0.62 * u + 0.10 * h1, 0), 1)
+            // Young exhaust is denser coal-steam grey, lightening to crisp white vapor as it expands.
+            let tintMix = min(max(0.22 + 0.68 * u + 0.10 * h1, 0), 1)
             let r = darkRGB.r + (lightRGB.r - darkRGB.r) * tintMix
             let g = darkRGB.g + (lightRGB.g - darkRGB.g) * tintMix
             let b = darkRGB.b + (lightRGB.b - darkRGB.b) * tintMix

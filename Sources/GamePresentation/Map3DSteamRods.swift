@@ -164,8 +164,8 @@ public enum Map3DSteamRods {
     public static let crankRadius: Float = 0.330
     /// Main connecting rod centre-to-centre length from main crankpin to crosshead wrist pin.
     public static let mainRodLength: Float = 3.150
-    /// Longitudinal X coordinate of the cylinder rear stuffing box (piston rod entry).
-    public static let cylinderGlandX: Float = 2.950
+    /// Longitudinal X coordinate of the cylinder rear stuffing box (piston rod entry, inside cylinder block).
+    public static let cylinderGlandX: Float = 3.400
 
     /// Leading 4-wheel bogie axles (`tra-ct273-loco` front truck).
     public static let leadingAxleXs: [Float] = [3.15, 5.15]
@@ -184,11 +184,11 @@ public enum Map3DSteamRods {
     public static let linkTopLength: Float = 0.24
     public static let linkDieOffset: Float = 0.15
     public static let maxLinkSwingRadians: Float = 0.48
-    public static let leverNominalX: Float = 2.66
+    public static let leverNominalX: Float = 2.82
     public static let leverTopZ: Float = 1.38
     public static let leverBottomZ: Float = 0.72
     public static let valveStemZ: Float = 1.26
-    public static let steamChestX: Float = 3.05
+    public static let steamChestX: Float = 3.45
 
     /// Lateral (`|y|`) clearance planes proud of CT273's static wheel rims
     /// (`0.642 m`) and tucked well inside the `1.48 m` locomotive half-width.
@@ -205,7 +205,7 @@ public enum Map3DSteamRods {
     public static let drawReach: Float = 320
 
     /// Exact triangle count emitted per CT273 locomotive (both sides, 8 parts).
-    public static let trianglesPerLocomotive = 504
+    public static let trianglesPerLocomotive = 528
 
     // MARK: - Approved Existing Palette Colours (Zero New Hex Literals)
 
@@ -597,11 +597,16 @@ public enum Map3DSteamRods {
             y: s * radiusRodY, thicknessY: 0.034, height: 0.064, colour: polishedSteel
         )
 
-        // Part 8: Combination lever, crosshead union link, and steam-chest valve stem.
+        // Part 8: Combination lever, crosshead drop arm + union link, and steam-chest valve stem.
         addLink(
             to: &mesh, basis: basis,
             from: p.leverBottomPin, to: p.leverTopPin,
             y: s * combinationLeverY, thicknessY: 0.036, height: 0.072, colour: rodRed
+        )
+        addLink(
+            to: &mesh, basis: basis,
+            from: p.crossheadPin, to: Pin(x: p.crossheadPin.x, z: leverBottomZ),
+            y: s * combinationLeverY, thicknessY: 0.032, height: 0.056, colour: ironDark
         )
         addLink(
             to: &mesh, basis: basis,
