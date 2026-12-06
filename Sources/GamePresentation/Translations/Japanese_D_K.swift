@@ -336,9 +336,11 @@ Fold the legend	凡例をたたむ
 Folded	折りたたみ
 Follow	追従
 Follow a Bus	バスに追従
+Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.	3D運転台ビューを追加。車種に合わせた6種類の運転台、雨の日の雨粒とワイパーを備え、ワンタップでクリア視界にも切り替えられます。
 Follow in 3D	3Dで追従
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
+Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.	1倍速で列車を追従するとき、普通の列車の速度でもカメラが近づくようになりました（未購入の時刻表列車も同様）。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
@@ -372,6 +374,7 @@ Freight Line	貨物線
 Freight Train 1	貨物列車1
 Freight line	貨物路線
 Freight only	貨物のみ
+Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.	外部連絡駅の貨物ヤードへ運んだ貨物は運賃とは別に域外販売できるようになりました（1日の上限あり）。余った建材には少額の保管料がかかります。
 Freight: {0} t made, {1} t delivered, {2} t waiting, {3} t on board, {4} t spilled or lost.	貨物：生産{0} t、配達{1} t、出荷待ち{2} t、積載中{3} t、溢れ・損失{4} t。
 Friend's Network	友だちの路線網
 From Rovaniemi Airport	ロヴァニエミ空港発
@@ -488,6 +491,7 @@ Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway and trains	運転間隔と列車数
+Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
 Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
 Help	ヘルプ
@@ -540,7 +544,9 @@ Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–
 Hong Kong dollars	香港ドル
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
+Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港ペニーズ・ベイ支線の終着駅が、ヴィクトリア様式の鉄とガラスの駅舎になりました。
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
+Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
@@ -566,6 +572,9 @@ House tax (annual)	家屋税（年次）
 How It Runs	運行状況
 How can it be made to happen again?	どうすれば再現できますか？
 How dear land is in each place of a real-world map of Taiwan, against the rest of the country: what buying land for your buildings costs, what they let for, and what clearing homes and shops for a line costs.	台湾の実在の地図の各地で、土地が全国と比べてどれだけ高いか。建物用地の購入費、建物の賃料、路線のために住宅や店舗を立ち退かせる費用に使います。
+How do I customize station melodies, cab chimes and share codes?	発車メロディや車内放送チャイムの設定、共有コードの使い方は？
+How do I use the 3D cab view?	3D運転台ビューはどう切り替えますか？
+How do freight exports and material storage rent work?	貨物の域外販売と建材の保管料はどう計算されますか？
 How far	範囲
 How high the tallest freeway bridges stand on real-world 3D maps.	実在の3D地図で、国道の最も高い橋の高さ。
 How many passengers and flights each of Taiwan's airports has in a year, and where they fly: on a real-world map, they set each airport's flights, its domestic and international passengers, and how many of them ride your trains.	台湾の各空港の年間旅客数と便数、就航地：実在の地図で、各空港の便数、国内線・国際線の旅客数、あなたの列車に乗る人数を決めます。
@@ -595,11 +604,14 @@ Import a save from Files or another device	「ファイル」や他の端末か�
 Import from Files	「ファイル」から読み込む
 Imported "{0}".	「{0}」を読み込みました。
 Imported melody "{0}".	メロディ「{0}」を読み込みました。
+Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
+In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
 In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
 In iCloud	iCloudに保存済み
+In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.	iPad の狭いウインドウではサイドパネルが下からのドロワーになり、地図が狭くならなくなりました。
 In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
 In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
 In stop order	停車順
@@ -689,7 +701,7 @@ Kagoshima City Tram 1000 type	鹿児島市電 1000形
 Kagoshima City Tram 7000 type	鹿児島市電 7000形
 Kagoshima City Tram 7500 type	鹿児島市電 7500形
 Kagoshima City Transportation Bureau	鹿児島市交通局
-Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」が、香港のビクトリア公園にヴィクトリア女王像が加わりました。
+Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
@@ -707,6 +719,7 @@ KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
+Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
 Kumamoto City Tram	熊本市電
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
@@ -716,6 +729,7 @@ Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
+Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kyushu Shinkansen	九州新幹線
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック

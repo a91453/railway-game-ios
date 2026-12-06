@@ -39,6 +39,106 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 163: 3D cab view, cab announcements, Sound Hub & Melody Workshop, train sim audio pack, CT273 steam rods, freight export & storage rent, Kokura, Kurume & Takeo-Onsen stations, Penny's Bay station & hotels, Kamō no Ōkusu & Queen Victoria statue, waterfowl, Kyushu flush tram rails, smooth roads & Hong Kong retaining walls, iPad bottom drawer, busy Taiwan & Hong Kong simulation speedup; cab pronunciation, city bus far from stations, 1x follow speed feel, Kagoshima tram depot, 3D city build cyan box, 4 landmarks aligned.
+        Entry(
+            id: "2026-12-06-163",
+            items: [
+                Line(
+                    english: "Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.",
+                    chinese: "列車跟車加入 3D 駕駛室視角，依車種切換六款駕駛台，雨天有雨滴與雨刷，也能一鍵切回純淨視野。"
+                ),
+                Line(
+                    english: "Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.",
+                    chinese: "一倍與十倍速跟車或手動駕駛時加入車內廣播，自動播報下一站、轉乘與終點站，並可隨時靜音。"
+                ),
+                Line(
+                    english: "The Melody Workshop becomes a Sound Hub: set 1-bar cab announcement chimes, separate outbound and inbound line melodies, and trade melodies with offline share codes.",
+                    chinese: "旋律工作坊升級聲音中樞：可設路線去返程發車雙曲、車內廣播 1 小節提示音，並用純文字分享碼交換旋律。"
+                ),
+                Line(
+                    english: "Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.",
+                    chinese: "手動駕駛加入段位喀噠與氣軔排氣聲，補齊鐵橋轟鳴、會車風壓、關門鎖與駕駛室雨聲，進站時伴隨月台人聲。"
+                ),
+                Line(
+                    english: "The Midsummer Formosa CT273 steam locomotive now animates its driving rods and valve gear in sync with speed, puffing gentle smoke at idle and steam plumes underway.",
+                    chinese: "仲夏寶島號 CT273 蒸汽機車新增隨車速律動的連桿與閥動機構，停車冒輕煙，行駛時噴出陣陣蒸汽。"
+                ),
+                Line(
+                    english: "Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.",
+                    chinese: "貨運列車把貨送到外地連絡站的貨運場，運費之外還能賣到外地（每天有上限）；車站堆著沒用的建材要付一點倉租。"
+                ),
+                Line(
+                    english: "Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.",
+                    chinese: "九州小倉站換上新幹線與單軌貫穿的實景高架站房，地面在來線月台依然齊全。"
+                ),
+                Line(
+                    english: "Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.",
+                    chinese: "九州久留米站換上九州新幹線曲面玻璃高架站房，以及東西兩側紅磚拱門樓。"
+                ),
+                Line(
+                    english: "Takeo-Onsen Station on the Japan map now has its Nishi-Kyushu Shinkansen viaduct hall and north-side red-brick gate.",
+                    chinese: "九州武雄溫泉站換上西九州新幹線高架站房，以及北口紅磚樓門。"
+                ),
+                Line(
+                    english: "Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.",
+                    chinese: "香港大嶼山竹篙灣支綫終點站換上維多利亞風格鑄鐵玻璃站房。"
+                ),
+                Line(
+                    english: "Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.",
+                    chinese: "香港大嶼山竹篙灣海濱新增三座度假酒店：維多利亞、探險庭院與現代海濱風格。"
+                ),
+                Line(
+                    english: "Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.",
+                    chinese: "鹿兒島蒲生八幡神社新增巨樹「蒲生的大楠」，香港維多利亞公園新增維多利亞女王銅像。"
+                ),
+                Line(
+                    english: "Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.",
+                    chinese: "湖泊、公園水池與平靜港灣多了綠頭鴨群與天鵝家族悠游水面。"
+                ),
+                Line(
+                    english: "In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.",
+                    chinese: "熊本、長崎、鹿兒島市電鋼軌嵌進路面與馬路齊平，電車、電停與架空線貼齊路面，已買路線自動套用。"
+                ),
+                Line(
+                    english: "Roads across every map rise and fall more smoothly, and Hong Kong's hillside streets follow surveyed levels with retaining walls along steep cuts.",
+                    chinese: "各地圖道路起伏更平順；香港山坡道路照實測高度鋪設，切入斜坡處加上擋土牆。"
+                ),
+                Line(
+                    english: "In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.",
+                    chinese: "iPad 窄視窗模式下，側邊面板改為底部抽屜，地圖不再被擠窄。"
+                ),
+                Line(
+                    english: "Busy Taiwan and Hong Kong networks simulate about a third faster, making high-speed play smoother.",
+                    chinese: "台灣與香港大地圖多車尖峰運算提速約三成，高倍速行駛與操作更流暢。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.",
+                    chinese: "修正台灣、香港、九州與拉普蘭四區站名的車內廣播發音，播報更準確。"
+                ),
+                Line(
+                    english: "City buses can be opened on streets far from any station again, on the Japan map too.",
+                    chinese: "離車站很遠的路面也能開市區公車了，日本地圖一起修好。"
+                ),
+                Line(
+                    english: "Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.",
+                    chinese: "一倍速跟車時，一般列車的速度鏡頭就會拉近，還沒買下的時刻表列車也一樣。"
+                ),
+                Line(
+                    english: "With realistic rules, the Kagoshima tram no longer jams beside its depot at night, and its first trams of the morning leave on time.",
+                    chinese: "寫實規則下，鹿兒島市電晚上不再卡在車庫口，清晨的班次準時發車。"
+                ),
+                Line(
+                    english: "Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.",
+                    chinese: "在離 3D 開啟位置很遠的街區造鎮時，建物不再卡成半透明青色方塊，蓋好馬上長出實體建築。"
+                ),
+                Line(
+                    english: "Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.",
+                    chinese: "臺中車站、臺灣省城隍廟、大村車輛基地辦公室與奮起湖車站，擺放位置與方向對齊實景。"
+                ),
+            ]
+        ),
         // 162: buses (five kinds, peak and night headways, subsidies, satisfaction, road events), Tateno switchback, Hohi locals KiHa 200/220, Alishan push-pull and signal stations, real-line first/last trains, follow-camera speed feel, Kameyama statue, landmark woods, park, seaside and civic kits, Changhua roundhouse, HKCEC, Taichung and Nangang stations, credits; Japan map 99%, Nanakuma, Kumamoto and Kagoshima mornings, Yilan simple, landmarks on slopes, Alishan 66‰, mountain follow.
         Entry(
             id: "2026-12-05-162",

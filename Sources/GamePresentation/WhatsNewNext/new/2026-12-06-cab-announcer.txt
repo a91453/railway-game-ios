@@ -1,2 +1,0 @@
-en: Hear native voice cabin announcements for next stops, transfers, and terminal arrivals while following or driving trains at 1× or 10×.
-zh: 1× 與 10× 跟車或手動駕駛時加入系統語音車內廣播，播報下一站、轉乘與終點站資訊，並可隨時靜音。

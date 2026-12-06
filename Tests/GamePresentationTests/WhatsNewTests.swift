@@ -128,6 +128,14 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(Set(all).count, all.count, "a line added twice")
     }
 
+    /// The newest entry has a Japanese translation for every item and fix.
+    func testTheNewestEntryHasJapaneseTranslations() throws {
+        let newest = try XCTUnwrap(WhatsNew.entries.first)
+        for line in newest.items + newest.fixes {
+            XCTAssertNotEqual(line.text(in: .japanese), line.english, "missing Japanese for: \(line.english)")
+        }
+    }
+
     /// Help's search finds the row by its name in either language and by
     /// the newest news.
     func testHelpsSearchFindsTheRow() {

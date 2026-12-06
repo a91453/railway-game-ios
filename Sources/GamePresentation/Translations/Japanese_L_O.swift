@@ -201,8 +201,10 @@ Make the crossover longer: at least 44 m along the tracks.	渡り線をもっと
 Make this line	この路線を作る
 Makes again the edit Undo took back. Only until another edit or game time moves on.	取り消した編集をやり直します。別の編集をするかゲーム時間が進むまで使えます。
 Mall	ショッピングモール
+Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.	湖や公園の池、穏やかな港湾にマガモの群れやコブハクチョウの親子が浮かぶようになりました。
 Management	経営モード
 Manager Ye	葉店主
+Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図
@@ -704,6 +706,7 @@ Open a second line	2本目の路線を開設
 Open a second line; riders change trains where the lines meet.	2本目の路線を開設。路線が交わる駅で乗客が乗り換えます。
 Open and pause	開いて一時停止
 Open for {0} more day{1}	あと{0}日受付
+Open the Melody Workshop from Settings, a station panel or a line panel to compose your own station departure melodies and choose a 1-bar chime that plays before cabin announcements. In the Sound Hub, each passenger line can use different melodies for its outbound and inbound directions. To share a melody with friends—even offline—tap Copy Code to copy its plain-text share code, or Import Code to load one.	「設定」、駅パネル、路線パネルから「メロディ工房」と「サウンドハブ」を開くと、駅の発車メロディを自作したり、車内放送の前に鳴る1小節のチャイムを選んだりできます。旅客路線ごとに、往路・復路で別のメロディを設定することも可能です。作ったメロディは「コードをコピー」でテキストの共有コードにし、オフラインでも「コードを読み込む」から友達と交換できます。
 Open the company's figures	経営データを開く
 Open this bus route	このバス路線を開設
 Open this ferry route	このフェリー航路を開設

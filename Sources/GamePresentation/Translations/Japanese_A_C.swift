@@ -509,6 +509,7 @@ Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
 Business: trading well, it sells for at least what you paid = {0}	事業価値：好調のため購入額以上で売却 = {0}
 Business: {0} × its profit of the last 12 months = {1}	事業価値：直近12か月の利益 × {0} = {1}
 Busy	混んでいる
+Busy Taiwan and Hong Kong networks simulate about a third faster, making high-speed play smoother.	台湾と香港の大きな路線網での運行計算が約3割速くなり、倍速プレイがより滑らかになりました。
 Busy {0}	混雑 {0}
 Buy 1 train	列車1本を購入
 Buy Line	路線を買収
@@ -646,6 +647,7 @@ City airport up close	都市空港を間近で
 City bus routes	市内バス路線
 City bus stop	市内バス停
 City bus {0}	市内バス{0}系統
+City buses can be opened on streets far from any station again, on the Japan map too.	駅から遠い道路でも再び路線バスを開設できるようになりました（日本マップも同様）。
 City buses on the 3D streets are now low-floor buses drawn in the same style as the other buses.	3Dの街を走る路線バスが、ほかのバスと同じ画風のノンステップバスになりました。
 City clinics have a new building with a white cross on blue, and some civic lots now hold a community centre with a tiled roof and a porch.	都市の診療所が青地に白十字の新しい建物になり、公共用地の一部には瓦屋根と玄関ポーチのあるコミュニティセンターが建ちます。
 City demand: homes {0} · shops {1} · work {2}	都市の需要：住宅 {0} · 商業 {1} · 職場 {2}

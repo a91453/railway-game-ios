@@ -476,4 +476,21 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(materials?.answer(in: .traditionalChinese).contains("在車站面板的「貨運」") == true)
         XCTAssertTrue(materials?.answer(in: .english).contains("\(Freight.tonsPerCar) t a car") == true)
     }
+
+    func testBuild163HelpEntriesExistSearchableAndTranslatedToJapanese() throws {
+        let expected: [(id: String, queries: [String])] = [
+            ("cabView", ["cab view", "駕駛室", "純淨視野", "運転台"]),
+            ("cabAnnouncements", ["cabin announcements", "車內廣播", "靜音", "車内放送"]),
+            ("soundHubMelody", ["sound hub", "旋律工作坊", "分享碼", "サウンドハブ"]),
+            ("freightExportAndRent", ["freight exports", "外銷", "倉租", "保管料"]),
+        ]
+        for item in expected {
+            let entry = try XCTUnwrap(HelpGuide.entries.first { $0.id == item.id }, item.id)
+            for query in item.queries {
+                XCTAssertTrue(HelpGuide.entries(matching: query).contains(entry), "\(item.id) should match \(query)")
+            }
+            XCTAssertNotEqual(entry.question(in: .japanese), entry.question(in: .english), "\(item.id) Japanese question missing")
+            XCTAssertNotEqual(entry.answer(in: .japanese), entry.answer(in: .english), "\(item.id) Japanese answer missing")
+        }
+    }
 }

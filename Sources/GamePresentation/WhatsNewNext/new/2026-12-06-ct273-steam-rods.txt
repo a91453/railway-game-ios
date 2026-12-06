@@ -1,2 +1,0 @@
-en: The Midsummer Formosa CT273 steam locomotive now animates its quartered driving rods and valve gear in sync with speed, puffing gentle smoke at idle and chuffing steam plumes underway.
-zh: 仲夏寶島號 CT273 蒸汽機車新增隨車速律動的連桿閥動機構，停車冒出輕煙、行駛時噴出節奏蒸汽白煙。
