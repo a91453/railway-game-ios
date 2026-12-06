@@ -368,8 +368,19 @@ extension Map3DScene.Builder {
                     for index in 0..<count {
                         let x = west + length * (Float(index) + 0.5 + (r(Int32(94 + index)) - 0.5) * 0.5) / Float(count)
                         let foot = base + Map3DPoint(x, 0, (yard.from + yard.to) / 2 + (r(Int32(98 + index)) - 0.5) * (yard.to - yard.from - 3))
-                        props[key(of: foot), default: []].append(.prop(tree, at: foot, forward: Map3DPoint(1, 0, 0), scale: 0.9 + 0.4 * r(Int32(102 + index)),
-                                                                       tint: Self.pick(Map3DProp.greens, r(Int32(106 + index)))))
+                        let sizeRandom = r(Int32(102 + index))
+                        if let species = Map3DNatureTrees.yardSpecies(region: look.streets, snow: look.snow, random: r(Int32(110 + index))),
+                           let speciesModel = Self.natureTreeModels[species] {
+                            props[key(of: foot), default: []].append(
+                                .prop(speciesModel, at: foot, forward: Map3DNatureTrees.forward(turn: r(Int32(114 + index))),
+                                      scale: 0.85 + 0.28 * sizeRandom, tint: Map3DNatureTrees.neutralTint)
+                            )
+                        } else {
+                            props[key(of: foot), default: []].append(
+                                .prop(tree, at: foot, forward: Map3DPoint(1, 0, 0), scale: 0.9 + 0.4 * sizeRandom,
+                                      tint: Self.pick(Map3DProp.greens, r(Int32(106 + index))))
+                            )
+                        }
                     }
                 }
             }

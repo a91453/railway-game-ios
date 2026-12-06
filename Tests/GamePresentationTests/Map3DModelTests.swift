@@ -63,6 +63,8 @@ final class Map3DModelTests: XCTestCase {
         let tracksideMicroAnim: Int = Map3DTracksideMicroAnim.drawn.count
         // Decision 1202: calm-water mallard duck, mute swan and swanling.
         let waterfowl: Int = Map3DWaterfowl.drawn.count
+        // Decision 1204: studio closed low-poly species trees and shrubs (near/far).
+        let natureTrees: Int = Map3DNatureTrees.drawn.count
         // Registered bus models (Map3DBusRegistry) before the standard route bus.
         let routeBuses: Int = Map3DBusRegistry.drawn.count
         // Decision 449: and after them, the running cars' windows. Decision
@@ -74,7 +76,7 @@ final class Map3DModelTests: XCTestCase {
             Map3DCableCar.drawn.count, Map3DFerry.drawn.count, Map3DAircraft.drawn.count, Map3DCoaches.drawn.count,
             hongKongSignals, winterDecor, santa, herd, plainWalks, finlandStreet, yellowTit, japanSignals,
             japanStreet, bicycles, crossingBoom, bikeParking, secondPeople, oceanPark, turning,
-            tracksideMicroAnim, waterfowl, routeBuses,
+            tracksideMicroAnim, waterfowl, natureTrees, routeBuses,
         ]
         XCTAssertEqual(pack.models.filter { !$0.name.hasPrefix(Map3DTrainLights.prefix) }.count, modelCounts.reduce(0, +))
         // One term per line, typed: as a single sum of 30 terms the type

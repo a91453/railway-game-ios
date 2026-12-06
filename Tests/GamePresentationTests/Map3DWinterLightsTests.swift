@@ -240,8 +240,11 @@ final class Map3DWinterLightsTests: XCTestCase {
         let japanCars = Map3DJapanCars.drawn.map(\.name)
         let firstJapanCars = firstWaterfowl + waterfowl.count
         XCTAssertEqual(Array(names[firstJapanCars..<firstJapanCars + japanCars.count]), japanCars)
+        let natureTrees = Map3DNatureTrees.drawn.map(\.name)
+        let firstNatureTrees = firstJapanCars + japanCars.count
+        XCTAssertEqual(Array(names[firstNatureTrees..<firstNatureTrees + natureTrees.count]), natureTrees)
         let routeBuses = Map3DBusRegistry.drawn.map(\.name)
-        let firstRouteBuses = firstJapanCars + japanCars.count
+        let firstRouteBuses = firstNatureTrees + natureTrees.count
         XCTAssertEqual(Array(names[firstRouteBuses..<firstRouteBuses + routeBuses.count]), routeBuses)
         XCTAssertEqual(names[firstRouteBuses + routeBuses.count], Map3DLowFloorBus.routeModel().name)
         for decor in Map3DWinterDecor.allCases {
