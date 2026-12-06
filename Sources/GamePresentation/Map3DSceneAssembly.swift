@@ -138,6 +138,7 @@ extension Map3DScene {
                 builder.prepareRoadCutBuildings(Map3DFootprints(tiles: tiles, frame: worldFrame, region: fpRegion).buildings)
             }
             builder.state.roadBed = builder.roadBed(of: real)
+            builder.suppressEmbeddedTrenchesOnRoads()
             builder.time("road profiles")
         }
         // Decision 238: the city twice, in full and simplified for afar.

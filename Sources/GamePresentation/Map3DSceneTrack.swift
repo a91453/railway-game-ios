@@ -89,7 +89,17 @@ extension Map3DScene.Builder {
                     cleared.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)), row: Int((Double(coordinate.y) / cell).rounded(.down))))
                 }
                 guard line.contains(where: inside) else { continue }
-                let points = line.map { point($0) + Self.lifted }
+                var points = line.map { point($0) + Self.lifted }
+                let flushed: (points: [Map3DPoint], inStreet: [Bool])? =
+                    (guideway == nil && track == .embedded && span.kind.isGroundLevel && !state.roadBed.isEmpty)
+                    ? flushEmbeddedLine(points, isOnGround: true, registerCrossings: true)
+                    : nil
+                if let flushed {
+                    points = flushed.points
+                    if flushed.inStreet.contains(true) {
+                        trackCover.recordEmbeddedFlush(points)
+                    }
+                }
                 let lineIndex = state.track.trackLines.count
                 // Decision 964: nor over a third rail or a rubber-tyred track.
                 if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
@@ -101,8 +111,17 @@ extension Map3DScene.Builder {
                     state.track.vintageTrackLines[lineIndex] = fast.contains(alignment.edge.id)
                 }
                 state.track.trackLines.append((points, span.kind))
-                for piece in Self.pieces(of: points) {
-                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
+                if let flushed, flushed.inStreet.contains(true) {
+                    for run in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
+                        for piece in Self.pieces(of: run.points) {
+                            addTrackPiece(piece, kind: run.inStreet ? .surface : span.kind, viaduct: viaduct, guideway: guideway,
+                                          track: track, gauges: gauges, flushInStreet: run.inStreet)
+                        }
+                    }
+                } else {
+                    for piece in Self.pieces(of: points) {
+                        addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
+                    }
                 }
             }
         }
@@ -217,7 +236,7 @@ extension Map3DScene.Builder {
     /// kind's small parts); each narrower gauge's two lie inside them.
     mutating func addTrackPiece(_ line: [Map3DPoint], kind: TrackSectionKind, viaduct: Map3DViaduct = .railway, railsNear: Bool = false,
                                 from along: Float? = nil, guideway: Map3DGuideway.Kind? = nil, track: Map3DTrackKind = .ballast,
-                                gauges: [Float]? = nil) {
+                                gauges: [Float]? = nil, flushInStreet: Bool = false) {
         let middle = line[line.count / 2]
         // Decision 947: a guideway in place of the rails, the bed and
         // the viaduct.
@@ -249,6 +268,11 @@ extension Map3DScene.Builder {
             // Decision 964: an embedded track's paving on the deck.
             if track == .embedded { mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: line, green: false, into: &$0) } }
         case .surface, .embankment, .cutting:
+            if flushInStreet && track == .embedded {
+                // Decision 1196: street-running embedded tram rails sit flush
+                // in the road's asphalt with no concrete bed, kerbs, lawn, or bank.
+                break
+            }
             let lifts = line.map { $0.y - ground(at: $0) }
             let depth = max(0.45, (lifts.reduce(0, +) / Float(lifts.count)) - Self.bedDrop)
             let bank = kind == .embankment ? Map3DPalette.embankment : Map3DPalette.ballast
@@ -291,7 +315,11 @@ extension Map3DScene.Builder {
         defer {
             if track != .ballast {
                 self.target = .near
-                mesh(at: middle) { Map3DTrackKind.addDetails(track, along: line, railOffset: offset, into: &$0) }
+                if flushInStreet && track == .embedded {
+                    mesh(at: middle) { Map3DTrackKind.addEmbeddedFlushDetails(along: line, railOffset: offset, into: &$0) }
+                } else {
+                    mesh(at: middle) { Map3DTrackKind.addDetails(track, along: line, railOffset: offset, into: &$0) }
+                }
             }
         }
         // Decision 964: a rubber-tyred track's pads in place of rails.
@@ -305,7 +333,8 @@ extension Map3DScene.Builder {
         mesh(at: middle) { mesh in
             func rail(_ piece: [Map3DPoint], at offset: Float) {
                 guard track != .embedded else {
-                    Map3DTrackKind.addEmbeddedRail(along: piece, offset: offset, into: &mesh)
+                    let depth = flushInStreet ? Map3DTrackKind.embeddedFlushRailDepth : Map3DTrackKind.embeddedDrop
+                    Map3DTrackKind.addEmbeddedRail(along: piece, offset: offset, depth: depth, into: &mesh)
                     return
                 }
                 mesh.addRibbon(along: piece, width: Self.railWidth, offset: offset, lift: 0, depth: Self.railHeight,

@@ -107,7 +107,10 @@ extension Map3DScene.Builder {
         var taken = TakenGround()
         // Decision 865 / 1182: its roads' beds, before anything is laid on them
         // (already prepared before `addGround` in `Map3DScene`, built here if a caller skipped that step).
-        if state.roadBed.isEmpty { state.roadBed = roadBed(of: map) }
+        if state.roadBed.isEmpty {
+            state.roadBed = roadBed(of: map)
+            suppressEmbeddedTrenchesOnRoads()
+        }
         // Decision 391: its bridges' decks, before the roads on them.
         state.roadBridges = bridgeDecks(of: map, frame: RealWorldFrame(world: world))
         // Decision 1051: where its roads meet the track, as decision 391 ruled.
