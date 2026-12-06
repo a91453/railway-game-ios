@@ -151,9 +151,7 @@ public enum Map3DCabVariant: String, CaseIterable, Codable, Sendable {
             Spec(
                 eyeOffset: Map3DPoint(-0.46, 0.95, 3.12),
                 windshield: WindshieldFrame(bottomX: 0.21, topX: 0.21, leftY: 1.32, rightY: 0.58, bottomZ: 2.68, topZ: 3.56),
-                wipers: [
-                    WiperPivot(pivotY: 0.96, pivotZ: 3.55, bladeLength: 0.44, topHung: true, maxSweepRadians: 0.44),
-                ]
+                wipers: []
             )
         }
     }

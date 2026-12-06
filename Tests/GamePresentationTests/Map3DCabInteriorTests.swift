@@ -78,12 +78,17 @@ final class Map3DCabInteriorTests: XCTestCase {
                 XCTAssertGreaterThan(cross.dot(frame.inwardNormal), 0.99)
             }
 
-            // All wipers sit horizontally within the windshield bounds.
-            XCTAssertFalse(spec.wipers.isEmpty)
-            for wiper in spec.wipers {
-                XCTAssertGreaterThan(wiper.pivotY, frame.rightY)
-                XCTAssertLessThan(wiper.pivotY, frame.leftY)
-                XCTAssertGreaterThan(wiper.bladeLength, 0.25)
+            // Authentic steam locomotives (e.g. CT273 / C57) have no swing-arm windshield wiper;
+            // all modern/electric/tram cabs mount wipers horizontally within the windshield bounds.
+            if variant == .steam {
+                XCTAssertTrue(spec.wipers.isEmpty, "Steam cab spectacle window should not mount a modern wiper")
+            } else {
+                XCTAssertFalse(spec.wipers.isEmpty)
+                for wiper in spec.wipers {
+                    XCTAssertGreaterThan(wiper.pivotY, frame.rightY)
+                    XCTAssertLessThan(wiper.pivotY, frame.leftY)
+                    XCTAssertGreaterThan(wiper.bladeLength, 0.25)
+                }
             }
         }
     }
@@ -192,9 +197,13 @@ final class Map3DCabInteriorTests: XCTestCase {
             let packed = Map3DCabWindshieldGeometry.shaderWipers(for: s, state: typhoon)
             XCTAssertGreaterThan(packed.glassSizeMetres.width, 0.5)
             XCTAssertGreaterThan(packed.glassSizeMetres.height, 0.45)
-            XCTAssertGreaterThan(packed.pivot0.lengthMetres, 0.25)
-            XCTAssertGreaterThanOrEqual(packed.pivot0.xMetres, 0)
-            XCTAssertLessThanOrEqual(packed.pivot0.xMetres, packed.glassSizeMetres.width)
+            if variant == .steam {
+                XCTAssertEqual(packed.pivot0.lengthMetres, 0)
+            } else {
+                XCTAssertGreaterThan(packed.pivot0.lengthMetres, 0.25)
+                XCTAssertGreaterThanOrEqual(packed.pivot0.xMetres, 0)
+                XCTAssertLessThanOrEqual(packed.pivot0.xMetres, packed.glassSizeMetres.width)
+            }
         }
     }
 
