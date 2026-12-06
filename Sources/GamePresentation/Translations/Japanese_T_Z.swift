@@ -769,6 +769,7 @@ Unlimited funds: building and buying cost nothing. Fares and costs are still cou
 Unlimited: building and buying cost nothing, and fares, costs, passengers and towns follow the usual rules. Games with unlimited funds do not count for achievements.	無制限：建設・購入は無料で、運賃・費用・乗客・町は通常のルールに従います。資金無制限のゲームは実績の対象外です。
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
+Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
@@ -784,11 +785,13 @@ Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-re
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
 Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
+Use in Compose	作曲に読み込む
 Use the depot {0}	車両基地{0}を使う
 Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 VR’s trains in Lapland	ラップランドのVRの列車
+Valley Local	谷間の各停
 Vehicle	車両
 Version	バージョン
 Version: {0}	バージョン：{0}
@@ -821,6 +824,7 @@ Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
+Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域

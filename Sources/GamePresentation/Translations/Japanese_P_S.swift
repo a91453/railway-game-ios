@@ -86,6 +86,7 @@ Planned	計画
 Planned trips a day	1日の計画旅客数
 Planning the line and its price…	路線と価格を計画中…
 Platform	ホーム
+Platform Dawn	ホームの朝光
 Platform for {0} · {1}	{0}分のホーム · {1}
 Platform layout	ホームの配置
 Platform length	ホームの長さ
@@ -280,6 +281,7 @@ Residents	住民
 Residents and jobs within 800 m of a station: {0} (straight-line estimate)	駅から800 m以内の住民と雇用：{0}（直線距離による推定）
 Residents {0} · Jobs {1}	住民 {0}人 · 雇用 {1}人
 Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quarterly Survey of Employment and Vacancies, 2021, Census and Statistics Department. Tertiary Planning Units and land use: Planning Department. All Government of the Hong Kong SAR, via DATA.GOV.HK and the CSDI Portal (Common Spatial Data Infrastructure), used under their Terms and Conditions of Use. Spread over the homes and workplaces for the game.	居住者：2021年人口センサス、政府統計処。就業者：2021年 Quarterly Survey of Employment and Vacancies、政府統計処。小規劃統計区（TPU）と土地利用：規劃署。いずれも香港特別行政区政府のデータで、DATA.GOV.HK と CSDI Portal（Common Spatial Data Infrastructure）経由、それぞれの利用規約に基づき利用。ゲーム用に住宅と職場へ配分しています。
+Resonant G Mixolydian mountain chime	奥行きのあるGミクソリディアンの山間の響き
 Resort	リゾートホテル
 Restore factory	工場出荷時に戻す
 Result	結果
@@ -782,6 +784,7 @@ Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
 Sun Moon Lake Ropeway	日月潭ロープウェイ
 Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.	日月潭・文武廟の中殿「武聖殿」が専用の3D建築モデルになり、山の斜面に並ぶ前殿・中殿・後殿の三殿が揃いました。
+Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
 Surface	地平
 Surroundings	周辺と土地

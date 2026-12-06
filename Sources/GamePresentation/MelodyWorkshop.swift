@@ -1,6 +1,100 @@
 import Foundation
 import GameCore
 
+/// Decision 1205: original 4-bar, 3/4 white-key (C5–C7) departure melody
+/// presets built directly for the Melody Workshop piano roll. All five
+/// tunes are freshly composed original motifs (no copyrighted melodies,
+/// real station names, or third-party operator brands) and synthesize on
+/// the existing ``PlayerMelodySynth`` piano without extra audio files or
+/// save-version changes.
+public enum MelodyWorkshopPreset: String, CaseIterable, Hashable, Sendable {
+    /// P01: C major pentatonic (C5–A6), rising leaps in bars 1–2, stepwise fall to held C6.
+    case platformDawn
+    /// P02: A minor pentatonic (A5–E6), two-bar motif repeated one scale step lower, resting on A5.
+    case valleyLocal
+    /// P06: C major (C5–C7), broken-chord climb to C7, pausing on dominant G6, resolving to C6.
+    case sunnyConcourse
+    /// P10: G Mixolydian (G5–G6), resonant low G5 downbeats on bars 1 & 3 with third leaps to held G6.
+    case calderaDeparture
+    /// P14: D Dorian (D5–A6), descending figure with beat 1 highest in every bar, lingering on D5.
+    case cityDusk
+
+    /// Four-bar 3/4 score notes on the workshop's white-key C5–C7 eighth-note grid.
+    public var notes: [MelodyNote] {
+        Self.score(of: self).map {
+            MelodyNote(pitch: $0.0, start: $0.1 * MelodyDraft.column, length: $0.2 * MelodyDraft.column)
+        }
+    }
+
+    /// Notes as `(midiPitch, startColumn, columnLength)` on the 24-column eighth-note grid.
+    static func score(of preset: MelodyWorkshopPreset) -> [(Int, Int, Int)] {
+        switch preset {
+        case .platformDawn:
+            [
+                (72, 0, 2), (76, 2, 2), (79, 4, 2),
+                (84, 6, 2), (88, 8, 2), (93, 10, 2),
+                (91, 12, 2), (88, 14, 2), (86, 16, 2),
+                (84, 18, 6),
+            ]
+        case .valleyLocal:
+            [
+                (88, 0, 3), (86, 3, 1), (84, 4, 2),
+                (86, 6, 2), (84, 8, 4),
+                (86, 12, 3), (84, 15, 1), (81, 16, 2),
+                (84, 18, 2), (81, 20, 4),
+            ]
+        case .sunnyConcourse:
+            [
+                (72, 0, 1), (76, 1, 1), (79, 2, 2), (84, 4, 2),
+                (86, 6, 1), (89, 7, 1), (93, 8, 2), (96, 10, 2),
+                (95, 12, 2), (91, 14, 4),
+                (88, 18, 2), (84, 20, 4),
+            ]
+        case .calderaDeparture:
+            [
+                (79, 0, 6), (83, 0, 2), (86, 2, 2), (83, 4, 2),
+                (89, 6, 2), (86, 8, 2), (89, 10, 2),
+                (79, 12, 6), (88, 12, 2), (84, 14, 2), (88, 16, 2),
+                (91, 18, 6),
+            ]
+        case .cityDusk:
+            [
+                (93, 0, 2), (89, 2, 2), (88, 4, 2),
+                (91, 6, 2), (86, 8, 2), (83, 10, 2),
+                (88, 12, 2), (84, 14, 2), (81, 16, 2),
+                (76, 18, 2), (74, 20, 4),
+            ]
+        }
+    }
+
+    /// Localized preset name (English, Traditional Chinese, and Japanese via `TranslationTable`).
+    public func title(in language: DisplayLanguage) -> String {
+        switch self {
+        case .platformDawn: language.text("Platform Dawn", "月台晨光")
+        case .valleyLocal: language.text("Valley Local", "縱谷慢車")
+        case .sunnyConcourse: language.text("Sunny Concourse", "陽光月台")
+        case .calderaDeparture: language.text("Caldera Departure", "火山之城")
+        case .cityDusk: language.text("City Dusk", "城市黃昏")
+        }
+    }
+
+    /// Short musical style/mood hint for the Sound Hub and preset picker.
+    public func subtitle(in language: DisplayLanguage) -> String {
+        switch self {
+        case .platformDawn: language.text("Gentle C pentatonic morning rise", "溫和 C 五聲・早晨出發")
+        case .valleyLocal: language.text("Unrushed A minor valley motif", "悠閒 A 小調五聲・山谷慢行")
+        case .sunnyConcourse: language.text("Bright C major broken-chord climb", "活潑 C 大調分解和弦・陽光月台")
+        case .calderaDeparture: language.text("Resonant G Mixolydian mountain chime", "悠遠 G 混合利底亞・山城低鳴")
+        case .cityDusk: language.text("Warm D Dorian evening descent", "溫柔 D 多利亞下行・歸途夕陽")
+        }
+    }
+
+    /// Offline `ATL1:…` share code for this preset in `language`.
+    public func shareCode(in language: DisplayLanguage) -> String? {
+        MelodyShareCode.encode(name: title(in: language), notes: notes)
+    }
+}
+
 /// Decision 883: the melody workshop (decision 219, stage 4): a small
 /// piano roll the player writes a departure melody on, four bars of 3/4
 /// in eighths across and the C major scale from C5 to C7 down the side,
@@ -60,6 +154,14 @@ public struct MelodyDraft: Hashable, Sendable {
         notes = melody.notes
     }
 
+    /// Decision 1205: a new melody draft pre-filled with original workshop
+    /// preset `preset` and its localized title.
+    public init(preset: MelodyWorkshopPreset, in language: DisplayLanguage) {
+        melody = nil
+        name = preset.title(in: language)
+        notes = preset.notes
+    }
+
     /// A new melody's name.
     static func defaultName(_ number: Int, in language: DisplayLanguage) -> String {
         language.text("My melody \(number)", "我的旋律 \(number)")
@@ -112,6 +214,23 @@ public struct MelodyDraft: Hashable, Sendable {
         notes = Self.tune(of: melody).map { MelodyNote(pitch: $0.0, start: $0.1 * Self.column, length: $0.2 * Self.column) }
     }
 
+    /// Decision 1205: loads original workshop preset `preset` onto the roll.
+    /// For a new draft whose name is still blank, default-numbered, or another
+    /// preset's title, adopts `preset.title(in: language)` so saving or sharing
+    /// immediately carries the preset name.
+    public mutating func start(from preset: MelodyWorkshopPreset, in language: DisplayLanguage? = nil) {
+        notes = preset.notes
+        if let language, melody == nil {
+            let trimmed = name.trimmingCharacters(in: .whitespaces)
+            let isDefault = trimmed.isEmpty
+                || (1...(PlayerMelody.maximumMelodies + 1)).contains { Self.defaultName($0, in: language) == trimmed }
+                || MelodyWorkshopPreset.allCases.contains { $0.title(in: language) == trimmed }
+            if isDefault {
+                name = preset.title(in: language)
+            }
+        }
+    }
+
     /// Whether it can be saved: a name and a note at least.
     public var canSave: Bool {
         name.contains { !$0.isWhitespace } && PlayerMelody.isValid(notes)
@@ -156,6 +275,11 @@ extension GameSession {
     public func playMelodyPreview(_ notes: [MelodyNote]) {
         guard !notes.isEmpty else { return }
         preview(.playerDeparture(notes))
+    }
+
+    /// Decision 1205: previews original workshop preset `preset` once.
+    public func playMelodyPreview(_ preset: MelodyWorkshopPreset) {
+        playMelodyPreview(preset.notes)
     }
 
     /// Decision 883: saves `draft`, a new melody or the one it rewrites,
@@ -284,5 +408,28 @@ public enum MelodyWorkshopHubText: Sendable {
 
     public static func importShareCodeTitle(in language: DisplayLanguage) -> String {
         language.text("Import Code", "貼上分享碼匯入")
+    }
+
+    /// Decision 1205: section heading for original 3/4 white-key workshop presets.
+    public static func originalPresetsSectionTitle(in language: DisplayLanguage) -> String {
+        language.text("Original Presets", "原創風格預設")
+    }
+
+    /// Decision 1205: section heading for official departure melodies in the "Start from" menu.
+    public static func officialMelodiesSectionTitle(in language: DisplayLanguage) -> String {
+        language.text("Official Melodies", "官方發車旋律")
+    }
+
+    /// Decision 1205: action title to load a preset into the Compose piano roll.
+    public static func usePresetInComposeTitle(in language: DisplayLanguage) -> String {
+        language.text("Use in Compose", "載入編曲")
+    }
+
+    /// Decision 1205: footer explaining the Sound Hub's original presets list.
+    public static func originalPresetsFooter(in language: DisplayLanguage) -> String {
+        language.text(
+            "Original 3/4 white-key motifs you can preview, share, or customize in Compose.",
+            "可直接試聽、複製分享碼或載入編曲修改的 3/4 白鍵原創旋律。"
+        )
     }
 }
