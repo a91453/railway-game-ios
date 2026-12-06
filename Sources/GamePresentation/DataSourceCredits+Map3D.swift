@@ -145,10 +145,9 @@ extension DataSourceCredits {
                     ]
                 ),
                 // The author's own models (the N700S of decision 979, the
-                // 700T and 700 series of decisions 988 and 989, the low-poly
-                // species trees, shrubs, lake duck and kei car of decision 1181,
-                // the coal bunker of decision 767, and the six 3D train cabs
-                // of decision 1186) are the game's own work and are not listed
+                // 700T and 700 series of decisions 988 and 989, the coal
+                // bunker of decision 767, and the six 3D train cabs of
+                // decision 1186) are the game's own work and are not listed
                 // (owner, 2026-12-05; decision 408's later note).
                 // Models the owner generated with Meshy on a paid plan, so
                 // the output is theirs (Meshy's terms §3.2); told as

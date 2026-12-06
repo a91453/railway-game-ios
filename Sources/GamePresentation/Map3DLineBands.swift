@@ -128,7 +128,9 @@ extension Map3DScene.Builder {
         // comes within a metre of the region (a band's samples lie on its
         // stretch's line, within the 3 cm its thinning leaves).
         let samples = shared.samples(of: snapshot), near = Self.metre
+        let kinds = trackKinds(of: snapshot)
         for (number, alignment) in snapshot.edges.enumerated() {
+            let isEmbedded = kinds[alignment.edge.id] == .embedded
             for band in bands.on(alignment.edge.id) {
                 let color = Map3DColor.rgb(UInt32(band.rgb))
                 // Decision 370: the player's line keeps its colour.
@@ -138,9 +140,24 @@ extension Map3DScene.Builder {
                     guard end > start, span.reaches(region, by: near) else { continue }
                     let line = sample(alignment.geometry, from: start, to: end)
                     guard line.count > 1, line.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
-                    let points = line.map { point($0) + Self.lifted }
+                    let base = line.map { point($0) + Self.lifted }
+                    if isEmbedded && span.kind.isGroundLevel && !state.roadBed.isEmpty {
+                        let flushed = flushEmbeddedLine(base, isOnGround: true)
+                        if flushed.inStreet.contains(true) {
+                            for run in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
+                                let lift = (run.inStreet ? 0 : -Self.bedDrop) + Map3DLineBands.lift
+                                for piece in Self.pieces(of: run.points) {
+                                    mesh(at: piece[piece.count / 2]) { mesh in
+                                        mesh.addRibbon(along: piece, width: Map3DLineBands.width, offset: Map3DLineBands.offset(on: span.kind), lift: lift,
+                                                       top: color)
+                                    }
+                                }
+                            }
+                            continue
+                        }
+                    }
                     let lift = (span.kind == .viaduct || span.kind == .bridge ? 0 : -Self.bedDrop) + Map3DLineBands.lift
-                    for piece in Self.pieces(of: points) {
+                    for piece in Self.pieces(of: base) {
                         mesh(at: piece[piece.count / 2]) { mesh in
                             mesh.addRibbon(along: piece, width: Map3DLineBands.width, offset: Map3DLineBands.offset(on: span.kind), lift: lift,
                                            top: color)

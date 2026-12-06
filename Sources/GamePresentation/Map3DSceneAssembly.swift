@@ -138,6 +138,7 @@ extension Map3DScene {
                 builder.prepareRoadCutBuildings(Map3DFootprints(tiles: tiles, frame: worldFrame, region: fpRegion).buildings)
             }
             builder.state.roadBed = builder.roadBed(of: real)
+            builder.suppressEmbeddedTrenchesOnRoads()
             builder.time("road profiles")
         }
         // Decision 238: the city twice, in full and simplified for afar.
@@ -274,7 +275,6 @@ extension Map3DScene {
         // Decision 1035: a dog and pigeons on some forecourts.
         builder.addStationAnimals()
         builder.addBushesBesideTrack(cleared.union(builder.state.realTrains.realTrackCells), clearOf: builtOn)
-        builder.addWaterDucks(clearOf: cleared.union(builder.state.realTrains.realTrackCells).union(builtOn))
         builder.mark("trees, bushes and platform things")
         // Decision 229 續: the street lights' pools, seen at night.
         builder.addLampPools()

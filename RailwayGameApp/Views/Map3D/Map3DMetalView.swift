@@ -839,6 +839,10 @@ final class Map3DMetalView: MTKView {
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
         noSunMap = makeSunMap(device: device, side: 1)
+        registerForTraitChanges([UITraitDisplayScale.self]) { [weak self] (_: Map3DMetalView, _) in
+            self?.updateScaleAndViewport()
+            self?.setNeedsLayout()
+        }
         startClimbing()
         applyQuality()
     }
@@ -1245,14 +1249,26 @@ final class Map3DMetalView: MTKView {
     /// trains' lamps' glows, already placed.
     private static let sceneInstance: [Float] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1]
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
+    private func updateScaleAndViewport() {
         // 2026-10-21 (decision 238's later note): fewer pixels once the GPU
-        // keeps over its budget.
-        let scale = CGFloat(Map3DDrawScale.scale(display: Double(traitCollection.displayScale), lowered: drawsFewerPixels,
-                                                 points: Double(bounds.width * bounds.height)))
-        if scale > 0, contentScaleFactor != scale { contentScaleFactor = scale }
-        camera.viewport = (Float(max(bounds.width, 1)), Float(max(bounds.height, 1)))
+        // keeps over its budget. Decision 1194: update scale before MTKView
+        // resizes its drawable so folded/unfolded screen switches keep exact
+        // displayScale without stale drawables.
+        let displayScale = Double(traitCollection.displayScale)
+        if displayScale > 0 {
+            let scale = CGFloat(Map3DDrawScale.scale(display: displayScale, lowered: drawsFewerPixels,
+                                                     points: Double(bounds.width * bounds.height)))
+            if scale > 0, contentScaleFactor != scale { contentScaleFactor = scale }
+        }
+        if bounds.width >= 1, bounds.height >= 1 {
+            camera.viewport = (Float(bounds.width), Float(bounds.height))
+        }
+    }
+
+    override func layoutSubviews() {
+        updateScaleAndViewport()
+        super.layoutSubviews()
+        updateScaleAndViewport()
     }
 
     /// Decision 333: follows `follow`'s train from now, flying there over
@@ -1624,6 +1640,7 @@ final class Map3DMetalView: MTKView {
     /// measured from before the drawable, so a wait for the screen read
     /// as work.
     override func draw(_ rect: CGRect) {
+        guard bounds.width >= 1, bounds.height >= 1, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
         let start = CACurrentMediaTime()
         var waited = 0.0
         shown = lighting
@@ -2101,15 +2118,10 @@ final class Map3DMetalView: MTKView {
                     } else {
                         drawn = signalModels?.model(run.model, group: run.group, clock: signalClock) ?? run.model
                     }
-                    // Track 4b + decision 1181: skip sub-pixel small/medium street props beyond their LOD
-                    // reach and swap detailed species trees/shrubs to 4–6-face far LODs at range.
-                    var drawnModel = drawn
-                    if let propLOD {
-                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance) else { continue }
-                        drawnModel = lod
-                    }
-                    guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
-                    runs.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    // Track 4b: skip sub-pixel small/medium street props beyond their LOD reach.
+                    if let propLOD, !propLOD.draws(model: drawn, chunkDistance: chunkDistance) { continue }
+                    guard drawn < models.buffers.count, models.buffers[drawn] != nil else { continue }
+                    runs.append(Map3DPropBatch.Run(source: source, model: drawn, first: run.first, count: run.count))
                     used = true
                 }
                 if used { sources.append(props.instances) }

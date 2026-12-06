@@ -31,7 +31,8 @@
     <string name="camera_desc_taipei">台北駅と高架鉄道群</string>
     <string name="camera_desc_101">信義エリアと台北101</string>
     <string name="camera_desc_train">走行中の列車を3Dで追尾</string>
-    <string name="camera_gesture_hint">1本指で回転 · 2本指でズームと移動</string>
+    <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動</string>
+    <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · C/T/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
     <string name="panel_trains_subtitle">列車を選んで3D追尾を開始</string>

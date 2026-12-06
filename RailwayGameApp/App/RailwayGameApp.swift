@@ -1131,14 +1131,21 @@ private struct AppRoot: View {
     let audio: GameAudio
     let gameCenter: GameCenterLink
 
-    /// The window's width class, which the layout follows (decision 656):
-    /// read here, at the window's root, since a sheet's own size class is
-    /// its card's, not the window's.
+    /// The window's width and height classes, which the layout follows
+    /// (decisions 656 and 1194): read here, at the window's root, since a
+    /// sheet's own size class is its card's, not the window's.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         RootView(launcher: launcher)
-            .environment(\.windowLayout, WindowLayout(device: .current, compactWidth: horizontalSizeClass == .compact))
+            .environment(
+                \.windowLayout,
+                WindowLayout(
+                    compactWidth: horizontalSizeClass == .compact,
+                    compactHeight: verticalSizeClass == .compact
+                )
+            )
             .environment(audio)
             .environment(gameCenter)
             // Sendable: SwiftUI keeps it and calls it when a tap comes.

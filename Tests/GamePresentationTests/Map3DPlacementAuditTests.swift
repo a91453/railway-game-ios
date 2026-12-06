@@ -126,6 +126,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DScenePlatforms.swift",
         "Sources/GamePresentation/Map3DTrench.swift",
         "Sources/GamePresentation/Map3DTrackCover.swift",
+        "Sources/GamePresentation/Map3DSceneTrack.swift",
+        "Sources/GamePresentation/Map3DTramStreet.swift",
         "Sources/GamePresentation/Map3DFrontage.swift",
         "Sources/GamePresentation/Map3DStations.swift",
         "Sources/GamePresentation/Map3DSceneAssembly.swift",
@@ -699,10 +701,9 @@ final class Map3DPlacementAuditTests: XCTestCase {
         }
         add("D4", low.count)
         // D5: track in a carriageway (a street track's, a level
-        // crossing's) off the road's top there, whatever kind of track
-        // the game draws it as.
-        for alignment in snapshot.edges where alignment.edge.structure != .tunnel {
-            let line = alignment.geometry.points.map { builder.point($0) + Map3DScene.Builder.lifted }
+        // crossing's) off the road's top there, using the actual drawn rail
+        // lines (decision 1196: street-flushed embedded rails follow Map3DRoadBed).
+        for (line, kind) in builder.state.track.trackLines where kind != .tunnel {
             guard line.contains(where: { abs($0.x) <= Float(half) + 50 && abs($0.z) <= Float(half) + 50 }),
                   let path = Map3DStreetLife.Path(line) else { continue }
             var flags: [Bool] = []
@@ -711,7 +712,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
                 let p = Point(x: Double(rail.x), z: Double(rail.z))
                 // On a viaduct or in a tunnel the street is not under it.
                 guard abs(p.x) <= half, abs(p.z) <= half, abs(rail.y - builder.drawnGround(x: rail.x, z: rail.z)) < 3,
-                      let under = surface(at: p, roads: roads, index: index, builder: &builder), under.carriageway else {
+                      let under = surface(at: p, roads: roads, index: index, builder: &builder, highest: true), under.carriageway else {
                     flags.append(false)
                     continue
                 }

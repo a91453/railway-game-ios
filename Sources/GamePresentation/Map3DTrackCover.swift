@@ -44,11 +44,19 @@ public struct Map3DTrackCover: Sendable {
         var underViaduct: Float { girderDepth + 4.6 }
     }
 
+    /// Decision 1196: one segment of an embedded surface track flushed to
+    /// `Map3DRoadBed`, stored so moving tram cars (`Map3DTrains`) and diamond
+    /// wing rails sit on the exact drawn rail top.
+    struct FlushSegment: Sendable {
+        let a: Map3DPoint
+        let b: Map3DPoint
+    }
+
     let pieces: [Piece]
     /// The pieces by the ``cell`` squares their boxes touch.
     let cells: [Map3DScene.ChunkKey: [Int]]
     /// Decision 375: the trenches of the track below the drawn ground.
-    let trenches: Map3DTrenches
+    var trenches: Map3DTrenches
     /// Decision 394: where each tunnel opens to the open air, on the rails
     /// (``Map3DScene/Builder/portalEnds(_:)``), for the cab view in a
     /// tunnel (``Map3DUnderground``).
@@ -56,6 +64,10 @@ public struct Map3DTrackCover: Sendable {
     /// Decision 876: what the scene this is of and the blocks of chunks
     /// built apart with it work out once between them.
     let shared: Map3DSharedBuild
+    /// Decision 1196: flushed embedded surface rail segments and their spatial
+    /// index (empty when no embedded track is flushed onto a road).
+    var flushSegments: [FlushSegment] = []
+    var flushCells: [Map3DScene.ChunkKey: [Int]] = [:]
 
     /// The squares the pieces are found by, in metres.
     static let cell: Float = 32
@@ -82,7 +94,7 @@ public struct Map3DTrackCover: Sendable {
         var pieces: [Piece] = []
         // Decision 1100: where the drawn tunnels meet the open.
         let portals = builder.shared.samples(of: snapshot).portals
-        var trenchLines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)])] = []
+        var trenchLines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)], isEmbedded: Bool)] = []
         // Height plan, phase 3: the platforms beside each edge, so its
         // trench is cut wide enough to hold them.
         var platforms: [TrackEdgeID: [[Map3DPoint]]] = [:]
@@ -154,7 +166,7 @@ public struct Map3DTrackCover: Sendable {
                         // Where it opens into a tunnel, as `portalEnds` finds.
                         let first = number == 0 ? portals.contains(alignment.edge.from) : spans[number - 1].kind == .tunnel
                         let last = number == spans.count - 1 ? portals.contains(alignment.edge.to) : spans[number + 1].kind == .tunnel
-                        trenchLines.append((line, runs, (first, last), buried))
+                        trenchLines.append((line, runs, (first, last), buried, kinds[alignment.edge.id] == .embedded))
                         for run in runs {
                             for index in run { grounds[index] = min(grounds[index], line[index].y - Map3DScene.Builder.bedDrop) }
                         }
@@ -220,6 +232,9 @@ public struct Map3DTrackCover: Sendable {
     /// The drawn ground's height at `point` on the rails, in metres, and
     /// whether it is in a tunnel; `nil` if it is on none of the track.
     public func ground(at point: Map3DPoint) -> (height: Float, inTunnel: Bool)? {
+        if let flushY = embeddedRailY(at: point) {
+            return (flushY - Map3DScene.Builder.embeddedFlushLift, false)
+        }
         guard let near = cells[Self.key(x: point.x, z: point.z)] else { return nil }
         var best: (distance: Float, ground: Float, inTunnel: Bool)?
         for index in near {
@@ -245,5 +260,70 @@ public struct Map3DTrackCover: Sendable {
     /// Whether `point` on the rails is in a tunnel.
     public func isInTunnel(_ point: Map3DPoint) -> Bool {
         ground(at: point)?.inTunnel ?? false
+    }
+
+    /// Decision 1196: records a flushed embedded surface rail polyline so
+    /// moving tram cars and diamond crossings query the exact drawn rail top.
+    mutating func recordEmbeddedFlush(_ line: [Map3DPoint]) {
+        guard line.count >= 2 else { return }
+        let pad = Self.reach
+        for (a, b) in zip(line, line.dropFirst()) {
+            let dx = b.x - a.x, dz = b.z - a.z
+            guard dx * dx + dz * dz > 1e-6 else { continue }
+            let index = flushSegments.count
+            flushSegments.append(FlushSegment(a: a, b: b))
+            let low = Self.key(x: min(a.x, b.x) - pad, z: min(a.z, b.z) - pad)
+            let high = Self.key(x: max(a.x, b.x) + pad, z: max(a.z, b.z) + pad)
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    flushCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(index)
+                }
+            }
+        }
+    }
+
+    /// Decision 1196: merges flushed embedded segments from `other` whose
+    /// midpoints satisfy `keep`, used by incremental scene rebuilds.
+    mutating func mergeEmbeddedFlush(from other: Map3DTrackCover, keeping keep: (Map3DPoint) -> Bool) {
+        guard !other.flushSegments.isEmpty else { return }
+        let pad = Self.reach
+        for seg in other.flushSegments {
+            let mid = (seg.a + seg.b) * 0.5
+            guard keep(mid) else { continue }
+            let index = flushSegments.count
+            flushSegments.append(seg)
+            let low = Self.key(x: min(seg.a.x, seg.b.x) - pad, z: min(seg.a.z, seg.b.z) - pad)
+            let high = Self.key(x: max(seg.a.x, seg.b.x) + pad, z: max(seg.a.z, seg.b.z) + pad)
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    flushCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(index)
+                }
+            }
+        }
+    }
+
+    /// Decision 1196: the drawn rail-top height of a flushed embedded surface
+    /// track at `point` (horizontal match within ``reach``, vertical match
+    /// within ``Map3DScene/Builder/embeddedFlushReach`` + 0.5 m so elevated
+    /// viaducts above a street tram are never snapped down); `nil` if none.
+    func embeddedRailY(at point: Map3DPoint) -> Float? {
+        guard let near = flushCells[Self.key(x: point.x, z: point.z)] else { return nil }
+        let verticalGuard = Map3DScene.Builder.embeddedFlushReach + 0.5
+        var best: (distance: Float, y: Float)?
+        for index in near {
+            let seg = flushSegments[index]
+            let dx = seg.b.x - seg.a.x, dz = seg.b.z - seg.a.z
+            let squared = dx * dx + dz * dz
+            guard squared > 1e-6 else { continue }
+            let share = min(max(((point.x - seg.a.x) * dx + (point.z - seg.a.z) * dz) / squared, 0), 1)
+            let on = seg.a + (seg.b - seg.a) * share
+            let ox = point.x - on.x, oz = point.z - on.z
+            let distance = (ox * ox + oz * oz).squareRoot()
+            guard distance <= Self.reach, abs(point.y - on.y) <= verticalGuard else { continue }
+            if best.map({ distance < $0.distance }) ?? true {
+                best = (distance, on.y)
+            }
+        }
+        return best?.y
     }
 }

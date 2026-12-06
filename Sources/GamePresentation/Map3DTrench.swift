@@ -39,6 +39,9 @@ struct Map3DTrenches: Sendable {
         /// How far the rim reaches each side: as far as the floor where
         /// another trench runs beside (no slope between them).
         let rim: (minus: Float, plus: Float)
+        /// Decision 1196: whether this trench section belongs to an embedded
+        /// track (suppressed wherever the track flushes onto a road).
+        var isEmbedded: Bool = false
 
         /// The floor's height: a little under the bed's top, so its sides
         /// show.
@@ -52,6 +55,8 @@ struct Map3DTrenches: Sendable {
     /// Where each run opens into a tunnel: at its first section, at its
     /// last; the trench's end there is closed round the portal.
     let portalEnds: [(first: Bool, last: Bool)]
+    /// Decision 672: tunnel bore bank cuts (preserved when filtering runs).
+    let bores: [[Section]]
     /// The corridors cut out of the ground: one convex piece between each
     /// two sections of a run, level, in scene metres, with the floor's
     /// height along it.
@@ -63,6 +68,7 @@ struct Map3DTrenches: Sendable {
     init() {
         runs = []
         portalEnds = []
+        bores = []
         pieces = []
         cells = [:]
     }
@@ -113,6 +119,7 @@ struct Map3DTrenches: Sendable {
     init(runs: [[Section]], portalEnds: [(first: Bool, last: Bool)], bores: [[Section]] = []) {
         self.runs = runs
         self.portalEnds = portalEnds
+        self.bores = bores
         var pieces: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
         for run in runs + bores {
             for (a, b) in zip(run, run.dropFirst()) {
@@ -153,6 +160,44 @@ struct Map3DTrenches: Sendable {
     }
 
     var isEmpty: Bool { pieces.isEmpty }
+
+    /// Decision 1196: removes embedded-track trench sections where `drop` holds
+    /// (typically where the embedded track flushes onto a road carriageway),
+    /// keeping non-embedded trenches, off-road embedded cuttings, and tunnel bores.
+    func withoutEmbedded(_ drop: (Map3DPoint) -> Bool) -> Map3DTrenches {
+        guard runs.contains(where: { $0.first?.isEmbedded == true }) else { return self }
+        var keptRuns: [[Section]] = []
+        var keptEnds: [(first: Bool, last: Bool)] = []
+        var changed = false
+        for (run, ends) in zip(runs, portalEnds) {
+            guard run.first?.isEmbedded == true else {
+                keptRuns.append(run)
+                keptEnds.append(ends)
+                continue
+            }
+            var current: [Section] = []
+            var startedAtZero = true
+            for (index, section) in run.enumerated() {
+                if drop(section.rail) {
+                    changed = true
+                    if current.count >= 2 {
+                        keptRuns.append(current)
+                        keptEnds.append((startedAtZero && ends.first, false))
+                    }
+                    current = []
+                    startedAtZero = false
+                } else {
+                    if current.isEmpty { startedAtZero = index == 0 }
+                    current.append(section)
+                }
+            }
+            if current.count >= 2 {
+                keptRuns.append(current)
+                keptEnds.append((startedAtZero && ends.first, ends.last))
+            }
+        }
+        return changed ? Map3DTrenches(runs: keptRuns, portalEnds: keptEnds, bores: bores) : self
+    }
 
     /// Height plan, phase 3: which samples of `line` (a stretch of track)
     /// run beside one of `platforms` (the centre lines of the platforms
@@ -282,12 +327,12 @@ extension Map3DTrackCover {
     /// sample of a line where a platform would lie under the ground
     /// (``Map3DTrenches/buriesPlatform(ground:rail:)``), where the floor
     /// reaches ``Map3DTrenches/platformReach`` on the sides marked.
-    static func trenches(_ lines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)])],
+    static func trenches(_ lines: [(line: [Map3DPoint], runs: [ClosedRange<Int>], opens: (first: Bool, last: Bool), platform: [(minus: Bool, plus: Bool)], isEmbedded: Bool)],
                          bores: [[Map3DTrenches.Section]] = [], builder: inout Map3DScene.Builder) -> Map3DTrenches {
         // Every trench's centre line, to find one beside.
         var segments: [(a: Map3DPoint, b: Map3DPoint)] = []
         var cells: [Map3DScene.ChunkKey: [Int]] = [:]
-        for (line, runs, _, _) in lines {
+        for (line, runs, _, _, _) in lines {
             for run in runs {
                 for index in run.dropFirst() {
                     let a = line[index - 1], b = line[index]
@@ -319,7 +364,7 @@ extension Map3DTrackCover {
         }
         var runs: [[Map3DTrenches.Section]] = []
         var portalEnds: [(first: Bool, last: Bool)] = []
-        for (line, lineRuns, opens, platform) in lines {
+        for (line, lineRuns, opens, platform, isEmbedded) in lines {
             let across = Map3DMesh.acrossDirections(line)
             // Phase 3: where the track itself lies in the ground (as
             // `trenchRuns` reads it); elsewhere in a run, but for the
@@ -357,7 +402,7 @@ extension Map3DTrackCover {
                         return (floor, rim)
                     }
                     let minus = reach(-1, side.minus), plus = reach(1, side.plus)
-                    sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim)))
+                    sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim), isEmbedded: isEmbedded))
                 }
                 runs.append(sections)
                 portalEnds.append((opens.first && run.lowerBound == 0, opens.last && run.upperBound == line.count - 1))

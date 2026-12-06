@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-resort-hotel-lodge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-resort-hotel-lodge" : {
+      "hash" : "fe788cc8680f8fe9",
+      "triangles" : 5447
+    },
+    "hk-resort-hotel-lodge-far" : {
+      "hash" : "a9a4a4ee1276fbaa",
+      "triangles" : 2394
+    }
+  }
+}

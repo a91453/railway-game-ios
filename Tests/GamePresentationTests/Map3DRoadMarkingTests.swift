@@ -405,7 +405,7 @@ final class Map3DRoadMarkingTests: XCTestCase {
         // 4 km of primary road, a stop every 420 m, none at the junction.
         XCTAssertGreaterThanOrEqual(count(.busStop), 8)
         XCTAssertGreaterThan(count(.vending), 0)
-        let furniture = Set([Map3DProp.tree, .lamp, .pole].compactMap { Builder.propModels[$0] } + Builder.railCTreeModels.values)
+        let furniture = Set([Map3DProp.tree, .lamp, .pole].compactMap { Builder.propModels[$0] })
         for stop in instances where stop.model == Builder.propModels[.busStop] {
             let x = stop.transform[12], z = stop.transform[14]
             // On the pavement beside the road (4.5 m half, 3 m pavement),
@@ -494,14 +494,8 @@ final class Map3DRoadMarkingTests: XCTestCase {
         XCTAssertGreaterThan(vending.maximum.y, 0.4, "its front toward the road")
         // The power-saving look leaves the small things out, and since
         // decision 458 the bush clumps, since decision 467 the post boxes
-        // and stop poles, and since decision 1181 the low shrubs and lake ducks.
-        for name in Map3DRailCTrees.shrubUnits.map(\.rawValue) + [Map3DWaterDuck.modelName] {
-            let model = try XCTUnwrap(pack.models.first { $0.name == name }, name)
-            XCTAssertLessThanOrEqual(model.triangleCount, 320, name)
-        }
-        let expectedLeftOut = 2 + Map3DSceneryProp.bushClumps.count + Map3DSceneryProp.streetFurniture.count
-            + Map3DRailCTrees.shrubUnits.count + 1
-        XCTAssertEqual(Map3DProp.modelsLeftOut(.saving).count, expectedLeftOut)
+        // and stop poles.
+        XCTAssertEqual(Map3DProp.modelsLeftOut(.saving).count, 2 + Map3DSceneryProp.bushClumps.count + Map3DSceneryProp.streetFurniture.count)
         XCTAssertTrue(Map3DProp.modelsLeftOut(.automatic).isEmpty)
         XCTAssertTrue(Map3DProp.modelsLeftOut(.high).isEmpty)
     }

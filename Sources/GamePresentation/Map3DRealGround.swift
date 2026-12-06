@@ -19,9 +19,6 @@ extension Map3DScene.Builder {
         /// by the 64 m cell, each area's rings cut to the cell; where the
         /// railway crosses one, it is on a truss.
         var waterCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
-        /// Decision 1181: calm inland lakes and ponds (`area.isLake`), for
-        /// placing swimming ducks (`Map3DWaterDuck`).
-        var lakeCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         /// Decision 458: the base map's woods and grass the same way, for
         /// the conifers and the bushes beside the line.
         var woodCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
@@ -107,7 +104,10 @@ extension Map3DScene.Builder {
         var taken = TakenGround()
         // Decision 865 / 1182: its roads' beds, before anything is laid on them
         // (already prepared before `addGround` in `Map3DScene`, built here if a caller skipped that step).
-        if state.roadBed.isEmpty { state.roadBed = roadBed(of: map) }
+        if state.roadBed.isEmpty {
+            state.roadBed = roadBed(of: map)
+            suppressEmbeddedTrenchesOnRoads()
+        }
         // Decision 391: its bridges' decks, before the roads on them.
         state.roadBridges = bridgeDecks(of: map, frame: RealWorldFrame(world: world))
         // Decision 1051: where its roads meet the track, as decision 391 ruled.
@@ -463,9 +463,7 @@ extension Map3DScene.Builder {
                 }
                 // Decision 407: where the railway crosses water on a truss.
                 if area.cover == .water && covered > 0 {
-                    let chunkKey = Map3DScene.ChunkKey(column: column, row: row)
-                    state.baseMap.waterCells[chunkKey, default: []].append(cellRings)
-                    if area.isLake { state.baseMap.lakeCells[chunkKey, default: []].append(cellRings) }
+                    state.baseMap.waterCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
                 }
                 // Decision 458: where the conifers and bushes may stand.
                 if area.cover == .wood && covered > 0 {
@@ -1291,11 +1289,6 @@ extension Map3DScene.Builder {
         Map3DModelCatalog.standard.index(of: prop.modelName).map { (prop, $0) }
     })
 
-    /// Decision 1181: species trees and shrubs from ``Map3DRailCTrees``.
-    static let railCTreeModels: [Map3DRailCTrees.Unit: Int] = Dictionary(uniqueKeysWithValues: Map3DRailCTrees.Unit.allCases.compactMap { unit in
-        Map3DModelCatalog.standard.index(of: unit.rawValue).map { (unit, $0) }
-    })
-
     /// Trees, lights and poles along `map`'s roads (not on ramps, nor
     /// within 9 m of a junction, where they would stand in the other
     /// road), each tile's share on its own ground, the same every time.
@@ -1393,23 +1386,9 @@ extension Map3DScene.Builder {
                             guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                             // Its left, where a light's arm reaches, toward the road.
                             let forward = side > 0 ? Map3DPoint(Float(-along.x), 0, Float(-along.z)) : Map3DPoint(Float(along.x), 0, Float(along.z))
-                            var drawnModel = model
-                            var scale: Float = 1
-                            var tint = Map3DColor.rgb(0xFFFFFF)
-                            if rule.prop == .tree {
-                                let baseScale = 0.8 + 0.45 * map3DRandom(seed.0, seed.1, salt: 72)
-                                let tintRandom = map3DRandom(seed.0, seed.1, salt: 73)
-                                if let species = Map3DRailCTrees.streetSpecies(region: look.streets, random: map3DRandom(seed.0, seed.1, salt: 75)),
-                                   let speciesModel = Self.railCTreeModels[species] {
-                                    drawnModel = speciesModel
-                                    scale = baseScale * species.streetScaleFactor
-                                    tint = Map3DRailCTrees.tint(for: species, random: tintRandom, woodland: false)
-                                } else {
-                                    scale = baseScale
-                                    tint = Self.pick(Map3DProp.greens, tintRandom)
-                                }
-                            }
-                            props[key(of: foot), default: []].append(.prop(drawnModel, at: foot, forward: forward, scale: scale, tint: tint))
+                            let scale: Float = rule.prop == .tree ? 0.8 + 0.45 * map3DRandom(seed.0, seed.1, salt: 72) : 1
+                            let tint = rule.prop == .tree ? Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73)) : Map3DColor.rgb(0xFFFFFF)
+                            props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward, scale: scale, tint: tint))
                         }
                     }
                 }

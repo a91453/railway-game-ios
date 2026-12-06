@@ -541,6 +541,7 @@ Hong Kong dollars	香港ドル
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
+Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
@@ -713,6 +714,7 @@ Kumamoto City Tram trams added after buying the line now keep to 40 km/h like th
 Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
+Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kyushu Shinkansen	九州新幹線
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック

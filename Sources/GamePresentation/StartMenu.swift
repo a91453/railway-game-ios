@@ -91,13 +91,26 @@ public enum StartMenuPlacement {
         device != .iPhone
     }
 
+    /// Whether the menu is stood in the screen's height in `layout`
+    /// (decision 1194): wide windows (iPads, Macs, and an unfolded iPhone
+    /// Duo) centre the menu optically; narrow windows keep it at the top.
+    public static func centres(in layout: WindowLayout) -> Bool {
+        layout == .wide
+    }
+
     /// The room above the menu, in points, on a screen `screenHeight`
     /// tall with a menu `menuHeight` tall: ``margin`` on an iPhone and
     /// where the menu fills the screen (it scrolls then, from the top);
     /// otherwise ``margin`` and ``shareAbove`` of the free height, so the
     /// menu and its two margins fill the screen without scrolling.
     public static func roomAbove(screenHeight: Double, menuHeight: Double, on device: DeviceFamily) -> Double {
-        guard centres(on: device) else { return margin }
+        roomAbove(screenHeight: screenHeight, menuHeight: menuHeight, in: centres(on: device) ? .wide : .narrow)
+    }
+
+    /// The room above the menu, in points, on a screen `screenHeight`
+    /// tall with a menu `menuHeight` tall in `layout` (decision 1194).
+    public static func roomAbove(screenHeight: Double, menuHeight: Double, in layout: WindowLayout) -> Double {
+        guard centres(in: layout) else { return margin }
         let free = screenHeight - menuHeight - 2 * margin
         guard free > 0 else { return margin }
         return margin + free * shareAbove

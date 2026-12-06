@@ -65,6 +65,12 @@
 /// 26 → 24, D10 54 → 15, D11 323 → 222), Japan (D5 21 → 20, D11
 /// 32 → 31), and Finland (D7 9 → 5, D11 48 → 29); whole baselines
 /// await the nightly `PLACEMENT_AUDIT=1` run.
+///
+/// Decision 1196 (TRAM-EMBEDDED-FLUSH, 2026-12-06): ground-level embedded
+/// streetcars/LRTs subdivide at 2 m and flush directly to `Map3DRoadBed`
+/// (+0.015 m) instead of lifting roads up to `railLift`, dropping sample
+/// Japan R1 4 → 3, D2 7 → 1, D5 20 → 4, D11 31 → 12 (D6 8 → 10 as two
+/// formerly floating street tram stops now sit at road surface level).
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

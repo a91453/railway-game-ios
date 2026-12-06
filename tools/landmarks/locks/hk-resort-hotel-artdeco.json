@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-resort-hotel-artdeco: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-resort-hotel-artdeco" : {
+      "hash" : "11c4612fc08b6f74",
+      "triangles" : 2218
+    },
+    "hk-resort-hotel-artdeco-far" : {
+      "hash" : "ab89f7236204bef3",
+      "triangles" : 1077
+    }
+  }
+}

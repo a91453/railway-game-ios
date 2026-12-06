@@ -47,20 +47,34 @@ public enum DeviceFamily: CaseIterable, Hashable, Sendable {
 }
 
 /// How much room the game's window has, which the layout follows rather
-/// than the device (decision 656, the L15 review's L15-6): an iPad's
-/// window in Split View, Slide Over or a small Stage Manager window is as
-/// narrow as an iPhone's, and is laid out as one.
+/// than the device (decisions 656 and 1194, the L15 review's L15-6): an
+/// iPad's window in Split View, Slide Over or a small Stage Manager window
+/// is as narrow as an iPhone's, and is laid out as one; an unfolded iPhone
+/// Duo is `regular × regular` and lays out as `.wide` (with side panels
+/// degraded below 700 pt, ``SidePanelWidth/placement(screenWidth:compactHeight:)``),
+/// while an ordinary large iPhone held sideways (`regular × compact`) keeps
+/// `.narrow`.
 public enum WindowLayout: CaseIterable, Hashable, Sendable {
-    /// An iPhone, or a window as narrow as one (a compact width).
+    /// A compact-width window, or a compact-height landscape phone.
     case narrow
-    /// An iPad's or a Mac's window of regular width.
+    /// A window of regular width and regular height (iPads, Macs, and an
+    /// unfolded iPhone Duo).
     case wide
 
-    /// The layout of a window on `device`, `compactWidth` when its
-    /// horizontal size class is compact. An iPhone stays narrow on its
-    /// side too, where the larger ones are of regular width.
+    /// The layout of a window from its size classes (decision 1194): `.wide`
+    /// only when neither horizontal nor vertical size class is compact.
+    public init(compactWidth: Bool, compactHeight: Bool) {
+        self = !compactWidth && !compactHeight ? .wide : .narrow
+    }
+
+    /// Convenience initializer when only the device family and width class
+    /// are known (decision 656): an ordinary single-screen iPhone with
+    /// regular width is held on its side (`compactHeight: true`) and stays
+    /// narrow. Views should call ``init(compactWidth:compactHeight:)`` so
+    /// an unfolded iPhone Duo (`regular × regular`) becomes `.wide`.
     public init(device: DeviceFamily, compactWidth: Bool) {
-        self = device != .iPhone && !compactWidth ? .wide : .narrow
+        let compactHeight = device == .iPhone && !compactWidth
+        self.init(compactWidth: compactWidth, compactHeight: compactHeight)
     }
 
     /// Whether a lesson's track step moves the map to show both towns

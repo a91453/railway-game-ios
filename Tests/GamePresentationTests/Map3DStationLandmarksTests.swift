@@ -13,15 +13,16 @@ import XCTest
 final class Map3DStationLandmarksTests: XCTestCase {
     private static let metre = Double(WorldCoordinate.unitsPerMetre)
 
-    /// The six station landmarks (Mojiko's, Penny's Bay's and Takeo-Onsen's
-    /// too) are registered as such, and Kumamoto's tower is not (no track runs
-    /// through it).
+    /// The seven station landmarks (Mojiko's, Penny's Bay's, Takeo-Onsen's
+    /// and Kurume's too) are registered as such, and Kumamoto's tower is not
+    /// (no track runs through it).
     func testTheStationLandmarks() {
         let stations = Map3DLandmarkRegistry.landmarks.filter { $0.station != nil }.map(\.id)
-        XCTAssertEqual(Set(stations), ["hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station", "hk-resort-station", "jp-station-takeo-onsen"])
+        XCTAssertEqual(Set(stations), ["hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station", "hk-resort-station", "jp-station-takeo-onsen", "jp-station-kurume"])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
         XCTAssertEqual(Map3DTakeoOnsenStation.registration.station?.railHeight, 10)
+        XCTAssertEqual(Map3DKurumeStation.registration.station?.railHeight, 11.5)
     }
 
     /// The builder round `landmark` on `world`, its track, platforms,
@@ -264,6 +265,54 @@ final class Map3DStationLandmarksTests: XCTestCase {
             let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
             XCTAssertTrue(buildings.notice.contains("plateau-41206-takeo-shi-2022"), "\(language): PLATEAU Takeo 2022 credit")
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022" })
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
+        }
+    }
+
+    /// Decision 1197: Kurume Station (`jp-station-kurume`) stands on Kyushu's
+    /// (`fukuoka`) map both before and after acquiring the Kyushu Shinkansen
+    /// (`kyushushinkansen:KS`), its 11.5 m elevated rail deck aligned to the
+    /// drawn viaduct rails, replacing the game's generic station house and kit
+    /// canopy while keeping the side platforms, and crediting Project PLATEAU
+    /// Kurume City (2020) (PDL 1.0) in Data Sources.
+    func testKurumeStandsOverTheKyushuShinkansen() throws {
+        let landmark = Map3DKurumeStation.registration
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let (_, before) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+        XCTAssertTrue(before.contains(landmark.id), "jp-station-kurume before KS is bought")
+
+        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == KyushuShinkansenTests.id }, "missing \(KyushuShinkansenTests.id)")
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let world = session.world
+        let stop = try XCTUnwrap(world.stations.first { $0.name == "久留米" }?.id, "久留米 station")
+
+        let (builder, built) = try Self.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        var probe = builder
+        let place = probe.stationLandmarkPlace(landmark, snapshot: world.railwaySnapshot(), frame: frame)
+        let model = try XCTUnwrap(landmark.station?.railHeight)
+        let half = Map3DHongKongLandmark.body(of: landmark.model(full: true))
+        let drawn = try XCTUnwrap(place.room.railHeight(near: place.centre, within: max(half.x, half.y)),
+                                  "jp-station-kurume: the viaduct's rails under it")
+        print("STATION-LANDMARK jp-station-kurume: ground \(place.ground) m, rails \(String(describing: place.rails)), drawn \(drawn) m, centre \(place.centre), intrusion \(place.intrusion) m² (\(place.share * 100) %) cut, stands=\(place.stands)")
+
+        XCTAssertTrue(place.stands, "jp-station-kurume must stand after KS is bought (share=\(place.share))")
+        XCTAssertTrue(built.contains(landmark.id), "jp-station-kurume built after KS is bought")
+        XCTAssertLessThanOrEqual(place.share, Map3DScene.Builder.stationCutShare)
+        XCTAssertEqual(place.ground + (place.rails?.drawn ?? model), drawn, accuracy: 0.01, "jp-station-kurume: its rails on the viaduct's")
+        XCTAssertLessThan(place.room.intrusion(of: place.mesh(landmark.model(full: true))), 0.01, "jp-station-kurume cut clear")
+        XCTAssertTrue(builder.state.stations.underStationLandmarks.contains(stop), "久留米 stands under jp-station-kurume")
+        XCTAssertTrue(builder.state.stations.shellRoofed.contains(stop), "no generic kit canopy under jp-station-kurume")
+        XCTAssertFalse(builder.state.platforms.laidPlatforms.filter { $0.station == stop }.isEmpty, "laid platforms stay")
+        for footprint in builder.state.stations.houseFootprints {
+            let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+            XCTAssertFalse(place.plan.covers(middle), "no generic station house under jp-station-kurume")
+        }
+
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+            XCTAssertTrue(buildings.notice.contains("plateau-40203-kurume-shi-2020"), "\(language): PLATEAU Kurume 2020 credit")
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020" })
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
         }
     }

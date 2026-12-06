@@ -800,7 +800,7 @@ extension Map3DScene.Builder {
         // as it is laid when bought, at its grades in turn; not taut, as
         // each window would be pulled between its own ends.
         let smooth = viaduct == .highSpeed
-        let tram = RealBranchLine.streetTramStop(system: system) != nil
+        let embedded = Self.embeddedRealSystems.contains(system)
         let grades = system == "sanyoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
         var rise: TrackRise?
         for grade in grades where rise == nil {
@@ -840,15 +840,12 @@ extension Map3DScene.Builder {
             let lift = max(height, drawn) - drawn
             var kind: TrackSectionKind = inTunnel ? .tunnel : lift > Map3DRealTrains.viaductHeight ? .viaduct
                 : lift > Map3DRealTrains.embankmentHeight ? .embankment : .surface
-            // Decision 1055: a street tram's rails on the level lie in the
-            // surface of the road they run along.
-            if tram, kind == .surface {
-                let ahead = path.point(at: min(distance + Self.metre, path.length)), behind = path.point(at: max(distance - Self.metre, 0))
-                let dx = ahead.x - behind.x, dy = ahead.y - behind.y, span = (dx * dx + dy * dy).squareRoot()
-                if span > 0, let top = streetTop(at: Map3DBaseMap.Point(x: Double(flat.x), z: Double(flat.z)), along: (dx / span, dy / span)),
-                   abs(top - rail.y) < Map3DRoadBridges.embankment {
-                    rail.y = top
-                }
+            // Decision 1055 / 1196: a street tram's rails on the level lie flush
+            // in the unified roadbed's surface.
+            if embedded, kind.isGroundLevel,
+               let top = streetFlushTop(at: Map3DBaseMap.Point(x: Double(flat.x), z: Double(flat.z)), near: rail.y) {
+                rail.y = top + Self.embeddedFlushLift
+                kind = .surface
             }
             // Decision 407: a railway's bridge over a river, its truss.
             if viaduct == .railway, kind == .viaduct || kind == .embankment, isOverWater(rail) { kind = .bridge }
@@ -863,10 +860,26 @@ extension Map3DScene.Builder {
             guard run.count > 1, let first = run.first else { return }
             let kind = kinds[first]
             guard kind != .tunnel else { return }
-            var kept = stride(from: 0, to: run.count, by: 2).map { points[run[$0]] }
-            if run.count % 2 == 0, let last = run.last { kept.append(points[last]) }
-            // Decision 984: at the real line's gauge.
-            for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, gauges: gauges) }
+            if embedded, kind.isGroundLevel, !state.roadBed.isEmpty {
+                let flushed = flushEmbeddedLine(run.map { points[$0] }, isOnGround: true)
+                if flushed.inStreet.contains(true) {
+                    for sub in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
+                        for piece in Self.pieces(of: sub.points) {
+                            addTrackPiece(piece, kind: sub.inStreet ? .surface : kind, viaduct: viaduct, track: .embedded,
+                                          gauges: gauges, flushInStreet: sub.inStreet)
+                        }
+                    }
+                } else {
+                    var kept = stride(from: 0, to: run.count, by: 2).map { points[run[$0]] }
+                    if run.count % 2 == 0, let last = run.last { kept.append(points[last]) }
+                    for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, track: .embedded, gauges: gauges) }
+                }
+            } else {
+                var kept = stride(from: 0, to: run.count, by: 2).map { points[run[$0]] }
+                if run.count % 2 == 0, let last = run.last { kept.append(points[last]) }
+                // Decision 984: at the real line's gauge.
+                for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, gauges: gauges) }
+            }
             // Decision 941 (later): where a road may cross it on the level.
             if kind == .surface { state.realTrains.realSurfaceLines.append(run.map { points[$0] }) }
             let cell = Double(Land.cellLength)
@@ -1180,6 +1193,7 @@ extension Map3DScene.Builder {
             }
             let siteBought = bought[track.system]
             let viaduct = Map3DViaduct(system: track.system)
+            let embedded = Self.embeddedRealSystems.contains(track.system)
             // Decision 984: at the real line's gauge.
             let gauges = Map3DTrackGauge.drawn(realLine: track.system, map: look.gauge)
             var points: [Map3DPoint?] = Array(repeating: nil, count: samples.count)
@@ -1204,10 +1218,18 @@ extension Map3DScene.Builder {
                     } else {
                         inTunnel = track.kind == .tunnel || height < -Map3DRealTrains.tunnelDepth
                     }
-                    let rail = Map3DPoint(flat.x, drawn + (inTunnel ? height : max(height, 0)), flat.z) + Self.lifted
-                    points[index] = rail
-                    kinds[index] = inTunnel ? .tunnel : height > Map3DRealTrains.viaductHeight ? .viaduct
+                    var rail = Map3DPoint(flat.x, drawn + (inTunnel ? height : max(height, 0)), flat.z) + Self.lifted
+                    var kind: TrackSectionKind = inTunnel ? .tunnel : height > Map3DRealTrains.viaductHeight ? .viaduct
                         : height > Map3DRealTrains.embankmentHeight ? .embankment : .surface
+                    // Decision 1196: flush unbought street-running tram/LRT
+                    // tracks and their moving scenery trains to Map3DRoadBed.
+                    if embedded, kind.isGroundLevel,
+                       let top = streetFlushTop(at: Map3DBaseMap.Point(x: Double(flat.x), z: Double(flat.z)), near: rail.y) {
+                        rail.y = top + Self.embeddedFlushLift
+                        kind = .surface
+                    }
+                    points[index] = rail
+                    kinds[index] = kind
                     // Decision 407: a railway's bridge over a river, its truss.
                     if viaduct == .railway, kinds[index] == .viaduct || kinds[index] == .embankment, isOverWater(rail) { kinds[index] = .bridge }
                     // Decision 742: the way the real track runs here.
@@ -1224,7 +1246,7 @@ extension Map3DScene.Builder {
                                    isService: track.isService, isTunnel: kinds[index - 1] == .tunnel || kinds[index] == .tunnel), system: track.system)
                 }
                 layRealRun(range, points: points, kinds: kinds, shown: shown, cells: samples.map { ($0.x, $0.y) },
-                           along: samples.map(\.along), viaduct: viaduct, gauges: gauges)
+                           along: samples.map(\.along), viaduct: viaduct, gauges: gauges, embedded: embedded)
             }
         }
         return laid
@@ -1241,19 +1263,39 @@ extension Map3DScene.Builder {
     /// of it, which stand within ``Map3DSceneRebuild/reach`` of the change:
     /// the rest of the track, kilometres on, is laid as before.
     private mutating func layRealRun(_ range: ClosedRange<Int>, points: [Map3DPoint?], kinds: [TrackSectionKind], shown: [Bool],
-                                     cells: [(x: Double, y: Double)], along: [Double], viaduct: Map3DViaduct, gauges: [Float]) {
+                                     cells: [(x: Double, y: Double)], along: [Double], viaduct: Map3DViaduct, gauges: [Float],
+                                     embedded: Bool = false) {
         var run: [Int] = []
         func lay() {
             defer { run = [] }
             guard run.count > 1, let first = run.first, let last = run.last else { return }
             let kind = kinds[first]
             guard kind != .tunnel else { return }
-            // Its ends, and every even sample of the track between.
-            let kept = run.filter { $0 == first || $0 == last || $0 % 2 == 0 }.filter { points[$0] != nil }
-            // Decision 600: the rails near only.
-            for piece in Self.pieces(of: kept, along: along) {
-                addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
-                              gauges: gauges)
+            if embedded, kind.isGroundLevel, !state.roadBed.isEmpty {
+                let raw = run.compactMap { points[$0] }
+                let flushed = flushEmbeddedLine(raw, isOnGround: true)
+                if flushed.inStreet.contains(true) {
+                    for sub in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
+                        for piece in Self.pieces(of: sub.points) {
+                            addTrackPiece(piece, kind: sub.inStreet ? .surface : kind, viaduct: viaduct, railsNear: true,
+                                          track: .embedded, gauges: gauges, flushInStreet: sub.inStreet)
+                        }
+                    }
+                } else {
+                    let kept = run.filter { $0 == first || $0 == last || $0 % 2 == 0 }.filter { points[$0] != nil }
+                    for piece in Self.pieces(of: kept, along: along) {
+                        addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
+                                      track: .embedded, gauges: gauges)
+                    }
+                }
+            } else {
+                // Its ends, and every even sample of the track between.
+                let kept = run.filter { $0 == first || $0 == last || $0 % 2 == 0 }.filter { points[$0] != nil }
+                // Decision 600: the rails near only.
+                for piece in Self.pieces(of: kept, along: along) {
+                    addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
+                                  gauges: gauges)
+                }
             }
             // Decision 941 (later): where a road may cross it on the level.
             if kind == .surface { state.realTrains.realSurfaceLines.append(run.compactMap { points[$0] }) }

@@ -570,6 +570,17 @@ extension Map3DScene.Builder {
                                 ? Float(abs(dx * Double(piece.b.z - piece.a.z) - dz * Double(piece.b.x - piece.a.x)) / length) / trackLength : 0
                             let t = trackLength > 0 ? Float(((at.x - c.x) * (d.x - c.x) + (at.z - c.z) * (d.z - c.z)) / Double(trackLength * trackLength)) : 0
                             let rail = piece.a.y + (piece.b.y - piece.a.y) * min(max(t, 0), 1), bed = rail - Self.bedDrop
+                            // Decision 1196: embedded ground tram tracks within
+                            // flush range of the roadbed flush directly onto the
+                            // street surface, so crossing roads stay at grade
+                            // rather than building cutting/embankment overpasses.
+                            if piece.isEmbedded && !piece.isViaduct && !state.roadBed.isEmpty {
+                                let roadTop = roadGround(at: at, onDeck: false) + Self.lift(of: road.kind)
+                                if abs(rail - roadTop) < Self.embeddedFlushReach {
+                                    result.crossings[.level, default: 0] += 1
+                                    continue
+                                }
+                            }
                             // Decision 1051: ruled in ``Map3DCrossings``.
                             let surface = sine >= 0.5 ? drawnGround(x: Float(at.x), z: Float(at.z)) : .nan
                             var crossing = Map3DCrossings.roadMeetsTrack(sine: sine, viaduct: piece.isViaduct, bed: bed, ground: surface,

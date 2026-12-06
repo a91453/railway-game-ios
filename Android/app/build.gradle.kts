@@ -101,6 +101,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.window:window:1.5.1")
+    testImplementation("junit:junit:4.13.2")
     // BSD 2-Clause, as the iOS app's MapLibre (decision 97). It draws with
     // Vulkan (since 13.0); -Pmaplibre.opengl builds with its OpenGL ES
     // library instead, to tell a fault of the map from one of a device's Vulkan.
