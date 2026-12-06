@@ -298,6 +298,8 @@ An empty map with unlimited funds	資金無制限の白紙の地図
 An estimate from today's riders and fares. Weather, holidays and late trains change the real day.	今日の利用者と運賃からの見積もりです。天気、休日、遅れで実際は変わります。
 Angle station	角度付きの駅
 Ankeng light rail train	安坑ライトレール車両
+Announcements Muted	車内放送ミュート
+Announcements On	車内放送オン
 Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
 Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
@@ -530,7 +532,9 @@ By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
+Cab Announcements	車内放送
 Cab Visible	運転台を表示
+Cab announcements are muted. Tap to turn on.	車内放送はミュート中です。タップしてオンにします。
 Cabin	ゴンドラ
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ

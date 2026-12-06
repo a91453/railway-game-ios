@@ -134,6 +134,8 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements speak while following a train.
+    @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
     /// Decision 710: whether a run driven by hand that has just stopped is
     /// being looked at from beside the train (``ManualDrive/StopLook``).
     @State private var looksAtStop = false
@@ -466,6 +468,8 @@ struct Map3DPreviewScreen: View {
             feed.onPassingTrain = { [weak session] in session?.playSound?(.passingTrain) }
             feed.nearbyStationAmbience = { [weak session] ambience in session?.nearbyStationAmbience = ambience }
             session.isCabView = isInCabView
+            session.cabAnnouncerEnabled = cabAnnouncerEnabled
+            session.cabFollowView = activeTrainFollowView
             // Decision 702: what the aircraft followed is doing, and when
             // it can no longer be followed.
             feed.aircraftChanged = { [weak session] state, flight in session?.noteFollowedAircraft(state, of: flight) }
@@ -476,6 +480,12 @@ struct Map3DPreviewScreen: View {
         }
         .onChange(of: isInCabView, initial: true) { _, inCab in
             session.isCabView = inCab
+        }
+        .onChange(of: activeTrainFollowView, initial: true) { _, follow in
+            session.cabFollowView = follow
+        }
+        .onChange(of: cabAnnouncerEnabled, initial: true) { _, enabled in
+            session.cabAnnouncerEnabled = enabled
         }
         .onDisappear {
             if quickBuildTool != nil {
@@ -501,6 +511,7 @@ struct Map3DPreviewScreen: View {
             feed.nearbyStationAmbience = nil
             session.nearbyStationAmbience = nil
             session.isCabView = false
+            session.cabFollowView = nil
         }
         .sheet(item: $photo.snapshot) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
@@ -881,6 +892,16 @@ struct Map3DPreviewScreen: View {
         case .bus, .cabin, .ferry, .aircraft:
             return false
         }
+    }
+
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): active 3D follow view while
+    /// following a player train outside ambient idle mode, or `nil`.
+    private var activeTrainFollowView: Map3DFollow.View? {
+        guard ambientScreen?.ambient == nil,
+              let follow = followed(ambient: nil),
+              case .train = follow.subject
+        else { return nil }
+        return follow.view
     }
 
     private func followed(ambient: AmbientScreen?) -> Map3DFollow? {

@@ -143,6 +143,8 @@ struct Map3DDriveHeading: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements are active.
+    @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
 
     var body: some View {
         let language = session.language
@@ -284,6 +286,19 @@ struct Map3DDriveHeading: View {
                         }
                     }
                     .accessibilityIdentifier("map3D.drive.view.cabInterior")
+                }
+            }
+            // Decision 1190: quick mute toggle for cabin announcements during manual driving.
+            if CabAnnouncerMode.allows(view: view) {
+                Section {
+                    Toggle(isOn: $cabAnnouncerEnabled) {
+                        Label {
+                            Text(verbatim: CabAnnouncerMode.toggleTitle(in: language))
+                        } icon: {
+                            Image(systemName: cabAnnouncerEnabled ? "megaphone.fill" : "speaker.slash.fill")
+                        }
+                    }
+                    .accessibilityIdentifier("map3D.drive.view.cabAnnouncer")
                 }
             }
         } label: {

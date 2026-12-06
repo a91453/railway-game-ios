@@ -270,6 +270,14 @@ extension GameSession {
         return driving.track.isOnBridge(at: driving.drive.distance)
     }
 
+    /// Decision 1190: hand-driven leg progress in metres for cabin announcer triggers.
+    var manualDriveProgress: (coveredMetres: Double, remainingMetres: Double)? {
+        guard let driving = manualDriveRun?.driving, !driving.drive.isOver else { return nil }
+        let covered = max(0, driving.drive.distance)
+        let remaining = max(0, driving.drive.course.stop - driving.drive.distance)
+        return (covered, remaining)
+    }
+
     private func publishManualDrive() {
         let reading = manualDriveRun?.driving?.drive.reading ?? (manualDriveRun == nil ? nil : .waiting)
         guard reading != manualDriveReading else { return }

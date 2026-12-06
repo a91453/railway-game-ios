@@ -613,6 +613,7 @@ Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
 Souvenir shop upkeep	土産物店維持費
 Souvenir shops (daily)	土産物店（日次）
 Spare {0}	予備{0}
+Speaks next-stop and arrival announcements while following a train. Tap to mute.	列車に追従している間、次の停車駅と到着の車内放送を再生します。タップしてミュートします。
 Special	特殊
 Special Class	特等駅
 Speed	速度

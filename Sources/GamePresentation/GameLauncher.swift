@@ -202,6 +202,12 @@ public final class GameLauncher {
         didSet { session?.platformAmbienceSound = platformAmbienceSound }
     }
 
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin
+    /// announcements while following or driving a train; `nil` stops speech.
+    @ObservationIgnored public var cabAnnouncement: (@MainActor (CabAnnouncement?) -> Void)? {
+        didSet { session?.cabAnnouncement = cabAnnouncement }
+    }
+
     /// Decision 1088 (REF-MUSIC-MOOD-POOLS): tells the app the resolved
     /// ambient music mood pool whenever the camera focus or in-game period
     /// changes.
@@ -2064,6 +2070,8 @@ public final class GameLauncher {
         started.weatherSound = weatherSound
         started.platformAmbienceSound = platformAmbienceSound
         platformAmbienceSound?(nil)
+        started.cabAnnouncement = cabAnnouncement
+        cabAnnouncement?(nil)
         started.musicMoodTarget = musicMoodTarget
         started.refreshMusicMood(at: ProcessInfo.processInfo.systemUptime)
         if let news { started.restoreNews(news) }
@@ -2568,6 +2576,7 @@ public final class GameLauncher {
         runningSound?(nil)
         weatherSound?(nil)
         platformAmbienceSound?(nil)
+        cabAnnouncement?(nil)
         message = nil
         if left {
             playSound?(.transition)

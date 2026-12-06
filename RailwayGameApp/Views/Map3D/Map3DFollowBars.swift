@@ -76,6 +76,8 @@ struct Map3DFollowBar: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): quick mute toggle for in-train announcements.
+    @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
 
     var body: some View {
         // Decision 403 (續): five views; where they do not fit beside the
@@ -185,6 +187,18 @@ struct Map3DFollowBar: View {
             .accessibilityValue(Text(verbatim: Map3DCabViewMode.modeLabel(showsCab: showsCabInterior, in: session.language)))
             .accessibilityHint(Text(verbatim: Map3DCabViewMode.statusText(showsCab: showsCabInterior, in: session.language)))
             .accessibilityIdentifier("map3D.follow.cabInterior")
+        }
+        if CabAnnouncerMode.allows(view: view) {
+            Button {
+                cabAnnouncerEnabled.toggle()
+            } label: {
+                roundIcon(cabAnnouncerEnabled ? "megaphone.fill" : "speaker.slash.fill")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: CabAnnouncerMode.toggleTitle(in: session.language)))
+            .accessibilityValue(Text(verbatim: CabAnnouncerMode.statusText(enabled: cabAnnouncerEnabled, in: session.language)))
+            .accessibilityHint(Text(verbatim: CabAnnouncerMode.hint(enabled: cabAnnouncerEnabled, in: session.language)))
+            .accessibilityIdentifier("map3D.follow.cabAnnouncer")
         }
         Button {
             session.soundHorn()

@@ -65,6 +65,8 @@ struct SettingsView: View {
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): show 3D cab interior in `.cab` view.
     @AppStorage(MapAmbienceSettings.cabInteriorKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcements while following a train.
+    @AppStorage(MapAmbienceSettings.cabAnnouncerKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
     /// Decision 216: the lines' colours, on the device.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
     /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
@@ -348,6 +350,20 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.cabInterior")
+            Toggle(isOn: $cabAnnouncerEnabled) {
+                Label {
+                    Text(verbatim: CabAnnouncerMode.toggleTitle(in: DisplayLanguage.app))
+                } icon: {
+                    Image(systemName: cabAnnouncerEnabled ? "megaphone.fill" : "speaker.slash.fill")
+                }
+            }
+            .accessibilityIdentifier("settings.cabAnnouncer")
+            .onChange(of: cabAnnouncerEnabled) { _, enabled in
+                session?.cabAnnouncerEnabled = enabled
+                if !enabled {
+                    audio.handleCabAnnouncement(nil)
+                }
+            }
             Toggle(isOn: $showsFrameRate) {
                 Label("Frame Rate", systemImage: "speedometer")
             }
@@ -1239,6 +1255,8 @@ enum MapAmbienceSettings {
     static let undergroundKey = "map.showsUnderground"
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether `.cab` follow mode shows the 3D cab interior.
     static let cabInteriorKey = Map3DCabViewMode.storageKey
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements speak while following a train.
+    static let cabAnnouncerKey = CabAnnouncerMode.storageKey
 }
 
 /// Decision 338: whether this is a test build, Xcode's or TestFlight's,

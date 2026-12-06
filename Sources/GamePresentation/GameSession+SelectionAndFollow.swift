@@ -268,7 +268,45 @@ extension GameSession {
             }
         }
         updatePlatformAmbienceSound()
+        updateCabAnnouncement()
         updateMusicDuck()
+    }
+
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): evaluates next-stop and
+    /// approaching announcements for the followed passenger train, or silences
+    /// active speech immediately on unfollow, pause, fast-forward (`> 10×`),
+    /// mute, or non-eligible view.
+    func updateCabAnnouncement() {
+        guard let cabAnnouncement else { return }
+        let train = followedTrain
+        if CabAnnouncerMode.shouldSilence(
+            isFollowingTrain: train != nil,
+            followView: cabFollowView,
+            speed: world.clock.speed,
+            isPaused: world.clock.isPaused,
+            enabled: cabAnnouncerEnabled,
+            soundsOn: true
+        ) {
+            if train == nil {
+                cabAnnouncerPlanner.reset()
+            }
+            if !cabAnnouncerSilenced {
+                cabAnnouncerSilenced = true
+                cabAnnouncement(nil)
+            }
+            return
+        }
+        cabAnnouncerSilenced = false
+        if let next = cabAnnouncerPlanner.nextAnnouncement(
+            following: train,
+            in: world,
+            view: cabFollowView,
+            language: language,
+            enabled: cabAnnouncerEnabled,
+            drivenProgress: manualDriveProgress
+        ) {
+            cabAnnouncement(next)
+        }
     }
 
     /// Decision 1180: notifies the app of station crowd murmur from either
