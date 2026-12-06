@@ -348,8 +348,21 @@ struct MelodyWorkshopView: View {
             .accessibilityIdentifier("melody.play")
 
             Menu {
-                ForEach(DepartureMelody.allCases, id: \.self) { melody in
-                    Button(melody.title(in: language)) { draft.start(from: melody) }
+                Section(MelodyWorkshopHubText.originalPresetsSectionTitle(in: language)) {
+                    ForEach(MelodyWorkshopPreset.allCases, id: \.self) { preset in
+                        Button(preset.title(in: language)) {
+                            draft.start(from: preset, in: language)
+                            session.playMelodyPreview(draft.notes)
+                        }
+                    }
+                }
+                Section(MelodyWorkshopHubText.officialMelodiesSectionTitle(in: language)) {
+                    ForEach(DepartureMelody.allCases, id: \.self) { melody in
+                        Button(melody.title(in: language)) {
+                            draft.start(from: melody)
+                            session.playMelodyPreview(draft.notes)
+                        }
+                    }
                 }
             } label: {
                 Label(language.text("Start from", "從現有旋律開始"), systemImage: "music.note.list")
@@ -562,6 +575,16 @@ struct MelodyWorkshopView: View {
                 ))
             }
 
+            Section {
+                ForEach(MelodyWorkshopPreset.allCases, id: \.self) { preset in
+                    originalPresetRow(preset, in: language)
+                }
+            } header: {
+                Text(verbatim: MelodyWorkshopHubText.originalPresetsSectionTitle(in: language))
+            } footer: {
+                Text(verbatim: MelodyWorkshopHubText.originalPresetsFooter(in: language))
+            }
+
             if !passengerLines.isEmpty {
                 lineMelodiesSection(passengerLines: passengerLines, in: language)
             }
@@ -674,6 +697,53 @@ struct MelodyWorkshopView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func originalPresetRow(_ preset: MelodyWorkshopPreset, in language: DisplayLanguage) -> some View {
+        let title = preset.title(in: language)
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                    .font(.headline)
+                Text(verbatim: preset.subtitle(in: language))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Button {
+                    session.playMelodyPreview(preset)
+                } label: {
+                    Image(systemName: "play.circle.fill")
+                        .font(.title3)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: language.text("Play \(title)", "試聽 \(title)")))
+
+                Button {
+                    if let code = preset.shareCode(in: language) {
+                        copyShareCode(code, in: language)
+                    }
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: MelodyWorkshopHubText.copyShareCodeTitle(in: language)))
+
+                Button {
+                    draft = MelodyDraft(preset: preset, in: language)
+                    composeKind = .departure
+                    selectedTab = .compose
+                    session.playMelodyPreview(preset)
+                } label: {
+                    Image(systemName: "pianokeys")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: MelodyWorkshopHubText.usePresetInComposeTitle(in: language)))
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityIdentifier("melody.preset.\(preset.rawValue)")
     }
 
     @ViewBuilder

@@ -607,6 +607,7 @@ Office tower	オフィスタワー
 Office tower · about {0} office {1} here today, home late in the evening	オフィスタワー · 今日は会社員約{0}人が来て夜遅めに帰宅
 Office workers ride your trains to it in the morning and home late in the evening; its desk rents are its income. Weekdays only.	会社員が朝あなたの列車で通勤し、夜遅めに帰ります。オフィス席の賃料が収入です。平日のみ。
 Offices	オフィス
+Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
 Old town	古い町並み
 Oldest first	古い順
@@ -744,6 +745,8 @@ Operations Section Chief	運輸区長
 Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
 Orange	オレンジ
 Ordinary track	普通の線路
+Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
+Original Presets	オリジナルプリセット
 Other	その他
 Other Americas	その他の南北アメリカ
 Other Asia	その他のアジア

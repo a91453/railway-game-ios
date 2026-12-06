@@ -433,6 +433,7 @@ Brake {0}	ブレーキ{0}
 Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
+Bright C major broken-chord climb	明るいCメジャーの分散和音の上昇
 Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
@@ -561,6 +562,7 @@ Cableway running costs	ロープウェイ運行費
 Cableway station	ロープウェイ駅
 Cableways (daily)	ロープウェイ（日次）
 Calculating track…	線路を計算中…
+Caldera Departure	カルデラ発車
 Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accurate locations, track widths, and gate placement.	台鉄の公式データ384箇所をもとに、台湾3Dマップの踏切位置・線路幅・遮断機の向きを精密に補正しました。
 Calls at	停車
 Calm three-beat cadence	終点向けの落ち着いた3拍カデンツ
@@ -642,6 +644,7 @@ Cities	都市
 City	都市
 City Airport	都市空港
 City Building	都市の建物
+City Dusk	黄昏の街
 City airport	都市の空港
 City airport up close	都市空港を間近で
 City bus routes	市内バス路線

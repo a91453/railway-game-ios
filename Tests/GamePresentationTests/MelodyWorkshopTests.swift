@@ -212,4 +212,178 @@ final class MelodyWorkshopTests: XCTestCase {
             try Data(PlayerMelodySynth.wav(synth.render(chords.notes))).write(to: URL(fileURLWithPath: directory).appendingPathComponent("player-range.wav"))
         }
     }
+
+    /// Decision 1205: every original 3/4 white-key preset fits the workshop
+    /// roll (C5–C7 white keys, 4 bars of 3/4 on eighth-note columns), respects
+    /// its scale and range spec, and has a valid Bar 1 for cab-chime adoption.
+    func testOriginalPresetsFitWorkshopRangeMeterAndModes() throws {
+        XCTAssertEqual(
+            MelodyWorkshopPreset.allCases,
+            [.platformDawn, .valleyLocal, .sunnyConcourse, .calderaDeparture, .cityDusk]
+        )
+
+        let whiteKeys = Set(MelodyDraft.rows)
+        let validColumns = Set(MelodyDraft.NoteLength.allCases.map(\.rawValue))
+
+        for preset in MelodyWorkshopPreset.allCases {
+            let notes = preset.notes
+            XCTAssertTrue(PlayerMelody.isValid(notes), "\(preset) must pass PlayerMelody.isValid")
+            XCTAssertNotNil(CabChime.firstBar(of: notes), "\(preset) must have valid bar-1 notes for cab chime adoption")
+            for note in notes {
+                XCTAssertTrue(whiteKeys.contains(note.pitch), "\(preset) pitch \(note.pitch) must be on the C5–C7 white-key roll")
+                XCTAssertEqual(note.start % MelodyDraft.column, 0, "\(preset) start must align to an eighth-note column")
+                XCTAssertEqual(note.length % MelodyDraft.column, 0, "\(preset) length must align to eighth-note columns")
+                XCTAssertTrue(validColumns.contains(note.length / MelodyDraft.column), "\(preset) note length must match workshop picker values")
+                XCTAssertLessThanOrEqual(note.start + note.length, PlayerMelody.length, "\(preset) must finish within 4 bars of 3/4")
+            }
+            // Distinct from every official melody's tune.
+            for official in DepartureMelody.allCases {
+                let officialNotes = MelodyDraft.tune(of: official).map {
+                    MelodyNote(pitch: $0.0, start: $0.1 * MelodyDraft.column, length: $0.2 * MelodyDraft.column)
+                }
+                XCTAssertNotEqual(notes, officialNotes, "\(preset) must not copy official melody \(official)")
+            }
+        }
+
+        // P01: Platform Dawn — C major pentatonic (C5–A6), ending on C6.
+        let p01 = MelodyWorkshopPreset.platformDawn.notes
+        XCTAssertTrue(p01.allSatisfy { Set([0, 2, 4, 7, 9]).contains($0.pitch % 12) })
+        XCTAssertEqual(p01.map(\.pitch).min(), 72)
+        XCTAssertEqual(p01.map(\.pitch).max(), 93)
+        XCTAssertEqual(p01.last?.pitch, 84)
+
+        // P02: Valley Local — A minor pentatonic (A5–E6), ending on A5.
+        let p02 = MelodyWorkshopPreset.valleyLocal.notes
+        XCTAssertTrue(p02.allSatisfy { Set([9, 0, 2, 4, 7]).contains($0.pitch % 12) })
+        XCTAssertEqual(p02.map(\.pitch).min(), 81)
+        XCTAssertEqual(p02.map(\.pitch).max(), 88)
+        XCTAssertEqual(p02.last?.pitch, 81)
+
+        // P06: Sunny Concourse — C major (C5–C7), peak C7 in bar 2, G6 in bar 3, ends on C6.
+        let p06 = MelodyWorkshopPreset.sunnyConcourse.notes
+        XCTAssertEqual(p06.map(\.pitch).min(), 72)
+        XCTAssertEqual(p06.map(\.pitch).max(), 96)
+        XCTAssertTrue(p06.contains { $0.pitch == 96 && $0.start >= 2_880 && $0.start < 5_760 })
+        XCTAssertTrue(p06.contains { $0.pitch == 91 && $0.start >= 5_760 && $0.start < 8_640 })
+        XCTAssertEqual(p06.last?.pitch, 84)
+
+        // P10: Caldera Departure — G Mixolydian (G5–G6), low G5 downbeats on bars 1 & 3, ends on G6.
+        let p10 = MelodyWorkshopPreset.calderaDeparture.notes
+        XCTAssertEqual(p10.map(\.pitch).min(), 79)
+        XCTAssertEqual(p10.map(\.pitch).max(), 91)
+        XCTAssertTrue(p10.contains { $0.pitch == 79 && $0.start == 0 })
+        XCTAssertTrue(p10.contains { $0.pitch == 79 && $0.start == 5_760 })
+        XCTAssertEqual(p10.last?.pitch, 91)
+
+        // P14: City Dusk — D Dorian (D5–A6), beat 1 is highest in every bar, ends on D5.
+        let p14 = MelodyWorkshopPreset.cityDusk.notes
+        XCTAssertEqual(p14.map(\.pitch).min(), 74)
+        XCTAssertEqual(p14.map(\.pitch).max(), 93)
+        let barTicks = 3 * PlayerMelody.ticksPerBeat
+        for bar in 0..<4 {
+            let barNotes = p14.filter { $0.start >= bar * barTicks && $0.start < (bar + 1) * barTicks }
+            let beatOne = try XCTUnwrap(barNotes.first { $0.start == bar * barTicks })
+            XCTAssertEqual(beatOne.pitch, barNotes.map(\.pitch).max(), "City Dusk bar \(bar + 1) beat 1 must be highest")
+        }
+        XCTAssertEqual(p14.last?.pitch, 74)
+    }
+
+    /// Decision 1205: all 5 original presets and Sound Hub labels have distinct
+    /// Traditional Chinese, English, and Japanese translations.
+    func testOriginalPresetsTrilingualLabelsAndTranslations() {
+        let expected: [(MelodyWorkshopPreset, en: String, zh: String, ja: String)] = [
+            (.platformDawn, "Platform Dawn", "月台晨光", "ホームの朝光"),
+            (.valleyLocal, "Valley Local", "縱谷慢車", "谷間の各停"),
+            (.sunnyConcourse, "Sunny Concourse", "陽光月台", "陽だまりのホーム"),
+            (.calderaDeparture, "Caldera Departure", "火山之城", "カルデラ発車"),
+            (.cityDusk, "City Dusk", "城市黃昏", "黄昏の街"),
+        ]
+
+        for (preset, en, zh, ja) in expected {
+            XCTAssertEqual(preset.title(in: .english), en)
+            XCTAssertEqual(preset.title(in: .traditionalChinese), zh)
+            XCTAssertEqual(preset.title(in: .japanese), ja)
+
+            let subEn = preset.subtitle(in: .english)
+            let subZh = preset.subtitle(in: .traditionalChinese)
+            let subJa = preset.subtitle(in: .japanese)
+            XCTAssertFalse(subEn.isEmpty)
+            XCTAssertFalse(subZh.isEmpty)
+            XCTAssertFalse(subJa.isEmpty)
+            XCTAssertNotEqual(subJa, subEn, "Missing Japanese subtitle for \(preset)")
+        }
+
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            XCTAssertEqual(Set(MelodyWorkshopPreset.allCases.map { $0.title(in: language) }).count, 5)
+        }
+
+        let hubTexts: [(DisplayLanguage) -> String] = [
+            MelodyWorkshopHubText.originalPresetsSectionTitle(in:),
+            MelodyWorkshopHubText.officialMelodiesSectionTitle(in:),
+            MelodyWorkshopHubText.usePresetInComposeTitle(in:),
+            MelodyWorkshopHubText.originalPresetsFooter(in:),
+        ]
+        for text in hubTexts {
+            let en = text(.english)
+            let zh = text(.traditionalChinese)
+            let ja = text(.japanese)
+            XCTAssertFalse(en.isEmpty)
+            XCTAssertFalse(zh.isEmpty)
+            XCTAssertFalse(ja.isEmpty)
+            XCTAssertNotEqual(ja, en, "Missing Japanese translation for: \(en)")
+        }
+    }
+
+    /// Decision 1205: every preset loads into `MelodyDraft`, previews through
+    /// `GameSession`, round-trips cleanly via `MelodyShareCode` across all three
+    /// languages, and renders deterministically on `PlayerMelodySynth`.
+    @MainActor
+    func testOriginalPresetsDraftPreviewShareCodeAndSynthRoundTrip() throws {
+        let session = GameSession(world: try makeStationsWorld())
+        var previewed: [SoundCue] = []
+        session.previewSound = { previewed.append($0) }
+        let synth = try Self.synth()
+
+        for preset in MelodyWorkshopPreset.allCases {
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                let code = try XCTUnwrap(preset.shareCode(in: language))
+                XCTAssertTrue(code.hasPrefix(MelodyShareCode.prefix))
+                let decoded = try MelodyShareCode.decode(code).get()
+                XCTAssertEqual(decoded.name, preset.title(in: language))
+                XCTAssertEqual(decoded.notes, preset.notes)
+
+                let draft = MelodyDraft(preset: preset, in: language)
+                XCTAssertTrue(draft.canSave)
+                XCTAssertEqual(session.shareCode(for: draft), code)
+            }
+
+            // Loading into a fresh default-named draft adopts the preset's title,
+            // while a custom player-typed name is preserved.
+            var fresh = MelodyDraft(newIn: session.world, language: .traditionalChinese)
+            fresh.start(from: preset, in: .traditionalChinese)
+            XCTAssertEqual(fresh.name, preset.title(in: .traditionalChinese))
+            XCTAssertEqual(fresh.notes, preset.notes)
+
+            var customNamed = MelodyDraft(newIn: session.world, language: .english)
+            customNamed.name = "My Station Theme"
+            customNamed.start(from: preset, in: .english)
+            XCTAssertEqual(customNamed.name, "My Station Theme")
+            XCTAssertEqual(customNamed.notes, preset.notes)
+
+            // Preview and share-code import through GameSession.
+            previewed.removeAll()
+            session.playMelodyPreview(preset)
+            XCTAssertEqual(previewed, [.playerDeparture(preset.notes)])
+
+            let shareCode = try XCTUnwrap(preset.shareCode(in: .japanese))
+            let imported = try XCTUnwrap(session.importPlayerMelody(fromShareCode: shareCode))
+            XCTAssertEqual(imported.name, preset.title(in: .japanese))
+            XCTAssertEqual(imported.notes, preset.notes)
+
+            // Renders cleanly at standard 7.8 s length and 0.85 peak.
+            let rendered = synth.render(preset.notes)
+            XCTAssertEqual(rendered.count, Int(Double(PlayerMelodySynth.rate) * 7.8))
+            XCTAssertEqual(rendered.map(abs).max() ?? 0, PlayerMelodySynth.peak, accuracy: 0.002)
+        }
+    }
 }
