@@ -719,6 +719,7 @@ KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
+Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kumamoto City Tram	熊本市電
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
 Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。

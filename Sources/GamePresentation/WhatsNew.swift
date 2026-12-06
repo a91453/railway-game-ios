@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 163: 3D cab view, cab announcements, Sound Hub & Melody Workshop, train sim audio pack, CT273 steam rods, freight export & storage rent, Kurume & Takeo-Onsen stations, Penny's Bay station & hotels, Kamō no Ōkusu & Queen Victoria statue, waterfowl, Kyushu flush tram rails, smooth roads & Hong Kong retaining walls, iPad bottom drawer; cab pronunciation, city bus far from stations, 1x follow speed feel, Kagoshima tram depot, 3D city build cyan box, 4 landmarks aligned.
+        // 163: 3D cab view, cab announcements, Sound Hub & Melody Workshop, train sim audio pack, CT273 steam rods, freight export & storage rent, Kokura, Kurume & Takeo-Onsen stations, Penny's Bay station & hotels, Kamō no Ōkusu & Queen Victoria statue, waterfowl, Kyushu flush tram rails, smooth roads & Hong Kong retaining walls, iPad bottom drawer, busy Taiwan & Hong Kong simulation speedup; cab pronunciation, city bus far from stations, 1x follow speed feel, Kagoshima tram depot, 3D city build cyan box, 4 landmarks aligned.
         Entry(
             id: "2026-12-06-163",
             items: [
@@ -66,6 +66,10 @@ public enum WhatsNew {
                 Line(
                     english: "Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.",
                     chinese: "貨運列車把貨送到外地連絡站的貨運場，運費之外還能賣到外地（每天有上限）；車站堆著沒用的建材要付一點倉租。"
+                ),
+                Line(
+                    english: "Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.",
+                    chinese: "九州小倉站換上新幹線與單軌貫穿的實景高架站房，地面在來線月台依然齊全。"
                 ),
                 Line(
                     english: "Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.",
@@ -102,6 +106,10 @@ public enum WhatsNew {
                 Line(
                     english: "In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.",
                     chinese: "iPad 窄視窗模式下，側邊面板改為底部抽屜，地圖不再被擠窄。"
+                ),
+                Line(
+                    english: "Busy Taiwan and Hong Kong networks simulate about a third faster, making high-speed play smoother.",
+                    chinese: "台灣與香港大地圖多車尖峰運算提速約三成，高倍速行駛與操作更流暢。"
                 ),
             ],
             fixes: [

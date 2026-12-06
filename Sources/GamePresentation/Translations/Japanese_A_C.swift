@@ -509,6 +509,7 @@ Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
 Business: trading well, it sells for at least what you paid = {0}	事業価値：好調のため購入額以上で売却 = {0}
 Business: {0} × its profit of the last 12 months = {1}	事業価値：直近12か月の利益 × {0} = {1}
 Busy	混んでいる
+Busy Taiwan and Hong Kong networks simulate about a third faster, making high-speed play smoother.	台湾と香港の大きな路線網での運行計算が約3割速くなり、倍速プレイがより滑らかになりました。
 Busy {0}	混雑 {0}
 Buy 1 train	列車1本を購入
 Buy Line	路線を買収
