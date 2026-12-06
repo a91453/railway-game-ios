@@ -10,12 +10,12 @@ final class AirCollectionTests: XCTestCase {
     // MARK: - What the page lists
 
     func testThePageListsTheFourAircraftSmallestFirst() {
-        XCTAssertEqual(AirCollection.kinds, [.commuter19, .regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds.map(AirCollection.seats), [19, 70, 180, 300])
+        XCTAssertEqual(AirCollection.kinds, [.commuter19, .regional70, .regionalJet100, .narrowJet, .wideJet, .longHaulWide])
+        XCTAssertEqual(AirCollection.kinds.map(AirCollection.seats), [19, 70, 100, 180, 300, 380])
         for language in Self.languages {
             let entries = AirCollection.aircraft(in: language)
-            XCTAssertEqual(entries.map(\.id), ["commuter19", "regional70", "narrowJet", "wideJet"])
-            XCTAssertEqual(Set(entries.map(\.title)).count, 4)
+            XCTAssertEqual(entries.map(\.id), ["commuter19", "regional70", "regionalJet100", "narrowJet", "wideJet", "longHaulWide"])
+            XCTAssertEqual(Set(entries.map(\.title)).count, 6)
             for entry in entries {
                 // Seats and where it flies, its size, the airports it is seen at.
                 XCTAssertEqual(entry.lines.count, 3, entry.id)
@@ -23,15 +23,19 @@ final class AirCollectionTests: XCTestCase {
             }
         }
         let chinese = AirCollection.aircraft(in: .traditionalChinese)
-        XCTAssertEqual(chinese.map(\.title), ["十九座雙螺旋槳", "七十座雙渦輪螺旋槳", "窄體噴射客機", "廣體噴射客機"])
+        XCTAssertEqual(chinese.map(\.title), ["十九座雙螺旋槳", "七十座雙渦輪螺旋槳", "百座區域噴射客機", "窄體噴射客機", "廣體噴射客機", "長程大型廣體客機"])
         XCTAssertTrue(chinese[0].lines[0].contains("19 個座位"))
         XCTAssertTrue(chinese[0].lines[0].contains("離島"))
         XCTAssertTrue(chinese[1].lines[0].contains("國內線"))
-        XCTAssertTrue(chinese[3].lines[0].contains("國際線"))
+        XCTAssertTrue(chinese[2].lines[0].contains("100 個座位"))
+        XCTAssertTrue(chinese[4].lines[0].contains("國際線"))
+        XCTAssertTrue(chinese[5].lines[0].contains("380 個座位"))
         // The makers' published sizes, as the models are built to.
         XCTAssertTrue(chinese[0].lines[1].contains("16.56") && chinese[0].lines[1].contains("16.97"), chinese[0].lines[1])
-        XCTAssertTrue(chinese[3].lines[1].contains("66.80") && chinese[3].lines[1].contains("64.75"), chinese[3].lines[1])
-        XCTAssertTrue(AirCollection.aircraft(in: .english)[2].lines[1].contains("44.51 m long"))
+        XCTAssertTrue(chinese[2].lines[1].contains("36.00") && chinese[2].lines[1].contains("30.01"), chinese[2].lines[1])
+        XCTAssertTrue(chinese[4].lines[1].contains("66.80") && chinese[4].lines[1].contains("64.75"), chinese[4].lines[1])
+        XCTAssertTrue(chinese[5].lines[1].contains("73.90") && chinese[5].lines[1].contains("65.43"), chinese[5].lines[1])
+        XCTAssertTrue(AirCollection.aircraft(in: .english)[3].lines[1].contains("44.51 m long"))
     }
 
     func testThePageNamesNoOperatorAndNoInternals() {
@@ -66,28 +70,32 @@ final class AirCollectionTests: XCTestCase {
         XCTAssertEqual(keys(.regional70), had(["tsa", "rmq", "khh", "mzg", "hun", "ttt", "tnn", "cyi", "knh", "lzn", "mfk",
                                                "fuk", "kmj", "axj", "ngs", "iki", "koj", "oit", "kmi", "rvn"]))
         XCTAssertEqual(Array(keys(.regional70).prefix(3)), ["tsa", "rmq", "khh"])
+        XCTAssertEqual(keys(.regionalJet100), had(["tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
+                                                   "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn"]))
         XCTAssertEqual(keys(.narrowJet), had(["tpe1", "tpe2", "tsa", "rmq", "khh", "mzg", "hun", "tnn", "knh",
                                               "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn"]))
         XCTAssertFalse(keys(.narrowJet).contains("cmj"))
         XCTAssertEqual(keys(.wideJet), ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj", "kmi"])
+        XCTAssertEqual(keys(.longHaulWide), ["tpe1", "tpe2", "khh", "hkg"])
         // Every airport of the catalogue (Taiwan and overseas) has an aircraft,
         // and a larger type never where no smaller jet is.
         for place in AirCollection.allPlaces {
             let seen = AirCollection.kinds(atAirportNamed: place.chinese)
             XCTAssertFalse(seen.isEmpty, place.key)
             if seen.contains(.wideJet) { XCTAssertTrue(seen.contains(.narrowJet), place.key) }
+            if seen.contains(.longHaulWide) { XCTAssertTrue(seen.contains(.wideJet), place.key) }
         }
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "臺北松山機場"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "桃園機場第一航廈"), [.narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "香港國際機場"), [.narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "福岡機場"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "鹿兒島機場"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .narrowJet])
-        XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .narrowJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "臺北松山機場"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "桃園機場第一航廈"), [.narrowJet, .wideJet, .longHaulWide])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "香港國際機場"), [.narrowJet, .wideJet, .longHaulWide])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "福岡機場"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "鹿兒島機場"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .regionalJet100, .narrowJet])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .regionalJet100, .narrowJet])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "No such airport"), [])
         // Taoyuan's two terminals read as one airport in a card's list, and
         // wide-body jets now include overseas hubs (7 airports with Miyazaki, decision 1128 -> first 4 + count).
-        let wide = AirCollection.aircraft(in: .traditionalChinese)[3].lines[2]
+        let wide = AirCollection.aircraft(in: .traditionalChinese)[4].lines[2]
         XCTAssertEqual(wide, "看得到的機場：桃園機場、臺北松山機場、高雄國際機場、香港國際機場等 7 座")
         // A long list names its first four airports and counts the rest.
         for language in Self.languages {
@@ -122,8 +130,8 @@ final class AirCollectionTests: XCTestCase {
             XCTAssertFalse(AirCollection.mapAirportsTitle(in: language).isEmpty)
         }
         let chinese = AirCollection.mapAirports(days, in: .traditionalChinese)
-        XCTAssertEqual(chinese[0].lines[1], "看得到：七十座雙渦輪螺旋槳、窄體噴射客機、廣體噴射客機")
-        XCTAssertEqual(chinese[1].lines[1], "看得到：七十座雙渦輪螺旋槳、窄體噴射客機")
+        XCTAssertEqual(chinese[0].lines[1], "看得到：七十座雙渦輪螺旋槳、百座區域噴射客機、窄體噴射客機、廣體噴射客機")
+        XCTAssertEqual(chinese[1].lines[1], "看得到：七十座雙渦輪螺旋槳、百座區域噴射客機、窄體噴射客機")
         // No airports, no list.
         XCTAssertTrue(AirCollection.mapAirports([], in: .english).isEmpty)
     }
@@ -159,10 +167,10 @@ final class AirCollectionTests: XCTestCase {
         let models = AirCollection.kinds.map { Map3DAircraftStudies.model($0) }
         XCTAssertGreaterThan(mesh.vertices.count, models.map(\.vertexCount).reduce(0, +))
         let bounds = try? XCTUnwrap(mesh.bounds)
-        // On the ground (y up); the floodlight masts stand just over the wide-body's fin.
+        // On the ground (y up); the floodlight masts stand just over the long-haul wide-body's fin.
         XCTAssertEqual(bounds?.min.y ?? -1, 0, accuracy: 0.001)
-        XCTAssertEqual(bounds?.max.y ?? 0, 18.35, accuracy: 0.06)
-        XCTAssertGreaterThan(bounds?.max.y ?? 0, Map3DAircraftStudies.dimensions(.wideJet).height)
+        XCTAssertEqual(bounds?.max.y ?? 0, 20.75, accuracy: 0.06)
+        XCTAssertGreaterThan(bounds?.max.y ?? 0, Map3DAircraftStudies.dimensions(.longHaulWide).height)
         let layout = Map3DCollectionShowcase.layout(.aircraft)
         XCTAssertTrue(layout.pieces.isEmpty)
         XCTAssertGreaterThanOrEqual(bounds?.min.x ?? -.infinity, layout.low.x - 0.01)

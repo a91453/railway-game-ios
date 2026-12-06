@@ -9,7 +9,7 @@ import Foundation
 /// published figures; the rest is read off photographs.
 public enum Map3DAircraftStudies {
     public enum Kind: String, CaseIterable, Sendable {
-        case commuter19, regional70, narrowJet, wideJet
+        case commuter19, regional70, regionalJet100, narrowJet, wideJet, longHaulWide
     }
     public struct Dimensions: Sendable {
         public let length: Float
@@ -86,6 +86,16 @@ public enum Map3DAircraftStudies {
                   engine: (4.05, 3.18, 0.50, 8.75, 15.2, 0, 1.965, 6),
                   noseGear: (2.6, 0.23, 0.16), mainGear: (13.4, 2.05, 0.42, 0.20, 0),
                   sponson: (11.0, 15.8, 1.50, 1.20, 0.70, 0.52))
+        case .regionalJet100:
+            Shape(halfWidth: 1.68, halfHeight: 1.56, centre: 3.68, exponent: 2,
+                  hull: [(0, 0.06, -0.15, -0.35), (0.6, 0.40, 0.18, -0.62), (1.5, 0.66, 0.48, -0.84), (2.4, 0.82, 0.72, -0.94),
+                         (4.2, 1, 1, -1), (25.0, 1, 1, -1), (30.0, 0.70, 0.98, -0.20), (34.5, 0.25, 0.92, 0.45), (36.0, 0.07, 0.86, 0.70)],
+                  cockpit: 3, sideWindows: true, cabin: (6.08, 27.03, 2.02, 0.50, 0.31, 0.52), door: (4.6, 0.85),
+                  wing: [(1.68, 12.8, 5.4, 2.60, 0.65), (4.60, 14.0, 4.4, 2.75, 0.50), (8.0, 15.8, 3.0, 3.10, 0.30), (14.28, 18.02, 1.2, 3.64, 0.14)],
+                  fin: [(5.15, 27.5, 5.4, 0.36), (10.66, 33.4, 2.0, 0.14)],
+                  tail: [(0.3, 30.2, 3.4, 4.10, 0.28), (5.2, 33.2, 1.2, 4.55, 0.12)],
+                  engine: (4.60, 1.70, 0.95, 11.4, 15.2, 16.2, 0, 0),
+                  noseGear: (3.65, 0.36, 0.20), mainGear: (17.62, 3.08, 0.50, 0.35, 0))
         case .narrowJet:
             Shape(halfWidth: 1.975, halfHeight: 2.07, centre: 3.72, exponent: 2,
                   hull: [(0, 0.06, -0.12, -0.30), (0.6, 0.40, 0.18, -0.62), (1.5, 0.64, 0.46, -0.82), (2.25, 0.78, 0.66, -0.90), (2.9, 0.86, 0.82, -0.955), (3.6, 0.93, 0.92, -0.98),
@@ -108,14 +118,31 @@ public enum Map3DAircraftStudies {
                   tail: [(0.5, 56.0, 6.6, 6.30, 0.50), (9.35, 62.2, 2.2, 7.10, 0.20)],
                   engine: (10.5, 2.70, 1.95, 23.4, 29.9, 31.6, 0, 0),
                   noseGear: (6.6, 0.50, 0.33), mainGear: (35.4, 5.3, 0.68, 0.60, 0.95), paintedTipBands: 3)
+        case .longHaulWide:
+            Shape(halfWidth: 3.32, halfHeight: 3.355, centre: 6.855, exponent: 2,
+                  hull: [(0, 0.06, -0.15, -0.32), (0.9, 0.42, 0.20, -0.66), (2.2, 0.66, 0.50, -0.84), (3.4, 0.80, 0.70, -0.91),
+                         (7.6, 1, 1, -1), (54.8, 1, 1, -1), (61.0, 0.78, 0.98, -0.25), (71.5, 0.22, 0.93, 0.52), (73.90, 0.07, 0.88, 0.72)],
+                  cockpit: 3, sideWindows: true, cabin: (9.33, 54.08, 0.50, 0.25, 0.19, 0.31), door: (7.60, 1.20),
+                  wing: [(1.8, 25.5, 14.5, 4.20, 1.6), (3.4, 26.5, 13.5, 4.30, 1.4), (11.5, 32.5, 7.5, 5.20, 0.85), (32.32, 46.07, 1.0, 9.89, 0.12)],
+                  fin: [(9.6, 56.5, 11.2, 0.80), (19.52, 68.5, 3.8, 0.26)],
+                  tail: [(0.6, 62.0, 7.2, 7.40, 0.55), (10.6, 69.0, 2.4, 8.30, 0.22)],
+                  engine: (10.20, 3.22, 2.10, 26.0, 33.0, 34.8, 0, 0),
+                  noseGear: (6.60, 0.56, 0.36), mainGear: (38.38, 7.02, 0.72, 0.65, 1.15), paintedTipBands: 3)
         }
     }
 
-    static func isJet(_ kind: Kind) -> Bool { kind == .narrowJet || kind == .wideJet }
+    static func isJet(_ kind: Kind) -> Bool { kind != .commuter19 && kind != .regional70 }
     /// The livery colours: blue, green, red, navy. No operator's marks.
     static let paints: [UInt32] = [Map3DStudyColor.blue, Map3DStudyColor.green, Map3DStudyColor.red, Map3DStudyColor.navy]
     static func defaultPalette(_ kind: Kind) -> Int {
-        switch kind { case .commuter19: 2; case .regional70: 0; case .narrowJet: 1; case .wideJet: 3 }
+        switch kind {
+        case .commuter19: 2
+        case .regional70: 0
+        case .regionalJet100: 3
+        case .narrowJet: 1
+        case .wideJet: 3
+        case .longHaulWide: 0
+        }
     }
 
     public static func metadata(_ kind: Kind) -> Metadata {
@@ -133,10 +160,12 @@ public enum Map3DAircraftStudies {
     }
     public static func dimensions(_ kind: Kind) -> Dimensions {
         switch kind {
-        case .commuter19: Dimensions(length:16.56,wingspan:16.97,height:4.86)
-        case .regional70: Dimensions(length:27.17,wingspan:27.05,height:7.65)
-        case .narrowJet: Dimensions(length:44.51,wingspan:35.80,height:11.76)
-        case .wideJet: Dimensions(length:66.80,wingspan:64.75,height:17.05)
+        case .commuter19: Dimensions(length: 16.56, wingspan: 16.97, height: 4.86)
+        case .regional70: Dimensions(length: 27.17, wingspan: 27.05, height: 7.65)
+        case .regionalJet100: Dimensions(length: 36.00, wingspan: 30.01, height: 10.66)
+        case .narrowJet: Dimensions(length: 44.51, wingspan: 35.80, height: 11.76)
+        case .wideJet: Dimensions(length: 66.80, wingspan: 64.75, height: 17.05)
+        case .longHaulWide: Dimensions(length: 73.90, wingspan: 65.43, height: 19.52)
         }
     }
 

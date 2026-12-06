@@ -4,7 +4,7 @@ import GameCore
 // AIRPORT-TV-SPOTTER (pure Presentation / UI layer):
 // - 7 original livery colourways matching ``Map3DAircraft/liveries`` (no real
 //   airline names or trademarks).
-// - Spotted livery collection (4 aircraft types × 7 original liveries = 28),
+// - Spotted livery collection (6 aircraft types × 7 original liveries = 42),
 //   persisted in presentation-layer ``UserDefaults`` (GameCore and saves stay
 //   untouched).
 // - Unified ``AircraftFlightCard`` for 3D map aircraft taps and Airport TV
@@ -60,7 +60,7 @@ public struct AirLivery: Hashable, Sendable, Identifiable {
     }
 }
 
-// MARK: - Spotted Livery Collection (4 × 7 = 28)
+// MARK: - Spotted Livery Collection (6 × 7 = 42)
 
 /// One spotted pair of aircraft type and original livery colourway.
 public struct AirSpottedLivery: Hashable, Sendable, Identifiable {
@@ -75,12 +75,12 @@ public struct AirSpottedLivery: Hashable, Sendable, Identifiable {
     }
 }
 
-/// Player's spotted aircraft livery collection across all 4 aircraft types and
-/// 7 original colourways (28 combinations total).
+/// Player's spotted aircraft livery collection across all 6 aircraft types and
+/// 7 original colourways (42 combinations total).
 public struct AirSpotterCollection: Equatable, Sendable {
     public private(set) var spotted: Set<AirSpottedLivery>
 
-    /// Total collectible combinations: 4 aircraft types × 7 original liveries.
+    /// Total collectible combinations: 6 aircraft types × 7 original liveries.
     public static let totalCombinations = Map3DAircraft.Kind.allCases.count * AirLivery.all.count
 
     public init(spotted: Set<AirSpottedLivery> = []) {
@@ -513,8 +513,8 @@ extension AirCollection {
     /// Helper footer note for the spotted liveries matrix (no airline names).
     public static func spottedLiveriesNote(in language: DisplayLanguage) -> String {
         language.text(
-            "Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.",
-            "在 3D 地圖點選飛機或開啟賞機 TV，就能收集 4 種機型 × 7 款原創塗裝。"
+            "Tap planes on the 3D map or turn on Spotter TV to collect all 6 types across 7 original colourways.",
+            "在 3D 地圖點選飛機或開啟賞機 TV，就能收集 6 種機型 × 7 款原創塗裝。"
         )
     }
 }

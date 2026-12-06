@@ -95,8 +95,12 @@ public enum Map3DAircraft {
         // Decision 702: 1,200 m, not 1,000: Lanyu's 1,132 m (1,179 m as
         // OpenStreetMap draws it) takes nineteen-seaters only.
         case .regional70: (58, 56, 1_200)
+        // Decision 1209: 100-seat regional twinjet and 777-300ER-class
+        // long-haul wide-body jet join the civil family.
+        case .regionalJet100: (64, 68, 1_500)
         case .narrowJet: (70, 75, 1_800)
         case .wideJet: (74, 82, 2_500)
+        case .longHaulWide: (77, 86, 3_000)
         }
     }
 
@@ -504,20 +508,29 @@ public enum Map3DAircraft {
             kind(wide: field.wide, propeller: field.propeller, share: share, runway: runway, room: room)
         }
 
+        /// The next smaller type when a runway or stand cannot take `kind`.
+        static let smallerKind: [Kind: Kind] = [
+            .longHaulWide: .wideJet,
+            .wideJet: .narrowJet,
+            .narrowJet: .regionalJet100,
+            .regionalJet100: .regional70,
+            .regional70: .commuter19,
+        ]
+
         /// The type `share` (0–1) picks at an airport `wide` of whose
         /// aircraft are wide-bodied and `propeller` propeller-driven.
         static func kind(wide: Float, propeller: Float, share: Float, runway: Float, room: Float = .infinity) -> Kind {
             var kind: Kind
             if share < wide {
-                kind = .wideJet
+                kind = share < wide * 0.6 ? .wideJet : .longHaulWide
             } else if share > 1 - propeller {
                 kind = share > 1 - propeller * 0.25 && wide == 0 ? .commuter19 : .regional70
             } else {
-                kind = .narrowJet
+                let jetSpan = max(0, 1 - propeller - wide)
+                kind = share > wide + jetSpan * 0.70 ? .regionalJet100 : .narrowJet
             }
             // The next smaller, until it fits.
-            let smaller: [Kind: Kind] = [.wideJet: .narrowJet, .narrowJet: .regional70, .regional70: .commuter19]
-            while let next = smaller[kind],
+            while let next = smallerKind[kind],
                   Map3DAircraft.figures(kind).runway > runway || Map3DAircraftStudies.dimensions(kind).wingspan > room {
                 kind = next
             }
@@ -600,8 +613,7 @@ public enum Map3DAircraft {
             /// that the runway takes, and a stand only one it fits at.
             func routeFlight(_ route: Route, leg: Leg, landing: Bool, time: Double, runway: Int, slot: Int) -> Flight {
                 var kind = route.kind
-                let smaller: [Kind: Kind] = [.wideJet: .narrowJet, .narrowJet: .regional70, .regional70: .commuter19]
-                while let next = smaller[kind], Map3DAircraft.figures(kind).runway > field.runways[runway].length { kind = next }
+                while let next = smallerKind[kind], Map3DAircraft.figures(kind).runway > field.runways[runway].length { kind = next }
                 let given = stand(slot).flatMap { field.stands[$0].room >= Map3DAircraftStudies.dimensions(kind).wingspan ? $0 : nil }
                 return Flight(time: time, landing: landing, runway: runway, kind: kind, livery: Map3DAircraft.companyLivery, stand: given,
                               id: FlightID(leg: leg, landing: landing))
@@ -1178,7 +1190,7 @@ public enum Map3DAircraft {
     static func vehicles(by aircraft: Drawn, stand: Int) -> [(Vehicle, at: Map3DPoint, forward: Map3DPoint)] {
         let size = Map3DAircraftStudies.dimensions(aircraft.kind), forward = aircraft.forward
         let left = Map3DPoint(forward.z, 0, -forward.x), centre = aircraft.ground
-        let jet = aircraft.kind == .narrowJet || aircraft.kind == .wideJet
+        let jet = Map3DAircraftStudies.isJet(aircraft.kind)
         let body = size.height * 0.2
         let r = { (n: Int32) in map3DRandom(Int32(stand), 77, salt: n) }
         var made: [(Vehicle, at: Map3DPoint, forward: Map3DPoint)] = []

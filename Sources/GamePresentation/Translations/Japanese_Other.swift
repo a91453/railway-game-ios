@@ -158,6 +158,7 @@ extension TranslationTable {
 1,524 mm (Finland)	1,524 mm（フィンランド）
 1.877 km · 2 stations, over a hill	1.877 km · 2駅、山越え
 10 times real time	実時間の10倍
+100-seat regional jet	100席のリージョナルジェット機
 12-month return {0}% of its cost	直近12か月の利回り {0}%（取得額比）
 1200 times real time	実時間の1200倍
 136 cabins, 30 of them crystal cabins with a glass floor	ゴンドラ136台、うち30台は床がガラスのクリスタルキャビン

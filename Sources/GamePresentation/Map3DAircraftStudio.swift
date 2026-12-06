@@ -1,12 +1,20 @@
 import Foundation
 
-/// Batch 8 D: the four civil aircraft models (19-seat commuter turboprop,
-/// 70-seat regional turboprop, narrow-body jet and wide-body jet, near and
-/// far) built by the local studio (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/aircraft-civil-4types-2026-12/revision-2`,
-/// #885; lessons in `docs/studio/lessons/aircraft-civil-4types.md`), encoded
-/// with `tools/train-models/glb_to_swift.py --centimetres`
-/// (``Map3DAircraftStudioMesh``) because the wide-body jet spans 66.8 m
+/// Decision 1209 (upgrading Batch 8 D): the six civil aircraft models
+/// (19-seat commuter turboprop, 70-seat regional turboprop, 100-seat regional
+/// jet, narrow-body jet, wide-body jet and long-haul wide-body jet, near and
+/// far) built or rebuilt by the local studio (`a91453/railway-assets-private-2`):
+/// - `game-art-previews/docs/art/aircraft-civil-4types-2026-12/revision-3`
+///   (lessons in `docs/studio/lessons/aircraft-civil-4types.md`; CDT smooth nose
+///   and 6 recessed windshield panes),
+/// - `game-art-previews/docs/art/aircraft-regional-jet-2026-12/revision-2`
+///   (AI-generated Meshy base rebuilt in Blender; lessons in
+///   `docs/studio/lessons/aircraft-regional-jet.md`),
+/// - `game-art-previews/docs/art/aircraft-long-haul-wide-2026-12/revision-3`
+///   (AI-generated Meshy base rebuilt in Blender; lessons in
+///   `docs/studio/lessons/aircraft-long-haul-wide.md`),
+/// encoded with `tools/train-models/glb_to_swift.py --centimetres`
+/// (``Map3DAircraftStudioMesh``) because the wide-body jets span 66.8–73.9 m
 /// (past millimetre Int16's 32.7 m half-range).
 ///
 /// The models' own space matches ``Map3DAircraftStudies``: metres, +x nose

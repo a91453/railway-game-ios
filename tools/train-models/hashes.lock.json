@@ -2,36 +2,52 @@
   "comment": "FNV-1a of every vertex field of every model in Map3DModelPack.standard and Map3DModelPack.studies (tools/train-models/export.swift). A changed value is a deliberate model change the PR must justify.",
   "models": {
     "aircraft-commuter19-single": {
-      "hash": "97dc701d9c2fdb60",
-      "triangles": 1792
+      "hash": "3f7c541851fea891",
+      "triangles": 2362
     },
     "aircraft-commuter19-single-far": {
-      "hash": "5eb9eb3350330dd0",
-      "triangles": 872
+      "hash": "438e1f58f62bd619",
+      "triangles": 876
+    },
+    "aircraft-longHaulWide-single": {
+      "hash": "fc7f20307d4ad454",
+      "triangles": 5458
+    },
+    "aircraft-longHaulWide-single-far": {
+      "hash": "9533f120574b48eb",
+      "triangles": 1886
     },
     "aircraft-narrowJet-single": {
-      "hash": "12e2c361da9964cc",
-      "triangles": 2960
+      "hash": "531e54180368e12e",
+      "triangles": 3492
     },
     "aircraft-narrowJet-single-far": {
-      "hash": "4038b2eb4092b93b",
-      "triangles": 1072
+      "hash": "de7c61fc9897624d",
+      "triangles": 1124
     },
     "aircraft-regional70-single": {
-      "hash": "1afd096ec45817bf",
-      "triangles": 2420
+      "hash": "b8f87c1122eecccb",
+      "triangles": 2776
     },
     "aircraft-regional70-single-far": {
-      "hash": "846fe6e3a2e3c538",
-      "triangles": 936
+      "hash": "f4ab858cd1094141",
+      "triangles": 952
+    },
+    "aircraft-regionalJet100-single": {
+      "hash": "99a3279f51e00669",
+      "triangles": 3144
+    },
+    "aircraft-regionalJet100-single-far": {
+      "hash": "f5d1f5cefce671fb",
+      "triangles": 1384
     },
     "aircraft-wideJet-single": {
-      "hash": "17daeec5a41e9d8",
-      "triangles": 3400
+      "hash": "2d4cc73284870d4",
+      "triangles": 4164
     },
     "aircraft-wideJet-single-far": {
-      "hash": "4e8b73c254bc7261",
-      "triangles": 1184
+      "hash": "5c6203d16baaabd1",
+      "triangles": 1236
     },
     "airfield-baggageCart-single": {
       "hash": "db79923c6f695214",
