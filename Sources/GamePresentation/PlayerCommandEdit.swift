@@ -164,6 +164,9 @@ extension PlayerCommand {
         /// The depots a line keeps its trains at, none for none (decision
         /// 221: the line panel's checklist).
         case setLineDepots(LineID, [StationID])
+        /// Decision 1195: the departure melody a line plays outbound or
+        /// inbound, `nil` for automatic.
+        case setLineDepartureMelody(LineID, direction: LineDirection, melody: AssignedDepartureMelody?)
 
         // MARK: Land and the city
         /// The site's land read in (decision 95), then the building, in
@@ -508,6 +511,7 @@ extension GameSession {
         case .setLineFreight(let id, let freight): try world.setLineFreight(id, to: freight)
         case .setLineDepot(let id, let depot): try world.setLineDepot(id, to: depot)
         case .setLineDepots(let id, let depots): try world.setLineDepots(id, to: depots)
+        case .setLineDepartureMelody(let id, let direction, let melody): try world.setLineDepartureMelody(id, direction: direction, to: melody)
 
         case .placeBuilding(let kind, let point, let look):
             // The site's land, read when it was picked, may have gone with an

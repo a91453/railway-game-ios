@@ -604,7 +604,7 @@ extension GameSession {
         departuresPlayed.formIntersection(closings)
         guard let closing = closings.first(where: { !departuresPlayed.contains($0) }) else { return }
         departuresPlayed.insert(closing)
-        playSound(DepartureMelody.cue(closing.train, at: closing.station, in: world))
+        playSound(DepartureMelody.cue(for: closing, before: before, after: world))
     }
 
     func updateMap3DSpeedCapForBus() { updateMap3DSpeedCap() }

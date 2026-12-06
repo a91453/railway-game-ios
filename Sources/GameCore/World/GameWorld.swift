@@ -2356,11 +2356,36 @@ public struct GameWorld: Equatable, Sendable {
         stations[index].departureMelody = nil
     }
 
-    /// Decision 883: the stations set to player melody `id` play each
-    /// line's own again (``removePlayerMelody(_:)``).
+    /// Decision 883: the stations and lines set to player melody `id` go
+    /// back to automatic (``removePlayerMelody(_:)``).
     mutating func stopPlaying(_ id: PlayerMelodyID) {
         for station in stations.indices where stations[station].playerMelody == id {
             stations[station].playerMelody = nil
+        }
+        for line in lines.indices {
+            if lines[line].outboundMelody == .player(id) { lines[line].outboundMelody = nil }
+            if lines[line].inboundMelody == .player(id) { lines[line].inboundMelody = nil }
+        }
+    }
+
+    /// Decision 1195: sets the departure melody line `id` plays in
+    /// `direction` (outbound or inbound), or `nil` for the line's automatic
+    /// pair. Free; no rule reads it.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownLine(_:)`` or
+    ///   ``GameError/unknownPlayerMelody(_:)``.
+    public mutating func setLineDepartureMelody(
+        _ id: LineID,
+        direction: LineDirection,
+        to melody: AssignedDepartureMelody?
+    ) throws(GameError) {
+        guard let index = lines.firstIndex(where: { $0.id == id }) else { throw .unknownLine(id) }
+        if case .player(let playerID) = melody, playerMelody(id: playerID) == nil {
+            throw .unknownPlayerMelody(playerID)
+        }
+        switch direction {
+        case .outbound: lines[index].outboundMelody = melody
+        case .inbound: lines[index].inboundMelody = melody
         }
     }
 
@@ -3048,6 +3073,9 @@ public struct GameWorld: Equatable, Sendable {
             // Decision 309: the ends change places, and their clocks.
             swap(&line.lastDispatch, &line.endLastDispatch)
         }
+        let priorOutbound = line.outboundMelody
+        line.outboundMelody = line.inboundMelody
+        line.inboundMelody = priorOutbound
         // Decision 133: each run calls at the same stations, the other way
         // along the reversed stops.
         // Decision 535: on a ring, the other way round too.
@@ -3186,6 +3214,8 @@ public struct GameWorld: Equatable, Sendable {
         copy.runs = original.runs
         copy.runDays = Array(repeating: nil, count: original.runs.count)
         copy.runHours = original.runHours
+        copy.outboundMelody = original.outboundMelody
+        copy.inboundMelody = original.inboundMelody
         nextLineID = nextID
         lines.append(copy)
         passengerPlan = PassengerPlanCache()

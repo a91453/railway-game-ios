@@ -43,6 +43,7 @@ Delete "{0}"	「{0}」を削除
 Delete ({0})	削除（{0}）
 Delete 1 save?	セーブデータを1件削除しますか？
 Delete this save?	このセーブデータを削除しますか？
+Delete {0}	{0}を削除
 Delete {0} saves?	セーブデータを{0}件削除しますか？
 Delete {0}?	「{0}」を削除しますか？
 Demand change	需要の変化
@@ -65,8 +66,12 @@ Department of Environmental Protection, Taipei City Government, 2026: Taipei gar
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
 Department store	百貨店
 Departure	発車
+Departure (4 bars)	発車メロディ（4小節）
 Departure Board (TV)	発車案内板（TV）
+Departure Melodies	発車メロディ
+Departure chime	発車チャイム
 Departure melody	発車メロディ
+Departure: warm rising · Arrival/Terminus: gentle falling	発車は明るい上昇音、到着・終点は穏やかな下降音
 Depot	車両基地
 Depot sidings	車両基地の留置線
 Depot {0}	車両基地 {0}
@@ -182,6 +187,7 @@ East Depot	東車両基地
 Easter	イースター
 Easy	やさしい
 Easy to reach + {0}	交通の便 + {0}
+Edit 1-bar cab chime…	1小節の車内チャイムを編集…
 Edit {0}	「{0}」を編集
 Eid al-Adha	犠牲祭
 Eid al-Fitr	断食明け祭
@@ -422,6 +428,7 @@ General Manager	社長
 General train	汎用列車
 Generated with Meshy (meshy.ai).	Meshy（meshy.ai）で生成。
 Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakkai, under CC BY 3.0, Wikimedia Commons; rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed).	Meshy（meshy.ai）で生成。西郷隆盛銅像の写真：Bakkai、CC BY 3.0、Wikimedia Commons。Meshy のAIで3D化し、ゲームのスタジオが減面・再着色（改変あり）。
+Gentle falling motif to C6	到着前に心地よく下がるフレーズ
 Getting ready…	準備中…
 Give It This Line	この路線に割り当て
 Give up	あきらめる
@@ -582,8 +589,12 @@ I'll Do It Myself	自分でやる
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
+Import	読み込み
+Import Code	コードを読み込む
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
 Import from Files	「ファイル」から読み込む
+Imported "{0}".	「{0}」を読み込みました。
+Imported melody "{0}".	メロディ「{0}」を読み込みました。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
 In Service	運行中
 In depot	留置中
@@ -597,6 +608,8 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
+Inbound	復路
+Inbound (To {0})	復路（{0}方面）
 Income	損益計算書
 Income and costs by kind	種類別の収入と費用
 Income by kind	種類別収入
@@ -612,6 +625,7 @@ Indigo	藍
 Industrial	工業
 Industrial Building	工業施設
 Industry	工業
+Inner ring (stop order)	内回り（駅順）
 Inspects this stop in 3D.	この停留所を3Dで見ます。
 Intensity	利用密度
 Interchange bell	乗換駅のベル

@@ -64,24 +64,72 @@ extension DepartureMelody {
 
     /// The melody train `id` plays leaving `station` in `world`: the one
     /// the player set the station to play (decision 866), or else the
-    /// train's line's there (``of(lineNamed:atStationNamed:)``), or, for a
-    /// train on no line (a timetable of its own) or at no station, the
-    /// line's first, ``of(_:in:)``.
-    public static func of(_ id: TrainID, at station: StationID?, in world: GameWorld) -> DepartureMelody {
+    /// train's line's official override for that direction (decision 1195),
+    /// or else the train's line's automatic pair
+    /// (``of(lineNamed:atStationNamed:)``), or, for a train on no line (a
+    /// timetable of its own) or at no station, the line's first, ``of(_:in:)``.
+    public static func of(_ id: TrainID, at station: StationID?, in world: GameWorld, stopIndex: Int? = nil) -> DepartureMelody {
         guard let station = station.flatMap({ world.station(id: $0) }) else { return of(id, in: world) }
         if let chosen = station.departureMelody { return chosen }
         guard let line = world.assignedLine(of: id).flatMap({ world.line(id: $0) }) else { return .a }
+        if let train = world.train(id: id) {
+            let direction = line.direction(of: train, leavingStopAt: stopIndex, at: station.id)
+            if case .official(let lineMelody) = line.departureMelody(for: direction) {
+                return lineMelody
+            }
+        }
         return of(lineNamed: line.name, atStationNamed: station.name)
     }
 
-    /// Decision 883: what train `id` plays leaving `station` in `world`:
-    /// the notes of the player melody the station is set to, or else
-    /// ``of(_:at:in:)``.
-    public static func cue(_ id: TrainID, at station: StationID?, in world: GameWorld) -> SoundCue {
-        if let melody = station.flatMap({ world.station(id: $0)?.playerMelody }).flatMap({ world.playerMelody(id: $0) }) {
-            return .playerDeparture(melody.notes)
+    /// Decision 883 & 1195: what train `id` plays leaving `station` in `world`,
+    /// obeying strict priority:
+    /// 1. Station-specific assignment (`playerMelody` or `departureMelody`),
+    /// 2. Line direction assignment (`outboundMelody` / `inboundMelody`),
+    /// 3. Automatic line+station pair (`of(lineNamed:atStationNamed:)`).
+    public static func cue(_ id: TrainID, at station: StationID?, in world: GameWorld, stopIndex: Int? = nil) -> SoundCue {
+        if let stationRecord = station.flatMap({ world.station(id: $0) }) {
+            if let melody = stationRecord.playerMelody.flatMap({ world.playerMelody(id: $0) }) {
+                return .playerDeparture(melody.notes)
+            }
+            if let official = stationRecord.departureMelody {
+                return .departure(official)
+            }
         }
-        return .departure(of(id, at: station, in: world))
+        if let line = world.assignedLine(of: id).flatMap({ world.line(id: $0) }),
+           let train = world.train(id: id)
+        {
+            let direction = line.direction(of: train, leavingStopAt: stopIndex, at: station)
+            if let assigned = line.departureMelody(for: direction) {
+                switch assigned {
+                case .player(let playerID):
+                    if let melody = world.playerMelody(id: playerID) {
+                        return .playerDeparture(melody.notes)
+                    }
+                case .official(let official):
+                    return .departure(official)
+                }
+            }
+        }
+        return .departure(of(id, at: station, in: world, stopIndex: stopIndex))
+    }
+
+    /// Decision 1195: resolves the departure cue for `closing` between
+    /// `before` and `after`, recovering the exact departing stop index from
+    /// either world so outbound/inbound direction matches even at `60×`.
+    static func cue(for closing: Closing, before: GameWorld, after: GameWorld) -> SoundCue {
+        let stopIndex: Int? = {
+            if case .waitingAtStop(let stop, _)? = after.train(id: closing.train)?.execution {
+                return stop
+            }
+            if case .waitingAtStop(let stop, _)? = before.train(id: closing.train)?.execution {
+                return stop
+            }
+            if case .travellingToStop(let next, _)? = after.train(id: closing.train)?.execution {
+                return next > 0 ? next - 1 : nil
+            }
+            return nil
+        }()
+        return cue(closing.train, at: closing.station, in: after, stopIndex: stopIndex)
     }
 
     /// The melody of train `id`'s line in `world`, or, for a train on no

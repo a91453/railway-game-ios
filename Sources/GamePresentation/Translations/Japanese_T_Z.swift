@@ -177,6 +177,7 @@ Temples have dragons on their roofs and dragon columns at their gates, shrines a
 Term Loans	定期借入
 Term loans	定期借入
 Term {0}	期間 {0}
+Terminus chime	終点チャイム
 Terrain	地形
 Terrain (real-world maps)	地形（実在の地図）
 Testing	テスト
@@ -200,6 +201,7 @@ That point of the track network no longer exists.	その線路の接点はもう
 That request is no longer open.	その依頼はもう受け付けていません。
 That save comes from a newer version of the game. Update the app to load it.	このセーブデータは新しいバージョンのゲームのものです。読み込むにはアプリをアップデートしてください。
 That save is damaged and cannot be loaded.	このセーブデータは破損しているため読み込めません。
+That share code has a typo or was altered: checksum did not match.	共有コードに誤りがあるか改変されています：チェックサムが一致しません。
 That spot is outside the town that needs a station. Tap your track there.	そこは駅が必要な町の外です。その町の中の線路をタップしてください。
 That spot joins “{0}”. Tap farther along the track.	そこは「{0}」に含まれます。線路のもっと先をタップしてください。
 That station already has a freight yard.	その駅にはすでに貨物ヤードがあります。
@@ -417,6 +419,8 @@ The schools, hospitals, department stores and tower hotels you build have new lo
 The schools, hospitals, department stores, tower hotels and amusement parks you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテル、遊園地が、3D地図で新しい外観になりました。
 The screen's pace on this device lately:	この端末の最近の画面ペース：
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
+The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
+The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
 The souvenir shop is at its top level.	土産物店は最高レベルです。
@@ -532,6 +536,7 @@ This place has grown into a {0}.	ここは{0}に成長しました。
 This platform is gone	このホームはなくなりました
 This route can't be flown from this airport.	この空港からはこの路線を運航できません。
 This run could not be counted.	この運転は記録できませんでした。
+This share code was made by a newer version.	この共有コードは新しいバージョンで作成されています。
 This size cannot fly the route.	この大きさではこの路線を運航できません。
 This station has been expanded, so it cannot become a depot.	この駅は拡張済みのため、車両基地にできません。
 This station has no shops.	この駅には店舗がありません。
@@ -773,6 +778,7 @@ Updated the tracks the line takes between these stops.	この停車駅間で路�
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
+Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use the depot {0}	車両基地{0}を使う
 Used the emergency brake	非常ブレーキを使用
@@ -811,6 +817,7 @@ Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
+Warm rising four-note cue	発車向けの明るく上行する4音
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
 We're in the red, and a short line can't pay for itself. Extend it to a bigger town{0} instead of raising fares.	赤字ですが、短い路線では採算が取れません。運賃を上げるより、もっと大きな町へ延伸しましょう{0}。
@@ -889,6 +896,7 @@ World Urbanization Prospects	世界都市化予測
 WorldPop 2025 population estimates on a grid of about 1 km.	WorldPop 2025年の約1 kmメッシュの人口推計です。
 Would sell for {0} · paid {1}{2}	売却見込み {0} · 購入額 {1}{2}
 Write a melody…	メロディを作る…
+Write one in Compose	作曲タブで作ってみる
 Wrote a lot to storage at {0}	{0}にストレージへ大量に書き込み
 Wulai Cable Car	烏来ロープウェイ
 Xiaowei	小葳

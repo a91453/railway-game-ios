@@ -78,6 +78,34 @@ extension GameWorld {
             unroutable.insert(waiting.id)
             return false
         }
+        guard let train = resolvedDepartureTrain(
+            waiting: waiting, moved: moved, departure: departure, stop: stop, cycle: cycle,
+            plan: plan, held: &held, memo: &memo
+        ) else { return false }
+        // Decision 228: not yet, while the platform it is bound for is
+        // still taken when it would arrive.
+        if waitsForPlatform(train) { return false }
+        setOff(index, as: train)
+        // Counted the way the train went: a preferred platform can take it
+        // on from a berth where the default way would arrive at once.
+        var setsOff = false
+        if case .travellingToStop? = train.execution { setsOff = true }
+        serve(departureOf: train.id, from: stop, distance: departure.distance.map { _ in setsOff ? routeLength(of: train) : 0 })
+        return true
+    }
+
+    /// Chooses the reserved departure route after ``leaving(_:stop:cycle:memo:)``
+    /// succeeds, keeping its temporaries off the stack during route search.
+    private mutating func resolvedDepartureTrain(
+        waiting: Train,
+        moved: Train,
+        departure: Leaving,
+        stop: Int,
+        cycle: Int64,
+        plan: TrafficPlan,
+        held: inout [HeldRoute],
+        memo: inout DispatchMemo
+    ) -> Train? {
         // Stage V3: the scheduled path, on the scheduled run, when the train
         // can take it whole now; then the line's preferred path (decision
         // 61); otherwise the departure as without a plan. The whole routes
@@ -108,34 +136,22 @@ extension GameWorld {
            case .granted(let train) = reserving(scheduled, following: true, memo: &memo.directions) {
             (granted, asked) = (train, scheduled)
         }
-        let train: Train
         if let granted {
             // Decision 718: not ahead of a service that has waited longer
             // for the same track the other way.
             if turnOwed(by: granted, memo: &memo.directions) != nil {
                 held.append(HeldRoute(candidate: moved, whole: whole + [asked ?? moved]))
-                return false
+                return nil
             }
-            train = granted
-        } else {
-            switch reservingDeparture(moved, memo: &memo.directions) {
-            case .granted(let granted):
-                train = granted
-            case .held:
-                held.append(HeldRoute(candidate: moved, whole: whole))
-                return false
-            }
+            return granted
         }
-        // Decision 228: not yet, while the platform it is bound for is
-        // still taken when it would arrive.
-        if waitsForPlatform(train) { return false }
-        setOff(index, as: train)
-        // Counted the way the train went: a preferred platform can take it
-        // on from a berth where the default way would arrive at once.
-        var setsOff = false
-        if case .travellingToStop? = train.execution { setsOff = true }
-        serve(departureOf: train.id, from: stop, distance: departure.distance.map { _ in setsOff ? routeLength(of: train) : 0 })
-        return true
+        switch reservingDeparture(moved, memo: &memo.directions) {
+        case .granted(let train):
+            return train
+        case .held:
+            held.append(HeldRoute(candidate: moved, whole: whole))
+            return nil
+        }
     }
 
     /// What leaving stop `stop` (of cycle `cycle`) does to `train`, whose

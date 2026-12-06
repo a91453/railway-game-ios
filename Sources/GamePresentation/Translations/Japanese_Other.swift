@@ -382,6 +382,8 @@ extension TranslationTable {
 {0} next: {1}	{0} 次発：{1}
 {0} no longer calls at {1}.	{0}は{1}に停車しなくなりました。
 {0} no longer turns round at {1}.	{0}は{1}で折り返さなくなりました。
+{0} notes · 1 bar	{0}音 · 1小節
+{0} notes · 4 bars	{0}音 · 4小節
 {0} now calls at {1}.	{0}は{1}に停車するようになりました。
 {0} now calls at {1}: arrives {2}, leaves {3}.	{0}は{1}に停車します：{2}着、{3}発。
 {0} now carries freight.	{0}は貨物路線になりました。
@@ -532,6 +534,7 @@ extension TranslationTable {
 {0} {1} has no route from where tourists come. Join its station to one where people live{2}	{0} {1}には観光客の出発地からの経路がありません。その駅を住宅地の駅と結びましょう{2}
 {0} {1} has no station to reach it. Put a station within 800 m and run a line to it.	{0} {1}へ行ける駅がありません。800 m以内に駅を作り、路線を通しましょう。
 {0} {1} here: a depot takes no passengers. Take the station off {2} stops first.	{0}がここに停車します：車両基地は乗客を扱えません。先にその路線の停車駅からこの駅を外してください。
+{0} {1} melody: {2}.	{0}の{1}メロディを{2}にしました。
 {0} {1} of land along it	沿線の土地{0}区画
 {0} {1} of land along them	沿線の土地{0}区画
 {0} {1} out from {2}, now the last stop, once {3} trip is over, running back first	{0}本は今の便を終えると、終点になった{2}から折り返し方向で発車
