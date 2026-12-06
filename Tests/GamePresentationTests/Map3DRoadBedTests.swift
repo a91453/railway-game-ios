@@ -419,4 +419,28 @@ final class Map3DRoadBedTests: XCTestCase {
         XCTAssertNil(builder.cutting(at: Map3DBaseMap.Point(x: 506.0, z: 512), includeRoadBeds: true),
                      "road cut does not enter building interior")
     }
+
+    /// Decision 1182: `bends(at:along:onDeck:turning:)` only returns bends
+    /// within half a `step` of the queried position along the piece, so bends
+    /// on a distant angled/perpendicular leg of the same polyline are never
+    /// projected onto a straight stretch in `bedCuts` (preserving both mesh
+    /// cleanliness and incremental chunk rebuild determinism).
+    func testBedCutsIgnoreBendsOnDistantLegOfSameRoad() throws {
+        let flat = try world(hillside: false)
+        // Bent road whose second leg runs across the z-range of the first leg,
+        // crossed by side roads far from the first leg (x = 300, 500, 700).
+        let main = road([(100, 100), (100, 300), (900, 150)], kind: .primary)
+        let crossA = road([(300, 100), (300, 350)], kind: .minor)
+        let crossB = road([(500, 100), (500, 350)], kind: .minor)
+        let crossC = road([(700, 100), (700, 350)], kind: .minor)
+        let map = Map3DBaseMap(roads: [main, crossA, crossB, crossC])
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: flat.bounds), world: flat)
+        builder.trackCover = Map3DTrackCover(flat.railwaySnapshot(), builder: &builder)
+        builder.state.roadBed = builder.roadBed(of: map)
+
+        let cuts = builder.bedCuts(from: .init(x: 100, z: 100), to: .init(x: 100, z: 300), along: (0, 1), onDeck: false)
+        XCTAssertEqual(cuts, [], "distant bends on the angled leg must not project onto the flat north-south leg")
+        let local = builder.state.roadBed.bends(at: .init(x: 100, z: 200), along: (0, 1), onDeck: false, turning: false)
+        XCTAssertTrue(local.isEmpty, "no bends lie within half a step of the flat midpoint")
+    }
 }

@@ -351,13 +351,24 @@ struct Map3DRoadBed: Sendable {
         return kept
     }
 
+    /// Where the bed under level point `p` bends within half a ``step`` along
+    /// it of `p` (from half a step behind it up to, not with, half a step ahead,
+    /// so a line asked every step finds each bend without projecting distant
+    /// bends from curved or perpendicular legs of the same road onto this stretch).
     func bends(at p: Point, along: (x: Double, z: Double), onDeck: Bool, turning: Bool) -> [Point] {
         guard let hit = found(at: p, along: along, onDeck: onDeck) else { return [] }
         let piece = pieces[hit.piece]
-        return zip(piece.along, piece.bent).compactMap { along, turns in
-            guard !turning || turns else { return nil }
-            return piece.point(at: along)
+        var low = 0, high = piece.along.count
+        while low < high {
+            let middle = (low + high) / 2
+            if piece.along[middle] < hit.travelled - Self.step / 2 { low = middle + 1 } else { high = middle }
         }
+        var result: [Point] = []
+        while low < piece.along.count, piece.along[low] < hit.travelled + Self.step / 2 {
+            if !turning || piece.bent[low] { result.append(piece.point(at: piece.along[low])) }
+            low += 1
+        }
+        return result
     }
 }
 
