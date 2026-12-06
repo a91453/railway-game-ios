@@ -120,6 +120,10 @@ final class Map3DTrainFeed {
     /// Decision 1180: spatial station crowd murmur near platform geometry in 3D view.
     var nearbyStationAmbience: (@MainActor (PlatformAmbienceSound?) -> Void)?
     private var passingDetector = TrainPassingDetector()
+    /// Decision 1189: smooth cumulative travel distance per steam locomotive
+    /// so CT273 rods and 4-chuff exhaust advance continuously across frames.
+    private var steamTravelTracker = Map3DSteamRods.TravelTracker()
+    private var lastSteamTravel: [Int: Double] = [:]
     private var allowsTrainSimAudio = false
     private var manualDriveSpeedMPS: Float?
     private var isCabAudio = false
@@ -253,7 +257,10 @@ final class Map3DTrainFeed {
         }
         var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
                                       ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
-                                      paints: paints, second: now, lit: lit, microAnim: microAnim)
+                                      paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel)
+        if !frame.steamLocomotives.isEmpty {
+            lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
+        }
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
         // Decision 339: and the real timetables' trains, on their own track.

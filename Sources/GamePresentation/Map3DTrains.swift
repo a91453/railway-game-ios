@@ -126,6 +126,11 @@ public enum Map3DTrains {
         /// Decision 1180: real-line train noses in this frame, paired with
         /// ``heads`` to detect opposite-direction passing wind cues.
         public var passingTargets: [TrainPassingTarget] = []
+        /// Decision 1189: placed steam locomotives in this frame, used for
+        /// Phase 4b CT273 8-part rod micro-animation and chimney exhaust.
+        public var steamLocomotives: [Map3DSteamRods.Locomotive] = []
+        /// Decision 1189: cross-platform steam exhaust puffs drawn this frame.
+        public var steamPuffs: [Map3DSteamExhaust.Puff] = []
 
         public init() {}
 
@@ -227,7 +232,8 @@ public enum Map3DTrains {
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
         reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
-        second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil
+        second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
+        steamTravel: [Int: Double] = [:]
     ) -> Frame {
         var frame = Frame()
         for run in motion.runs {
@@ -250,6 +256,7 @@ public enum Map3DTrains {
             var line: [Map3DPoint] = []
             // Decision 403 (續): the cars' middles, for the head's middle.
             var bases: [Map3DPoint] = []
+            let runSpeed: Float = motion.duration > 0 ? Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration) : 0
             let headIndex = frame.heads.count
             defer {
                 if run.train == ringed { frame.boxes.addRing(round: line) }
@@ -352,6 +359,19 @@ public enum Map3DTrains {
                     )
                     frame.instances.append(car)
                     frame.addEnds(ofCar: index, count: cars.count, turned: turned)
+                    if let steam = Map3DSteamRods.locomotiveKind(forModelName: models.models[model].name) {
+                        let velocityHeading = Map3DPoint(a.x - b.x, 0, a.z - b.z).normalized ?? Map3DPoint(0, 0, -1)
+                        frame.steamLocomotives.append(Map3DSteamRods.Locomotive(
+                            id: run.train.rawValue,
+                            kind: steam.kind,
+                            transform: car.transform,
+                            centre: base,
+                            forward: velocityHeading,
+                            speed: runSpeed,
+                            inTunnel: inTunnelAtMid,
+                            isFar: steam.isFar
+                        ))
+                    }
                     continue
                 }
                 frame.boxes.addBox(base: base + Map3DPoint(0, 0.3, 0), forward: a - b, length: length, width: carWidth,
@@ -370,6 +390,26 @@ public enum Map3DTrains {
             if let microAnim {
                 Map3DCrossingBooms.add(to: &frame, crossings: scene.levelCrossings, pack: models, eye: eye,
                                        second: second, lit: lit, budget: microAnim)
+                if !frame.steamLocomotives.isEmpty {
+                    let rodUsage = Map3DSteamRods.add(
+                        frame.steamLocomotives,
+                        to: &frame,
+                        eye: eye,
+                        second: second,
+                        travelMetres: steamTravel,
+                        budget: microAnim,
+                        reach: reach.farModel
+                    )
+                    Map3DSteamExhaust.add(
+                        frame.steamLocomotives,
+                        to: &frame,
+                        eye: eye,
+                        second: second,
+                        travelMetres: steamTravel,
+                        budget: microAnim.remaining(after: rodUsage),
+                        reach: reach.farModel
+                    )
+                }
             } else {
                 frame.instances += Map3DCrossingBooms.instances(scene.levelCrossings, heads: frame.heads, pack: models, eye: eye)
             }

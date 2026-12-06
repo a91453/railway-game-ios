@@ -130,6 +130,9 @@ final class Map3DMetalView: MTKView {
     private var rainPipeline: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
     private var rainSeeds = Map3DRainDrawing()
     private var rainBuffer: MTLBuffer?
+    /// Decision 1189: cross-platform steam exhaust plume pipeline (alpha-blended
+    /// billboards, reversed-Z depth test, no depth write).
+    private var steamPuffDrawing: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
     /// This frame's light: the hour's, under the weather as far as it has
     /// turned.
     private var shown = Map3DLighting(minute: 12 * 60)
@@ -764,6 +767,31 @@ final class Map3DMetalView: MTKView {
             if let rainPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
                let depth = device.makeDepthStencilState(descriptor: rainDepth) {
                 view.rainPipeline = (rainPipeline, depth)
+            }
+        }
+        // Decision 1189: cross-platform steam locomotive exhaust puffs
+        // (straight alpha blending, reversed-Z depth test, no depth write).
+        if let steamVertex = library.makeFunction(name: "map3dSteamPuffVertex"),
+           let steamFragment = library.makeFunction(name: "map3dSteamPuffFragment") {
+            let steam = MTLRenderPipelineDescriptor()
+            steam.vertexFunction = steamVertex
+            steam.fragmentFunction = steamFragment
+            steam.colorAttachments[0].pixelFormat = .bgra8Unorm
+            steam.colorAttachments[0].isBlendingEnabled = true
+            steam.colorAttachments[0].rgbBlendOperation = .add
+            steam.colorAttachments[0].alphaBlendOperation = .add
+            steam.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+            steam.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+            steam.colorAttachments[0].sourceAlphaBlendFactor = .one
+            steam.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            steam.depthAttachmentPixelFormat = .depth32Float
+            steam.rasterSampleCount = samples
+            let steamDepth = MTLDepthStencilDescriptor()
+            steamDepth.depthCompareFunction = .greater
+            steamDepth.isDepthWriteEnabled = false
+            if let steamPipeline = try? device.makeRenderPipelineState(descriptor: steam),
+               let depth = device.makeDepthStencilState(descriptor: steamDepth) {
+                view.steamPuffDrawing = (steamPipeline, depth)
             }
         }
         return view
@@ -1754,6 +1782,8 @@ final class Map3DMetalView: MTKView {
             ? (Map3DGlow.trainSpots(of: frame!, pack: models!.pack,
                                     festive: Map3DChristmasLivery.twinkle(seconds: CACurrentMediaTime(), reduceMotion: reduceMotion))
                 + frame!.lamps).flatMap(\.floats) : []
+        // Decision 1189: cross-platform steam exhaust puffs placed this frame.
+        let steamPuffFloats = !below && steamPuffDrawing != nil ? (frame?.steamPuffs.flatMap(\.floats) ?? []) : []
         // Decision 672: seeing underground, over the map only; the cars in
         // the tunnels this frame.
         let drawsXRay = xrayDrawing != nil && Map3DXRay.draws(switchOn: xray != nil, following: following != nil)
@@ -1764,7 +1794,7 @@ final class Map3DMetalView: MTKView {
             xrayCarMesh = mesh.isEmpty ? nil : mesh
         }
         let fills = boxMesh != nil || shadowMesh != nil || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
-            || !trainGlowFloats.isEmpty || xrayCarMesh != nil
+            || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || xrayCarMesh != nil
         if fills {
             let waiting = CACurrentMediaTime()
             frameInFlight.wait()
@@ -1800,6 +1830,7 @@ final class Map3DMetalView: MTKView {
         var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
         if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
         let trainGlows = fill(.glows, trainGlowFloats)
+        let steamPuffsBuffer = fill(.steamPuffs, steamPuffFloats)
         // Decision 617: the runs of instances whose models glow, as they
         // are drawn: the instances' buffer and offset, the model, how many.
         var glowRuns: [(instances: MTLBuffer, offset: Int, model: Int, count: Int)] = []
@@ -2278,6 +2309,23 @@ final class Map3DMetalView: MTKView {
                     triangles += 2 * signs.count
                 }
             }
+        }
+        // Decision 1189: cross-platform steam locomotive exhaust puffs, depth-tested
+        // against opaque geometry without writing depth.
+        if let steamPuffDrawing, let steamPuffsBuffer, !steamPuffFloats.isEmpty {
+            let puffs = steamPuffFloats.count / Map3DSteamExhaust.floatsAPuff
+            let steamAxes = Map3DSteamExhaust.axes(eye: camera.eye, target: camera.target, lights: shown.lights)
+            encoder.setRenderPipelineState(steamPuffDrawing.pipeline)
+            encoder.setDepthStencilState(steamPuffDrawing.depth)
+            encoder.setCullMode(.none)
+            encoder.setVertexBuffer(steamPuffsBuffer, offset: 0, index: 0)
+            steamAxes.withUnsafeBytes { bytes in
+                guard let base = bytes.baseAddress else { return }
+                encoder.setVertexBytes(base, length: bytes.count, index: 3)
+            }
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: puffs * Map3DSteamExhaust.verticesAPuff)
+            drawCalls += 1
+            triangles += 2 * puffs
         }
         // PERF_3D_RAIN (2026-10-30): decision 320's rain over everything,
         // from seeds made once (``Map3DRainDrawing``) and this frame's 16

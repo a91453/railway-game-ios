@@ -29,6 +29,9 @@ public struct Map3DFrameBuffers<Buffer> {
         /// Decision 672: the cars seen through the ground (``Map3DXRay/addCars(_:to:)``),
         /// filled only while seeing underground is on.
         case xrayVertices, xrayIndices
+        /// Decision 1189: cross-platform steam locomotive exhaust puffs
+        /// (``Map3DSteamExhaust/Puff``).
+        case steamPuffs
     }
 
     /// How many sets there are: as many frames as the GPU may have in
