@@ -15,6 +15,9 @@ class WorldMap(val longitude: Double, val latitude: Double, val tracks: DoubleAr
 /** The world at one moment: the trains as GameCore wrote them ([GameCoreNative.trains] and [GameCoreNative.trains3d]). */
 class WorldFrame(
     val seconds: Long,
+    val timeOfDaySeconds: Double,
+    val lighting3d: FloatArray,
+    val tenthsPerTick: Int,
     val trainCount: Int,
     val trains: DoubleArray,
     val train3dCount: Int,
@@ -37,7 +40,7 @@ class Scene3DMeshData(
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
 enum class Speed(val tenthsPerTick: Int) {
-    PAUSED(0), X1(1), X10(10), X60(60)
+    PAUSED(0), X1(1), X10(10), X60(60), X600(600)
 }
 
 sealed interface SessionState {
@@ -51,12 +54,16 @@ sealed interface SessionState {
  * second as on iOS. The world never leaves that thread; the screen reads
  * [state], [frame] and [scene3d].
  */
-class GameSession(private val save: () -> ByteArray) {
+class GameSession(
+    private val save: () -> ByteArray,
+    initialSpeed: Speed = Speed.X10,
+    private val initialAdvanceTicks: Int = 0,
+) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
     private val _frame = MutableStateFlow<WorldFrame?>(null)
     val frame: StateFlow<WorldFrame?> = _frame
-    private val _speed = MutableStateFlow(Speed.X10)
+    private val _speed = MutableStateFlow(initialSpeed)
     val speed: StateFlow<Speed> = _speed
     private val _scene3d = MutableStateFlow<Scene3DMeshData?>(null)
     val scene3d: StateFlow<Scene3DMeshData?> = _scene3d
@@ -106,9 +113,20 @@ class GameSession(private val save: () -> ByteArray) {
             }
             _state.value = SessionState.Running(WorldMap(anchor[0], anchor[1], GameCoreNative.tracks(world), stations(world)))
 
+            pendingScene3D?.let { req ->
+                pendingScene3D = null
+                buildScene3D(world, req)?.let { _scene3d.value = it }
+            }
+
+            if (initialAdvanceTicks > 0) {
+                GameCoreNative.setSpeed(world, 6000)
+                GameCoreNative.advance(world, initialAdvanceTicks)
+            }
+
             var capacity = 64
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
+            val lightingBuf = FloatArray(GameCoreNative.LIGHTING_3D_FLOATS)
             var applied: Speed? = null
             var next = System.nanoTime()
             while (!closed) {
@@ -139,7 +157,20 @@ class GameSession(private val save: () -> ByteArray) {
                 val safe3d = minOf(count3d, capacity)
                 val trains3d = FloatArray(safe3d * GameCoreNative.TRAIN_3D_STRIDE)
                 buffer3d.asFloatBuffer().get(trains3d)
-                _frame.value = WorldFrame(GameCoreNative.seconds(world), count, trains, safe3d, trains3d, advanced - start, read - advanced)
+                val tod = GameCoreNative.timeOfDay(world)
+                GameCoreNative.lighting3d(world, lightingBuf)
+                _frame.value = WorldFrame(
+                    seconds = GameCoreNative.seconds(world),
+                    timeOfDaySeconds = tod,
+                    lighting3d = lightingBuf.copyOf(),
+                    tenthsPerTick = speed.tenthsPerTick,
+                    trainCount = count,
+                    trains = trains,
+                    train3dCount = safe3d,
+                    trains3d = trains3d,
+                    advanceNanos = advanced - start,
+                    readNanos = read - advanced,
+                )
 
                 // A tick every tenth of a second; a slow tick does not pile up more.
                 next = maxOf(next + TICK_NANOS, System.nanoTime())

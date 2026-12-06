@@ -138,11 +138,15 @@ final class GameCoreCTests: XCTestCase {
         XCTAssertEqual(worldTrains3D(nil, nil, 0), 0)
         XCTAssertEqual(worldSceneOrigin(nil, nil, nil), 0)
         XCTAssertEqual(worldSceneMesh(nil, 0, 0, 1000, nil, 0, nil, 0, nil, nil), 0)
+        XCTAssertEqual(worldTimeOfDay(nil), 12.0 * 3600.0)
+        XCTAssertEqual(worldLighting3D(nil, nil), 0)
         worldFree(nil)
     }
 
     func testVertex3DLayoutAndTangentQuaternionRoundTrip() {
-        XCTAssertEqual(MemoryLayout<RGVertex3D>.stride, 24)
+        XCTAssertEqual(MemoryLayout<RGVertex3D>.stride, 36)
+        XCTAssertEqual(MemoryLayout<RGVertex3D>.offset(of: \.u), 24)
+        XCTAssertEqual(MemoryLayout<RGVertex3D>.offset(of: \.meta), 32)
         let normals: [(Float, Float, Float)] = [
             (0, 1, 0), (0, -1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1),
             (0.57735, 0.57735, 0.57735), (-0.4, 0.8, -0.44721), (0.3, -0.5, -0.81240),
@@ -202,6 +206,67 @@ final class GameCoreCTests: XCTestCase {
         XCTAssertEqual(vCount2, vCount)
         XCTAssertEqual(iCount2, iCount)
         XCTAssertTrue(indices.allSatisfy { $0 < UInt32(vCount) })
-        XCTAssertTrue(vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && ($0.color >> 24) == 0xFF })
+        XCTAssertTrue(vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.u.isFinite && $0.v.isFinite && ($0.color >> 24) == 0xFF })
+        let surfaces = Set(vertices.compactMap(\.surface))
+        XCTAssertTrue(surfaces.contains(.water))
+        XCTAssertTrue(surfaces.contains(.road))
+        XCTAssertTrue(surfaces.contains(.nightLit))
+        XCTAssertTrue(surfaces.contains(.urbanFloorWall))
+        XCTAssertTrue(surfaces.contains(.urbanCurtainWall))
+        XCTAssertTrue(surfaces.contains(.concrete))
+    }
+
+    func testTimeOfDayAndDayNightLightingMatchesPresentation() throws {
+        // Verify Scene3DLighting matches Map3DLighting(minute:) + Map3DNightGlow across dawn, noon, dusk, night.
+        for minute in [0.0, 390.0, 720.0, 1050.0, 1110.0, 1230.0] {
+            let expected = Map3DLighting(minute: minute)
+            let expectedGrade = Map3DNightGlow.grade(for: expected)
+            let actual = Scene3DLighting.computeFloats(secondsInDay: minute * 60.0)
+            XCTAssertEqual(actual.count, lighting3DFloats)
+            XCTAssertEqual(actual[0], expected.sunDirection.x, accuracy: 1e-4)
+            XCTAssertEqual(actual[1], expected.sunDirection.y, accuracy: 1e-4)
+            XCTAssertEqual(actual[2], expected.sunDirection.z, accuracy: 1e-4)
+            XCTAssertEqual(actual[3], expected.lights, accuracy: 1e-4)
+            XCTAssertEqual(actual[4], expected.sunLight.x, accuracy: 0.003)
+            XCTAssertEqual(actual[5], expected.sunLight.y, accuracy: 0.003)
+            XCTAssertEqual(actual[6], expected.sunLight.z, accuracy: 0.003)
+            XCTAssertEqual(actual[7], expected.night, accuracy: 1e-4)
+            XCTAssertEqual(actual[8], expected.skyLight.x, accuracy: 0.003)
+            XCTAssertEqual(actual[9], expected.skyLight.y, accuracy: 0.003)
+            XCTAssertEqual(actual[10], expected.skyLight.z, accuracy: 0.003)
+            XCTAssertEqual(actual[12], expected.groundLight.x, accuracy: 0.003)
+            XCTAssertEqual(actual[13], expected.groundLight.y, accuracy: 0.003)
+            XCTAssertEqual(actual[14], expected.groundLight.z, accuracy: 0.003)
+            XCTAssertEqual(actual[24], expectedGrade.red, accuracy: 1e-4)
+            XCTAssertEqual(actual[25], expectedGrade.green, accuracy: 1e-4)
+            XCTAssertEqual(actual[26], expectedGrade.blue, accuracy: 1e-4)
+            XCTAssertEqual(actual[27], expectedGrade.warmGlow, accuracy: 1e-4)
+        }
+
+        // Check deep-night grade at 20:00 (cool blue B > R and full lights = 1.0).
+        let nightCurve = Scene3DLighting.computeFloats(secondsInDay: 20.0 * 3600.0)
+        XCTAssertEqual(nightCurve[3], 1.0, accuracy: 1e-4)
+        XCTAssertEqual(nightCurve[7], 1.0, accuracy: 1e-4)
+        XCTAssertGreaterThan(nightCurve[26], nightCurve[24])
+
+        // Verify worldTimeOfDay + worldLighting3D track Demo save clock (starts 16:40 early dusk).
+        let loaded = load(try saveData())
+        let handle = try XCTUnwrap(loaded.handle, loaded.error)
+        defer { worldFree(handle) }
+
+        let initialTod = worldTimeOfDay(handle)
+        XCTAssertEqual(initialTod, 16.0 * 3600.0 + 40.0 * 60.0, accuracy: 1.0)
+        var lightDay = [Float](repeating: 0, count: lighting3DFloats)
+        XCTAssertEqual(worldLighting3D(handle, &lightDay), 1)
+        XCTAssertEqual(lightDay[3], 0.098, accuracy: 0.005) // dusk lights warming up at 16:40
+
+        // Advance at x6000 by 1 tick (+10 game minutes -> 16:50) and verify clock & dusk ramp advance.
+        XCTAssertEqual(worldSetSpeed(handle, 6000), 1)
+        XCTAssertEqual(worldAdvance(handle, 1), 1)
+        let laterTod = worldTimeOfDay(handle)
+        XCTAssertEqual(laterTod, initialTod + 600.0, accuracy: 1.0)
+        var lightLater = [Float](repeating: 0, count: lighting3DFloats)
+        XCTAssertEqual(worldLighting3D(handle, &lightLater), 1)
+        XCTAssertGreaterThan(lightLater[3], lightDay[3])
     }
 }

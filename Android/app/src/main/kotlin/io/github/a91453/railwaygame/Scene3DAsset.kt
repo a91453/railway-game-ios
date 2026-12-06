@@ -4,7 +4,7 @@ import android.content.res.AssetManager
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** One Filament-ready mesh decoded from `assets/scene3d/taipei_pack.m3da` (`M3DA` v1). */
+/** One Filament-ready mesh decoded from `assets/scene3d/taipei_pack.m3da` (`M3DA` v2). */
 class PackedMesh3D(
     val name: String,
     val vertexCount: Int,
@@ -16,15 +16,16 @@ class PackedMesh3D(
 )
 
 /**
- * Decision 1184 (Android Spike 3): reads the `M3DA` v1 binary pack generated
- * from `GamePresentation`'s real `Map3DTaipeiLandmark` and studio train models
+ * Decision 1184 + 1185: reads the `M3DA` v2 binary pack generated from
+ * `GamePresentation`'s real `Map3DTaipeiLandmark` and studio train models
  * (`AndroidScene3DPack.swift`), returning direct native-order `ByteBuffer`s
+ * (`36 B` per vertex: pos + tangent + color + uv0 + procedural surface meta)
  * ready to upload straight into Filament `VertexBuffer` / `IndexBuffer`.
  */
 object Scene3DAsset {
     const val TAIPEI_PACK_PATH = "scene3d/taipei_pack.m3da"
     const val VERTEX_MATERIAL_PATH = "materials/map3d_vertex.filamat"
-    private const val VERTEX_STRIDE_BYTES = 24
+    private const val VERTEX_STRIDE_BYTES = 36
 
     fun loadMaterial(assets: AssetManager, path: String = VERTEX_MATERIAL_PATH): ByteBuffer {
         val raw = assets.open(path).use { it.readBytes() }
@@ -44,7 +45,7 @@ object Scene3DAsset {
         ) { "Invalid M3DA magic" }
         buf.position(4)
         val version = buf.int
-        require(version == 1) { "Unsupported M3DA version: $version" }
+        require(version == 2) { "Unsupported M3DA version: $version" }
         val meshCount = buf.int
         buf.int // flags
 

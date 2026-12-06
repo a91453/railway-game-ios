@@ -9,23 +9,39 @@ import GameCore
 /// studio trains without pulling `GamePresentation`'s 471 `Foundation` files
 /// (and 44 MB of ICU) into `libGameCoreC.so`.
 ///
-/// Binary layout (`M3DA` v1, little-endian):
-/// - Header (16 B): magic `"M3DA"`, version `UInt32(1)`, meshCount `UInt32`, flags `UInt32(0)`
+/// Binary layout (`M3DA` v2, little-endian):
+/// - Header (16 B): magic `"M3DA"`, version `UInt32(2)`, meshCount `UInt32`, flags `UInt32(0)`
 /// - Per mesh:
 ///   - `nameLength: UInt32`, UTF-8 name bytes padded to 4-byte boundary
 ///   - `boundsMin: Float × 3`, `boundsMax: Float × 3` (24 B)
 ///   - `vertexCount: UInt32`, `indexCount: UInt32`
-///   - `vertices`: `vertexCount × 24 B` (`Float x, y, z; Int16 tx, ty, tz, tw; UInt32 rgba`)
+///   - `vertices`: `vertexCount × 36 B` (`Float x, y, z; Int16 tx, ty, tz, tw; UInt32 rgba; Float u, v; UInt32 meta`)
 ///   - `indices`: `indexCount × 4 B` (`UInt32`)
 public enum AndroidScene3DPack {
     public static let magic: [UInt8] = [0x4D, 0x33, 0x44, 0x41] // "M3DA"
-    public static let version: UInt32 = 1
-    public static let vertexStrideBytes = 24
+    public static let version: UInt32 = 2
+    public static let vertexStrideBytes = 36
 
     public struct Entry: Sendable {
         public let name: String
         public let vertices: [Map3DVertex]
         public let indices: [UInt32]
+        public let seeds: [UInt8]
+        public let defaultSurface: UInt8
+
+        public init(
+            name: String,
+            vertices: [Map3DVertex],
+            indices: [UInt32],
+            seeds: [UInt8] = [],
+            defaultSurface: UInt8 = 0
+        ) {
+            self.name = name
+            self.vertices = vertices
+            self.indices = indices
+            self.seeds = seeds
+            self.defaultSurface = defaultSurface
+        }
     }
 
     public struct Summary: Equatable, Sendable {
@@ -62,6 +78,28 @@ public enum AndroidScene3DPack {
         return (q16(qx), q16(qy), q16(qz), q16(qw))
     }
 
+    /// Maps `Map3DVertex.layer` values to `RGVertexSurface` raw IDs expected by
+    /// `Android/materials/map3d_vertex.mat` (`SURF_*`). Kept numeric so
+    /// `GamePresentation` has no dependency edge to `GameCoreC`.
+    private static func surfaceCode(for layer: Float, defaultSurface: UInt8) -> UInt8 {
+        switch Int(layer.rounded()) {
+        case -20: 3   // nightLit -> SURF_NIGHT_LIT
+        case -15: 12  // trainGlassLit -> SURF_TRAIN_GLASS
+        case -14: 13  // trainSteel -> SURF_TRAIN_BODY
+        case -13: 12  // trainGlass -> SURF_TRAIN_GLASS
+        case -12: 5   // floodlit -> SURF_FLOODLIT
+        case -11: 2   // road -> SURF_ROAD
+        case -10: 9   // towerGlass -> SURF_TOWER_GLASS
+        case -9:  7   // floorLines -> SURF_FLOOR_LINES
+        case -8:  8   // roofTiles -> SURF_ROOF_TILES
+        case -5:  6   // curtainGlass -> SURF_CURTAIN_GLASS
+        case -3:  1   // water -> SURF_WATER
+        case -2:  4   // glowing -> SURF_GLOWING
+        case -1:  defaultSurface
+        default:  defaultSurface
+        }
+    }
+
     /// Converts a train car model (`x` forward, `y` left, `z` up) into
     /// Filament scene axes (`x` forward, `y` up, `z` right) with sequential
     /// triangle indices.
@@ -76,7 +114,7 @@ public enum AndroidScene3DPack {
             ))
         }
         let inds = (0..<UInt32(verts.count)).map { $0 }
-        return Entry(name: name, vertices: verts, indices: inds)
+        return Entry(name: name, vertices: verts, indices: inds, defaultSurface: 13)
     }
 
     /// Builds the Taipei landmarks + studio train models pack positioned in
@@ -107,7 +145,8 @@ public enum AndroidScene3DPack {
 
         var combinedVerts: [Map3DVertex] = []
         var combinedIndices: [UInt32] = []
-        for (landmark, full) in taipeiLandmarks {
+        var combinedSeeds: [UInt8] = []
+        for (idx, (landmark, full)) in taipeiLandmarks.enumerated() {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let sx = Float((place.x - originX) / upm)
             let sz = Float((place.y - originY) / upm)
@@ -123,10 +162,12 @@ public enum AndroidScene3DPack {
             let base = UInt32(combinedVerts.count)
             combinedVerts.append(contentsOf: placed.vertices)
             combinedIndices.append(contentsOf: placed.indices.map { $0 + base })
+            let seed = UInt8((idx * 17) & 0xFF)
+            combinedSeeds.append(contentsOf: repeatElement(seed, count: placed.vertices.count))
         }
 
         var entries: [Entry] = [
-            Entry(name: "taipei_landmarks", vertices: combinedVerts, indices: combinedIndices),
+            Entry(name: "taipei_landmarks", vertices: combinedVerts, indices: combinedIndices, seeds: combinedSeeds),
         ]
 
         // Real studio Taoyuan Airport MRT 1000 & 2000 + TRA EMU3000 far models
@@ -192,11 +233,15 @@ public enum AndroidScene3DPack {
             putU32(UInt32(entry.vertices.count))
             putU32(UInt32(entry.indices.count))
 
-            for v in entry.vertices {
+            for (vIdx, v) in entry.vertices.enumerated() {
                 putF32(v.x); putF32(v.y); putF32(v.z)
                 let (tx, ty, tz, tw) = tangentQuaternion(nx: v.nx, ny: v.ny, nz: v.nz)
                 putI16(tx); putI16(ty); putI16(tz); putI16(tw)
                 putU32(v.color)
+                putF32(v.u); putF32(v.v)
+                let surf = surfaceCode(for: v.layer, defaultSurface: entry.defaultSurface)
+                let seed = vIdx < entry.seeds.count ? entry.seeds[vIdx] : 0
+                putU32(UInt32(surf) | (UInt32(seed) << 8))
             }
             for idx in entry.indices {
                 putU32(idx)
