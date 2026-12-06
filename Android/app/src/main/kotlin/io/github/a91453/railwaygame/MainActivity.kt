@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -18,22 +19,17 @@ import androidx.core.view.WindowCompat
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 
 /**
- * Android Phase 2 3D-First Activity (decision 1191): boots directly into the
- * live Google Filament 3D Taipei world with full edge-to-edge display cutout
- * coverage (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) while Compose HUD layers
- * stay protected inside `WindowInsets.safeDrawing`.
+ * Android Phase 2 & 3 3D-First Activity (decisions 1191 & 1193): boots directly into
+ * the live Google Filament 3D Taipei world with full edge-to-edge display cutout
+ * coverage (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) and handles foldable/DeX/split-screen
+ * configuration changes in-place without recreating Activity or resetting 3D state.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        // Decision 1188 & 1191: minSdk 33 natively supports ALWAYS so the 3D
-        // Filament viewport extends cleanly behind both left & right cutouts.
-        window.attributes = window.attributes.apply {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        }
+        applyEdgeToEdgeCutoutWindow()
 
         val assets = applicationContext.assets
         val initialMode = when {
@@ -106,6 +102,20 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Re-assert cutout coverage across foldable cover<->inner & DeX window transitions
+        // without recreating the Activity, preserving GameSession & Filament 3D camera state.
+        applyEdgeToEdgeCutoutWindow()
+    }
+
+    private fun applyEdgeToEdgeCutoutWindow() {
+        enableEdgeToEdge()
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
     }
 

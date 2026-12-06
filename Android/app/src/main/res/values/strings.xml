@@ -31,7 +31,8 @@
     <string name="camera_desc_taipei">Taipei Main Station &amp; viaducts</string>
     <string name="camera_desc_101">Xinyi skyline &amp; Taipei 101</string>
     <string name="camera_desc_train">Track a moving consist in 3D</string>
-    <string name="camera_gesture_hint">Drag to orbit · pinch to zoom · two-finger drag to pan</string>
+    <string name="camera_gesture_hint">Drag to orbit · pinch or scroll wheel to zoom · two-finger drag to pan</string>
+    <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · C/T/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
 
     <string name="panel_trains_title">Live Trains</string>
     <string name="panel_trains_subtitle">Select a train to follow in 3D</string>
