@@ -72,11 +72,11 @@ extension GameWorld {
     /// takes a whole route, so it never stands among them holding half a
     /// way another train needs to cross. Nor where a train standing there
     /// would foul another track (decision 287, see ``isClear(_:of:)``).
-    private func isBlockBoundary(_ chainage: Int64, of edge: TrackEdge) -> Bool {
-        if isJunction(edge.from), chainage < RailwayNetwork.junctionZone { return false }
-        if isJunction(edge.to), edge.length - chainage < RailwayNetwork.junctionZone { return false }
-        guard chainage == 0 || chainage == edge.length || chainage % Self.blockLength == 0 else { return false }
-        return isClear(chainage, of: edge)
+    private func isBlockBoundary(_ chainage: Int64, ofEdge id: TrackEdgeID, from: TrackNodeID, to: TrackNodeID, length: Int64) -> Bool {
+        if isJunction(from), chainage < RailwayNetwork.junctionZone { return false }
+        if isJunction(to), length - chainage < RailwayNetwork.junctionZone { return false }
+        guard chainage == 0 || chainage == length || chainage % Self.blockLength == 0 else { return false }
+        return isClear(chainage, ofEdge: id, length: length)
     }
 
     /// Decision 287: whether a train whose head stands at `chainage` along
@@ -92,8 +92,8 @@ extension GameWorld {
     /// fouled the up track, the one way out for the sets on those berths,
     /// so each waited for the other. As a home signal stands short of the
     /// fouling point, a block ends only where the train is clear.
-    private func isClear(_ chainage: Int64, of edge: TrackEdge) -> Bool {
-        let spans = network.spans(of: edge.id, length: edge.length)
+    private func isClear(_ chainage: Int64, ofEdge id: TrackEdgeID, length: Int64) -> Bool {
+        let spans = network.spans(of: id, length: length)
         // The first span ending at or after the point, then each that
         // starts by it.
         var low = 0, high = spans.count
@@ -123,7 +123,7 @@ extension GameWorld {
         for index in stride(from: last, through: 0, by: -1) {
             let start = index == 0 ? 0 : envelopes.ends[index - 1]
             let limit = index == last ? distance - start : envelopes.ends[index] - start
-            if let along = boundaries(on: envelopes.stretches[index], upTo: limit).last { return start + along }
+            if let along = lastBoundary(on: envelopes.stretches[index], upTo: limit) { return start + along }
         }
         return 0
     }
@@ -136,34 +136,102 @@ extension GameWorld {
         for index in first..<envelopes.stretches.count {
             let start = index == 0 ? 0 : envelopes.ends[index - 1]
             let stretch = envelopes.stretches[index]
-            if let along = boundaries(on: stretch, upTo: stretch.to - stretch.from).first(where: { start + $0 > distance }) {
+            if let along = firstBoundary(on: stretch, after: distance - start) {
                 return start + along
             }
         }
         return nil
     }
 
-    /// The block boundaries on `stretch`, as distances from its start the
-    /// way it is travelled, in order, up to `limit` along it. Its start
-    /// counts only where it leaves a node (it is the end of the stretch
-    /// before); its end only where it reaches one.
-    private func boundaries(on stretch: TrackStretch, upTo limit: Int64) -> [Int64] {
-        guard let edge = network.edge(stretch.traversal.edge) else { return [] }
+    /// Decision 1199 (TICK-PERF): the largest valid block boundary on
+    /// `stretch` up to `limit` from `stretch.from`, scanned in descending
+    /// order with zero array allocations (exact equivalent of
+    /// `boundaries(on:upTo:).last`).
+    private func lastBoundary(on stretch: TrackStretch, upTo limit: Int64) -> Int64? {
+        let id = stretch.traversal.edge
+        guard let edge = network.ends(ofEdge: id) else { return nil }
         let forward = stretch.traversal.direction == .forward
-        let (low, high) = (stretch.from, min(stretch.to, stretch.from + limit))
-        guard low <= high else { return [] }
-        // Points along the way it is travelled: the edge's ends, and every
-        // whole block from its `from` node.
-        var points: [Int64] = [0, edge.length]
-        var block = Self.blockLength
-        while block < edge.length {
-            points.append(forward ? block : edge.length - block)
-            block += Self.blockLength
+        let low = stretch.from
+        let high = limit >= stretch.to - low ? stretch.to : low + limit
+        guard low <= high else { return nil }
+        let length = edge.length
+        let maxP = stretch.to == length ? high : min(high, stretch.to - 1)
+        let minP = low == 0 ? 0 : low + 1
+        guard minP <= maxP else { return nil }
+
+        func check(_ p: Int64) -> Bool {
+            isBlockBoundary(forward ? p : length - p, ofEdge: id, from: edge.from, to: edge.to, length: length)
         }
-        return points.filter { $0 > low || ($0 == low && low == 0) }
-            .filter { $0 <= high && (($0 < stretch.to) || stretch.to == edge.length) }
-            .filter { isBlockBoundary(forward ? $0 : edge.length - $0, of: edge) }
-            .sorted()
-            .map { $0 - low }
+
+        if maxP == length, check(length) { return length - low }
+        let step = Self.blockLength
+        if forward {
+            var p = (min(maxP, length - 1) / step) * step
+            while p >= max(minP, step) {
+                if check(p) { return p - low }
+                p -= step
+            }
+        } else {
+            // Candidates are `length - k * step` for `0 < k * step < length`,
+            // descending in `p` means ascending in `k`.
+            let minGap = max(Int64(1), length - maxP)
+            var block = ((minGap + step - 1) / step) * step
+            let maxBlock = min(length - 1, length - minP)
+            while block <= maxBlock {
+                let p = length - block
+                if check(p) { return p - low }
+                block += step
+            }
+        }
+        if minP == 0, check(0) { return 0 - low }
+        return nil
+    }
+
+    /// Decision 1199 (TICK-PERF): the smallest valid block boundary on
+    /// `stretch` strictly past `after` from `stretch.from`, scanned in
+    /// ascending order with zero array allocations (exact equivalent of
+    /// `boundaries(on: stretch, upTo: stretch.to - stretch.from).first(where: { $0 > after })`).
+    private func firstBoundary(on stretch: TrackStretch, after threshold: Int64) -> Int64? {
+        let id = stretch.traversal.edge
+        guard let edge = network.ends(ofEdge: id) else { return nil }
+        let forward = stretch.traversal.direction == .forward
+        let low = stretch.from
+        let high = stretch.to
+        guard low <= high else { return nil }
+        let length = edge.length
+        let maxP = stretch.to == length ? high : stretch.to - 1
+        let baseMinP = low == 0 ? 0 : low + 1
+        if threshold >= maxP - low { return nil }
+        let minP = threshold >= 0 ? max(baseMinP, low + threshold + 1) : baseMinP
+        guard minP <= maxP else { return nil }
+
+        func check(_ p: Int64) -> Bool {
+            isBlockBoundary(forward ? p : length - p, ofEdge: id, from: edge.from, to: edge.to, length: length)
+        }
+
+        if minP == 0, check(0) { return 0 - low }
+        let step = Self.blockLength
+        if forward {
+            let startP = max(minP, step)
+            var p = ((startP + step - 1) / step) * step
+            let endP = min(maxP, length - 1)
+            while p <= endP {
+                if check(p) { return p - low }
+                p += step
+            }
+        } else {
+            // Candidates are `length - k * step` for `0 < k * step < length`,
+            // ascending in `p` means descending in `k`.
+            let maxBlock = min(length - 1, length - minP)
+            let minBlock = max(Int64(1), length - maxP)
+            var block = (maxBlock / step) * step
+            while block >= minBlock && block > 0 {
+                let p = length - block
+                if check(p) { return p - low }
+                block -= step
+            }
+        }
+        if maxP == length, check(length) { return length - low }
+        return nil
     }
 }

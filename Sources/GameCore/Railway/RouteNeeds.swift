@@ -32,28 +32,34 @@ extension GameWorld {
         // Decision 562: with block sections, never onto a following train's
         // route ahead of it as a train it could never follow, whole or
         // following the trains ahead.
-        if route.moves, blockSections, let follower = followerCutOff(by: candidate, memo: &memo) {
+        if route.moves, blockSections, let follower = followerCutOff(by: candidate, routeStretches: route.stretches, memo: &memo) {
             return .held(by: follower)
         }
         // Decision 294: a long leg of a line with runs, only part of the way.
+        var precomputedEnvelopes: AuthorityEnvelopes?
         if route.moves, blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
             let envelopes = authorityEnvelopes(of: candidate, along: route.stretches)
+            precomputedEnvelopes = envelopes
             if let end = approachEnd(of: candidate, envelopes), let limit = approachLimit(of: candidate, envelopes) {
                 return reservingApproach(candidate, envelopes: envelopes, limit: end, taking: limit, following: following, memo: &memo)
             }
         }
-        let envelope = cover(of: bodyStretches(of: candidate) + route.stretches)
+        let foulingEnds = foulingEndsTable(memo: &memo.paths)
+        let envelope = cover(of: bodyStretches(of: candidate) + route.stretches, foulingEnds: foulingEnds)
         if let holder = holder(of: envelope, except: candidate.id, holders: trackHolders(memo: &memo)) {
             if following, route.moves {
                 // Decision 849 / 1064: with block sections, a train following
                 // another toward a station's home signal still stops at that
                 // home signal instead of taking the throat far off.
-                let limit: Int64 = if blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
-                    approachLimit(of: candidate, authorityEnvelopes(of: candidate, along: route.stretches)) ?? .max
+                let limit: Int64
+                if blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
+                    let envelopes = precomputedEnvelopes ?? authorityEnvelopes(of: candidate, along: route.stretches)
+                    precomputedEnvelopes = envelopes
+                    limit = approachLimit(of: candidate, envelopes) ?? .max
                 } else {
-                    .max
+                    limit = .max
                 }
-                if let train = followingAuthority(of: candidate, route: envelope, limit: limit, memo: &memo) {
+                if let train = followingAuthority(of: candidate, route: envelope, limit: limit, envelopes: precomputedEnvelopes, memo: &memo) {
                     return .granted(train)
                 }
             }
@@ -66,7 +72,7 @@ extension GameWorld {
         // ``homeLimit(of:_:)``): without block sections, and with them on
         // a leg decision 294 leaves whole.
         if route.moves, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
-            let envelopes = authorityEnvelopes(of: candidate, along: route.stretches)
+            let envelopes = precomputedEnvelopes ?? authorityEnvelopes(of: candidate, along: route.stretches)
             if let limit = approachLimit(of: candidate, envelopes) {
                 train.reservation = authorityEnvelope(envelopes, to: limit).sorted()
             }
@@ -116,19 +122,178 @@ extension GameWorld {
     /// follower's route already, or whose route passes over the follower,
     /// is not held: the follower waits for the one, and the other is behind
     /// it and can only follow it.
-    func followerCutOff(by candidate: Train, memo: inout DirectionMemo) -> TrainID? {
+    func followerCutOff(by candidate: Train, routeStretches: [TrackStretch]? = nil, memo: inout DirectionMemo) -> TrainID? {
+        guard case .travellingToStop(let stop, let cycle)? = candidate.execution else { return nil }
+        let index = followingIndex(memo: &memo)
+        guard index.count > 0 else { return nil }
+        let stretches = routeStretches ?? self.routeStretches(of: candidate).stretches
+        let stops = stopping(candidate, along: stretches)
+        // Decision 1199 (TICK-PERF): only following trains whose route cover
+        // touches an edge or node of `stops` can satisfy `stops.isOn(route)`.
+        var places: [Int] = []
+        var seenEdges: [TrackEdgeID] = []
+        for resource in stops.occupied {
+            switch resource {
+            case .span(let span):
+                if !seenEdges.contains(span.edge) {
+                    seenEdges.append(span.edge)
+                    if let list = index.byEdge[span.edge] { places.append(contentsOf: list) }
+                }
+            case .node:
+                if let list = index.byNode[resource] { places.append(contentsOf: list) }
+            }
+        }
+        for resource in stops.fouling {
+            if let list = index.byNode[resource] { places.append(contentsOf: list) }
+        }
+        let result: TrainID?
+        if places.isEmpty {
+            result = nil
+        } else {
+            if places.count > 1 { places.sort() }
+            let next = candidate.timetable[stop].reverses ? nil : candidate.call(after: stop, cycle: cycle)
+            var standing: [TrackResource]?
+            var path: TrackCover?
+            var arrived: Train?
+            var kept: [[TrackResource]]?
+            var found: TrainID?
+            var lastPlace = -1
+            for place in places {
+                if place == lastPlace { continue }
+                lastPlace = place
+                let other = trains[place]
+                guard other.id != candidate.id, other.position != nil,
+                      let entry = index.entries[place] else { continue }
+                let (envelopes, route) = (entry.envelopes, entry.cover)
+                guard stops.isOn(route) else { continue }
+                if standing == nil { standing = occupied(candidate) }
+                guard !standing!.contains(where: route.contains) else { continue }
+                if path == nil { path = cover(of: stretches, foulingEnds: foulingEndsTable(memo: &memo.paths)) }
+                guard !occupied(other).contains(where: path!.contains) else { continue }
+                // Decision 1112: a follower that itself waits, behind the
+                // trains in its way, for the candidate to go is not waited for.
+                let waitsForCandidate = { (memo: inout DirectionMemo) -> Bool in
+                    if kept == nil { kept = self.keptStanding(by: candidate, standing!, memo: &memo) }
+                    return kept!.contains { $0.contains(where: route.contains) }
+                }
+                guard let next else {
+                    // Decision 1071, continued: a pull-out off on its run
+                    // well before the follower comes stands there only till then.
+                    if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
+                    if waitsForCandidate(&memo) { continue }
+                    found = other.id
+                    break
+                }
+                if arrived == nil {
+                    var train = candidate
+                    train.reservation = []
+                    var routeLen: Int64 = 0
+                    for stretch in stretches {
+                        let (sum, overflow) = routeLen.addingReportingOverflow(stretch.to - stretch.from)
+                        routeLen = overflow ? .max : sum
+                    }
+                    let end = travelling(train, distance: routeLen, memo: &memo)
+                    train.position = end.position
+                    train.movement.cursor = end.cursor
+                    arrived = train
+                }
+                if followerWaitsInTheWay(other, of: arrived!, going: candidate.timetable[next.stop].station, envelopes, paths: &memo.paths),
+                   !waitsForCandidate(&memo) {
+                    found = other.id
+                    break
+                }
+            }
+            result = found
+        }
+        if let audit = Self.answerAudit {
+            audit.checked += 1
+            let again = bruteForceFollowerCutOff(by: candidate, memo: &memo)
+            precondition(again == result, "indexed followerCutOff does not match full scan")
+        }
+        return result
+    }
+
+    /// Decision 1199 (TICK-PERF): maintains the spatial index of currently
+    /// following trains in `memo`, updating incrementally when trains change.
+    private func followingIndex(memo: inout DirectionMemo) -> DirectionMemo.FollowingIndex {
+        func insertSorted(_ place: Int, into list: inout [Int]) {
+            var i = list.count
+            while i > 0, list[i - 1] > place { i -= 1 }
+            list.insert(place, at: i)
+        }
+        func addEntry(_ cover: TrackCover, at place: Int, in index: inout DirectionMemo.FollowingIndex) {
+            for edge in cover.edges {
+                insertSorted(place, into: &index.byEdge[edge, default: []])
+            }
+            for node in cover.nodes {
+                insertSorted(place, into: &index.byNode[node, default: []])
+            }
+            index.count += 1
+        }
+        func removeEntry(_ cover: TrackCover, at place: Int, in index: inout DirectionMemo.FollowingIndex) {
+            for edge in cover.edges {
+                guard let keyIdx = index.byEdge.index(forKey: edge) else { continue }
+                index.byEdge.values[keyIdx].removeAll { $0 == place }
+                if index.byEdge.values[keyIdx].isEmpty { index.byEdge.remove(at: keyIdx) }
+            }
+            for node in cover.nodes {
+                guard let keyIdx = index.byNode.index(forKey: node) else { continue }
+                index.byNode.values[keyIdx].removeAll { $0 == place }
+                if index.byNode.values[keyIdx].isEmpty { index.byNode.remove(at: keyIdx) }
+            }
+            index.count -= 1
+        }
+        if var index = memo.followingIndex, index.trains.count == trains.count {
+            if index.trains == trains { return index }
+            var sameIDs = true
+            var differing: [Int] = []
+            for place in trains.indices where index.trains[place] != trains[place] {
+                guard index.trains[place].id == trains[place].id else {
+                    sameIDs = false
+                    break
+                }
+                differing.append(place)
+            }
+            if sameIDs {
+                for place in differing {
+                    let oldTrain = index.trains[place]
+                    let newTrain = trains[place]
+                    index.trains[place] = newTrain
+                    if DirectionMemo.AuthorityKey(oldTrain) == DirectionMemo.AuthorityKey(newTrain) { continue }
+                    if let old = index.entries[place] {
+                        removeEntry(old.cover, at: place, in: &index)
+                        index.entries[place] = nil
+                    }
+                    if newTrain.position != nil, let (_, envelopes) = authority(of: newTrain, memo: &memo) {
+                        let cover = followingCover(of: newTrain, envelopes, memo: &memo)
+                        index.entries[place] = (envelopes, cover)
+                        addEntry(cover, at: place, in: &index)
+                    }
+                }
+                memo.followingIndex = index
+                return index
+            }
+        }
+        var index = DirectionMemo.FollowingIndex(trains: trains, entries: Array(repeating: nil, count: trains.count))
+        for place in trains.indices {
+            let train = trains[place]
+            guard train.position != nil, let (_, envelopes) = authority(of: train, memo: &memo) else { continue }
+            let cover = followingCover(of: train, envelopes, memo: &memo)
+            index.entries[place] = (envelopes, cover)
+            addEntry(cover, at: place, in: &index)
+        }
+        memo.followingIndex = index
+        return index
+    }
+
+    /// Audit reference for ``followerCutOff(by:routeStretches:memo:)`` (tests only).
+    private func bruteForceFollowerCutOff(by candidate: Train, memo: inout DirectionMemo) -> TrainID? {
         guard case .travellingToStop(let stop, let cycle)? = candidate.execution else { return nil }
         let next = candidate.timetable[stop].reverses ? nil : candidate.call(after: stop, cycle: cycle)
         let standing = occupied(candidate)
         let path = cover(of: routeStretches(of: candidate).stretches)
         var arrived: Train?
-        // Decision 1038: where the candidate stops, worked out the first
-        // time it is asked, not again for every other train (it was two
-        // fifths of this, and a tenth of a tick of Taiwan bought whole
-        // with block sections).
         var stops: Stopping?
-        // Decision 1112: the trains that stand until the candidate has
-        // gone, worked out only when a follower would keep it.
         var kept: [[TrackResource]]?
         for other in trains where other.id != candidate.id && other.position != nil {
             guard let (_, envelopes) = authority(of: other, memo: &memo) else { continue }
@@ -136,15 +301,11 @@ extension GameWorld {
             guard !standing.contains(where: route.contains), !occupied(other).contains(where: path.contains) else { continue }
             if stops == nil { stops = stopping(candidate) }
             guard stops!.isOn(route) else { continue }
-            // Decision 1112: a follower that itself waits, behind the
-            // trains in its way, for the candidate to go is not waited for.
             let waitsForCandidate = { (memo: inout DirectionMemo) -> Bool in
                 if kept == nil { kept = self.keptStanding(by: candidate, standing, memo: &memo) }
                 return kept!.contains { $0.contains(where: route.contains) }
             }
             guard let next else {
-                // Decision 1071, continued: a pull-out off on its run
-                // well before the follower comes stands there only till then.
                 if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
                 if waitsForCandidate(&memo) { continue }
                 return other.id
@@ -202,6 +363,11 @@ extension GameWorld {
     /// ``followingGap`` before its head (see ``blockBoundary(_:atOrBefore:)``),
     /// or the follower itself.
     func followerWaitsInTheWay(_ follower: Train, of train: Train, going station: StationID, _ envelopes: AuthorityEnvelopes) -> Bool {
+        var paths = PathMemo()
+        return followerWaitsInTheWay(follower, of: train, going: station, envelopes, paths: &paths)
+    }
+
+    func followerWaitsInTheWay(_ follower: Train, of train: Train, going station: StationID, _ envelopes: AuthorityEnvelopes, paths: inout PathMemo) -> Bool {
         guard case .onEdge(let traversal, let offset)? = train.position,
               let length = network.edge(traversal.edge)?.length else { return false }
         // The follower's offset of the train's head, which faces it.
@@ -213,7 +379,7 @@ extension GameWorld {
         let head = start(index) + along - envelopes.stretches[index].from
         // Back along the follower's route as far as its way goes with it.
         var shared = index
-        if let onward = path(from: .onEdge(traversal, offset: offset), toStation: station, length: train.length) {
+        if let onward = path(from: .onEdge(traversal, offset: offset), toStation: station, length: train.length, memo: &paths) {
             for step in onward.traversals {
                 guard shared > 0, envelopes.stretches[shared - 1].traversal == step.reversed else { break }
                 shared -= 1
@@ -323,7 +489,7 @@ extension GameWorld {
             return false
         }.map(\.id))
         let standingBlocked = blockedTrack(except: candidate.id, among: standing, holders: trackHolders(memo: &memo))
-        guard standingBlocked.blocks(envelopeCover(of: candidate), in: network),
+        guard standingBlocked.blocks(envelopeCover(of: candidate, memo: &memo), in: network),
               let alternative = alternativeRoute(of: candidate, to: station, avoiding: standingBlocked, memo: &memo),
               goesOn(candidate, along: alternative, stop: stop, paths: &memo.paths),
               case .granted(let granted) = reserving(rerouted(candidate, along: alternative, stop: stop, cycle: cycle), following: true, memo: &memo)
@@ -847,12 +1013,13 @@ extension GameWorld {
     /// `cover(of: bodyStretches(of: train) + envelopes.stretches)`, kept in
     /// `memo` by the train as it is (a few of its last values).
     func followingCover(of train: Train, _ envelopes: AuthorityEnvelopes, memo: inout DirectionMemo) -> TrackCover {
-        if let known = memo.followingCovers[train.id]?.first(where: { $0.train == train }) { return known.cover }
-        let cover = cover(of: bodyStretches(of: train) + envelopes.stretches)
-        var known = memo.followingCovers[train.id] ?? []
-        known.insert((train, cover), at: 0)
+        let key = DirectionMemo.RouteCoverKey(train)
+        if let known = memo.routeCovers[train.id]?.first(where: { $0.key == key }) { return known.cover }
+        let cover = cover(of: bodyStretches(of: train) + envelopes.stretches, foulingEnds: foulingEndsTable(memo: &memo.paths))
+        var known = memo.routeCovers[train.id] ?? []
+        known.insert((key, cover), at: 0)
         if known.count > 4 { known.removeLast() }
-        memo.followingCovers[train.id] = known
+        memo.routeCovers[train.id] = known
         return cover
     }
 
@@ -894,12 +1061,13 @@ extension GameWorld {
     /// it is (a few of its last values): it reads nothing else but the
     /// network.
     func envelopeCover(of train: Train, memo: inout DirectionMemo) -> TrackCover {
-        if let known = memo.envelopeCovers[train.id]?.first(where: { $0.train == train }) { return known.cover }
-        let cover = envelopeCover(of: train)
-        var known = memo.envelopeCovers[train.id] ?? []
-        known.insert((train, cover), at: 0)
+        let key = DirectionMemo.RouteCoverKey(train)
+        if let known = memo.routeCovers[train.id]?.first(where: { $0.key == key }) { return known.cover }
+        let cover = cover(of: bodyStretches(of: train) + routeStretches(of: train).stretches, foulingEnds: foulingEndsTable(memo: &memo.paths))
+        var known = memo.routeCovers[train.id] ?? []
+        known.insert((key, cover), at: 0)
         if known.count > 4 { known.removeLast() }
-        memo.envelopeCovers[train.id] = known
+        memo.routeCovers[train.id] = known
         return cover
     }
 
@@ -1156,7 +1324,7 @@ extension GameWorld {
 
         /// Whether the train at `place` is placed, is not `id` and, given
         /// `among`, is one of those.
-        private func isOther(_ place: Int, _ id: TrainID, _ among: Set<TrainID>?) -> Bool {
+        fileprivate func isOther(_ place: Int, _ id: TrainID, _ among: Set<TrainID>?) -> Bool {
             tracks[place] != nil && ids[place] != id && among?.contains(ids[place]) != false
         }
 
@@ -1867,6 +2035,106 @@ extension GameWorld {
         /// track that is (see ``RailwayNetwork/fouls(_:_:)``).
         func blocks(_ cover: TrackCover, in network: RailwayNetwork) -> Bool {
             holders.firstHolding(cover, except: id, among: among, fouling: false, in: network) != nil || blocksUnheld(cover, in: network)
+        }
+
+        /// Decision 1199 (TICK-PERF): ``blocks(_:in:)`` for a single
+        /// `TrackStretch` without allocating a `TrackCover`, `Set`,
+        /// `Dictionary` or `EdgeTable`.
+        func blocks(_ stretch: TrackStretch, in network: RailwayNetwork, foulingEnds: [UInt8]? = nil) -> Bool {
+            let edgeID = stretch.traversal.edge
+            guard let edgeIndex = network.edgeIndex(edgeID) else { return false }
+            let edge = network.edges[edgeIndex]
+            let length = edge.length
+            let forward = stretch.traversal.direction == .forward
+            let (low, high) = forward ? (stretch.from, stretch.to) : (length - stretch.to, length - stretch.from)
+            let hasTable = foulingEnds?.count == network.edges.count
+            func isFoulingNode(_ node: TrackNodeID, from: Bool) -> Bool {
+                if hasTable { return (foulingEnds![edgeIndex] & (from ? 1 : 2)) != 0 }
+                guard let nodeIdx = network.nodeIndex(node) else { return false }
+                let ends = network.nodes[nodeIdx].ends
+                guard let end = ends.firstIndex(where: { $0.edge == edgeID }) else { return false }
+                let exits = ends[end].exits
+                return ends.contains { $0.edge != edgeID && !exits.contains($0.edge) }
+            }
+            let touchesFrom = (forward ? stretch.from == 0 : stretch.to == length)
+                || (low < RailwayNetwork.junctionZone && isFoulingNode(edge.from, from: true))
+            if touchesFrom, contains(.node(edge.from)) { return true }
+            let touchesTo = (forward ? stretch.to == length : stretch.from == 0)
+                || (length - high < RailwayNetwork.junctionZone && isFoulingNode(edge.to, from: false))
+            if touchesTo, contains(.node(edge.to)) { return true }
+
+            let edgeSpans = network.spans(of: edgeID, length: length)
+            func inEdgeSpans(_ span: TrackSpan) -> Bool {
+                var lo = 0, hi = edgeSpans.count
+                while lo < hi {
+                    let mid = (lo + hi) / 2
+                    if edgeSpans[mid] < span { lo = mid + 1 } else { hi = mid }
+                }
+                return lo < edgeSpans.count && edgeSpans[lo] == span
+            }
+            for place in holders.unordered where holders.isOther(place, id, among) {
+                for resource in holders.tracks[place]!.reservation {
+                    if case .span(let span) = resource, span.edge == edgeID,
+                       TrackCover.covers(low, high, span, length: length), inEdgeSpans(span) {
+                        return true
+                    }
+                }
+            }
+            for body in holders.bodies[edgeID] ?? [] where holders.isOther(body.place, id, among) {
+                if TrackCover.covers(low, high, body.span, length: length), inEdgeSpans(body.span) {
+                    return true
+                }
+            }
+            if let holding = holders.runs[edgeID] {
+                for place in holding where holders.isOther(place, id, among) {
+                    for resource in holders.tracks[place]!.reserved.spans(of: edgeID, from: low, to: high)! {
+                        if case .span(let span) = resource,
+                           TrackCover.covers(low, high, span, length: length), inEdgeSpans(span) {
+                            return true
+                        }
+                    }
+                }
+            }
+            if !waiting.isEmpty {
+                for claim in waiting {
+                    guard let theirs = claim.cover.bounds(on: edgeID) else { continue }
+                    let (lo, hi) = (max(low, theirs.low), min(high, theirs.high))
+                    var reserved: [(spans: ArraySlice<TrackResource>, next: Int)] = []
+                    for place in holders.runs[edgeID] ?? [] where holders.ids[place] != claim.train {
+                        let spans = holders.tracks[place]!.reserved.spans(of: edgeID, from: lo, to: hi)!
+                        reserved.append((spans, spans.startIndex))
+                    }
+                    var lower = 0, upper = edgeSpans.count
+                    while lower < upper {
+                        let mid = (lower + upper) / 2
+                        if edgeSpans[mid].end < lo { lower = mid + 1 } else { upper = mid }
+                    }
+                    for span in edgeSpans[lower...] {
+                        guard span.start <= hi else { break }
+                        guard TrackCover.covers(low, high, span, length: length) else { continue }
+                        let resource = TrackResource.span(span)
+                        guard claim.routeContains(resource) else { continue }
+                        if holders.owners[resource]?.contains(where: { holders.ids[$0] != claim.train }) == true { continue }
+                        var heldByOther = false
+                        for idx in reserved.indices {
+                            while reserved[idx].next < reserved[idx].spans.endIndex, reserved[idx].spans[reserved[idx].next] < resource {
+                                reserved[idx].next += 1
+                            }
+                            if reserved[idx].next < reserved[idx].spans.endIndex, reserved[idx].spans[reserved[idx].next] == resource {
+                                heldByOther = true
+                                break
+                            }
+                        }
+                        if !heldByOther { return true }
+                    }
+                }
+            }
+            if let fouling = holders.foulingByEdge[edgeID] {
+                for span in fouling where TrackCover.covers(low, high, span, length: length) && inEdgeSpans(span) {
+                    if network.foulingSpans[span]!.contains(where: { contains(.span($0)) }) { return true }
+                }
+            }
+            return false
         }
 
         /// ``blocks(_:in:)`` of track none of the trains holds: whether one

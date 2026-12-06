@@ -107,7 +107,14 @@ extension GameWorld {
     /// passing place (Stage V2, see ``goingOn(_:)``). `nil` for any other
     /// train.
     func departureRequest(of train: Train, memo: inout DirectionMemo) -> Train? {
-        if currentTrafficWait(train, plan: trafficPlan(memo: &memo), memo: &memo) != nil { return nil }
+        let plan = trafficPlan(memo: &memo)
+        return departureRequest(of: train, plan: plan, memo: &memo)
+    }
+
+    /// Decision 1199 (TICK-PERF): ``departureRequest(of:memo:)`` with the
+    /// world's `plan` already worked out.
+    func departureRequest(of train: Train, plan: TrafficPlan, memo: inout DirectionMemo) -> Train? {
+        if currentTrafficWait(train, plan: plan, memo: &memo) != nil { return nil }
         switch train.execution {
         case .waitingAtStop(let stop, let cycle)?:
             guard let due = departureDue(of: train), due <= clock.now else { return nil }

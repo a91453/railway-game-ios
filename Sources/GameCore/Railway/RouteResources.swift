@@ -160,21 +160,60 @@ extension GameWorld {
 
     /// See ``TrackCover``.
     func cover(of stretches: [TrackStretch]) -> TrackCover {
-        var nodes = Set(foulingNodes(covering: stretches))
+        cover(of: stretches, foulingEnds: nil)
+    }
+
+    /// Decision 1199 (TICK-PERF): single-pass ``cover(of:)``, using a
+    /// precomputed fouling-end table (``foulingEndsTable(memo:)``) when
+    /// available so each stretch looks up its edge once and allocates no
+    /// intermediate fouling-node array.
+    func cover(of stretches: [TrackStretch], foulingEnds: [UInt8]?) -> TrackCover {
+        var nodes: Set<TrackResource> = []
         var parts: [TrackEdgeID: (length: Int64, spans: [TrackSpan], windows: [(low: Int64, high: Int64)])] = [:]
+        parts.reserveCapacity(stretches.count)
+        let hasTable = foulingEnds?.count == network.edges.count
         for stretch in stretches {
-            guard let edge = stretchFacts(of: stretch.traversal.edge) else { continue }
+            let id = stretch.traversal.edge
+            guard let edgeIndex = network.edgeIndex(id) else { continue }
+            let edge = network.edges[edgeIndex]
+            let length = edge.length
             let forward = stretch.traversal.direction == .forward
+            let (low, high) = forward ? (stretch.from, stretch.to) : (length - stretch.to, length - stretch.from)
             if stretch.from == 0 { nodes.insert(.node(forward ? edge.from : edge.to)) }
-            if stretch.to == edge.length { nodes.insert(.node(forward ? edge.to : edge.from)) }
-            let window = forward ? (low: stretch.from, high: stretch.to) : (low: edge.length - stretch.to, high: edge.length - stretch.from)
-            if parts[stretch.traversal.edge] == nil {
-                parts[stretch.traversal.edge] = (edge.length, edge.spans, [window])
+            if stretch.to == length { nodes.insert(.node(forward ? edge.to : edge.from)) }
+            if low < RailwayNetwork.junctionZone {
+                let foulsFrom = hasTable ? (foulingEnds![edgeIndex] & 1) != 0 : isFoulingEnd(of: id, at: edge.from)
+                if foulsFrom { nodes.insert(.node(edge.from)) }
+            }
+            if length - high < RailwayNetwork.junctionZone {
+                let foulsTo = hasTable ? (foulingEnds![edgeIndex] & 2) != 0 : isFoulingEnd(of: id, at: edge.to)
+                if foulsTo { nodes.insert(.node(edge.to)) }
+            }
+            let window = (low: low, high: high)
+            if parts[id] == nil {
+                parts[id] = (length, network.spans(of: id, length: length), [window])
             } else {
-                parts[stretch.traversal.edge]!.windows.append(window)
+                parts[id]!.windows.append(window)
             }
         }
         return TrackCover(nodes: nodes, parts: EdgeTable(parts))
+    }
+
+    /// Decision 1199 (TICK-PERF): per-edge fouling-end bitmask table kept in
+    /// `memo` (bit 0 = `from` end fouls, bit 1 = `to` end fouls).
+    func foulingEndsTable(memo: inout PathMemo) -> [UInt8] {
+        let count = network.edges.count
+        if memo.foulingEnds.count == count { return memo.foulingEnds }
+        var table = [UInt8](repeating: 0, count: count)
+        for index in 0..<count {
+            let edge = network.edges[index]
+            var bits: UInt8 = 0
+            if isFoulingEnd(of: edge.id, at: edge.from) { bits |= 1 }
+            if isFoulingEnd(of: edge.id, at: edge.to) { bits |= 2 }
+            table[index] = bits
+        }
+        memo.foulingEnds = table
+        return table
     }
 
     /// The track `stretches` cover, the one rule for occupancy and
