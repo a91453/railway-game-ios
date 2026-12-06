@@ -76,6 +76,12 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
     case suv
     /// Decision 838: Taiwan's yellow taxi, a saloon with its lit roof sign.
     case yellowTaxi
+    /// Decision 1203: Japan's tall-box kei wagon (``Map3DJapanCars``),
+    /// drawn in the instance's colour.
+    case keiWagon
+    /// Decision 1203: Japan's cab-over kei truck (``Map3DJapanCars``),
+    /// drawn in white or silver.
+    case keiTruck
 
     /// The model's name in ``Map3DModelPack``. `.bus` reuses the tintable
     /// low-floor route bus mesh so the pack carries no duplicate geometry.
@@ -175,6 +181,9 @@ public enum Map3DStreetModel: String, CaseIterable, Sendable {
             // Decision 838 / 1084: Taiwan's saloon, van, SUV and yellow
             // taxi, decoded from their palette-indexed Swift meshes.
             return Map3DTaiwanCars.model(self)
+        case .keiWagon, .keiTruck:
+            // Decision 1203: Japan's studio-modelled kei wagon and kei truck.
+            return Map3DJapanCars.model(self)
         case .bus:
             // The city's own buses in their paints: the game's low-floor
             // bus with its stripes in the instance's colour, in place of
@@ -883,10 +892,18 @@ public struct Map3DStreetLife: Sendable {
         if bus {
             let variant = r(6)
             model = variant < 0.40 ? .lowFloorBus : variant < 0.60 ? .coachBus : variant < 0.90 ? .midiBus : .bus
-        } else if lane.scooters, region == .japan, kind < Map3DStreetScooters.drawnShare(.japan, taipei: false) {
-            // Decision 1037: Japan's few, the 125 cc step-through alone,
-            // none riding beside another or two up.
-            model = .stepScooter
+        } else if region == .japan {
+            let scooterShare: Float = lane.scooters ? Map3DStreetScooters.drawnShare(.japan, taipei: false) : 0
+            if kind < scooterShare {
+                // Decision 1037: Japan's few, the 125 cc step-through alone,
+                // none riding beside another or two up.
+                model = .stepScooter
+            } else {
+                // Decision 1203: Japan's kei wagon and kei truck alongside
+                // regular cars on Japanese streets and motorways.
+                let carShare = scooterShare < 1 ? (kind - scooterShare) / (1 - scooterShare) : 0
+                model = Map3DJapanCars.streetModel(carShare)
+            }
         } else if lane.scooters, region.hasScooters {
             // Decision 1037: Taipei City's share of scooters, or the rest
             // of Taiwan's, two up in decision 446's share of them.
@@ -897,10 +914,16 @@ public struct Map3DStreetLife: Sendable {
             model = Map3DTaiwanCars.streetModel(kind)
         }
         // Decision 802: private cars without Taiwan's taxi yellow (the
-        // last) where the taxis are not yellow.
-        let paints = model.isBus ? Self.busPaints : model.isScooter ? Self.scooterPaints
-            : region.hasYellowTaxis ? Self.carPaints : Array(Self.carPaints.dropLast())
-        let tint = paints[min(Int(r(3) * Float(paints.count)), paints.count - 1)]
+        // last) where the taxis are not yellow. Decision 1203: Japanese kei
+        // trucks keep to white and silver.
+        let tint: UInt32
+        if let japanPaint = Map3DJapanCars.paint(model, pick: r(3)) {
+            tint = japanPaint
+        } else {
+            let paints = model.isBus ? Self.busPaints : model.isScooter ? Self.scooterPaints
+                : region.hasYellowTaxis ? Self.carPaints : Array(Self.carPaints.dropLast())
+            tint = paints[min(Int(r(3) * Float(paints.count)), paints.count - 1)]
+        }
         // Decision 838: a car in the taxis' yellow is a taxi, with its sign.
         if !model.isBus, !model.isScooter, region.hasYellowTaxis, tint == Self.carPaints.last { model = .yellowTaxi }
         let lone = model == .scooter
@@ -983,6 +1006,7 @@ extension Map3DStreetModel {
         case .car: 2.2
         case .van: 2.3
         case .suv, .yellowTaxi: Map3DTaiwanCars.size(self).length / 2
+        case .keiWagon, .keiTruck: Map3DJapanCars.size(self).length / 2
         case .garbageTruck, .recyclingTruck: Map3DGarbageTruck.size.length / 2
         case .doubleDecker, .minibus, .taxi: Map3DHongKongVehicles.size(self).length / 2
         case .walking, .standing, .commuterStanding, .commuterWalking: 0.2
