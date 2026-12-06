@@ -1,11 +1,53 @@
 import GameCore
 
+/// How a side panel or the details card is placed relative to the map
+/// (decision 1194).
+public enum SidePanelPlacement: Equatable, Sendable {
+    /// Floating along the trailing edge of the map.
+    case trailing
+    /// Degraded to a bottom drawer over the lower part of the screen so a
+    /// portrait window narrower than ``SidePanelWidth/trailingMinimumWidth``
+    /// keeps its full width for the map.
+    case bottomDrawer
+}
+
 /// How wide the panels beside the map are (decision 106, later): a panel
 /// (the lines, the station, ...) and the details card. On a phone on its
 /// side (a compact height) they are narrower, so the map keeps about two
 /// thirds of the screen (TestFlight 54.1: on an iPhone 14 Pro the lines
-/// panel covered 49 % of it).
+/// panel covered 49 % of it). Decision 1194: portrait windows narrower
+/// than ``trailingMinimumWidth`` (e.g. unfolded iPhone Duo 669×951, folded
+/// cover 466×678, or iPad narrow Split View) automatically degrade to a
+/// bottom drawer so the map is never squeezed narrow.
 public enum SidePanelWidth {
+    /// Minimum portrait / regular-height width, in points, that keeps
+    /// panels beside the map instead of degrading to a bottom drawer.
+    public static let trailingMinimumWidth: Double = 700
+
+    /// Where a side panel or details card sits for `screenWidth` and
+    /// `compactHeight`. Landscape phones (`compactHeight == true`) keep
+    /// `.trailing` with the narrower 36% / 300 pt cap; portrait windows
+    /// below ``trailingMinimumWidth`` degrade to `.bottomDrawer`.
+    public static func placement(screenWidth: Double, compactHeight: Bool) -> SidePanelPlacement {
+        !compactHeight && screenWidth < trailingMinimumWidth ? .bottomDrawer : .trailing
+    }
+
+    /// Width of a bottom drawer when degraded (`screenWidth` in points),
+    /// inset by `margin` on each side and capped at 560 pt for readability.
+    public static func bottomDrawerWidth(screenWidth: Double, margin: Double) -> Double {
+        max(0, min(560, screenWidth - 2 * margin))
+    }
+
+    /// Height of a degraded bottom drawer for `availableHeight` (the room
+    /// between the top HUD and the bottom dock, in points), half-screen by
+    /// default or taller when `expanded`.
+    public static func bottomDrawerHeight(availableHeight: Double, expanded: Bool = false) -> Double {
+        guard availableHeight > 0 else { return 0 }
+        let ratio = expanded ? 0.72 : 0.46
+        let cap = expanded ? 620.0 : 420.0
+        return min(availableHeight, max(min(180, availableHeight), min(cap, (availableHeight * ratio).rounded())))
+    }
+
     /// A panel beside the map: 420 points, at most half the width; on a
     /// compact height 300 points, at most 36 %.
     public static func panel(screenWidth: Double, compactHeight: Bool) -> Double {

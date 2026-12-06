@@ -34,6 +34,7 @@ struct StartView: View {
     @Environment(GameAudio.self) private var audio
     /// Compact: a phone on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.windowLayout) private var windowLayout
 
     var body: some View {
         Group {
@@ -90,10 +91,11 @@ struct StartView: View {
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuHeight = $0 }
                     .padding(.horizontal)
-                    // IPAD-HOME-HALF: on an iPad, a little above the middle
+                    // IPAD-HOME-HALF / Decision 1194: on wide windows (iPad,
+                    // Mac, and unfolded iPhone Duo), a little above the middle
                     // of the screen rather than at its top (StartMenuPlacement).
                     .padding(.top, StartMenuPlacement.roomAbove(
-                        screenHeight: screenHeight, menuHeight: menuHeight, on: DeviceFamily.current
+                        screenHeight: screenHeight, menuHeight: menuHeight, in: windowLayout
                     ))
                     .padding(.bottom, StartMenuPlacement.margin)
                     .frame(maxWidth: .infinity)
