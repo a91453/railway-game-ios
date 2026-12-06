@@ -806,7 +806,7 @@ final class GameAudio {
     /// Decision 1190: cabin PA loudness before the effects slider, clear over wheels/motors.
     private static let cabAnnouncementVolume: Float = 0.72
     /// Decision 1195: gentle 1-bar cab chime sitting cleanly under spoken announcements.
-    private static let cabChimeVolume: Float = 0.42
+    private nonisolated static let cabChimeVolume: Float = 0.42
 
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
