@@ -193,5 +193,6 @@ extension Map3DLandmarkRegistry {
         Map3DKagoshimaKamouOokusu.registration,
         Map3DHKQueenVictoriaStatue.registration,
         Map3DHKResortStation.registration,
+        Map3DTakeoOnsenStation.registration,
     ]
 }

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-takeo-onsen: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-takeo-onsen" : {
+      "hash" : "523b3e73e64893e1",
+      "triangles" : 3340
+    },
+    "jp-station-takeo-onsen-far" : {
+      "hash" : "0ee6be5c2e3684e3",
+      "triangles" : 1156
+    }
+  }
+}

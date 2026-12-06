@@ -66,6 +66,7 @@ Take this line's trains off first to change it back to passengers.	旅客路線�
 Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
+Takeo-Onsen Station on Kyushu's map now has its elevated Shinkansen and red-brick Romon-guchi station hall.	九州マップの武雄温泉駅に、西九州新幹線の高架駅舎と北口・楼門口の赤レンガ外観が加わりました。
 Takeoff	離陸
 Takes a photo of the aircraft to save or share.	飛行機の写真を撮って保存・共有できます。
 Takes a photo of the airport to save or share.	空港の写真を撮って保存・共有できます。
