@@ -173,9 +173,8 @@ extension Map3DScene {
         }
         // Decision 1110 (continued): and its parks' ground as the whole scene's.
         if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.fixLevelledSites(frame: frame, under: snapshot) }
-        let cover = Map3DTrackCover(snapshot, builder: &builder)
+        var cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
-        trackCover = cover
         drawnGround = builder.groundGrid()
         realTrains = Self.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
         seededStreets = old.seededStreets
@@ -184,6 +183,7 @@ extension Map3DScene {
 
         let map = WorldRegion(bounds: world.bounds)
         let grid = Map3DStreaming(originX: originX, originY: originY, map: map)
+        cover.mergeEmbeddedFlush(from: old.trackCover) { !keys.contains(grid.key(of: $0)) }
         let apron = Map3DStreaming.apron * Double(WorldCoordinate.unitsPerMetre)
         var built: [Chunk] = []
         var life = Map3DStreetLife()
@@ -209,6 +209,7 @@ extension Map3DScene {
                                   temples: temples, noBuild: noBuild, water: water, trackCover: cover, detail: detail, facades: facades,
                                   studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges)
             let wanted = Set(block)
+            cover.mergeEmbeddedFlush(from: part.trackCover) { wanted.contains(grid.key(of: $0)) }
             built += part.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             exteriors = Self.exteriors(exteriors, rebuilt: part.stationExteriors) { wanted.contains(grid.key(of: $0)) }
             // Decision 794: the trees and lights of the blocks built again.
@@ -223,6 +224,7 @@ extension Map3DScene {
             life.spots += part.streetLife.spots.filter { Self.isStations($0) && wanted.contains(grid.key(of: $0.path.points[0])) }
         }
         stationExteriors = exteriors
+        trackCover = cover
         winterLights = Map3DWinterLights(placements: winter)
         reindeerHerd = Map3DReindeerHerd(placements: herd)
         // Decision 1109: Ocean Park's cable car, laid with the whole scene

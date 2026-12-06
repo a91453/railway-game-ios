@@ -894,59 +894,9 @@ extension Map3DScene.Builder {
             }
         }
 
-        // 4c. Tier 100: Embedded streetcars & surface level crossings (track height never moves)
+        // 4c. Tier 100: Surface level crossings (non-embedded railway track height never moves;
+        // Decision 1196: embedded streetcars flush directly onto this unified roadbed instead of lifting roads).
         var railPinned: [Set<Int>] = Array(repeating: [], count: result.pieces.count)
-        if trackCover.pieces.contains(where: \.isEmbedded) {
-            for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway {
-                let piece = result.pieces[r]
-                let reach = piece.lanes + Double(Map3DTrackKind.embeddedWidth) / 2
-                var anchors: [(s: Double, target: Float, plateau: Double)] = []
-                for idx in places[r].indices {
-                    let p = places[r][idx]
-                    guard let bed = streetRailBed(at: p, along: ways[r][idx], within: reach, lift: piece.lift, own: smoothed[r][idx]) else { continue }
-                    if idx == 0 || !railPinned[r].contains(idx - 1) {
-                        state.crossings.register(Map3DCrossings.Crossing(kind: .tramOnRoad, point: p, rail: bed + piece.lift,
-                                                                         ground: smoothed[r][idx], gives: .road, how: nil))
-                    }
-                    anchors.append((alongs[r][idx], bed, 0))
-                    railPinned[r].insert(idx)
-                    railTargets[r][idx] = bed
-                }
-                if !anchors.isEmpty { applyAnchors(piece: r, anchors: anchors) }
-            }
-            // Roads crossing an embedded tram track transversely: lift crossing span to rail surface.
-            let embeddedTracks = trackCover.pieces.filter(\.isEmbedded)
-            for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway {
-                let piece = result.pieces[r]
-                let pts = piece.points
-                var anchors: [(s: Double, target: Float, plateau: Double)] = []
-                for seg in 1..<pts.count {
-                    let a = pts[seg - 1], b = pts[seg]
-                    let dx = b.x - a.x, dz = b.z - a.z, len = hypot(dx, dz)
-                    guard len > 1.0 else { continue }
-                    for track in embeddedTracks {
-                        let ta = Point(x: Double(track.a.x), z: Double(track.a.z)), tb = Point(x: Double(track.b.x), z: Double(track.b.z))
-                        guard let share = Map3DRoadBridges.crossing(a, b, ta, tb) else { continue }
-                        let sInSeg = len * share
-                        guard sInSeg > 0.5, len - sInSeg > 0.5 else { continue }
-                        let p = Point(x: a.x + dx * share, z: a.z + dz * share)
-                        let tDx = tb.x - ta.x, tDz = tb.z - ta.z, tLen2 = tDx * tDx + tDz * tDz
-                        let tt = tLen2 > 0 ? Float(min(max(((p.x - ta.x) * tDx + (p.z - ta.z) * tDz) / tLen2, 0), 1)) : 0
-                        let railY = track.a.y + (track.b.y - track.a.y) * tt
-                        let sCross = piece.distances[seg - 1] + sInSeg
-                        let cur = Bed.level(along: alongs[r], levels: smoothed[r], at: sCross)
-                        let wanted = railY - piece.lift
-                        guard wanted > cur - 0.5, railY - Self.bedDrop - cur < Map3DRoadBridges.embankment else { continue }
-                        anchors.append((sCross, wanted, 3.0))
-                        for i in alongs[r].indices where abs(alongs[r][i] - sCross) <= 3.5 && !railPinned[r].contains(i) {
-                            railPinned[r].insert(i)
-                            railTargets[r][i] = wanted
-                        }
-                    }
-                }
-                if !anchors.isEmpty { applyAnchors(piece: r, anchors: anchors) }
-            }
-        }
         // Surface track level crossings: pin crossing spot so road matches track's ground height.
         let surfaceTracks = trackCover.pieces.filter { !$0.isTunnel && !$0.isViaduct && !$0.isEmbedded }
         if !surfaceTracks.isEmpty {

@@ -32,24 +32,33 @@
 /// 23, Kagoshima's 15: いづろ通 to 純心學園前), and D4 7 → 8 (博多站 3).
 /// Counted as they stand, as Nagasaki's were; the trams' street stops
 /// standing off the ground is PLACEMENT-R1-TRAM-STOPS, to be scored.
+/// Decision 1196 (TRAM-EMBEDDED-FLUSH, 2026-12-06): street-running embedded
+/// tram tracks (and their crossovers, tram stops, and cars) now subdivide at
+/// 2 m and flush directly onto the unified `Map3DRoadBed` surface (+0.015 m)
+/// instead of lifting roads into a +0.53 m hump. Sample Japan drops sharply:
+/// R1 4 → 3, D2 7 → 1 (Kumamoto 0), D5 20 → 4 (-80%), D11 31 → 12 (-61%).
+/// D6 rises 8 → 10 because two previously floating (>1.5 m) Kumamoto street
+/// tram stops now sit properly on the road surface (+0.365 m safety islands),
+/// bringing them within D6's 1.5 m road-level band. Whole baselines await the
+/// nightly `PLACEMENT_AUDIT=1` run.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
-        // R1: Japan's 4 are on Kumamoto's city tram, as before.
-        r1: 4,
+        // R1: Japan's 3 are on Kumamoto's city tram.
+        r1: 3,
         r2: 0,
         r3: 0,
         r4: 0,
         d1: 1,
-        d2: 7,
+        d2: 1,
         d3: 0,
         d4: 1,
-        d5: 20,
-        d6: 8,
+        d5: 4,
+        d6: 10,
         d7: 2,
         d8: 0,
         d9: 7,
         d10: 2,
-        d11: 31
+        d11: 12
     )
 
     static let wholeJapan = CountryCounts(

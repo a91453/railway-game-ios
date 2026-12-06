@@ -141,6 +141,11 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     static let embeddedDrop: Float = 0.04
     static let embeddedRail: Float = 0.1
     static let grooveWidth: Float = 0.26
+    /// Decision 1196 (TRAM-EMBEDDED-FLUSH): rail depth and groove drop when
+    /// embedded rails sit flush in a street's asphalt surface
+    /// (``Map3DScene/Builder/embeddedFlushLift`` over road top).
+    static let embeddedFlushRailDepth: Float = 0.025
+    static let embeddedFlushGrooveDrop: Float = 0.006
 
     static let slabColour = Map3DPalette.trackSlab
     static let padColour = Map3DPalette.trackPad
@@ -197,6 +202,23 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
                 }
             }
         }
+        // Decision 1196: crossovers and turnback switches linking two embedded
+        // tram tracks (with no non-embedded track touching them) are embedded
+        // too, so streetcar crossovers flush with the road instead of standing
+        // out as raised ballast in the middle of the avenue.
+        let embeddedNodes = Set(world.network.edges.filter { laid[$0.id] == .embedded }.flatMap { [$0.from, $0.to] })
+        if !embeddedNodes.isEmpty {
+            let otherNodes = Set(world.network.edges.filter {
+                if let kind = laid[$0.id] { return kind != .embedded }
+                return false
+            }.flatMap { [$0.from, $0.to] })
+            let pureEmbedded = embeddedNodes.subtracting(otherNodes)
+            for edge in world.network.edges where laid[edge.id] == nil {
+                if pureEmbedded.contains(edge.from) && pureEmbedded.contains(edge.to) {
+                    laid[edge.id] = .embedded
+                }
+            }
+        }
         return laid.filter { $0.value != .ballast }
     }
 
@@ -240,9 +262,18 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
 
     /// The embedded track's rails: their heads alone, level with the
     /// surface, `offset` out from the middle.
-    static func addEmbeddedRail(along line: [Map3DPoint], offset: Float, into mesh: inout Map3DMesh) {
-        mesh.addRibbon(along: line, width: embeddedRail, offset: offset, lift: 0, depth: embeddedDrop, top: Map3DPalette.railTop,
+    static func addEmbeddedRail(along line: [Map3DPoint], offset: Float, depth: Float = embeddedDrop, into mesh: inout Map3DMesh) {
+        mesh.addRibbon(along: line, width: embeddedRail, offset: offset, lift: 0, depth: depth, top: Map3DPalette.railTop,
                        side: Map3DPalette.rail)
+    }
+
+    /// Decision 1196: close-up rail grooves for street-flushed embedded track,
+    /// seated ``embeddedFlushGrooveDrop`` below the rail top so they stay
+    /// cleanly above the road asphalt without z-fighting.
+    static func addEmbeddedFlushDetails(along line: [Map3DPoint], railOffset: Float, into mesh: inout Map3DMesh) {
+        for side in [Float(-1), 1] {
+            mesh.addRibbon(along: line, width: grooveWidth, offset: side * railOffset, lift: -embeddedFlushGrooveDrop, top: fastening)
+        }
     }
 
     /// `kind`'s small parts, seen close up only: the slab under the rails

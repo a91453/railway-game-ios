@@ -172,10 +172,12 @@ extension Map3DScene.Builder {
         for diamond in state.track.diamonds {
             let x = Double(diamond.world.x), y = Double(diamond.world.y)
             guard x >= region.minX, x <= region.maxX, y >= region.minY, y <= region.maxY else { continue }
+            let yShift = trackCover.embeddedRailY(at: diamond.point).map { $0 - diamond.point.y } ?? 0
             let wings = Map3DDiamondCrossings.wings(of: diamond)
             mesh(at: diamond.point) { mesh in
                 for wing in wings {
-                    mesh.addRibbon(along: wing, width: Self.railWidth, lift: 0, depth: Self.railHeight, top: Map3DPalette.railTop, side: Map3DPalette.rail)
+                    let placed = yShift == 0 ? wing : wing.map { Map3DPoint($0.x, $0.y + yShift, $0.z) }
+                    mesh.addRibbon(along: placed, width: Self.railWidth, lift: 0, depth: Self.railHeight, top: Map3DPalette.railTop, side: Map3DPalette.rail)
                 }
             }
         }

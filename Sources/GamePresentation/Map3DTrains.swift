@@ -282,10 +282,14 @@ public enum Map3DTrains {
             for (index, car) in cars.enumerated() {
                 guard let front = car.first, let back = car.last else { continue }
                 // On the rails, which stand ``Map3DScene/railLift`` over the
-                // track's height (decision 231).
+                // track's height (decision 231), or flush on ``Map3DRoadBed``
+                // for street-running embedded trams (decision 1196).
                 let lift = Map3DPoint(0, Map3DScene.railLift, 0)
-                let a = scene.point(worldX: front.x, worldY: front.y, height: front.z ?? heights.height(of: run.train, x: front.x, y: front.y)) + lift
-                let b = scene.point(worldX: back.x, worldY: back.y, height: back.z ?? heights.height(of: run.train, x: back.x, y: back.y)) + lift
+                var a = scene.point(worldX: front.x, worldY: front.y, height: front.z ?? heights.height(of: run.train, x: front.x, y: front.y)) + lift
+                var b = scene.point(worldX: back.x, worldY: back.y, height: back.z ?? heights.height(of: run.train, x: back.x, y: back.y)) + lift
+                var onFlushTram = false
+                if let flushA = scene.trackCover.embeddedRailY(at: a) { a.y = flushA; onFlushTram = true }
+                if let flushB = scene.trackCover.embeddedRailY(at: b) { b.y = flushB; onFlushTram = true }
                 let length = (a - b).length
                 guard length > 1 else { continue }
                 let base = (a + b) * 0.5
@@ -332,8 +336,8 @@ public enum Map3DTrains {
                     frame.cars.append(base)
                     frame.carTrains.append(run.train)
                 }
-                // Decision 232: a soft shadow on the bed under the car.
-                let bed = Map3DPoint(0, 0.05 - Map3DScene.Builder.bedDrop, 0)
+                // Decision 232 / 1196: a soft shadow on the bed (or road asphalt) under the car.
+                let bed = Map3DPoint(0, onFlushTram ? -0.008 : 0.05 - Map3DScene.Builder.bedDrop, 0)
                 frame.shadows.addShadow(
                     inner: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length, width: carWidth),
                     outer: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length + 1, width: carWidth + 1), darkness: 0.38)
