@@ -132,6 +132,7 @@ Profit before tax	税引前利益
 Profit by day	日別利益
 Profit by day chart	日別損益のグラフ
 Profit is this line's fares less its own running costs, before interest, buildings and tax.	利益はこの路線の運賃から自身の運行費用を引いたもので、利息・建物・税は含みません。
+Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。

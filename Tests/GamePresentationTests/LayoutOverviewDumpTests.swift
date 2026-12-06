@@ -496,6 +496,104 @@ final class LayoutOverviewDumpTests: XCTestCase {
         try write(after, pad: nil, side: 0, to: directory.appendingPathComponent("hk-resort-station-after.bin"))
     }
 
+    /// Decision 1192: Takeo-Onsen Station (`jp-station-takeo-onsen`) on
+    /// Kyushu's (`fukuoka`) `drawnGround` with `jrkyushu:RK` and
+    /// `kyushushinkansen:NK` elevated viaducts and platforms laid:
+    /// `jp-station-takeo-onsen-before.bin` (terrain, tracks, viaducts and
+    /// platforms only) and `jp-station-takeo-onsen-after.bin` (with the
+    /// station landmark standing over the viaduct). Does nothing unless
+    /// `TAKEO_ONSEN_STATION_GROUND_DIR` names a directory.
+    @MainActor
+    func testWriteTakeoOnsenStationOnItsGround() throws {
+        guard let path = ProcessInfo.processInfo.environment["TAKEO_ONSEN_STATION_GROUND_DIR"] else {
+            throw XCTSkip("TAKEO_ONSEN_STATION_GROUND_DIR not set")
+        }
+        let directory = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let landmark = Map3DTakeoOnsenStation.registration
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        for id in [RelayKamomeTests.id, NishiKyushuShinkansenTests.id] {
+            let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == id })
+            XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        }
+        let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+        let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let metre = Double(WorldCoordinate.unitsPerMetre), reach = 400 * metre
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+
+        func makeBuilder() -> Map3DScene.Builder {
+            var builder = Map3DScene.Builder(originX: place.x.rounded(), originY: place.y.rounded(),
+                                             region: region, world: session.world, heights: session.heights)
+            let snapshot = session.world.railwaySnapshot()
+            builder.levelGround(under: snapshot)
+            builder.fixLevelledSites(frame: frame, under: snapshot)
+            builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+            _ = builder.addTrack(snapshot)
+            builder.addPlatforms(snapshot)
+            builder.addViaducts()
+            return builder
+        }
+
+        let snapshot = session.world.railwaySnapshot()
+        var afterBuilder = makeBuilder()
+        let built = afterBuilder.addHongKongLandmarks(frame: frame, snapshot: snapshot)
+        XCTAssertTrue(built.contains(landmark.id))
+        _ = afterBuilder.addStations(snapshot, frame: frame, shops: false)
+        let placed = afterBuilder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
+        let stationMesh = placed.mesh(landmark.model(full: true))
+
+        // Ground grid 24 m around the station on Kyushu's drawnGround.
+        let xs = stationMesh.vertices.map(\.x), zs = stationMesh.vertices.map(\.z)
+        let x0 = (xs.min() ?? -85) - 24, x1 = (xs.max() ?? 85) + 24
+        let z0 = (zs.min() ?? -70) - 24, z1 = (zs.max() ?? 70) + 24
+        let step: Float = 2
+        let columns = Int(((x1 - x0) / step).rounded(.up)), rows = Int(((z1 - z0) / step).rounded(.up))
+        var points: [Map3DVertex] = [], corners: [UInt32] = []
+        for row in 0...rows {
+            for column in 0...columns {
+                let x = x0 + Float(column) * step, z = z0 + Float(row) * step
+                points.append(Map3DVertex(Map3DPoint(x, afterBuilder.drawnGround(x: x, z: z), z), normal: Map3DPoint(0, 1, 0),
+                                          color: Map3DPalette.cover(.grass), u: 0, v: 0, layer: Map3DVertex.plain))
+            }
+        }
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let a = UInt32(row * (columns + 1) + column), b = a + 1, c = a + UInt32(columns + 1), d = c + 1
+                corners += [a, c, b, b, c, d]
+            }
+        }
+        func clipped(_ meshes: [Map3DMesh]) -> Map3DMesh {
+            var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+            for mesh in meshes {
+                for at in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
+                    let a = mesh.vertices[Int(mesh.indices[at])]
+                    let b = mesh.vertices[Int(mesh.indices[at + 1])]
+                    let c = mesh.vertices[Int(mesh.indices[at + 2])]
+                    let mx = (a.x + b.x + c.x) / 3, mz = (a.z + b.z + c.z) / 3
+                    guard mx >= x0, mx <= x1, mz >= z0, mz <= z1 else { continue }
+                    let base = UInt32(vertices.count)
+                    vertices.append(contentsOf: [a, b, c])
+                    indices.append(contentsOf: [base, base + 1, base + 2])
+                }
+            }
+            return Map3DMesh(vertices: vertices, indices: indices)
+        }
+
+        // Before: terrain + viaduct track + platforms (no landmark, generic station drawn).
+        var beforeBuilder = makeBuilder()
+        _ = beforeBuilder.addStations(snapshot, frame: frame, shops: false)
+        var before = Map3DMesh(vertices: points, indices: corners)
+        before.append(clipped(Array(beforeBuilder.meshes.values) + Array(beforeBuilder.nearMeshes.values) + Array(beforeBuilder.closeMeshes.values)))
+
+        // After: terrain + viaduct track + platforms + jp-station-takeo-onsen (no generic station).
+        var after = Map3DMesh(vertices: points, indices: corners)
+        after.append(clipped(Array(afterBuilder.meshes.values) + Array(afterBuilder.nearMeshes.values) + Array(afterBuilder.closeMeshes.values)))
+
+        print("jp-station-takeo-onsen terrain dump: ground \(placed.ground) m, rails \(String(describing: placed.rails)), centre \(placed.centre), intrusion \(placed.intrusion) m² (\(placed.share * 100) %)")
+        try write(before, pad: nil, side: 0, to: directory.appendingPathComponent("jp-station-takeo-onsen-before.bin"))
+        try write(after, pad: nil, side: 0, to: directory.appendingPathComponent("jp-station-takeo-onsen-after.bin"))
+    }
+
     func testWriteTheMeshes() throws {
         guard let path = ProcessInfo.processInfo.environment["LAYOUT_OVERVIEW_DIR"] else { throw XCTSkip("LAYOUT_OVERVIEW_DIR not set") }
         let directory = URL(fileURLWithPath: path)
