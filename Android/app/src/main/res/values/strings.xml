@@ -3,13 +3,70 @@
     <string name="app_name">Railway Game</string>
     <string name="clock">Day %1$d · %2$s</string>
     <string name="trains">%1$d trains on the line, %2$d on their way</string>
+    <string name="trains_compact">%1$d trains · %2$d moving</string>
     <string name="bridge_time">Tick %1$d µs, trains %2$d µs</string>
     <string name="pause">Pause</string>
     <string name="load_failed">The game could not be opened: %1$s</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
-    <string name="preset_taipei">Taipei</string>
-    <string name="preset_101">101</string>
-    <string name="preset_train">Train</string>
+    <string name="preset_overview">Overview</string>
+    <string name="preset_taipei">Taipei Stn</string>
+    <string name="preset_101">Taipei 101</string>
+    <string name="preset_train">Follow</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk tris</string>
+    <string name="low_power_badge">Eco 3D</string>
+
+    <string name="tool_menu">Menu</string>
+    <string name="tool_camera">Views</string>
+    <string name="tool_trains">Trains</string>
+    <string name="tool_follow">Follow</string>
+    <string name="tool_settings">Settings</string>
+    <string name="tool_hide_hud">Hide HUD</string>
+    <string name="tool_show_hud">Show HUD</string>
+    <string name="action_close">Close</string>
+
+    <string name="panel_camera_title">3D Camera Views</string>
+    <string name="panel_camera_subtitle">Switch vantage points or track a live train</string>
+    <string name="camera_desc_overview">High-altitude basin overview</string>
+    <string name="camera_desc_taipei">Taipei Main Station &amp; viaducts</string>
+    <string name="camera_desc_101">Xinyi skyline &amp; Taipei 101</string>
+    <string name="camera_desc_train">Track a moving consist in 3D</string>
+    <string name="camera_gesture_hint">Drag to orbit · pinch to zoom · two-finger drag to pan</string>
+
+    <string name="panel_trains_title">Live Trains</string>
+    <string name="panel_trains_subtitle">Select a train to follow in 3D</string>
+    <string name="train_item_label">Train #%1$d</string>
+    <string name="train_cars_elevation">%1$d cars · elev. %2$d m</string>
+    <string name="train_status_moving">Moving</string>
+    <string name="train_status_stopped">At Station</string>
+    <string name="train_status_empty">Deadhead</string>
+    <string name="train_follow_active">Following</string>
+    <string name="train_follow_action">Follow</string>
+    <string name="train_next_action">Next</string>
+    <string name="train_empty_list">Waiting for live train positions…</string>
+    <string name="follow_card_header">3D Live Follow</string>
+
+    <string name="panel_settings_title">Display &amp; Settings</string>
+    <string name="panel_settings_subtitle">Theme, 3D power tier &amp; diagnostics</string>
+    <string name="settings_theme_heading">Interface Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_system_sub">Day pastel / Night</string>
+    <string name="theme_light">Daylight</string>
+    <string name="theme_light_sub">Soft transit paper</string>
+    <string name="theme_dark">Cockpit</string>
+    <string name="theme_dark_sub">High-contrast slate</string>
+
+    <string name="settings_graphics_heading">3D Scene &amp; Power</string>
+    <string name="setting_low_power_title">Low-Power 3D Mode</string>
+    <string name="setting_low_power_sub">Shadows &amp; AA off, 0.72× scale, 30 fps pacing</string>
+    <string name="setting_telemetry_title">Performance Overlay</string>
+    <string name="setting_telemetry_sub">Show renderer backend, FPS &amp; triangle count</string>
+    <string name="setting_legacy_2d_title">2D Map View (Fallback)</string>
+    <string name="setting_legacy_2d_sub">Transitional Spike 2 MapLibre fallback view</string>
+    <string name="toggle_on">ON</string>
+    <string name="toggle_off">OFF</string>
+    <string name="mode_standard_3d">Standard 3D</string>
+    <string name="mode_eco_3d">Eco 3D</string>
+    <string name="legacy_2d_banner">2D Fallback View</string>
+    <string name="action_back_to_3d">Back to 3D</string>
 </resources>

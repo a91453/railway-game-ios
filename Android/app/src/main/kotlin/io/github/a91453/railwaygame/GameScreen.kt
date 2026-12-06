@@ -1,18 +1,33 @@
 package io.github.a91453.railwaygame
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,72 +37,878 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.ui.components.AlongActionButton
+import io.github.a91453.railwaygame.ui.components.AlongFloatingCard
+import io.github.a91453.railwaygame.ui.components.AlongGlyph
+import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
+import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
+import io.github.a91453.railwaygame.ui.components.AlongHudPill
+import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
+import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.CtaStyle
+import io.github.a91453.railwaygame.ui.components.StatusTone
+import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.TransitLineColors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class ViewMode { MAP_2D, MAP_3D }
 
+enum class ThemePreference { SYSTEM, LIGHT, DARK }
+
+enum class HudPanel { NONE, CAMERA, TRAINS, SETTINGS }
+
+/**
+ * Decision 1191 (ANDROID-UI-PHASE2-3D-FIRST):
+ * - Opens directly into Filament 3D by default (with legacy 2D tucked inside
+ *   Settings as a transitional fallback and still honoring `--ez map3d false`).
+ * - Applies Decision 892 trailing-side ergonomics in landscape (vertical tool
+ *   rail + expanding panel on the SAME trailing edge; selected-train mini-card
+ *   only when following) and compact one-handed dock + snug bottom sheets in
+ *   portrait.
+ * - Isolates high-frequency `WorldFrame` (10 Hz) and `Stats3D` (2 Hz) reads to
+ *   leaf composables so neither `GameScreen` nor `FilamentMap3D` recomposes on
+ *   simulation ticks (`FOLLOW-FPS-SWIFTUI`).
+ */
 @Composable
 fun GameScreen(
     session: GameSession,
-    initialMode: ViewMode = ViewMode.MAP_2D,
+    themePreference: ThemePreference = ThemePreference.SYSTEM,
+    onThemePreferenceChange: (ThemePreference) -> Unit = {},
+    initialMode: ViewMode = ViewMode.MAP_3D,
     initialPreset: CameraPreset3D = CameraPreset3D.TAIPEI,
+    initialPanel: HudPanel = HudPanel.NONE,
+    initialLowPower3D: Boolean = false,
+    initialShowDevTelemetry: Boolean = false,
     preferOpenGL3D: Boolean = false,
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
 ) {
+    // Only low-frequency structural state is collected at the outer scaffold.
     val state by session.state.collectAsStateWithLifecycle()
-    val frame by session.frame.collectAsStateWithLifecycle()
     val speed by session.speed.collectAsStateWithLifecycle()
     val scene3d by session.scene3d.collectAsStateWithLifecycle()
 
     var mode by remember { mutableStateOf(initialMode) }
     var preset by remember { mutableStateOf(initialPreset) }
-    var stats3d by remember { mutableStateOf<Stats3D?>(null) }
+    var activePanel by remember { mutableStateOf(initialPanel) }
+    var lowPower3D by remember { mutableStateOf(initialLowPower3D) }
+    var showDevTelemetry by remember { mutableStateOf(initialShowDevTelemetry) }
+    var hudHidden by remember { mutableStateOf(false) }
+    var trackedTrainIndex by remember { mutableStateOf<Int?>(null) }
 
-    Box(Modifier.fillMaxSize()) {
+    // Kept in a StateFlow so 2 Hz render telemetry never recomposes GameScreen or FilamentMap3D.
+    val stats3dFlow = remember { MutableStateFlow<Stats3D?>(null) }
+    val dark = AlongTheme.colors.isDark
+
+    Box(Modifier.fillMaxSize().background(AlongTheme.colors.canvasBackdrop)) {
         when (val current = state) {
-            SessionState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            is SessionState.Failed -> Text(
-                stringResource(R.string.load_failed, current.reason),
-                Modifier.align(Alignment.Center).padding(24.dp),
-                color = MaterialTheme.colorScheme.error,
+            SessionState.Loading -> CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = AlongTheme.colors.accentTeal,
             )
+            is SessionState.Failed -> AlongFloatingCard(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.load_failed, current.reason),
+                    color = AlongTheme.colors.statusRed,
+                    style = AlongTheme.typography.cardTitle,
+                )
+            }
             is SessionState.Running -> {
-                val dark = isSystemInDarkTheme()
+                // Strictly mutually exclusive: never mount/update hidden 2D MapLibre when 3D is active.
                 if (mode == ViewMode.MAP_2D) {
-                    TrainMap(current.map, frame, dark = dark, modifier = Modifier.fillMaxSize())
+                    TrainMap(
+                        map = current.map,
+                        frameFlow = session.frame,
+                        dark = dark,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else {
                     FilamentMap3D(
-                        frame = frame,
+                        frameFlow = session.frame,
                         sceneMesh = scene3d,
                         preset = preset,
+                        lowPowerMode = lowPower3D,
+                        trackedTrainIndex = trackedTrainIndex,
                         dark = dark,
                         preferOpenGL = preferOpenGL3D,
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
-                        onStats = { stats3d = it },
+                        onStats = { stats3dFlow.value = it },
+                        onResolvedTrackedTrain = { idx -> trackedTrainIndex = idx },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
-                frame?.let {
-                    Status(
-                        frame = it,
+                val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
+
+                val togglePanel: (HudPanel) -> Unit = { target ->
+                    activePanel = if (activePanel == target) HudPanel.NONE else target
+                }
+                val selectPreset: (CameraPreset3D) -> Unit = { chosen ->
+                    mode = ViewMode.MAP_3D
+                    preset = chosen
+                    if (chosen != CameraPreset3D.LIVE_TRAIN) {
+                        trackedTrainIndex = null
+                    }
+                }
+                val followTrainAt: (Int?) -> Unit = { index ->
+                    mode = ViewMode.MAP_3D
+                    trackedTrainIndex = index
+                    preset = CameraPreset3D.LIVE_TRAIN
+                }
+                val toggleFollow: () -> Unit = {
+                    if (isFollowingTrain) {
+                        preset = CameraPreset3D.TAIPEI
+                        trackedTrainIndex = null
+                    } else {
+                        mode = ViewMode.MAP_3D
+                        preset = CameraPreset3D.LIVE_TRAIN
+                    }
+                }
+
+                AlongSafeHudBox {
+                    if (hudHidden) {
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Eye,
+                            contentDescription = stringResource(R.string.tool_show_hud),
+                            circular = true,
+                            isActive = true,
+                            tileSize = 38.dp,
+                            onClick = { hudHidden = false },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 12.dp),
+                        )
+                    } else {
+                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            val isCompactPortrait = maxWidth < 560.dp
+
+                            if (isCompactPortrait) {
+                                PortraitHudLayout(
+                                    frameFlow = session.frame,
+                                    stats3dFlow = stats3dFlow,
+                                    speed = speed,
+                                    mode = mode,
+                                    preset = preset,
+                                    activePanel = activePanel,
+                                    themePreference = themePreference,
+                                    lowPower3D = lowPower3D,
+                                    showDevTelemetry = showDevTelemetry,
+                                    isFollowingTrain = isFollowingTrain,
+                                    trackedTrainIndex = trackedTrainIndex,
+                                    onSpeed = session::setSpeed,
+                                    onPreset = selectPreset,
+                                    onTogglePanel = togglePanel,
+                                    onClosePanel = { activePanel = HudPanel.NONE },
+                                    onToggleFollow = toggleFollow,
+                                    onFollowTrain = followTrainAt,
+                                    onStopFollow = {
+                                        preset = CameraPreset3D.TAIPEI
+                                        trackedTrainIndex = null
+                                    },
+                                    onThemePreferenceChange = onThemePreferenceChange,
+                                    onLowPower3DChange = { lowPower3D = it },
+                                    onShowDevTelemetryChange = { showDevTelemetry = it },
+                                    onLegacy2DChange = { use2d ->
+                                        mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
+                                    },
+                                    onHideHud = {
+                                        activePanel = HudPanel.NONE
+                                        hudHidden = true
+                                    },
+                                )
+                            } else {
+                                LandscapeHudLayout(
+                                    frameFlow = session.frame,
+                                    stats3dFlow = stats3dFlow,
+                                    speed = speed,
+                                    mode = mode,
+                                    preset = preset,
+                                    activePanel = activePanel,
+                                    themePreference = themePreference,
+                                    lowPower3D = lowPower3D,
+                                    showDevTelemetry = showDevTelemetry,
+                                    isFollowingTrain = isFollowingTrain,
+                                    trackedTrainIndex = trackedTrainIndex,
+                                    onSpeed = session::setSpeed,
+                                    onPreset = selectPreset,
+                                    onTogglePanel = togglePanel,
+                                    onClosePanel = { activePanel = HudPanel.NONE },
+                                    onToggleFollow = toggleFollow,
+                                    onFollowTrain = followTrainAt,
+                                    onStopFollow = {
+                                        preset = CameraPreset3D.TAIPEI
+                                        trackedTrainIndex = null
+                                    },
+                                    onThemePreferenceChange = onThemePreferenceChange,
+                                    onLowPower3DChange = { lowPower3D = it },
+                                    onShowDevTelemetryChange = { showDevTelemetry = it },
+                                    onLegacy2DChange = { use2d ->
+                                        mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
+                                    },
+                                    onHideHud = {
+                                        activePanel = HudPanel.NONE
+                                        hudHidden = true
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Landscape layout (Decision 892):
+ * - Top-start: Menu + compact Clock / Speed / Train-count pill (+ optional dev telemetry).
+ * - Top-end: 3D Camera View Modes pill (or Return-to-3D banner in legacy 2D fallback).
+ * - Trailing edge: Primary vertical tool rail + expanding panel on the SAME trailing edge.
+ * - Bottom-start: Selected-train mini-card ONLY when following a train.
+ */
+@Composable
+private fun LandscapeHudLayout(
+    frameFlow: StateFlow<WorldFrame?>,
+    stats3dFlow: StateFlow<Stats3D?>,
+    speed: Speed,
+    mode: ViewMode,
+    preset: CameraPreset3D,
+    activePanel: HudPanel,
+    themePreference: ThemePreference,
+    lowPower3D: Boolean,
+    showDevTelemetry: Boolean,
+    isFollowingTrain: Boolean,
+    trackedTrainIndex: Int?,
+    onSpeed: (Speed) -> Unit,
+    onPreset: (CameraPreset3D) -> Unit,
+    onTogglePanel: (HudPanel) -> Unit,
+    onClosePanel: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onFollowTrain: (Int?) -> Unit,
+    onStopFollow: () -> Unit,
+    onThemePreferenceChange: (ThemePreference) -> Unit,
+    onLowPower3DChange: (Boolean) -> Unit,
+    onShowDevTelemetryChange: (Boolean) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+    onHideHud: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        // Top HUD Strip
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AlongHudIconTile(
+                        glyph = AlongGlyph.Menu,
+                        contentDescription = stringResource(R.string.tool_menu),
+                        isActive = activePanel == HudPanel.SETTINGS,
+                        tileSize = 40.dp,
+                        onClick = { onTogglePanel(HudPanel.SETTINGS) },
+                    )
+                    ClockSpeedStatusPillLeaf(
+                        frameFlow = frameFlow,
                         speed = speed,
-                        mode = mode,
-                        preset = preset,
-                        stats3d = if (mode == ViewMode.MAP_3D) stats3d else null,
-                        onSpeed = session::setSpeed,
-                        onMode = { mode = it },
-                        onPreset = { preset = it },
-                        modifier = Modifier.align(Alignment.TopStart),
+                        lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
+                        onSpeed = onSpeed,
+                        modifier = Modifier.testTag("status"),
+                    )
+                }
+                if (showDevTelemetry) {
+                    DevTelemetryLeaf(
+                        frameFlow = frameFlow,
+                        stats3dFlow = stats3dFlow,
+                        show3d = mode == ViewMode.MAP_3D,
+                        lowPower3D = lowPower3D,
+                    )
+                }
+            }
+
+            if (mode == ViewMode.MAP_3D) {
+                CameraViewModesPill(
+                    selected = preset,
+                    onSelect = onPreset,
+                )
+            } else {
+                Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+            }
+        }
+
+        // Decision 892: Primary vertical tool rail on TRAILING edge, with expanding panel
+        // opening directly beside it on the SAME trailing side (leaving center/start open).
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 12.dp, top = 62.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (activePanel != HudPanel.NONE) {
+                AlongFloatingCard(
+                    modifier = Modifier
+                        .width(296.dp)
+                        .wrapContentHeight()
+                        .heightIn(max = 360.dp),
+                    contentPadding = PaddingValues(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        PanelBody(
+                            activePanel = activePanel,
+                            frameFlow = frameFlow,
+                            mode = mode,
+                            preset = preset,
+                            themePreference = themePreference,
+                            lowPower3D = lowPower3D,
+                            showDevTelemetry = showDevTelemetry,
+                            trackedTrainIndex = trackedTrainIndex,
+                            onPreset = onPreset,
+                            onFollowTrain = onFollowTrain,
+                            onThemePreferenceChange = onThemePreferenceChange,
+                            onLowPower3DChange = onLowPower3DChange,
+                            onShowDevTelemetryChange = onShowDevTelemetryChange,
+                            onLegacy2DChange = onLegacy2DChange,
+                            onClose = onClosePanel,
+                        )
+                    }
+                }
+            }
+
+            TrailingToolRail(
+                activePanel = activePanel,
+                isFollowingTrain = isFollowingTrain,
+                onTogglePanel = onTogglePanel,
+                onToggleFollow = onToggleFollow,
+                onHideHud = onHideHud,
+            )
+        }
+
+        // Bottom-Start: Selected-train mini-card ONLY when following/selecting a train.
+        if (isFollowingTrain) {
+            TrainFollowMiniCardLeaf(
+                frameFlow = frameFlow,
+                trackedTrainIndex = trackedTrainIndex,
+                onSelectTrain = { nextIndex -> onFollowTrain(nextIndex) },
+                onStopFollow = onStopFollow,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 12.dp, bottom = 12.dp)
+                    .widthIn(min = 256.dp, max = 304.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Portrait one-handed layout:
+ * - Top: Compact Clock + Train-count pill and scrollable Speed strip.
+ * - Bottom: Snug `wrapContentHeight()` bottom sheet (or Follow mini-card when no
+ *   sheet is open) stacked directly above the 4-button bottom navigation dock.
+ */
+@Composable
+private fun PortraitHudLayout(
+    frameFlow: StateFlow<WorldFrame?>,
+    stats3dFlow: StateFlow<Stats3D?>,
+    speed: Speed,
+    mode: ViewMode,
+    preset: CameraPreset3D,
+    activePanel: HudPanel,
+    themePreference: ThemePreference,
+    lowPower3D: Boolean,
+    showDevTelemetry: Boolean,
+    isFollowingTrain: Boolean,
+    trackedTrainIndex: Int?,
+    onSpeed: (Speed) -> Unit,
+    onPreset: (CameraPreset3D) -> Unit,
+    onTogglePanel: (HudPanel) -> Unit,
+    onClosePanel: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onFollowTrain: (Int?) -> Unit,
+    onStopFollow: () -> Unit,
+    onThemePreferenceChange: (ThemePreference) -> Unit,
+    onLowPower3DChange: (Boolean) -> Unit,
+    onShowDevTelemetryChange: (Boolean) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+    onHideHud: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        // Compact Top HUD
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    AlongHudIconTile(
+                        glyph = AlongGlyph.Menu,
+                        contentDescription = stringResource(R.string.tool_menu),
+                        isActive = activePanel == HudPanel.SETTINGS,
+                        tileSize = 38.dp,
+                        onClick = { onTogglePanel(HudPanel.SETTINGS) },
+                    )
+                    CompactClockPillLeaf(
+                        frameFlow = frameFlow,
+                        lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
+                        modifier = Modifier.testTag("status"),
+                    )
+                }
+                AlongHudIconTile(
+                    glyph = AlongGlyph.Eye,
+                    contentDescription = stringResource(R.string.tool_hide_hud),
+                    circular = true,
+                    tileSize = 36.dp,
+                    onClick = onHideHud,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+                    SpeedChipsRow(speed = speed, onSpeed = onSpeed)
+                }
+                if (mode == ViewMode.MAP_2D) {
+                    Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                }
+            }
+
+            if (showDevTelemetry) {
+                DevTelemetryLeaf(
+                    frameFlow = frameFlow,
+                    stats3dFlow = stats3dFlow,
+                    show3d = mode == ViewMode.MAP_3D,
+                    lowPower3D = lowPower3D,
+                )
+            }
+        }
+
+        // Bottom One-Handed Stack: Snug Sheet OR Follow Mini-Card + Bottom Dock
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (activePanel != HudPanel.NONE) {
+                AlongFloatingCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .heightIn(max = 380.dp),
+                    contentPadding = PaddingValues(14.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        PanelBody(
+                            activePanel = activePanel,
+                            frameFlow = frameFlow,
+                            mode = mode,
+                            preset = preset,
+                            themePreference = themePreference,
+                            lowPower3D = lowPower3D,
+                            showDevTelemetry = showDevTelemetry,
+                            trackedTrainIndex = trackedTrainIndex,
+                            onPreset = onPreset,
+                            onFollowTrain = onFollowTrain,
+                            onThemePreferenceChange = onThemePreferenceChange,
+                            onLowPower3DChange = onLowPower3DChange,
+                            onShowDevTelemetryChange = onShowDevTelemetryChange,
+                            onLegacy2DChange = onLegacy2DChange,
+                            onClose = onClosePanel,
+                        )
+                    }
+                }
+            } else if (isFollowingTrain) {
+                TrainFollowMiniCardLeaf(
+                    frameFlow = frameFlow,
+                    trackedTrainIndex = trackedTrainIndex,
+                    onSelectTrain = { nextIndex -> onFollowTrain(nextIndex) },
+                    onStopFollow = onStopFollow,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            PortraitBottomDock(
+                activePanel = activePanel,
+                isFollowingTrain = isFollowingTrain,
+                onTogglePanel = onTogglePanel,
+                onToggleFollow = onToggleFollow,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrailingToolRail(
+    activePanel: HudPanel,
+    isFollowingTrain: Boolean,
+    onTogglePanel: (HudPanel) -> Unit,
+    onToggleFollow: () -> Unit,
+    onHideHud: () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AlongHudIconTile(
+            glyph = AlongGlyph.Camera3D,
+            contentDescription = stringResource(R.string.tool_camera),
+            circular = true,
+            isActive = activePanel == HudPanel.CAMERA,
+            tileSize = 38.dp,
+            onClick = { onTogglePanel(HudPanel.CAMERA) },
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Train,
+            contentDescription = stringResource(R.string.tool_trains),
+            circular = true,
+            isActive = activePanel == HudPanel.TRAINS,
+            tileSize = 38.dp,
+            onClick = { onTogglePanel(HudPanel.TRAINS) },
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Target,
+            contentDescription = stringResource(R.string.tool_follow),
+            circular = true,
+            isActive = isFollowingTrain,
+            tileSize = 38.dp,
+            onClick = onToggleFollow,
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Settings,
+            contentDescription = stringResource(R.string.tool_settings),
+            circular = true,
+            isActive = activePanel == HudPanel.SETTINGS,
+            tileSize = 38.dp,
+            onClick = { onTogglePanel(HudPanel.SETTINGS) },
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Eye,
+            contentDescription = stringResource(R.string.tool_hide_hud),
+            circular = true,
+            tileSize = 38.dp,
+            onClick = onHideHud,
+        )
+    }
+}
+
+@Composable
+private fun PortraitBottomDock(
+    activePanel: HudPanel,
+    isFollowingTrain: Boolean,
+    onTogglePanel: (HudPanel) -> Unit,
+    onToggleFollow: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    AlongFloatingCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DockButton(
+                glyph = AlongGlyph.Camera3D,
+                label = stringResource(R.string.tool_camera),
+                active = activePanel == HudPanel.CAMERA,
+                onClick = { onTogglePanel(HudPanel.CAMERA) },
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
+                glyph = AlongGlyph.Train,
+                label = stringResource(R.string.tool_trains),
+                active = activePanel == HudPanel.TRAINS,
+                onClick = { onTogglePanel(HudPanel.TRAINS) },
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
+                glyph = AlongGlyph.Target,
+                label = stringResource(R.string.tool_follow),
+                active = isFollowingTrain,
+                onClick = onToggleFollow,
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
+                glyph = AlongGlyph.Settings,
+                label = stringResource(R.string.tool_settings),
+                active = activePanel == HudPanel.SETTINGS,
+                onClick = { onTogglePanel(HudPanel.SETTINGS) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockButton(
+    glyph: AlongGlyph,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(shape)
+            .background(if (active) c.accentTeal.copy(alpha = 0.18f) else c.surfaceInset, shape)
+            .border(if (active) 1.5.dp else 1.dp, if (active) c.accentTeal else c.divider, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            AlongGlyphIcon(
+                glyph = glyph,
+                tint = if (active) c.accentTeal else c.textPrimary,
+                size = 17.dp,
+            )
+            Text(
+                text = label,
+                color = if (active) c.accentTeal else c.textSecondary,
+                style = AlongTheme.typography.microLabel.copy(
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Leaf composable isolating 10 Hz `WorldFrame` clock & train-count updates (landscape). */
+@Composable
+private fun ClockSpeedStatusPillLeaf(
+    frameFlow: StateFlow<WorldFrame?>,
+    speed: Speed,
+    lowPower3D: Boolean,
+    onSpeed: (Speed) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    AlongHudPill(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                val clockText = formatClock(frame)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = clockText,
+                        color = c.textPrimary,
+                        style = AlongTheme.typography.hudClock,
+                        maxLines = 1,
+                    )
+                    if (lowPower3D) {
+                        Box(
+                            modifier = Modifier
+                                .background(c.statusGreenBg, RoundedCornerShape(6.dp))
+                                .border(1.dp, c.statusGreen.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.low_power_badge),
+                                color = c.statusGreen,
+                                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = formatTrainsCompact(frame),
+                    color = c.accentTeal,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = 1,
+                )
+            }
+            Box(Modifier.size(1.dp, 24.dp).background(c.divider))
+            SpeedChipsRow(speed = speed, onSpeed = onSpeed)
+        }
+    }
+}
+
+/** Leaf composable isolating 10 Hz `WorldFrame` clock & train-count updates (portrait). */
+@Composable
+private fun CompactClockPillLeaf(
+    frameFlow: StateFlow<WorldFrame?>,
+    lowPower3D: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    AlongHudPill(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = formatClock(frame),
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.hudClock,
+                    maxLines = 1,
+                )
+                if (lowPower3D) {
+                    Text(
+                        text = stringResource(R.string.low_power_badge),
+                        color = c.statusGreen,
+                        style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                    )
+                }
+            }
+            Text(
+                text = formatTrainsCompact(frame),
+                color = c.accentTeal,
+                style = AlongTheme.typography.microLabel,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpeedChipsRow(
+    speed: Speed,
+    onSpeed: (Speed) -> Unit,
+) {
+    val c = AlongTheme.colors
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (choice in Speed.entries) {
+            val active = speed == choice
+            val shape = RoundedCornerShape(7.dp)
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (active) c.accentTeal else c.surfaceInset, shape)
+                    .border(1.dp, if (active) c.accentTeal else c.divider, shape)
+                    .clickable { onSpeed(choice) }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (choice == Speed.PAUSED) stringResource(R.string.pause) else "${choice.tenthsPerTick}×",
+                    color = if (active) c.onAccentTeal else c.textSecondary,
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Top-end 3D Camera View Modes pill replacing the legacy prominent 2D/3D switch. */
+@Composable
+private fun CameraViewModesPill(
+    selected: CameraPreset3D,
+    onSelect: (CameraPreset3D) -> Unit,
+) {
+    val c = AlongTheme.colors
+    val presets = listOf(
+        CameraPreset3D.OVERVIEW to stringResource(R.string.preset_overview),
+        CameraPreset3D.TAIPEI to stringResource(R.string.preset_taipei),
+        CameraPreset3D.TAIPEI_101 to stringResource(R.string.preset_101),
+        CameraPreset3D.LIVE_TRAIN to stringResource(R.string.preset_train),
+    )
+    AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AlongGlyphIcon(glyph = AlongGlyph.Camera3D, tint = c.accentTeal, size = 14.dp)
+            Spacer(Modifier.width(2.dp))
+            for ((presetOption, label) in presets) {
+                val active = selected == presetOption
+                val shape = RoundedCornerShape(8.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (active) c.accentTeal.copy(alpha = 0.20f) else Color.Transparent, shape)
+                        .border(1.dp, if (active) c.accentTeal else Color.Transparent, shape)
+                        .clickable { onSelect(presetOption) }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = if (active) c.accentTeal else c.textSecondary,
+                        style = AlongTheme.typography.chipLabel.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                        ),
+                        maxLines = 1,
                     )
                 }
             }
@@ -96,92 +917,739 @@ fun GameScreen(
 }
 
 @Composable
-private fun Status(
-    frame: WorldFrame,
-    speed: Speed,
-    mode: ViewMode,
-    preset: CameraPreset3D,
-    stats3d: Stats3D?,
-    onSpeed: (Speed) -> Unit,
-    onMode: (ViewMode) -> Unit,
-    onPreset: (CameraPreset3D) -> Unit,
+private fun Legacy2DFallbackPill(onReturnTo3D: () -> Unit) {
+    val c = AlongTheme.colors
+    AlongHudPill(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.legacy_2d_banner),
+                color = c.textSecondary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(c.accentTeal, RoundedCornerShape(7.dp))
+                    .clickable(onClick = onReturnTo3D)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_back_to_3d),
+                    color = c.onAccentTeal,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Leaf composable isolating developer FPS & JNI telemetry (hidden by default). */
+@Composable
+private fun DevTelemetryLeaf(
+    frameFlow: StateFlow<WorldFrame?>,
+    stats3dFlow: StateFlow<Stats3D?>,
+    show3d: Boolean,
+    lowPower3D: Boolean,
+) {
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val stats3d by stats3dFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    AlongHudPill(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (show3d && stats3d != null) {
+                val s = stats3d!!
+                val suffix = if (lowPower3D) " · ${stringResource(R.string.low_power_badge)}" else ""
+                Text(
+                    text = stringResource(R.string.stats_3d, s.backend, s.fps, s.frameMs, s.triangles / 1000) + suffix,
+                    color = c.accentTeal,
+                    style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                )
+            }
+            frame?.let { f ->
+                Text(
+                    text = stringResource(R.string.bridge_time, f.advanceNanos / 1000, f.readNanos / 1000),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Leaf composable for the floating Selected-Train Mini-Card.
+ * Mounted ONLY when a train is selected/followed (zero empty card when unselected).
+ */
+@Composable
+private fun TrainFollowMiniCardLeaf(
+    frameFlow: StateFlow<WorldFrame?>,
+    trackedTrainIndex: Int?,
+    onSelectTrain: (Int) -> Unit,
+    onStopFollow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier.safeDrawingPadding().padding(12.dp).testTag("status"),
-        shape = MaterialTheme.shapes.large,
-        tonalElevation = 3.dp,
-        shadowElevation = 3.dp,
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    val trainCount = frame?.train3dCount ?: 0
+    val safeIndex = when {
+        trainCount <= 0 -> -1
+        trackedTrainIndex != null && trackedTrainIndex in 0 until trainCount -> trackedTrainIndex
+        else -> 0
+    }
+    val trainInfo = if (frame != null && safeIndex >= 0) readTrain3DInfo(frame!!, safeIndex) else null
+
+    AlongFloatingCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val day = frame.seconds / 86_400 + 1
-                val inDay = frame.seconds % 86_400
-                Text(
-                    stringResource(R.string.clock, day, String.format(Locale.ROOT, "%02d:%02d:%02d", inDay / 3600, inDay / 60 % 60, inDay % 60)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                FilterChip(
-                    selected = mode == ViewMode.MAP_2D,
-                    onClick = { onMode(ViewMode.MAP_2D) },
-                    label = { Text(stringResource(R.string.mode_2d)) },
-                )
-                FilterChip(
-                    selected = mode == ViewMode.MAP_3D,
-                    onClick = { onMode(ViewMode.MAP_3D) },
-                    label = { Text(stringResource(R.string.mode_3d)) },
-                )
-            }
-            val moving = (0 until frame.trainCount).count { frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1 }
-            Text(stringResource(R.string.trains, frame.trainCount, moving), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.bridge_time, frame.advanceNanos / 1000, frame.readNanos / 1000),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            stats3d?.let { s ->
-                Text(
-                    stringResource(R.string.stats_3d, s.backend, s.fps, s.frameMs, s.triangles / 1000),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (choice in Speed.entries) {
-                    FilterChip(
-                        selected = speed == choice,
-                        onClick = { onSpeed(choice) },
-                        label = {
-                            Text(if (choice == Speed.PAUSED) stringResource(R.string.pause) else "${choice.tenthsPerTick}×")
-                        },
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    AlongLineBadge(
+                        code = if (safeIndex % 3 == 0) "EXP" else "MRT",
+                        color = if (safeIndex % 3 == 0) TransitLineColors.AirportPurple else TransitLineColors.BannanBlue,
+                        compact = true,
                     )
+                    Column {
+                        Text(
+                            text = if (trainInfo != null) {
+                                stringResource(R.string.train_item_label, trainInfo.id)
+                            } else {
+                                stringResource(R.string.follow_card_header)
+                            },
+                            color = c.textPrimary,
+                            style = AlongTheme.typography.cardTitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (trainInfo != null) {
+                            Text(
+                                text = stringResource(R.string.train_cars_elevation, trainInfo.cars, trainInfo.elevationMeters),
+                                color = c.textTertiary,
+                                style = AlongTheme.typography.microLabel,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                if (trainInfo != null) {
+                    TrainStateBadge(state = trainInfo.state)
                 }
             }
-            if (mode == ViewMode.MAP_3D) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = preset == CameraPreset3D.TAIPEI,
-                        onClick = { onPreset(CameraPreset3D.TAIPEI) },
-                        label = { Text(stringResource(R.string.preset_taipei)) },
-                    )
-                    FilterChip(
-                        selected = preset == CameraPreset3D.TAIPEI_101,
-                        onClick = { onPreset(CameraPreset3D.TAIPEI_101) },
-                        label = { Text(stringResource(R.string.preset_101)) },
-                    )
-                    FilterChip(
-                        selected = preset == CameraPreset3D.LIVE_TRAIN,
-                        onClick = { onPreset(CameraPreset3D.LIVE_TRAIN) },
-                        label = { Text(stringResource(R.string.preset_train)) },
-                    )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.follow_card_header),
+                    color = c.accentTeal,
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (trainCount > 1 && safeIndex >= 0) {
+                        val nextIndex = (safeIndex + 1) % trainCount
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(c.surfaceInset, RoundedCornerShape(8.dp))
+                                .border(1.dp, c.borderStrong, RoundedCornerShape(8.dp))
+                                .clickable { onSelectTrain(nextIndex) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.train_next_action),
+                                color = c.textPrimary,
+                                style = AlongTheme.typography.chipLabel,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(c.surfaceInset, CircleShape)
+                            .border(1.dp, c.divider, CircleShape)
+                            .clickable(onClick = onStopFollow),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AlongGlyphIcon(glyph = AlongGlyph.Close, tint = c.textSecondary, size = 12.dp)
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PanelBody(
+    activePanel: HudPanel,
+    frameFlow: StateFlow<WorldFrame?>,
+    mode: ViewMode,
+    preset: CameraPreset3D,
+    themePreference: ThemePreference,
+    lowPower3D: Boolean,
+    showDevTelemetry: Boolean,
+    trackedTrainIndex: Int?,
+    onPreset: (CameraPreset3D) -> Unit,
+    onFollowTrain: (Int?) -> Unit,
+    onThemePreferenceChange: (ThemePreference) -> Unit,
+    onLowPower3DChange: (Boolean) -> Unit,
+    onShowDevTelemetryChange: (Boolean) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    when (activePanel) {
+        HudPanel.CAMERA -> CameraPanelContent(
+            selected = preset,
+            lowPower3D = lowPower3D,
+            onPreset = onPreset,
+            onLowPower3DChange = onLowPower3DChange,
+            onClose = onClose,
+        )
+        HudPanel.TRAINS -> TrainListPanelLeaf(
+            frameFlow = frameFlow,
+            followedIndex = if (mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN) trackedTrainIndex else null,
+            onFollowTrain = onFollowTrain,
+            onClose = onClose,
+        )
+        HudPanel.SETTINGS -> SettingsPanelContent(
+            themePreference = themePreference,
+            lowPower3D = lowPower3D,
+            showDevTelemetry = showDevTelemetry,
+            legacy2DEnabled = mode == ViewMode.MAP_2D,
+            onThemePreferenceChange = onThemePreferenceChange,
+            onLowPower3DChange = onLowPower3DChange,
+            onShowDevTelemetryChange = onShowDevTelemetryChange,
+            onLegacy2DChange = onLegacy2DChange,
+            onClose = onClose,
+        )
+        HudPanel.NONE -> Unit
+    }
+}
+
+@Composable
+private fun PanelHeader(
+    glyph: AlongGlyph,
+    title: String,
+    subtitle: String,
+    onClose: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(c.surfaceInset, CircleShape)
+                    .border(1.dp, c.divider, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AlongGlyphIcon(glyph = glyph, tint = c.accentTeal, size = 16.dp)
+            }
+            Column {
+                Text(
+                    text = title,
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        AlongHudIconTile(
+            glyph = AlongGlyph.Close,
+            contentDescription = stringResource(R.string.action_close),
+            circular = true,
+            elevated = false,
+            tileSize = 32.dp,
+            onClick = onClose,
+        )
+    }
+}
+
+@Composable
+private fun CameraPanelContent(
+    selected: CameraPreset3D,
+    lowPower3D: Boolean,
+    onPreset: (CameraPreset3D) -> Unit,
+    onLowPower3DChange: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val items = listOf(
+        Triple(CameraPreset3D.OVERVIEW, stringResource(R.string.preset_overview), stringResource(R.string.camera_desc_overview)),
+        Triple(CameraPreset3D.TAIPEI, stringResource(R.string.preset_taipei), stringResource(R.string.camera_desc_taipei)),
+        Triple(CameraPreset3D.TAIPEI_101, stringResource(R.string.preset_101), stringResource(R.string.camera_desc_101)),
+        Triple(CameraPreset3D.LIVE_TRAIN, stringResource(R.string.preset_train), stringResource(R.string.camera_desc_train)),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PanelHeader(
+            glyph = AlongGlyph.Camera3D,
+            title = stringResource(R.string.panel_camera_title),
+            subtitle = stringResource(R.string.panel_camera_subtitle),
+            onClose = onClose,
+        )
+        for ((option, title, desc) in items) {
+            val active = option == selected
+            val shape = RoundedCornerShape(10.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(if (active) c.accentTeal.copy(alpha = 0.16f) else c.surfaceInset, shape)
+                    .border(if (active) 1.5.dp else 1.dp, if (active) c.accentTeal else c.divider, shape)
+                    .clickable { onPreset(option) }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        color = if (active) c.accentTeal else c.textPrimary,
+                        style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = desc,
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (active) {
+                    AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTeal, size = 15.dp)
+                }
+            }
+        }
+
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+
+        SettingsSwitchRow(
+            title = stringResource(R.string.setting_low_power_title),
+            subtitle = stringResource(R.string.setting_low_power_sub),
+            pillText = if (lowPower3D) stringResource(R.string.mode_eco_3d) else stringResource(R.string.mode_standard_3d),
+            isOn = lowPower3D,
+            onToggle = { onLowPower3DChange(!lowPower3D) },
+        )
+
+        Text(
+            text = stringResource(R.string.camera_gesture_hint),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+}
+
+/** Leaf composable isolating 10 Hz `WorldFrame` reads when the Train List panel is open. */
+@Composable
+private fun TrainListPanelLeaf(
+    frameFlow: StateFlow<WorldFrame?>,
+    followedIndex: Int?,
+    onFollowTrain: (Int?) -> Unit,
+    onClose: () -> Unit,
+) {
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    val count = minOf(frame?.train3dCount ?: 0, 16)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PanelHeader(
+            glyph = AlongGlyph.Train,
+            title = stringResource(R.string.panel_trains_title),
+            subtitle = stringResource(R.string.panel_trains_subtitle),
+            onClose = onClose,
+        )
+        if (frame == null || count == 0) {
+            Text(
+                text = stringResource(R.string.train_empty_list),
+                color = c.textTertiary,
+                style = AlongTheme.typography.bodyCompact,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        } else {
+            for (idx in 0 until count) {
+                val info = readTrain3DInfo(frame!!, idx)
+                val isFollowed = followedIndex == idx
+                val shape = RoundedCornerShape(10.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(if (isFollowed) c.accentTeal.copy(alpha = 0.16f) else c.surfaceInset, shape)
+                        .border(if (isFollowed) 1.5.dp else 1.dp, if (isFollowed) c.accentTeal else c.divider, shape)
+                        .clickable { onFollowTrain(idx) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        AlongLineBadge(
+                            code = if (idx % 3 == 0) "EXP" else "MRT",
+                            color = if (idx % 3 == 0) TransitLineColors.AirportPurple else TransitLineColors.BannanBlue,
+                            compact = true,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = stringResource(R.string.train_item_label, info.id),
+                                color = c.textPrimary,
+                                style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = stringResource(R.string.train_cars_elevation, info.cars, info.elevationMeters),
+                                color = c.textTertiary,
+                                style = AlongTheme.typography.microLabel,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    if (isFollowed) {
+                        AlongStatusBadge(
+                            text = stringResource(R.string.train_follow_active),
+                            tone = StatusTone.ON_TIME,
+                        )
+                    } else {
+                        TrainStateBadge(state = info.state)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPanelContent(
+    themePreference: ThemePreference,
+    lowPower3D: Boolean,
+    showDevTelemetry: Boolean,
+    legacy2DEnabled: Boolean,
+    onThemePreferenceChange: (ThemePreference) -> Unit,
+    onLowPower3DChange: (Boolean) -> Unit,
+    onShowDevTelemetryChange: (Boolean) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PanelHeader(
+            glyph = AlongGlyph.Settings,
+            title = stringResource(R.string.panel_settings_title),
+            subtitle = stringResource(R.string.panel_settings_subtitle),
+            onClose = onClose,
+        )
+
+        Text(
+            text = stringResource(R.string.settings_theme_heading),
+            color = c.textSecondary,
+            style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ThemeOptionTile(
+                title = stringResource(R.string.theme_system),
+                subtitle = stringResource(R.string.theme_system_sub),
+                swatchBg = Color(0xFFEEF1F6),
+                swatchSplitRight = Color(0xFF111F2C),
+                swatchAccent = Color(0xFF0D766A),
+                selected = themePreference == ThemePreference.SYSTEM,
+                onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
+                modifier = Modifier.weight(1f),
+            )
+            ThemeOptionTile(
+                title = stringResource(R.string.theme_light),
+                subtitle = stringResource(R.string.theme_light_sub),
+                swatchBg = Color(0xFFEEF1F6),
+                swatchSplitRight = null,
+                swatchAccent = Color(0xFF0D766A),
+                selected = themePreference == ThemePreference.LIGHT,
+                onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+            ThemeOptionTile(
+                title = stringResource(R.string.theme_dark),
+                subtitle = stringResource(R.string.theme_dark_sub),
+                swatchBg = Color(0xFF111F2C),
+                swatchSplitRight = null,
+                swatchAccent = Color(0xFF38C6B4),
+                selected = themePreference == ThemePreference.DARK,
+                onClick = { onThemePreferenceChange(ThemePreference.DARK) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Text(
+            text = stringResource(R.string.settings_graphics_heading),
+            color = c.textSecondary,
+            style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.surfaceInset, RoundedCornerShape(12.dp))
+                .border(1.dp, c.divider, RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.setting_low_power_title),
+                subtitle = stringResource(R.string.setting_low_power_sub),
+                pillText = if (lowPower3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                isOn = lowPower3D,
+                onToggle = { onLowPower3DChange(!lowPower3D) },
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+            SettingsSwitchRow(
+                title = stringResource(R.string.setting_telemetry_title),
+                subtitle = stringResource(R.string.setting_telemetry_sub),
+                pillText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                isOn = showDevTelemetry,
+                onToggle = { onShowDevTelemetryChange(!showDevTelemetry) },
+            )
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+            SettingsSwitchRow(
+                title = stringResource(R.string.setting_legacy_2d_title),
+                subtitle = stringResource(R.string.setting_legacy_2d_sub),
+                pillText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
+                isOn = legacy2DEnabled,
+                onToggle = { onLegacy2DChange(!legacy2DEnabled) },
+            )
+        }
+
+        AlongActionButton(
+            text = stringResource(R.string.action_close),
+            style = CtaStyle.TEAL,
+            leadingGlyph = AlongGlyph.Check,
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun ThemeOptionTile(
+    title: String,
+    subtitle: String,
+    swatchBg: Color,
+    swatchSplitRight: Color?,
+    swatchAccent: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = if (selected) c.surfaceChip else c.surfaceInset,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) c.accentTeal else c.divider),
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 32.dp, height = 16.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(swatchBg, RoundedCornerShape(4.dp))
+                        .border(1.dp, c.borderStrong, RoundedCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (swatchSplitRight != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.5f)
+                                .background(swatchSplitRight),
+                        )
+                    }
+                    Box(Modifier.size(width = 14.dp, height = 4.dp).background(swatchAccent, RoundedCornerShape(2.dp)))
+                }
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(c.accentTeal, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.onAccentTeal, size = 9.dp)
+                    }
+                }
+            }
+            Text(
+                text = title,
+                color = c.textPrimary,
+                style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    pillText: String,
+    isOn: Boolean,
+    onToggle: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                color = c.textPrimary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .background(if (isOn) c.accentTeal.copy(alpha = 0.20f) else c.surfaceCard, shape)
+                .border(1.dp, if (isOn) c.accentTeal else c.divider, shape)
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = pillText,
+                color = if (isOn) c.accentTeal else c.textTertiary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private data class Train3DSnapshot(
+    val id: Int,
+    val elevationMeters: Int,
+    val state: Int,
+    val cars: Int,
+)
+
+private fun readTrain3DInfo(frame: WorldFrame, index: Int): Train3DSnapshot {
+    val base = index * GameCoreNative.TRAIN_3D_STRIDE
+    val id = frame.trains3d[base + 0].roundToInt()
+    val y = frame.trains3d[base + 2].roundToInt()
+    val state = frame.trains3d[base + 5].roundToInt()
+    val cars = frame.trains3d[base + 6].roundToInt().coerceAtLeast(1)
+    return Train3DSnapshot(id = id, elevationMeters = y, state = state, cars = cars)
+}
+
+@Composable
+private fun TrainStateBadge(state: Int) {
+    val (label, tone) = when {
+        (state and 2) != 0 -> stringResource(R.string.train_status_empty) to StatusTone.WARNING
+        (state and 1) != 0 -> stringResource(R.string.train_status_moving) to StatusTone.ON_TIME
+        else -> stringResource(R.string.train_status_stopped) to StatusTone.WARNING
+    }
+    AlongStatusBadge(text = label, tone = tone)
+}
+
+@Composable
+private fun formatClock(frame: WorldFrame?): String {
+    if (frame == null) return stringResource(R.string.clock, 1, "00:00:00")
+    val day = frame.seconds / 86_400 + 1
+    val inDay = frame.seconds % 86_400
+    val formatted = String.format(
+        Locale.ROOT,
+        "%02d:%02d:%02d",
+        inDay / 3600,
+        inDay / 60 % 60,
+        inDay % 60,
+    )
+    return stringResource(R.string.clock, day, formatted)
+}
+
+@Composable
+private fun formatTrainsCompact(frame: WorldFrame?): String {
+    if (frame == null) return stringResource(R.string.trains_compact, 0, 0)
+    val moving = (0 until frame.trainCount).count {
+        frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1
+    }
+    return stringResource(R.string.trains_compact, frame.trainCount, moving)
 }

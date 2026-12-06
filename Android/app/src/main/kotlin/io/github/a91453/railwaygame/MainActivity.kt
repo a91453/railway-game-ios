@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -8,10 +9,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
+import io.github.a91453.railwaygame.ui.theme.AlongTheme
 
 /**
- * Android Spike 2 & 3 (decisions 1117, 1184): 2D MapLibre map and Google
- * Filament 3D Taipei view, both driven live by GameCore over `@c` + JNI.
+ * Android Phase 2 3D-First Activity (decision 1191): boots directly into the
+ * live Google Filament 3D Taipei world with full edge-to-edge display cutout
+ * coverage (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) while Compose HUD layers
+ * stay protected inside `WindowInsets.safeDrawing`.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
@@ -19,14 +29,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Decision 1188 & 1191: minSdk 33 natively supports ALWAYS so the 3D
+        // Filament viewport extends cleanly behind both left & right cutouts.
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+
         val assets = applicationContext.assets
-        val initialMode = if (intent?.getStringExtra("view") == "3d") ViewMode.MAP_3D else ViewMode.MAP_2D
+        val initialMode = when {
+            intent?.hasExtra("map3d") == true ->
+                if (intent.getBooleanExtra("map3d", true)) ViewMode.MAP_3D else ViewMode.MAP_2D
+            intent?.getStringExtra("view") == "2d" -> ViewMode.MAP_2D
+            else -> ViewMode.MAP_3D
+        }
         val initialPreset = when (intent?.getStringExtra("preset")) {
+            "overview" -> CameraPreset3D.OVERVIEW
             "101" -> CameraPreset3D.TAIPEI_101
             "train" -> CameraPreset3D.LIVE_TRAIN
             else -> CameraPreset3D.TAIPEI
         }
+        val initialPanel = when (intent?.getStringExtra("panel")) {
+            "camera" -> HudPanel.CAMERA
+            "trains" -> HudPanel.TRAINS
+            "settings" -> HudPanel.SETTINGS
+            else -> HudPanel.NONE
+        }
         val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
+        val initialLowPower3D = intent?.getBooleanExtra("lowPower3d", false) == true
+        val initialShowDevTelemetry = intent?.getBooleanExtra("devTelemetry", false) == true
         val initialSpeed = intent?.getIntExtra("speed", 10)?.let { req ->
             Speed.entries.firstOrNull { it.tenthsPerTick == req }
         } ?: Speed.X10
@@ -44,16 +74,37 @@ class MainActivity : ComponentActivity() {
             initialAdvanceTicks = initialAdvanceTicks,
         )
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                GameScreen(
-                    session = session,
-                    initialMode = initialMode,
-                    initialPreset = initialPreset,
-                    preferOpenGL3D = preferOpenGL3D,
-                    initialFocusX = initialFocusX,
-                    initialFocusZ = initialFocusZ,
-                    initialFocusDistance = initialFocusDistance,
-                )
+            var themePreference by rememberSaveable { mutableStateOf(ThemePreference.SYSTEM) }
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themePreference) {
+                ThemePreference.SYSTEM -> systemDark
+                ThemePreference.LIGHT -> false
+                ThemePreference.DARK -> true
+            }
+
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+
+            AlongTheme(darkTheme = darkTheme) {
+                MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
+                    GameScreen(
+                        session = session,
+                        themePreference = themePreference,
+                        onThemePreferenceChange = { themePreference = it },
+                        initialMode = initialMode,
+                        initialPreset = initialPreset,
+                        initialPanel = initialPanel,
+                        initialLowPower3D = initialLowPower3D,
+                        initialShowDevTelemetry = initialShowDevTelemetry,
+                        preferOpenGL3D = preferOpenGL3D,
+                        initialFocusX = initialFocusX,
+                        initialFocusZ = initialFocusZ,
+                        initialFocusDistance = initialFocusDistance,
+                    )
+                }
             }
         }
     }

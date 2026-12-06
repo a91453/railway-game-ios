@@ -3,13 +3,70 @@
     <string name="app_name">鉄道ゲーム</string>
     <string name="clock">%1$d 日目 · %2$s</string>
     <string name="trains">線路上 %1$d 本、走行中 %2$d 本</string>
+    <string name="trains_compact">全 %1$d 本 · %2$d 走行</string>
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
     <string name="load_failed">ゲームを開けません：%1$s</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
+    <string name="preset_overview">俯瞰戦略</string>
     <string name="preset_taipei">台北駅</string>
-    <string name="preset_101">101</string>
-    <string name="preset_train">追尾</string>
+    <string name="preset_101">台北101</string>
+    <string name="preset_train">列車追尾</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 面</string>
+    <string name="low_power_badge">省電力3D</string>
+
+    <string name="tool_menu">メニュー</string>
+    <string name="tool_camera">視点</string>
+    <string name="tool_trains">列車</string>
+    <string name="tool_follow">追尾</string>
+    <string name="tool_settings">設定</string>
+    <string name="tool_hide_hud">UI非表示</string>
+    <string name="tool_show_hud">UI表示</string>
+    <string name="action_close">閉じる</string>
+
+    <string name="panel_camera_title">3D 視点切替</string>
+    <string name="panel_camera_subtitle">俯瞰・台北ランドマーク・列車追尾を切替</string>
+    <string name="camera_desc_overview">台北盆地と路線全体を高空俯瞰</string>
+    <string name="camera_desc_taipei">台北駅と高架鉄道群</string>
+    <string name="camera_desc_101">信義エリアと台北101</string>
+    <string name="camera_desc_train">走行中の列車を3Dで追尾</string>
+    <string name="camera_gesture_hint">1本指で回転 · 2本指でズームと移動</string>
+
+    <string name="panel_trains_title">運行中の列車</string>
+    <string name="panel_trains_subtitle">列車を選んで3D追尾を開始</string>
+    <string name="train_item_label">列車 #%1$d</string>
+    <string name="train_cars_elevation">%1$d 両編成 · 高度 %2$d m</string>
+    <string name="train_status_moving">走行中</string>
+    <string name="train_status_stopped">停車中</string>
+    <string name="train_status_empty">回送中</string>
+    <string name="train_follow_active">追尾中</string>
+    <string name="train_follow_action">追尾</string>
+    <string name="train_next_action">次の列車</string>
+    <string name="train_empty_list">列車位置を受信中…</string>
+    <string name="follow_card_header">3D リアルタイム追尾</string>
+
+    <string name="panel_settings_title">表示と設定</string>
+    <string name="panel_settings_subtitle">テーマ・3D省電力モード・診断</string>
+    <string name="settings_theme_heading">インターフェーステーマ</string>
+    <string name="theme_system">システム連動</string>
+    <string name="theme_system_sub">昼パステル／夜間</string>
+    <string name="theme_light">デイライト</string>
+    <string name="theme_light_sub">明るい路線図スタイル</string>
+    <string name="theme_dark">夜間指令</string>
+    <string name="theme_dark_sub">高コントラスト暗色</string>
+
+    <string name="settings_graphics_heading">3D表示と省電力</string>
+    <string name="setting_low_power_title">省電力 3D モード</string>
+    <string name="setting_low_power_sub">影とAAを無効化し解像度を抑え 30 fps で駆動</string>
+    <string name="setting_telemetry_title">パフォーマンス表示</string>
+    <string name="setting_telemetry_sub">レンダラー・FPS・三角形数を表示</string>
+    <string name="setting_legacy_2d_title">2D マップ表示（移行用）</string>
+    <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
+    <string name="toggle_on">オン</string>
+    <string name="toggle_off">オフ</string>
+    <string name="mode_standard_3d">標準 3D</string>
+    <string name="mode_eco_3d">省電力 3D</string>
+    <string name="legacy_2d_banner">2D 移行表示中</string>
+    <string name="action_back_to_3d">3D へ戻す</string>
 </resources>

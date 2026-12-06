@@ -16,6 +16,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.StateFlow
 import com.google.android.filament.Box
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
@@ -51,6 +52,7 @@ import kotlin.math.sqrt
 
 /** Camera presets for the Taipei 3D Filament view. */
 enum class CameraPreset3D {
+    OVERVIEW,
     TAIPEI,
     TAIPEI_101,
     LIVE_TRAIN,
@@ -81,33 +83,39 @@ data class Stats3D(
  */
 @Composable
 fun FilamentMap3D(
-    frame: WorldFrame?,
+    frameFlow: StateFlow<WorldFrame?>,
     sceneMesh: Scene3DMeshData?,
     preset: CameraPreset3D,
-    @Suppress("UNUSED_PARAMETER") dark: Boolean,
-    preferOpenGL: Boolean,
+    lowPowerMode: Boolean = false,
+    trackedTrainIndex: Int? = null,
+    @Suppress("UNUSED_PARAMETER") dark: Boolean = false,
+    preferOpenGL: Boolean = false,
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
+    onResolvedTrackedTrain: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val controller = remember(preferOpenGL) {
-        FilamentTaipeiController(context, preferOpenGL, onRequestCorridor, onStats)
+        FilamentTaipeiController(context, preferOpenGL, onRequestCorridor, onStats, onResolvedTrackedTrain)
     }
 
-    LaunchedEffect(controller, frame) {
-        controller.updateFrame(frame)
+    LaunchedEffect(controller, frameFlow) {
+        frameFlow.collect { controller.updateFrame(it) }
     }
     LaunchedEffect(controller, sceneMesh) {
         if (sceneMesh != null) controller.uploadCorridorMesh(sceneMesh)
     }
+    LaunchedEffect(controller, lowPowerMode) {
+        controller.setLowPowerMode(lowPowerMode)
+    }
     val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
-    LaunchedEffect(controller, preset) {
-        controller.applyPreset(preset)
+    LaunchedEffect(controller, preset, trackedTrainIndex) {
+        controller.applyPreset(preset, trackedTrainIndex)
         if (!appliedInitialFocus[0] && initialFocusX != null && initialFocusZ != null) {
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
@@ -140,6 +148,7 @@ private class FilamentTaipeiController(
     preferOpenGL: Boolean,
     private val onRequestCorridor: (Float, Float) -> Unit,
     private val onStats: (Stats3D) -> Unit,
+    private val onResolvedTrackedTrain: (Int) -> Unit,
 ) {
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
@@ -208,8 +217,11 @@ private class FilamentTaipeiController(
     private var distance = 580.0
     private var currentPreset = CameraPreset3D.TAIPEI
     private var trackedTrainIndex = 0
+    private var hasExplicitTrackedTrain = false
     private var viewportWidth = 1
     private var viewportHeight = 1
+    @Volatile private var lowPowerMode = false
+    private var lastRenderedFrameNanos = 0L
 
     // Touch gesture state
     private var prevX0 = 0f
@@ -509,10 +521,44 @@ private class FilamentTaipeiController(
         maybeRequestCorridor(x, z)
     }
 
-    fun applyPreset(preset: CameraPreset3D) {
+    fun setLowPowerMode(enabled: Boolean) {
+        if (destroyed) return
+        lowPowerMode = enabled
+        view.isShadowingEnabled = !enabled
+        view.antiAliasing = if (enabled) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
+        view.dithering = if (enabled) View.Dithering.NONE else View.Dithering.TEMPORAL
+        view.multiSampleAntiAliasingOptions = View.MultiSampleAntiAliasingOptions().apply {
+            this.enabled = false
+            sampleCount = 1
+        }
+        view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
+            this.enabled = enabled
+            minScale = if (enabled) 0.72f else 1.0f
+            maxScale = if (enabled) 0.72f else 1.0f
+            homogeneousScaling = true
+            quality = View.QualityLevel.LOW
+        }
+        renderer.frameRateOptions = renderer.frameRateOptions.apply {
+            interval = if (enabled) 2 else 1
+        }
+        Log.i(TAG, "Low-power 3D tier: enabled=$enabled (shadows=${!enabled}, aa=${view.antiAliasing}, scale=${if (enabled) 0.72f else 1.0f}, interval=${if (enabled) 2 else 1})")
+    }
+
+    fun applyPreset(preset: CameraPreset3D, requestedTrainIndex: Int? = null) {
         currentPreset = preset
         when (preset) {
+            CameraPreset3D.OVERVIEW -> {
+                hasExplicitTrackedTrain = false
+                targetX = 480.0
+                targetY = 18.0
+                targetZ = 180.0
+                yawDeg = -22.0
+                pitchDeg = 64.0
+                distance = 2200.0
+                maybeRequestCorridor(0f, 0f)
+            }
             CameraPreset3D.TAIPEI -> {
+                hasExplicitTrackedTrain = false
                 targetX = 195.0
                 targetY = 24.0
                 targetZ = 125.0
@@ -522,6 +568,7 @@ private class FilamentTaipeiController(
                 maybeRequestCorridor(0f, 0f)
             }
             CameraPreset3D.TAIPEI_101 -> {
+                hasExplicitTrackedTrain = false
                 targetX = 5075.0
                 targetY = 145.0
                 targetZ = 1640.0
@@ -536,29 +583,49 @@ private class FilamentTaipeiController(
                 distance = 220.0
                 val frame = latestFrame
                 if (frame != null && frame.train3dCount > 0) {
-                    // Pick a moving elevated viaduct train (prefer one with state == 1 and y > 25 m)
-                    var chosen = 0
-                    for (i in 0 until frame.train3dCount) {
-                        val base = i * GameCoreNative.TRAIN_3D_STRIDE
-                        val y = frame.trains3d[base + 2]
-                        val st = frame.trains3d[base + 5].toInt()
-                        if ((st and 1) == 1 && y > 25f) {
-                            chosen = i
-                            break
-                        }
+                    val chosen = if (requestedTrainIndex != null && requestedTrainIndex in 0 until frame.train3dCount) {
+                        hasExplicitTrackedTrain = true
+                        requestedTrainIndex
+                    } else {
+                        hasExplicitTrackedTrain = false
+                        pickPreferredLiveTrain(frame)
                     }
                     trackedTrainIndex = chosen
-                    val base = chosen * GameCoreNative.TRAIN_3D_STRIDE
-                    val tx = frame.trains3d[base + 1]
-                    val ty = frame.trains3d[base + 2]
-                    val tz = frame.trains3d[base + 3]
-                    targetX = tx.toDouble()
-                    targetY = ty.toDouble()
-                    targetZ = tz.toDouble()
-                    maybeRequestCorridor(tx, tz)
+                    onResolvedTrackedTrain(chosen)
+                    focusOnTrain(frame, chosen)
+                } else if (requestedTrainIndex != null && requestedTrainIndex >= 0) {
+                    hasExplicitTrackedTrain = true
+                    trackedTrainIndex = requestedTrainIndex
                 }
             }
         }
+    }
+
+    private fun pickPreferredLiveTrain(frame: WorldFrame): Int {
+        // Pick a moving elevated viaduct train (prefer one with state == 1 and y > 25 m)
+        for (i in 0 until frame.train3dCount) {
+            val base = i * GameCoreNative.TRAIN_3D_STRIDE
+            val y = frame.trains3d[base + 2]
+            val st = frame.trains3d[base + 5].toInt()
+            if ((st and 1) == 1 && y > 25f) return i
+        }
+        for (i in 0 until frame.train3dCount) {
+            val base = i * GameCoreNative.TRAIN_3D_STRIDE
+            val st = frame.trains3d[base + 5].toInt()
+            if ((st and 1) == 1) return i
+        }
+        return 0
+    }
+
+    private fun focusOnTrain(frame: WorldFrame, index: Int) {
+        val base = index * GameCoreNative.TRAIN_3D_STRIDE
+        val tx = frame.trains3d[base + 1]
+        val ty = frame.trains3d[base + 2]
+        val tz = frame.trains3d[base + 3]
+        targetX = tx.toDouble()
+        targetY = ty.toDouble()
+        targetZ = tz.toDouble()
+        maybeRequestCorridor(tx, tz)
     }
 
     private fun maybeRequestCorridor(cx: Float, cz: Float) {
@@ -707,6 +774,11 @@ private class FilamentTaipeiController(
         val sc = swapChain ?: return
         if (!uiHelper.isReadyToRender) return
 
+        if (lowPowerMode && lastRenderedFrameNanos != 0L && (frameTimeNanos - lastRenderedFrameNanos) < MIN_LOW_POWER_FRAME_NANOS) {
+            return
+        }
+        lastRenderedFrameNanos = frameTimeNanos
+
         while (retiredIndirectLights.isNotEmpty() && retiredIndirectLights.peekFirst()!!.first <= renderedFrames) {
             engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
         }
@@ -731,7 +803,7 @@ private class FilamentTaipeiController(
             val totalTris = landmarkTriangles + corridorTriangles + trainTriangles
             onStats(Stats3D(backendLabel, fps, lastRenderDurationMs, totalTris))
             if (fpsWindowStartNanos > 0L) {
-                Log.i(TAG, "stats: $backendLabel fps=$fps cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} tris=$totalTris drew=$drew")
+                Log.i(TAG, "stats: $backendLabel fps=$fps lowPower=$lowPowerMode cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} tris=$totalTris drew=$drew")
             }
             frameCounter = 0
             fpsWindowStartNanos = System.nanoTime()
@@ -744,6 +816,15 @@ private class FilamentTaipeiController(
 
         // 1. Update live GameCore trains on real tracks/viaducts
         val count = min(frame?.train3dCount ?: 0, liveConsists.size)
+        if (currentPreset == CameraPreset3D.LIVE_TRAIN && frame != null && count > 0) {
+            if (!hasExplicitTrackedTrain && trackedTrainIndex !in 0 until count) {
+                trackedTrainIndex = pickPreferredLiveTrain(frame)
+                onResolvedTrackedTrain(trackedTrainIndex)
+            } else if (trackedTrainIndex >= count) {
+                trackedTrainIndex = 0
+                onResolvedTrackedTrain(0)
+            }
+        }
         for (i in 0 until liveConsists.size) {
             val consist = liveConsists[i]
             if (i < count && frame != null) {
@@ -1036,6 +1117,7 @@ private class FilamentTaipeiController(
     private companion object {
         const val TAG = "FilamentMap3D"
         const val MAX_LIVE_TRAINS = 32
+        const val MIN_LOW_POWER_FRAME_NANOS = 30_000_000L
         val HIDDEN_MATRIX = floatArrayOf(
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,
