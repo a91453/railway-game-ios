@@ -61,6 +61,8 @@ struct ContentView: View {
     @State private var lessonResult: LessonResult?
     /// Compact height: a phone, held on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Decision 1194: whether a degraded bottom drawer is expanded tall.
+    @State private var drawerExpanded = false
 
     /// Decision 421 (V2): what the fixed test of the screen's pace asks of
     /// the game screen: the 2D map's camera, and the 3D map opened over it
@@ -424,6 +426,7 @@ struct ContentView: View {
                     .coversTheMap(session)
             }
             .onChange(of: screen.panel) { old, new in
+                if old != new { drawerExpanded = false }
                 // The report or the goals that were shown have been seen.
                 if old == .yearEnd { session.dismissYearEnd() }
                 if old == .goals { session.dismissScenarioEnd() }
@@ -686,31 +689,47 @@ struct ContentView: View {
         GeometryReader { proxy in
             // Decision 367: none of the frame reads the world itself, which
             // changes at every tick and rebuilt the whole screen with it.
+            let reserved = proxy.reservedRegionInsets
+            let hudSize = CGSize(
+                width: max(1, proxy.size.width - reserved.leading - reserved.trailing),
+                height: max(1, proxy.size.height - reserved.top - reserved.bottom)
+            )
             let strip = session.screenFacts.realWorldFrame == nil ? 0 : AppleMapBackground.attributionHeight
             let margin = Self.margin
             // Decision 106, later: narrower on a phone on its side, so the
             // map keeps about two thirds of the screen.
+            // Decision 1194: portrait windows narrower than 700 pt
+            // (unfolded iPhone Duo 669×951, folded cover 466×678, narrow
+            // iPad Split View) automatically degrade trailing panels and the
+            // details card to a bottom drawer so the map keeps full width.
             let compactHeight = verticalSizeClass == .compact
-            let cardWidth: CGFloat = SidePanelWidth.card(screenWidth: proxy.size.width, compactHeight: compactHeight)
+            let panelPlacement = SidePanelWidth.placement(screenWidth: Double(hudSize.width), compactHeight: compactHeight)
+            let isBottomDrawer = panelPlacement == .bottomDrawer
+            let drawerWidth = CGFloat(SidePanelWidth.bottomDrawerWidth(screenWidth: Double(hudSize.width), margin: Double(margin)))
+            let cardWidth: CGFloat = isBottomDrawer
+                ? drawerWidth
+                : CGFloat(SidePanelWidth.card(screenWidth: Double(hudSize.width), compactHeight: compactHeight))
             // Decision 745: a line's own page covers the screen instead.
             let sidePanel = screen.panel.flatMap { $0.isBesideMap && !covers($0) ? $0 : nil }
-            let sideWidth: CGFloat = SidePanelWidth.panel(screenWidth: proxy.size.width, compactHeight: compactHeight)
+            let sideWidth: CGFloat = isBottomDrawer
+                ? drawerWidth
+                : CGFloat(SidePanelWidth.panel(screenWidth: Double(hudSize.width), compactHeight: compactHeight))
             // The details card gives way to a panel beside the map.
             let isOpen = sidePanel == nil && ControlDetails.isOpen(
-                session, choice: detailsChoice, foldsWhileDrawing: verticalSizeClass == .compact
+                session, choice: detailsChoice, foldsWhileDrawing: compactHeight
             )
+            let trailingPanelOrCard: CGFloat = isBottomDrawer ? 0 : (sidePanel != nil ? sideWidth + margin : isOpen ? cardWidth + margin : 0)
             // Decisions 300 and 350: on a phone on its side the map's
             // coverage, 3D and zoom buttons stand under the panel or the
             // details card rather than beside it in the middle of the map;
             // the panel or card ends above them where the credits' band has
             // no room for them.
-            let panelOrCard: CGFloat = sidePanel != nil ? sideWidth + margin : isOpen ? cardWidth + margin : 0
-            let buttonsUnderPanel = MapCornerButtons.place(
+            let buttonsUnderPanel = !isBottomDrawer && MapCornerButtons.place(
                 compactHeight: compactHeight,
                 // Decision 892: beside the tools column too, so on a phone
                 // they always stand in that row, panel or not.
-                coverWidth: (compactHeight ? max(dockSize.width, 1) : 0) + panelOrCard,
-                viewportWidth: proxy.size.width, besideCover: true, tutorialRuns: session.tutorial != nil
+                coverWidth: Double((compactHeight ? max(dockSize.width, 1) : 0) + trailingPanelOrCard),
+                viewportWidth: Double(hudSize.width), besideCover: true, tutorialRuns: session.tutorial != nil
             ) == .underPanel
             let rowRaise = CGFloat(MapCornerRow.panelRaise(underPanel: buttonsUnderPanel, inBand: screen.mapRowInBand))
             let panelBottom = strip + margin + rowRaise
@@ -728,7 +747,7 @@ struct ContentView: View {
             let columnTrailing: CGFloat = toolsColumn ? dockSize.width : 0
             // What covers the map's trailing side: the column, and the
             // panel or the card beside it.
-            let coverTrailing = columnTrailing + panelOrCard
+            let coverTrailing = columnTrailing + trailingPanelOrCard
             // With the column, the bottom row is the column's foot, the
             // map's own buttons (layers, map style, expansion) and the
             // station master with its title, side by side
@@ -737,9 +756,9 @@ struct ContentView: View {
             let dockBottom = toolsColumn ? StationMasterCorner.standingHeight + margin : dockSize.height
             // The card runs down to the screen's bottom edge, or stops above
             // the dock where both would not fit side by side.
-            let besideDock = toolsColumn || dockSize.width + cardWidth + margin <= proxy.size.width
+            let besideDock = toolsColumn || dockSize.width + cardWidth + margin <= hudSize.width
             let cardBottom = strip + (besideDock ? 0 : dockSize.height) + rowRaise
-            let cardHeight = max(120, proxy.size.height - pillDepth - cardBottom - 2 * margin)
+            let cardHeight = max(120, hudSize.height - pillDepth - cardBottom - 2 * margin)
             // Decision 114: the tools down the leading edge while building,
             // between the pill and the dock.
             let showsRail = BuildToolRail.isShown(session)
@@ -750,7 +769,7 @@ struct ContentView: View {
             let doneBesideFoot = toolsColumn && showsRail
             let toggleBesideFoot = doneBesideFoot && session.tutorial?.step.usesDetailsCard != true
             let showsFootRow = doneBesideFoot || ControlPanel.showsEdits(session, linesPanelOpen: screen.panel == .lines)
-            let railHeight = max(60, proxy.size.height - pillDepth - strip - dockSize.height - 2 * margin)
+            let railHeight = max(60, hudSize.height - pillDepth - strip - dockSize.height - 2 * margin)
             // Decision 224 (5B): the layer strip under the pill, while not
             // building and not in the tutorial; on a phone the building
             // tools need the height it takes (the column held Done below
@@ -771,6 +790,19 @@ struct ContentView: View {
             // The map's top column (its banner, the construction readout)
             // starts under that row, not behind it.
             let mapTop = pillDepth + (showsTopRow ? margin + stripHeight : 0)
+            // Decision 1194: bottom drawer placement & heights when degraded
+            // on portrait windows < 700 pt wide.
+            let drawerBaseBottom = strip + dockBottom
+            let availableDrawerHeight = max(180, hudSize.height - mapTop - drawerBaseBottom - margin)
+            let sideDrawerHeight = CGFloat(SidePanelWidth.bottomDrawerHeight(availableHeight: Double(availableDrawerHeight), expanded: drawerExpanded))
+            let drawerCardMaxHeight = CGFloat(SidePanelWidth.bottomDrawerHeight(availableHeight: Double(availableDrawerHeight), expanded: false))
+            let activeBottomDrawerHeight: CGFloat = isBottomDrawer
+                ? (sidePanel != nil ? sideDrawerHeight : (isOpen ? min(cardDepth.isFinite ? cardDepth : 220, drawerCardMaxHeight) : 0))
+                : 0
+            let mapBottomInset = activeBottomDrawerHeight > 0 ? dockBottom + activeBottomDrawerHeight + margin : dockBottom
+            let bottomOccupiedWidth: CGFloat = isBottomDrawer && (sidePanel != nil || isOpen)
+                ? .infinity
+                : (!toolsColumn ? dockSize.width : 0)
             // Decision 120: the map runs to the screen's edges, under the
             // camera housing and the home indicator, as Apple's Maps does;
             // the controls stay inside the safe area.
@@ -780,19 +812,19 @@ struct ContentView: View {
                         .padding([.top, .leading, .trailing], margin)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pillDepth = $0 }
                 }
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: isBottomDrawer ? .bottom : .topTrailing) {
                     if isOpen {
-                        DetailsCard(session: session, maxHeight: cardHeight)
+                        DetailsCard(session: session, maxHeight: isBottomDrawer ? drawerCardMaxHeight : cardHeight)
                             .frame(width: cardWidth)
                             // The tutorial's card keeps clear of it.
                             .tutorialTarget(.detailsCard)
-                            .padding(.top, pillDepth)
-                            .padding([.top, .trailing], margin)
+                            .padding(.top, isBottomDrawer ? 0 : pillDepth + margin)
                             // Decision 892: beside a phone's tools column.
-                            .padding(.trailing, columnTrailing)
+                            .padding(.trailing, isBottomDrawer ? 0 : margin + columnTrailing)
+                            .padding(.bottom, isBottomDrawer ? drawerBaseBottom : 0)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardDepth = $0 }
                             // Decision 253: in from its edge, out faster.
-                            .transition(.card(from: .trailing, reduceMotion: reduceMotion))
+                            .transition(.card(from: isBottomDrawer ? .bottom : .trailing, reduceMotion: reduceMotion))
                     }
                 }
                 // Decision 224 (5B): the layers used most, under the pill,
@@ -808,7 +840,7 @@ struct ContentView: View {
                         // strip it reaches up to the pill.
                         let trailing = showsLayerStrip ? coverTrailing - columnTrailing : coverTrailing
                         let leading = showsRail && !toolsColumn ? BuildToolRail.width + margin : 0
-                        let rowWidth = max(0, proxy.size.width - leading - trailing - 2 * margin)
+                        let rowWidth = max(0, hudSize.width - leading - trailing - 2 * margin)
                         // Decision 469: on a narrow screen the strip folds
                         // to one button, then the next step goes, then the
                         // night skip keeps its icon alone.
@@ -882,7 +914,7 @@ struct ContentView: View {
                             ToolsColumn(
                                 session: session, isOpen: isOpen, canToggle: sidePanel == nil,
                                 maxHeight: CGFloat(ToolColumn.maxHeight(
-                                    screenHeight: proxy.size.height,
+                                    screenHeight: hudSize.height,
                                     top: showsLayerStrip ? pillDepth + margin + stripHeight : pillDepth,
                                     gap: margin, bottom: margin
                                 ))
@@ -961,8 +993,12 @@ struct ContentView: View {
                     // band or on a map with none, on the bubble's row.
                     let row = screen.mapRowInBand || screen.mapCornerRowFrame.isEmpty
                         ? 0 : proxy.frame(in: .global).maxX - screen.mapCornerRowFrame.minX
-                    let corner = max(row, screen.mapCornerFrame.isEmpty ? 0 : proxy.frame(in: .global).maxX - screen.mapCornerFrame.minX)
-                    let trailing = max(columnTrailing + (sidePanel != nil ? sideWidth + margin : isOpen && besideDock ? cardWidth + margin : 0), corner)
+                    let cornerOnBottomRow = !screen.mapCornerFrame.isEmpty
+                        && screen.mapCornerFrame.maxY > proxy.frame(in: .global).maxY - strip - dockBottom - 4
+                    let corner = cornerOnBottomRow
+                        ? max(row, proxy.frame(in: .global).maxX - screen.mapCornerFrame.minX) : row
+                    let trailing = max(columnTrailing + trailingPanelOrCard, corner)
+                    let drawerCoversStationMaster = isBottomDrawer && (sidePanel != nil || isOpen)
                     // Nothing where a panel beside the map would cover it:
                     // on a landscape phone the panel's edge (x 365 of 750)
                     // lies over the station master beside the dock (x
@@ -977,14 +1013,14 @@ struct ContentView: View {
                         ? screen.mapLeadingRowFrame.maxX - proxy.frame(in: .global).minX : 0
                     // Decision 892: a phone's column is at the other side.
                     let beside = max(toolsColumn ? (showsFootRow ? editsWidth : 0) : dockSize.width, rowEnd)
-                    let isCovered = beside + margin + StationMasterCorner.avatarSize + margin > proxy.size.width - trailing
+                    let isCovered = drawerCoversStationMaster || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
                     let showsStationMaster = drawing.showsMapExtras && session.buildModeChrome(
                         guidesFirstLine: FirstLineGuide.hint(in: session, choice: launcher.preferences.firstLineGuide) != nil
                     ).showsStationMaster
                     if session.tutorial == nil, dockSize != .zero {
                         StationMasterCorner(
                             session: session,
-                            maxBubbleWidth: proxy.size.width - beside - trailing - 3 * margin - 52,
+                            maxBubbleWidth: hudSize.width - beside - trailing - 3 * margin - 52,
                             isCovered: isCovered,
                             // Decision 508: the tutorial offered before a
                             // first line, and the steps named after "I'll do
@@ -1020,21 +1056,24 @@ struct ContentView: View {
                     // Decision 491: on an iPad held upright, beside a
                     // panel, above the map's corner buttons rather than
                     // squeezed beside them off the screen (TestFlight 95.1).
-                    let insets = StationPairDrawerLayout.insets(
-                        screenWidth: Double(proxy.size.width), margin: Double(margin),
+                    let drawerInsets = StationPairDrawerLayout.insets(
+                        screenWidth: Double(hudSize.width), margin: Double(margin),
                         leading: 0,
                         rail: showsRail && !toolsColumn ? Double(BuildToolRail.width + margin) : 0,
-                        panel: Double(columnTrailing) + (sidePanel != nil ? Double(sideWidth + margin) : 0),
-                        card: isOpen && besideDock ? Double(cardWidth + margin) : 0,
+                        panel: isBottomDrawer ? 0 : Double(columnTrailing) + (sidePanel != nil ? Double(sideWidth + margin) : 0),
+                        card: isBottomDrawer ? 0 : (isOpen && besideDock ? Double(cardWidth + margin) : 0),
                         corner: Double(corner),
                         cornerHeight: screen.mapCornerFrame.isEmpty ? 0 : Double(global.maxY - screen.mapCornerFrame.minY),
                         // Beside the tools column, above the station
                         // master, who stands at its foot.
-                        bottom: Double(strip + dockBottom + 2 * margin)
+                        bottom: Double(strip + mapBottomInset + (activeBottomDrawerHeight > 0 ? margin : 2 * margin))
                     )
                     // On a phone on its side it rides in the map's ✓
                     // pill instead (decision 384).
-                    if session.tutorial == nil, draft.count >= 2, !StationPairDrawerLayout.ridesInPill(compactHeight: compactHeight), let insets {
+                    let roomAboveDrawer = hudSize.height - mapTop - strip - mapBottomInset
+                    if session.tutorial == nil, draft.count >= 2, !StationPairDrawerLayout.ridesInPill(compactHeight: compactHeight),
+                       !(isBottomDrawer && activeBottomDrawerHeight > 0 && roomAboveDrawer < 170),
+                       let drawerInsets {
                         StationPairDrawer(
                             session: session, from: draft[draft.count - 2], to: draft[draft.count - 1]
                         )
@@ -1042,16 +1081,22 @@ struct ContentView: View {
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.stationPairFrame = $0 }
                             .onDisappear { screen.stationPairFrame = .zero }
                             .padding(.horizontal, margin)
-                            .padding(.leading, CGFloat(insets.leading))
-                            .padding(.trailing, CGFloat(insets.trailing))
-                            .padding(.bottom, CGFloat(insets.bottom))
+                            .padding(.leading, CGFloat(drawerInsets.leading))
+                            .padding(.trailing, CGFloat(drawerInsets.trailing))
+                            .padding(.bottom, CGFloat(drawerInsets.bottom))
                             .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                     }
                 }
-                .overlay(alignment: .trailing) {
+                .overlay(alignment: isBottomDrawer ? .bottom : .trailing) {
                     if let sidePanel {
                         self.sidePanel(sidePanel)
-                            .frame(width: sideWidth)
+                            .safeAreaPadding(.top, isBottomDrawer ? 14 : 0)
+                            .frame(width: sideWidth, height: isBottomDrawer ? sideDrawerHeight : nil)
+                            .overlay(alignment: .top) {
+                                if isBottomDrawer {
+                                    DrawerGrabber(expanded: $drawerExpanded, language: session.language)
+                                }
+                            }
                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -1062,15 +1107,15 @@ struct ContentView: View {
                             .tutorialTarget(.sidePanel)
                             // Under the status pill, which it would cover
                             // on a phone.
-                            .padding(.top, pillDepth)
-                            .padding([.top, .trailing], margin)
+                            .padding(.top, isBottomDrawer ? 0 : pillDepth + margin)
                             // Decision 892: beside a phone's tools column,
                             // whose lit button closes it.
-                            .padding(.trailing, columnTrailing)
-                            .padding(.bottom, panelBottom)
-                            .transition(.card(from: .trailing, fades: false, reduceMotion: reduceMotion))
+                            .padding(.trailing, isBottomDrawer ? 0 : margin + columnTrailing)
+                            .padding(.bottom, isBottomDrawer ? drawerBaseBottom : panelBottom)
+                            .transition(.card(from: isBottomDrawer ? .bottom : .trailing, fades: false, reduceMotion: reduceMotion))
                     }
                 }
+                .padding(reserved)
                 // Decision 414: the controls put away while the idle mode
                 // runs, the map under them left as it is.
                 .ambientHidden(screen.ambient != nil)
@@ -1082,15 +1127,15 @@ struct ContentView: View {
                             // column is at the trailing side, decision 892).
                             leading: toolsColumn ? (showsFootRow ? editsWidth : 0)
                                 : showsRail ? BuildToolRail.width + margin : 0,
-                            bottom: dockBottom,
+                            bottom: mapBottomInset,
                             trailing: coverTrailing
                         ))
                         .environment(\.mapTrailingColumn, columnTrailing)
                         // A panel beside the map runs down its whole side.
-                        .environment(\.mapTrailingInsetDepth, sidePanel != nil ? .infinity : isOpen ? cardDepth : 0)
+                        .environment(\.mapTrailingInsetDepth, isBottomDrawer ? 0 : (sidePanel != nil ? .infinity : isOpen ? cardDepth : 0))
                         .environment(\.mapButtonsUnderPanel, buttonsUnderPanel)
                         .environment(\.mapDetailsOpen, isOpen)
-                        .environment(\.mapSafeArea, proxy.safeAreaInsets)
+                        .environment(\.mapSafeArea, proxy.safeAreaInsets.adding(reserved))
                         .environment(\.mapCreditsTrailing, columnTrailing)
                         // Mac playtest A3: at the top, not Undo and Redo.
                         .environment(\.mapTopLeading, toolsColumn ? 0 : nil)
@@ -1100,6 +1145,7 @@ struct ContentView: View {
                         // the bottom row, beside the column's foot, not
                         // above the station master.
                         .environment(\.mapLeadingRowFoot, toolsColumn ? margin : nil)
+                        .environment(\.mapBottomOccupiedWidth, bottomOccupiedWidth)
                         .ignoresSafeArea(.container)
                 }
                 // Decision 253: the rest of the screen makes room as one
@@ -1109,6 +1155,8 @@ struct ContentView: View {
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: showsRail)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: toolsColumn)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: sidePanel)
+                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: isBottomDrawer)
+                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: drawerExpanded)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.lineDraft.count >= 2)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: drawing)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followBar?.train)
@@ -2099,6 +2147,39 @@ private struct PassingLoopCards: ViewModifier {
     private func finishHint() {
         seen = true
         session.dismissPassingLoopHint()
+    }
+}
+
+/// Grabber bar on top of a degraded bottom drawer so the player can toggle
+/// between half-height (keeping the map above usable) and expanded height
+/// without losing panel state (decision 1194).
+private struct DrawerGrabber: View {
+    @Binding var expanded: Bool
+    let language: DisplayLanguage
+
+    var body: some View {
+        Button {
+            expanded.toggle()
+        } label: {
+            Capsule()
+                .fill(Theme.textSecondary.opacity(0.45))
+                .frame(width: 40, height: 5)
+                .frame(maxWidth: .infinity)
+                .frame(height: 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onEnded { value in
+                    if value.translation.height < -20 { expanded = true }
+                    else if value.translation.height > 20 { expanded = false }
+                }
+        )
+        .accessibilityLabel(Text(verbatim: expanded
+            ? language.text("Expanded", "已展開")
+            : language.text("Collapsed", "已收合")))
+        .accessibilityIdentifier("hud.drawerGrabber")
     }
 }
 

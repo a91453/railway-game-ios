@@ -26,6 +26,101 @@ final class WindowLayoutTests: XCTestCase {
         XCTAssertTrue(WindowLayout.wide.framesTheLessonsTowns)
     }
 
+    /// Decision 1194 (IOS-IPHONE-DUO-ADAPTIVE): `WindowLayout` follows size
+    /// classes rather than `userInterfaceIdiom`, supporting iPhone Duo
+    /// folded (`466×678`) ↔ unfolded (`669×951` / `951×669`, `regular ×
+    /// regular`) transitions while keeping large landscape phones (`regular
+    /// × compact`, e.g. Pro Max) `.narrow`, and degrading portrait side
+    /// panels below 700 pt to a bottom drawer so the map is never squeezed.
+    func testIPhoneDuoSizeClassesAndBottomDrawerDegradation() throws {
+        // Folded iPhone Duo cover portrait (466×678, compact × regular)
+        XCTAssertEqual(WindowLayout(compactWidth: true, compactHeight: false), .narrow)
+        XCTAssertFalse(StartMenuPlacement.centres(in: .narrow))
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 466, compactHeight: false), .bottomDrawer)
+        XCTAssertEqual(SidePanelWidth.bottomDrawerWidth(screenWidth: 466, margin: 10), 446)
+
+        // Folded iPhone Duo cover landscape (678×466, compact × compact)
+        XCTAssertEqual(WindowLayout(compactWidth: true, compactHeight: true), .narrow)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 678, compactHeight: true), .trailing)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 678, compactHeight: true), 244)
+
+        // Standard large iPhone held sideways (e.g. Pro Max 956×440, regular × compact)
+        let proMaxLandscape = WindowLayout(compactWidth: false, compactHeight: true)
+        XCTAssertEqual(proMaxLandscape, .narrow, "compact-height landscape phones stay narrow")
+        XCTAssertFalse(proMaxLandscape.framesTheLessonsTowns)
+        XCTAssertEqual(SheetHeight.offered(in: proMaxLandscape), [.half, .full])
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 956, compactHeight: true), .trailing)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 956, compactHeight: true), 300)
+
+        // Unfolded iPhone Duo portrait (669×951, regular × regular)
+        let duoPortrait = WindowLayout(compactWidth: false, compactHeight: false)
+        XCTAssertEqual(duoPortrait, .wide)
+        XCTAssertTrue(StartMenuPlacement.centres(in: duoPortrait))
+        XCTAssertEqual(SheetHeight.offered(in: duoPortrait), [.full])
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 669, compactHeight: false), .bottomDrawer,
+                       "portrait < 700 pt degrades side panels to a bottom drawer")
+        XCTAssertEqual(SidePanelWidth.bottomDrawerWidth(screenWidth: 669, margin: 10), 560)
+        XCTAssertEqual(SidePanelWidth.bottomDrawerHeight(availableHeight: 780, expanded: false), 359)
+        XCTAssertEqual(SidePanelWidth.bottomDrawerHeight(availableHeight: 780, expanded: true), 562)
+
+        // Unfolded iPhone Duo landscape (951×669, regular × regular)
+        let duoLandscape = WindowLayout(compactWidth: false, compactHeight: false)
+        XCTAssertEqual(duoLandscape, .wide)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 951, compactHeight: false), .trailing,
+                       "width >= 700 pt keeps the wide trailing sidebar")
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 951, compactHeight: false), 420)
+        XCTAssertEqual(SidePanelWidth.card(screenWidth: 951, compactHeight: false), 340)
+
+        // Boundary at 700 pt and iPad Split View / Slide Over narrow windows
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 699, compactHeight: false), .bottomDrawer)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 700, compactHeight: false), .trailing)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 320, compactHeight: false), .bottomDrawer)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 507, compactHeight: false), .bottomDrawer)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 744, compactHeight: false), .trailing)
+        XCTAssertEqual(WindowLayout(compactWidth: true, compactHeight: false), .narrow, "iPad narrow Split View")
+
+        // On unfolded iPhone Duo portrait (669×951) with a bottom drawer, the
+        // map keeps 577 pt clear width instead of being squeezed to 167 pt
+        // by a 420 pt trailing sidebar. Compare against unfolded landscape
+        // (951×669) where a 420 pt trailing sidebar still keeps 449 pt clear.
+        let (session, region) = try lessonRegion()
+        let duoPortraitCamera = PlanCamera(
+            bounds: session.world.bounds,
+            viewport: ScreenSize(width: 669, height: 951),
+            showing: WorldRegion.opening(in: session.world)
+        ).zoomedOut()
+        let bottomDockOnly = ScreenInsets(top: 92, leading: 82, bottom: 105, trailing: 10)
+        let squeezedSidebar = ScreenInsets(top: 92, leading: 82, bottom: 105, trailing: 420)
+        XCTAssertGreaterThan(duoPortraitCamera.clearArea(bottomDockOnly).width, 550)
+        XCTAssertLessThan(duoPortraitCamera.clearArea(squeezedSidebar).width, 180)
+        let framedPortrait = try XCTUnwrap(duoPortraitCamera.framing(region, clearOf: bottomDockOnly))
+        let framedSqueezed = try XCTUnwrap(duoPortraitCamera.framing(region, clearOf: squeezedSidebar))
+        let portraitMetres = 400 / framedPortrait.pointsPerUnit / Double(WorldCoordinate.unitsPerMetre)
+        let squeezedMetres = 400 / framedSqueezed.pointsPerUnit / Double(WorldCoordinate.unitsPerMetre)
+        XCTAssertLessThanOrEqual(portraitMetres, PlanCamera.farthestLessonFramingMetres,
+                                 "degraded bottom drawer avoids forcing narrow framing (\(portraitMetres) m)")
+        XCTAssertGreaterThan(squeezedMetres, PlanCamera.farthestLessonFramingMetres,
+                             "keeping a 420 pt sidebar at 669 pt width would force \(squeezedMetres) m zoom-out")
+
+        let duoLandscapeCamera = PlanCamera(
+            bounds: session.world.bounds,
+            viewport: ScreenSize(width: 951, height: 669),
+            showing: WorldRegion.opening(in: session.world)
+        ).zoomedOut()
+        let landscapeSidebar = ScreenInsets(top: 92, leading: 82, bottom: 105, trailing: 420)
+        XCTAssertEqual(duoLandscapeCamera.clearArea(landscapeSidebar).width, 449, accuracy: 0.5)
+        XCTAssertEqual(duoLandscapeCamera.clearArea(landscapeSidebar).height, 472, accuracy: 0.5)
+        // Guardrail: lessonFraming returns nil whenever fitting would zoom out past 5 km across 400 pt.
+        if let framedLandscape = duoLandscapeCamera.framing(region, clearOf: landscapeSidebar) {
+            let landscapeMetres = 400 / framedLandscape.pointsPerUnit / Double(WorldCoordinate.unitsPerMetre)
+            if landscapeMetres <= PlanCamera.farthestLessonFramingMetres {
+                XCTAssertEqual(duoLandscapeCamera.lessonFraming(region, clearOf: landscapeSidebar), framedLandscape)
+            } else {
+                XCTAssertNil(duoLandscapeCamera.lessonFraming(region, clearOf: landscapeSidebar))
+            }
+        }
+    }
+
     /// The lesson's track step's region, as lesson 1 gives it.
     private func lessonRegion() throws -> (GameSession, WorldRegion) {
         let session = GameSession(world: .newGame(lesson: Lesson.all[0]), language: .english)

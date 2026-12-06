@@ -49,6 +49,11 @@ extension EnvironmentValues {
     /// only while the strip does not (the tutorial, while building;
     /// decision 226, 2026-10-15).
     @Entry var mapShowsLayerStrip = false
+    /// Decision 1194: width along the bottom-leading edge occupied by the
+    /// dock (or `.infinity` when a degraded bottom drawer spans the bottom),
+    /// so bottom-trailing corner buttons lift above ``mapInsets/bottom`` on
+    /// narrow portrait windows instead of overlapping the dock or drawer.
+    @Entry var mapBottomOccupiedWidth: CGFloat = 0
 }
 
 extension EdgeInsets {
@@ -212,6 +217,7 @@ struct MapView: View {
     @Environment(\.mapInsets) private var insets
     @Environment(\.mapLeadingRowFoot) private var leadingRowFoot
     @Environment(\.mapShowsLayerStrip) private var showsLayerStrip
+    @Environment(\.mapBottomOccupiedWidth) private var bottomOccupiedWidth
     @Environment(\.mapTrailingInsetDepth) private var trailingInsetDepth
     @Environment(\.mapButtonsUnderPanel) private var buttonsUnderPanel
     @Environment(\.mapSafeArea) private var safeArea
@@ -794,7 +800,15 @@ struct MapView: View {
                     // TestFlight 98.1: under a phone's panel the legend
                     // goes down to the credits, clear of what stands at
                     // the bottom under it (``HUDMargins/legendFootUnderPanel``).
-                    let standardFoot = besideTrailing ? clear.bottom : screenEdges.bottom
+                    // Decision 1194: lift above `clear.bottom` too when the
+                    // bottom dock or a degraded bottom drawer crowds the
+                    // corner buttons on a narrow portrait screen (e.g.
+                    // iPhone Duo 466 pt cover or 669 pt drawer).
+                    let cornerWidthEstimate = max(bottomTrailingFrame.width, 196)
+                    let dockCrowdsCorner = bottomOccupiedWidth > 0
+                        && (bottomOccupiedWidth == .infinity
+                            || bottomOccupiedWidth + cornerWidthEstimate + 2 * CGFloat(HUDMargins.edge) > CGFloat(viewport.width))
+                    let standardFoot = (besideTrailing || dockCrowdsCorner) ? clear.bottom : screenEdges.bottom
                     let global = proxy.frame(in: .global)
                     let foot: CGFloat = !buttonsUnderPanel ? standardFoot : CGFloat(HUDMargins.legendFootUnderPanel(
                         standard: Double(standardFoot), screenBottom: Double(screenEdges.bottom), mapHeight: viewport.height,

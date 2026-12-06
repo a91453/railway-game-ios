@@ -139,6 +139,8 @@ struct Map3DPreviewScreen: View {
     /// Decision 710: whether a run driven by hand that has just stopped is
     /// being looked at from beside the train (``ManualDrive/StopLook``).
     @State private var looksAtStop = false
+    /// Additional safe-area insets from iOS 27 `ReservedRegion` (decision 1194).
+    @State private var reservedInsets = EdgeInsets()
 
     var body: some View {
         let language = DisplayLanguage.app
@@ -263,6 +265,7 @@ struct Map3DPreviewScreen: View {
             // Decision 388: on the 2D map's lines (``HUDMargins``), not the
             // 16 points of a plain padding, so nothing jumps between them.
             .padding(CGFloat(HUDMargins.edge))
+            .padding(reservedInsets)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: quickBuildTool)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followedTrain?.id)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.busFollowBar != nil)
@@ -306,6 +309,7 @@ struct Map3DPreviewScreen: View {
                    value: session.airFlightWindow != nil)
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
+        .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs)) {
             let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built)
             // A newer world or the heights file started another build: a

@@ -562,13 +562,55 @@ private struct NotchClearance: ViewModifier {
                     .padding(.trailing, trailing)
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                let window = UIApplication.shared.connectedScenes
-                    .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-                    .first
+                let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                let activeScene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+                let window = activeScene?.keyWindow
+                    ?? activeScene?.windows.first(where: \.isKeyWindow)
+                    ?? activeScene?.windows.first
                 guard let window else { return }
                 let insets = window.safeAreaInsets
                 leading = max(0, insets.left - frame.minX)
                 trailing = max(0, insets.right - (window.bounds.width - frame.maxX))
             }
+    }
+}
+
+extension GeometryProxy {
+    /// Additional safe-area insets derived from iOS 27.1+ active
+    /// `ReservedRegion` (`.occlusion` such as a camera hole along an edge
+    /// on foldable or dual-screen devices, decision 1194). Compiles cleanly
+    /// on older Xcode toolchains without the iOS 27 SDK.
+    var reservedRegionInsets: EdgeInsets {
+        #if os(iOS) && compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            var top: Double = 0
+            var leading: Double = 0
+            var bottom: Double = 0
+            var trailing: Double = 0
+            let width = Double(size.width)
+            let height = Double(size.height)
+            guard width > 0, height > 0 else { return EdgeInsets() }
+            for region in reservedRegions(kind: .occlusion) where region.isActive {
+                let rect = region.frame
+                guard !rect.isEmpty else { continue }
+                if rect.minY <= 24, rect.height < height * 0.25 {
+                    top = max(top, Double(rect.maxY))
+                } else if rect.maxY >= height - 24, rect.height < height * 0.25 {
+                    bottom = max(bottom, height - Double(rect.minY))
+                } else if rect.minX <= 24, rect.width < width * 0.25 {
+                    leading = max(leading, Double(rect.maxX))
+                } else if rect.maxX >= width - 24, rect.width < width * 0.25 {
+                    trailing = max(trailing, width - Double(rect.minX))
+                }
+            }
+            return EdgeInsets(
+                top: max(0, top - Double(safeAreaInsets.top)),
+                leading: max(0, leading - Double(safeAreaInsets.leading)),
+                bottom: max(0, bottom - Double(safeAreaInsets.bottom)),
+                trailing: max(0, trailing - Double(safeAreaInsets.trailing))
+            )
+        }
+        #endif
+        return EdgeInsets()
     }
 }
