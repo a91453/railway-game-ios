@@ -287,6 +287,73 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPack.current(.hongKong)?.root, root)
     }
 
+    /// MAP-PACK-UPDATE (0.6.0 (163), Bug B): a stale `pack.json` in an
+    /// earlier locator (e.g. `url(for:)` or shared folder) must not shadow a
+    /// later locator (e.g. `Copier` via `descriptor(for:)`) that holds the
+    /// expected `pack.json`, nor mix its same-sized stale files into the
+    /// matched pack; when no locator matches, the clue records what every
+    /// locator saw.
+    func testAStaleEarlierLocatorDoesNotShadowALaterMatchingPack() throws {
+        let expected = try bundled.file("pack", "json")
+        let stale = try downloaded()
+        let fresh = try downloaded()
+
+        // Make `stale`'s `pack.json` differ from `expected`, and alter
+        // `hkmtr.json` with the exact same byte count to ensure stale files
+        // are never mixed into the matched pack.
+        let staleManifest = stale.appendingPathComponent("pack.json")
+        var manifestText = try String(contentsOf: staleManifest, encoding: .utf8)
+        manifestText = manifestText.replacingOccurrences(of: #""english":"Hong Kong""#, with: #""english":"Hong Kong ""#)
+        try manifestText.write(to: staleManifest, atomically: true, encoding: .utf8)
+
+        let staleHkmtr = stale.appendingPathComponent("hkmtr.json")
+        var staleBytes = try Data(contentsOf: staleHkmtr)
+        XCTAssertFalse(staleBytes.isEmpty)
+        staleBytes[0] = staleBytes[0] == UInt8(ascii: "{") ? UInt8(ascii: " ") : UInt8(ascii: "{")
+        try staleBytes.write(to: staleHkmtr)
+
+        let locators: [MapPackDownloads.Locator] = [
+            { stale.appendingPathComponent($0) },
+            { fresh.appendingPathComponent($0) },
+        ]
+        XCTAssertNil(MapPackDownloads.use(.hongKong, locators: locators, expected: expected))
+        let pack = try XCTUnwrap(MapPack.current(.hongKong))
+        XCTAssertEqual(pack.root, fresh)
+        XCTAssertEqual(try pack.file("hkmtr", "json"), try bundled.file("hkmtr", "json"), "must read fresh's file, not stale's same-sized file")
+
+        // When the first locator already matches, later locators are not
+        // touched (avoiding unnecessary Copier work).
+        MapPackDownloads.forget(.hongKong)
+        var secondCalled = false
+        let fastPathLocators: [MapPackDownloads.Locator] = [
+            { fresh.appendingPathComponent($0) },
+            { _ in
+                secondCalled = true
+                return nil
+            },
+        ]
+        XCTAssertNil(MapPackDownloads.use(.hongKong, locators: fastPathLocators, expected: expected))
+        XCTAssertFalse(secondCalled)
+
+        // When no locator matches `expected`, every locator's `pack.json`
+        // byte count is reported in the clue.
+        MapPackDownloads.forget(.hongKong)
+        let stale2 = try downloaded()
+        let stale2Manifest = stale2.appendingPathComponent("pack.json")
+        var manifest2Text = try String(contentsOf: stale2Manifest, encoding: .utf8)
+        manifest2Text = manifest2Text.replacingOccurrences(of: #""english":"Hong Kong""#, with: #""english":"Hong Kong  ""#)
+        try manifest2Text.write(to: stale2Manifest, atomically: true, encoding: .utf8)
+        let bothStale: [MapPackDownloads.Locator] = [
+            { stale.appendingPathComponent($0) },
+            { stale2.appendingPathComponent($0) },
+        ]
+        XCTAssertEqual(MapPackDownloads.use(.hongKong, locators: bothStale, expected: expected), .differsFromBundled)
+        let clue = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
+        XCTAssertTrue(clue.contains("#0:"), clue)
+        XCTAssertTrue(clue.contains("#1:"), clue)
+        XCTAssertTrue(clue.contains("the app's \(expected.count) B"), clue)
+    }
+
     /// Where a city's map lies is known from its `pack.json` alone, and is
     /// where its ground lies once its pack is read.
     func testACitysPlaceIsKnownFromItsPackJSON() throws {
@@ -479,6 +546,51 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.noteWay(.hongKong, "copied 1 file")
         MapPackDownloads.forget(.hongKong)
         XCTAssertNil(MapPackDownloads.way(.hongKong))
+    }
+
+    /// MAP-PACK-UPDATE (0.6.0 (163)): after a player-asked update still gets
+    /// an earlier version from the server, that state is kept across
+    /// background retries, appears in problem reports, and clears once the
+    /// new version arrives or the pack is removed/forgotten.
+    func testUpdateStillEarlierIsKeptReportedAndClearedWhenResolved() {
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(.hongKong))
+
+        let heard = expectation(forNotification: MapPackDownloads.statusChanged, object: nil)
+        MapPackDownloads.noteUpdateStillEarlier(.hongKong, true)
+        wait(for: [heard], timeout: 1)
+        XCTAssertTrue(MapPackDownloads.updateStillEarlier(.hongKong))
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(.fukuoka))
+
+        // Reported when earlier, both with a custom way and by fallback when way is nil.
+        MapPackDownloads.note(.hongKong, .earlier)
+        XCTAssertEqual(
+            MapPackDownloads.report(of: [.hongKong]),
+            "mappack-hongkong used: not the version the app lists (server still gave an earlier version after update)"
+        )
+        MapPackDownloads.noteWay(.hongKong, "fetched whole at the player's word; server still gave an earlier version")
+        XCTAssertEqual(
+            MapPackDownloads.report(of: [.hongKong]),
+            "mappack-hongkong used: not the version the app lists (fetched whole at the player's word; server still gave an earlier version)"
+        )
+
+        // Survives a background retry (.downloading -> .earlier).
+        MapPackDownloads.note(.hongKong, .downloading)
+        XCTAssertTrue(MapPackDownloads.updateStillEarlier(.hongKong))
+        MapPackDownloads.note(.hongKong, .earlier)
+        XCTAssertTrue(MapPackDownloads.updateStillEarlier(.hongKong))
+
+        // Cleared once the new version arrives.
+        MapPackDownloads.note(.hongKong, .downloaded)
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(.hongKong))
+
+        // Also cleared on removal or forget.
+        MapPackDownloads.noteUpdateStillEarlier(.hongKong, true)
+        MapPackDownloads.note(.hongKong, .removed)
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(.hongKong))
+
+        MapPackDownloads.noteUpdateStillEarlier(.hongKong, true)
+        MapPackDownloads.forget(.hongKong)
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(.hongKong))
     }
 
     // MARK: - Decision 1118: a pack that comes only at the player's word

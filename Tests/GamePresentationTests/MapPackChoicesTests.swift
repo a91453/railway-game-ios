@@ -125,6 +125,39 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertFalse(MapPackStatus.earlier.canBeAsked)
     }
 
+    /// MAP-PACK-UPDATE (0.6.0 (163)): after the player taps Update and the
+    /// server still offers an earlier version, the row tells them so in all
+    /// three languages rather than silently bouncing back to the first
+    /// prompt, while keeping Update available to retry later.
+    func testUpdateNoteExplainsWhenServerStillOffersAnEarlierVersion() {
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(
+            MapPackChoices.note(.update, .hongKong, in: zh, updateStillEarlier: false),
+            "這張地圖有新版，按「更新」下載。"
+        )
+        XCTAssertEqual(
+            MapPackChoices.note(.update, .hongKong, in: zh, updateStillEarlier: true),
+            "伺服器目前仍提供舊版，新版可能仍在處理或審核中，請稍後再試。"
+        )
+        XCTAssertEqual(
+            MapPackChoices.note(.update, .hongKong, in: .english, updateStillEarlier: true),
+            "The server is still offering the previous version. The new one may still be processing or in review; please try again later."
+        )
+        let ja = MapPackChoices.note(.update, .hongKong, in: .japanese, updateStillEarlier: true)
+        XCTAssertNotNil(ja)
+        XCTAssertNotEqual(
+            ja,
+            MapPackChoices.note(.update, .hongKong, in: .english, updateStillEarlier: true),
+            "the note has its Japanese"
+        )
+        XCTAssertNotEqual(
+            ja,
+            MapPackChoices.note(.update, .hongKong, in: .japanese, updateStillEarlier: false)
+        )
+        XCTAssertEqual(MapPackChoices.offer(.hongKong, status: .earlier, carried: false, playing: false), .update)
+        XCTAssertEqual(MapPackChoices.buttonTitle(.update, in: zh), "更新")
+    }
+
     /// Back in the foreground, the app asks again for the new version of a
     /// pack read from an earlier one, at most every ten minutes, and of no
     /// other pack.

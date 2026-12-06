@@ -422,6 +422,7 @@ The save could not be read or written. Try again.	セーブデータを読み書
 The schools, hospitals, department stores and tower hotels you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテルが、3D地図で新しい外観になりました。
 The schools, hospitals, department stores, tower hotels and amusement parks you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテル、遊園地が、3D地図で新しい外観になりました。
 The screen's pace on this device lately:	この端末の最近の画面ペース：
+The server is still offering the previous version. The new one may still be processing or in review; please try again later.	サーバーからはまだ旧バージョンが配信されています。新しいバージョンは処理中または審査中の可能性があります。しばらくしてからもう一度お試しください。
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。

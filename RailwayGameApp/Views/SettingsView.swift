@@ -97,6 +97,9 @@ struct SettingsView: View {
     /// Decision 776, later: the map packs' downloads as last heard
     /// (``MapPackDownloads/statusChanged``); read afresh until then.
     @State private var mapPackStatuses: [OverseasMap: MapPackStatus] = [:]
+    /// MAP-PACK-UPDATE: whether a player-asked update of each city's pack
+    /// still got an earlier version from the server, as last heard.
+    @State private var mapPackUpdateStillEarlier: [OverseasMap: Bool] = [:]
     /// Decision 1118: counts the news of a download's progress
     /// (``MapPackDownloads/progressChanged``), so its row is read afresh.
     @State private var mapPackProgress = 0
@@ -450,7 +453,10 @@ struct SettingsView: View {
                 mapPackAction(city, status: status)
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
-                for city in OverseasMaps.open { mapPackStatuses[city] = MapPackDownloads.status(city) }
+                for city in OverseasMaps.open {
+                    mapPackStatuses[city] = MapPackDownloads.status(city)
+                    mapPackUpdateStillEarlier[city] = MapPackDownloads.updateStillEarlier(city)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                 mapPackProgress += 1
@@ -525,7 +531,10 @@ struct SettingsView: View {
                 }
             }
         }
-        if let note = MapPackChoices.note(offer, city, in: language, megabytes: city.downloadMegabytes) {
+        let stillEarlier = mapPackUpdateStillEarlier[city] ?? MapPackDownloads.updateStillEarlier(city)
+        if let note = MapPackChoices.note(
+            offer, city, in: language, megabytes: city.downloadMegabytes, updateStillEarlier: stillEarlier
+        ) {
             Text(verbatim: note)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
