@@ -406,6 +406,12 @@ extension Map3DScene {
         builder.target = .base
         builder.addPlacedBuildings()
         builder.mark("the player's buildings")
+        // Decision 1210: retain pre-clearance spots before clipping drops
+        // ground/truncated segments so incremental rebuilds stay reversible.
+        unclippedStreetLifeSpots = builder.streetLife.spots
+        // Decision 1210: final railway structure-gauge clearance pass over
+        // vegetation props and pedestrian / platform crowd spots.
+        builder.clearPropsAndStreetLifeOffTracks()
         layers = builder.layers
 
         chunks = builder.chunks()

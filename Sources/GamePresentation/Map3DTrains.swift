@@ -184,6 +184,10 @@ public enum Map3DTrains {
         /// Decision 1186 (`TRAIN-SIM-3D-CAB`): interior cab variant matched to
         /// the train's drawn model key.
         public var cabVariant: Map3DCabVariant
+        /// Decision 1210: signed local track curvature (rad/m, positive curving
+        /// clockwise / right) estimated across the leading cars for smooth
+        /// follow-camera curve lean.
+        public var curvature: Float?
 
         public init(train: TrainID, point: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), nose: Map3DPoint? = nil,
                     ground: Float? = nil, inTunnel: Bool = false, cabVariant: Map3DCabVariant = .standard) {
@@ -201,7 +205,7 @@ public enum Map3DTrains {
 
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
-            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant)
+            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature)
         }
     }
 
@@ -277,6 +281,15 @@ public enum Map3DTrains {
                     frame.heads[headIndex].middle = bases.reduce(Map3DPoint.zero, +) * (1 / Float(bases.count))
                     frame.heads[headIndex].length = zip(line, line.dropFirst()).reduce(0) { $0 + ($1.0 - $1.1).length }
                     frame.heads[headIndex].speed = Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration)
+                    if line.count >= 3 {
+                        let v0 = Map3DPoint(line[0].x - line[1].x, 0, line[0].z - line[1].z)
+                        let v1 = Map3DPoint(line[1].x - line[2].x, 0, line[1].z - line[2].z)
+                        let span = (v0.length + v1.length) * 0.5
+                        if span > 1, let f0 = v0.normalized, let f1 = v1.normalized {
+                            let dTheta = Map3DCamera.turnFromNorth(Map3DFollow.heading(of: f0) - Map3DFollow.heading(of: f1))
+                            frame.heads[headIndex].curvature = dTheta / span
+                        }
+                    }
                 }
             }
             for (index, car) in cars.enumerated() {

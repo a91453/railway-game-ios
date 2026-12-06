@@ -38,6 +38,10 @@ public struct Map3DCamera: Hashable, Sendable {
     /// pulled out past ``flatFrom`` looks straight down as before. 0 (the
     /// default) is the distance's tilt alone (decisions 269 and 313).
     public var lean: Float = 0
+    /// Decision 1210: bank angle around the view axis, in radians (positive
+    /// rolls clockwise / right side down into a right-hand curve). 0 (the
+    /// default) keeps the horizon level.
+    public var roll: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -70,7 +74,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
-            && a.lens == b.lens && a.lean == b.lean
+            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -82,6 +86,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(pitch)
         hasher.combine(lens)
         hasher.combine(lean)
+        hasher.combine(roll)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -137,10 +142,8 @@ public struct Map3DCamera: Hashable, Sendable {
     /// left, top right; a corner looking above the horizon meets it at
     /// the far plane. For the sun's shadows' square (``Map3DSunShadow``).
     public var groundCorners: [Map3DPoint] {
-        let eye = eye
-        let look = (target - eye).normalized ?? Map3DPoint(0, -1, 0)
-        let side = right
-        let up = (-look).cross(side).normalized ?? forward
+        let (eye, side, up, back) = basis()
+        let look = -back
         let tall = tanf(fieldOfViewTall / 2), wide = tall * max(viewport.width, 1) / max(viewport.height, 1)
         let far = depthRange.far
         return [(-1, -1), (1, -1), (-1, 1), (1, 1)].map { (x: Float, y: Float) in
@@ -162,12 +165,21 @@ public struct Map3DCamera: Hashable, Sendable {
         target - forward * (distance * sinf(tilt)) + Map3DPoint(0, distance * cosf(tilt), 0)
     }
 
-    public var view: Map3DMatrix {
+    /// Decision 1210: camera orthonormal basis (`side`, `up`, `back`) rotated
+    /// by ``roll`` around the view axis (`-back`).
+    private func basis() -> (eye: Map3DPoint, side: Map3DPoint, up: Map3DPoint, back: Map3DPoint) {
         let eye = eye
         let look = (target - eye).normalized ?? Map3DPoint(0, -1, 0)
         let back = -look
-        let side = right
-        let up = back.cross(side).normalized ?? forward
+        let baseSide = right
+        let baseUp = back.cross(baseSide).normalized ?? forward
+        guard roll != 0, roll.isFinite else { return (eye, baseSide, baseUp, back) }
+        let c = cosf(roll), s = sinf(roll)
+        return (eye, baseSide * c - baseUp * s, baseSide * s + baseUp * c, back)
+    }
+
+    public var view: Map3DMatrix {
+        let (eye, side, up, back) = basis()
         return Map3DMatrix(columns: [
             side.x, up.x, back.x, 0,
             side.y, up.y, back.y, 0,
@@ -289,12 +301,27 @@ public struct Map3DCamera: Hashable, Sendable {
         2 * distance * tanf(fieldOfViewTall / 2) / max(viewport.height, 1)
     }
 
+    /// Decision 1210: minimum cosine denominator for oblique vertical pan
+    /// perspective compensation (~69.5°), capping the multiplier at ~2.86× so
+    /// steep angles stay steady and never sling the ground away.
+    public static let panTiltCosineFloor: Float = 0.35
+
+    /// Decision 1210: ground-plane vertical pan multiplier compensating for
+    /// perspective foreshortening at oblique ``tilt`` (`1 / max(cos(tilt),
+    /// panTiltCosineFloor)`): `1` when looking straight down (`tilt == 0`),
+    /// exact `1 / cos(tilt)` through ``mostLean`` (60°), and bounded beyond.
+    public var verticalPanCompensation: Float {
+        1 / max(cosf(tilt), Self.panTiltCosineFloor)
+    }
+
     /// The camera moved as a finger drags the map `dx`, `dy` points (right
-    /// and down): the ground follows the finger.
+    /// and down): the ground follows the finger, with vertical foreshortening
+    /// compensated for oblique tilt (decision 1210).
     public func panned(dx: Float, dy: Float) -> Map3DCamera {
+        guard dx.isFinite, dy.isFinite else { return self }
         var camera = self
         let scale = metresPerPoint
-        camera.target = target - right * (dx * scale) + forward * (dy * scale)
+        camera.target = target - right * (dx * scale) + forward * (dy * scale * verticalPanCompensation)
         return camera
     }
 
@@ -306,6 +333,7 @@ public struct Map3DCamera: Hashable, Sendable {
         var camera = self
         camera.target.x = min(max(target.x, ground.x.lowerBound), ground.x.upperBound)
         camera.target.z = min(max(target.z, ground.z.lowerBound), ground.z.upperBound)
+        if camera.pitch == nil { camera.roll = 0 }
         return camera
     }
 

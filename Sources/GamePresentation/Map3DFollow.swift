@@ -230,6 +230,14 @@ public struct Map3DFollow: Hashable, Sendable {
         /// (player trains and real trains); `nil` for non-train vehicles (bus,
         /// cable car, ferry, aircraft) so cab view stays unobstructed.
         public var cabVariant: Map3DCabVariant?
+        /// Decision 1210: signed local track curvature in radians per metre
+        /// (positive when curving clockwise / right); `nil` lets ``Map3DFollow``
+        /// infer curve rate from frame-to-frame heading change.
+        public var curvature: Float?
+        /// Decision 1210: when `true`, follow heading locks immediately onto the
+        /// vehicle's travel direction (`share = 1`) instead of easing, eliminating
+        /// lag during high-speed aircraft take-off and landing phases.
+        public var tightFollow: Bool
 
         /// Decision 583: where the window view sits in a vehicle.
         public struct Window: Equatable, Sendable {
@@ -254,7 +262,7 @@ public struct Map3DFollow: Hashable, Sendable {
         public init(forward: Map3DPoint, nose: Map3DPoint, rail: Map3DPoint, middle: Map3DPoint? = nil, length: Float = 0,
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
-                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil) {
+                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false) {
             self.cabLookDown = cabLookDown
             self.bodyHeight = bodyHeight
             self.window = window
@@ -268,6 +276,8 @@ public struct Map3DFollow: Hashable, Sendable {
             self.eyeHeight = eyeHeight
             self.speed = speed
             self.cabVariant = cabVariant
+            self.curvature = curvature
+            self.tightFollow = tightFollow
         }
     }
 
@@ -615,7 +625,7 @@ public struct Map3DFollow: Hashable, Sendable {
             // from the way the camera faces.
             let wanted = Self.heading(of: head.forward)
             let was = camera.heading - Self.sideBearing
-            let share = turnsAtOnce ? 1 : Self.headingShare(elapsed: elapsed)
+            let share: Float = (turnsAtOnce || head.tightFollow) ? 1 : Self.headingShare(elapsed: elapsed)
             let turned = was + Map3DCamera.turnFromNorth(wanted - was) * share
             let forward = Map3DPoint(sinf(turned), 0, -cosf(turned)), left = Map3DPoint(forward.z, 0, -forward.x)
             var target = (head.middle ?? head.rail) + Map3DPoint(0, head.bodyHeight / 2, 0)
@@ -625,13 +635,17 @@ public struct Map3DFollow: Hashable, Sendable {
             let widen = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelSide)
             let k = Self.sideScale(length: head.length, viewport: camera.viewport) * (lookScale ?? scale) / widen
             let eye = target + left * (Self.sideAcross * k) - forward * (Self.sideBack * k) + Map3DPoint(0, Self.sideUp * k, 0)
-            return Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: camera)
+            var result = Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: camera)
+            result.roll = 0
+            return result
         }
         if view == .station, let lookout {
             // At the front of the train, half way up it; a pinch does
             // nothing, the eye stays on the platform.
-            return Self.camera(at: lookout.eye, looking: head.nose + Map3DPoint(0, Map3DTrains.carHeight / 2, 0),
-                               lens: Self.watchLens, from: camera)
+            var result = Self.camera(at: lookout.eye, looking: head.nose + Map3DPoint(0, Map3DTrains.carHeight / 2, 0),
+                                     lens: Self.watchLens, from: camera)
+            result.roll = 0
+            return result
         }
         if view == .window {
             // Fixed to the car like the cab: turned with the train at once.
@@ -648,6 +662,7 @@ public struct Map3DFollow: Hashable, Sendable {
             next.pitch = tilt
             next.lens = Self.cabLens
             next.distance = Map3DCamera.nearest
+            next.roll = 0
             var eye = (head.middle ?? head.rail) + left * seat.across + Map3DPoint(0, seat.height, 0) + forward * seat.ahead
             if let ground = head.ground, !head.inTunnel { eye.y = max(eye.y, ground + seat.height) }
             next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
@@ -657,11 +672,29 @@ public struct Map3DFollow: Hashable, Sendable {
             // From the eye, the target the nearest distance ahead down the
             // look; the eye stays where it is at any distance, so a pinch
             // does nothing.
-            next.heading = Self.heading(of: head.forward)
+            let wanted = Self.heading(of: head.forward)
+            next.heading = wanted
             let tilt = head.cabLookDown.map { .pi / 2 - $0 } ?? view.tilt
             next.pitch = tilt
             next.lens = Self.cabLens
             next.distance = Map3DCamera.nearest
+            switch subject {
+            case .train, .realTrain:
+                let curvature: Float
+                if let explicit = head.curvature {
+                    curvature = explicit
+                } else if !turnsAtOnce, elapsed.isFinite, elapsed > 0, head.speed > Self.curveLeanMinSpeed {
+                    let dt = Float(max(elapsed, 1.0 / 120.0))
+                    curvature = Map3DCamera.turnFromNorth(wanted - camera.heading) / (dt * head.speed)
+                } else {
+                    curvature = 0
+                }
+                let targetRoll = Self.targetCurveLean(curvature: curvature, speed: head.speed)
+                next.roll = Self.smoothedCurveLean(current: camera.roll, target: targetRoll, elapsed: elapsed,
+                                                   snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion)
+            default:
+                next.roll = 0
+            }
             let height = head.eyeHeight ?? Self.cabEyeHeight
             var eye = head.nose + head.forward * Self.cabLead + Map3DPoint(0, height, 0)
             // Decision 359: over the ground where it covers the track (a
@@ -682,7 +715,7 @@ public struct Map3DFollow: Hashable, Sendable {
         // the view is the ground's, never a gap.
         next.pitch = (view == .station ? View.aboveBack : view).tilt
         let wanted = Self.heading(of: head.forward)
-        let share = turnsAtOnce ? 1 : Self.headingShare(elapsed: elapsed)
+        let share: Float = (turnsAtOnce || head.tightFollow) ? 1 : Self.headingShare(elapsed: elapsed)
         next.heading = Map3DCamera.turnFromNorth(camera.heading + Map3DCamera.turnFromNorth(wanted - camera.heading) * share)
         switch subject {
         case .train, .realTrain:
@@ -700,13 +733,29 @@ public struct Map3DFollow: Hashable, Sendable {
             if lead > 0, let tangent = Map3DPoint(head.forward.x, 0, head.forward.z).normalized {
                 next.target = next.target + tangent * lead
             }
+            // Decision 1210: subtle speed-weighted curve banking roll (capped
+            // at ±2°, smoothed, zeroed under Reduce Motion).
+            let curvature: Float
+            if let explicit = head.curvature {
+                curvature = explicit
+            } else if !turnsAtOnce, elapsed.isFinite, elapsed > 0, head.speed > Self.curveLeanMinSpeed {
+                let lagBefore = Map3DCamera.turnFromNorth(wanted - camera.heading)
+                curvature = (lagBefore * Self.headingShareAFrame * 60) / head.speed
+            } else {
+                curvature = 0
+            }
+            let targetRoll = Self.targetCurveLean(curvature: curvature, speed: head.speed)
+            next.roll = Self.smoothedCurveLean(current: camera.roll, target: targetRoll, elapsed: elapsed,
+                                               snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion)
             // Decision 1160: nearer through a wider lens the faster it runs,
             // no nearer than the map's nearest, the train as large.
             let feel = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelBehind)
             let widen = max(1, min(feel, next.distance / Map3DCamera.nearest))
             next.distance /= widen
             return Self.lookingAhead(next, lens: Self.widened(Self.followLens, by: widen))
-        default: return next
+        default:
+            next.roll = 0
+            return next
         }
     }
 
@@ -801,6 +850,47 @@ public struct Map3DFollow: Hashable, Sendable {
         return max(0, min(maxLeadDistance, viewportCap) * speedBlend * curveFactor)
     }
 
+    // MARK: - Curve lean (decision 1210)
+
+    /// Decision 1210: maximum camera bank angle while following a train
+    /// through a curve (±2° in radians).
+    public static let maxCurveLean: Float = 2 * .pi / 180
+    /// Speed (m/s) below which curve lean stays strictly zero.
+    public static let curveLeanMinSpeed: Float = 2
+    /// Speed (m/s) at which the curve lean speed gate reaches full strength.
+    public static let curveLeanFullSpeed: Float = 8
+    /// Lateral centripetal acceleration (m/s²) scaling the smooth `tanh`
+    /// curve lean saturation toward ``maxCurveLean``.
+    public static let curveLeanReferenceAccel: Float = 1.0
+    /// Exponential smoothing time constant (seconds) for curve lean roll.
+    public static let curveLeanTimeConstant: Float = 0.35
+
+    /// Decision 1210: target camera bank angle (radians, bounded strictly
+    /// within `[-maxCurveLean, +maxCurveLean]`) for signed track `curvature`
+    /// (rad/m, positive curving clockwise/right) and forward `speed` (m/s).
+    public static func targetCurveLean(curvature: Float, speed: Float) -> Float {
+        guard curvature.isFinite, speed.isFinite, speed > curveLeanMinSpeed else { return 0 }
+        let speedGate = smoothstep(curveLeanMinSpeed, curveLeanFullSpeed, speed)
+        guard speedGate > 0 else { return 0 }
+        let lateralAccel = curvature * speed * speed
+        return maxCurveLean * tanhf(lateralAccel / curveLeanReferenceAccel) * speedGate
+    }
+
+    /// Decision 1210: exponentially smoothed curve lean roll from `current`
+    /// toward `target` over `elapsed` seconds; returns `0` immediately when
+    /// `reduceMotion` is enabled.
+    public static func smoothedCurveLean(current: Float, target: Float, elapsed: Double,
+                                         snap: Bool = false, reduceMotion: Bool = false) -> Float {
+        guard !reduceMotion else { return 0 }
+        let clampedTarget = target.isFinite ? min(max(target, -maxCurveLean), maxCurveLean) : 0
+        if snap { return clampedTarget }
+        let clampedCurrent = current.isFinite ? min(max(current, -maxCurveLean), maxCurveLean) : 0
+        guard elapsed.isFinite, elapsed > 0 else { return clampedCurrent }
+        let dt = Float(min(elapsed, 0.25))
+        let alpha = 1 - expf(-dt / curveLeanTimeConstant)
+        return clampedCurrent + (clampedTarget - clampedCurrent) * alpha
+    }
+
     private static func smoothstep(_ low: Float, _ high: Float, _ x: Float) -> Float {
         guard high > low else { return x < low ? 0 : 1 }
         let t = min(max((x - low) / (high - low), 0), 1)
@@ -890,12 +980,18 @@ public struct Map3DFlight: Hashable, Sendable {
     /// The camera at `now` on the way to `goal`; `goal` itself once over.
     public func camera(toward goal: Map3DCamera, at now: Double) -> Map3DCamera {
         let t = progress(at: now)
-        guard t < 1 else { return goal }
+        let goalRoll: Float = goal.pitch == nil ? 0 : goal.roll
+        guard t < 1 else {
+            var done = goal
+            if done.pitch == nil { done.roll = 0 }
+            return done
+        }
         let e = t * t * (3 - 2 * t)
         var camera = goal
         camera.target = start.target + (goal.target - start.target) * e
         camera.heading = Map3DCamera.turnFromNorth(start.heading + Map3DCamera.turnFromNorth(goal.heading - start.heading) * e)
         camera.pitch = start.tilt + (goal.tilt - start.tilt) * e
+        camera.roll = start.roll + (goalRoll - start.roll) * e
         // Decision 337: into or out of the cab view's wider lens.
         if start.lens != nil || goal.lens != nil {
             camera.lens = start.fieldOfViewTall + (goal.fieldOfViewTall - start.fieldOfViewTall) * e

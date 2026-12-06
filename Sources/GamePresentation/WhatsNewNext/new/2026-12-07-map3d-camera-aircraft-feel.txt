@@ -1,0 +1,2 @@
+en: 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.
+zh: 3D 地圖斜視拖曳加入透視補償，列車過彎柔和微傾，航機起降自然平飄與緊貼跟隨，並全面強化軌道與月台行人淨空。

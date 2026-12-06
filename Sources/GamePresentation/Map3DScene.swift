@@ -130,6 +130,11 @@ public struct Map3DScene: Sendable {
     public let chunks: [Chunk]
     /// Decision 259: where its people walk and its vehicles drive.
     public let streetLife: Map3DStreetLife
+    /// Decision 1210: street-life spots captured before track-clearance
+    /// clipping (preserving pre-lift `ground` on lifted sidewalks) so
+    /// incremental rebuilds can re-lift and re-clip cleanly when tracks or
+    /// crossings are added or taken up.
+    let unclippedStreetLifeSpots: [Map3DStreetLife.Spot]
     /// Decision 263: where its seeded streets cross the track.
     let levelCrossings: [Map3DLevelCrossing]
     /// Decision 270: its seeded streets, for the 2D map to draw the same.

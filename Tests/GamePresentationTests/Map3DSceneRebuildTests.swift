@@ -412,6 +412,83 @@ final class Map3DSceneRebuildTests: XCTestCase {
         let step = window.step(target: target, at: 1.0)
         XCTAssertTrue(step.build.contains(dirty), "Dirty streamed chunk must be scheduled immediately on the first step")
     }
+
+    /// Decision 1210: incremental rebuilds keep pre-clearance `.sidewalk` spots
+    /// with their pre-lift `ground` paths so crossing ramps are never
+    /// double-lifted, and sidewalks clipped or deleted by track are restored
+    /// cleanly when that track is taken up again.
+    func testIncrementalRebuildClipsAndRestoresSidewalkSpotsWithoutDoubleLift() throws {
+        let resources = Map3DRealTrainsTests.resources
+        let start = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869)))
+        let frame = try XCTUnwrap(RealWorldFrame(world: start))
+        let at = frame.worldPosition(latitude: 24.1372, longitude: 120.6869)
+        let origin = (x: at.x.rounded(), y: at.y.rounded())
+        let grid = Map3DStreaming(originX: origin.x, originY: origin.y, map: WorldRegion(bounds: start.bounds))
+        let region = try XCTUnwrap(grid.region(of: [Key(column: -2, row: -2), Key(column: 1, row: 1)]))
+        let tiles = try BaseMapTiles(data: Data(contentsOf: resources.appendingPathComponent("BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+
+        func scene(of world: GameWorld) -> Map3DScene {
+            Map3DScene(world: world, snapshot: world.railwaySnapshot(), skyline: CitySkyline(world: world),
+                       frame: (region, origin.x, origin.y), baseMap: tiles, cityTiles: [], heights: nil,
+                       lineBands: nil, railways: nil, temples: nil)
+        }
+        func rebuilt(_ keys: Set<Key>, of old: Map3DScene, for world: GameWorld) -> Map3DScene {
+            Map3DScene(rebuilding: keys, of: old, world: world, snapshot: world.railwaySnapshot(),
+                       skyline: CitySkyline(world: world), baseMap: tiles, cityTiles: [],
+                       lineBands: nil, railways: nil, temples: nil)
+        }
+        func worldCoord(_ p: Map3DPoint, in base: Map3DScene) -> WorldCoordinate {
+            let pos = base.worldPosition(of: p)
+            return WorldCoordinate(x: Int64(pos.x.rounded()), y: Int64(pos.y.rounded()))
+        }
+
+        let clean = scene(of: start)
+        let sidewalk = try XCTUnwrap(clean.streetLife.spots.first { spot in
+            guard spot.kind == .sidewalk, spot.path.length >= 160 else { return false }
+            let mid = spot.path.at(spot.path.length / 2).point
+            return abs(mid.x) < 400 && abs(mid.z) < 400
+        })
+
+        // Track 1 crosses the sidewalk squarely (creating a level crossing that
+        // lifts the sidewalk); Track 2 runs directly along another stretch of
+        // the same sidewalk (clipping it without a crossing).
+        var laid = start
+        let crossPlace = sidewalk.path.at(30)
+        let crossA = try laid.buildTrackNode(at: worldCoord(crossPlace.point - crossPlace.right * 80, in: clean))
+        let crossB = try laid.buildTrackNode(at: worldCoord(crossPlace.point + crossPlace.right * 80, in: clean))
+        _ = try laid.buildTrackEdge(from: crossA, to: crossB)
+
+        let alongA = try laid.buildTrackNode(at: worldCoord(sidewalk.path.at(90).point, in: clean))
+        let alongB = try laid.buildTrackNode(at: worldCoord(sidewalk.path.at(150).point, in: clean))
+        _ = try laid.buildTrackEdge(from: alongA, to: alongB)
+
+        let laidKeys = Map3DSceneRebuild.keys(
+            round: Map3DSceneRebuild.changes(from: start.railwaySnapshot(), start, to: laid.railwaySnapshot(), laid),
+            in: clean,
+            map: WorldRegion(bounds: laid.bounds)
+        )
+        XCTAssertFalse(laidKeys.isEmpty)
+
+        let wholeLaid = scene(of: laid)
+        let rebuiltLaid = rebuilt(laidKeys, of: clean, for: laid)
+        XCTAssertFalse(wholeLaid.levelCrossings.isEmpty, "expected crossing track to create a level crossing")
+        XCTAssertNotEqual(
+            rebuiltLaid.streetLife.spots.map(\.path.points),
+            clean.streetLife.spots.map(\.path.points),
+            "expected track to lift and clip the sidewalk spot"
+        )
+        assertSame(rebuiltLaid, wholeLaid, allowing: ["close"])
+
+        // Taking the tracks back up from the incremental scene restores every
+        // clipped/deleted and lifted sidewalk spot identically to `clean`.
+        let backKeys = Map3DSceneRebuild.keys(
+            round: Map3DSceneRebuild.changes(from: laid.railwaySnapshot(), laid, to: start.railwaySnapshot(), start),
+            in: rebuiltLaid,
+            map: WorldRegion(bounds: start.bounds)
+        )
+        let rebuiltBack = rebuilt(backKeys, of: rebuiltLaid, for: start)
+        assertSame(rebuiltBack, clean, allowing: ["close"])
+    }
 }
 
 /// Decision 517 續 (PR 3b): how long the 3D scene takes to build again
