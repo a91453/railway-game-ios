@@ -47,8 +47,10 @@ public enum Map3DProp: String, CaseIterable, Sendable {
     public static func modelsLeftOut(_ quality: Map3DQuality, in pack: Map3DModelPack = .standard) -> Set<Int> {
         guard quality == .saving else { return [] }
         // Decision 458: and the bushes; decision 467: and the post boxes
-        // and stop poles.
-        return Set((leftOutWhenSaving.map(\.modelName) + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName))
+        // and stop poles; decision 1202: and the calm-water waterfowl.
+        return Set((leftOutWhenSaving.map(\.modelName)
+                    + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName)
+                    + Map3DWaterfowl.Unit.allCases.map(\.modelName))
             .compactMap { pack.index(of: $0) })
     }
 }
@@ -85,6 +87,7 @@ public enum Map3DPropLOD {
             let smallNames = Set(
                 Map3DProp.leftOutWhenSaving.map(\.modelName)
                     + (Map3DSceneryProp.bushClumps + Map3DSceneryProp.streetFurniture).map(\.modelName)
+                    + Map3DWaterfowl.Unit.allCases.map(\.modelName)
             )
             let mediumNames: Set<String> = [
                 Map3DProp.pole.modelName,
