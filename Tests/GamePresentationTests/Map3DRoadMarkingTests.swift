@@ -494,8 +494,9 @@ final class Map3DRoadMarkingTests: XCTestCase {
         XCTAssertGreaterThan(vending.maximum.y, 0.4, "its front toward the road")
         // The power-saving look leaves the small things out, and since
         // decision 458 the bush clumps, since decision 467 the post boxes
-        // and stop poles.
-        XCTAssertEqual(Map3DProp.modelsLeftOut(.saving).count, 2 + Map3DSceneryProp.bushClumps.count + Map3DSceneryProp.streetFurniture.count)
+        // and stop poles, since decision 1202 the calm-water waterfowl.
+        XCTAssertEqual(Map3DProp.modelsLeftOut(.saving).count,
+                       2 + Map3DSceneryProp.bushClumps.count + Map3DSceneryProp.streetFurniture.count + Map3DWaterfowl.Unit.allCases.count)
         XCTAssertTrue(Map3DProp.modelsLeftOut(.automatic).isEmpty)
         XCTAssertTrue(Map3DProp.modelsLeftOut(.high).isEmpty)
     }

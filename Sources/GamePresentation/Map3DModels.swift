@@ -316,6 +316,9 @@ public struct Map3DModelPack: Sendable {
         // Phase 4b: trackside rigid-body micro-animation parts (freight gantry
         // crane trolley near/far), before the route bus.
         groups.append { Map3DTracksideMicroAnim.drawn }
+        // Decision 1202 (NATURE-WATERFOWL-GLB): calm-water mallard duck, mute
+        // swan and juvenile swanling, before the route buses.
+        groups.append { Map3DWaterfowl.drawn }
         // Registered bus models (Map3DBusRegistry), placed immediately before
         // the standard route bus so it remains last.
         groups.append { Map3DBusRegistry.drawn }

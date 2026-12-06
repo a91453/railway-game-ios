@@ -115,6 +115,7 @@ final class Map3DPaletteGuardTests: XCTestCase {
         check([Prop.bunkerBrick, Prop.bunkerStone, Prop.bunkerSteel, Prop.bunkerCoal, Prop.bunkerWood], "coal bunker")
         check(Map3DGarbageTruck.meshPalette, "garbage and recycling trucks")
         check(Prop.BusStopPole.palette, "Taiwan bus stop pole")
+        check(Map3DWaterfowl.meshPalette, "calm-water waterfowl")
     }
 
     /// Universal architectural palette slots exist, are pairwise distinct,

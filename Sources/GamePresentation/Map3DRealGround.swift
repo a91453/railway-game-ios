@@ -19,6 +19,15 @@ extension Map3DScene.Builder {
         /// by the 64 m cell, each area's rings cut to the cell; where the
         /// railway crosses one, it is on a truss.
         var waterCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
+        /// Decision 1202: calm inland lakes and ponds (`area.isLake`), for
+        /// placing mallard duck flocks and mute swan families (`Map3DWaterfowl`).
+        var lakeCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
+        /// Decision 1202: area covered by lakes/ponds in each 64 m cell (m²),
+        /// distinguishing spacious lakes from small park ponds.
+        var lakeCoverage: [ChunkKey: Double] = [:]
+        /// Decision 1202: sheltered harbor docks/basins (`area.isDock`), for
+        /// small mallard duck flocks clear of ferry lanes.
+        var dockCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         /// Decision 458: the base map's woods and grass the same way, for
         /// the conifers and the bushes beside the line.
         var woodCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
@@ -463,7 +472,14 @@ extension Map3DScene.Builder {
                 }
                 // Decision 407: where the railway crosses water on a truss.
                 if area.cover == .water && covered > 0 {
-                    state.baseMap.waterCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
+                    let chunkKey = Map3DScene.ChunkKey(column: column, row: row)
+                    state.baseMap.waterCells[chunkKey, default: []].append(cellRings)
+                    if area.isLake {
+                        state.baseMap.lakeCells[chunkKey, default: []].append(cellRings)
+                        state.baseMap.lakeCoverage[chunkKey, default: 0] = min(cellArea, state.baseMap.lakeCoverage[chunkKey, default: 0] + covered)
+                    } else if area.isDock {
+                        state.baseMap.dockCells[chunkKey, default: []].append(cellRings)
+                    }
                 }
                 // Decision 458: where the conifers and bushes may stand.
                 if area.cover == .wood && covered > 0 {

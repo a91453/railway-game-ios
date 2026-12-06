@@ -104,6 +104,10 @@ struct Map3DBaseMap: Sendable {
         /// RIVER-BRIDGE-CLEARANCE: the tiles' lake or pond (water `class`
         /// `lake`, `pond`): a park's bridge over one lies low on it.
         var isLake = false
+        /// Decision 1202: a sheltered inner harbor dock or basin (water
+        /// `class` `dock`), calm enough for small mallard flocks clear of
+        /// ferry lanes.
+        var isDock = false
         /// Decision 331's seventh later note: the park layer's nature
         /// reserve or national park (`class` `nature_reserve`,
         /// `national_park`), not a park people use: its outline takes in
@@ -438,6 +442,7 @@ struct Map3DBaseMap: Sendable {
                     if lake, Self.isSpeck(rings, in: tile) { continue }
                     areas.append(Area(cover: cover, rings: rings, bounds: bounds, isSea: feature.string("class") == "ocean",
                                       isLake: Self.isLake(layer: layer.name, class: feature.string("class")),
+                                      isDock: layer.name == "water" && feature.string("class") == "dock",
                                       isReserve: Self.isReserve(layer: layer.name, class: feature.string("class"))))
                 }
             case ("transportation", .line):
