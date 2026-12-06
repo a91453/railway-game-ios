@@ -36,6 +36,7 @@ public enum MapPackDownloads {
         var ways: [OverseasMap: String] = [:]
         var absent: Set<OverseasMap> = []
         var percents: [OverseasMap: Int] = [:]
+        var updateStillEarlier: Set<OverseasMap> = []
         var asker: (@Sendable (OverseasMap) -> Void)?
         var changes = 0
         var changesRead = 0
@@ -114,6 +115,7 @@ public enum MapPackDownloads {
         store.ways[city] = nil
         store.absent.remove(city)
         store.percents[city] = nil
+        store.updateStillEarlier.remove(city)
     }
 
     /// MAP-PACK-COPY: how the download of `city` that was taken was read,
@@ -233,7 +235,29 @@ public enum MapPackDownloads {
         let changed = (store.statuses[city] ?? .bundled) != status
         store.statuses[city] = status
         if status != .downloading { store.percents[city] = nil }
+        if status != .downloading && status != .earlier { store.updateStillEarlier.remove(city) }
         store.lock.broadcast()
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// MAP-PACK-UPDATE: whether a player-asked update of `city`'s pack
+    /// still got an earlier version from the server (the new one still
+    /// processing or in review), so the settings say so rather than bounce
+    /// back to the first Update prompt.
+    public static func updateStillEarlier(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.updateStillEarlier.contains(city)
+    }
+
+    /// MAP-PACK-UPDATE: keeps whether a player-asked update of `city`'s
+    /// pack still got an earlier version from the server.
+    public static func noteUpdateStillEarlier(_ city: OverseasMap, _ stillEarlier: Bool) {
+        store.lock.lock()
+        let changed = stillEarlier
+            ? store.updateStillEarlier.insert(city).inserted
+            : store.updateStillEarlier.remove(city) != nil
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -343,7 +367,10 @@ public enum MapPackDownloads {
             let line = "\(city.assetPackID) \(status(city).reportText)"
             switch status(city) {
             case .refused: if let clue = clue(city) { return "\(line) (\(clue))" }
-            case .downloaded, .earlier: if let way = way(city) { return "\(line) (\(way))" }
+            case .downloaded: if let way = way(city) { return "\(line) (\(way))" }
+            case .earlier:
+                if let way = way(city) { return "\(line) (\(way))" }
+                if updateStillEarlier(city) { return "\(line) (server still gave an earlier version after update)" }
             default: break
             }
             return line
@@ -387,26 +414,60 @@ public enum MapPackDownloads {
         func size(_ url: URL) -> Int64? {
             (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
         }
-        // `pack.json`: the first place that holds one.
-        var manifestURL: URL?
-        var data: Data?
-        for locate in locators {
-            guard let url = locate("pack.json"), let read = try? Data(contentsOf: url) else { continue }
-            manifestURL = url
-            data = read
-            break
+        struct Candidate {
+            let index: Int
+            let url: URL
+            let data: Data
+            let manifest: Manifest
         }
-        guard let manifestURL, let data, let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else {
-            let tried = locators.compactMap { $0("pack.json") }.map(shortened)
+        // `pack.json`: when `expected` is given, keep checking subsequent
+        // locators if an earlier one holds a different version's `pack.json`,
+        // so a stale cache (e.g. `url(for:)` or shared folder) cannot shadow
+        // a later locator (e.g. `Copier` via `descriptor(for:)`) that holds
+        // the new version.
+        var matched: Candidate?
+        var candidates: [Candidate] = []
+        var staleLocators: Set<Int> = []
+        var triedManifestURLs: [URL] = []
+        for (index, locate) in locators.enumerated() {
+            guard let url = locate("pack.json") else { continue }
+            triedManifestURLs.append(url)
+            guard let read = try? Data(contentsOf: url),
+                  let manifest = try? JSONDecoder().decode(Manifest.self, from: read)
+            else {
+                if expected != nil { staleLocators.insert(index) }
+                continue
+            }
+            let candidate = Candidate(index: index, url: url, data: read, manifest: manifest)
+            if let expected {
+                if read == expected, manifest.id == city.packFolder {
+                    matched = candidate
+                    break
+                }
+                staleLocators.insert(index)
+                candidates.append(candidate)
+            } else {
+                matched = candidate
+                break
+            }
+        }
+        guard let chosen = matched ?? candidates.first(where: { $0.manifest.id == city.packFolder }) ?? candidates.first else {
+            let tried = triedManifestURLs.map(shortened)
             return .failure(Refused(refusal: .noManifest, clue: "pack.json looked for at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"))
         }
         // The folder as a folder is named when handed over ("…/hongkong", no
         // closing slash), so a pack read from it is the one it was given.
-        let root = URL(fileURLWithPath: manifestURL.deletingLastPathComponent().path, isDirectory: false)
-        guard manifest.id == city.packFolder else {
-            return .failure(Refused(refusal: .otherCity(manifest.id), clue: "pack.json in \(describe(root))"))
+        let root = URL(fileURLWithPath: chosen.url.deletingLastPathComponent().path, isDirectory: false)
+        guard chosen.manifest.id == city.packFolder else {
+            return .failure(Refused(refusal: .otherCity(chosen.manifest.id), clue: "pack.json in \(describe(root))"))
         }
-        // Every file it lists: the first place that holds it at its size.
+        // Prefer the locator that supplied the chosen `pack.json` (and those
+        // after it); when `expected` matched, exclude earlier locators known
+        // to hold a mismatched `pack.json` so stale files cannot mix in.
+        let rotated = Array(chosen.index ..< locators.count) + Array(0 ..< chosen.index)
+        let searchOrder = (matched != nil && expected != nil) ? rotated.filter { !staleLocators.contains($0) } : rotated
+        // Every file it lists: the first place in `searchOrder` that holds it
+        // at its size.
         // CRASH-159: each locator is asked once per file, in a plain loop.
         // `lazy.compactMap { … }.first` asked the one that answered twice
         // (once to find it, once to read it) and unwrapped the second
@@ -416,10 +477,10 @@ public enum MapPackDownloads {
         var files: [String: URL] = [:]
         var byLocator = Array(repeating: 0, count: locators.count)
         var missing: String?
-        for (name, entry) in manifest.files.sorted(by: { $0.key < $1.key }) {
+        for (name, entry) in chosen.manifest.files.sorted(by: { $0.key < $1.key }) {
             var hit: (index: Int, url: URL)?
-            for (index, locate) in locators.enumerated() {
-                if let url = locate(name), size(url) == entry.bytes {
+            for index in searchOrder {
+                if let url = locators[index](name), size(url) == entry.bytes {
                     hit = (index, url)
                     break
                 }
@@ -434,14 +495,19 @@ public enum MapPackDownloads {
         if let missing {
             let found = byLocator.reduce(0, +)
             let split = locators.count > 1 ? " (\(byLocator.map(String.init).joined(separator: ", ")) by locator)" : ""
-            let tried = locators.compactMap { $0(missing) }.map { url in "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")" }
+            let tried = searchOrder.compactMap { locators[$0](missing) }.map { url in "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")" }
             return .failure(Refused(
                 refusal: .incomplete(missing),
-                clue: "found \(found) of \(manifest.files.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
+                clue: "found \(found) of \(chosen.manifest.files.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
             ))
         }
-        if let carried = expected, carried != data {
-            return .failure(Refused(refusal: .differsFromBundled, clue: "pack.json in \(describe(root)), \(data.count) B; the app's \(carried.count) B"))
+        if let carried = expected, carried != chosen.data {
+            let seen = candidates.map { "#\($0.index): \($0.data.count) B" }.joined(separator: ", ")
+            let byLoc = locators.count > 1 ? "; by locator: \(seen)" : ""
+            return .failure(Refused(
+                refusal: .differsFromBundled,
+                clue: "pack.json in \(describe(root)), \(chosen.data.count) B\(byLoc); the app's \(carried.count) B"
+            ))
         }
         return .success(MapPack(root: root, files: files))
     }
@@ -849,8 +915,13 @@ public enum MapPackChoices {
     ///
     /// Decision 1118: of a pack that waits for the player's word, how
     /// large it is (`megabytes`) and that asking for its map fetches it
-    /// too.
-    public static func note(_ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage, megabytes: Int? = nil) -> String? {
+    /// too. MAP-PACK-UPDATE: `updateStillEarlier` is whether the player
+    /// already tapped Update and the server still offered an earlier
+    /// version (e.g. still processing or in review).
+    public static func note(
+        _ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage,
+        megabytes: Int? = nil, updateStillEarlier: Bool = false
+    ) -> String? {
         switch offer {
         case .inUse: return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
         case .get:
@@ -865,6 +936,12 @@ public enum MapPackChoices {
                 "約 \(megabytes) MB。開航或在新遊戲選這張地圖時也會自動下載。"
             )
         case .update:
+            if updateStillEarlier {
+                return language.text(
+                    "The server is still offering the previous version. The new one may still be processing or in review; please try again later.",
+                    "伺服器目前仍提供舊版，新版可能仍在處理或審核中，請稍後再試。"
+                )
+            }
             return language.text(
                 "A newer version of this map is out. Tap Update to download it.",
                 "這張地圖有新版，按「更新」下載。"
