@@ -19,6 +19,7 @@ constant bool kEnableSurfaceArrayRaw [[function_constant(4)]];
 constant bool kEnableAlphaDiscardRaw [[function_constant(5)]];
 constant bool kEnableRevealDitherRaw [[function_constant(6)]];
 constant bool kEnableSeeThroughRaw [[function_constant(7)]];
+constant bool kEnableShadowHeightGuardRaw [[function_constant(8)]];
 
 constant bool kEnableSunShadow = is_function_constant_defined(kEnableSunShadowRaw) ? kEnableSunShadowRaw : true;
 constant bool kShadowSingleTap = is_function_constant_defined(kShadowSingleTapRaw) ? kShadowSingleTapRaw : false;
@@ -28,6 +29,7 @@ constant bool kEnableSurfaceArray = is_function_constant_defined(kEnableSurfaceA
 constant bool kEnableAlphaDiscard = is_function_constant_defined(kEnableAlphaDiscardRaw) ? kEnableAlphaDiscardRaw : false;
 constant bool kEnableRevealDither = is_function_constant_defined(kEnableRevealDitherRaw) ? kEnableRevealDitherRaw : false;
 constant bool kEnableSeeThrough = is_function_constant_defined(kEnableSeeThroughRaw) ? kEnableSeeThroughRaw : false;
+constant bool kEnableShadowHeightGuard = is_function_constant_defined(kEnableShadowHeightGuardRaw) ? kEnableShadowHeightGuardRaw : false;
 
 struct Map3DVertexIn {
     float3 position [[attribute(0)]];
@@ -1047,7 +1049,29 @@ vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]
     return out;
 }
 
-fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+// Decision 1212: fade dynamic train ground shadows when their edge or bridge
+// footprint floats above a lower terrain/water surface recorded in `sunShadow`.
+static inline float map3dShadowHeightGuard(float3 world, constant Map3DUniforms &uniforms, depth2d<float> sunShadow) {
+    float4 at = uniforms.sunMatrix * float4(world, 1.0);
+    float edge = max(abs(at.x), abs(at.y));
+    if (edge >= 1.0 || at.z <= 0.0 || at.z >= 1.0) { return 1.0; }
+    constexpr sampler s(coord::normalized, filter::nearest, address::clamp_to_edge);
+    float2 uv = float2(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5);
+    float blockerDepth = sunShadow.sample(s, uv);
+    if (blockerDepth <= at.z) { return 1.0; }
+    // Row 2 of sunMatrix is (-sunWay / span) where span = 2 * depthReach.
+    // Metal float4x4 indexes [column][row], so row 2 is (m[0].z, m[1].z, m[2].z).
+    float3 depthRow = float3(uniforms.sunMatrix[0].z, uniforms.sunMatrix[1].z, uniforms.sunMatrix[2].z);
+    float invSpan = length(depthRow);
+    float rayDrop = (blockerDepth - at.z) / max(invSpan, 1e-8);
+    float sunY = max(uniforms.sunDirection.y, -depthRow.y / max(invSpan, 1e-8));
+    float slopeBias = min(1.5 * uniforms.sunShadow.z * sqrt(saturate(1.0 - sunY * sunY)), 8.0 * sunY);
+    float verticalDrop = max(0.0, rayDrop * sunY - slopeBias);
+    return 1.0 - smoothstep(1.0, 2.5, verticalDrop);
+}
+
+fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                     depth2d<float> sunShadow [[texture(1)]]) {
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, distance(in.world, uniforms.eye.xyz));
     if (any(in.light > 0.0)) {
         float warm = uniforms.colourGrade.w;
@@ -1055,8 +1079,11 @@ fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map
         float alpha = min(in.darkness * (1.0 + warm * poolAlphaBoost), 0.92) * uniforms.shade.y * (1.0 - fog);
         return float4(poolColour, alpha);
     }
+    float heightGuard = (kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0)
+        ? map3dShadowHeightGuard(in.world, uniforms, sunShadow)
+        : 1.0;
     // Decision 370: the model look's shadows, lighter.
-    return float4(0.10, 0.12, 0.20, in.darkness * uniforms.shade.x * 0.65 * (1.0 - fog));
+    return float4(0.10, 0.12, 0.20, in.darkness * uniforms.shade.x * 0.65 * (1.0 - fog) * heightGuard);
 }
 
 // Decision 672: seeing underground. The tunnels, their trains and the

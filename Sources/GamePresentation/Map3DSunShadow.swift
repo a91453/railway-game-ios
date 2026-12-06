@@ -306,4 +306,32 @@ public enum Map3DSunShadow {
 
     /// The depth bias's clamp in the map's depth (`setDepthBias`).
     public static var slopeClampDepth: Float { slopeClamp / (2 * depthReach) }
+
+    /// Decision 1212: vertical drop range (metres) over which a dynamic shadow
+    /// fragment floating above a farther ground surface in the sun shadow map
+    /// smoothly fades out (`1.0–2.5 m`).
+    public static let heightGuardFadeStart: Float = 1.0
+    public static let heightGuardFadeEnd: Float = 2.5
+
+    /// Decision 1212: CPU reference matching `map3dShadowHeightGuard` in
+    /// `Map3DShaders.metal`. Returns an alpha multiplier in `[0, 1]`.
+    public static func heightGuardAlphaScale(
+        world: Map3DPoint,
+        blockerDepth: Float,
+        matrix: Map3DMatrix,
+        sunDirectionY: Float,
+        texelMetres: Float
+    ) -> Float {
+        guard let at = matrix.project(world), max(abs(at.x), abs(at.y)) < 1, at.z > 0, at.z < 1,
+              blockerDepth > at.z else { return 1 }
+        let rx = matrix[2, 0], ry = matrix[2, 1], rz = matrix[2, 2]
+        let invSpan = (rx * rx + ry * ry + rz * rz).squareRoot()
+        guard invSpan > 1e-8 else { return 1 }
+        let rayDrop = (blockerDepth - at.z) / invSpan
+        let sunY = max(sunDirectionY, -ry / invSpan)
+        let horizontal = max(0, 1 - sunY * sunY).squareRoot()
+        let slopeBias = min(slopeScale * texelMetres * horizontal, slopeClamp * sunY)
+        let verticalDrop = max(0, rayDrop * sunY - slopeBias)
+        return 1 - Map3DSeeThrough.smoothstep(heightGuardFadeStart, heightGuardFadeEnd, verticalDrop)
+    }
 }
