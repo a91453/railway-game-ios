@@ -470,7 +470,11 @@ extension GameWorld {
     /// has the lead as its only way out (``isOnlyWay(into:lead:from:)``):
     /// on the Taoyuan Airport MRT, with expresses, the train out of Luzhu
     /// at 07:03 for Shanbi was kept and Shanbi waited 22.7 minutes at
-    /// 07:44 for a train due every 15.
+    /// 07:44 for a train due every 15. Decision 1207: and only when another
+    /// train wants to enter the depot or is ending its service with no run
+    /// to take (``depotHasIncoming(_:except:)``), as standing on the lead
+    /// holds no running track and can deadlock only against an incoming
+    /// depot run.
     func standsOnDepotLead(_ candidate: Train, _ envelopes: AuthorityEnvelopes, authority: Int64, memo: inout DirectionMemo) -> Bool {
         guard authority < envelopes.length, candidate.isDeadheading, let first = candidate.timetable.first,
               station(id: first.station)?.isDepot == true, case .onEdge(let traversal, _)? = candidate.position,
@@ -493,13 +497,59 @@ extension GameWorld {
             single = network.endNode(of: envelopes.stretches[onto - 1].traversal).map { isOnlyWay(into: first.station, lead: edges, from: $0) } ?? false
             memo.paths.singleLead[joins] = single
         }
-        guard single else { return false }
+        guard single, depotHasIncoming(first.station, except: candidate.id) else { return false }
         var standing = candidate
         standing.reservation = []
         let end = travelling(standing, distance: authority, memo: &memo)
         standing.position = end.position
         standing.movement.cursor = end.cursor
         return network.fouls(held(standing), Set(resources(covering: lead)).union(foulingNodes(covering: lead)))
+    }
+
+    /// Decision 1207: whether any other train wants to enter `depot` now
+    /// (deadheading to it) or is on a line using `depot` and standing idle
+    /// or ending its service at a stop with no run to take within
+    /// ``runDepotLookahead`` (and so about to return to `depot`).
+    ///
+    /// A train leaving `depot` with partial authority that stops on `depot`'s
+    /// single lead holds no running track and can deadlock only against a
+    /// train that needs to enter `depot` over that lead. During a morning
+    /// peak ramp-up when no train is returning to `depot`, holding pull-outs
+    /// on their sidings delays every departure behind nearby mainline trains
+    /// (Hong Kong SIL+TCL realistic: 32 → 59 late trips under decision 1170).
+    func depotHasIncoming(_ depot: StationID, except id: TrainID) -> Bool {
+        if trains.contains(where: { $0.id != id && $0.execution != nil && $0.isDeadheading && $0.timetable.last?.station == depot }) {
+            return true
+        }
+        let now = clock.now.seconds
+        for line in lines where line.hasRuns && line.depots.contains(depot) {
+            var startsByStation: [StationID: [Int64]] = [:]
+            func starts(at station: StationID) -> [Int64] {
+                if let known = startsByStation[station] { return known }
+                let computed = pendingRunStarts(of: line, from: station)
+                startsByStation[station] = computed
+                return computed
+            }
+            for otherID in line.trains where otherID != id {
+                guard let other = train(id: otherID), other.placement != nil, other.movement.rate > 0 else { continue }
+                if other.execution != nil, other.isDeadheading { continue }
+                if other.execution == nil {
+                    guard !isInDepot(other, of: line), let at = stationsStoppedAt(by: otherID).first,
+                          station(id: at)?.isDepot == false
+                    else { continue }
+                    let horizon = now + Self.runDepotLookahead
+                    if !starts(at: at).contains(where: { $0 <= horizon }) { return true }
+                } else if let last = other.timetable.last, station(id: last.station)?.isDepot == false {
+                    let late = max(Int64(0), lateness(of: otherID) ?? 0)
+                    let arrival = last.arrival.seconds.addingReportingOverflow(late).overflow ? .max : last.arrival.seconds + late
+                    let horizon = arrival.addingReportingOverflow(Self.runDepotLookahead).overflow ? .max : arrival + Self.runDepotLookahead
+                    if !starts(at: last.station).contains(where: { $0 + LineRun.latestDispatch >= arrival && $0 <= horizon }) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
     }
 
     /// Decision 1170: whether the edges `lead` are the depot `depot`'s
