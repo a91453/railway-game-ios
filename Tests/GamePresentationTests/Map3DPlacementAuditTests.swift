@@ -601,12 +601,12 @@ final class Map3DPlacementAuditTests: XCTestCase {
         _ = builder.addBaseMap(real)
         let cleared = builder.addTrack(snapshot)
         builder.addTrenches()
-        builder.addPlatforms(snapshot)
         builder.addPortals(snapshot)
         builder.state.elevated.viaducts.owned = false
         let realTrains = Map3DScene.realTrains(world: world, railways: session.railways, snapshot: snapshot, builder: &builder)
         builder.state.elevated.viaducts.owned = true
         builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.addPlatforms(snapshot, frame: frame)
         builder.addRealLevelCrossings()
         builder.addViaducts()
         let stationCells = builder.addStations(snapshot, frame: frame, shops: false)

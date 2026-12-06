@@ -152,8 +152,29 @@ public struct Map3DLandmarkRegistration: Sendable {
 /// them (``Map3DScene/Builder/stationLandmarkStands(_:snapshot:frame:)``),
 /// so it stands before and after its line is bought, and the game's own
 /// building, entrances and canopies of a station whose platforms it
-/// stands over are left out (its platforms stay, laid by the game).
+/// stands over are left out (its platforms stay, laid by the game,
+/// unless ``suppressesPlatforms`` asks to leave out the generic platform
+/// slabs where the model builds its own).
 public struct Map3DStationLandmark: Sendable {
+    /// Decision 1200: which of the game's generic platform slabs (and the
+    /// canopies, name boards, props and platform lights on them) a standing
+    /// station landmark suppresses for the stations it covers.
+    public enum PlatformSuppression: Int, Comparable, Sendable {
+        /// Keep every generic platform slab (default for existing landmarks).
+        case none = 0
+        /// Suppress only elevated and bridge generic platform slabs
+        /// (`.elevated` / `.bridge`), while leaving surface (`.surface`)
+        /// platforms drawn as usual (e.g. Kokura Station's built-in
+        /// Shinkansen island platforms paired with game-laid Nippo Line
+        /// surface platforms).
+        case elevated = 1
+        /// Suppress every non-underground generic platform slab
+        /// (`.surface`, `.elevated`, `.bridge`).
+        case all = 2
+
+        public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
     /// How high over the model's foot the rails it was built round are
     /// (Hakata's Shinkansen platforms' roofs clear a train on rails
     /// 12.3 m up, Kumamoto's shed 10 m, Duoliang's platforms on their
@@ -162,9 +183,13 @@ public struct Map3DStationLandmark: Sendable {
     /// ground and all over them raised as much. `nil` to stand on the
     /// ground as it was built.
     public let railHeight: Float?
+    /// Decision 1200: which generic platform slabs this landmark replaces
+    /// with its own geometry when standing over a game station.
+    public let suppressesPlatforms: PlatformSuppression
 
-    public init(railHeight: Float? = nil) {
+    public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none) {
         self.railHeight = railHeight
+        self.suppressesPlatforms = suppressesPlatforms
     }
 }
 

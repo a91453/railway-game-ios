@@ -23,9 +23,17 @@ extension Map3DScene.Builder {
     /// from its own, and at least ``narrowestPlatform`` wide; where
     /// there is no such room either side (the high-speed demo's through
     /// tracks between their loops, 5 m apart), none.
-    mutating func addPlatforms(_ snapshot: RailwaySnapshot) {
+    /// Decision 1200: when `suppressed` is `nil` (the default), asks
+    /// standing station landmarks whether any covered station suppresses
+    /// generic platform slabs; pass `[:]` to keep all generic slabs (e.g.
+    /// `before` comparison renders).
+    mutating func addPlatforms(_ snapshot: RailwaySnapshot, frame: RealWorldFrame? = nil,
+                               suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]? = nil) {
         // Decision 860: those in tunnels, in their stations' boxes.
         addUndergroundPlatforms()
+        let suppressed = suppressed ?? (frame ?? RealWorldFrame(world: world)).map {
+            stationLandmarkSuppressions(snapshot, frame: $0, anchors: stationPlatformAnchors(of: snapshot).middles, onlySuppressing: true)
+        } ?? [:]
         let platforms = snapshot.platforms.filter { $0.points.count > 1 && $0.structure != .tunnel }
         let middles = platforms.map { point($0.points[$0.points.count / 2]) }
         let others = snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(point)) }
@@ -74,6 +82,10 @@ extension Map3DScene.Builder {
             let rise = guideway.map { $0.platformTop - Self.platformHeight } ?? (stop ? Map3DTramStop.top - Self.platformHeight : 0)
             let laid = rise == 0 ? line : line.map { $0 + Map3DPoint(0, rise, 0) }
             state.platforms.platformLines.append(laid) // Decision 263: no street over it.
+            // Decision 1200: a station landmark that models its own platforms
+            // omits the game's generic slabs and props while keeping
+            // `platformLines` (street exclusion) and `stationRoom` clearance.
+            if suppressed[platform.platform.station]?.suppresses(platform.structure) == true { continue }
             // An island's `width` is its half on this track's side: the
             // whole of it is held to the narrowest, as its partner was
             // picked (decision 856; before, an island 2 to 4 m wide
@@ -475,6 +487,16 @@ extension Map3DScene.Builder {
         for (point, distance) in zip(path.points, path.distances) where distance > from && distance < to { points.append(point) }
         points.append(path.at(to).point)
         return points
+    }
+}
+
+extension Map3DStationLandmark.PlatformSuppression {
+    func suppresses(_ structure: TrackStructure) -> Bool {
+        switch self {
+        case .none: false
+        case .elevated: structure == .elevated || structure == .bridge
+        case .all: structure != .tunnel
+        }
     }
 }
 
