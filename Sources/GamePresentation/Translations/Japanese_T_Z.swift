@@ -16,6 +16,7 @@ Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei Ci
 Taichung Metro	台中MRT
 Taichung Metro riders by station	台中MRTの駅別利用者
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
+Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
 Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
@@ -67,6 +68,7 @@ Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
 Takeo-Onsen Station on Kyushu's map now has its elevated Shinkansen and red-brick Romon-guchi station hall.	九州マップの武雄温泉駅に、西九州新幹線の高架駅舎と北口・楼門口の赤レンガ外観が加わりました。
+Takeo-Onsen Station on the Japan map now has its Nishi-Kyushu Shinkansen viaduct hall and north-side red-brick gate.	九州の武雄温泉駅が、西九州新幹線の高架駅舎と北口の赤れんが楼門風駅舎になりました。
 Takeoff	離陸
 Takes a photo of the aircraft to save or share.	飛行機の写真を撮って保存・共有できます。
 Takes a photo of the airport to save or share.	空港の写真を撮って保存・共有できます。
@@ -273,6 +275,8 @@ The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names 
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
 The Kyushu Shinkansen now runs all the way to Kagoshima-Chuo with Izumi, Sendai and Kagoshima-Chuo stations, Sendai Sidings, and Mizuho, Sakura and Tsubame services.	日本マップの九州新幹線が鹿児島中央まで全線開通し、出水・川内・鹿児島中央駅、川内留置線と「みずほ」「さくら」「つばめ」を追加しました。
 The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines, in the Alishan Forest Railway’s red.	本線（嘉義〜阿里山）と神木線、沼平線、祝山線を、阿里山森林鉄道の赤で描きます。
+The Melody Workshop becomes a Sound Hub: set 1-bar cab announcement chimes, separate outbound and inbound line melodies, and trade melodies with offline share codes.	メロディ工房がサウンドハブに進化。路線の往路・復路別メロディや車内放送の1小節チャイム設定、共有コードでの交換に対応しました。
+The Midsummer Formosa CT273 steam locomotive now animates its driving rods and valve gear in sync with speed, puffing gentle smoke at idle and steam plumes underway.	台湾の蒸気機関車 CT273 の主連棒と弁装置が速度に合わせて動き、停車中はうっすら煙を、走行中はリズムよく蒸気を吐きます。
 The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through Hakata to Kokura, no longer stopping short at Kumamoto.	「みずほ」「さくら」が実際の時刻表どおり、鹿児島中央から博多を経て小倉まで走るようになり、熊本止まりではなくなりました。
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
@@ -844,13 +848,16 @@ What the latest update brought	最新アップデートの内容
 What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
 What's New	新機能
+When a freight train delivers cargo to a freight yard at an outside connection, you earn export revenue per ton on top of the freight fare, up to a daily cap. On the other hand, if building materials sit unused at a station beyond its free allowance, the station pays a small daily storage rent—so keep materials moving to towns that need them. Both appear in your financial statements under Data.	貨物列車が外部との連絡駅の貨物ヤードへ貨物を運ぶと、通常の運賃に加えてトン単位の域外販売収入を得られます（1日の上限あり）。一方、駅に運んだ建材が使われないまま無料枠を超えて積み上がると、少額の保管料が毎日かかります。成長が必要な街へこまめに運ぶのがコツです。販売収入と保管料はどちらも「データ」の財務諸表で確認できます。
 When a line has no trains yet, buying from the train catalog puts them in service at once, and the station hint no longer covers the build-a-line card.	まだ列車のない路線では、車種カタログで購入するとすぐ運行を始めます。駅のヒントが路線作成のカードを隠さなくなりました。
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
+When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
+When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.	1倍速（1×）または10倍速（10×）で列車を追従・手動運転しているとき、ゲームの表示言語（日本語・英語・繁体字中国語）で次の駅、乗り換え路線、終点を自動案内します。それ以上の倍速では流れません。静かに楽しみたいときは、追従バーの「車内放送」ボタンか「設定」の「車内放送」からいつでもミュートできます。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
@@ -867,6 +874,7 @@ Where your stations reach	駅から行ける場所
 Which line the track follows	線路がたどる路線
 Which stretches of the TRA, the High Speed Rail, the metros and the light rails are on bridges and viaducts or in tunnels: the demos’ track and the track you trace along a real railway rise and dip to match.	台鉄・高鉄・MRT・ライトレールのどの区間が橋や高架、トンネルにあるか：デモの線路と、実在の鉄道に沿って引いた線路はこれに合わせて上下します。
 Which track does a train take?	列車はどの線路を通りますか？
+While following a train in 3D, switch the camera to Cab to ride inside the cab. Six cab interiors match the type of train (steam, heritage, high-speed, airport line, metro and regular). On rainy days, raindrops gather on the windscreen and the wipers sweep them away. Tap Clean View on the follow bar—or toggle Show Cab / Clean View in Settings—at any time to hide the cab for an unobstructed view ahead.	3Dマップで列車を追従しているとき、視点を「運転台」に切り替えると運転台の中から眺められます。車種に合わせて6種類の内装（蒸気機関車、レトロ車両、高速列車、空港線、都市の通勤車、一般列車）が切り替わります。雨の日は前面窓に雨粒がつき、ワイパーが動きます。景色だけを見たいときは、追従バーの「クリア視界」をタップするか、「設定」の「運転台を表示／クリア視界」からいつでもワンタップで運転台を隠せます。
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
 Whole network	路線網全体
@@ -887,6 +895,7 @@ With a passing loop	待避線1か所付き
 With a train	列車1本付き
 With a train and a passing loop	列車1本と待避線1か所付き
 With realistic rules, a Japan game that owns the Kyushu Shinkansen can buy the Sanyo Shinkansen from Hakata to Kokura: its sixteen-car trains run into the Kyushu Shinkansen's platforms at Hakata.	リアルルールの日本地図では、九州新幹線を持っていれば山陽新幹線（博多〜小倉）を買収できます。16両の列車が博多で九州新幹線のホームに入ります。
+With realistic rules, the Kagoshima tram no longer jams beside its depot at night, and its first trams of the morning leave on time.	リアルルールで鹿児島市電が夜間に車庫の出入口で詰まらなくなり、早朝の始発も定刻に発車します。
 With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.	リアルルールの日本地図で、山陽新幹線が博多から山口県を経て新岩国まで延びました。
 Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}人
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。

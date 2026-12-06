@@ -1,2 +1,0 @@
-en: Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.
-zh: 在離 3D 開啟位置很遠的街區造鎮時，建物不再卡成半透明青色方塊，蓋好馬上就長出實體建築。

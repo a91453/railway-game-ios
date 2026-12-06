@@ -1,2 +1,0 @@
-en: Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.
-zh: 駕駛操控加入段位喀噠與氣軔鬆軔聲，列車補齊鐵橋轟鳴、會車風壓、關門鎖與駕駛室雨聲，停站時更有車站人聲伴隨。

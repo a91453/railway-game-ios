@@ -81,6 +81,7 @@ Place	地名
 Place {0} Here	{0}をここに置く
 Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きました。
 Placed {0} at {1}, platform {2}, on {3} going {4}.	{0}を{1}の{2}番線、{3}に{4}向きで置きました。
+Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.	3Dマップを開いた場所から離れた街区に建物を建てても水色の箱のまま残らず、すぐ立体で表示されるようになりました。
 Planned	計画
 Planned trips a day	1日の計画旅客数
 Planning the line and its price…	路線と価格を計画中…
@@ -328,6 +329,7 @@ Ring	環状
 Rises with your best day's riders, track, stations, net worth, people near stations, operating ratio and trains on time.	最多利用者数の日、線路、駅、純資産、駅周辺の住民、営業係数、定時運行率で上がります。
 Road	道路
 Roads	道路
+Roads across every map rise and fall more smoothly, and Hong Kong's hillside streets follow surveyed levels with retaining walls along steep cuts.	各マップの道路がよりなめらかに起伏し、香港の坂道は実測の高さに沿って斜面を切り下げ、擁壁を設けます。
 Roads and buses are on. Switch the Transit tool to Roads to lay your own.	道路とバスがオンになりました。交通ツールを「道路」に切り替えると道路を敷けます。
 Roads and buses are on. The roads grow toward your stations each month.	道路とバスがオンになりました。道路は毎月駅へ向かって伸びます。
 Roads can't be turned on in the tutorial or a lesson.	チュートリアルやレッスン中は道路をオンにできません。

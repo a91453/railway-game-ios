@@ -280,6 +280,15 @@ public enum HelpGuide {
             keywords: "fare price ticket 票價 漲價 降價 收費"
         ),
         HelpEntry(
+            "freightExportAndRent", .money,
+            question: ("How do freight exports and material storage rent work?", "貨運外銷收入與建材倉租怎麼計算？"),
+            answer: (
+                "When a freight train delivers cargo to a freight yard at an outside connection, you earn export revenue per ton on top of the freight fare, up to a daily cap. On the other hand, if building materials sit unused at a station beyond its free allowance, the station pays a small daily storage rent—so keep materials moving to towns that need them. Both appear in your financial statements under Data.",
+                "貨運列車把貨物送到外地連絡站的貨運場時，除了原本的運費外，還能依噸數外銷賺取額外收入（設有每日上限）。相反地，如果火車運來的建材長期囤積在車站沒用完、超過免費額度，車站每天需支付少額倉租，提醒你把建材運往真正需要成長的城鎮。外銷收入與倉租都能在「資料」的財務報表中查看。"
+            ),
+            keywords: "freight export sell outside ton daily cap limit storage rent building materials idle cargo 貨運 外銷 連絡站 貨運場 噸數 每日上限 建材 倉租 囤積 財務 貨物 域外販売 保管料"
+        ),
+        HelpEntry(
             "trackNumbers", .running,
             question: ("Where are the track numbers, and which track does a route take?", "軌段編號在哪裡？進路會走哪一條軌道？"),
             answer: (
@@ -359,6 +368,33 @@ public enum HelpGuide {
                 "用兩指捏合或張開：鏡頭會靠近或退遠，照樣跟著走。"
             ),
             keywords: "3D follow pinch zoom camera closer farther 跟隨 跟車 縮放 拉近 拉遠 鏡頭"
+        ),
+        HelpEntry(
+            "cabView", .running,
+            question: ("How do I use the 3D cab view?", "怎麼切換 3D 駕駛室視角？"),
+            answer: (
+                "While following a train in 3D, switch the camera to Cab to ride inside the cab. Six cab interiors match the type of train (steam, heritage, high-speed, airport line, metro and regular). On rainy days, raindrops gather on the windscreen and the wipers sweep them away. Tap Clean View on the follow bar—or toggle Show Cab / Clean View in Settings—at any time to hide the cab for an unobstructed view ahead.",
+                "在 3D 地圖跟車時，把鏡頭切到「駕駛室」就會坐進駕駛台，共有六款內裝會依車種自動切換（蒸汽機車、復古列車、高速列車、機場線、都會通勤車與一般列車）。雨天時擋風玻璃會有雨滴與擺動的雨刷；想專心看風景，隨時點跟隨列的「純淨視野」，或在「設定」切換「顯示駕駛台／純淨視野」即可一鍵收起駕駛台。"
+            ),
+            keywords: "3D cab view interior windscreen rain wiper clean view follow 駕駛室 駕駛台 雨滴 雨刷 純淨視野 跟車 視角 運転台 クリア視界 ワイパー"
+        ),
+        HelpEntry(
+            "cabAnnouncements", .running,
+            question: ("When do cabin announcements play, and how do I mute them?", "車內廣播什麼時候會播報？怎麼靜音？"),
+            answer: (
+                "When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.",
+                "在一倍速（1×）或十倍速（10×）跟車或手動駕駛時，列車會自動用遊戲目前的顯示語言（繁體中文、英文或日文）播報下一站、轉乘路線與終點站；更快的倍速不會播報。想安靜看車，隨時點跟隨列的「車內廣播」按鈕，或在「設定」裡關閉「車內廣播」即可靜音。"
+            ),
+            keywords: "cabin cab announcement voice next stop transfer terminus mute 1x 10x 車內廣播 廣播 播報 下一站 轉乘 終點站 靜音 報站 車内放送 ミュート"
+        ),
+        HelpEntry(
+            "soundHubMelody", .running,
+            question: ("How do I customize station melodies, cab chimes and share codes?", "怎麼自訂發車旋律、廣播提示音與使用分享碼？"),
+            answer: (
+                "Open the Melody Workshop from Settings, a station panel or a line panel to compose your own station departure melodies and choose a 1-bar chime that plays before cabin announcements. In the Sound Hub, each passenger line can use different melodies for its outbound and inbound directions. To share a melody with friends—even offline—tap Copy Code to copy its plain-text share code, or Import Code to load one.",
+                "從「設定」、車站面板或路線面板都能打開「旋律工作坊」與「聲音中樞」，自由編寫車站發車旋律，並挑選車內廣播前響起的 1 小節提示音。每條客運路線還能分別指定去程與返程不同的發車曲目。想和朋友交換自創旋律，點「複製分享碼」即可產生純文字分享碼，不需網路也能讓對方按「貼上分享碼匯入」直接載入。"
+            ),
+            keywords: "sound hub melody workshop departure chime bell outbound inbound share code import copy 聲音中樞 旋律工作坊 發車旋律 提示音 去程 返程 分享碼 匯入 複製 聲音設定 メロディ工房 サウンドハブ 発車メロディ チャイム 共有コード"
         ),
         HelpEntry(
             "collectionCamera", .running,

@@ -1,2 +1,0 @@
-en: Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials piled up unused at a station now pay a small storage rent.
-zh: 貨運列車把貨送到外地連絡站的貨運場，運費之外還能賣到外地（每天有上限）；車站堆著沒用的建材要付一點倉租。

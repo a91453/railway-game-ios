@@ -1,2 +1,0 @@
-en: Follow any train from inside a 3D cab with matching model interiors, animated wipers, raindrops on the glass, and a clean-view toggle.
-zh: 列車跟隨駕駛座加入 3D 駕駛室、對應車種內裝、擋風玻璃雨滴與雨刷動畫，並可隨時切換顯示駕駛台／純淨視野。
