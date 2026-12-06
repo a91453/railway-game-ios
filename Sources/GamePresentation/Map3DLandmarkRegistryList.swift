@@ -194,5 +194,6 @@ extension Map3DLandmarkRegistry {
         Map3DHKQueenVictoriaStatue.registration,
         Map3DHKResortStation.registration,
         Map3DTakeoOnsenStation.registration,
+        Map3DKurumeStation.registration,
     ]
 }
