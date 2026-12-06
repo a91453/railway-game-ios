@@ -25,15 +25,17 @@ public enum AirCollection {
     /// The four types, smallest first: the order of the 3D stage's row.
     public static let kinds = Kind.allCases
 
-    /// About how many passengers a type seats: the 19 and 70 of the two
-    /// propeller types' names, and a usual cabin of the single-aisle and
-    /// twin-aisle jets the studies' sizes are of.
+    /// About how many passengers a type seats: the 19, 70 and 100 of the
+    /// commuter/regional types' names, and usual cabins of the single-aisle
+    /// and twin-aisle jets the studio models are built to.
     public static func seats(_ kind: Kind) -> Int {
         switch kind {
         case .commuter19: 19
         case .regional70: 70
+        case .regionalJet100: 100
         case .narrowJet: 180
         case .wideJet: 300
+        case .longHaulWide: 380
         }
     }
 
@@ -41,8 +43,10 @@ public enum AirCollection {
         switch kind {
         case .commuter19: .islands
         case .regional70: .domestic
+        case .regionalJet100: .regional
         case .narrowJet: .regional
         case .wideJet: .longHaul
+        case .longHaulWide: .longHaul
         }
     }
 
@@ -66,9 +70,12 @@ public enum AirCollection {
         .commuter19: ["khh", "ttt", "mzg", "cmj", "wot", "kyd", "gni", "axj", "iki"],
         .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk",
                       "fuk", "kmj", "axj", "ngs", "iki", "koj", "oit", "kmi", "rvn"],
+        .regionalJet100: ["tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
+                          "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn"],
         .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
                      "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn"],
         .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj", "kmi"],
+        .longHaulWide: ["tpe1", "tpe2", "khh", "hkg"],
     ]
 
     /// Overseas airfields whose map packs hold runways and flights even
@@ -108,8 +115,10 @@ public enum AirCollection {
         switch kind {
         case .commuter19: language.text("19-seat twin propeller", "十九座雙螺旋槳")
         case .regional70: language.text("70-seat twin turboprop", "七十座雙渦輪螺旋槳")
+        case .regionalJet100: language.text("100-seat regional jet", "百座區域噴射客機")
         case .narrowJet: language.text("Narrow-body jet", "窄體噴射客機")
         case .wideJet: language.text("Wide-body jet", "廣體噴射客機")
+        case .longHaulWide: language.text("Long-haul wide-body jet", "長程大型廣體客機")
         }
     }
 

@@ -60,15 +60,15 @@ final class AirSpotterTests: XCTestCase {
 
     func testOverseasAirportsAreCoveredInAirCollection() {
         // Explicit four overseas regions called out in AIRPORT-TV-SPOTTER.
-        XCTAssertEqual(AirCollection.kinds(forAirportKey: "hkg"), [.narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(forAirportKey: "fuk"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(forAirportKey: "koj"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .narrowJet])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "hkg"), [.narrowJet, .wideJet, .longHaulWide])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "fuk"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "koj"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .regionalJet100, .narrowJet])
 
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "香港國際機場"), [.narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "福岡機場"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "鹿兒島機場"), [.regional70, .narrowJet, .wideJet])
-        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .narrowJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "香港國際機場"), [.narrowJet, .wideJet, .longHaulWide])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "福岡機場"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "鹿兒島機場"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .regionalJet100, .narrowJet])
 
         // Every overseas airport in AirportCatalog has at least one aircraft kind.
         for place in AirportCatalog.overseasPlaces {
@@ -96,10 +96,10 @@ final class AirSpotterTests: XCTestCase {
         }
     }
 
-    // MARK: - Spotted livery collection (4 × 7 = 28)
+    // MARK: - Spotted livery collection (6 × 7 = 42)
 
     func testSpottedLiveryCollectionCountsAndCompletes() {
-        XCTAssertEqual(AirSpotterCollection.totalCombinations, 28)
+        XCTAssertEqual(AirSpotterCollection.totalCombinations, 42)
         var collection = AirSpotterCollection()
         XCTAssertEqual(collection.count, 0)
         XCTAssertFalse(collection.isComplete)
@@ -120,18 +120,18 @@ final class AirSpotterTests: XCTestCase {
         XCTAssertFalse(collection.record(santaState))
         XCTAssertEqual(collection.count, 1)
 
-        // Record all 4 kinds × 7 colours -> 28 / 28 complete.
+        // Record all 6 kinds × 7 colours -> 42 / 42 complete.
         for kind in Map3DAircraft.Kind.allCases {
             for index in 0..<AirLivery.all.count {
                 collection.record(kind: kind, livery: index)
             }
             XCTAssertEqual(collection.spottedCount(for: kind), 7)
         }
-        XCTAssertEqual(collection.count, 28)
+        XCTAssertEqual(collection.count, 42)
         XCTAssertTrue(collection.isComplete)
         XCTAssertEqual(collection.progressFraction, 1.0, accuracy: 0.0001)
-        XCTAssertEqual(collection.progressText(in: .traditionalChinese), "已目擊 28 / 28 款塗裝")
-        XCTAssertEqual(collection.progressText(in: .english), "Spotted 28 / 28 liveries")
+        XCTAssertEqual(collection.progressText(in: .traditionalChinese), "已目擊 42 / 42 款塗裝")
+        XCTAssertEqual(collection.progressText(in: .english), "Spotted 42 / 42 liveries")
     }
 
     func testSpottedLiveryStorePersistsInUserDefaults() {
@@ -177,7 +177,7 @@ final class AirSpotterTests: XCTestCase {
         XCTAssertEqual(zh.movementText, "起飛離場")
         XCTAssertTrue(zh.isNewSighting)
         XCTAssertEqual(zh.spottedCount, 3)
-        XCTAssertEqual(zh.totalLiveries, 28)
+        XCTAssertEqual(zh.totalLiveries, 42)
 
         let en = AircraftFlightCard.make(from: sample, in: world, language: .english, isNewSighting: false, spottedCount: 3)
         XCTAssertEqual(en.aircraftName, "Wide-body jet")

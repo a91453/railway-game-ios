@@ -4,10 +4,14 @@
 # a destination sign. merge=union (.gitattributes): add your models' lines, change no other.
 aircraft-commuter19-single
 aircraft-commuter19-single-far
+aircraft-longHaulWide-single
+aircraft-longHaulWide-single-far
 aircraft-narrowJet-single
 aircraft-narrowJet-single-far
 aircraft-regional70-single
 aircraft-regional70-single-far
+aircraft-regionalJet100-single
+aircraft-regionalJet100-single-far
 aircraft-wideJet-single
 aircraft-wideJet-single-far
 airfield-baggageCart-single

@@ -154,6 +154,7 @@ Location not allowed	位置情報が未許可
 Locked land	未開放の土地
 Long section	縦断面
 Long section and costs	縦断面と費用
+Long-haul wide-body jet	長距離大型ワイドボディ機
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
 Look	外観
 Look Out of the Left Window	左側の車窓を見る

@@ -97,8 +97,8 @@ public enum Map3DAirShowcase {
             return nil
         case .aircraft:
             let pad = apron()
-            // The floodlight masts stand a little over the largest fin.
-            box = (pad.x0, pad.x1, pad.y0, pad.y1, 18.4)
+            // The floodlight masts stand a little over the largest fin (19.52 m).
+            box = (pad.x0, pad.x1, pad.y0, pad.y1, 20.8)
         case .cityAirport:
             box = (-104, 184, -111, 130, 36)
         case .islandAirport:
@@ -211,7 +211,7 @@ public enum Map3DAirShowcase {
             }
             // A floodlight mast at the apron's edge behind each gap.
             for (a, b) in zip(offsets, offsets.dropFirst()) {
-                m.mast(pad.x0 + 3, (a + b) / 2, 18)
+                m.mast(pad.x0 + 3, (a + b) / 2, 20.4)
             }
             m.box((pad.x0 + pad.x1) / 2, pad.y0 + 1, 0.09, pad.x1 - pad.x0 - 2, 0.3, 0.015, c.red)
         }

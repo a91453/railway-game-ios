@@ -375,7 +375,7 @@ final class FollowAircraftTests: XCTestCase {
         let phases: [Map3DAircraft.Phase] = [.approach, .landingRoll, .taxiIn, .parked, .pushBack, .taxiOut, .lineUp, .takeOffRoll, .climb]
         for language in [DisplayLanguage.english, .traditionalChinese] {
             XCTAssertEqual(Set(phases.map { $0.text(in: language) }).count, phases.count)
-            XCTAssertEqual(Set(Map3DAircraft.Kind.allCases.map { $0.text(in: language) }).count, 4)
+            XCTAssertEqual(Set(Map3DAircraft.Kind.allCases.map { $0.text(in: language) }).count, Map3DAircraft.Kind.allCases.count)
         }
     }
 }
