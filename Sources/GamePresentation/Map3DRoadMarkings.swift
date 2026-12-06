@@ -1515,7 +1515,7 @@ extension Map3DScene.Builder {
     private mutating func clearStreetFurniture(at foot: Map3DPoint, within clearing: Float) {
         let key = key(of: foot)
         let streetFurniture = Set([Map3DProp.tree, .lamp, .pole].compactMap { Self.propModels[$0] } + [Self.finlandModels[.lamp]].compactMap { $0 }
-            + Map3DJapanStreet.poleMix.compactMap { Self.japanModels[$0.unit] } + Self.railCTreeModels.values)
+            + Map3DJapanStreet.poleMix.compactMap { Self.japanModels[$0.unit] })
         props[key] = props[key]?.filter { instance in
             guard streetFurniture.contains(instance.model) else { return true }
             let dx = instance.transform[12] - foot.x, dz = instance.transform[14] - foot.z

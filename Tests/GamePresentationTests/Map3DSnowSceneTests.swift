@@ -151,7 +151,7 @@ final class Map3DSnowSceneTests: XCTestCase {
         XCTAssertLessThan(Map3DSnowTrees.coniferShare, Map3DSnowTrees.broadleafShare)
         XCTAssertLessThan(Map3DSnowTrees.broadleafShare, Map3DSnowTrees.bushShare)
         // Every tree model the woods and streets plant is known.
-        XCTAssertEqual(Map3DSnowTrees.shares.count, 1 + Map3DSceneryProp.conifers.count + 2 + Map3DRailCTrees.Unit.allCases.count)
+        XCTAssertEqual(Map3DSnowTrees.shares.count, 1 + Map3DSceneryProp.conifers.count + 2)
     }
 
     // MARK: Rovaniemi's scene
@@ -172,7 +172,7 @@ final class Map3DSnowSceneTests: XCTestCase {
         let shares = Map3DSnowTrees.shares
         let trees = scene.chunks.flatMap(\.props).filter { shares[$0.model] != nil }
         XCTAssertFalse(trees.isEmpty)
-        let summer = Set(Map3DRailCTrees.allSummerTints.map { colour in
+        let summer = Set((Map3DProp.greens + Map3DSceneryProp.coniferGreens + Map3DSceneryProp.bushGreens + Map3DScene.Builder.broadleafGreens).map { colour in
             [Float(colour & 0xFF) / 255, Float(colour >> 8 & 0xFF) / 255, Float(colour >> 16 & 0xFF) / 255]
         })
         for tree in trees { XCTAssertFalse(summer.contains([tree.stripe.0, tree.stripe.1, tree.stripe.2])) }
