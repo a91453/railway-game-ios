@@ -201,6 +201,8 @@ life-deliveryScooter
 life-doubleDecker
 life-electricScooter
 life-garbageTruck
+life-keiTruck
+life-keiWagon
 life-lowFloorBus
 life-lowFloorBus-route
 life-midiBus

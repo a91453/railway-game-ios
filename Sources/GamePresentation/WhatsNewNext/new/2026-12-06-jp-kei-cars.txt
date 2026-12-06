@@ -1,0 +1,2 @@
+en: Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.
+zh: 日本地圖的道路多了方盒輕自動車與輕型貨卡行駛。
