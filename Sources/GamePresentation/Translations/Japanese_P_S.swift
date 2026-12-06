@@ -503,6 +503,8 @@ Short, {0} to go	手前、あと{0}
 Shorter than the train	列車より短い
 Show	表示
 Show Buttons	ボタンを表示
+Show Cab	運転台を表示
+Show Cab / Clean View	運転台を表示／クリア視界
 Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}

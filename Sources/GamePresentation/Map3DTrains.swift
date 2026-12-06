@@ -176,15 +176,19 @@ public enum Map3DTrains {
         /// Decision 941: how fast it is drawn moving, metres a second (0
         /// standing), for the level crossings' booms.
         public var speed: Float = 0
+        /// Decision 1186 (`TRAIN-SIM-3D-CAB`): interior cab variant matched to
+        /// the train's drawn model key.
+        public var cabVariant: Map3DCabVariant
 
         public init(train: TrainID, point: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), nose: Map3DPoint? = nil,
-                    ground: Float? = nil, inTunnel: Bool = false) {
+                    ground: Float? = nil, inTunnel: Bool = false, cabVariant: Map3DCabVariant = .standard) {
             self.train = train
             self.point = point
             self.forward = forward
             self.nose = nose ?? point - Map3DPoint(0, Map3DTrains.carHeight + Map3DTrains.headClearance, 0)
             self.ground = ground
             self.inTunnel = inTunnel
+            self.cabVariant = cabVariant
         }
 
         /// The rail under ``point``, where the follow camera looks.
@@ -192,7 +196,7 @@ public enum Map3DTrains {
 
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
-            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed)
+            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant)
         }
     }
 
@@ -297,9 +301,11 @@ public enum Map3DTrains {
                             nose = scene.point(worldX: front.x, worldY: front.y, height: 0) + Map3DPoint(0, a.y, 0)
                         }
                     }
+                    let cabVariant = Map3DCabModels.variant(forModelKey: modelKey(of: run, heights: heights, locked: models?.locked ?? []))
                     frame.heads.append(Head(train: run.train, point: a + (b - a) * (min(4, length / 2) / length)
                                                 + Map3DPoint(0, carHeight + headClearance, 0),
-                                            forward: forward, nose: nose, ground: cover?.height, inTunnel: cover?.inTunnel ?? false))
+                                            forward: forward, nose: nose, ground: cover?.height, inTunnel: cover?.inTunnel ?? false,
+                                            cabVariant: cabVariant))
                 }
                 if line.isEmpty { line.append(a) }
                 line.append(b)
@@ -377,6 +383,12 @@ public enum Map3DTrains {
         return frame
     }
 
+    /// Resolves the model set key for `run` so car layouts and 3D cab variants agree.
+    private static func modelKey(of run: TrainMotion.Run, heights: Heights, locked: Set<String>) -> String {
+        run.look == .freight ? run.freightLoad.setKey
+            : Map3DTrainSet.variant(of: heights.type(of: run.train), number: run.train.rawValue, locked: locked)
+    }
+
     /// The cars of `run` at `progress` as ``frame(_:progress:heights:in:models:eye:palette:ringed:reach:)``
     /// lays them, each its polyline in world units from its front to its
     /// back: the type its models are looked up by, whether `models` has
@@ -394,8 +406,7 @@ public enum Map3DTrains {
         // Decision 539: a freight train, whatever its type, the R200 and
         // its container wagons. Decision 837: its wagons as it is loaded,
         // bare when it runs empty.
-        let trainType = run.look == .freight ? run.freightLoad.setKey
-            : Map3DTrainSet.variant(of: heights.type(of: run.train), number: run.train.rawValue, locked: models?.locked ?? [])
+        let trainType = modelKey(of: run, heights: heights, locked: models?.locked ?? [])
         let hasModels = models?.models(forType: trainType) != nil
         // Decision 399: or each car at its model's own length.
         // Decision 1159: last car first, its locomotive behind.

@@ -141,6 +141,8 @@ struct Map3DDriveHeading: View {
     @AppStorage(ManualDrive.StopAssist.key) private var assist = ManualDrive.StopAssist.isOnByDefault
     /// Decision 1142: the window view's side, kept between runs.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
+    @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
 
     var body: some View {
         let language = session.language
@@ -271,6 +273,17 @@ struct Map3DDriveHeading: View {
                         }
                     }
                     .accessibilityIdentifier("map3D.drive.view.windowSide")
+                }
+                // Decision 1186: show/hide 3D cab interior ("顯示駕駛台／純淨視野").
+                if option == .cab, view == .cab {
+                    Toggle(isOn: $showsCabInterior) {
+                        Label {
+                            Text(verbatim: Map3DCabViewMode.toggleTitle(in: language))
+                        } icon: {
+                            Image(systemName: showsCabInterior ? "tram.fill" : "viewfinder")
+                        }
+                    }
+                    .accessibilityIdentifier("map3D.drive.view.cabInterior")
                 }
             }
         } label: {

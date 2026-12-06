@@ -530,6 +530,7 @@ By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
+Cab Visible	運転台を表示
 Cabin	ゴンドラ
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ
@@ -641,6 +642,7 @@ Civic Building	公共施設
 Civil Aviation Administration	交通部民用航空局
 Class A Simple Station	甲種簡易駅
 Class B Simple Station	乙種簡易駅
+Clean View	クリア視界
 Clear	クリア
 Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
