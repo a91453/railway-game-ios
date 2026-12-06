@@ -469,6 +469,24 @@ public enum HelpGuide {
             keywords: "intro guide 導覽 簡介 重看"
         ),
         HelpEntry(
+            "stationTemplates", .building,
+            question: ("How do 1-, 2- and 4-track station templates work?", "1 股、2 股、4 股車站模板怎麼用？"),
+            answer: (
+                "In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.",
+                "在「建設 → 車站」選一張 1 股、2 股或 4 股模板卡，點選軌道後按 ✓ 即可。每種模板會帶入對應的月台配置與建議長度（4、6 或 8 節）。在雙線上，2 股模板可切換島式或岸式月台，2 股與 4 股模板在建造前都能個別開關起點與終點渡線。"
+            ),
+            keywords: "station template 1 track 2 track 4 track overtaking crossover 模板 車站模板 1股 2股 4股 緩急待避 渡線 預組 テンプレート 駅テンプレート 渡り線 待避"
+        ),
+        HelpEntry(
+            "highSpeedGuardrail", .running,
+            question: ("Why did the game slow down from 60× to 10×?", "為什麼遊戲從 60× 自動降到 10×？"),
+            answer: (
+                "At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.",
+                "在 60× 以上高速運轉時，若出現列車卡住、車站客滿或資金危機，高倍速護欄會自動降速到 10× 而不中斷暫停。點上方提示列就能直接前往處理，或一鍵恢復原本倍速。你可以在「設定 → 秘書室」開關這項功能或個別警訊類型。"
+            ),
+            keywords: "high speed 60x slowdown guardrail stuck full cash 高倍速 自動降速 護欄 60倍 客滿 卡住 資金 ハイスピード 自動減速 ガードレール"
+        ),
+        HelpEntry(
             "reportProblem", .running,
             question: ("Where do I send a problem or an idea?", "問題或意見要送到哪裡？"),
             answer: (

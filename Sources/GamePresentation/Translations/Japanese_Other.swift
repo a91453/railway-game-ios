@@ -144,7 +144,11 @@ extension TranslationTable {
 . Serve it well and the town round it grows.	。よく運べば周りの町が成長します。
 0 m	0 m
 0m	0m
+1 Track	1線
+1 island loop · 2 tracks	交換用 島式 1面2線
+1 island · 2 tracks	島式 1面2線
 1 save, or import one from a file	セーブデータ1件、ファイルから読み込みも可
+1 side platform	相対式ホーム 1面1線
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
 1 transfer	乗り換え1回
 1 year	1年
@@ -162,6 +166,10 @@ extension TranslationTable {
 19-seat commuter	19席のコミューター機
 19-seat twin propeller	19席の双発プロペラ機
 1×	1×
+2 Tracks	2線
+2 islands · 4 tracks	島式 2面4線
+2 sides · 2 tracks	相対式 2面2線
+2-track style	2線ホーム形式
 2021 Population Census	2021年人口センサス
 24-hour ridership	24時間の利用者推移
 25.3 m long · 170 passengers	全長25.3 m · 定員170人
@@ -191,6 +199,7 @@ extension TranslationTable {
 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
 3D map: {0}	3D地図：{0}
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
+4 Tracks	4線
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
 5 min earlier	5分早める
 5 min later	5分遅らせる
@@ -323,8 +332,10 @@ extension TranslationTable {
 {0} is a ring: its trains go on from the last stop to the first, half of them each way round.	{0}は環状線になりました：列車は最後の停車駅から最初の駅へ続けて走り、半数ずつ逆方向に回ります。
 {0} is already the last stop. A line cannot call at the same station twice in a row.	{0}はすでに最後の停車駅です。路線は同じ駅に2回続けて停車できません。
 {0} is an ordinary station again.	{0}は通常の駅に戻りました。
+{0} is blocked or waiting in a deadlock. Slowed down so you can clear it.	{0}が進路を塞がれているかデッドロック中です。対処しやすいよう自動減速しました。
 {0} is changed, for {1}.	{0}を変更しました（{1}）。
 {0} is deleted.	{0}を削除しました。
+{0} is full ({1} waiting) and passengers are leaving.	{0}が満員（{1}人待ち）になり、乗客が離れています。
 {0} is full: passengers are giving up. Send more trains.	{0}は満員で、乗客があきらめています。増発しましょう。
 {0} is getting crowded. A train more would help.	{0}が混んできました。1本増やすとよいでしょう。
 {0} is in no transfer group.	{0}はどの乗り換えグループにも属していません。
@@ -564,6 +575,9 @@ extension TranslationTable {
 {0} · {1} {2} · {3}	{0} · {1}人 · {3}
 {0} · {1} · about {2} min	{0} · {1} · 約{2}分
 {0} → {1}	{0} → {1}
+{0} → {1} · Cash crisis	{0} → {1} · 資金危機
+{0} → {1} · {2} full	{0} → {1} · {2} 満員
+{0} → {1} · {2} stuck	{0} → {1} · {2} 立ち往生
 {0} → {1}, {2}‰ at its steepest	{0} → {1}、最急{2}‰
 {0} → {1}; about {2} → {3} tourists today and {4} a day in the shop (upkeep {5}).	{0} → {1}、今日の観光客は約{2} → {3}人、売店は1日{4}（維持費{5}）。
 {0}% (last {1} min)	{0}%（直近{1}分）

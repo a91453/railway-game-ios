@@ -28,6 +28,11 @@ struct ContentView: View {
     /// Playable 3D (Step 1): opt-in toggle to open new gameplay sessions directly in 3D.
     @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = false
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
+    /// Decision 1206: automatic high-speed (60×+) slowdown guardrail on device.
+    @AppStorage(SecretarySettings.highSpeedGuardrailKey) private var highSpeedGuardrailEnabled = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailTrainStuckKey) private var highSpeedGuardrailTrainStuck = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailStationFullKey) private var highSpeedGuardrailStationFull = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailCashCrisisKey) private var highSpeedGuardrailCashCrisis = true
     /// Decision 631: the layer strip put away by the player.
     @AppStorage("mapLayerStripCollapsed") private var layerStripCollapsed = false
     @AppStorage(SecretarySettings.monthlyKey) private var monthlyReportMode = MonthlyReportMode.openAndPause.rawValue
@@ -154,9 +159,29 @@ struct ContentView: View {
                         .padding(.top, 8)
                         .id(opening.id)
                         .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
+                    } else if let guardrail = session.highSpeedGuardrailNotice {
+                        HighSpeedGuardrailBanner(
+                            notice: guardrail,
+                            language: session.language,
+                            go: {
+                                let openLines = session.goToHighSpeedGuardrailNotice()
+                                if openLines {
+                                    screen.panel = .lines
+                                } else if case .insolvency = guardrail.alert.kind {
+                                    screen.economyFocus = .loans
+                                    screen.panel = .economy
+                                }
+                            },
+                            resumeSpeed: { session.resumeSpeedAfterGuardrail() },
+                            dismiss: { session.dismissHighSpeedGuardrailNotice() }
+                        )
+                        .padding(.top, max(8, pillDepth + 8))
+                        .id(guardrail.id)
+                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
                     }
                 }
                 .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: session.lineOpening?.id)
+                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: session.highSpeedGuardrailNotice?.id)
             }
             // L1-3 (#1549's review): while Back to Start writes the
             // autosave, nothing takes a touch, so nothing done then is left
@@ -312,6 +337,10 @@ struct ContentView: View {
             }
             .onChange(of: pausesForImportantEvents) { _, _ in syncSecretarySettings() }
             .onChange(of: skipsQuietNights) { _, _ in syncSecretarySettings() }
+            .onChange(of: highSpeedGuardrailEnabled) { _, _ in syncSecretarySettings() }
+            .onChange(of: highSpeedGuardrailTrainStuck) { _, _ in syncSecretarySettings() }
+            .onChange(of: highSpeedGuardrailStationFull) { _, _ in syncSecretarySettings() }
+            .onChange(of: highSpeedGuardrailCashCrisis) { _, _ in syncSecretarySettings() }
             .onChange(of: monthlyReportMode) { _, _ in syncSecretarySettings() }
             .onChange(of: currencyDisplayMode) { _, _ in syncCurrencySettings() }
             // Decision 175: a month that closes opens its report.
@@ -508,6 +537,12 @@ struct ContentView: View {
     private func syncSecretarySettings() {
         session.pausesForImportantEvents = pausesForImportantEvents
         session.skipsQuietNights = skipsQuietNights
+        session.highSpeedGuardrailSettings = HighSpeedGuardrail.Settings(
+            enabled: highSpeedGuardrailEnabled,
+            trainStuck: highSpeedGuardrailTrainStuck,
+            stationFull: highSpeedGuardrailStationFull,
+            cashCrisis: highSpeedGuardrailCashCrisis
+        )
         session.monthlyReportMode = MonthlyReportMode(rawValue: monthlyReportMode) ?? .openAndPause
     }
 
@@ -1964,6 +1999,96 @@ enum SecretarySettings {
     static let monthlyKey = "secretary.monthlyReport"
     /// Decision 305: skip a quiet night without the shortcut; off.
     static let nightSkipKey = "secretary.skipsQuietNights"
+    /// Decision 1206: automatic high-speed (60×+) slowdown guardrail; on.
+    static let highSpeedGuardrailKey = "secretary.highSpeedGuardrail"
+    static let highSpeedGuardrailTrainStuckKey = "secretary.highSpeedGuardrail.trainStuck"
+    static let highSpeedGuardrailStationFullKey = "secretary.highSpeedGuardrail.stationFull"
+    static let highSpeedGuardrailCashCrisisKey = "secretary.highSpeedGuardrail.cashCrisis"
+}
+
+/// Decision 1206: non-blocking top banner shown when the high-speed guardrail
+/// stepped the clock down from 60×+ to 10×. Never dims or pauses the map;
+/// offers a one-tap jump to the incident and a one-tap return to the previous
+/// speed.
+private struct HighSpeedGuardrailBanner: View {
+    let notice: HighSpeedGuardrail.Notice
+    let language: DisplayLanguage
+    let go: () -> Void
+    let resumeSpeed: () -> Void
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: notice.category.symbolName)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.onError)
+                    .frame(width: 28, height: 28)
+                    .background(Theme.error, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: notice.headline(in: language))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityIdentifier("hud.highSpeedGuardrail.headline")
+                    Text(verbatim: notice.detail(in: language))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Button(action: dismiss) {
+                    Image(systemName: "xmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: notice.dismissTitle(in: language)))
+                .accessibilityIdentifier("hud.highSpeedGuardrail.dismiss")
+            }
+            HStack(spacing: 8) {
+                Button(action: go) {
+                    Text(verbatim: notice.jumpTitle(in: language))
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 36)
+                        .padding(.horizontal, 12)
+                }
+                .buttonStyle(ThemeProminentButtonStyle())
+                .accessibilityIdentifier("hud.highSpeedGuardrail.go")
+                Button(action: resumeSpeed) {
+                    Text(verbatim: notice.resumeTitle(in: language))
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .frame(minHeight: 36)
+                        .padding(.horizontal, 10)
+                }
+                .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                .accessibilityIdentifier("hud.highSpeedGuardrail.resume")
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .padding(.vertical, 8)
+        .frame(maxWidth: 440)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(alignment: .leading) {
+            UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14)
+                .fill(Theme.error)
+                .frame(width: 6)
+                .accessibilityHidden(true)
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Theme.panelBorder, lineWidth: 1)
+        )
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hud.highSpeedGuardrail.banner")
+    }
 }
 
 /// Decision 770: the card listing the real island stations still on two

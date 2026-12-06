@@ -573,6 +573,7 @@ Simple	シンプル
 Simple Station	簡易駅
 Simulator: a reference for the CPU side only, not GPU figures.	シミュレーター：CPU側の参考値のみで、GPUの数値ではありません。
 Since opening: profit {0}	開業以来の利益 {0}
+Single	単線駅
 Single track	単線
 Single track ahead is taken: add a passing platform or double the track	前方の単線が使用中：行き違い用ホームを追加するか複線化
 Single track with no passing station: under traffic control the line runs at most {0} {1}. Add a second platform track at a station on the way, or double the track.	行き違いできる駅のない単線：運行管理では最大{0}本しか運行できません。途中駅にホームの線路を追加するか、複線化してください。
@@ -593,6 +594,7 @@ Sky Blue	スカイブルー
 Sky Lantern Festival: day {0} of each year, {1} days, crowds at Shifen and Pingxi	天灯祭り：毎年{0}日目から{1}日間、十分と平渓に人が押し寄せます
 Skyline	スカイライン
 Slate face, teal line	灰紫の前面、青緑の帯
+Slowed down so you can inspect this alert.	確認しやすいよう自動減速しました。
 Slowing down on the runway	滑走路で減速中
 Small city	小都市
 Small station bell	小駅のベル
@@ -670,6 +672,7 @@ Start Over	最初から
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
 Start and end are the same spot	始点と終点が同じ
+Start crossover	始点側渡り線
 Start from	元にするメロディ
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
@@ -704,6 +707,7 @@ Station stamp: collected {0}	駅スタンプ：{0}に獲得
 Station stamp: not yet. Carry passengers here and it is stamped the next day.	駅スタンプ：未獲得。ここで乗客を運ぶと翌日に押されます。
 Station stamps collected: {0} and {1} more	駅スタンプを獲得：{0}ほか{1}駅
 Station stamps {0}	駅スタンプ {0}
+Station templates	駅テンプレート
 Station {0}	駅 {0}
 Station: {0}	駅：{0}
 Stationmaster	駅長
@@ -773,6 +777,7 @@ Street lights, poles, signals, bus stops and roadside trees on the 3D map stand 
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
 Structure	構造
 Structure comparison	構造の比較
+Stuck trains	立ち往生列車
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Style — {0}	スタイル — {0}
 Subsidiaries (daily)	子会社（日次）

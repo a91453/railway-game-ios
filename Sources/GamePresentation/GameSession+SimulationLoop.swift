@@ -405,6 +405,8 @@ extension GameSession {
         // Decision 175: the secretary room reads what the step changed.
         meter.measure(.stepNews) {
             observeNews(closedBefore: closedBefore)
+            // Decision 1206: step high speed (60×+) safely down to 10× on severe alerts.
+            observeHighSpeedGuardrail()
             // Decision 1044: a bought line's first train out, its ceremony.
             noteLineOpenings()
         }

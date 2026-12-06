@@ -38,6 +38,7 @@ Lantern Festival	元宵節ランタン祭り
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Large city	大都市
+Large expense: uses {0}% of your cash.	高額支出：現在の資金の{0}%を使用します。
 Large metro	大型地下鉄
 Largest first	多い順
 Last	前期
@@ -699,6 +700,7 @@ Opacity	不透明度
 Open Bus Route	バス路線を開設
 Open Ferry Route	フェリー航路を開設
 Open Ferry Route · {0}	フェリー航路を開設 · {0}
+Open Finance	財務を開く
 Open Government Data License	Open Government Data License
 Open Line	路線を開業
 Open a ferry with the Transit tool's Ferries mode: tap piers on the shore, or lay one of these crossings where the map has it.	「交通ツール」の「フェリー」モードで開設：岸の桟橋をタップするか、地図にあるこれらの航路を引きます。
@@ -768,6 +770,7 @@ Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過
 Over the limit for {0} s	{0}秒間速度超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overtake	追い越し
+Overtaking	待避駅
 Overtaking tracks: {0}	待避線：{0}
 Overture Maps Foundation (overturemaps.org), buildings, release {0} (the 3D maps’ buildings; the coverage file and the city tiles: release 2026-09-23.1), under the Open Database License (ODbL) 1.0. Its footprints in Taiwan are © OpenStreetMap contributors (ODbL 1.0) and, where OpenStreetMap has none, from Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0). The coverage file, the city tiles and the footprint tiles the game derives from them come with the app, and a complete machine-readable copy under the same licence is available by writing to {1}.	Overture Maps Foundation（overturemaps.org）buildings、リリース {0}（3D地図の建物。建蔽率ファイルと都市タイルはリリース 2026-09-23.1）、Open Database License (ODbL) 1.0 に基づき利用。台湾の建物形状は © OpenStreetMap contributors（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。これらからゲームが作った建蔽率ファイル、都市タイル、形状タイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {1} 宛てにご連絡いただければ提供します。
 Overture Maps buildings	Overture Maps 建物

@@ -854,6 +854,7 @@ When a line opens while you are building, the map stays where you are working.	�
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
+When running at 60× or faster, automatically steps down to 10× without pausing if a train gets stuck, a station fills up, or cash enters insolvency.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、一時停止せず自動的に10×へ減速します。
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
@@ -878,6 +879,7 @@ While following a train in 3D, switch the camera to Cab to ride inside the cab. 
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
 Whole network	路線網全体
+Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減速したのですか？
 Why it loses money	赤字の理由
 Wide-body jet	ワイドボディ機
 Wider line, more riders; red is over capacity	線が太いほど利用者が多く、赤は輸送力超過

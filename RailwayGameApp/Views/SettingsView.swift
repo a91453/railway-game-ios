@@ -45,6 +45,11 @@ struct SettingsView: View {
     /// Decision 175: the secretary room's settings, on the device.
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
+    /// Decision 1206: automatic high-speed (60×+) slowdown guardrail on device.
+    @AppStorage(SecretarySettings.highSpeedGuardrailKey) private var highSpeedGuardrailEnabled = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailTrainStuckKey) private var highSpeedGuardrailTrainStuck = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailStationFullKey) private var highSpeedGuardrailStationFull = true
+    @AppStorage(SecretarySettings.highSpeedGuardrailCashCrisisKey) private var highSpeedGuardrailCashCrisis = true
     @AppStorage(SecretarySettings.monthlyKey) private var monthlyReportMode = MonthlyReportMode.openAndPause.rawValue
     /// Whether the help guide is open (decision 177).
     @State private var showsHelp = false
@@ -626,6 +631,41 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.nightSkip")
+            // Decision 1206: high-speed (60×+) operational UX guardrail.
+            Toggle(isOn: $highSpeedGuardrailEnabled) {
+                Label {
+                    Text(verbatim: HighSpeedGuardrail.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "gauge.with.dots.needle.33percent")
+                }
+            }
+            .accessibilityIdentifier("settings.highSpeedGuardrail")
+            if highSpeedGuardrailEnabled {
+                Toggle(isOn: $highSpeedGuardrailTrainStuck) {
+                    Label {
+                        Text(verbatim: HighSpeedGuardrail.Category.trainStuck.title(in: language))
+                    } icon: {
+                        Image(systemName: HighSpeedGuardrail.Category.trainStuck.symbolName)
+                    }
+                }
+                .accessibilityIdentifier("settings.highSpeedGuardrail.trainStuck")
+                Toggle(isOn: $highSpeedGuardrailStationFull) {
+                    Label {
+                        Text(verbatim: HighSpeedGuardrail.Category.stationFull.title(in: language))
+                    } icon: {
+                        Image(systemName: HighSpeedGuardrail.Category.stationFull.symbolName)
+                    }
+                }
+                .accessibilityIdentifier("settings.highSpeedGuardrail.stationFull")
+                Toggle(isOn: $highSpeedGuardrailCashCrisis) {
+                    Label {
+                        Text(verbatim: HighSpeedGuardrail.Category.cashCrisis.title(in: language))
+                    } icon: {
+                        Image(systemName: HighSpeedGuardrail.Category.cashCrisis.symbolName)
+                    }
+                }
+                .accessibilityIdentifier("settings.highSpeedGuardrail.cashCrisis")
+            }
             // Decision 184, later: a menu the ticks leave alone.
             TickStable(StableKey(monthlyReportMode, language)) {
                 Picker(selection: $monthlyReportMode) {
@@ -647,7 +687,7 @@ struct SettingsView: View {
             Text(verbatim: language.text(
                 "The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.",
                 "颱風預警、目標達成、現金轉為負債、挑戰剩不到 7 天時，遊戲會自動暫停。每個月初有一張月報，和上個月比較；月報一定會記在新聞紀錄裡。"
-            ) + language.text(" ", "") + NightSkip.settingFooter(in: language) + language.text(
+            ) + language.text(" ", "") + NightSkip.settingFooter(in: language) + language.text(" ", "") + HighSpeedGuardrail.settingFooter(in: language) + language.text(
                 " Applies to every game on this device.", "套用到這台裝置上的每一局。"
             ))
         }

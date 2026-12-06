@@ -1,0 +1,2 @@
+en: Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.
+zh: 建站支援 1／2／4 股直站模板與前後渡線開關；60× 以上遇列車卡住、客滿或資金危機自動降速到 10×。

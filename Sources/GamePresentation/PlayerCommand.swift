@@ -423,6 +423,9 @@ extension GameSession {
             for edge in plan.removed {
                 _ = try apply(.removeTrack(edge), to: &world)
             }
+            for crossover in plan.crossovers {
+                _ = try crossover.build(in: &world, heights: heights)
+            }
         case .buildStationCrossovers(let station, let crossovers):
             guard world.station(id: station) != nil else { throw .unknownStation(station) }
             guard !crossovers.isEmpty else { throw .invalidTrackGeometry }
@@ -730,7 +733,11 @@ extension PlayerCommand: Codable {
                 default: throw invalid("a station layout's steps are platform tracks, then track taken up")
                 }
             }
-            self = .buildStationLayout(StationLayoutPlan(layout: layout, platform: platform, tracks: tracks, removed: removed))
+            let crossovers = try (record.crossovers ?? []).map { command in
+                guard case .buildTrack(let crossover) = command else { throw invalid("a crossover is a stretch") }
+                return crossover
+            }
+            self = .buildStationLayout(StationLayoutPlan(layout: layout, platform: platform, tracks: tracks, removed: removed, crossovers: crossovers))
         case "buildStationCrossovers":
             let crossovers = try (record.crossovers ?? []).map { command in
                 guard case .buildTrack(let crossover) = command else { throw invalid("a crossover is a stretch") }
@@ -896,6 +903,9 @@ extension PlayerCommand: Codable {
         case .buildStationLayout(let plan):
             record.layout = plan.layout.rawValue
             record.steps = [.addPlatform(plan.platform)] + plan.tracks.map(PlayerCommand.addPlatformTrack) + plan.removed.map(PlayerCommand.removeTrack)
+            if !plan.crossovers.isEmpty {
+                record.crossovers = plan.crossovers.map(PlayerCommand.buildTrack)
+            }
         case .buildStationCrossovers(let station, let crossovers):
             record.station = station.rawValue
             record.crossovers = crossovers.map(PlayerCommand.buildTrack)

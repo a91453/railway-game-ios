@@ -656,6 +656,7 @@ extension GameSession {
     func changeSpeed(_ speed: GameSpeed) {
         isPausedForBuilding = false
         isPausedForEvent = false
+        clearHighSpeedGuardrailOnManualSpeedChange(speed)
         dropNightSkip()
         // A speed chosen while a loop tick is worked out waits for it
         // (``heldSpeed``): a write would drop the tick, and a slow one,
