@@ -186,7 +186,10 @@ public enum CabAnnouncer: Sendable {
     }
 
     /// Builds localized, natural cabin announcement text without repeating
-    /// station suffixes or hardcoding region-specific recordings.
+    /// station suffixes or hardcoding region-specific recordings. Applies
+    /// ``CabAnnouncerPronunciation/spoken(_:for:)`` to `stationName` and
+    /// `destinationName` for natural TTS reading while leaving display names
+    /// untouched.
     public static func script(
         phase: CabAnnouncement.Phase,
         serviceName: String?,
@@ -197,11 +200,13 @@ public enum CabAnnouncer: Sendable {
         hasRealTransfer: Bool,
         in language: DisplayLanguage
     ) -> String {
-        let station = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawStation = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
         let service = serviceName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let destination = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawDestination = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanService = (service?.isEmpty == false) ? service : nil
-        let cleanDestination = (destination?.isEmpty == false && destination != station) ? destination : nil
+        let distinctDestination = (rawDestination?.isEmpty == false && rawDestination != rawStation) ? rawDestination : nil
+        let station = CabAnnouncerPronunciation.spoken(rawStation, for: language)
+        let cleanDestination = distinctDestination.map { CabAnnouncerPronunciation.spoken($0, for: language) }
 
         switch language {
         case .traditionalChinese:
