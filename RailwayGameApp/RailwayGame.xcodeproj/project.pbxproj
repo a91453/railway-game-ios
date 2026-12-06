@@ -144,6 +144,7 @@
 		70A9168E29FD6A6696023F5C /* chime-tourist-motif.wav in Resources */ = {isa = PBXBuildFile; fileRef = 634F11070F2F2510BBBA5D96 /* chime-tourist-motif.wav */; };
 		7258862FC52938E740372672 /* run-diesel-idle.caf in Resources */ = {isa = PBXBuildFile; fileRef = 1B3A4AFE4C3FEAE576188263 /* run-diesel-idle.caf */; };
 		72BB385B24C1703F13EF0B20 /* NetworkOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC137C507F9A22C91174E71 /* NetworkOverview.swift */; };
+		74430D32A6DA803BE87E14F5 /* CabAnnouncerSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65DCB648989C6149729B4411 /* CabAnnouncerSpeaker.swift */; };
 		74A70319B196A3033145C87B /* kenney-ui-tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 535E4B77240016D98921A482 /* kenney-ui-tap.wav */; };
 		74BD5B61914AE9365DF955E5 /* run-highspeed.caf in Resources */ = {isa = PBXBuildFile; fileRef = DBFC7FA3ED09CBDFFAD8866F /* run-highspeed.caf */; };
 		75C3A8488622496F9D99A874 /* music-mood-nordic.m4a in Resources */ = {isa = PBXBuildFile; fileRef = DB237C18DE1603FA5DA014BA /* music-mood-nordic.m4a */; };
@@ -492,6 +493,7 @@
 		6466B61D69AB366C57F52D7B /* Map3DPhotoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Map3DPhotoMode.swift; sourceTree = "<group>"; };
 		649A13DFCE7328AD6D549B82 /* RouteStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteStrip.swift; sourceTree = "<group>"; };
 		64FC0E6D263BA9DF11A366DD /* line-acquired.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "line-acquired.wav"; sourceTree = "<group>"; };
+		65DCB648989C6149729B4411 /* CabAnnouncerSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabAnnouncerSpeaker.swift; sourceTree = "<group>"; };
 		6630BFF287E651429AA31CC3 /* tra-yilan-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-yilan-schedule.json"; sourceTree = "<group>"; };
 		66DEEFE5F63CD7DD3B715B3B /* TickStable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TickStable.swift; sourceTree = "<group>"; };
 		6797B6F4C19A7D2E502589E5 /* run-diesel.caf */ = {isa = PBXFileReference; path = "run-diesel.caf"; sourceTree = "<group>"; };
@@ -772,6 +774,7 @@
 		323CCFDFD5FC7E9426C5F161 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				65DCB648989C6149729B4411 /* CabAnnouncerSpeaker.swift */,
 				E9A5BD1F73E69B878537F5E6 /* DeviceDiagnosticsRecorder.swift */,
 				CF11EF43ACFDD9FA340D2081 /* FeatureUITestWorld.swift */,
 				9DDF42347DA4C8B0BB6C2387 /* FrameTimeBenchRunner.swift */,
@@ -1509,6 +1512,7 @@
 				C91B7D7962C9EF890E327E3C /* AmbientModeView.swift in Sources */,
 				DDE073E597E0A494A18D4B85 /* AppleMapBackground.swift in Sources */,
 				3C6F0ECE58408BF72082F7C2 /* BuildToolRail.swift in Sources */,
+				74430D32A6DA803BE87E14F5 /* CabAnnouncerSpeaker.swift in Sources */,
 				31395CFF6BB9BC1ACA1A8A4B /* CityView3D.swift in Sources */,
 				44DB05AFB29842D0B2DC04C0 /* ContentView.swift in Sources */,
 				CDA0BE241DE1D06BA9047372 /* ControlPanel.swift in Sources */,

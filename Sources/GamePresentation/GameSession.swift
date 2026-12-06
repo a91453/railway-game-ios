@@ -1360,6 +1360,32 @@ public final class GameSession {
             updatePlatformAmbienceSound()
         }
     }
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native TTS cabin announcements
+    /// while following or driving a passenger train at readable speed (`<= 10×`);
+    /// `nil` immediately stops any active utterance.
+    @ObservationIgnored public var cabAnnouncement: (@MainActor (CabAnnouncement?) -> Void)? {
+        didSet {
+            cabAnnouncerPlanner.reset()
+            cabAnnouncerSilenced = true
+            updateCabAnnouncement()
+        }
+    }
+    /// Active 3D train-follow view (`nil` outside 3D train follow).
+    @ObservationIgnored public var cabFollowView: Map3DFollow.View? = nil {
+        didSet {
+            guard oldValue != cabFollowView else { return }
+            updateCabAnnouncement()
+        }
+    }
+    /// Whether cabin announcements are enabled by the player's toggle.
+    @ObservationIgnored public var cabAnnouncerEnabled: Bool = CabAnnouncerMode.defaultEnabled {
+        didSet {
+            guard oldValue != cabAnnouncerEnabled else { return }
+            updateCabAnnouncement()
+        }
+    }
+    @ObservationIgnored var cabAnnouncerPlanner = CabAnnouncerPlanner()
+    @ObservationIgnored var cabAnnouncerSilenced = true
 
     /// The last thing the player put up, which the map marks (decision
     /// 117, ``notePutUp(at:)``); `nil` before any. Never saved.

@@ -1,0 +1,589 @@
+import Foundation
+import GameCore
+
+/// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): user preference and eligibility
+/// rules for native system-TTS cabin announcements while following or driving
+/// a passenger train. Pure presentation state — never stored in saves.
+public enum CabAnnouncerMode: Sendable {
+    /// `@AppStorage` key persisted on device alongside `Map3DCabViewMode.storageKey`.
+    public static let storageKey = "map.cabAnnouncer"
+    /// Enabled by default; respects the player's Sound Effects switch and volume.
+    public static let defaultEnabled = true
+    /// Fastest simulation speed at which spoken announcements remain intelligible
+    /// (real time `1×` and `10×`; suppressed at `60×`, `600×`, `1200×`, `6000×` and pause).
+    public static let maximumSpeed: GameSpeed = .x10
+
+    /// Follow camera views that hear in-train announcements: cab, passenger
+    /// window, and chase views (behind / above-behind). External spectator views
+    /// (`.side`, `.station`) remain quiet.
+    public static func allows(view: Map3DFollow.View) -> Bool {
+        switch view {
+        case .cab, .window, .back, .aboveBack:
+            return true
+        case .side, .station:
+            return false
+        }
+    }
+
+    /// Whether simulation speed is slow enough for cabin announcements to be readable.
+    public static func allows(speed: GameSpeed, isPaused: Bool) -> Bool {
+        !isPaused && speed.tenthsPerTick <= maximumSpeed.tenthsPerTick
+    }
+
+    /// Single source of truth for when active speech should be immediately silenced.
+    public static func shouldSilence(
+        isFollowingTrain: Bool,
+        followView: Map3DFollow.View?,
+        speed: GameSpeed,
+        isPaused: Bool,
+        enabled: Bool,
+        soundsOn: Bool
+    ) -> Bool {
+        guard isFollowingTrain, enabled, soundsOn, let followView else { return true }
+        return !allows(view: followView) || !allows(speed: speed, isPaused: isPaused)
+    }
+
+    /// Setting row and accessibility title.
+    public static func toggleTitle(in language: DisplayLanguage) -> String {
+        language.text("Cab Announcements", "車內廣播")
+    }
+
+    /// Current enabled/muted state label for accessibility values and menus.
+    public static func statusText(enabled: Bool, in language: DisplayLanguage) -> String {
+        enabled
+            ? language.text("Announcements On", "車內廣播開啟")
+            : language.text("Announcements Muted", "車內廣播靜音")
+    }
+
+    /// Accessibility hint for the quick toggle button on the follow bar.
+    public static func hint(enabled: Bool, in language: DisplayLanguage) -> String {
+        enabled
+            ? language.text(
+                "Speaks next-stop and arrival announcements while following a train. Tap to mute.",
+                "跟車時播放下一站與到站車內廣播。點一下靜音。"
+            )
+            : language.text(
+                "Cab announcements are muted. Tap to turn on.",
+                "車內廣播已靜音。點一下開啟。"
+            )
+    }
+}
+
+/// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): one ready-to-speak cabin
+/// announcement produced by ``CabAnnouncer`` and handed to the host's native TTS
+/// synthesizer. Contains zero platform audio dependencies so it runs identically
+/// on Linux tests, iOS, and future platforms.
+public struct CabAnnouncement: Hashable, Sendable {
+    /// Announcement stage along a station-to-station leg.
+    public enum Phase: String, CaseIterable, Hashable, Sendable {
+        /// Shortly after departing a station: announces line/service and next stop.
+        case departure
+        /// Shortly before reaching the next station (or terminus).
+        case approaching
+    }
+
+    /// Deduplication identity ensuring a given `(train, cycle, stop, phase)` is
+    /// spoken at most once.
+    public struct Key: Hashable, Sendable {
+        public let trainID: TrainID
+        public let cycle: Int64
+        public let stopIndex: Int
+        public let phase: Phase
+
+        public init(trainID: TrainID, cycle: Int64, stopIndex: Int, phase: Phase) {
+            self.trainID = trainID
+            self.cycle = cycle
+            self.stopIndex = stopIndex
+            self.phase = phase
+        }
+    }
+
+    public let key: Key
+    /// Localized natural speech text.
+    public let text: String
+    /// BCP-47 voice language tag matching `DisplayLanguage` (`zh-TW`, `en-US`, `ja-JP`).
+    public let voiceLanguage: String
+    /// Target station name for the upcoming stop.
+    public let stationName: String
+    /// `true` when the upcoming stop is the terminal station of this trip.
+    public let isTerminus: Bool
+    /// Names of connecting passenger lines at the upcoming stop (empty if none).
+    public let transferLines: [String]
+
+    public init(
+        key: Key,
+        text: String,
+        voiceLanguage: String,
+        stationName: String,
+        isTerminus: Bool,
+        transferLines: [String]
+    ) {
+        self.key = key
+        self.text = text
+        self.voiceLanguage = voiceLanguage
+        self.stationName = stationName
+        self.isTerminus = isTerminus
+        self.transferLines = transferLines
+    }
+}
+
+/// Pure, deterministic cabin announcement planner for `GamePresentation`.
+public enum CabAnnouncer: Sendable {
+    /// Distance covered after departure before speaking the next-stop announcement.
+    public static let departureStartMetres: Double = 35
+    /// Maximum distance from departure where a departure announcement may still trigger.
+    public static let departureWindowMetres: Double = 400
+    /// Distance remaining before the next stop to trigger an approaching announcement.
+    public static let approachMetres: Double = 550
+    /// Earlier approach distance for high-speed trains so speech completes before stopping.
+    public static let highSpeedApproachMetres: Double = 1_200
+    /// Minimum remaining distance before stopping; avoids starting speech right at a standstill.
+    public static let minimumRemainingMetres: Double = 15
+
+    /// BCP-47 speech synthesis locale tag matching `language`.
+    public static func voiceLanguage(for language: DisplayLanguage) -> String {
+        switch language {
+        case .traditionalChinese: "zh-TW"
+        case .english: "en-US"
+        case .japanese: "ja-JP"
+        }
+    }
+
+    /// Connecting passenger lines and real-network interchange status at `stationID`.
+    public static func transferInfo(
+        at stationID: StationID,
+        excluding currentLineID: LineID?,
+        in world: GameWorld
+    ) -> (lines: [String], hasRealTransfer: Bool) {
+        let complex = Set(world.transferGroup(of: stationID)?.stations ?? [stationID])
+        var seen: Set<String> = []
+        var lineNames: [String] = []
+        for line in world.lines where line.id != currentLineID && !line.isFreight {
+            guard line.stops.contains(where: complex.contains) else { continue }
+            let trimmed = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else { continue }
+            lineNames.append(trimmed)
+            if lineNames.count >= 2 { break }
+        }
+        let hasRealTransfer = complex.contains { (world.station(id: $0)?.transferPoints ?? 0) > 0 }
+        return (lineNames, hasRealTransfer)
+    }
+
+    /// Whether `stopIndex` is the terminal stop of `train`'s current trip.
+    /// Ring lines never announce a terminus.
+    public static func isTerminus(stopIndex: Int, of train: Train, in world: GameWorld) -> Bool {
+        if let lineID = world.assignedLine(of: train.id), world.line(id: lineID)?.isRing == true {
+            return false
+        }
+        guard train.timetable.indices.contains(stopIndex), train.timetable.count >= 2 else {
+            return false
+        }
+        let departedStop = max(0, stopIndex - 1)
+        if let trip = train.trip(leaving: departedStop) {
+            return stopIndex == trip.upperBound
+        }
+        return stopIndex == train.timetable.count - 1
+    }
+
+    /// Builds localized, natural cabin announcement text without repeating
+    /// station suffixes or hardcoding region-specific recordings.
+    public static func script(
+        phase: CabAnnouncement.Phase,
+        serviceName: String?,
+        destinationName: String?,
+        stationName: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool,
+        in language: DisplayLanguage
+    ) -> String {
+        let station = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let service = serviceName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let destination = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanService = (service?.isEmpty == false) ? service : nil
+        let cleanDestination = (destination?.isEmpty == false && destination != station) ? destination : nil
+
+        switch language {
+        case .traditionalChinese:
+            return traditionalChineseScript(
+                phase: phase,
+                service: cleanService,
+                destination: cleanDestination,
+                station: station,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .english:
+            return englishScript(
+                phase: phase,
+                service: cleanService,
+                destination: cleanDestination,
+                station: station,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .japanese:
+            return japaneseScript(
+                phase: phase,
+                service: cleanService,
+                destination: cleanDestination,
+                station: station,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        }
+    }
+
+    /// Stateless evaluation for a single snapshot of `world`.
+    /// Returns a ``CabAnnouncement`` when the followed train is within either
+    /// the departure or approaching trigger window, or `nil` otherwise.
+    public static func evaluate(
+        following train: Train?,
+        in world: GameWorld,
+        view: Map3DFollow.View?,
+        language: DisplayLanguage,
+        enabled: Bool = true,
+        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil
+    ) -> CabAnnouncement? {
+        guard enabled,
+              let train,
+              let view,
+              CabAnnouncerMode.allows(view: view),
+              CabAnnouncerMode.allows(speed: world.clock.speed, isPaused: world.clock.isPaused),
+              !train.isDeadheading,
+              !isFreight(train, in: world),
+              case .travellingToStop(let stopIndex, let cycle)? = train.execution,
+              train.timetable.indices.contains(stopIndex)
+        else { return nil }
+
+        let targetStationID = train.timetable[stopIndex].station
+        guard let station = world.station(id: targetStationID),
+              !station.isSignal,
+              !station.isDepot
+        else { return nil }
+
+        guard let progress = legProgress(of: train, in: world, drivenProgress: drivenProgress) else {
+            return nil
+        }
+
+        let baseApproach = train.performance.isHighSpeed ? highSpeedApproachMetres : approachMetres
+        let total = max(progress.totalMetres, progress.coveredMetres + progress.remainingMetres)
+        let effectiveApproach = total > 0 ? min(baseApproach, total * 0.40) : baseApproach
+        let effectiveDepartureStart = total > 0 ? min(departureStartMetres, total * 0.10) : departureStartMetres
+        let maxDepartureCover = total > 0
+            ? min(max(departureWindowMetres, total * 0.35), max(0, total - effectiveApproach))
+            : departureWindowMetres
+
+        let phase: CabAnnouncement.Phase
+        if progress.remainingMetres <= effectiveApproach && progress.remainingMetres >= minimumRemainingMetres {
+            phase = .approaching
+        } else if progress.coveredMetres >= effectiveDepartureStart
+            && progress.coveredMetres <= maxDepartureCover
+            && progress.remainingMetres > effectiveApproach
+        {
+            phase = .departure
+        } else {
+            return nil
+        }
+
+        let lineID = world.assignedLine(of: train.id)
+        let serviceName = announcementServiceLabel(of: train, lineID: lineID, in: world, language: language)
+        let terminusFlag = isTerminus(stopIndex: stopIndex, of: train, in: world)
+        let destinationName = announcementDestinationName(of: train, stopIndex: stopIndex, lineID: lineID, in: world)
+        let transfers = transferInfo(at: targetStationID, excluding: lineID, in: world)
+        let text = script(
+            phase: phase,
+            serviceName: serviceName,
+            destinationName: destinationName,
+            stationName: station.name,
+            isTerminus: terminusFlag,
+            transferLines: transfers.lines,
+            hasRealTransfer: transfers.hasRealTransfer,
+            in: language
+        )
+        return CabAnnouncement(
+            key: CabAnnouncement.Key(trainID: train.id, cycle: cycle, stopIndex: stopIndex, phase: phase),
+            text: text,
+            voiceLanguage: voiceLanguage(for: language),
+            stationName: station.name,
+            isTerminus: terminusFlag,
+            transferLines: transfers.lines
+        )
+    }
+
+    // MARK: - Internal helpers
+
+    private static func isFreight(_ train: Train, in world: GameWorld) -> Bool {
+        if world.isFreightTrain(train.id) { return true }
+        return train.type?.rawValue == "FREIGHT"
+    }
+
+    private static func legProgress(
+        of train: Train,
+        in world: GameWorld,
+        drivenProgress: (coveredMetres: Double, remainingMetres: Double)?
+    ) -> (coveredMetres: Double, remainingMetres: Double, totalMetres: Double)? {
+        if let drivenProgress {
+            let covered = max(0, drivenProgress.coveredMetres)
+            let remaining = max(0, drivenProgress.remainingMetres)
+            return (covered, remaining, covered + remaining)
+        }
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        if let run = train.times?.run, let curve = world.runCurve(of: run, for: train.performance) {
+            let elapsed = max(0, world.clock.now.seconds - run.start.seconds)
+            let doneUnits = elapsed >= run.seconds ? run.length : curve.distance(at: elapsed * 1000)
+            let total = Double(run.length) / metre
+            let covered = Double(doneUnits) / metre
+            let remaining = Double(max(0, run.length - doneUnits)) / metre
+            return (covered, remaining, total)
+        }
+        if let leftUnits = world.pathDistanceLeft(of: train) {
+            let remaining = Double(leftUnits) / metre
+            let elapsedSeconds = train.times?.departure.map { Double(max(0, world.clock.now.seconds - $0.seconds)) } ?? 0
+            let speedMPS = world.trainSpeedKMH(of: train.id) / 3.6
+            let covered = max(0, elapsedSeconds * speedMPS)
+            return (covered, remaining, covered + remaining)
+        }
+        return nil
+    }
+
+    private static func announcementServiceLabel(
+        of train: Train,
+        lineID: LineID?,
+        in world: GameWorld,
+        language: DisplayLanguage
+    ) -> String? {
+        if let lineID, let line = world.line(id: lineID) {
+            if let patternIndex = world.assignedPattern(of: train.id),
+               line.patterns.indices.contains(patternIndex)
+            {
+                let calls = line.patterns[patternIndex].calls
+                let passes = calls.count >= 2 && calls.count < calls[calls.count - 1] - calls[0] + 1
+                if passes {
+                    let kind: String = switch (calls.count == 2, language) {
+                    case (true, .traditionalChinese): "直達車"
+                    case (true, .english): "Non-stop"
+                    case (true, .japanese): "直通"
+                    case (false, .traditionalChinese): "快速列車"
+                    case (false, .english): "Express"
+                    case (false, .japanese): "快速"
+                    }
+                    switch language {
+                    case .english: return "\(line.name) \(kind)"
+                    case .traditionalChinese, .japanese: return "\(line.name)\(kind)"
+                    }
+                }
+            }
+            return line.name
+        }
+        if let type = train.type {
+            return type.title(in: language)
+        }
+        return nil
+    }
+
+    private static func announcementDestinationName(
+        of train: Train,
+        stopIndex: Int,
+        lineID: LineID?,
+        in world: GameWorld
+    ) -> String? {
+        if let lineID, world.line(id: lineID)?.isRing == true { return nil }
+        let departed = max(0, stopIndex - 1)
+        guard let trip = train.trip(leaving: departed),
+              train.timetable.indices.contains(trip.upperBound)
+        else { return nil }
+        return world.station(id: train.timetable[trip.upperBound].station)?.name
+    }
+
+    // MARK: - Localized scripts
+
+    private static func traditionalChineseScript(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        destination: String?,
+        station: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> String {
+        switch phase {
+        case .departure:
+            var parts: [String] = []
+            if let service, let destination {
+                parts.append("各位旅客您好，歡迎搭乘\(service)，開往\(destination)。")
+            } else if let service {
+                parts.append("各位旅客您好，歡迎搭乘\(service)。")
+            } else if let destination {
+                parts.append("各位旅客您好，本列車開往\(destination)。")
+            }
+            if isTerminus {
+                parts.append("下一站是終點站，\(station)。")
+            } else {
+                parts.append("下一站，\(station)。")
+            }
+            if !transferLines.isEmpty {
+                parts.append("可轉乘\(transferLines.joined(separator: "、"))。")
+            } else if hasRealTransfer {
+                parts.append("本站可轉乘其他路線。")
+            }
+            return parts.joined()
+
+        case .approaching:
+            if isTerminus {
+                return "即將抵達終點站，\(station)。感謝您的搭乘，下車時請記得隨身行李。"
+            }
+            var text = "即將抵達，\(station)。"
+            if !transferLines.isEmpty {
+                text += "轉乘\(transferLines.joined(separator: "、"))的旅客，請準備下車。"
+            } else if hasRealTransfer {
+                text += "轉乘其他路線的旅客，請準備下車。"
+            } else {
+                text += "請準備下車。"
+            }
+            return text
+        }
+    }
+
+    private static func englishScript(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        destination: String?,
+        station: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> String {
+        switch phase {
+        case .departure:
+            var parts: [String] = []
+            if let service, let destination {
+                parts.append("Welcome aboard \(service), bound for \(destination).")
+            } else if let service {
+                parts.append("Welcome aboard \(service).")
+            } else if let destination {
+                parts.append("This train is bound for \(destination).")
+            }
+            if isTerminus {
+                parts.append("The next stop is \(station), the terminal station.")
+            } else {
+                parts.append("Next stop, \(station).")
+            }
+            if !transferLines.isEmpty {
+                parts.append("Change here for \(transferLines.joined(separator: " and ")).")
+            } else if hasRealTransfer {
+                parts.append("Transfer is available at this station.")
+            }
+            return parts.joined(separator: " ")
+
+        case .approaching:
+            if isTerminus {
+                return "Now approaching \(station), the terminal station. Thank you for riding with us."
+            }
+            var parts = ["Now approaching \(station)."]
+            if !transferLines.isEmpty {
+                parts.append("Change here for \(transferLines.joined(separator: " and ")).")
+            } else if hasRealTransfer {
+                parts.append("Transfer is available here.")
+            }
+            return parts.joined(separator: " ")
+        }
+    }
+
+    private static func japaneseScript(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        destination: String?,
+        station: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> String {
+        switch phase {
+        case .departure:
+            var parts: [String] = []
+            if let service, let destination {
+                parts.append("ご乗車ありがとうございます。\(service)、\(destination)行きです。")
+            } else if let service {
+                parts.append("ご乗車ありがとうございます。\(service)です。")
+            } else if let destination {
+                parts.append("ご乗車ありがとうございます。\(destination)行きです。")
+            }
+            if isTerminus {
+                parts.append("次は、終点、\(station)です。")
+            } else {
+                parts.append("次は、\(station)です。")
+            }
+            if !transferLines.isEmpty {
+                parts.append("\(transferLines.joined(separator: "、"))はお乗り換えです。")
+            } else if hasRealTransfer {
+                parts.append("他路線はお乗り換えです。")
+            }
+            return parts.joined()
+
+        case .approaching:
+            if isTerminus {
+                return "まもなく、終点、\(station)に到着します。ご乗車ありがとうございました。"
+            }
+            var text = "まもなく、\(station)に到着します。"
+            if !transferLines.isEmpty {
+                text += "\(transferLines.joined(separator: "、"))はお乗り換えです。"
+            } else if hasRealTransfer {
+                text += "他路線はお乗り換えです。"
+            }
+            return text
+        }
+    }
+}
+
+/// Stateful per-session deduplicator wrapping ``CabAnnouncer/evaluate(following:in:view:language:enabled:drivenProgress:)``
+/// so consecutive frames never repeat or spam the same `(trainID, cycle, stopIndex, phase)`.
+public struct CabAnnouncerPlanner: Equatable, Sendable {
+    private var announcedKeys: Set<CabAnnouncement.Key> = []
+    private var activeTrainID: TrainID?
+
+    public init() {}
+
+    /// Clears deduplication history (e.g., when unfollowing or leaving a game).
+    public mutating func reset() {
+        announcedKeys.removeAll(keepingCapacity: false)
+        activeTrainID = nil
+    }
+
+    /// Evaluates the current train state and returns a new ``CabAnnouncement``
+    /// only if its `(trainID, cycle, stopIndex, phase)` has not already been spoken.
+    public mutating func nextAnnouncement(
+        following train: Train?,
+        in world: GameWorld,
+        view: Map3DFollow.View?,
+        language: DisplayLanguage,
+        enabled: Bool = true,
+        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil
+    ) -> CabAnnouncement? {
+        if train?.id != activeTrainID {
+            activeTrainID = train?.id
+            announcedKeys.removeAll(keepingCapacity: true)
+        }
+        guard let announcement = CabAnnouncer.evaluate(
+            following: train,
+            in: world,
+            view: view,
+            language: language,
+            enabled: enabled,
+            drivenProgress: drivenProgress
+        ) else {
+            return nil
+        }
+        guard announcedKeys.insert(announcement.key).inserted else {
+            return nil
+        }
+        // Keep history bounded on very long continuous rides.
+        if announcedKeys.count > 32 {
+            announcedKeys = [announcement.key]
+        }
+        return announcement
+    }
+}

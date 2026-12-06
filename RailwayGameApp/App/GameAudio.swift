@@ -73,6 +73,8 @@ final class GameAudio {
     /// Decision 1180: station crowd murmur loop heard near platforms or when standing.
     @ObservationIgnored private var platformAmbience: PlatformAmbienceSound?
     @ObservationIgnored private var platformPlayer: AVAudioPlayer?
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcer.
+    @ObservationIgnored private let cabAnnouncer = CabAnnouncerSpeaker()
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var music: AVAudioPlayer?
@@ -159,6 +161,9 @@ final class GameAudio {
     func setSoundsOn(_ on: Bool) {
         soundsOn = on
         defaults.set(on, forKey: Key.sounds)
+        if !on {
+            cabAnnouncer.stop()
+        }
         updateRunning()
         updateWeather()
         updateGarbageTruck()
@@ -175,6 +180,9 @@ final class GameAudio {
             music?.volume = musicLevel
         }
         if category == .effects {
+            if volumes.level(of: .effects) <= 0 {
+                cabAnnouncer.stop()
+            }
             updateRunning()
             updateWeather()
             updateGarbageTruck()
@@ -223,6 +231,21 @@ final class GameAudio {
         guard sound != platformAmbience else { return }
         platformAmbience = sound
         updatePlatformAmbience()
+    }
+
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): speaks a cabin announcement
+    /// via native iOS TTS when active and unmuted, or stops immediately on `nil`.
+    func handleCabAnnouncement(_ announcement: CabAnnouncement?) {
+        guard let announcement, plays, isActive, soundsOn else {
+            cabAnnouncer.stop()
+            return
+        }
+        let level = volumes.volume(Self.cabAnnouncementVolume, for: .effects)
+        guard level > 0 else {
+            cabAnnouncer.stop()
+            return
+        }
+        cabAnnouncer.speak(announcement, volume: level)
     }
 
     /// Takes the music down by `gain` (``MusicDuck``), or brings it back
@@ -302,6 +325,7 @@ final class GameAudio {
             // The next time the app is active sets the session again.
             // A sound the player asked for stops with the app.
             cues.stopPreviews()
+            cabAnnouncer.stop()
             isActive = false
             updatePlayers()
             return
@@ -734,6 +758,8 @@ final class GameAudio {
 
     private static let platformVolume: Float = 0.25
     private static let bridgeVolume: Float = 0.28
+    /// Decision 1190: cabin PA loudness before the effects slider, clear over wheels/motors.
+    private static let cabAnnouncementVolume: Float = 0.72
 
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
