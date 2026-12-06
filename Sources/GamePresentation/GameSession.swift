@@ -1072,7 +1072,27 @@ public final class GameSession {
     /// How the next station's platforms and tracks are laid out (decision
     /// 507): the player's pick, which ``networkStationLayout`` follows
     /// where it fits the track picked.
-    public var stationLayout: StationLayout = .singleSide
+    public var stationLayout: StationLayout = .singleSide {
+        didSet {
+            if stationLayout == .doubleSide {
+                stationTwoTrackStyle = .side
+            } else if stationLayout == .doubleIsland {
+                stationTwoTrackStyle = .island
+            }
+        }
+    }
+    /// Preferred 2-track double-track style (island or side) for the 1 / 2 / 4
+    /// station template picker (decision 1206).
+    public var stationTwoTrackStyle: StationTemplate.TwoTrackStyle = .island
+    /// Which ends of a 2- or 4-track double-track station template receive
+    /// automatic crossovers (decision 1206). Both ends are enabled by default.
+    public var stationTemplateCrossovers: StationTemplateCrossovers = .both {
+        didSet {
+            guard stationTemplateCrossovers != oldValue else { return }
+            stationCrossoverMemo = nil
+            stationLayoutMemo = nil
+        }
+    }
     /// The station the next platform serves; `nil` builds a new station
     /// named ``stationName`` beside it.
     public var platformStationID: StationID?
@@ -1562,6 +1582,17 @@ public final class GameSession {
     /// (decision 305, the settings; kept on the device, so the app sets
     /// it). Off unless the player turns it on.
     public var skipsQuietNights = false
+    /// Decision 1206: device settings for automatically stepping high speed
+    /// (60× and faster) down to 10× on severe operational alerts. Kept off by
+    /// default in headless sessions; the app syncs its device setting (on by
+    /// default) through `ContentView.syncSecretarySettings()`.
+    public var highSpeedGuardrailSettings = HighSpeedGuardrail.Settings.off
+    /// Decision 1206: non-blocking notice shown after the high-speed guardrail
+    /// slowed the game down to 10×; `nil` when dismissed or none active.
+    public internal(set) var highSpeedGuardrailNotice: HighSpeedGuardrail.Notice?
+    /// Decision 1206: tracks active alerts so each incident triggers at most
+    /// one auto-slowdown until it clears and recurs.
+    @ObservationIgnored var highSpeedGuardrailWatch = HighSpeedGuardrail.Watch()
 
     /// The run ahead behind ``nightSkip``.
     @ObservationIgnored var nightSkipMemo: NightSkipMemo?

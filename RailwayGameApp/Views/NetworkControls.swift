@@ -571,6 +571,9 @@ struct NetworkControls: View {
                 .font(.footnote)
                 .accessibilityIdentifier("network.showPopulation")
             }
+            // Decision 1206: prebuilt 1 / 2 / 4-track straight station
+            // templates with optional front/rear crossovers.
+            stationTemplateSection
             // Decision 507: how the station's platforms and tracks stand,
             // picked before ✓ builds them all; a layout for the other kind
             // of track than the one tapped is greyed with why.
@@ -639,6 +642,109 @@ struct NetworkControls: View {
                 stationNameChoices
             }
             platformRemovals(showsPlace: true)
+        }
+    }
+
+    /// Decision 1206: 1 / 2 / 4-track straight station template cards,
+    /// 2-track platform style switch, individual front/rear crossover toggles,
+    /// and a large-expense warning when the station uses over half of cash.
+    private var stationTemplateSection: some View {
+        let language = session.language
+        let cards = session.stationTemplateCards
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: language.text("Station templates", "車站預組模板"))
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 6) {
+                ForEach(cards) { card in
+                    Button {
+                        session.applyStationTemplate(card.template)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: card.badge)
+                                .font(.caption.weight(.bold))
+                                .monospacedDigit()
+                            Text(verbatim: card.title)
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(1)
+                            Text(verbatim: card.subtitle)
+                                .font(.caption2)
+                                .opacity(card.isSelected ? 0.9 : 0.75)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                    }
+                    .buttonStyle(ThemeSelectableButtonStyle(isActive: card.isSelected))
+                    .disabled(!card.fits)
+                    .opacity(card.fits ? 1 : 0.45)
+                    .accessibilityLabel(Text(verbatim: "\(card.badge), \(card.title), \(card.subtitle)"))
+                    .accessibilityHint(Text(verbatim: card.unfitReason ?? ""))
+                    .accessibilityAddTraits(card.isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("network.stationTemplate.\(card.template.rawValue)")
+                }
+            }
+            if session.showsTwoTrackStylePicker {
+                HStack(spacing: 6) {
+                    Text(verbatim: language.text("2-track style", "2 股月台型式"))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 4)
+                    ForEach(StationTemplate.TwoTrackStyle.allCases) { style in
+                        let active = session.stationTwoTrackStyle == style
+                        Button {
+                            session.setStationTwoTrackStyle(style)
+                        } label: {
+                            Text(verbatim: style.title(in: language))
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 36)
+                        }
+                        .buttonStyle(ThemeSelectableButtonStyle(isActive: active))
+                        .accessibilityAddTraits(active ? .isSelected : [])
+                        .accessibilityIdentifier("network.stationTemplate.style.\(style.rawValue)")
+                    }
+                }
+            }
+            if session.showsStationCrossoverControls {
+                ChipFlow(spacing: 6) {
+                    Toggle(isOn: Binding(
+                        get: { session.stationTemplateCrossovers.start },
+                        set: { session.stationTemplateCrossovers.start = $0 }
+                    )) {
+                        Text(verbatim: language.text("Start crossover", "起點渡線"))
+                    }
+                    .toggleStyle(OnOffButtonToggleStyle())
+                    .font(.caption)
+                    .accessibilityIdentifier("network.stationTemplate.crossoverStart")
+                    Toggle(isOn: Binding(
+                        get: { session.stationTemplateCrossovers.end },
+                        set: { session.stationTemplateCrossovers.end = $0 }
+                    )) {
+                        Text(verbatim: language.text("End crossover", "終點渡線"))
+                    }
+                    .toggleStyle(OnOffButtonToggleStyle())
+                    .font(.caption)
+                    .accessibilityIdentifier("network.stationTemplate.crossoverEnd")
+                }
+            }
+            if let warning = session.stationTemplateCostWarning {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.warning)
+                        .accessibilityHidden(true)
+                    Text(verbatim: warning)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Theme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityIdentifier("network.stationTemplate.costWarning")
+            }
         }
     }
 

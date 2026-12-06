@@ -257,6 +257,7 @@ Airports	空港
 Airports and open land	空港と空地
 Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
+Alert	警告
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
@@ -329,6 +330,7 @@ Assign to a Line	路線に配属
 Assign to line…	路線に割り当て…
 Assist	アシスト中
 Assistant Stationmaster	助役
+At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、高倍速ガードレールが一時停止せず自動で10×へ減速します。上部のバナーから問題箇所へ移動したり、元の速度に戻したりできます。オン／オフや対象カテゴリは「設定 → 秘書」で変更できます。
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
 At Stand	駐機中
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
@@ -346,6 +348,7 @@ Attribution	出典
 Audiences ride your trains to the evening show and home after ten; its tickets are its income. Dark on Mondays.	観客があなたの列車で夜の公演に訪れ、10時過ぎに帰ります。チケットが収入です。月曜休演。
 Auto	自動
 Auto gauge	自動軌間
+Auto-slow at 60× and faster	60×以上で異常時に自動減速
 Automated shuttle	自動運転シャトル
 Automatic	自動
 Automatic (Departure & Arrival)	自動（発車／到着で切替）
@@ -592,7 +595,9 @@ Cars: {0} a car · {1} doors	車両：1両 {0} 人 · ドア {1} か所
 Cash	現金
 Cash at the end	期末現金
 Cash at the start	期首現金
+Cash crisis	資金危機
 Cash flows	キャッシュフロー
+Cash is below zero with {0} day{1} left before insolvency.	資金が赤字です。あと{0}日で破産します。
 Cash is below zero.	現金がマイナスです。
 Catchment & Demographics	駅勢圏と人口
 Catchment coverage	駅勢圏のカバー

@@ -166,13 +166,15 @@ extension GameSession {
     /// crossovers (``missingStationCrossovers(of:in:)``) are looked for in
     /// the draft itself.
     func stationCrossovers(
-        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), in world: GameWorld, lookingIn: GameWorld? = nil
+        of stretch: (edge: TrackEdgeID, start: Int64, end: Int64), in world: GameWorld, lookingIn: GameWorld? = nil,
+        ends: StationTemplateCrossovers = .both
     ) -> [PlayerCommand.TrackStretch] {
+        guard ends.anyEnabled else { return [] }
         let track = lookingIn ?? self.world
         guard let geometry = track.trackGeometry(of: stretch.edge) else { return [] }
         let margin = DoubleTrack.crossoverMargin, reach = DoubleTrack.crossoverReach
         var pairs: [(onBeside: WorldCoordinate, onTrack: WorldCoordinate)] = []
-        for forward in [false, true] {
+        for forward in [false, true] where ends.includes(forward: forward) {
             guard !turnout(from: stretch, forward: forward, within: DoubleTrack.stationCrossoverReach, in: track) else { continue }
             // Along the tapped edge: the turnout on it, then where the
             // crossover meets the track beside, one reach further out.

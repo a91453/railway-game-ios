@@ -108,13 +108,30 @@ public enum StationLayout: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// A station's layout as planned (decision 507): the platform, then each
-/// platform track in order, then the stretches of track taken up.
+/// A station's layout as planned (decision 507; decision 1206 adds optional
+/// front/rear crossovers past island turnouts): the platform, then each
+/// platform track in order, then the stretches of track taken up, then any
+/// crossovers joining the two main tracks.
 public struct StationLayoutPlan: Hashable, Sendable {
     public let layout: StationLayout
     let platform: PlayerCommand.PlatformAddition
     let tracks: [PlatformTrackPlan]
     let removed: [TrackEdgeID]
+    let crossovers: [PlayerCommand.TrackStretch]
+
+    init(
+        layout: StationLayout,
+        platform: PlayerCommand.PlatformAddition,
+        tracks: [PlatformTrackPlan],
+        removed: [TrackEdgeID],
+        crossovers: [PlayerCommand.TrackStretch] = []
+    ) {
+        self.layout = layout
+        self.platform = platform
+        self.tracks = tracks
+        self.removed = removed
+        self.crossovers = crossovers
+    }
 }
 
 /// Why a layout cannot be laid where the platform was picked.
@@ -149,6 +166,7 @@ struct StationLayoutMemo {
         let start: Int64
         let end: Int64
         let layout: StationLayout
+        let crossovers: StationTemplateCrossovers
         let station: StationID?
         let language: DisplayLanguage
         let commandRevision: Int
@@ -237,8 +255,8 @@ extension GameSession {
         guard layout.isLaidByLayout, let stretch = networkPlatformStretch else { return nil }
         _ = world
         let key = StationLayoutMemo.Key(
-            edge: stretch.edge, start: stretch.start, end: stretch.end, layout: layout, station: platformStationID,
-            language: language, commandRevision: commandRevision
+            edge: stretch.edge, start: stretch.start, end: stretch.end, layout: layout, crossovers: stationTemplateCrossovers,
+            station: platformStationID, language: language, commandRevision: commandRevision
         )
         if let memo = stationLayoutMemo, memo.key == key { return memo.preview }
         if !now, waits(for: .stationLayout, workOut: { _ = $0.networkStationLayoutPreview(now: true) }) { return nil }
@@ -254,7 +272,7 @@ extension GameSession {
         case .failure(let refusal):
             preview = StationLayoutPreview(cost: nil, problem: refusal.text)
         case .success(let draft):
-            switch stationLayoutPlan(layout, platform: draft.addition) {
+            switch stationLayoutPlan(layout, platform: draft.addition, crossovers: stationTemplateCrossovers) {
             case .failure(let problem):
                 preview = StationLayoutPreview(cost: nil, problem: problem.text(in: language))
             case .success(let plan):
@@ -280,9 +298,18 @@ extension GameSession {
     /// file's header): each step on a copy of the world after the one
     /// before. A loop goes on the side clear of the track beside, or for
     /// single track the left first, else the right.
-    func stationLayoutPlan(_ layout: StationLayout, platform addition: PlayerCommand.PlatformAddition)
-        -> Result<StationLayoutPlan, StationLayoutProblem>
-    {
+    func stationLayoutPlan(
+        _ layout: StationLayout, platform addition: PlayerCommand.PlatformAddition,
+        crossovers crossoverEnds: StationTemplateCrossovers = .both
+    ) -> Result<StationLayoutPlan, StationLayoutProblem> {
+        let islandCrossoverPairs: [(onBeside: WorldCoordinate, onTrack: WorldCoordinate)] = switch layout {
+        case .doubleIsland, .doubleTwoIslands:
+            addition.levelling == nil
+                ? islandLayoutCrossoverPairs(for: (addition.edge, addition.start, addition.end), ends: crossoverEnds, in: world)
+                : []
+        case .singleSide, .singleIsland, .doubleSide:
+            []
+        }
         var probe = world.pricingCopy()
         let outcome: PlayerCommand.Outcome
         do throws(GameError) {
@@ -368,7 +395,8 @@ extension GameSession {
             }
             removed = taken
         }
-        return .success(StationLayoutPlan(layout: layout, platform: addition, tracks: tracks, removed: removed))
+        let laidCrossovers = islandCrossoverPairs.isEmpty ? [] : planIslandLayoutCrossovers(from: islandCrossoverPairs, in: &probe)
+        return .success(StationLayoutPlan(layout: layout, platform: addition, tracks: tracks, removed: removed, crossovers: laidCrossovers))
     }
 
     /// The middle of `stretch` in `world`.

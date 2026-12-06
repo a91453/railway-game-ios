@@ -598,13 +598,13 @@ extension GameSession {
     ) -> [PlayerCommand.TrackStretch] {
         let key = PlatformBesideMemo.Key(edge: stretch.edge, start: stretch.start, end: stretch.end, commandRevision: commandRevision)
         if let memo = stationCrossoverMemo, memo.key == key { return memo.crossovers }
-        var crossovers = stationCrossovers(of: stretch, in: probe)
+        var crossovers = stationCrossovers(of: stretch, in: probe, ends: stationTemplateCrossovers)
         if let beside, beside.levelling == nil,
            let tapped = probe.network.platforms(on: stretch.edge).first(where: { $0.start < stretch.end && stretch.start < $0.end }),
            let other = probe.network.platforms(on: beside.edge).first(where: { $0.station == tapped.station && $0.start < beside.end && beside.start < $0.end }),
            let near = nearTurnoutDistance(from: other, station: tapped.station, in: probe),
            near < nearTurnoutDistance(from: tapped, station: tapped.station, in: probe) ?? .max {
-            let flipped = stationCrossovers(of: (other.edge, other.start, other.end), in: probe, lookingIn: probe)
+            let flipped = stationCrossovers(of: (other.edge, other.start, other.end), in: probe, lookingIn: probe, ends: stationTemplateCrossovers)
             if flipped.count >= crossovers.count { crossovers = flipped }
         }
         stationCrossoverMemo = (key, crossovers)
@@ -828,10 +828,14 @@ extension GameSession {
         }
         // Decision 193: a command the log keeps, levelling and all.
         // Decision 507: with the tracks the layout lays round it, as one.
+        // Decision 1206: with any template crossovers toggled on.
         let command: PlayerCommand
+        var layoutCrossoverCount = 0
         if layout.isLaidByLayout {
-            switch stationLayoutPlan(layout, platform: addition) {
-            case .success(let plan): command = .buildStationLayout(plan)
+            switch stationLayoutPlan(layout, platform: addition, crossovers: stationTemplateCrossovers) {
+            case .success(let plan):
+                command = .buildStationLayout(plan)
+                layoutCrossoverCount = plan.crossovers.count
             case .failure(let problem):
                 message = StatusMessage(kind: .failure, text: problem.text(in: language))
                 return
@@ -839,13 +843,14 @@ extension GameSession {
         } else {
             command = .addPlatform(addition)
         }
+        let layoutCrossoversText = layoutCrossoverCount == 0 ? "" : stationCrossoverText(layoutCrossoverCount, built: true)
         let added: Bool
         do throws(GameError) {
             let outcome = try performCommand(command)
             let done = outcome.stretch ?? stretch
             // Decision 747: levelling is not reported (decision 190 said
             // how much was levelled, for what); the ✓ showed the whole price.
-            message = StatusMessage(kind: .success, text: outcome.station.map { text($0, on: done, in: world) } ?? "")
+            message = StatusMessage(kind: .success, text: outcome.station.map { text($0, on: done, in: world) + layoutCrossoversText } ?? "")
             endFollowIfGone()
             added = true
             if chosen == nil { built = outcome.station?.id }

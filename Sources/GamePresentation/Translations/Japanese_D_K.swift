@@ -93,6 +93,7 @@ Direct	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
+Dismiss slowdown notice	減速通知を閉じる
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -207,6 +208,7 @@ Empty land	空き地
 Empty run	回送
 End	終点
 End Tour	巡礼を終了
+End crossover	終点側渡り線
 End of the run	運行終了
 Ending here	当駅止まり
 Energy	エネルギー
@@ -404,6 +406,7 @@ Fukuoka’s people	福岡の人口
 Fukuoka’s terrain	福岡の地形
 Full	満員
 Full railway museum	鉄道博物館の展示を満杯にする
+Full stations	満員駅
 Full-height	フルスクリーン型ホームドア
 Fullest Day {0} at {1}%	最混雑：{0}日目、{1}%
 Fullest hour	最混雑時間帯
@@ -442,6 +445,8 @@ Go Back to an Autosave…	自動保存に戻る…
 Go Back to an Earlier Version?	以前のバージョンに戻しますか？
 Go back to the standard day?	標準ダイヤに戻しますか？
 Go to Build	「建設」へ
+Go to Station	駅を見る
+Go to Train	列車を見る
 Go to {0}	{0}へ移動
 Go to…	移動…
 Goal met: {0}	目標達成：{0}
@@ -573,6 +578,7 @@ House tax (annual)	家屋税（年次）
 How It Runs	運行状況
 How can it be made to happen again?	どうすれば再現できますか？
 How dear land is in each place of a real-world map of Taiwan, against the rest of the country: what buying land for your buildings costs, what they let for, and what clearing homes and shops for a line costs.	台湾の実在の地図の各地で、土地が全国と比べてどれだけ高いか。建物用地の購入費、建物の賃料、路線のために住宅や店舗を立ち退かせる費用に使います。
+How do 1-, 2- and 4-track station templates work?	1線・2線・4線の駅テンプレートはどう使いますか？
 How do I customize station melodies, cab chimes and share codes?	発車メロディや車内放送チャイムの設定、共有コードの使い方は？
 How do I use the 3D cab view?	3D運転台ビューはどう切り替えますか？
 How do freight exports and material storage rent work?	貨物の域外販売と建材の保管料はどう計算されますか？
@@ -606,6 +612,7 @@ Import from Files	「ファイル」から読み込む
 Imported "{0}".	「{0}」を読み込みました。
 Imported melody "{0}".	メロディ「{0}」を読み込みました。
 Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
+In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.	「建設 → 駅」で1線・2線・4線のテンプレートカードを選び、線路をタップして ✓ を押します。各テンプレートは対応するホーム配置と推奨両数（4両・6両・8両）を自動で設定します。複線では2線テンプレートで島式・相対式を切り替えられ、2線・4線とも建設前に始点側・終点側の渡り線を個別にオン／オフできます。
 In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
 In Service	運行中
@@ -648,6 +655,7 @@ Interest in all	利息合計
 Interest paid	利息の支払
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動
+Island	島式
 Island Airport	離島空港
 Island airport	離島の空港
 Island airport up close	離島空港を間近で
