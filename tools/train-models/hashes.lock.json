@@ -2801,6 +2801,30 @@
       "hash": "e61f4d08a66ec252",
       "triangles": 276
     },
+    "prop-shrub-bank": {
+      "hash": "5c2319658ad62ec0",
+      "triangles": 80
+    },
+    "prop-shrub-bank-far": {
+      "hash": "9d8374ab9e9999dc",
+      "triangles": 32
+    },
+    "prop-shrub-flower": {
+      "hash": "acda4da1b1d53f15",
+      "triangles": 98
+    },
+    "prop-shrub-flower-far": {
+      "hash": "1dd921a1539d8a3d",
+      "triangles": 44
+    },
+    "prop-shrub-round": {
+      "hash": "107340145de99fb5",
+      "triangles": 96
+    },
+    "prop-shrub-round-far": {
+      "hash": "cd0476e50d84ac59",
+      "triangles": 42
+    },
     "prop-signalAmber": {
       "hash": "37d1c6fe4dbf87d6",
       "triangles": 308
@@ -2824,6 +2848,54 @@
     "prop-tree": {
       "hash": "1d955bff82c6ceb3",
       "triangles": 76
+    },
+    "prop-tree-broadleaf": {
+      "hash": "7d641070039fefa6",
+      "triangles": 214
+    },
+    "prop-tree-broadleaf-far": {
+      "hash": "9f650fd0b5a9c14a",
+      "triangles": 90
+    },
+    "prop-tree-cypress": {
+      "hash": "70e439ad771f17c4",
+      "triangles": 192
+    },
+    "prop-tree-cypress-far": {
+      "hash": "8aad08d88e8a5e82",
+      "triangles": 88
+    },
+    "prop-tree-icho": {
+      "hash": "ff20cf7ff920ea21",
+      "triangles": 178
+    },
+    "prop-tree-icho-far": {
+      "hash": "c1f71f3704f1bcfa",
+      "triangles": 72
+    },
+    "prop-tree-palm": {
+      "hash": "783f279e5def359d",
+      "triangles": 244
+    },
+    "prop-tree-palm-far": {
+      "hash": "85b66fe195456d27",
+      "triangles": 106
+    },
+    "prop-tree-sakura": {
+      "hash": "7982be0759aa46c0",
+      "triangles": 250
+    },
+    "prop-tree-sakura-far": {
+      "hash": "bd7964462b886d42",
+      "triangles": 106
+    },
+    "prop-tree-spruce": {
+      "hash": "dbf021ae047c4161",
+      "triangles": 228
+    },
+    "prop-tree-spruce-far": {
+      "hash": "846d4eb5819128ff",
+      "triangles": 100
     },
     "prop-vending": {
       "hash": "b7460e927afec7f3",

@@ -319,6 +319,10 @@ public struct Map3DModelPack: Sendable {
         // Decision 1202 (NATURE-WATERFOWL-GLB): calm-water mallard duck, mute
         // swan and juvenile swanling, before the route buses.
         groups.append { Map3DWaterfowl.drawn }
+        // Decision 1204 (NATURE-TREES-SHRUBS-GLB): studio closed low-poly
+        // species trees (6 species near/far) and shrubs (3 types near/far),
+        // before the route buses.
+        groups.append { Map3DNatureTrees.drawn }
         // Registered bus models (Map3DBusRegistry), placed immediately before
         // the standard route bus so it remains last.
         groups.append { Map3DBusRegistry.drawn }

@@ -116,6 +116,7 @@ final class Map3DPaletteGuardTests: XCTestCase {
         check(Map3DGarbageTruck.meshPalette, "garbage and recycling trucks")
         check(Prop.BusStopPole.palette, "Taiwan bus stop pole")
         check(Map3DWaterfowl.meshPalette, "calm-water waterfowl")
+        check(Map3DNatureTrees.meshPalette, "studio nature trees and shrubs")
     }
 
     /// Universal architectural palette slots exist, are pairwise distinct,

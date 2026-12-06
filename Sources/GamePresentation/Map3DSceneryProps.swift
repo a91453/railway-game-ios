@@ -237,11 +237,22 @@ extension Map3DScene.Builder {
     }
 
     /// A bush clump on `foot`, turned by `turn` (0–1), its size and green
-    /// from `share`, `size` (0–1).
-    private mutating func addBushClump(at foot: Map3DPoint, turn: Float, size: Float, large: Bool) {
-        guard let model = Self.sceneryModels[large ? .bushesLarge : .bushes] else { return }
+    /// from `size`, mixing ``Map3DSceneryProp`` bushes with ``Map3DNatureTrees``
+    /// studio shrubs on non-snow maps (decision 1204).
+    private mutating func addBushClump(at foot: Map3DPoint, turn: Float, size: Float, large: Bool, bank: Bool = false, mix: Float = 0) {
         let angle = turn * 2 * Float.pi
-        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: Map3DPoint(cosf(angle), 0, sinf(angle)), scale: 0.85 + 0.35 * size,
+        let forward = Map3DPoint(cosf(angle), 0, sinf(angle))
+        if let shrub = Map3DNatureTrees.shrubSpecies(bank: bank, snow: look.snow, random: mix),
+           let model = Self.natureTreeModels[shrub] {
+            let y = bank ? naturePlantFootY(x: foot.x, z: foot.z, radius: 1.0, maxTuck: 0.20) : drawnGround(x: foot.x, z: foot.z)
+            let grounded = Map3DPoint(foot.x, y, foot.z)
+            props[key(of: grounded), default: []].append(
+                .prop(model, at: grounded, forward: forward, scale: 0.85 + 0.30 * size, tint: Map3DNatureTrees.neutralTint)
+            )
+            return
+        }
+        guard let model = Self.sceneryModels[large ? .bushesLarge : .bushes] else { return }
+        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward, scale: 0.85 + 0.35 * size,
                                                     tint: Self.pick(Map3DSceneryProp.bushGreens, size)))
     }
 
@@ -257,7 +268,8 @@ extension Map3DScene.Builder {
                 let footprint = corners.map { spot + front.forward * $0.0 + right * $0.1 }
                 guard isClear(footprint, facing: front.forward) else { continue }
                 let r = { (salt: Int32) in map3DRandom(Int32(index), Int32(number), salt: salt) }
-                addBushClump(at: Map3DPoint(spot.x, drawnGround(x: spot.x, z: spot.z) + 0.05, spot.z), turn: r(90), size: r(91), large: number < 2)
+                addBushClump(at: Map3DPoint(spot.x, drawnGround(x: spot.x, z: spot.z) + 0.05, spot.z),
+                             turn: r(90), size: r(91), large: number < 2, bank: false, mix: r(92))
             }
         }
     }
@@ -289,7 +301,8 @@ extension Map3DScene.Builder {
                 let spot = Map3DPoint(x, 0, z)
                 guard r(102) < 0.7, isInside(spot, state.baseMap.grassCells), !isOverWater(spot),
                       !Self.isNearRoad(x: x, z: z, pieces[key] ?? [], margin: 3) else { continue }
-                addBushClump(at: Map3DPoint(x, drawnGround(x: x, z: z), z), turn: r(103), size: r(104), large: r(105) < 0.4)
+                addBushClump(at: Map3DPoint(x, drawnGround(x: x, z: z), z),
+                             turn: r(103), size: r(104), large: r(105) < 0.4, bank: true, mix: r(106))
             }
         }
     }

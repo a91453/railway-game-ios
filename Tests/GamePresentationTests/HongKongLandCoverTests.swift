@@ -77,7 +77,11 @@ final class HongKongLandCoverTests: XCTestCase {
     }
 
     private static func trees(_ scene: Map3DScene) -> [Map3DInstance] {
-        let models = Set((Map3DSceneryProp.conifers.compactMap { Map3DScene.Builder.sceneryModels[$0] }) + [Map3DScene.Builder.propModels[.tree]].compactMap { $0 })
+        let models = Set(
+            Map3DSceneryProp.conifers.compactMap { Map3DScene.Builder.sceneryModels[$0] }
+                + [Map3DScene.Builder.propModels[.tree]].compactMap { $0 }
+                + Map3DNatureTrees.treeUnits.compactMap { Map3DScene.Builder.natureTreeModels[$0] }
+        )
         return scene.chunks.flatMap(\.props).filter { models.contains($0.model) }
     }
 }

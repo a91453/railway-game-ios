@@ -1402,9 +1402,23 @@ extension Map3DScene.Builder {
                             guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                             // Its left, where a light's arm reaches, toward the road.
                             let forward = side > 0 ? Map3DPoint(Float(-along.x), 0, Float(-along.z)) : Map3DPoint(Float(along.x), 0, Float(along.z))
-                            let scale: Float = rule.prop == .tree ? 0.8 + 0.45 * map3DRandom(seed.0, seed.1, salt: 72) : 1
-                            let tint = rule.prop == .tree ? Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73)) : Map3DColor.rgb(0xFFFFFF)
-                            props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward, scale: scale, tint: tint))
+                            var drawnModel = model
+                            var scale: Float = 1
+                            var tint = Map3DColor.rgb(0xFFFFFF)
+                            if rule.prop == .tree {
+                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72)
+                                if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,
+                                                                                random: map3DRandom(seed.0, seed.1, salt: 75)),
+                                   let speciesModel = Self.natureTreeModels[species] {
+                                    drawnModel = speciesModel
+                                    scale = 0.85 + 0.30 * sizeRandom
+                                    tint = Map3DNatureTrees.neutralTint
+                                } else {
+                                    scale = 0.8 + 0.45 * sizeRandom
+                                    tint = Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73))
+                                }
+                            }
+                            props[key(of: foot), default: []].append(.prop(drawnModel, at: foot, forward: forward, scale: scale, tint: tint))
                         }
                     }
                 }

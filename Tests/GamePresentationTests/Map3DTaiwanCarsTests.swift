@@ -79,6 +79,7 @@ final class Map3DTaiwanCarsTests: XCTestCase {
             Map3DTurningRides.drawn.count,
             Map3DTracksideMicroAnim.drawn.count,
             Map3DWaterfowl.drawn.count,
+            Map3DNatureTrees.drawn.count,
             Map3DBusRegistry.drawn.count,
         ]
         let between = betweenCounts.reduce(0, +)
