@@ -170,17 +170,117 @@ final class Map3DPlacementAuditTests: XCTestCase {
         try Self.check(Self.sample, baseline: Map3DPlacementAuditBaseline.sample, name: "sample")
     }
 
-    /// Nightly and by hand (`PLACEMENT_AUDIT=1`; on Linux Taiwan alone
-    /// took 83 minutes on 2026-12-04, Japan 17): ``whole`` against
-    /// ``Map3DPlacementAuditBaseline/whole``; `PLACEMENT_AUDIT_ONLY=<country>`
-    /// (`taiwan`, `hongKong`, `japan`, `finland`) one country, or several
-    /// with commas between, as ci.yml's placement-audit jobs ask.
-    func testWholeAuditHoldsItsBaseline() throws {
-        guard ProcessInfo.processInfo.environment["PLACEMENT_AUDIT"] != nil else { throw XCTSkip("PLACEMENT_AUDIT=1 runs the whole audit") }
-        try Self.check(Self.whole, baseline: Map3DPlacementAuditBaseline.whole, name: "whole")
+    /// A balanced shard of one country's whole placement audit
+    /// (`PLACEMENT_AUDIT_PART=<index>/<total>`, 1-based).
+    ///
+    /// REVIEW-L46 P2-1 (`NIGHTLY-TAIWAN-AUDIT-TIMEOUT`): Taiwan's whole audit
+    /// spends ~90% of its time in the per-station surface platform check
+    /// (R1/R2) and ~8.5% in the road regions (D1–D11). Splitting a country
+    /// into `1/2` and `2/2` divides the surface stations across both shards
+    /// weighted against the road regions (each region counts as
+    /// ``regionStationWeight`` stations), while keeping R3, R4 and every road
+    /// region intact in the last shard (`index == total`) so the whole-country
+    /// baseline stays exact without splitting per-country baseline tables.
+    struct AuditPart: Equatable, Sendable {
+        let index: Int
+        let total: Int
+
+        /// Relative weight of one road region in surface-station equivalents
+        /// (measured on Linux: ~88 s per region vs ~50 s per station).
+        static let regionStationWeight = 2
+
+        static func parse(_ raw: String?) throws -> AuditPart? {
+            guard let raw, !raw.isEmpty else { return nil }
+            let pieces = raw.split(separator: "/", omittingEmptySubsequences: false)
+            guard pieces.count == 2,
+                  let index = Int(pieces[0]),
+                  let total = Int(pieces[1]),
+                  total >= 2,
+                  (1...total).contains(index) else {
+                throw NSError(domain: "Map3DPlacementAuditTests", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: "Invalid PLACEMENT_AUDIT_PART '\(raw)' (expected <1..N>/<N> with N >= 2)"
+                ])
+            }
+            return AuditPart(index: index, total: total)
+        }
+
+        /// Whether this shard audits the whole-network railway checks (R3, R4)
+        /// and every road region (D1–D11).
+        var includesRoadsAndRailway: Bool { index == total }
+
+        /// The contiguous half-open slice of surface stations this shard audits.
+        /// Across `index = 1...total`, the slices partition `0..<stationCount`
+        /// with no gaps and no overlaps.
+        func stationSlice(stationCount: Int, regionCount: Int) -> Range<Int> {
+            guard stationCount > 0 else { return 0..<0 }
+            let totalUnits = stationCount + regionCount * Self.regionStationWeight
+            let lower = min(stationCount, (index - 1) * totalUnits / total)
+            let upper = index == total ? stationCount : min(stationCount, index * totalUnits / total)
+            return lower..<upper
+        }
     }
 
-    static func check(_ scope: Scope, baseline: [String: [Country: Int]], name: String,
+    /// Nightly and by hand (`PLACEMENT_AUDIT=1`; on Linux Taiwan alone
+    /// reached 152–180+ minutes before REVIEW-L46 P2-1 sharded it): ``whole``
+    /// against ``Map3DPlacementAuditBaseline/whole``;
+    /// `PLACEMENT_AUDIT_ONLY=<country>` (`taiwan`, `hongKong`, `japan`,
+    /// `finland`) one country, or several with commas between, and optional
+    /// `PLACEMENT_AUDIT_PART=<k>/<n>` to split one country across `n` balanced
+    /// jobs as ci.yml's placement-audit matrix asks.
+    func testWholeAuditHoldsItsBaseline() throws {
+        guard ProcessInfo.processInfo.environment["PLACEMENT_AUDIT"] != nil else { throw XCTSkip("PLACEMENT_AUDIT=1 runs the whole audit") }
+        let part = try AuditPart.parse(ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_PART"])
+        try Self.check(Self.whole, baseline: Map3DPlacementAuditBaseline.whole, name: "whole", part: part)
+    }
+
+    /// REVIEW-L46 P2-1: `AuditPart` partitions surface stations and road/rail
+    /// checks with 100% coverage, zero gaps, zero overlaps and balanced load.
+    func testAuditPartPartitionCoversEveryStationAndRegionOnce() throws {
+        XCTAssertNil(try AuditPart.parse(nil))
+        XCTAssertNil(try AuditPart.parse(""))
+        XCTAssertEqual(try AuditPart.parse("1/2"), AuditPart(index: 1, total: 2))
+        XCTAssertEqual(try AuditPart.parse("2/2"), AuditPart(index: 2, total: 2))
+        for invalid in ["0/2", "3/2", "1/1", "1/0", "abc", "1/2/3", "/2", "1/"] {
+            XCTAssertThrowsError(try AuditPart.parse(invalid), "Expected '\(invalid)' to be rejected")
+        }
+
+        let taiwanRegions = Self.regions.filter { $0.country == .taiwan }.count
+        XCTAssertGreaterThan(taiwanRegions, 0)
+
+        for total in [2, 3] {
+            for regionCount in [0, taiwanRegions] {
+                for stationCount in [0, 1, 2, 10, 159, 160, 181] {
+                    var covered: [Int] = []
+                    var roadsOwners = 0
+                    for index in 1...total {
+                        let part = AuditPart(index: index, total: total)
+                        let slice = part.stationSlice(stationCount: stationCount, regionCount: regionCount)
+                        XCTAssertGreaterThanOrEqual(slice.lowerBound, 0)
+                        XCTAssertLessThanOrEqual(slice.lowerBound, slice.upperBound)
+                        XCTAssertLessThanOrEqual(slice.upperBound, stationCount)
+                        covered.append(contentsOf: slice)
+                        if part.includesRoadsAndRailway { roadsOwners += 1 }
+                    }
+                    XCTAssertEqual(covered, Array(0..<stationCount), "stations must be partitioned without gaps or overlaps")
+                    XCTAssertEqual(roadsOwners, 1, "roads and whole-network railway checks must run in exactly one shard")
+                }
+            }
+        }
+
+        // Weighted balance check for Taiwan's two-way split: part 1 takes more
+        // stations to offset part 2's road regions.
+        let part1 = AuditPart(index: 1, total: 2)
+        let part2 = AuditPart(index: 2, total: 2)
+        let slice1 = part1.stationSlice(stationCount: 160, regionCount: taiwanRegions)
+        let slice2 = part2.stationSlice(stationCount: 160, regionCount: taiwanRegions)
+        let load1 = slice1.count
+        let load2 = slice2.count + taiwanRegions * AuditPart.regionStationWeight
+        XCTAssertLessThanOrEqual(abs(load1 - load2), 1)
+        XCTAssertFalse(part1.includesRoadsAndRailway)
+        XCTAssertTrue(part2.includesRoadsAndRailway)
+    }
+
+    static func check(_ scope: Scope, baseline: [String: [Country: Int]], name: String, part: AuditPart? = nil,
                       file: StaticString = #filePath, line: UInt = #line) throws {
         var counts: [String: [Country: Int]] = [:]
         // `PLACEMENT_AUDIT_ONLY=japan` counts one country (and holds only
@@ -188,28 +288,46 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let only = (ProcessInfo.processInfo.environment["PLACEMENT_AUDIT_ONLY"] ?? "").split(separator: ",")
             .compactMap { Country(rawValue: String($0)) }
         let countries = only.isEmpty ? Country.allCases : only
+        if part != nil {
+            XCTAssertEqual(countries.count, 1, "PLACEMENT_AUDIT_PART requires a single country in PLACEMENT_AUDIT_ONLY", file: file, line: line)
+            XCTAssertTrue(scope.stations, "PLACEMENT_AUDIT_PART applies only to scopes that audit stations", file: file, line: line)
+            for country in countries {
+                XCTAssertEqual(baseline["R1"]?[country] ?? 0, 0,
+                               "PLACEMENT_AUDIT_PART requires R1 baseline == 0 for \(country.rawValue) so per-shard checks match the whole",
+                               file: file, line: line)
+                XCTAssertEqual(baseline["R2"]?[country] ?? 0, 0,
+                               "PLACEMENT_AUDIT_PART requires R2 baseline == 0 for \(country.rawValue) so per-shard checks match the whole",
+                               file: file, line: line)
+            }
+        }
+        let label = part.map { "\(name) (\($0.index)/\($0.total))" } ?? name
         for country in countries {
             let started = Date()
-            let found = try count(country, scope: scope)
+            let found = try count(country, scope: scope, part: part)
             for (category, number) in found { counts[category, default: [:]][country] = number }
-            say("PLACEMENT-AUDIT \(name) \(country.rawValue) in \(String(format: "%.0f", Date().timeIntervalSince(started))) s\n")
+            say("PLACEMENT-AUDIT \(label) \(country.rawValue) in \(String(format: "%.0f", Date().timeIntervalSince(started))) s\n")
         }
+        let checkedCategories: Set<String> = (part?.includesRoadsAndRailway ?? true)
+            ? Set(Map3DPlacementAuditBaseline.counted)
+            : ["R1", "R2"]
         var over: [String] = [], under: [String] = []
-        say("PLACEMENT-AUDIT \(name) category: taiwan hongKong japan finland (baseline)\n")
-        for category in Map3DPlacementAuditBaseline.counted {
+        say("PLACEMENT-AUDIT \(label) category: taiwan hongKong japan finland (baseline)\n")
+        for category in Map3DPlacementAuditBaseline.counted where checkedCategories.contains(category) {
             let measured = Country.allCases.map { counts[category]?[$0] ?? 0 }
             let allowed = Country.allCases.map { baseline[category]?[$0] ?? 0 }
-            say("PLACEMENT-AUDIT \(name) \(category): \(measured.map(String.init).joined(separator: " ")) (\(allowed.map(String.init).joined(separator: " ")))\n")
+            say("PLACEMENT-AUDIT \(label) \(category): \(measured.map(String.init).joined(separator: " ")) (\(allowed.map(String.init).joined(separator: " ")))\n")
             for (country, (now, budget)) in zip(Country.allCases, zip(measured, allowed)) where countries.contains(country) {
                 if now > budget { over.append("\(category) \(country.rawValue) \(now) > \(budget)") }
                 if now < budget { under.append("\(category) \(country.rawValue) \(now) < \(budget): lower it to \(now)") }
             }
         }
-        for category in Map3DPlacementAuditBaseline.uncounted.keys.sorted() {
-            say("PLACEMENT-AUDIT \(name) \(category): not counted (\(Map3DPlacementAuditBaseline.uncounted[category]!))\n")
+        if part?.includesRoadsAndRailway ?? true {
+            for category in Map3DPlacementAuditBaseline.uncounted.keys.sorted() {
+                say("PLACEMENT-AUDIT \(label) \(category): not counted (\(Map3DPlacementAuditBaseline.uncounted[category]!))\n")
+            }
         }
-        XCTAssertEqual(over, [], "\(name): more laid wrong than Map3DPlacementAuditBaseline.swift allows", file: file, line: line)
-        XCTAssertEqual(under, [], "\(name): fewer than the baseline: lower it in Map3DPlacementAuditBaseline.swift in the same pull request",
+        XCTAssertEqual(over, [], "\(label): more laid wrong than Map3DPlacementAuditBaseline.swift allows", file: file, line: line)
+        XCTAssertEqual(under, [], "\(label): fewer than the baseline: lower it in Map3DPlacementAuditBaseline.swift in the same pull request",
                        file: file, line: line)
     }
 
@@ -274,14 +392,14 @@ final class Map3DPlacementAuditTests: XCTestCase {
         return (session, grades)
     }
 
-    static func count(_ country: Country, scope: Scope) throws -> [String: Int] {
+    static func count(_ country: Country, scope: Scope, part: AuditPart? = nil) throws -> [String: Int] {
         var counts: [String: Int] = [:]
         var owned: Set<String> = [], counted: Set<String> = []
         let run = starts(of: country).filter { start in
             scope.lines == nil || regions.contains { $0.country == country && $0.start == start && scope.regions.contains($0.name) }
         }
         for start in run {
-            let (found, bought, laid) = try count(country, start: start, scope: scope, owned: owned, counted: counted, last: start == run.last)
+            let (found, bought, laid) = try count(country, start: start, scope: scope, owned: owned, counted: counted, last: start == run.last, part: part)
             owned.formUnion(bought)
             counted.formUnion(laid)
             for (category, number) in found { counts[category, default: 0] += number }
@@ -293,7 +411,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
     /// lines it bought and the regions it counted: each region of `scope`
     /// not yet `counted` with track of this game in it (the first game to
     /// buy a line through it), or with none in any game, the `last`.
-    static func count(_ country: Country, start: Int, scope: Scope, owned: Set<String>, counted: Set<String>, last: Bool)
+    static func count(_ country: Country, start: Int, scope: Scope, owned: Set<String>, counted: Set<String>, last: Bool, part: AuditPart? = nil)
         throws -> (counts: [String: Int], bought: Set<String>, regions: Set<String>) {
         let (session, grades) = try game(country, start: start, buying: scope.lines?[country], owned: owned)
         say("PLACEMENT-AUDIT \(country.rawValue) \(start) bought \(grades.keys.sorted().joined(separator: " "))\n")
@@ -301,41 +419,52 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let snapshot = world.railwaySnapshot()
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         var counts: [String: Int] = [:]
+        let includesRoadsAndRailway = part?.includesRoadsAndRailway ?? true
         // The railway's, over the whole network (the lines this game bought).
-        let whole = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(minX: 0, minY: 0, maxX: 1, maxY: 1), world: world,
-                                       heights: session.heights)
-        counts["R3"] = zeroGround(snapshot, world: world, builder: whole)
-        let steep = overGrade(world: world, snapshot: snapshot, grades: grades)
-        counts["R4"] = steep.count
-        if !steep.isEmpty { say("PLACEMENT-AUDIT \(country.rawValue) R4: \(steep.joined(separator: ", "))\n") }
+        if includesRoadsAndRailway {
+            let whole = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(minX: 0, minY: 0, maxX: 1, maxY: 1), world: world,
+                                           heights: session.heights)
+            counts["R3"] = zeroGround(snapshot, world: world, builder: whole)
+            let steep = overGrade(world: world, snapshot: snapshot, grades: grades)
+            counts["R4"] = steep.count
+            if !steep.isEmpty { say("PLACEMENT-AUDIT \(country.rawValue) R4: \(steep.joined(separator: ", "))\n") }
+        }
         // The platforms of every station (R1, R2), each round its own.
         if scope.stations {
             let platformed = Set(snapshot.platforms.filter { $0.structure == .surface }.map(\.platform.station))
+            let allSurfaceStations = world.stations.filter { platformed.contains($0.id) }
+            let countryRegionCount = regions.filter { $0.country == country && scope.regions.contains($0.name) }.count
+            let slice = part?.stationSlice(stationCount: allSurfaceStations.count, regionCount: countryRegionCount)
+                ?? allSurfaceStations.startIndex..<allSurfaceStations.endIndex
+            let platformStarted = Date()
             var floating = 0, buried = 0
             var named: [String] = []
-            for station in world.stations where platformed.contains(station.id) {
+            for station in allSurfaceStations[slice] {
                 let found = platforms(of: station.id, at: station.point, world: world, session: session, snapshot: snapshot)
                 if found.floating { floating += 1 }
                 if found.buried { buried += 1 }
                 if found.floating || found.buried { named.append("\(station.name)\(found.floating ? " R1" : "")\(found.buried ? " R2" : "")") }
             }
+            say("PLACEMENT-AUDIT \(country.rawValue) platforms \(slice.lowerBound)..<\(slice.upperBound)/\(allSurfaceStations.count) in \(String(format: "%.0f", Date().timeIntervalSince(platformStarted))) s\n")
             if !named.isEmpty { say("PLACEMENT-AUDIT \(country.rawValue) platforms: \(named.joined(separator: ", "))\n") }
             counts["R1"] = floating
             counts["R2"] = buried
         }
         // The roads', region by region.
-        let tiles = try Self.tiles()
         var laid: Set<String> = []
-        for region in regions where region.country == country && scope.regions.contains(region.name) && !counted.contains(region.name) {
-            let at = frame.worldPosition(latitude: region.latitude, longitude: region.longitude)
-            let reach = half * Double(WorldCoordinate.unitsPerMetre)
-            let tracked = snapshot.edges.contains { $0.geometry.points.contains { abs(Double($0.x) - at.x) <= reach && abs(Double($0.y) - at.y) <= reach } }
-            guard tracked || last else { continue }
-            laid.insert(region.name)
-            var found = roads(in: region, world: world, session: session, snapshot: snapshot, frame: frame, tiles: tiles)
-            if scope.stations { found["R1"] = nil; found["R2"] = nil }
-            say("PLACEMENT-AUDIT \(country.rawValue) \(region.name): \(found.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))\n")
-            for (category, number) in found { counts[category, default: 0] += number }
+        if includesRoadsAndRailway {
+            let tiles = try Self.tiles()
+            for region in regions where region.country == country && scope.regions.contains(region.name) && !counted.contains(region.name) {
+                let at = frame.worldPosition(latitude: region.latitude, longitude: region.longitude)
+                let reach = half * Double(WorldCoordinate.unitsPerMetre)
+                let tracked = snapshot.edges.contains { $0.geometry.points.contains { abs(Double($0.x) - at.x) <= reach && abs(Double($0.y) - at.y) <= reach } }
+                guard tracked || last else { continue }
+                laid.insert(region.name)
+                var found = roads(in: region, world: world, session: session, snapshot: snapshot, frame: frame, tiles: tiles)
+                if scope.stations { found["R1"] = nil; found["R2"] = nil }
+                say("PLACEMENT-AUDIT \(country.rawValue) \(region.name): \(found.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))\n")
+                for (category, number) in found { counts[category, default: 0] += number }
+            }
         }
         return (counts, Set(grades.keys), laid)
     }

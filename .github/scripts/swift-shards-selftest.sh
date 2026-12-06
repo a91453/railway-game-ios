@@ -313,6 +313,156 @@ else
   failures=$((failures + 1))
 fi
 
+# REVIEW-L46 P2-1: every country in Map3DPlacementAuditTests.Country is covered
+# completely by ci.yml's placement-audit matrix, and any sharded country lists
+# every part 1/N..N/N exactly once with no gaps or duplicates.
+placement_audit_groups() {
+  python3 -I - "$1" "$2" <<'PY'
+import re, sys
+
+yml_path, swift_path = sys.argv[1], sys.argv[2]
+
+swift_text = open(swift_path, encoding="utf-8").read()
+m = re.search(r"enum\s+Country\s*:[^{]*\{([^}]*)\}", swift_text, re.S)
+if not m:
+    print("FAIL could not find enum Country in " + swift_path)
+    sys.exit(1)
+countries = []
+for line in m.group(1).splitlines():
+    line = re.sub(r"//.*", "", line).strip()
+    if line.startswith("case "):
+        for item in line[5:].split(","):
+            name = item.strip().split("=")[0].strip()
+            if name:
+                countries.append(name)
+
+entries = []
+in_job = False
+current = None
+for raw in open(yml_path, encoding="utf-8"):
+    line = raw.rstrip("\n")
+    if re.match(r"^  placement-audit:\s*$", line):
+        in_job = True
+        continue
+    if in_job and re.match(r"^  [a-z]", line):
+        in_job = False
+        continue
+    if not in_job:
+        continue
+    if re.match(r"^          - group:\s*", line):
+        current = {"only": None, "part": ""}
+        entries.append(current)
+        continue
+    if current is None:
+        continue
+    m_only = re.match(r"^            only:\s*(.+?)\s*$", line)
+    if m_only:
+        current["only"] = m_only.group(1).strip().strip("'\"")
+    m_part = re.match(r"^            part:\s*(.*?)\s*$", line)
+    if m_part:
+        current["part"] = m_part.group(1).strip().strip("'\"")
+
+errors = []
+seen = {}
+for e in entries:
+    if not e["only"]:
+        errors.append("entry missing only:")
+        continue
+    only_list = [c.strip() for c in e["only"].split(",") if c.strip()]
+    part = e["part"]
+    if part:
+        if len(only_list) != 1:
+            errors.append(f"sharded entry {e['only']} ({part}) must name a single country")
+            continue
+        pm = re.match(r"^(\d+)/(\d+)$", part)
+        if not pm:
+            errors.append(f"invalid part '{part}' for {only_list[0]}")
+            continue
+        idx, total = int(pm.group(1)), int(pm.group(2))
+        if total < 2 or not (1 <= idx <= total):
+            errors.append(f"out-of-range part '{part}' for {only_list[0]}")
+            continue
+        seen.setdefault(only_list[0], []).append((idx, total))
+    else:
+        for c in only_list:
+            seen.setdefault(c, []).append(None)
+
+for c in countries:
+    parts = seen.get(c)
+    if not parts:
+        errors.append(f"missing country {c}")
+    elif all(p is None for p in parts):
+        if len(parts) != 1:
+            errors.append(f"duplicate country {c}")
+    elif any(p is None for p in parts):
+        errors.append(f"mixed sharded and unsharded entries for {c}")
+    else:
+        totals = {t for _, t in parts}
+        if len(totals) != 1:
+            errors.append(f"inconsistent shard totals for {c}: {sorted(totals)}")
+            continue
+        total = next(iter(totals))
+        indices = sorted(i for i, _ in parts)
+        if indices != list(range(1, total + 1)):
+            errors.append(f"incomplete or duplicate shards for {c}: got {indices} of {total}")
+
+for c in sorted(seen):
+    if c not in countries:
+        errors.append(f"unknown country {c}")
+
+if errors:
+    print("FAIL placement-audit matrix: " + "; ".join(errors))
+    sys.exit(1)
+print("ok   says  every placement-audit country and shard is covered once in ci.yml")
+PY
+}
+placement_audit_groups "$ci_yml" "$tests_dir/Map3DPlacementAuditTests.swift" || failures=$((failures + 1))
+# And the check can fail: missing shard or missing country is caught.
+cat >"$work/placement.swift" <<'SWIFT'
+    enum Country: String, CaseIterable, Sendable {
+        case taiwan, hongKong, japan, finland
+    }
+SWIFT
+cat >"$work/placement-missing-shard.yml" <<'YAML'
+  placement-audit:
+          - group: taiwan-1
+            only: taiwan
+            part: "1/2"
+          - group: japan
+            only: japan
+            part: ""
+          - group: hong-kong-and-finland
+            only: hongKong,finland
+            part: ""
+YAML
+if out="$(placement_audit_groups "$work/placement-missing-shard.yml" "$work/placement.swift")"; then
+  echo "FAIL a placement-audit matrix missing taiwan 2/2 must fail: $out"
+  failures=$((failures + 1))
+elif [[ "$out" == *"incomplete or duplicate shards for taiwan"* ]]; then
+  echo "ok   says  a placement-audit matrix missing a shard fails"
+else
+  echo "FAIL unexpected error for missing shard: $out"
+  failures=$((failures + 1))
+fi
+cat >"$work/placement-missing-country.yml" <<'YAML'
+  placement-audit:
+          - group: taiwan
+            only: taiwan
+            part: ""
+          - group: japan
+            only: japan
+            part: ""
+YAML
+if out="$(placement_audit_groups "$work/placement-missing-country.yml" "$work/placement.swift")"; then
+  echo "FAIL a placement-audit matrix missing countries must fail: $out"
+  failures=$((failures + 1))
+elif [[ "$out" == *"missing country hongKong"* && "$out" == *"missing country finland"* ]]; then
+  echo "ok   says  a placement-audit matrix missing a country fails"
+else
+  echo "FAIL unexpected error for missing country: $out"
+  failures=$((failures + 1))
+fi
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"

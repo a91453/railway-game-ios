@@ -497,10 +497,16 @@ extension GameWorld {
     private func runPullOut(of line: ServiceLine, to station: StationID, way: RingDirection? = nil, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
         var best: (index: Int, trip: LineTrip, seconds: Int64)?
         for depot in line.depots {
-            guard let index = line.trains.lazy.compactMap({ id in self.trainIndexFast(of: id) }).first(where: { index in
-                let train = self.trains[index]
-                return train.execution == nil && train.movement.rate > 0 && self.isStopped(train, at: depot)
-            }), let placement = trains[index].placement else { continue }
+            var foundIndex: Int?
+            for id in line.trains {
+                guard let candidate = trainIndexFast(of: id) else { continue }
+                let train = trains[candidate]
+                if train.execution == nil && train.movement.rate > 0 && isStopped(train, at: depot) {
+                    foundIndex = candidate
+                    break
+                }
+            }
+            guard let index = foundIndex, let placement = trains[index].placement else { continue }
             let trip: LineTrip?
             let query = RunDepotQuery(train: trains[index].id, from: placement, to: station, way: way)
             if let known = memo.runDepotTrips[query] {

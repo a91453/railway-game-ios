@@ -17,6 +17,7 @@ public final class SettingsCache: @unchecked Sendable {
     public static let shared = SettingsCache(defaults: .standard)
 
     private let defaults: UserDefaults
+    private let center: NotificationCenter
     private let lock = NSLock()
     private var values: [String: Any] = [:]
     /// One more each time the values are forgotten, so a read that raced
@@ -26,13 +27,14 @@ public final class SettingsCache: @unchecked Sendable {
 
     public init(defaults: UserDefaults, center: NotificationCenter = .default) {
         self.defaults = defaults
+        self.center = center
         observer = center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { [weak self] _ in
             self?.forget()
         }
     }
 
     deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
+        if let observer { center.removeObserver(observer) }
     }
 
     /// Forgets every value kept, so the next reads take the settings anew.
