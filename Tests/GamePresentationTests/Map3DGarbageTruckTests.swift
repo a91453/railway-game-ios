@@ -135,9 +135,9 @@ final class Map3DGarbageTruckTests: XCTestCase {
         let alone = Map3DGarbageTruck.frame(lanes: [lane], target: Map3DPoint(200, 0, 0), distance: 200, day: day, second: Self.evening,
                                             time: time, follows: false)
         XCTAssertEqual(alone.trucks.map(\.model), [.garbageTruck])
-        let full = Map3DStreetLimits(people: 1_400, vehicles: 400, buses: 40)
+        let full = Map3DStreetLimits(people: 700, vehicles: 180, buses: 30)
         XCTAssertTrue(Map3DGarbageTruck.follows(full, of: full))
-        XCTAssertFalse(Map3DGarbageTruck.follows(Map3DStreetLimits(people: 600, vehicles: 150, buses: 40), of: full))
+        XCTAssertFalse(Map3DGarbageTruck.follows(Map3DStreetLimits(people: 300, vehicles: 80, buses: 30), of: full))
     }
 
     func testTuneFallsWithDistance() {

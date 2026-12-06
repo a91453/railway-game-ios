@@ -102,7 +102,7 @@ final class Map3DStreetLifeTests: XCTestCase {
                              limits: Map3DStreetLimits(people: 8, vehicles: 0, buses: 0))
         XCTAssertLessThanOrEqual(few.closeUps, 2)
         XCTAssertEqual(Map3DCommuterFigure.mostCloseUp(of: 8), 2)
-        XCTAssertEqual(Map3DCommuterFigure.mostCloseUp(of: 1_400), 150)
+        XCTAssertEqual(Map3DCommuterFigure.mostCloseUp(of: Map3DStreetDetail.full.people), 150)
     }
 
     func testABusierStationShowsMorePeopleButNeverTooMany() {
@@ -135,6 +135,12 @@ final class Map3DStreetLifeTests: XCTestCase {
         XCTAssertEqual(Map3DStreetDetail.forGPUFamily(8), .full, "A15")
         XCTAssertEqual(Map3DStreetDetail.forGPUFamily(6), .reduced, "A13")
         XCTAssertEqual(Map3DStreetDetail.forGPUFamily(4), .off)
+        XCTAssertEqual(Map3DStreetDetail.off.people, 0)
+        XCTAssertEqual(Map3DStreetDetail.off.vehicles, 0)
+        XCTAssertEqual(Map3DStreetDetail.reduced.people, 300)
+        XCTAssertEqual(Map3DStreetDetail.reduced.vehicles, 90)
+        XCTAssertEqual(Map3DStreetDetail.full.people, 700)
+        XCTAssertEqual(Map3DStreetDetail.full.vehicles, 180)
         XCTAssertLessThan(Map3DStreetDetail.reduced.people, Map3DStreetDetail.full.people)
         XCTAssertLessThan(Map3DStreetDetail.reduced.vehicles, Map3DStreetDetail.full.vehicles)
         XCTAssertEqual(Map3DStreetDetail.full.lowered, .reduced)
@@ -234,8 +240,11 @@ final class Map3DStreetLifeTests: XCTestCase {
         var activity = Map3DStreetLife.Activity()
         activity.platform[id] = 20
         activity.front[id] = 20
-        let day = life.frame(target: middle, distance: 450, time: 0, detail: .full, activity: activity)
-        let night = life.frame(target: middle, distance: 450, time: 0, lights: 1, detail: .full, activity: activity)
+        // Decision 1208: pass uncapped limits so the dense test town does not
+        // saturate the trimmed 700-person frame cap before night thinning is measured.
+        let uncapped = Map3DStreetLimits(people: 2_000, vehicles: 0, buses: 0)
+        let day = life.frame(target: middle, distance: 450, time: 0, detail: .full, activity: activity, limits: uncapped)
+        let night = life.frame(target: middle, distance: 450, time: 0, lights: 1, detail: .full, activity: activity, limits: uncapped)
         XCTAssertLessThan(night.people, day.people)
         XCTAssertGreaterThan(night.people, day.people / 3)
         // The station's own crowd stays.
@@ -264,8 +273,13 @@ final class Map3DStreetLifeTests: XCTestCase {
         var quiet = Map3DStreetLife.Activity(), busy = Map3DStreetLife.Activity()
         quiet.platform[id] = Map3DStreetLife.platformCrowd(waiting: 5, platforms: 1)
         busy.platform[id] = Map3DStreetLife.platformCrowd(waiting: 600, platforms: 1)
-        let few = life.frame(target: middle, distance: 200, time: 0, detail: .full, activity: quiet)
-        let many = life.frame(target: middle, distance: 200, time: 0, detail: .full, activity: busy)
+        // Measure the station's platforms directly (the surrounding town can
+        // saturate the trimmed 700-person frame cap, decision 1208, while the
+        // nearest platform spots still receive their full waiting crowd first).
+        var platformOnly = Map3DStreetLife()
+        platformOnly.spots = life.spots.filter { $0.kind == .platform }
+        let few = platformOnly.frame(target: middle, distance: 200, time: 0, detail: .full, activity: quiet)
+        let many = platformOnly.frame(target: middle, distance: 200, time: 0, detail: .full, activity: busy)
         XCTAssertGreaterThan(many.people - few.people, 10)
     }
 

@@ -1,0 +1,2 @@
+en: Trimmed 3D background street crowds and halved them at 60×+ speed to reduce heat and save headroom while keeping all trains and buses.
+zh: 適度精簡 3D 街道背景人車密度，高倍速時自動再減量，保留火車與公車並降低發熱、留出更多效能空間。

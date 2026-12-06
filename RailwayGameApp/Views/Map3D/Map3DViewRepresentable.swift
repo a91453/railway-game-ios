@@ -177,6 +177,9 @@ struct Map3DView: UIViewRepresentable {
         // Decision 429: the junctions' signals change with the game clock.
         // Decision 732: Hong Kong's signals on its map.
         view.signalClock = Map3DSignalTiming.Clock(world.clock, region: Map3DStreetRegion(world: world))
+        // Decision 1208: halve decorative street crowds at 60×+ speed and
+        // restore immediately when paused or at 1×/10×.
+        view.simulationSpeed = world.clock.speed
         context.coordinator.farOut = farOut
         context.coordinator.onTap = onTap
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
