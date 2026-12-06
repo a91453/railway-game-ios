@@ -1626,7 +1626,7 @@ final class Map3DMetalView: MTKView {
         // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
         // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
         // dedicated to the close-range cab, windshield glass and animated wipers.
-        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && (flying == nil || camera.pitch > 1.35))
+        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && (flying == nil || camera.tilt > 1.35))
             ? followedCabVariant : nil
         let matrix = cabVariant != nil
             ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
