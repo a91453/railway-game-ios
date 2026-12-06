@@ -314,6 +314,7 @@ extension Map3DRealTrains {
             }
         }
         return Map3DFollow.Pose(forward: forward, nose: a, rail: (a + b) * 0.5, middle: middle,
-                                length: Float(length * 1_000), speed: speed)
+                                length: Float(length * 1_000), speed: speed,
+                                cabVariant: Map3DCabModels.variant(forModelKey: formation.key))
     }
 }

@@ -123,6 +123,12 @@ final class Map3DMetalView: MTKView {
     /// (PERF_3D_RAIN, 2026-10-30: by the GPU, no longer by a SwiftUI
     /// `Canvas` on the main thread).
     var rain = Map3DRain.none
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior when in `.cab` follow mode.
+    var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1186: the cab variant of the currently followed train (`nil` when not following a train).
+    private var followedCabVariant: Map3DCabVariant?
+    /// Decision 1186: pipelines, depth states and lazy-uploaded buffers for 3D cab interior & windshield.
+    private var cabDrawing: Map3DCabDrawing?
     /// PERF_3D_RAIN: the streaks' pipeline and depth test (none where the
     /// shader does not load: then only decision 277's light shows the
     /// rain), their seeds, and the buffer holding them, made again only
@@ -766,6 +772,8 @@ final class Map3DMetalView: MTKView {
                 view.rainPipeline = (rainPipeline, depth)
             }
         }
+        view.cabDrawing = Map3DCabDrawing.make(device: device, library: library, vertexDescriptor: vertexDescriptor,
+                                               opaqueDepth: depthState, samples: samples)
         return view
     }
 
@@ -1311,6 +1319,7 @@ final class Map3DMetalView: MTKView {
         }
         guard var following else {
             followedForward = nil
+            followedCabVariant = nil
             // Decision 714: free, the target stays over the map.
             if flying == nil, let ground { camera = camera.held(over: ground) }
             return
@@ -1344,6 +1353,7 @@ final class Map3DMetalView: MTKView {
             pose = head.pose
         }
         followedForward = SIMD2(pose.forward.x, pose.forward.z)
+        followedCabVariant = pose.cabVariant
         // Decision 578: no jump to a platform with nothing built round it.
         if following.view == .station, let lookout = following.lookout {
             let built = lookoutBuilt?(lookout.eye) ?? true
@@ -1613,7 +1623,14 @@ final class Map3DMetalView: MTKView {
         let camera = camera
         // Decision 709: the far level of this frame, held at a step.
         farLevel = Map3DFarDetail.level(distance: camera.distance, was: farLevel)
-        let matrix = camera.viewProjection
+        // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
+        // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
+        // dedicated to the close-range cab, windshield glass and animated wipers.
+        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && (flying == nil || camera.pitch > 1.35))
+            ? followedCabVariant : nil
+        let matrix = cabVariant != nil
+            ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
+            : camera.viewProjection
         // Decision 357: the sun's shadow map, drawn again when it is out
         // of date (before the frame's own pass, in the same command buffer).
         let sunRegion: (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) = below ? (nil, nil) : wantedSunRegion(at: start)
@@ -2302,6 +2319,13 @@ final class Map3DMetalView: MTKView {
                 triangles += 2 * instances
             }
         }
+        if let cabVariant, let cabDrawing {
+            let drawnCab = cabDrawing.draw(variant: cabVariant, encoder: encoder, camera: camera, lighting: shown,
+                                           rain: rain, underground: below, reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled,
+                                           at: start)
+            drawCalls += drawnCab.drawCalls
+            triangles += drawnCab.triangles
+        }
         encoder.endEncoding()
         if !captures.isEmpty, !drawable.texture.isFramebufferOnly {
             copyForCapture(drawable.texture, commands: commands)
@@ -2580,6 +2604,163 @@ private final class Map3DCapturedFrame: @unchecked Sendable {
                                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         else { return nil }
         return UIImage(cgImage: image, scale: scale, orientation: .up)
+    }
+}
+
+/// Decision 1186 (`TRAIN-SIM-3D-CAB`): lazily uploads and renders the active 3D train cab interior,
+/// cross-platform windshield droplet glass, and animated windshield wipers into reversed-Z `[0.991, 1.0]`.
+private final class Map3DCabDrawing {
+    let device: MTLDevice
+    let cabPipeline: MTLRenderPipelineState
+    let windshieldPipeline: MTLRenderPipelineState
+    let opaqueDepth: MTLDepthStencilState
+    let glassDepth: MTLDepthStencilState
+    private var buffers: [Map3DCabVariant: (buffer: MTLBuffer, vertexCount: Int)] = [:]
+
+    private init(device: MTLDevice, cabPipeline: MTLRenderPipelineState, windshieldPipeline: MTLRenderPipelineState,
+                 opaqueDepth: MTLDepthStencilState, glassDepth: MTLDepthStencilState) {
+        self.device = device
+        self.cabPipeline = cabPipeline
+        self.windshieldPipeline = windshieldPipeline
+        self.opaqueDepth = opaqueDepth
+        self.glassDepth = glassDepth
+    }
+
+    static func make(device: MTLDevice, library: MTLLibrary, vertexDescriptor: MTLVertexDescriptor,
+                     opaqueDepth: MTLDepthStencilState, samples: Int) -> Map3DCabDrawing? {
+        guard let cabVertex = library.makeFunction(name: "map3dCabVertex"),
+              let cabFragment = library.makeFunction(name: "map3dCabFragment"),
+              let glassVertex = library.makeFunction(name: "map3dWindshieldVertex"),
+              let glassFragment = library.makeFunction(name: "map3dWindshieldFragment")
+        else { return nil }
+
+        let cabDescriptor = MTLRenderPipelineDescriptor()
+        cabDescriptor.vertexFunction = cabVertex
+        cabDescriptor.fragmentFunction = cabFragment
+        cabDescriptor.vertexDescriptor = vertexDescriptor
+        cabDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        cabDescriptor.depthAttachmentPixelFormat = .depth32Float
+        cabDescriptor.rasterSampleCount = samples
+
+        let glassDescriptor = MTLRenderPipelineDescriptor()
+        glassDescriptor.vertexFunction = glassVertex
+        glassDescriptor.fragmentFunction = glassFragment
+        glassDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        glassDescriptor.colorAttachments[0].isBlendingEnabled = true
+        glassDescriptor.colorAttachments[0].rgbBlendOperation = .add
+        glassDescriptor.colorAttachments[0].alphaBlendOperation = .add
+        glassDescriptor.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+        glassDescriptor.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        glassDescriptor.colorAttachments[0].sourceAlphaBlendFactor = .zero
+        glassDescriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
+        glassDescriptor.depthAttachmentPixelFormat = .depth32Float
+        glassDescriptor.rasterSampleCount = samples
+
+        let glassDepthDescriptor = MTLDepthStencilDescriptor()
+        glassDepthDescriptor.depthCompareFunction = .greater
+        glassDepthDescriptor.isDepthWriteEnabled = false
+
+        guard let cabPipeline = try? device.makeRenderPipelineState(descriptor: cabDescriptor),
+              let windshieldPipeline = try? device.makeRenderPipelineState(descriptor: glassDescriptor),
+              let glassDepth = device.makeDepthStencilState(descriptor: glassDepthDescriptor)
+        else { return nil }
+
+        return Map3DCabDrawing(device: device, cabPipeline: cabPipeline, windshieldPipeline: windshieldPipeline,
+                               opaqueDepth: opaqueDepth, glassDepth: glassDepth)
+    }
+
+    private func meshBuffer(for variant: Map3DCabVariant) -> (buffer: MTLBuffer, vertexCount: Int)? {
+        if let cached = buffers[variant] { return cached }
+        guard let model = Map3DCabModels.model(for: variant), !model.vertices.isEmpty else { return nil }
+        let byteCount = model.vertices.count * MemoryLayout<Map3DVertex>.stride
+        guard let buffer = model.vertices.withUnsafeBytes({ bytes -> MTLBuffer? in
+            guard let base = bytes.baseAddress else { return nil }
+            return device.makeBuffer(bytes: base, length: byteCount, options: .storageModeShared)
+        }) else { return nil }
+        let entry = (buffer, model.vertices.count)
+        buffers[variant] = entry
+        return entry
+    }
+
+    func draw(variant: Map3DCabVariant, encoder: MTLRenderCommandEncoder, camera: Map3DCamera, lighting: Map3DLighting,
+              rain: Map3DRain, underground: Bool, reduceMotion: Bool, at now: CFTimeInterval) -> (drawCalls: Int, triangles: Int) {
+        guard let mesh = meshBuffer(for: variant) else { return (0, 0) }
+        let spec = variant.spec
+        let state = Map3DCabWindshieldState(
+            rainAmount: Float(rain.amount),
+            isSnow: rain.snow,
+            isUnderground: underground,
+            reduceMotion: reduceMotion,
+            elapsedSeconds: now
+        )
+        let packedWipers = Map3DCabWindshieldGeometry.shaderWipers(for: spec, state: state)
+        let wiperVertices = Map3DCabWindshieldGeometry.wiperVertices(for: spec, state: state)
+
+        let heading = camera.heading
+        let forward = SIMD3<Float>(sinf(heading), 0, -cosf(heading))
+        let left = SIMD3<Float>(-cosf(heading), 0, -sinf(heading))
+        let nightMix = max(lighting.night, underground ? 1.0 : 0.0)
+        let frame = spec.windshield
+        let topDelta = SIMD3<Float>(frame.topX - frame.bottomX, 0, frame.topZ - frame.bottomZ)
+
+        var uniformFloats: [Float] = camera.cabViewProjection().columns
+        uniformFloats += [forward.x, forward.y, forward.z, nightMix]
+        uniformFloats += [left.x, left.y, left.z, state.activeRainIntensity]
+        uniformFloats += [spec.eyeOffset.x, spec.eyeOffset.y, spec.eyeOffset.z, Float(now.truncatingRemainder(dividingBy: 3_600.0))]
+        uniformFloats += [lighting.sunDirection.x, lighting.sunDirection.y, lighting.sunDirection.z, state.wipersAreActive ? 1.0 : 0.0]
+        uniformFloats += [lighting.sunLight.x, lighting.sunLight.y, lighting.sunLight.z, 1.0]
+        uniformFloats += [lighting.skyLight.x, lighting.skyLight.y, lighting.skyLight.z, 1.0]
+        uniformFloats += [lighting.groundLight.x, lighting.groundLight.y, lighting.groundLight.z, 1.0]
+        uniformFloats += Map3DNightGlow.grade(for: lighting).floats
+        uniformFloats += [frame.bottomX, frame.rightY, frame.bottomZ, packedWipers.glassSizeMetres.width]
+        uniformFloats += [topDelta.x, topDelta.y, topDelta.z, packedWipers.glassSizeMetres.height]
+        uniformFloats += [packedWipers.pivot0.xMetres, packedWipers.pivot0.yMetres, packedWipers.pivot0.lengthMetres, packedWipers.pivot0.angle]
+        uniformFloats += [packedWipers.pivot1.xMetres, packedWipers.pivot1.yMetres, packedWipers.pivot1.lengthMetres, packedWipers.pivot1.angle]
+        uniformFloats += [
+            packedWipers.pivot0.topHung,
+            packedWipers.pivot1.topHung,
+            state.isReturningStroke ? 1.0 : 0.0,
+            spec.wipers.first?.maxSweepRadians ?? 0.56,
+        ]
+
+        var drawCalls = 0
+        var triangles = 0
+        uniformFloats.withUnsafeBytes { uniformBytes in
+            guard let uniformBase = uniformBytes.baseAddress else { return }
+
+            // 1. Opaque cab interior (console, pillars, brow, gauges) into reversed-Z [0.991, 1.0].
+            encoder.setRenderPipelineState(cabPipeline)
+            encoder.setDepthStencilState(opaqueDepth)
+            encoder.setFrontFacing(.counterClockwise)
+            encoder.setCullMode(.none)
+            encoder.setVertexBytes(uniformBase, length: uniformBytes.count, index: 1)
+            encoder.setFragmentBytes(uniformBase, length: uniformBytes.count, index: 1)
+            encoder.setVertexBuffer(mesh.buffer, offset: 0, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: mesh.vertexCount)
+            drawCalls += 1
+            triangles += mesh.vertexCount / 3
+
+            // 2. Windshield glass sheen + procedural raindrops, depth-clipped behind cab frames.
+            encoder.setRenderPipelineState(windshieldPipeline)
+            encoder.setDepthStencilState(glassDepth)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            drawCalls += 1
+            triangles += 2
+
+            // 3. Animated wiper arms & blades cleanly sweeping over the windshield droplets.
+            if !wiperVertices.isEmpty {
+                encoder.setRenderPipelineState(cabPipeline)
+                encoder.setDepthStencilState(opaqueDepth)
+                wiperVertices.withUnsafeBytes { wiperBytes in
+                    guard let wiperBase = wiperBytes.baseAddress else { return }
+                    encoder.setVertexBytes(wiperBase, length: wiperBytes.count, index: 0)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: wiperVertices.count)
+                }
+                drawCalls += 1
+                triangles += wiperVertices.count / 3
+            }
+        }
+        return (drawCalls, triangles)
     }
 }
 

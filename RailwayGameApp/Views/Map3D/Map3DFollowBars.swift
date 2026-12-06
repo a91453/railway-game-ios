@@ -74,6 +74,8 @@ struct Map3DFollowBar: View {
     let takePhoto: () -> Void
     /// Decision 1142: the window view's side, kept between runs.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
+    @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
 
     var body: some View {
         // Decision 403 (續): five views; where they do not fit beside the
@@ -171,6 +173,18 @@ struct Map3DFollowBar: View {
             .buttonStyle(.plain)
             .accessibilityHint(Text(verbatim: ManualDrive.startHint(in: session.language)))
             .accessibilityIdentifier("map3D.drive.start")
+        }
+        if view == .cab {
+            Button {
+                showsCabInterior.toggle()
+            } label: {
+                roundIcon(showsCabInterior ? "tram.fill" : "viewfinder")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: Map3DCabViewMode.toggleTitle(in: session.language)))
+            .accessibilityValue(Text(verbatim: Map3DCabViewMode.modeLabel(showsCab: showsCabInterior, in: session.language)))
+            .accessibilityHint(Text(verbatim: Map3DCabViewMode.statusText(showsCab: showsCabInterior, in: session.language)))
+            .accessibilityIdentifier("map3D.follow.cabInterior")
         }
         Button {
             session.soundHorn()
