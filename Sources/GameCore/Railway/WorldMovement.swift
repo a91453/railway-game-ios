@@ -351,19 +351,60 @@ extension GameWorld {
         // argument, which copied the whole world for each call.
         let train = trains[index]
         guard !train.reservation.isEmpty else { return }
+        let foulingEnds = foulingEndsTable(memo: &memo.paths)
         // Nothing to release when its reservation held nothing outside its
         // route envelope as it was (as its last release left it, the train
         // unchanged since), it went no further than its length, and its
         // body covers all its body covered: the envelope it had is then
         // what its body covered and what its envelope covers now, its head
         // having gone only over track its body now covers.
-        if memo.released[before.id]?.contains(before) == true, distance <= before.length, routeStretches(of: train).moves {
-            let now = cover(of: bodyStretches(of: train))
+        // Decision 1199 (TICK-PERF): when a few body resources fell behind the
+        // tail, check only those against the remaining route stretches and
+        // drop them from the reservation without rebuilding a full 50-edge
+        // `TrackCover` and copying thousands of reserved spans every second.
+        if memo.released[before.id]?.contains(before) == true, distance <= before.length {
+            let route = routeStretches(of: train)
+            guard route.moves else {
+                trains[index].reservation = []
+                memo.release(trains[index])
+                return
+            }
+            let now = cover(of: bodyStretches(of: train), foulingEnds: foulingEnds)
             let was = bodyStretches(of: before)
-            if resources(covering: was).allSatisfy(now.contains), foulingNodes(covering: was).allSatisfy(now.contains) {
+            var dropped: [TrackResource] = []
+            for resource in resources(covering: was) where !now.contains(resource) {
+                dropped.append(resource)
+            }
+            for resource in foulingNodes(covering: was) where !now.contains(resource) {
+                dropped.append(resource)
+            }
+            if dropped.isEmpty {
                 memo.release(train)
                 return
             }
+            // Only resources not covered by the remaining route ahead can be
+            // released. Check each dropped resource directly against the route
+            // stretches without building a full `TrackCover`.
+            var toDrop: Set<TrackResource> = []
+            for resource in dropped where !routeStretchesCover(route.stretches, resource: resource, foulingEnds: foulingEnds) {
+                toDrop.insert(resource)
+            }
+            if toDrop.isEmpty {
+                memo.release(train)
+                return
+            }
+            var updated = train.reservation
+            updated.removeAll { toDrop.contains($0) }
+            if let audit = Self.answerAudit {
+                audit.checked += 1
+                let expected = cover(of: bodyStretches(of: train) + route.stretches, foulingEnds: foulingEnds).kept(of: train.reservation)
+                precondition(updated == expected, "incremental releasePassedTrack did not match full envelope.kept")
+            }
+            if updated.count != train.reservation.count {
+                trains[index].reservation = updated
+            }
+            memo.release(trains[index])
+            return
         }
         defer { memo.release(trains[index]) }
         // Its route envelope (see ``routeEnvelope(of:)``), asked a resource
@@ -373,8 +414,59 @@ extension GameWorld {
             trains[index].reservation = []
             return
         }
-        let envelope = cover(of: bodyStretches(of: train) + route.stretches)
+        let envelope = envelopeCover(of: train, memo: &memo)
         trains[index].reservation = envelope.kept(of: train.reservation)
+    }
+
+    /// Decision 1199 (TICK-PERF): whether any stretch in `stretches` covers
+    /// `resource` (by node, fouling end, or span overlap), without building a
+    /// `TrackCover` over the whole route.
+    private func routeStretchesCover(_ stretches: [TrackStretch], resource: TrackResource, foulingEnds: [UInt8]) -> Bool {
+        let hasTable = foulingEnds.count == network.edges.count
+        switch resource {
+        case .node(let nodeID):
+            for stretch in stretches {
+                let id = stretch.traversal.edge
+                guard let edgeIndex = network.edgeIndex(id) else { continue }
+                let edge = network.edges[edgeIndex]
+                guard edge.from == nodeID || edge.to == nodeID else { continue }
+                let length = edge.length
+                let forward = stretch.traversal.direction == .forward
+                let (low, high) = forward ? (stretch.from, stretch.to) : (length - stretch.to, length - stretch.from)
+                if edge.from == nodeID {
+                    if (forward ? stretch.from == 0 : stretch.to == length) { return true }
+                    if low < RailwayNetwork.junctionZone {
+                        let fouls = hasTable ? (foulingEnds[edgeIndex] & 1) != 0 : isFoulingEnd(of: id, at: edge.from)
+                        if fouls { return true }
+                    }
+                }
+                if edge.to == nodeID {
+                    if (forward ? stretch.to == length : stretch.from == 0) { return true }
+                    if length - high < RailwayNetwork.junctionZone {
+                        let fouls = hasTable ? (foulingEnds[edgeIndex] & 2) != 0 : isFoulingEnd(of: id, at: edge.to)
+                        if fouls { return true }
+                    }
+                }
+            }
+            return false
+        case .span(let span):
+            for stretch in stretches where stretch.traversal.edge == span.edge {
+                guard let edge = network.ends(ofEdge: span.edge) else { continue }
+                let length = edge.length
+                let forward = stretch.traversal.direction == .forward
+                let (low, high) = forward ? (stretch.from, stretch.to) : (length - stretch.to, length - stretch.from)
+                if TrackCover.covers(low, high, span, length: length) {
+                    let spans = network.spans(of: span.edge, length: length)
+                    var (lo, hi) = (0, spans.count)
+                    while lo < hi {
+                        let mid = (lo + hi) / 2
+                        if spans[mid] < span { lo = mid + 1 } else { hi = mid }
+                    }
+                    if lo < spans.count && spans[lo] == span { return true }
+                }
+            }
+            return false
+        }
     }
 
     /// Stage U2: every train that follows another, in ascending ID order,
@@ -395,6 +487,7 @@ extension GameWorld {
         var extended = false
         // Worked out again once a reservation changes.
         var holders: TrackHolders?
+        var foulingEnds: [UInt8]?
         for index in trains.indices {
             // Decision 379: the train as a local, not `trains[index]` as an
             // argument, which copied the whole world for each call.
@@ -404,19 +497,36 @@ extension GameWorld {
             // its approach allows yet.
             let limit = approachLimit(of: train, holding: held, envelopes)
             if let limit, held >= limit { continue }
-            // Its route envelope (see ``routeEnvelope(of:)``): the base and
-            // the track of every stretch, asked a resource at a time.
-            let route = followingCover(of: train, envelopes, memo: &memo)
+            // Decision 1199 (TICK-PERF): only build `followingCover` when it is
+            // actually read (whole-route check when `limit == nil`, or
+            // `approachesStandingTrain` when `!blockSections`).
+            let route: TrackCover? = (limit == nil || !blockSections) ? followingCover(of: train, envelopes, memo: &memo) : nil
             if holders == nil { holders = trackHolders(memo: &memo) }
-            if limit == nil, holder(of: route, except: train.id, holders: holders!) == nil {
+            if limit == nil, let route, holder(of: route, except: train.id, holders: holders!) == nil {
                 trains[index].reservation = Set(route.resources).sorted()
                 extended = true
                 holders = nil
                 continue
             }
-            if approachesStandingTrain(train, along: route, holders: holders!) { continue }
-            let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders!))
-            let free = longestAuthority(envelopes, from: held, clearBase: clear.base(envelopes.base), clear: clear.stretch)
+            if let route, approachesStandingTrain(train, along: route, holders: holders!) { continue }
+            // Decision 1199 (TICK-PERF): fast-reject trains that cannot extend
+            // past `held` before scanning past `reach` or binary-searching.
+            let reach = min(reachToExtend(envelopes, beyond: held) ?? .max, limit ?? .max)
+            guard reach <= envelopes.length else { continue }
+            if foulingEnds == nil { foulingEnds = foulingEndsTable(memo: &memo.paths) }
+            let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders!), foulingEnds: foulingEnds)
+            guard clear.base(envelopes.base) else { continue }
+            guard !envelopes.stretches.isEmpty else { continue }
+            let reachEnd = authorityEnd(envelopes, to: reach)
+            var reachClear = true
+            for i in 0..<reachEnd.index {
+                if !clear.stretch(envelopes.stretches[i]) {
+                    reachClear = false
+                    break
+                }
+            }
+            guard reachClear, clear.stretch(reachEnd.part) else { continue }
+            let free = longestAuthority(envelopes, from: reach, upTo: limit, clearBase: true, startLeading: reachEnd.index, clear: clear.stretch)
             let authority: Int64 = if let limit, free >= limit {
                 limit
             } else {
@@ -442,12 +552,13 @@ extension GameWorld {
         }
         guard authorities.contains(where: { $0 != nil }) else { return false }
         let holders = trackHolders(memo: &memo)
+        let foulingEnds = foulingEndsTable(memo: &memo.paths)
         return zip(trains, authorities).contains { train, authority in
             guard let (held, envelopes) = authority else { return false }
             let limit = approachLimit(of: train, holding: held, envelopes)
             if let limit, held >= limit { return false }
             let reach = min(reachToExtend(envelopes, beyond: held) ?? .max, limit ?? .max)
-            let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders))
+            let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders), foulingEnds: foulingEnds)
             return isAuthority(envelopes, to: reach, clearBase: clear.base(envelopes.base), clear: clear.stretch)
                 && !approachesStandingTrain(train, along: followingCover(of: train, envelopes, memo: &memo), holders: holders)
         }
@@ -606,10 +717,11 @@ extension GameWorld {
             }
             guard !needed.isEmpty else { continue }
             let share = travelShare(of: train, from: start, memo: &memo)
+            let neededBerths = needed.map { berths(of: $0.station, length: train.length) }
             var distance: Int64 = 0
             for stretch in routeStretches(of: train).stretches {
-                for point in needed {
-                    for berth in berths(of: point.station, length: train.length) where berth.traversal == stretch.traversal {
+                for stationBerths in neededBerths {
+                    for berth in stationBerths where berth.traversal == stretch.traversal {
                         let reach = distance + berth.offset - stretch.from
                         guard berth.offset >= stretch.from, berth.offset <= stretch.to, reach > 0 else { continue }
                         let limit = soonest.map { $0 - 1 } ?? span

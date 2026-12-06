@@ -157,44 +157,86 @@ extension GameWorld {
     /// tried a part at a time (the base, the whole stretches before its
     /// end, and the part of the last), and never gathered.
     func longestAuthority(_ envelopes: AuthorityEnvelopes, from low: Int64, clearBase: Bool, clear: (TrackStretch) -> Bool) -> Int64 {
+        longestAuthority(envelopes, from: low, upTo: nil, clearBase: clearBase, startLeading: 0, clear: clear)
+    }
+
+    /// Decision 1199 (TICK-PERF): ``longestAuthority(_:from:clearBase:clear:)``
+    /// bounded by `limit` (when given) and starting the whole-stretch scan at
+    /// `startLeading` (when stretches before it are already known clear).
+    /// Once the first non-clear stretch `leading` is found, the search is
+    /// narrowed to that single stretch `[max(low, start), min(maxHigh, end)]`,
+    /// avoiding repeated binary searches across unrelated stretches.
+    func longestAuthority(
+        _ envelopes: AuthorityEnvelopes, from low: Int64, upTo limit: Int64?, clearBase: Bool,
+        startLeading: Int, clear: (TrackStretch) -> Bool
+    ) -> Int64 {
+        guard clearBase else { return low }
+        let maxHigh = limit.map { min(envelopes.length, $0) } ?? envelopes.length
+        guard low < maxHigh, !envelopes.stretches.isEmpty else { return low }
         // The stretches from the first that are clear whole.
-        var leading = 0
-        while clearBase, leading < envelopes.stretches.count, clear(envelopes.stretches[leading]) {
+        var leading = startLeading
+        while leading < envelopes.stretches.count {
+            if leading > 0, envelopes.ends[leading - 1] >= maxHigh { return maxHigh }
+            if !clear(envelopes.stretches[leading]) { break }
             leading += 1
         }
-        var (low, high) = (low, envelopes.length)
-        while low < high {
-            let middle = low + (high - low + 1) / 2
-            if isAuthority(envelopes, to: middle, clear: clear, clearBase: clearBase, leading: leading) {
-                low = middle
+        if leading == envelopes.stretches.count { return maxHigh }
+        let stretchStart = leading == 0 ? 0 : envelopes.ends[leading - 1]
+        if stretchStart >= maxHigh { return maxHigh }
+        let stretchEnd = envelopes.ends[leading]
+        var lower = max(low, stretchStart)
+        let upperCap = (stretchEnd < .max && stretchEnd > stretchStart) ? stretchEnd - 1 : stretchEnd
+        var upper = min(maxHigh, upperCap)
+        if lower >= upper { return lower }
+        let stretch = envelopes.stretches[leading]
+        let stretchLen = stretch.to - stretch.from
+        while lower < upper {
+            let middle = lower + (upper - lower + 1) / 2
+            let partLen = min(stretchLen, max(middle - stretchStart, 0))
+            if clear(TrackStretch(traversal: stretch.traversal, from: stretch.from, to: stretch.from + partLen)) {
+                lower = middle
             } else {
-                high = middle - 1
+                upper = middle - 1
             }
         }
-        return low
+        return lower
     }
 
     /// Whether `reservation` holds all the track of `stretch` (see
     /// ``resources(covering:)`` and ``foulingNodes(covering:)``), asked of
     /// the stretch on its edge rather than of each of its spans listed.
-    func reserves(_ reservation: ReservedTrack, all stretch: TrackStretch) -> Bool {
-        guard let edge = stretchFacts(of: stretch.traversal.edge) else { return true }
+    func reserves(_ reservation: ReservedTrack, all stretch: TrackStretch, foulingEnds: [UInt8]? = nil) -> Bool {
+        let id = stretch.traversal.edge
+        guard let edgeIndex = network.edgeIndex(id) else { return true }
+        let edge = network.edges[edgeIndex]
+        let length = edge.length
         let forward = stretch.traversal.direction == .forward
         if stretch.from == 0, !reservation.contains(.node(forward ? edge.from : edge.to)) { return false }
-        if stretch.to == edge.length, !reservation.contains(.node(forward ? edge.to : edge.from)) { return false }
-        guard foulingNodes(covering: [stretch]).allSatisfy(reservation.contains) else { return false }
-        let (low, high) = forward ? (stretch.from, stretch.to) : (edge.length - stretch.to, edge.length - stretch.from)
-        return reservation.containsAll(edge.spans, from: low, to: high, length: edge.length)
+        if stretch.to == length, !reservation.contains(.node(forward ? edge.to : edge.from)) { return false }
+        let (low, high) = forward ? (stretch.from, stretch.to) : (length - stretch.to, length - stretch.from)
+        let hasTable = foulingEnds?.count == network.edges.count
+        if low < RailwayNetwork.junctionZone {
+            let foulsFrom = hasTable ? (foulingEnds![edgeIndex] & 1) != 0 : isFoulingEnd(of: id, at: edge.from)
+            if foulsFrom, !reservation.contains(.node(edge.from)) { return false }
+        }
+        if length - high < RailwayNetwork.junctionZone {
+            let foulsTo = hasTable ? (foulingEnds![edgeIndex] & 2) != 0 : isFoulingEnd(of: id, at: edge.to)
+            if foulsTo, !reservation.contains(.node(edge.to)) { return false }
+        }
+        let spans = network.spans(of: id, length: length)
+        return reservation.containsAll(spans, from: low, to: high, length: length)
     }
 
     /// The reservation-held test of a stretch for a following train (see
     /// ``authority(of:)``) and the blocked test for one that would take
     /// more (see ``blockedTrack(except:)``): each asks a stretch whole.
-    func clearOfBlocked(_ blocked: BlockedTrack) -> (base: ([TrackResource]) -> Bool, stretch: (TrackStretch) -> Bool) {
+    func clearOfBlocked(_ blocked: BlockedTrack, foulingEnds: [UInt8]? = nil) -> (base: ([TrackResource]) -> Bool, stretch: (TrackStretch) -> Bool) {
         // Decision 379: the first captures the network alone, not the
         // whole world, which each closure copied.
+        // Decision 1199: test each stretch directly against `blocked` without
+        // allocating a temporary `TrackCover` per stretch.
         let network = network
-        return ({ !network.fouls($0, blocked.contains) }, { !blocked.blocks(cover(of: [$0]), in: network) })
+        return ({ !network.fouls($0, blocked.contains) }, { !blocked.blocks($0, in: network, foulingEnds: foulingEnds) })
     }
 
     /// How far along its route `train` has world units of its route
@@ -228,12 +270,12 @@ extension GameWorld {
     }
 
     /// ``authority(of:)`` knowing its reservation as a ``ReservedTrack``.
-    func authority(of train: Train, reserved reservation: ReservedTrack) -> (left: Int64, envelopes: AuthorityEnvelopes)? {
+    func authority(of train: Train, reserved reservation: ReservedTrack, foulingEnds: [UInt8]? = nil) -> (left: Int64, envelopes: AuthorityEnvelopes)? {
         let route = routeStretches(of: train)
         // A reservation that holds where the route ends holds all of it: a
         // following train's ends at least ``followingGap`` short of that.
         guard let last = route.stretches.last,
-              !resources(covering: [TrackStretch(traversal: last.traversal, from: last.to, to: last.to)]).allSatisfy(reservation.contains),
+              !reservesPoint(reservation, on: last.traversal, at: last.to),
               route.moves
         else { return nil }
         // Its route envelope (see ``routeEnvelope(of:)``) is the base and
@@ -241,10 +283,40 @@ extension GameWorld {
         // them holds the whole route.
         let envelopes = authorityEnvelopes(of: train, along: route.stretches)
         let holdsBase = envelopes.base.allSatisfy(reservation.contains)
-        let holds = { (stretch: TrackStretch) in reserves(reservation, all: stretch) }
-        guard !holdsBase || !envelopes.stretches.allSatisfy(holds) else { return nil }
+        let holds = { (stretch: TrackStretch) in reserves(reservation, all: stretch, foulingEnds: foulingEnds) }
+        var leading = 0
+        if holdsBase {
+            while leading < envelopes.stretches.count, holds(envelopes.stretches[leading]) {
+                leading += 1
+            }
+            if leading == envelopes.stretches.count { return nil }
+        }
         // The longest distance whose track the reservation holds.
-        return (longestAuthority(envelopes, from: 0, clearBase: holdsBase, clear: holds), envelopes)
+        return (longestAuthority(envelopes, from: 0, upTo: nil, clearBase: holdsBase, startLeading: leading, clear: holds), envelopes)
+    }
+
+    /// Decision 1199 (TICK-PERF): whether `reservation` holds every resource
+    /// covering the single point `point` along `traversal` (exact equivalent of
+    /// `resources(covering: [TrackStretch(traversal: traversal, from: point, to: point)]).allSatisfy(reservation.contains)`
+    /// without allocating an array or scanning all spans of the edge).
+    private func reservesPoint(_ reservation: ReservedTrack, on traversal: TrackTraversal, at point: Int64) -> Bool {
+        guard let edge = network.ends(ofEdge: traversal.edge) else { return true }
+        let forward = traversal.direction == .forward
+        if point == 0, !reservation.contains(.node(forward ? edge.from : edge.to)) { return false }
+        if point == edge.length, !reservation.contains(.node(forward ? edge.to : edge.from)) { return false }
+        let chainage = forward ? point : edge.length - point
+        guard chainage > 0 && chainage < edge.length else { return true }
+        let spans = network.spans(of: traversal.edge, length: edge.length)
+        var (low, high) = (0, spans.count)
+        while low < high {
+            let mid = (low + high) / 2
+            if spans[mid].end < chainage { low = mid + 1 } else { high = mid }
+        }
+        while low < spans.count, spans[low].start <= chainage {
+            if !reservation.contains(.span(spans[low])) { return false }
+            low += 1
+        }
+        return true
     }
 
     /// Whether `train` follows another (Stage U2): under traffic control
@@ -263,10 +335,12 @@ extension GameWorld {
     /// on, between questions of the trains as they are).
     func authority(of train: Train, memo: inout DirectionMemo) -> (left: Int64, envelopes: AuthorityEnvelopes)? {
         guard isTrafficControlEnabled, !train.reservation.isEmpty else { return nil }
-        if let known = memo.authorities[train.id]?.first(where: { $0.train == train }) { return known.authority }
-        let authority = authority(of: train, reserved: reservedTrack(of: train, memo: &memo))
+        let key = DirectionMemo.AuthorityKey(train)
+        if let known = memo.authorities[train.id]?.first(where: { $0.key == key }) { return known.authority }
+        let foulingEnds = foulingEndsTable(memo: &memo.paths)
+        let authority = authority(of: train, reserved: reservedTrack(of: train, memo: &memo), foulingEnds: foulingEnds)
         var known = memo.authorities[train.id] ?? []
-        known.insert((train, authority), at: 0)
+        known.insert((key, authority), at: 0)
         if known.count > 4 { known.removeLast() }
         memo.authorities[train.id] = known
         return authority
@@ -314,7 +388,10 @@ extension GameWorld {
     /// 636: it is `nil` too when the train would stand on track its line
     /// runs only the other way where the reservation ends
     /// (``standsAgainstTheLine(_:_:authority:memo:)``).
-    func followingAuthority(of candidate: Train, route: TrackCover, limit: Int64 = .max, memo: inout DirectionMemo) -> Train? {
+    func followingAuthority(
+        of candidate: Train, route: TrackCover, limit: Int64 = .max,
+        envelopes precomputed: AuthorityEnvelopes? = nil, memo: inout DirectionMemo
+    ) -> Train? {
         let holders = trackHolders(memo: &memo)
         let holding = holders.holding(route, except: candidate.id, fouling: true, in: network)
         for (place, other) in trains.enumerated() where other.id != candidate.id && other.position != nil {
@@ -323,8 +400,8 @@ extension GameWorld {
         }
         // The longest distance whose track no other train holds.
         let blocked = blockedTrack(except: candidate.id, holders: holders)
-        let envelopes = authorityEnvelopes(of: candidate)
-        let clear = clearOfBlocked(blocked)
+        let envelopes = precomputed ?? authorityEnvelopes(of: candidate)
+        let clear = clearOfBlocked(blocked, foulingEnds: foulingEndsTable(memo: &memo.paths))
         let free = longestAuthority(envelopes, from: 0, clearBase: clear.base(envelopes.base), clear: clear.stretch)
         let authority = min(followingAuthority(envelopes, free: free), limit)
         guard authority >= 1 else { return nil }
@@ -512,16 +589,27 @@ extension GameWorld {
         }
     }
 
-    func stopping(_ train: Train, fouling: Bool = true) -> Stopping {
-        let arrived = arrived(train)
+    func stopping(_ train: Train, along stretches: [TrackStretch]? = nil, fouling: Bool = true) -> Stopping {
+        let arrived = arrived(train, along: stretches)
         return Stopping(occupied: occupied(arrived), fouling: fouling ? foulingNodes(covering: bodyStretches(of: arrived)) : [])
     }
 
     /// `train` where the route it travels ends, holding nothing.
-    func arrived(_ train: Train) -> Train {
+    func arrived(_ train: Train, along stretches: [TrackStretch]? = nil) -> Train {
         var arrived = train
         arrived.reservation = []
-        let end = travelling(arrived, distance: routeLength(of: train))
+        let distance: Int64
+        if let stretches {
+            var left: Int64 = 0
+            for stretch in stretches {
+                let (sum, overflow) = left.addingReportingOverflow(stretch.to - stretch.from)
+                left = overflow ? .max : sum
+            }
+            distance = left
+        } else {
+            distance = routeLength(of: train)
+        }
+        let end = travelling(arrived, distance: distance)
         arrived.position = end.position
         arrived.movement.cursor = end.cursor
         return arrived

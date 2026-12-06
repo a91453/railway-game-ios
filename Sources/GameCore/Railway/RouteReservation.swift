@@ -165,32 +165,58 @@ extension GameWorld {
 
     func awaitedRoute(of id: TrainID, memo: inout DirectionMemo) -> (holder: TrainID, needs: Set<TrackResource>?)? {
         guard isTrafficControlEnabled, let train = train(id: id), train.position != nil else { return nil }
-        if let wait = currentTrafficWait(train, plan: trafficPlan(memo: &memo), memo: &memo) { return (wait.other, nil) }
-        if isFollowing(train, memo: &memo) {
+        let plan = trafficPlan(memo: &memo)
+        if let wait = currentTrafficWait(train, plan: plan, memo: &memo) { return (wait.other, nil) }
+        if let (held, envelopes) = authority(of: train, memo: &memo) {
             // Decision 1125: a long leg's train that holds all its approach
             // lets it hold yet (decisions 294, 1125) waits for nothing.
-            if holdsItsApproach(train, memo: &memo) { return nil }
+            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes), held >= limit { return nil }
             // Stage U2: a train following others waits for the rest of its
-            // route.
-            let needs = routeEnvelope(of: train).resources
-            return holder(of: needs, except: id, memo: &memo).map { ($0, needs) }
+            // route. Decision 1199: test via `followingCover` rather than
+            // materializing thousands of spans before finding a holder.
+            let route = followingCover(of: train, envelopes, memo: &memo)
+            return holder(of: route, except: id, holders: trackHolders(memo: &memo)).map { ($0, Set(route.resources)) }
         }
-        guard let departing = departureRequest(of: train, memo: &memo) else { return nil }
-        // Decision 718: the track lets it go, and it gives its turn to a
-        // service that has waited longer. As a scheduled wait, it is kept
-        // for a train, not for track.
-        if case .granted(let granted) = takingDeparture(departing, memo: &memo), let first = turnOwed(by: granted, memo: &memo) {
-            return (first, nil)
+        guard let departing = departureRequest(of: train, plan: plan, memo: &memo) else { return nil }
+        // Decision 718 / 1199: ask `takingDeparture` once instead of asking
+        // `takingDeparture` and then `reservingDeparture` again.
+        let taken = takingDeparture(departing, memo: &memo)
+        if case .granted(let granted) = taken {
+            if let first = turnOwed(by: granted, memo: &memo) { return (first, nil) }
+            if !isFollowing(granted, memo: &memo) || holdsItsApproach(granted, memo: &memo) { return nil }
         }
-        if case .granted(let granted) = reservingDeparture(departing, memo: &memo),
-           !isFollowing(granted, memo: &memo) || holdsItsApproach(granted, memo: &memo) { return nil }
-        let needs = routeEnvelope(of: departing).resources
-        if let holder = holder(of: needs, except: id, memo: &memo) { return (holder, needs) }
+        let route = envelopeCover(of: departing, memo: &memo)
+        if let holder = holder(of: route, except: id, holders: trackHolders(memo: &memo)) {
+            return (holder, Set(route.resources))
+        }
         // Decision 740: its default way is free, but the platforms of its
         // list are taken: it waits for the train on the first.
-        if listedDepartures(of: departing, memo: &memo.paths) != nil, case .held(let first) = reservingDeparture(departing, memo: &memo) {
+        if listedDepartures(of: departing, memo: &memo.paths) != nil, case .held(let first) = taken {
             return (first, nil)
         }
         return nil
+    }
+
+    /// Decision 1199 (TICK-PERF): the route cover of `train`'s awaited route
+    /// (exact equivalent of `awaitedRoute(of: train.id, memo:)?.needs`, kept as
+    /// a `TrackCover` so ``workedOutTrainsInTheWay(memo:)`` never materializes
+    /// thousands of spans into a `Set` and reuses one `trafficPlan` across all
+    /// trains).
+    func awaitedRouteCover(of train: Train, plan: TrafficPlan, memo: inout DirectionMemo) -> TrackCover? {
+        guard isTrafficControlEnabled, train.position != nil else { return nil }
+        if currentTrafficWait(train, plan: plan, memo: &memo) != nil { return nil }
+        if let (held, envelopes) = authority(of: train, memo: &memo) {
+            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes), held >= limit { return nil }
+            let route = followingCover(of: train, envelopes, memo: &memo)
+            return holder(of: route, except: train.id, holders: trackHolders(memo: &memo)) != nil ? route : nil
+        }
+        guard let departing = departureRequest(of: train, plan: plan, memo: &memo) else { return nil }
+        let taken = takingDeparture(departing, memo: &memo)
+        if case .granted(let granted) = taken {
+            if turnOwed(by: granted, memo: &memo) != nil { return nil }
+            if !isFollowing(granted, memo: &memo) || holdsItsApproach(granted, memo: &memo) { return nil }
+        }
+        let route = envelopeCover(of: departing, memo: &memo)
+        return holder(of: route, except: train.id, holders: trackHolders(memo: &memo)) != nil ? route : nil
     }
 }

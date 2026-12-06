@@ -95,11 +95,23 @@ extension GameWorld {
         /// ``preferredTrafficStretches(_:_:_:_:)``), kept as the plan is
         /// worked out.
         var corridors: [TrafficCorridorKey: [TrackStretch]] = [:]
+        /// Decision 1199 (TICK-PERF): stretches keyed by physical corridor
+        /// spec (berths, reversal, length, preference), persisted across plans
+        /// in ``TrafficParts`` so rebuilds avoid redoing Dijkstra searches.
+        var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:]
     }
     struct TrafficCorridorKey: Hashable {
         var train: TrainID
         var from: Int
         var to: Int
+    }
+    struct TrafficCorridorSpec: Hashable {
+        var fromBerth: Berth
+        var reverses: Bool
+        var toStation: StationID
+        var toBerth: Berth
+        var length: Int64
+        var preference: LineRoutePreference?
     }
     /// A berth of a station, the next call's station and a train's length:
     /// what ``trafficHasSiding(at:train:known:)`` reads of the network.
@@ -207,6 +219,10 @@ extension GameWorld {
         /// Decision 1039: the edges with a platform of each station asked
         /// about (see ``GameWorld/trafficPlatformEdges(of:parts:)``).
         var platformEdges: [StationID: Set<TrackEdgeID>] = [:]
+        /// Decision 1199 (TICK-PERF): physical corridor stretches persisted
+        /// across plan rebuilds (reads only network, `keepLeft`, and route
+        /// preferences, all covered by `RouteMemo.ServiceKey`).
+        var corridorSpecs: [TrafficCorridorSpec: [TrackStretch]] = [:]
 
         /// Keeps what `plan`, of services of `runs` (when known), worked
         /// out that a later plan reads.
@@ -214,6 +230,7 @@ extension GameWorld {
             tracks = plan.tracks
             hasSiding = plan.hasSiding
             nominal = plan.nominal
+            corridorSpecs = plan.corridorSpecs
             for (id, entry) in plan.kept { kept[id]?[0] = entry }
             if let runs, let counts = plan.opposite { opposite = (runs, counts) }
         }
@@ -412,13 +429,17 @@ extension GameWorld {
             plan.tracks = parts.tracks
             plan.hasSiding = parts.hasSiding
             plan.nominal = parts.nominal
+            plan.corridorSpecs = parts.corridorSpecs
             for service in plan.services { plan.kept[service.train.id] = parts.kept[service.train.id]?.first }
             if let known = parts.opposite, known.runs == runs { plan.opposite = known.counts }
             inferTrafficMeets(&plan)
             // resolveTraTraffic: one meet pass, up to eight overtaking passes;
             // each accepted overtake rebuilds that train's meets immediately.
+            // Decision 1199 (TICK-PERF): build the invariant partner/run table
+            // once for all eight passes instead of rebuilding it on every pass.
+            let overtakeContext = trafficOvertakeContext(for: plan, lines: &paths.trainLines)
             for _ in 0..<8 {
-                if !planTrafficOvertakes(&plan, lines: &paths.trainLines) { break }
+                if !planTrafficOvertakes(&plan, context: overtakeContext) { break }
             }
             core = TrafficCore(key: key, plan: plan)
         }
@@ -833,91 +854,116 @@ extension GameWorld {
         return planTrafficOvertakes(&plan, lines: &known)
     }
 
-    /// ``planTrafficOvertakes(_:)``, the trains' lines looked up in `known`
-    /// (decision 703).
-    func planTrafficOvertakes(_ plan: inout TrafficPlan, lines known: inout TrainLineIndex) -> Bool {
-        typealias Proposal = TrafficOvertakeProposal
-        var proposals: [Proposal] = []
-        // Decision 703: asked once of each service, not twice of each pair.
+    /// Decision 1199 (TICK-PERF): invariant pair and common-station run table
+    /// shared across all up-to-8 passes of ``planTrafficOvertakes(_:context:)``.
+    /// Anchoring only modifies arrival/departure times, never stations, lines,
+    /// route preferences or common-station runs.
+    struct TrafficOvertakeContext {
+        struct Pair {
+            let ia: Int
+            let ib: Int
+            let physical: Bool
+            let timetabled: Bool
+            let runs: [[(ai: Int, bi: Int)]]
+        }
+        let pairs: [Pair]
+    }
+
+    func trafficOvertakeContext(for plan: TrafficPlan, lines known: inout TrainLineIndex) -> TrafficOvertakeContext {
         let prefers = plan.services.map { hasRoutePreferences($0.train, known: &known) }
-        // Decision 878, later (TICK-TAIWAN): each service's first point at
-        // each of its stations, and for each service the later ones that
-        // share two of its stations or more, in service order. A pair
-        // sharing fewer finds no common points in a row of two (each
-        // station gives one point of `a`, and the run must climb), so it
-        // proposes nothing and is not looked at, as before it found nothing.
         let first = plan.services.map { service in
             service.points.indices.reversed().reduce(into: [StationID: Int]()) { $0[service.points[$1].station] = $1 }
         }
         let partners = Self.trafficPartners(first)
         let directed = prefers.contains(true) ? plan.services.map(Self.trafficRuns) : []
-        // Decision 1039: asked once of each service, not of each pair
-        // (the services' trains and the lines stay as they are meanwhile).
         let real = blockSections ? plan.services.map { followsRealTimetable($0.train) } : []
+        var pairs: [TrafficOvertakeContext.Pair] = []
         for ia in plan.services.indices {
             for ib in partners[ia] {
-                let a = plan.services[ia], b = plan.services[ib]
                 let physical = prefers[ia] || prefers[ib]
-                let runs: [[(ai: Int, bi: Int)]]
+                let rawRuns: [[(ai: Int, bi: Int)]]
                 if physical {
-                    runs = preferredTrafficCommon(a, directed[ia], b, directed[ib])
+                    rawRuns = preferredTrafficCommon(plan.services[ia], directed[ia], plan.services[ib], directed[ib])
                 } else {
                     var common: [(ai: Int, bi: Int)] = []
-                    for (j, p) in b.points.enumerated() {
+                    for (j, p) in plan.services[ib].points.enumerated() {
                         if let i = first[ia][p.station] { common.append((i, j)) }
                     }
-                    runs = [common]
+                    rawRuns = [common]
                 }
-                let timetabled = blockSections && real[ia] && real[ib]
-                for common in runs {
-                    guard common.count >= 2, zip(common, common.dropFirst()).allSatisfy({ $0.ai < $1.ai }) else { continue }
-                    for n in 0..<(common.count - 1) {
-                        let p = common[n], q = common[n + 1]
-                        guard q.ai == p.ai + 1, q.bi == p.bi + 1 else { continue }
-                        let d0 = a.points[p.ai].departure - b.points[p.bi].departure
-                        let d1 = a.points[q.ai].arrival - b.points[q.bi].arrival
-                        guard d0 != 0, d1 != 0, (d0 < 0) != (d1 < 0) else { continue }
-                        // Same physical corridor, in the same direction.
-                        if physical {
-                            guard preferredTrafficSharesCorridor(&plan, ia, from: p.ai, to: q.ai, ib, from: p.bi, to: q.bi) else { continue }
-                        } else {
-                            guard sameTrafficCorridor(&plan, ia, p.ai, ib, p.bi),
-                                  sameTrafficCorridor(&plan, ia, q.ai, ib, q.bi) else { continue }
-                        }
-                        let slow = d0 < 0 ? ia : ib, fast = d0 < 0 ? ib : ia
-                        let l = plan.services[slow], f = plan.services[fast]
-                        guard l.train.execution != nil else { continue }
-                        let perf = l.train.performance
-                        let need = 30 + (perf.topSpeed * 1000 + perf.braking - 1) / perf.braking
-                        var look: Int64 = 0
-                        for c in stride(from: n, through: 0, by: -1) {
-                            let lc = d0 < 0 ? common[c].ai : common[c].bi, fc = d0 < 0 ? common[c].bi : common[c].ai
-                            if c < n, (common[c + 1].ai != common[c].ai + 1 || common[c + 1].bi != common[c].bi + 1) { break }
-                            look += l.points[lc + 1].distance
-                            if look > 25 * 64_000 { break }
-                            let st = l.points[lc], fst = f.points[fc]
-                            let dep = Self.saturating(GameTime(seconds: fst.departure), plus: 30).seconds
-                            guard fst.arrival - st.arrival >= need, dep - st.arrival <= 600,
-                                  dep > st.departure, trafficHasSiding(at: st, train: l.train, known: &plan.hasSiding),
-                                  !plan.waits.contains(where: { $0.train == l.train.id && $0.station == st.station && $0.stop == st.stop && $0.cycle == st.cycle && $0.departure.seconds >= dep })
-                            else { continue }
-                            guard overtakeTrackFree(&plan, service: slow, at: lc, departure: dep) else { continue }
-                            let proposal = Proposal(slow: slow, fast: fast, point: lc, fastPoint: fc, departure: dep, need: need)
-                            if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == lc }) {
-                                if proposals[old].departure < dep { proposals[old] = proposal }
-                            } else { proposals.append(proposal) }
-                            break
-                        }
+                let valid = rawRuns.filter { common in
+                    common.count >= 2 && zip(common, common.dropFirst()).allSatisfy({ $0.ai < $1.ai })
+                }
+                if !valid.isEmpty {
+                    pairs.append(.init(ia: ia, ib: ib, physical: physical, timetabled: blockSections && real[ia] && real[ib], runs: valid))
+                }
+            }
+        }
+        return TrafficOvertakeContext(pairs: pairs)
+    }
+
+    /// ``planTrafficOvertakes(_:)``, the trains' lines looked up in `known`
+    /// (decision 703).
+    func planTrafficOvertakes(_ plan: inout TrafficPlan, lines known: inout TrainLineIndex) -> Bool {
+        let context = trafficOvertakeContext(for: plan, lines: &known)
+        return planTrafficOvertakes(&plan, context: context)
+    }
+
+    /// Decision 1199 (TICK-PERF): ``planTrafficOvertakes(_:lines:)`` reusing
+    /// precomputed `context` and avoiding `TrafficService` copies on pairs
+    /// without an order swap.
+    func planTrafficOvertakes(_ plan: inout TrafficPlan, context: TrafficOvertakeContext) -> Bool {
+        typealias Proposal = TrafficOvertakeProposal
+        var proposals: [Proposal] = []
+        for pair in context.pairs {
+            let ia = pair.ia, ib = pair.ib, physical = pair.physical, timetabled = pair.timetabled
+            for common in pair.runs {
+                for n in 0..<(common.count - 1) {
+                    let p = common[n], q = common[n + 1]
+                    guard q.ai == p.ai + 1, q.bi == p.bi + 1 else { continue }
+                    let d0 = plan.services[ia].points[p.ai].departure - plan.services[ib].points[p.bi].departure
+                    let d1 = plan.services[ia].points[q.ai].arrival - plan.services[ib].points[q.bi].arrival
+                    guard d0 != 0, d1 != 0, (d0 < 0) != (d1 < 0) else { continue }
+                    // Same physical corridor, in the same direction.
+                    if physical {
+                        guard preferredTrafficSharesCorridor(&plan, ia, from: p.ai, to: q.ai, ib, from: p.bi, to: q.bi) else { continue }
+                    } else {
+                        guard sameTrafficCorridor(&plan, ia, p.ai, ib, p.bi),
+                              sameTrafficCorridor(&plan, ia, q.ai, ib, q.bi) else { continue }
                     }
-                    // Decision 294: the overtake a real timetable already
-                    // has, within the slow train's call.
-                    if timetabled {
-                        for n in 0..<(common.count - 1) {
-                            guard let proposal = timetabledOvertake(&plan, ia, ib, at: common[n], next: common[n + 1], physical: physical) else { continue }
-                            if let old = proposals.firstIndex(where: { $0.slow == proposal.slow && $0.point == proposal.point }) {
-                                if proposals[old].departure < proposal.departure { proposals[old] = proposal }
-                            } else { proposals.append(proposal) }
-                        }
+                    let slow = d0 < 0 ? ia : ib, fast = d0 < 0 ? ib : ia
+                    let l = plan.services[slow], f = plan.services[fast]
+                    guard l.train.execution != nil else { continue }
+                    let perf = l.train.performance
+                    let need = 30 + (perf.topSpeed * 1000 + perf.braking - 1) / perf.braking
+                    var look: Int64 = 0
+                    for c in stride(from: n, through: 0, by: -1) {
+                        let lc = d0 < 0 ? common[c].ai : common[c].bi, fc = d0 < 0 ? common[c].bi : common[c].ai
+                        if c < n, (common[c + 1].ai != common[c].ai + 1 || common[c + 1].bi != common[c].bi + 1) { break }
+                        look += l.points[lc + 1].distance
+                        if look > 25 * 64_000 { break }
+                        let st = l.points[lc], fst = f.points[fc]
+                        let dep = Self.saturating(GameTime(seconds: fst.departure), plus: 30).seconds
+                        guard fst.arrival - st.arrival >= need, dep - st.arrival <= 600,
+                              dep > st.departure, trafficHasSiding(at: st, train: l.train, known: &plan.hasSiding),
+                              !plan.waits.contains(where: { $0.train == l.train.id && $0.station == st.station && $0.stop == st.stop && $0.cycle == st.cycle && $0.departure.seconds >= dep })
+                        else { continue }
+                        guard overtakeTrackFree(&plan, service: slow, at: lc, departure: dep) else { continue }
+                        let proposal = Proposal(slow: slow, fast: fast, point: lc, fastPoint: fc, departure: dep, need: need)
+                        if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == lc }) {
+                            if proposals[old].departure < dep { proposals[old] = proposal }
+                        } else { proposals.append(proposal) }
+                        break
+                    }
+                }
+                // Decision 294: the overtake a real timetable already
+                // has, within the slow train's call.
+                if timetabled {
+                    for n in 0..<(common.count - 1) {
+                        guard let proposal = timetabledOvertake(&plan, ia, ib, at: common[n], next: common[n + 1], physical: physical) else { continue }
+                        if let old = proposals.firstIndex(where: { $0.slow == proposal.slow && $0.point == proposal.point }) {
+                            if proposals[old].departure < proposal.departure { proposals[old] = proposal }
+                        } else { proposals.append(proposal) }
                     }
                 }
             }
@@ -976,8 +1022,7 @@ extension GameWorld {
     func timetabledOvertake(_ plan: inout TrafficPlan, _ ia: Int, _ ib: Int, at point: (ai: Int, bi: Int), next: (ai: Int, bi: Int),
                             physical: Bool) -> TrafficOvertakeProposal? {
         guard next.ai == point.ai + 1, next.bi == point.bi + 1 else { return nil }
-        let a = plan.services[ia], b = plan.services[ib]
-        let pa = a.points[point.ai], pb = b.points[point.bi]
+        let pa = plan.services[ia].points[point.ai], pb = plan.services[ib].points[point.bi]
         let slow: Int, fast: Int, sp: Int, fp: Int
         if pa.calls, pa.arrival < pb.arrival, pa.departure > pb.departure {
             (slow, fast, sp, fp) = (ia, ib, point.ai, point.bi)

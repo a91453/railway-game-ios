@@ -74,7 +74,7 @@ extension GameWorld {
     /// than leave it to a train out of the depot, or go in when none does.
     private func runTrainsWaiting(of line: ServiceLine, at station: StationID, way: RingDirection? = nil) -> [Int] {
         let waiting = line.trains.compactMap { id -> Int? in
-            guard let index = trains.firstIndex(where: { $0.id == id }) else { return nil }
+            guard let index = trainIndexFast(of: id) else { return nil }
             let train = trains[index]
             guard train.execution == nil, train.placement != nil, train.movement.rate > 0, isStopped(train, at: station) else { return nil }
             return index
@@ -208,7 +208,8 @@ extension GameWorld {
         guard needed > 0 else { return 0 }
         // Near a depot, trains out of it are there in time. With no train
         // of the line in a depot, the way there is this train's own.
-        let run = runPullOut(of: line, to: station, memo: &memo)?.trip.deadhead ?? emptyRun(of: line, for: train, to: line.depots)?.deadhead
+        let run = runPullOut(of: line, to: station, memo: &memo)?.trip.deadhead
+            ?? emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead
         if let run, run.seconds < Self.dawnKeepDepotRun { return 0 }
         let tracks = Set(berths(of: station, length: train.length).map(\.traversal.edge)).count
         return min(needed, tracks)
@@ -244,7 +245,7 @@ extension GameWorld {
     /// would leave on it, whether or not its route is free; `nil` where it
     /// has none.
     func runDepotEntry(of line: ServiceLine, index: Int, memo: inout DispatchMemo) -> (trip: LineTrip, leaving: Train?)? {
-        guard var trip = emptyRun(of: line, for: trains[index], to: line.depots) else { return nil }
+        guard var trip = emptyRun(of: line, for: trains[index], to: line.depots, paths: &memo.directions.paths) else { return nil }
         // Decision 280: only with a siding for it; without one it
         // stays where it waits. Decision 547: with traffic control off
         // too, where it ran onto a siding a train stood on and stood
@@ -335,7 +336,7 @@ extension GameWorld {
                 if isTrafficControlEnabled, leaving.isEmpty, let last = waiting.last,
                    Self.countsSurplus(on: line, at: station, way: way, blockSections: blockSections)
                     || (way == nil && waiting.count > dawnKept && !line.runs.contains { !$0.passes.isEmpty }
-                        && endIsFull(station, of: line) && depotIsNear(trains[last], of: line)),
+                        && endIsFull(station, of: line) && depotIsNear(trains[last], of: line, paths: &memo.directions.paths)),
                    !counted.contains(where: { $0.0 != way && $0.1.prefix($0.2).contains(last) }) {
                     let soon = pendingRunStarts(of: line, from: station, way: way).filter { $0 <= clock.now.seconds + Self.runDepotSurplusLookahead }
                     var ready = runTrainsReady(of: line, at: station, way: way)
@@ -345,7 +346,9 @@ extension GameWorld {
                 // Decision 297: under traffic control, while no run from here
                 // is due, a train in the way of a service waiting for its
                 // route goes in too.
-                if isTrafficControlEnabled, !due {
+                // Decision 1199: skip `trainsInTheWay` when every waiting train
+                // here is already in `leaving`.
+                if isTrafficControlEnabled, !due, waiting.contains(where: { !leaving.contains($0) }) {
                     if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
                     // Decision 1125: but not, with block sections, the one
                     // the next run from here takes (the first waiting) when
@@ -354,7 +357,7 @@ extension GameWorld {
                     let next = blockSections ? pendingRunStarts(of: line, from: station, way: way).min() : nil
                     leaving += waiting.enumerated().filter { place, index in
                         inTheWay!.contains(trains[index].id) && !leaving.contains(index)
-                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0) } == true
+                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0, paths: &memo.directions.paths) } == true
                                 && !trackWanted(of: trains[index], before: next ?? 0, memo: &memo.directions))
                     }.map(\.element)
                 }
@@ -394,7 +397,12 @@ extension GameWorld {
     /// at a stop of `line`, reaches soonest is near: its empty run in has
     /// a lead (see ``lead(of:)``) under ``farDepotLead``.
     func depotIsNear(_ train: Train, of line: ServiceLine) -> Bool {
-        guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
+        var paths = PathMemo()
+        return depotIsNear(train, of: line, paths: &paths)
+    }
+
+    func depotIsNear(_ train: Train, of line: ServiceLine, paths: inout PathMemo) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &paths)?.deadhead else { return false }
         return Self.lead(of: run) < Self.farDepotLead
     }
 
@@ -408,7 +416,12 @@ extension GameWorld {
     /// to Kumamoto, there 12 or 17 minutes between runs, went 10 km into
     /// Kumamoto's depot and came out again for each, 7 to 19 minutes late.
     func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64) -> Bool {
-        guard let run = emptyRun(of: line, for: train, to: line.depots)?.deadhead else { return false }
+        var paths = PathMemo()
+        return leavesBeforeBack(train, of: line, on: start, paths: &paths)
+    }
+
+    func leavesBeforeBack(_ train: Train, of line: ServiceLine, on start: Int64, paths: inout PathMemo) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &paths)?.deadhead else { return false }
         let lead = Self.lead(of: run)
         return lead >= Self.farDepotLead && start - clock.now.seconds < 2 * lead * GameTime.secondsPerMinute
     }
@@ -484,7 +497,7 @@ extension GameWorld {
     private func runPullOut(of line: ServiceLine, to station: StationID, way: RingDirection? = nil, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
         var best: (index: Int, trip: LineTrip, seconds: Int64)?
         for depot in line.depots {
-            guard let index = line.trains.lazy.compactMap({ id in self.trains.firstIndex { $0.id == id } }).first(where: { index in
+            guard let index = line.trains.lazy.compactMap({ id in self.trainIndexFast(of: id) }).first(where: { index in
                 let train = self.trains[index]
                 return train.execution == nil && train.movement.rate > 0 && self.isStopped(train, at: depot)
             }), let placement = trains[index].placement else { continue }
@@ -493,7 +506,7 @@ extension GameWorld {
             if let known = memo.runDepotTrips[query] {
                 trip = known
             } else {
-                trip = emptyRun(of: line, for: trains[index], to: [station], facing: way)
+                trip = emptyRun(of: line, for: trains[index], to: [station], facing: way, paths: &memo.directions.paths)
                 memo.runDepotTrips[query] = .some(trip)
             }
             guard let trip, let run = trip.deadhead, best.map({ run.seconds < $0.seconds }) ?? true else { continue }
@@ -528,6 +541,10 @@ extension GameWorld {
                 let starts = pendingRunStarts(of: line, from: station, way: way)
                 // Nothing is due within the look ahead: no run out takes longer.
                 let soon = starts.filter { $0 - LineRun.earliestDispatch - Self.runDepotLookahead <= now }
+                // Decision 1199 (TICK-PERF): `runsWithoutTrains([], ready:)` is
+                // always 0, so skip scanning every train at stations with no
+                // run due within the look ahead.
+                guard !soon.isEmpty else { continue }
                 let ready = runTrainsReady(of: line, at: station, way: way)
                 guard Self.runsWithoutTrains(soon, ready: ready) > 0, let (index, trip) = runPullOut(of: line, to: station, way: way, memo: &memo),
                       let run = trip.deadhead
@@ -588,19 +605,42 @@ extension GameWorld {
     }
 
     /// ``trainsInTheWay(memo:)``, worked out.
+    /// Decision 1199 (TICK-PERF): computes one `trafficPlan` for the pass,
+    /// keeps active trains' awaited routes as `TrackCover`s instead of
+    /// materializing thousands of spans into sets, and reuses cached
+    /// `heldTrack`s for idle trains.
     private func workedOutTrainsInTheWay(memo: inout DirectionMemo) -> Set<TrainID> {
         let idle = trains.filter { $0.execution == nil && $0.position != nil }
         guard !idle.isEmpty else { return [] }
-        var ways: [(train: TrainID, needs: Set<TrackResource>)] = []
+        let plan = trafficPlan(memo: &memo)
+        var coverWays: [(train: TrainID, cover: TrackCover)] = []
         for train in trains where train.execution != nil {
-            if let needs = awaitedRoute(of: train.id, memo: &memo)?.needs { ways.append((train.id, needs)) }
+            if let cover = awaitedRouteCover(of: train, plan: plan, memo: &memo) {
+                coverWays.append((train.id, cover))
+            }
         }
-        ways += heldRunDepartures(memo: &memo)
-        guard !ways.isEmpty else { return [] }
-        return Set(idle.lazy.filter { train in
-            let own = self.held(train)
-            return ways.contains { $0.train != train.id && self.network.fouls(own, $0.needs) }
-        }.map(\.id))
+        let heldWays = heldRunDepartures(memo: &memo)
+        guard !coverWays.isEmpty || !heldWays.isEmpty else { return [] }
+        var result: Set<TrainID> = []
+        for train in idle {
+            let own = heldTrack(train, memo: &memo)
+            let foulsCover = coverWays.contains { way in
+                way.train != train.id
+                    && (network.fouls(own.body, way.cover.contains)
+                        || (!own.reservation.isEmpty && network.fouls(own.reservation, way.cover.contains)))
+            }
+            if foulsCover {
+                result.insert(train.id)
+                continue
+            }
+            let foulsHeld = heldWays.contains { way in
+                way.train != train.id
+                    && (network.fouls(own.body, way.needs)
+                        || (!own.reservation.isEmpty && network.fouls(own.reservation, way.needs.contains)))
+            }
+            if foulsHeld { result.insert(train.id) }
+        }
+        return result
     }
 
     /// Decision 609, continued: under traffic control, the trains without
@@ -648,17 +688,27 @@ extension GameWorld {
         var held: [(train: TrainID, needs: Set<TrackResource>)] = []
         for train in trains where train.execution == nil && train.position != nil {
             guard let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }),
-                  let departing = dueRunDeparture(of: train, on: line, memo: &memo),
-                  case .held = reservingDeparture(departing, memo: &memo)
+                  let departing = dueRunDeparture(of: train, on: line, memo: &memo)
             else { continue }
-            // Decision 1163: with block sections, only a long leg's, as
-            // far as its stop's approach.
+            // Decision 1163 / 1199: with block sections, only a long leg
+            // (> `approachReach`) with an `approachEnd` qualifies — check that
+            // before paying for `reservingDeparture`.
             var approach: Set<TrackResource>?
             if blockSections {
                 let route = routeStretches(of: departing)
+                guard route.moves else { continue }
+                var total: Int64 = 0
+                for stretch in route.stretches {
+                    let (sum, overflow) = total.addingReportingOverflow(stretch.to - stretch.from)
+                    total = overflow ? .max : sum
+                }
+                guard total < .max, total > Self.approachReach else { continue }
                 let envelopes = authorityEnvelopes(of: departing, along: route.stretches)
-                guard route.moves, let end = approachEnd(of: departing, envelopes) else { continue }
+                guard let end = approachEnd(of: departing, envelopes) else { continue }
+                guard case .held = reservingDeparture(departing, memo: &memo) else { continue }
                 approach = authorityEnvelope(envelopes, to: end)
+            } else {
+                guard case .held = reservingDeparture(departing, memo: &memo) else { continue }
             }
             if let preferred = dueRunPreferredDeparture(of: train, on: line, memo: &memo),
                case .granted = reserving(preferred, following: blockSections, memo: &memo) {
@@ -678,7 +728,7 @@ extension GameWorld {
         guard isTrafficControlEnabled, line.hasRuns else { return nil }
         let others = line.depots.filter { $0 != full && depotHasRoom($0, for: train) }
         guard !others.isEmpty, trainsInTheWay(memo: &memo).contains(train.id) else { return nil }
-        return emptyRun(of: line, for: train, to: others)
+        return emptyRun(of: line, for: train, to: others, paths: &memo.paths)
     }
 
     /// Decision 808: the first train its line would send into a depot now
@@ -702,12 +752,12 @@ extension GameWorld {
         for line in lines where line.hasRuns && line.depots.count > 1 {
             for index in runDepotEntryCandidates(of: line, memo: &memo) {
                 let train = trains[index]
-                guard let nearest = emptyRun(of: line, for: train, to: line.depots)?.deadhead?.to, !depotHasRoom(nearest, for: train) else { continue }
+                guard let nearest = emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead?.to, !depotHasRoom(nearest, for: train) else { continue }
                 let others = line.depots.filter { $0 != nearest && depotHasRoom($0, for: train) }
                 guard !others.isEmpty else { continue }
                 if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
                 guard !inTheWay!.contains(train.id), holdsDepotRun(train, ofAny: inTheWay!, memo: &memo.directions),
-                      let trip = emptyRun(of: line, for: train, to: others),
+                      let trip = emptyRun(of: line, for: train, to: others, paths: &memo.directions.paths),
                       let leaving = firstDeparture(of: train, on: trip, calling: line.stops),
                       case .granted = reservingDeparture(leaving, memo: &memo.directions)
                 else { continue }

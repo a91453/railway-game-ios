@@ -498,7 +498,19 @@ extension GameWorld {
     func preferredTrafficStretches(_ plan: inout TrafficPlan, _ s: Int, _ i: Int, _ j: Int) -> [TrackStretch] {
         let key = TrafficCorridorKey(train: plan.services[s].train.id, from: i, to: j)
         if let kept = plan.corridors[key] { return kept }
+        // Decision 1199 (TICK-PERF): look up by physical corridor spec shared
+        // across all trains and persisted across plan rebuilds in `TrafficParts`.
+        let p = plan.services[s].points[i], q = plan.services[s].points[j]
+        let reverses = p.calls && plan.services[s].train.timetable[p.stop].reverses
+        let preference = q.stop > 0 ? routePreference(for: plan.services[s].train, from: q.stop - 1, to: q.stop) : nil
+        let spec = TrafficCorridorSpec(fromBerth: p.berth, reverses: reverses, toStation: q.station, toBerth: q.berth,
+                                       length: plan.services[s].train.length, preference: preference)
+        if let kept = plan.corridorSpecs[spec] {
+            plan.corridors[key] = kept
+            return kept
+        }
         let stretches = preferredTrafficStretches(plan.services[s], i, j)
+        plan.corridorSpecs[spec] = stretches
         plan.corridors[key] = stretches
         return stretches
     }

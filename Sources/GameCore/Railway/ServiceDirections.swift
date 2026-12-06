@@ -93,19 +93,72 @@ extension GameWorld {
             swap(&holderChanges, &store.changes)
             swap(&answers, &store.answers)
         }
+        /// Decision 1199 (TICK-PERF): the subset of a train's fields that
+        /// ``authority(of:memo:)`` reads, so changes to times, visits or
+        /// timetable metadata do not bust the cache or force comparing
+        /// unrelated arrays.
+        struct AuthorityKey: Equatable {
+            let position: TrainPosition?
+            let cursor: Int
+            let end: Int64?
+            let length: Int64
+            let trailEdges: [TrackEdgeID]
+            let edges: [TrackEdgeID]
+            let reservation: [TrackResource]
+
+            init(_ train: Train) {
+                position = train.position
+                cursor = train.movement.cursor
+                end = train.movement.end
+                length = train.length
+                trailEdges = train.trailEdges
+                edges = train.movement.edges
+                reservation = train.reservation
+            }
+        }
+        /// Decision 1199 (TICK-PERF): the subset of a train's fields that
+        /// ``followingCover(of:_:memo:)`` and ``envelopeCover(of:memo:)``
+        /// read (not its reservation or times), so both share one cache and
+        /// reservation extensions keep the cover hot.
+        struct RouteCoverKey: Equatable {
+            let position: TrainPosition?
+            let cursor: Int
+            let end: Int64?
+            let length: Int64
+            let trailEdges: [TrackEdgeID]
+            let edges: [TrackEdgeID]
+
+            init(_ train: Train) {
+                position = train.position
+                cursor = train.movement.cursor
+                end = train.movement.end
+                length = train.length
+                trailEdges = train.trailEdges
+                edges = train.movement.edges
+            }
+        }
+        /// Decision 1199 (TICK-PERF): spatial index of currently following
+        /// trains for ``followerCutOff(by:routeStretches:memo:)``, mapping
+        /// each edge and node of their route covers to ascending train
+        /// places, updated incrementally as trains change.
+        struct FollowingIndex {
+            var trains: [Train] = []
+            var entries: [(envelopes: AuthorityEnvelopes, cover: TrackCover)?] = []
+            var byEdge: [TrackEdgeID: [Int]] = [:]
+            var byNode: [TrackResource: [Int]] = [:]
+            var count: Int = 0
+        }
         /// Each train's movement authority (see ``authority(of:memo:)``),
         /// for its last values asked about.
-        var authorities: [TrainID: [(train: Train, authority: (left: Int64, envelopes: AuthorityEnvelopes)?)]] = [:]
+        var authorities: [TrainID: [(key: AuthorityKey, authority: (left: Int64, envelopes: AuthorityEnvelopes)?)]] = [:]
         /// Each train's held track (see ``heldTrack(_:memo:)``), for its last
         /// values asked about.
         var heldTracks: [TrainID: [(train: Train, held: HeldTrack)]] = [:]
-        /// Each following train's route envelope (see
-        /// ``followingCover(of:_:memo:)``), for its last values asked about.
-        var followingCovers: [TrainID: [(train: Train, cover: TrackCover)]] = [:]
-        /// Decision 1036: each train's route envelope (see
-        /// ``GameWorld/envelopeCover(of:memo:)``), for its last values
-        /// asked about.
-        var envelopeCovers: [TrainID: [(train: Train, cover: TrackCover)]] = [:]
+        /// Decision 1199: each train's route envelope cover, shared by
+        /// ``followingCover(of:_:memo:)`` and ``envelopeCover(of:memo:)``.
+        var routeCovers: [TrainID: [(key: RouteCoverKey, cover: TrackCover)]] = [:]
+        /// Decision 1199: spatial index of currently following trains.
+        var followingIndex: FollowingIndex?
         /// Decision 1036: each train's claim (see
         /// ``GameWorld/claimCover(of:memo:)``), for its last values asked
         /// about, and the track it comes to rest on (see
@@ -460,7 +513,7 @@ extension GameWorld {
             scheduledServices = memo.scheduledServices
             runDepotTrips = memo.runDepotTrips.count > Self.limit ? [:] : memo.runDepotTrips
             let parts = memo.directions.trafficParts
-            trafficParts = parts.points.count > Self.limit || parts.nominal.count > Self.limit ? TrafficParts() : parts
+            trafficParts = parts.points.count > Self.limit || parts.nominal.count > Self.limit || parts.corridorSpecs.count > Self.limit ? TrafficParts() : parts
             runTrips = memo.directions.runTrips.count > Self.limit ? [:] : memo.directions.runTrips
             linePlans = memo.directions.linePlans
         }

@@ -220,6 +220,10 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// The spans of every edge (see ``spans(of:length:)``), worked out
     /// again whenever an edge or a platform changes, never saved.
     private var edgeSpans: [TrackEdgeID: [TrackSpan]]
+    /// Decision 1199 (TICK-PERF): platforms indexed by edge and by station,
+    /// kept in the exact order of ``platforms``, never saved.
+    private var platformsByEdge: [TrackEdgeID: [TrackPlatform]]
+    private var platformsByStation: [StationID: [TrackPlatform]]
     /// Nesting depth of deferred fouling updates (see ``beginDeferringFouling()``).
     /// Always zero outside a batch track edit, never saved.
     private var foulingDeferralDepth = 0
@@ -238,6 +242,8 @@ public struct RailwayNetwork: Hashable, Sendable {
         spacingExemptions = []
         foulingSpans = [:]
         edgeSpans = [:]
+        platformsByEdge = [:]
+        platformsByStation = [:]
     }
 
     /// The heights a node may stand at in a world (Stage S4): 4096 units
@@ -328,18 +334,19 @@ public struct RailwayNetwork: Hashable, Sendable {
 
     /// The platforms on edge `id`, in order along it.
     public func platforms(on id: TrackEdgeID) -> [TrackPlatform] {
-        platforms.filter { $0.edge == id }
+        platformsByEdge[id] ?? []
     }
 
     /// The platforms of station `id`, in order along the track.
     public func platforms(of id: StationID) -> [TrackPlatform] {
-        platforms.filter { $0.station == id }
+        platformsByStation[id] ?? []
     }
 
     /// Adds `platform`, which the caller has checked fits its edge and
     /// overlaps no other.
     mutating func addPlatform(_ platform: TrackPlatform) {
         platforms.insert(platform, at: platforms.firstIndex { platform < $0 } ?? platforms.count)
+        insertIndexedPlatform(platform)
         recutSpans(of: platform.edge)
         updateFouling(edges: [platform.edge])
     }
@@ -347,6 +354,7 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// Removes the platform at `index` of ``platforms``.
     mutating func removePlatform(at index: Int) {
         let platform = platforms.remove(at: index)
+        removeIndexedPlatform(platform)
         recutSpans(of: platform.edge)
         updateFouling(edges: [platform.edge])
     }
@@ -355,10 +363,46 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// `platform`, on the same edge, which the caller has checked fits it
     /// and overlaps no other.
     mutating func replacePlatform(at index: Int, with platform: TrackPlatform) {
-        platforms.remove(at: index)
+        let old = platforms.remove(at: index)
+        removeIndexedPlatform(old)
         platforms.insert(platform, at: platforms.firstIndex { platform < $0 } ?? platforms.count)
+        insertIndexedPlatform(platform)
         recutSpans(of: platform.edge)
         updateFouling(edges: [platform.edge])
+    }
+
+    /// Decision 1199: maintains ``platformsByEdge`` and ``platformsByStation``
+    /// in the exact ascending order of ``platforms``, dropping empty keys so
+    /// value equality matches ``platforms`` alone.
+    private mutating func insertIndexedPlatform(_ platform: TrackPlatform) {
+        var onEdge = platformsByEdge[platform.edge] ?? []
+        onEdge.insert(platform, at: onEdge.firstIndex { platform < $0 } ?? onEdge.count)
+        platformsByEdge[platform.edge] = onEdge
+        var ofStation = platformsByStation[platform.station] ?? []
+        ofStation.insert(platform, at: ofStation.firstIndex { platform < $0 } ?? ofStation.count)
+        platformsByStation[platform.station] = ofStation
+    }
+
+    private mutating func removeIndexedPlatform(_ platform: TrackPlatform) {
+        if var onEdge = platformsByEdge[platform.edge] {
+            if let i = onEdge.firstIndex(of: platform) { onEdge.remove(at: i) }
+            platformsByEdge[platform.edge] = onEdge.isEmpty ? nil : onEdge
+        }
+        if var ofStation = platformsByStation[platform.station] {
+            if let i = ofStation.firstIndex(of: platform) { ofStation.remove(at: i) }
+            platformsByStation[platform.station] = ofStation.isEmpty ? nil : ofStation
+        }
+    }
+
+    private mutating func rebuildPlatformIndexes() {
+        var byEdge: [TrackEdgeID: [TrackPlatform]] = [:]
+        var byStation: [StationID: [TrackPlatform]] = [:]
+        for platform in platforms {
+            byEdge[platform.edge, default: []].append(platform)
+            byStation[platform.station, default: []].append(platform)
+        }
+        platformsByEdge = byEdge
+        platformsByStation = byStation
     }
 
     /// Works out the spans of edge `id` again, or forgets them once it is
@@ -885,6 +929,9 @@ extension RailwayNetwork: Codable {
             throw corrupt("Platforms must be in order along the track and must not overlap.")
         }
         guard platforms.allSatisfy({ edge($0.edge) != nil }) else { throw corrupt("A platform lies on an edge that does not exist.") }
+        platformsByEdge = [:]
+        platformsByStation = [:]
+        rebuildPlatformIndexes()
         for edge in edges {
             recutSpans(of: edge.id)
         }

@@ -164,6 +164,10 @@ extension GameWorld {
         /// Whether an edge is a station passing loop beside a faster or
         /// shorter parallel through track (derived from the network alone).
         var passingLoops: [TrackEdgeID: Bool] = [:]
+        /// Decision 1199 (TICK-PERF): per-edge fouling-end flags indexed by
+        /// ``RailwayNetwork/edgeIndex(_:)`` (bit 0 = `from` is a fouling end,
+        /// bit 1 = `to` is a fouling end), derived from the network alone.
+        var foulingEnds: [UInt8] = []
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.

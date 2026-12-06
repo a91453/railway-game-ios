@@ -2218,9 +2218,20 @@ public struct GameWorld: Equatable, Sendable {
 
     // MARK: - Trains
 
+    /// Decision 1199 (TICK-PERF): O(1) fast guess for a train's index by ID
+    /// (IDs are assigned from 1 in ascending order), falling back to a scan if
+    /// trains have gaps or were loaded out of order.
+    func trainIndexFast(of id: TrainID) -> Int? {
+        if id.rawValue >= 1, id.rawValue <= trains.count {
+            let guess = id.rawValue - 1
+            if trains[guess].id == id { return guess }
+        }
+        return trains.firstIndex { $0.id == id }
+    }
+
     /// The train with `id`, or `nil` if there is none.
     public func train(id: TrainID) -> Train? {
-        trains.first { $0.id == id }
+        trainIndexFast(of: id).map { trains[$0] }
     }
 
     /// Puts an unplaced train on the track at `position`. Placement is free.
@@ -3620,7 +3631,7 @@ public struct GameWorld: Equatable, Sendable {
     }
 
     private func trainIndex(of id: TrainID) throws(GameError) -> Int {
-        guard let index = trains.firstIndex(where: { $0.id == id }) else { throw .unknownTrain(id) }
+        guard let index = trainIndexFast(of: id) else { throw .unknownTrain(id) }
         return index
     }
 
@@ -4589,56 +4600,109 @@ extension GameWorld {
     /// creates a fictitious event. Called at one-second boundaries in V3.
     mutating func recordTrafficVisits(_ plan: TrafficPlan, before: [Train]?) {
         guard !plan.waits.isEmpty else { return }
+        // Decision 1199 (TICK-PERF): index services and waits by train once
+        // per call, skip berth scans when a train did not advance, and hoist
+        // `berths(of:length:)` outside the stretch loop.
+        var serviceIndexByTrain: [TrainID: Int] = [:]
+        serviceIndexByTrain.reserveCapacity(plan.services.count)
+        for i in plan.services.indices {
+            serviceIndexByTrain[plan.services[i].train.id] = i
+        }
+        var waitsByTrain: [TrainID: [ScheduledTrafficWait]] = [:]
+        for w in plan.waits {
+            waitsByTrain[w.train, default: []].append(w)
+            if w.other != w.train {
+                waitsByTrain[w.other, default: []].append(w)
+            }
+        }
         for index in trains.indices {
             let train = trains[index]
-            guard let service = plan.services.first(where: { $0.train.id == train.id }) else { continue }
-            let needed = service.points.filter { p in
-                plan.waits.contains { w in
-                    w.station == p.station && ((w.train == train.id && w.stop == p.stop && w.cycle == p.cycle)
-                                              || (w.other == train.id && w.otherStop == p.stop && w.otherCycle == p.cycle))
-                }
-            }
-            for point in needed {
-                var arrival: GameTime?, departure: GameTime?
-                if let execution = train.execution, execution.cycle == point.cycle, execution.stop == point.stop,
-                   isStopped(train, at: point.station) {
-                    arrival = point.calls ? train.times?.arrival : clock.now
-                }
-                if let old = before?.first(where: { $0.id == train.id }), let execution = old.execution {
-                    let fromStop = execution.stop
-                    let belongs = execution.cycle == point.cycle && (fromStop == point.stop || (point.calls && fromStop + 1 == point.stop))
-                    if belongs {
-                        let stretches = routeStretches(of: old).stretches
-                        let moved = max(0, routeLength(of: old) - routeLength(of: train))
-                        var distance: Int64 = 0
-                        for stretch in stretches {
-                            for berth in berths(of: point.station, length: train.length) where berth.traversal == stretch.traversal {
-                                let reach = distance + berth.offset - stretch.from
-                                if berth.offset >= stretch.from, berth.offset <= stretch.to, reach > 0, reach <= moved {
-                                    arrival = clock.now
-                                    if !(standingPoint(of: train) != nil && isStopped(train, at: point.station)) { departure = clock.now }
-                                }
-                            }
-                            distance += stretch.to - stretch.from
-                        }
+            guard let serviceIdx = serviceIndexByTrain[train.id] else { continue }
+            let trainWaits = waitsByTrain[train.id]
+            let needed: [TrafficPoint]
+            if let trainWaits {
+                needed = plan.services[serviceIdx].points.filter { p in
+                    trainWaits.contains { w in
+                        w.station == p.station && ((w.train == train.id && w.stop == p.stop && w.cycle == p.cycle)
+                                                  || (w.other == train.id && w.otherStop == p.stop && w.otherCycle == p.cycle))
                     }
                 }
-                if let found = trains[index].trafficVisits.firstIndex(where: { $0.station == point.station && $0.stop == point.stop && $0.cycle == point.cycle }) {
-                    if let departure { trains[index].trafficVisits[found].departure = departure }
-                } else if let arrival {
-                    trains[index].trafficVisits.append(TrafficVisit(station: point.station, stop: point.stop, cycle: point.cycle, arrival: arrival, departure: departure))
+            } else {
+                needed = []
+            }
+            if !needed.isEmpty {
+                let old: Train?
+                if let before {
+                    if index < before.count, before[index].id == train.id {
+                        old = before[index]
+                    } else {
+                        old = before.first { $0.id == train.id }
+                    }
+                } else {
+                    old = nil
+                }
+                var oldStretches: [TrackStretch]?
+                var movedDistance: Int64?
+                for point in needed {
+                    var arrival: GameTime?, departure: GameTime?
+                    if let execution = train.execution, execution.cycle == point.cycle, execution.stop == point.stop,
+                       isStopped(train, at: point.station) {
+                        arrival = point.calls ? train.times?.arrival : clock.now
+                    }
+                    if let old, let execution = old.execution {
+                        let fromStop = execution.stop
+                        let belongs = execution.cycle == point.cycle && (fromStop == point.stop || (point.calls && fromStop + 1 == point.stop))
+                        if belongs {
+                            if movedDistance == nil {
+                                if old.position == train.position && old.movement == train.movement {
+                                    movedDistance = 0
+                                } else {
+                                    let stretches = routeStretches(of: old).stretches
+                                    oldStretches = stretches
+                                    var oldLen: Int64 = 0
+                                    for s in stretches {
+                                        let (sum, ov) = oldLen.addingReportingOverflow(s.to - s.from)
+                                        oldLen = ov ? .max : sum
+                                    }
+                                    movedDistance = max(0, oldLen - routeLength(of: train))
+                                }
+                            }
+                            if let moved = movedDistance, moved > 0, let stretches = oldStretches {
+                                let stationBerths = berths(of: point.station, length: train.length)
+                                var distance: Int64 = 0
+                                for stretch in stretches {
+                                    for berth in stationBerths where berth.traversal == stretch.traversal {
+                                        let reach = distance + berth.offset - stretch.from
+                                        if berth.offset >= stretch.from, berth.offset <= stretch.to, reach > 0, reach <= moved {
+                                            arrival = clock.now
+                                            if !(standingPoint(of: train) != nil && isStopped(train, at: point.station)) { departure = clock.now }
+                                        }
+                                    }
+                                    distance += stretch.to - stretch.from
+                                }
+                            }
+                        }
+                    }
+                    if let found = trains[index].trafficVisits.firstIndex(where: { $0.station == point.station && $0.stop == point.stop && $0.cycle == point.cycle }) {
+                        if let departure { trains[index].trafficVisits[found].departure = departure }
+                    } else if let arrival {
+                        trains[index].trafficVisits.append(TrafficVisit(station: point.station, stop: point.stop, cycle: point.cycle, arrival: arrival, departure: departure))
+                    }
                 }
             }
-            trains[index].trafficVisits.sort {
-                if $0.cycle != $1.cycle { return $0.cycle < $1.cycle }
-                if $0.stop != $1.stop { return $0.stop < $1.stop }
-                return $0.station < $1.station
+            if trains[index].trafficVisits.count > 1 {
+                trains[index].trafficVisits.sort {
+                    if $0.cycle != $1.cycle { return $0.cycle < $1.cycle }
+                    if $0.stop != $1.stop { return $0.stop < $1.stop }
+                    return $0.station < $1.station
+                }
             }
             // A plan names only the cycle each service is on (or, ended,
             // last visited), and one worked out earlier in the step the
             // cycle before: older visits are never read again, so a
             // repeating service keeps a bounded history.
-            if let latest = trains[index].execution?.cycle ?? trains[index].trafficVisits.last?.cycle {
+            if !trains[index].trafficVisits.isEmpty,
+               let latest = trains[index].execution?.cycle ?? trains[index].trafficVisits.last?.cycle {
                 trains[index].trafficVisits.removeAll { $0.cycle < latest - 1 }
             }
         }

@@ -297,6 +297,13 @@ extension GameWorld {
     /// train stands at facing that way (see ``ringBerths(of:facing:on:length:)``),
     /// as a train sent out of a depot to it takes (``ringPullOutBerths(of:leaving:to:)``).
     func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil) -> LineTrip? {
+        var paths = PathMemo()
+        return emptyRun(of: line, for: train, to: targets, facing: way, paths: &paths)
+    }
+
+    /// Decision 1199 (TICK-PERF): ``emptyRun(of:for:to:facing:)`` keeping
+    /// shortest-path queries in `paths`.
+    func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil, paths: inout PathMemo) -> LineTrip? {
         guard let placement = train.placement, let here = stationsStoppedAt(by: train.id).first else { return nil }
         var best: (seconds: Int64, turns: Bool, end: StationID)?
         // With a way, a facing berth first, as it stands or turned round,
@@ -308,9 +315,8 @@ extension GameWorld {
                 if facingOnly, facing == nil { continue }
                 for turns in [false, true] {
                     let from = turns ? turnedRound(placement) : placement
-                    var memo = PathMemo()
-                    let found = facing.map { self.path(from: from.position, toStation: end, length: train.length, eligible: $0, keepingLeft: true, memo: &memo) }
-                        ?? path(from: from.position, toStation: end, length: train.length)
+                    let found = facing.map { self.path(from: from.position, toStation: end, length: train.length, eligible: $0, keepingLeft: true, memo: &paths) }
+                        ?? path(from: from.position, toStation: end, length: train.length, memo: &paths)
                     guard let path = found else { continue }
                     var seconds: Int64 = 0
                     if path.distance > 0 {

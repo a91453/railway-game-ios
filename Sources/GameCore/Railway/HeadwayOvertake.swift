@@ -20,22 +20,41 @@ extension GameWorld {
     /// the other way. Trip times are not changed, and a point a decision 59
     /// wait already holds is left to it.
     func planHeadwayOvertakes(_ plan: inout TrafficPlan) {
-        let eligible = headwayEligible(plan)
-        guard eligible.count >= 2 else { return }
-        // Decision 637: where each is, worked out once, not for every pair.
+        // Decision 1199 (TICK-PERF): compute `progress` once per service,
+        // index eligible services by station so only trains sharing `slow`'s
+        // current station are checked, and precompute `followsRealTimetable`.
+        var headway: Set<TrainID> = []
+        for line in lines {
+            for service in 0..<line.serviceCount { headway.formUnion(line.trains(ofService: service)) }
+        }
+        var eligible: [Int] = []
         var progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:]
-        for s in eligible { progresses[s] = progress(of: plan.services[s]) }
+        for s in plan.services.indices {
+            let train = plan.services[s].train
+            guard headway.contains(train.id), train.timetablePeriod == nil, !train.isDeadheading,
+                  let prog = progress(of: plan.services[s]) else { continue }
+            eligible.append(s)
+            progresses[s] = prog
+        }
+        guard eligible.count >= 2 else { return }
+        var byStation: [StationID: [Int]] = [:]
+        var realTimetable: [Int: Bool] = [:]
+        realTimetable.reserveCapacity(eligible.count)
+        for s in eligible {
+            realTimetable[s] = followsRealTimetable(plan.services[s].train)
+            var seen: Set<StationID> = []
+            for p in plan.services[s].points where seen.insert(p.station).inserted {
+                byStation[p.station, default: []].append(s)
+            }
+        }
         var proposals: [(slow: Int, point: Int, wait: ScheduledTrafficWait, pass: Int64)] = []
-        // Decision 878, later (TICK-TAIWAN): the stations each one runs
-        // through. A fast one with no point at the station the slow one is
-        // at has nothing to overtake it at (``headwayOvertake(_:slow:fast:progresses:)``
-        // finds no point there and gives `nil`), so the pair is not asked.
-        var stations: [Int: Set<StationID>] = [:]
-        for s in eligible { stations[s] = Set(plan.services[s].points.map(\.station)) }
         for slow in eligible {
             let at = plan.services[slow].points[progresses[slow]!.point].station
-            for fast in eligible where fast != slow && stations[fast]!.contains(at) {
-                guard let proposal = headwayOvertake(&plan, slow: slow, fast: fast, progresses: progresses) else { continue }
+            guard let candidates = byStation[at] else { continue }
+            let slowReal = realTimetable[slow]!
+            for fast in candidates where fast != slow {
+                guard let proposal = headwayOvertake(&plan, slow: slow, fast: fast, progresses: progresses,
+                                                     timetabled: slowReal || realTimetable[fast]!) else { continue }
                 // One wait at a point: for the train that comes first.
                 if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == proposal.point }) {
                     if proposal.pass < proposals[old].pass { proposals[old] = (slow, proposal.point, proposal.wait, proposal.pass) }
@@ -89,7 +108,8 @@ extension GameWorld {
     /// ``planHeadwayOvertakes(_:)``), the point it is at, and when `fast`
     /// is expected to pass there; `nil` when there is none.
     func headwayOvertake(_ plan: inout TrafficPlan, slow s: Int, fast f: Int,
-                         progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:]) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
+                         progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:],
+                         timetabled precomputedTimetabled: Bool? = nil) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
         let l = plan.services[s], x = plan.services[f]
         guard let lp = progresses[s] ?? progress(of: l), let fp = progresses[f] ?? progress(of: x), let arrived = l.train.times?.arrival else { return nil }
         let at = l.points[lp.point]
@@ -125,7 +145,7 @@ extension GameWorld {
         // ahead leaves, but leaves after it), nor is a run that ends there.
         // L6-5: either of the two, as a line of the player's at a headway
         // can share track with one of runs.
-        let timetabled = followsRealTimetable(l.train) || followsRealTimetable(x.train)
+        let timetabled = precomputedTimetabled ?? (followsRealTimetable(l.train) || followsRealTimetable(x.train))
         var caught: Int?
         var look: Int64 = 0
         for (n, c) in common.enumerated() {
