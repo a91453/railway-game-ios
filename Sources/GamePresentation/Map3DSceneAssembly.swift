@@ -162,10 +162,8 @@ extension Map3DScene {
         let cleared = builder.addTrack(snapshot)
         builder.addTrenches()
         if let lineBands { builder.addLineBands(lineBands, snapshot: snapshot) }
-        builder.addPlatforms(snapshot)
         builder.addPortals(snapshot)
         self.trackCover = builder.trackCover
-        builder.mark("the player's track and platforms")
         // Decision 339: the real lines' track, clear of the player's, and
         // their trains on it.
         // Decision 1035: their viaducts are scenery, with no shops under them.
@@ -174,6 +172,11 @@ extension Map3DScene {
         builder.state.elevated.viaducts.owned = true
         builder.mark("real railways")
         builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        // Decision 1200: laid after `realTrackLines` so station landmarks with
+        // `suppressesPlatforms != .none` evaluate clearance against real lines
+        // before deciding whether to suppress generic platforms.
+        builder.addPlatforms(snapshot, frame: worldFrame)
+        builder.mark("the player's track and platforms")
         // Decision 941 (later): the real map's roads crossing the track on
         // the level, the player's and the real lines', at level crossings.
         if real != nil { builder.addRealLevelCrossings() }

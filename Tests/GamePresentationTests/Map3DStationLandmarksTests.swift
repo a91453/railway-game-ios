@@ -13,20 +13,28 @@ import XCTest
 final class Map3DStationLandmarksTests: XCTestCase {
     private static let metre = Double(WorldCoordinate.unitsPerMetre)
 
-    /// The seven station landmarks (Mojiko's, Penny's Bay's, Takeo-Onsen's
-    /// and Kurume's too) are registered as such, and Kumamoto's tower is not
-    /// (no track runs through it).
+    /// The eight station landmarks (Mojiko's, Penny's Bay's, Takeo-Onsen's,
+    /// Kurume's and Kokura's too) are registered as such, and Kumamoto's
+    /// tower is not (no track runs through it).
     func testTheStationLandmarks() {
         let stations = Map3DLandmarkRegistry.landmarks.filter { $0.station != nil }.map(\.id)
-        XCTAssertEqual(Set(stations), ["hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station", "hk-resort-station", "jp-station-takeo-onsen", "jp-station-kurume"])
+        XCTAssertEqual(Set(stations), [
+            "hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station",
+            "hk-resort-station", "jp-station-takeo-onsen", "jp-station-kurume", "jp-station-kokura",
+        ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
         XCTAssertEqual(Map3DTakeoOnsenStation.registration.station?.railHeight, 10)
         XCTAssertEqual(Map3DKurumeStation.registration.station?.railHeight, 11.5)
+        XCTAssertEqual(Map3DKokuraStation.registration.station?.railHeight, 12.3)
+        XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.elevated)
+        for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && landmark.id != "jp-station-kokura" {
+            XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
+        }
     }
 
-    /// The builder round `landmark` on `world`, its track, platforms,
-    /// viaducts, landmarks and stations laid as the scene lays them.
+    /// The builder round `landmark` on `world`, its track, real lines,
+    /// platforms, viaducts, landmarks and stations laid as the scene lays them.
     static func built(round landmark: Map3DLandmarkRegistration, world: GameWorld, heights: HeightGrid?, railways: RealRailways? = nil,
                       reach: Double = 500) throws -> (builder: Map3DScene.Builder, built: Set<String>) {
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -38,9 +46,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
         builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
         builder.addGround(water: true)
         _ = builder.addTrack(snapshot)
-        builder.addPlatforms(snapshot)
         let realTrains = Map3DScene.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
         builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.addPlatforms(snapshot, frame: frame)
         builder.addViaducts()
         let built = builder.addHongKongLandmarks(frame: frame, snapshot: snapshot)
         _ = builder.addStations(snapshot, frame: frame, shops: false)
@@ -315,5 +323,196 @@ final class Map3DStationLandmarksTests: XCTestCase {
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020" })
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
         }
+    }
+
+    static func fukuokaSessionBuyingKokuraLines() throws -> GameSession {
+        let ground = try FukuokaRailwaysTests.ground()
+        var world = GameWorld.newOverseasGame(ground, balance: Money(4 * RelayKamomeTests.everyLine.amount), start: 0)
+        try world.mapGround()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let kokura = frame.worldPosition(latitude: Map3DKokuraStation.registration.latitude,
+                                         longitude: Map3DKokuraStation.registration.longitude)
+        let target = PlanPoint(x: Int64(kokura.x.rounded()), y: Int64(kokura.y.rounded()))
+        while !world.ownsGround(at: target) {
+            let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
+                let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
+                let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
+                let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
+                return adx * adx + ady * ady < bdx * bdx + bdy * bdy
+            })
+            try world.buyMapTile(tile, passingMilestone: true)
+        }
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = try FukuokaRailwaysTests.railways()
+        session.population = ground.population
+        session.water = ground.water
+        session.heights = ground.heights
+        try TimetableCheckupAllBoughtTests.buyTogether([NippoLineTests.north, NippoLineTests.south], in: session)
+        try TimetableCheckupAllBoughtTests.buyTogether([KyushuShinkansenTests.id], in: session)
+        try TimetableCheckupAllBoughtTests.buyTogether([SanyoShinkansenTests.id], in: session)
+        return session
+    }
+
+    /// Decision 1200: Kokura Station (`jp-station-kokura`) stands on
+    /// Kyushu's (`fukuoka`) map both before and after acquiring JR
+    /// Kyushu's Nippo Line (`jrkyushu:NP` + `jrkyushu:NS`, bought first on
+    /// Kokura's tile so its tracks stay on the ground) and the Sanyo
+    /// Shinkansen (`sanyoshinkansen:SY`, with `kyushushinkansen:KS`), its
+    /// 12.3 m elevated Shinkansen rail deck aligned to the drawn viaduct
+    /// rails, suppressing generic elevated Shinkansen platform slabs and
+    /// props (`suppressesPlatforms: .elevated`) while preserving
+    /// ground-level conventional (`jrkyushu:NP`) platforms, `platformLines`
+    /// street exclusion, and `stationRoom` clearance cutting, and crediting
+    /// Project PLATEAU Kitakyushu City (2020) (PDL 1.0) in Data Sources.
+    func testKokuraStandsOverTheShinkansenAndNippoLine() throws {
+        let landmark = Map3DKokuraStation.registration
+        let initial = try FukuokaRailwaysTests.fukuoka(balance: Money(4 * RelayKamomeTests.everyLine.amount))
+        let (_, before) = try Self.built(round: landmark, world: initial.world, heights: initial.heights, railways: initial.railways)
+        XCTAssertTrue(before.contains(landmark.id), "jp-station-kokura before SY/NP are bought")
+
+        let session = try Self.fukuokaSessionBuyingKokuraLines()
+        let world = session.world
+        let stop = try XCTUnwrap(world.stations.first { $0.name == "小倉" }?.id, "小倉 station")
+        let snapshot = world.railwaySnapshot()
+
+        let (builder, built) = try Self.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        var probe = builder
+        let place = probe.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
+        let model = try XCTUnwrap(landmark.station?.railHeight)
+        let half = Map3DHongKongLandmark.body(of: landmark.model(full: true))
+        let drawn = try XCTUnwrap(place.room.railHeight(near: place.centre, within: max(half.x, half.y)),
+                                  "jp-station-kokura: the viaduct's rails under it")
+        let nearCut = place.room.intrusion(of: place.mesh(landmark.model(full: true)))
+        let farCut = place.room.intrusion(of: place.mesh(landmark.model(full: false)))
+        print("STATION-LANDMARK jp-station-kokura: ground \(place.ground) m, rails \(String(describing: place.rails)), drawn \(drawn) m, centre \(place.centre), intrusion \(place.intrusion) m² (\(place.share * 100) %) cut, nearCut \(nearCut) m², farCut \(farCut) m², stands=\(place.stands)")
+
+        XCTAssertTrue(place.stands, "jp-station-kokura must stand after SY+NP are bought (share=\(place.share))")
+        XCTAssertTrue(built.contains(landmark.id), "jp-station-kokura built after SY+NP are bought")
+        XCTAssertLessThanOrEqual(place.share, Map3DScene.Builder.stationCutShare)
+        XCTAssertEqual(place.ground + (place.rails?.drawn ?? model), drawn, accuracy: 0.01, "jp-station-kokura: its rails on the viaduct's")
+        XCTAssertLessThan(nearCut, 0.01, "jp-station-kokura near cut clear")
+        XCTAssertLessThan(farCut, 0.01, "jp-station-kokura far cut clear")
+        XCTAssertTrue(builder.state.stations.underStationLandmarks.contains(stop), "小倉 stands under jp-station-kokura")
+        XCTAssertTrue(builder.state.stations.shellRoofed.contains(stop), "no generic kit canopy under jp-station-kokura")
+
+        // Elevated generic platform slabs are suppressed; surface NP platforms remain laid.
+        let laidAtStop = builder.state.platforms.laidPlatforms.filter { $0.station == stop }
+        let snapStructures = snapshot.platforms.filter { $0.platform.station == stop }.map(\.structure)
+        print("STATION-LANDMARK jp-station-kokura platforms: snapshot=\(snapStructures), laid=\(laidAtStop.map(\.structure))")
+        XCTAssertFalse(laidAtStop.isEmpty, "surface conventional platforms stay at 小倉 (snapshot=\(snapStructures))")
+        XCTAssertTrue(laidAtStop.allSatisfy { $0.structure == .surface }, "no elevated/bridge generic platform laid at 小倉: \(laidAtStop.map(\.structure))")
+        XCTAssertFalse(snapshot.platforms.filter { $0.platform.station == stop && ($0.structure == .elevated || $0.structure == .bridge) }.isEmpty,
+                       "snapshot actually has elevated SY platforms at 小倉")
+
+        // `platformLines` keeps every non-tunnel platform (including suppressed elevated ones) for street exclusion.
+        let nonTunnelAtStop = snapshot.platforms.filter { $0.platform.station == stop && $0.structure != .tunnel }
+        XCTAssertGreaterThanOrEqual(builder.state.platforms.platformLines.count, nonTunnelAtStop.count)
+        let elevatedPoints = Set(nonTunnelAtStop.filter { $0.structure == .elevated || $0.structure == .bridge }.compactMap { p in
+            p.points.first.map { builder.point($0) + Map3DScene.Builder.lifted }
+        })
+        for point in elevatedPoints {
+            XCTAssertTrue(builder.state.platforms.platformLines.contains(where: { $0.first == point }),
+                          "suppressed elevated platform retains its line in platformLines")
+        }
+
+        // No generic station house under Kokura Station.
+        for footprint in builder.state.stations.houseFootprints {
+            let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+            XCTAssertFalse(place.plan.covers(middle), "no generic station house under jp-station-kokura")
+        }
+
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+            XCTAssertTrue(buildings.notice.contains("plateau-40100-kitakyushu-shi-2020"), "\(language): PLATEAU Kitakyushu 2020 credit")
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020" })
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
+        }
+    }
+
+    /// Decision 1200: `.none`, `.elevated`, and `.all` suppression modes
+    /// suppress only their targeted non-tunnel structures while keeping
+    /// `platformLines`, `stationRoom` clearance, and underground platforms
+    /// intact.
+    func testPlatformSuppressionModes() throws {
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.none.suppresses(.surface))
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.none.suppresses(.elevated))
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.none.suppresses(.bridge))
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.none.suppresses(.tunnel))
+
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.elevated.suppresses(.surface))
+        XCTAssertTrue(Map3DStationLandmark.PlatformSuppression.elevated.suppresses(.elevated))
+        XCTAssertTrue(Map3DStationLandmark.PlatformSuppression.elevated.suppresses(.bridge))
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.elevated.suppresses(.tunnel))
+
+        XCTAssertTrue(Map3DStationLandmark.PlatformSuppression.all.suppresses(.surface))
+        XCTAssertTrue(Map3DStationLandmark.PlatformSuppression.all.suppresses(.elevated))
+        XCTAssertTrue(Map3DStationLandmark.PlatformSuppression.all.suppresses(.bridge))
+        XCTAssertFalse(Map3DStationLandmark.PlatformSuppression.all.suppresses(.tunnel))
+
+        // Exercise `.none`, `.elevated`, and `.all` directly across all four
+        // `TrackStructure` kinds (`.surface`, `.elevated`, `.bridge`, `.tunnel`)
+        // at one station.
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 65_536, height: 65_536),
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+            clock: GameClock(speed: .normal)
+        )
+        let side = GroundBlock.side
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        let stop = try world.buildStation(named: "小倉試", at: PlanPoint(x: 32_768, y: 16_384)).id
+        let tracks: [(structure: TrackStructure, y: Int64, z: Int64)] = [
+            (.surface, 16_384, 20 * 64),
+            (.elevated, 20_480, 32 * 64),
+            (.bridge, 24_576, 32 * 64),
+            (.tunnel, 28_672, 10 * 64),
+        ]
+        for (structure, y, z) in tracks {
+            let a = try world.buildTrackNode(at: WorldCoordinate(x: 6_400, y: y, z: z))
+            let b = try world.buildTrackNode(at: WorldCoordinate(x: 57_600, y: y, z: z))
+            let edge = try world.buildTrackEdge(from: a, to: b, structure: structure)
+            try world.addTrackPlatform(stop, on: edge, from: 12_800, to: 25_600)
+        }
+        let snapshot = world.railwaySnapshot()
+        let region = WorldRegion(bounds: world.bounds)
+
+        func build(suppression: Map3DStationLandmark.PlatformSuppression) -> Map3DScene.Builder {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: region, world: world)
+            builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+            let stopping = Map3DStoppingTracks(world: world)
+            builder.state.underground.undergroundStations = Map3DUndergroundStations(
+                snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping
+            )
+            builder.addGround()
+            _ = builder.addTrack(snapshot)
+            builder.addPlatforms(snapshot, suppressed: [stop: suppression])
+            _ = builder.addStations(snapshot, frame: nil, shops: false)
+            builder.addPlatformProps()
+            return builder
+        }
+
+        let none = build(suppression: .none)
+        let elevated = build(suppression: .elevated)
+        let all = build(suppression: .all)
+
+        let noneLaid = none.state.platforms.laidPlatforms.filter { $0.station == stop }
+        let elevatedLaid = elevated.state.platforms.laidPlatforms.filter { $0.station == stop }
+        let allLaid = all.state.platforms.laidPlatforms.filter { $0.station == stop }
+
+        XCTAssertEqual(Set(noneLaid.map(\.structure)), [.surface, .elevated, .bridge])
+        XCTAssertEqual(elevatedLaid.map(\.structure), [.surface])
+        XCTAssertTrue(allLaid.isEmpty, ".all suppresses all surface/elevated/bridge generic platforms")
+
+        // `platformLines` keeps every non-tunnel platform across `.none`, `.elevated`, and `.all`.
+        XCTAssertEqual(none.state.platforms.platformLines.count, 3)
+        XCTAssertEqual(elevated.state.platforms.platformLines.count, none.state.platforms.platformLines.count)
+        XCTAssertEqual(all.state.platforms.platformLines.count, none.state.platforms.platformLines.count)
+
+        // Underground platforms stay intact under `.all`.
+        XCTAssertFalse(all.state.underground.laidUnderground.filter { $0.station == stop }.isEmpty)
+        XCTAssertEqual(
+            all.state.underground.laidUnderground.filter { $0.station == stop }.count,
+            none.state.underground.laidUnderground.filter { $0.station == stop }.count
+        )
     }
 }
