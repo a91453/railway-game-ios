@@ -221,7 +221,7 @@ extension Map3DScene {
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }
             crossings += part.levelCrossings.filter { wanted.contains(grid.key(of: $0.point)) }
-            life.spots += part.streetLife.spots.filter { Self.isStations($0) && wanted.contains(grid.key(of: $0.path.points[0])) }
+            life.spots += part.unclippedStreetLifeSpots.filter { Self.isStations($0) && wanted.contains(grid.key(of: $0.path.points[0])) }
         }
         stationExteriors = exteriors
         trackCover = cover
@@ -237,32 +237,26 @@ extension Map3DScene {
         chunks = (old.chunks.filter { !keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) } + built)
             .sorted { ($0.row, $0.column) < ($1.row, $1.column) }
         var streetLife = old.streetLife
-        streetLife.spots.removeAll { Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0])) }
+        streetLife.spots = old.unclippedStreetLifeSpots.filter { !(Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0]))) }
         streetLife.spots += life.spots
-        // Decision 1210: ensure retained sidewalk/temple spots in rebuilt
-        // chunks stay clear of any newly added or moved track.
-        var rebuiltTracks: [(points: [Map3DPoint], isTunnel: Bool)] = []
-        for alignment in snapshot.edges {
-            let pts = alignment.geometry.points.map { builder.point($0) + Builder.lifted }
-            if pts.count >= 2 {
-                rebuiltTracks.append((points: pts, isTunnel: alignment.edge.structure == .tunnel))
-            }
-        }
-        for lane in realTrains?.shownLanes ?? [] where lane.count >= 2 {
-            rebuiltTracks.append((points: lane, isTunnel: false))
-        }
-        let clearanceGrid = Map3DTrackClearance.Grid(tracks: rebuiltTracks)
-        let crossingZones = crossings.map { crossing in
-            Map3DTrackClearance.CrossingZone(
-                point: crossing.point, along: crossing.along,
-                halfLength: crossing.spread / 2 + 4.5,
-                halfWidth: crossing.kind.width(ramp: false) / 2 + 4.5
-            )
-        }
-        streetLife.spots = Map3DTrackClearance.clipSpots(streetLife.spots, against: clearanceGrid, crossings: crossingZones)
+        // Decision 1210: save unclipped spots before lifting & clipping so
+        // subsequent incremental edits stay reversible, and lift BEFORE
+        // clipping to match `Map3DSceneAssembly` (preserving `ground`).
+        unclippedStreetLifeSpots = streetLife.spots
         // Decision 941 (later): the traffic kept over the level crossings
         // there are now (none where the track was taken up).
         streetLife.lift(over: crossings)
+        // Decision 1210: clip street-life and platform spots against the
+        // scene's sampled player & real track clearance grid.
+        builder.trackCover = cover
+        builder.populateTrackLinesForClearance(snapshot)
+        builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.state.streets.crossings = crossings
+        streetLife.spots = Map3DTrackClearance.clipSpots(
+            streetLife.spots,
+            against: builder.trackClearanceGrid(),
+            crossings: builder.trackCrossingZones()
+        )
         self.streetLife = streetLife
     }
 

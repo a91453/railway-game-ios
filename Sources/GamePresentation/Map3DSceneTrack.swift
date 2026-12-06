@@ -47,6 +47,76 @@ extension Map3DScene.Builder {
         return cells
     }
 
+    /// Iterates every sampled track span of `snapshot` entering `region`
+    /// using `samples`, passing its edge, span, guideway kind,
+    /// track kind, world line, and lifted scene points.
+    private static func forEachTrackSpan(
+        of snapshot: RailwaySnapshot,
+        samples: Map3DTrackSamples,
+        guided: [TrackEdgeID: Map3DGuideway.Kind],
+        kinds: [TrackEdgeID: Map3DTrackKind],
+        region: WorldRegion,
+        originX: Double,
+        originY: Double,
+        _ body: (TrackEdge, Map3DTrackSamples.Span, Map3DGuideway.Kind?, Map3DTrackKind, [WorldCoordinate], [Map3DPoint]) -> Void
+    ) {
+        // Decision 679: ``contains(x:y:)`` asked of the region alone,
+        // avoiding copying the whole builder per point.
+        func inside(_ coordinate: WorldCoordinate) -> Bool {
+            let x = Double(coordinate.x), y = Double(coordinate.y)
+            return x >= region.minX && x <= region.maxX && y >= region.minY && y <= region.maxY
+        }
+        for (number, alignment) in snapshot.edges.enumerated() {
+            let guideway = guided[alignment.edge.id]
+            let track = guideway == nil ? kinds[alignment.edge.id] ?? .ballast : .ballast
+            for span in samples.edges[number] where span.end > span.start && span.reaches(region) {
+                let line = span.line
+                guard line.count > 1, line.contains(where: inside) else { continue }
+                let points = line.map { point(x: Double($0.x), y: Double($0.y), height: Double($0.z), originX: originX, originY: originY) + Self.lifted }
+                body(alignment.edge, span, guideway, track, line, points)
+            }
+        }
+    }
+
+    /// Populates `state.track.trackLines` for structure-gauge clearance queries
+    /// without building track meshes (used by incremental scene rebuilds).
+    /// Embedded ground-level tracks flushed to `Map3DRoadBed` reuse the merged
+    /// `trackCover.flushSegments` from kept and rebuilt chunks.
+    mutating func populateTrackLinesForClearance(_ snapshot: RailwaySnapshot) {
+        let region = region
+        func inside(_ coordinate: WorldCoordinate) -> Bool {
+            let x = Double(coordinate.x), y = Double(coordinate.y)
+            return x >= region.minX && x <= region.maxX && y >= region.minY && y <= region.maxY
+        }
+        let hasFlushed = !trackCover.flushSegments.isEmpty
+        var usedFlushed = false
+        var collected: [(points: [Map3DPoint], kind: TrackSectionKind)] = []
+        Self.forEachTrackSpan(
+            of: snapshot,
+            samples: shared.samples(of: snapshot),
+            guided: guideways(of: snapshot).edges,
+            kinds: trackKinds(of: snapshot),
+            region: region,
+            originX: originX,
+            originY: originY
+        ) { _, span, guideway, track, line, points in
+            if hasFlushed, guideway == nil, track == .embedded, span.kind.isGroundLevel {
+                let inRegion = zip(line, points).compactMap { inside($0.0) ? $0.1 : nil }
+                if !inRegion.isEmpty, inRegion.allSatisfy({ trackCover.embeddedRailY(at: $0) != nil }) {
+                    usedFlushed = true
+                    return
+                }
+            }
+            collected.append((points, span.kind))
+        }
+        if usedFlushed {
+            for seg in trackCover.flushSegments {
+                collected.append(([seg.a, seg.b], .surface))
+            }
+        }
+        state.track.trackLines = collected
+    }
+
     /// The track: its bed or viaduct, piers and rails, edge by edge and
     /// stretch by stretch of what carries it. Returns the 64 m cells
     /// it runs through, which keep no building.
@@ -54,9 +124,6 @@ extension Map3DScene.Builder {
         var cleared = Set<Map3DScene.ChunkKey>()
         let cell = Double(Land.cellLength)
         let fast = highSpeedTrack()
-        // Decision 679: ``contains(x:y:)`` asked of the region alone.
-        // Asked of the builder, an unoptimized build (the Linux tests')
-        // copied the whole builder for every point of every line.
         let region = region
         func inside(_ coordinate: WorldCoordinate) -> Bool {
             let x = Double(coordinate.x), y = Double(coordinate.y)
@@ -74,54 +141,54 @@ extension Map3DScene.Builder {
         let guided = guideways(of: snapshot).edges
         // Decision 964: the kinds of the rest, from the trains run on it.
         let kinds = trackKinds(of: snapshot)
-        for (number, alignment) in snapshot.edges.enumerated() {
+        Self.forEachTrackSpan(
+            of: snapshot,
+            samples: samples,
+            guided: guided,
+            kinds: kinds,
+            region: region,
+            originX: originX,
+            originY: originY
+        ) { edge, span, guideway, track, line, initialPoints in
             // Decision 407: a high-speed line's on its box girder.
-            let guideway = guided[alignment.edge.id]
-            let track = guideway == nil ? kinds[alignment.edge.id] ?? .ballast : .ballast
-            // Decision 964: a metro's or a light rail's on a metro's viaduct.
-            let viaduct: Map3DViaduct = fast.contains(alignment.edge.id) ? .highSpeed : track.ridesMetroViaduct ? .metro : .railway
+            let viaduct: Map3DViaduct = fast.contains(edge.id) ? .highSpeed : track.ridesMetroViaduct ? .metro : .railway
             // Decision 984: its rails at its own gauge.
-            let gauges = Map3DTrackGauge.drawn(alignment.edge.gauge, map: mapGauge)
-            for span in samples.edges[number] where span.end > span.start && span.reaches(region) {
-                let line = span.line
-                guard line.count > 1 else { continue }
-                for coordinate in line where inside(coordinate) {
-                    cleared.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)), row: Int((Double(coordinate.y) / cell).rounded(.down))))
+            let gauges = Map3DTrackGauge.drawn(edge.gauge, map: mapGauge)
+            for coordinate in line where inside(coordinate) {
+                cleared.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)), row: Int((Double(coordinate.y) / cell).rounded(.down))))
+            }
+            var points = initialPoints
+            let flushed: (points: [Map3DPoint], inStreet: [Bool])? =
+                (guideway == nil && track == .embedded && span.kind.isGroundLevel && !state.roadBed.isEmpty)
+                ? flushEmbeddedLine(points, isOnGround: true, registerCrossings: true)
+                : nil
+            if let flushed {
+                points = flushed.points
+                if flushed.inStreet.contains(true) {
+                    trackCover.recordEmbeddedFlush(points)
                 }
-                guard line.contains(where: inside) else { continue }
-                var points = line.map { point($0) + Self.lifted }
-                let flushed: (points: [Map3DPoint], inStreet: [Bool])? =
-                    (guideway == nil && track == .embedded && span.kind.isGroundLevel && !state.roadBed.isEmpty)
-                    ? flushEmbeddedLine(points, isOnGround: true, registerCrossings: true)
-                    : nil
-                if let flushed {
-                    points = flushed.points
-                    if flushed.inStreet.contains(true) {
-                        trackCover.recordEmbeddedFlush(points)
+            }
+            let lineIndex = state.track.trackLines.count
+            // Decision 964: nor over a third rail or a rubber-tyred track.
+            if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
+            // OHL-MAST-ON-DECK: what carries it, for its masts.
+            if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
+            // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a
+            // vintage-styled line so catenary masts, semaphores and fences switch.
+            if state.track.vintageEdges.contains(edge.id) {
+                state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
+            }
+            state.track.trackLines.append((points, span.kind))
+            if let flushed, flushed.inStreet.contains(true) {
+                for run in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
+                    for piece in Self.pieces(of: run.points) {
+                        addTrackPiece(piece, kind: run.inStreet ? .surface : span.kind, viaduct: viaduct, guideway: guideway,
+                                      track: track, gauges: gauges, flushInStreet: run.inStreet)
                     }
                 }
-                let lineIndex = state.track.trackLines.count
-                // Decision 964: nor over a third rail or a rubber-tyred track.
-                if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
-                // OHL-MAST-ON-DECK: what carries it, for its masts.
-                if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
-                // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a
-                // vintage-styled line so catenary masts, semaphores and fences switch.
-                if state.track.vintageEdges.contains(alignment.edge.id) {
-                    state.track.vintageTrackLines[lineIndex] = fast.contains(alignment.edge.id)
-                }
-                state.track.trackLines.append((points, span.kind))
-                if let flushed, flushed.inStreet.contains(true) {
-                    for run in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
-                        for piece in Self.pieces(of: run.points) {
-                            addTrackPiece(piece, kind: run.inStreet ? .surface : span.kind, viaduct: viaduct, guideway: guideway,
-                                          track: track, gauges: gauges, flushInStreet: run.inStreet)
-                        }
-                    }
-                } else {
-                    for piece in Self.pieces(of: points) {
-                        addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
-                    }
+            } else {
+                for piece in Self.pieces(of: points) {
+                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
                 }
             }
         }
