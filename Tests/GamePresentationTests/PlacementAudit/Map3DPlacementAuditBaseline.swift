@@ -58,6 +58,13 @@
 /// ramp grade adds to the terrain's own slope, nudging whole D11 slightly
 /// (Taiwan 291 → 296, Hong Kong 581 → 587, Japan 215 → 217, sample
 /// 20 → 27, Finland 45 → 48 in both).
+///
+/// Decision 1182 (ROAD-PROFILE-UNIFIED, 2026-12-06): LOESS longitudinal
+/// road profiling + roadbed cuts and retaining walls drop sample
+/// defects across Taiwan (D11 55 → 43), Hong Kong (D7 22 → 19, D9
+/// 26 → 24, D10 54 → 15, D11 323 → 222), Japan (D5 21 → 20, D11
+/// 32 → 31), and Finland (D7 9 → 5, D11 48 → 29); whole baselines
+/// await the nightly `PLACEMENT_AUDIT=1` run.
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

@@ -374,9 +374,12 @@ extension Map3DScene.Builder {
     /// pieces of it, or `nil` when no trench meets it.
     /// Decision 834: and less the motorways' cuttings, unless not
     /// `roadCuts` (a motorway's own lanes, which lie in them).
-    func outsideTrenches(_ polygon: [Map3DBaseMap.Point], roadCuts: Bool = true) -> [[Map3DBaseMap.Point]]? {
+    func outsideTrenches(_ polygon: [Map3DBaseMap.Point], roadCuts: Bool = true, roadBedCuts: Bool = true) -> [[Map3DBaseMap.Point]]? {
         var parts: [[Map3DBaseMap.Point]]?
-        for trenches in roadCuts ? [trackCover.trenches, state.roadGrade.cuts] : [trackCover.trenches] where !trenches.isEmpty {
+        var list = [trackCover.trenches]
+        if roadCuts { list.append(state.roadGrade.cuts) }
+        if roadBedCuts { list.append(state.roadBed.cuts) }
+        for trenches in list where !trenches.isEmpty {
             var next: [[Map3DBaseMap.Point]] = [], touched = false
             for part in parts ?? [polygon] {
                 guard let first = part.first else { continue }
@@ -401,10 +404,12 @@ extension Map3DScene.Builder {
     /// ground) less the trenches, each cut triangle's pieces laid as the
     /// rest are.
     mutating func outsideTrenches(_ points: [Map3DPoint], triangles: [Int], lift: Float, roadCuts: Bool = true,
-                                  level: Bool = false) -> (points: [Map3DPoint], triangles: [Int]) {
+                                  roadBedCuts: Bool = true, level: Bool = false) -> (points: [Map3DPoint], triangles: [Int]) {
         guard !points.isEmpty else { return (points, triangles) }
         let xs = points.map { Double($0.x) }, zs = points.map { Double($0.z) }
-        let all = roadCuts ? [trackCover.trenches, state.roadGrade.cuts] : [trackCover.trenches]
+        var all = [trackCover.trenches]
+        if roadCuts { all.append(state.roadGrade.cuts) }
+        if roadBedCuts { all.append(state.roadBed.cuts) }
         guard all.contains(where: { !$0.pieces(minX: xs.min()!, minZ: zs.min()!, maxX: xs.max()!, maxZ: zs.max()!).isEmpty }) else {
             return (points, triangles)
         }
@@ -413,7 +418,8 @@ extension Map3DScene.Builder {
         while index + 2 < triangles.count {
             let corner = triangles[index..<(index + 3)]
             index += 3
-            guard let pieces = outsideTrenches(corner.map { Map3DBaseMap.Point(x: Double(points[$0].x), z: Double(points[$0].z)) }, roadCuts: roadCuts) else {
+            guard let pieces = outsideTrenches(corner.map { Map3DBaseMap.Point(x: Double(points[$0].x), z: Double(points[$0].z)) },
+                                               roadCuts: roadCuts, roadBedCuts: roadBedCuts) else {
                 keptTriangles += corner
                 continue
             }

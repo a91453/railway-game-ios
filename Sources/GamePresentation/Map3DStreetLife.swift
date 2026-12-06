@@ -1170,7 +1170,8 @@ extension Map3DScene.Builder {
     /// A point on the drawn ground `lift` over it, and (decision 263) over
     /// a level crossing's deck where one is.
     mutating func groundPoint(x: Double, z: Double, lift: Float) -> Map3DPoint {
-        Map3DPoint(Float(x), drawnGround(x: Float(x), z: Float(z)) + lift + crossingLift(x: Float(x), z: Float(z)), Float(z))
+        let ground = roadGround(at: Map3DBaseMap.Point(x: x, z: z), onDeck: false, beyond: 0)
+        return Map3DPoint(Float(x), ground + lift + crossingLift(x: Float(x), z: Float(z)), Float(z))
     }
 
     /// The roads city buses run on: the main ones, through towns, not

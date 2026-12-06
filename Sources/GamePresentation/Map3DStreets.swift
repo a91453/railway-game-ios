@@ -223,7 +223,8 @@ extension Map3DScene.Builder {
         guard !state.streets.crossings.isEmpty else { return 0 }
         var lift: Float = 0
         for crossing in state.streets.crossings where abs(crossing.point.x - x) < 20 && abs(crossing.point.z - z) < 20 {
-            lift = max(lift, crossing.rise(x: x, z: z, road: drawnGround(x: x, z: z) + Self.lift(of: crossing.kind)))
+            let base = roadGround(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), onDeck: false)
+            lift = max(lift, crossing.rise(x: x, z: z, road: base + Self.lift(of: crossing.kind)))
         }
         return lift
     }
@@ -485,8 +486,14 @@ extension Map3DScene.Builder {
             guard line.count >= 2, line.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { return nil }
             return Map3DBaseMap.Road(kind: .minor, isRamp: false, points: line.map(scene), bounds: bounds)
         }
+        if !roads.isEmpty {
+            appendOwnRoadBeds(roads)
+        }
         var taken = Set<Map3DScene.ChunkKey>()
         addRoads(roads, taking: &taken)
+        if !roads.isEmpty {
+            addRoadBedWalls(roads)
+        }
     }
 
     /// Whether a street from `a` to `b`, reaching `reach` either side
@@ -528,11 +535,11 @@ extension Map3DScene.Builder {
         // track, the light grey of Taiwan's crossings.
         let deck = road
         let middle = Map3DPoint(crossing.point.x, 0, crossing.point.z)
-        let base = Map3DPoint(middle.x, drawnGround(x: middle.x, z: middle.z), middle.z)
+        let base = Map3DPoint(middle.x, roadGround(at: Map3DBaseMap.Point(x: Double(middle.x), z: Double(middle.z)), onDeck: false), middle.z)
         var corners: [[Map3DPoint]] = []
         for end: Float in [-1, 1] {
             let near = middle + along * (end * crossing.deckHalfLength), far = middle + along * (end * crossing.rampEnd)
-            let farY = drawnGround(x: far.x, z: far.z) + Self.lift(of: crossing.kind)
+            let farY = roadGround(at: Map3DBaseMap.Point(x: Double(far.x), z: Double(far.z)), onDeck: false) + Self.lift(of: crossing.kind)
             corners.append([near + across * half + Map3DPoint(0, top, 0), near - across * half + Map3DPoint(0, top, 0),
                             far - across * half + Map3DPoint(0, farY, 0), far + across * half + Map3DPoint(0, farY, 0)])
         }
@@ -562,7 +569,7 @@ extension Map3DScene.Builder {
             // the right of the way in; on the deck or its ramp where it
             // reaches there.
             let foot = crossing.spot(end: end, fromTrack: Map3DLevelCrossing.barrier, fromMiddle: -end * (crossing.kind.width(ramp: false) / 2 + 0.6))
-            let ground = drawnGround(x: foot.x, z: foot.z) + Self.sidewalkLift
+            let ground = roadGround(at: Map3DBaseMap.Point(x: Double(foot.x), z: Double(foot.z)), onDeck: false) + Self.sidewalkLift
             feet[end] = Map3DPoint(foot.x, ground + crossing.rise(x: foot.x, z: foot.z, road: ground), foot.z)
         }
         // Decision 941: the yellow cross-hatching on the deck and its
@@ -570,7 +577,7 @@ extension Map3DScene.Builder {
         let roadLift = Self.lift(of: crossing.kind)
         let surface: [[Map3DPoint]] = Map3DLevelCrossingDeck.hatch(crossing).map { piece in
             Map3DLevelCrossingDeck.raised(piece, lift: Map3DLevelCrossingDeck.paintLift) { x, z in
-                let road = drawnGround(x: x, z: z) + roadLift
+                let road = roadGround(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), onDeck: false) + roadLift
                 return road + crossing.rise(x: x, z: z, road: road)
             }
         }

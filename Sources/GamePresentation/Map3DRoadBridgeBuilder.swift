@@ -473,7 +473,8 @@ extension Map3DScene.Builder {
             let end = last ? points[points.count - 1] : points[0], inner = last ? points[points.count - 2] : points[1]
             let dx = end.x - inner.x, dz = end.z - inner.z, length = (dx * dx + dz * dz).squareRoot()
             guard length > 1e-6 else { continue }
-            let rise = pieceRise(result, piece: number, at: end)
+            let groundBed = state.roadBed.isEmpty ? drawnGround(x: Float(end.x), z: Float(end.z)) : roadGround(at: end, onDeck: false)
+            let rise = pieceRise(result, piece: number, at: end, ground: groundBed)
             guard rise > 0.05 else { continue }
             let kind = bridges[number].kind
             // RAMP-GRADE: a link road's at its ramp's grade.
