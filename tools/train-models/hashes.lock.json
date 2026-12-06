@@ -1189,6 +1189,14 @@
       "hash": "560c57ed520af8ef",
       "triangles": 846
     },
+    "life-keiTruck": {
+      "hash": "4700aca236cbb9f9",
+      "triangles": 872
+    },
+    "life-keiWagon": {
+      "hash": "663371c0fd32cf0d",
+      "triangles": 910
+    },
     "life-lowFloorBus": {
       "hash": "282e0ae07ead859e",
       "triangles": 2212
