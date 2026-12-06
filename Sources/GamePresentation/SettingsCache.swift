@@ -23,7 +23,7 @@ public final class SettingsCache: @unchecked Sendable {
     /// One more each time the values are forgotten, so a read that raced
     /// a change does not keep the value from before it.
     private var generation = 0
-    private var observer: NSObjectProtocol?
+    private(set) var observer: NSObjectProtocol?
 
     public init(defaults: UserDefaults, center: NotificationCenter = .default) {
         self.defaults = defaults
