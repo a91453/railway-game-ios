@@ -130,6 +130,16 @@ extension Map3DScene {
             Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.time("track cover")
+        if let real {
+            if let worldFrame, let tiles = footprintTiles {
+                let expand = Map3DRoadBed.reach * Double(WorldCoordinate.unitsPerMetre)
+                let fpRegion = WorldRegion(minX: builder.region.minX - expand, minY: builder.region.minY - expand,
+                                           maxX: builder.region.maxX + expand, maxY: builder.region.maxY + expand)
+                builder.prepareRoadCutBuildings(Map3DFootprints(tiles: tiles, frame: worldFrame, region: fpRegion).buildings)
+            }
+            builder.state.roadBed = builder.roadBed(of: real)
+            builder.time("road profiles")
+        }
         // Decision 238: the city twice, in full and simplified for afar.
         let city = skyline ?? CitySkyline(world: world)
         // Decision 720: the ground under the city's lots in their colours,

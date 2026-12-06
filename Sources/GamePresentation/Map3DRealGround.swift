@@ -102,8 +102,9 @@ extension Map3DScene.Builder {
     /// Lays `map` on the ground; the cells it takes from the city's lots.
     mutating func addBaseMap(_ map: Map3DBaseMap) -> TakenGround {
         var taken = TakenGround()
-        // Decision 865: its roads' beds, before anything is laid on them.
-        state.roadBed = roadBed(of: map)
+        // Decision 865 / 1182: its roads' beds, before anything is laid on them
+        // (already prepared before `addGround` in `Map3DScene`, built here if a caller skipped that step).
+        if state.roadBed.isEmpty { state.roadBed = roadBed(of: map) }
         // Decision 391: its bridges' decks, before the roads on them.
         state.roadBridges = bridgeDecks(of: map, frame: RealWorldFrame(world: world))
         // Decision 1051: where its roads meet the track, as decision 391 ruled.
@@ -438,8 +439,8 @@ extension Map3DScene.Builder {
                             for index in 1..<(piece.count - 1) { triangles += [start, start + index, start + index + 1] }
                         }
                     }
-                    // Decision 375: none of it over a trench.
-                    (points, triangles) = outsideTrenches(points, triangles: triangles, lift: lift)
+                    // Decision 375: none of it over a trench (water skips road cuts).
+                    (points, triangles) = outsideTrenches(points, triangles: triangles, lift: lift, roadBedCuts: area.cover != .water)
                     guard !triangles.isEmpty else { continue }
                     let middle = Map3DPoint(Float((westX + gridLine(column + 1, origin: originX)) / 2), 0,
                                             Float((northZ + gridLine(row + 1, origin: originY)) / 2))
@@ -827,7 +828,7 @@ extension Map3DScene.Builder {
                 // is a road a metre or more over the ground (續篇二: a road
                 // lifted over a cutting, onto its deck).
                 if !bridges && !(riseA.onBridge && riseB.onBridge) && min(riseA.rise, riseB.rise) < 1 {
-                    (corners, triangles) = outsideTrenches(corners, triangles: triangles, lift: lift, roadCuts: roadCuts, level: bedA != nil || bedB != nil)
+                    (corners, triangles) = outsideTrenches(corners, triangles: triangles, lift: lift, roadCuts: roadCuts, roadBedCuts: false, level: bedA != nil || bedB != nil)
                 }
                 mesh(at: middle) {
                     let start = $0.vertices.count
@@ -950,7 +951,7 @@ extension Map3DScene.Builder {
         guard !triangles.isEmpty else { return }
         // Decision 375, as its segments.
         if !bridges && !(rise1.onBridge && rise2.onBridge) && min(rise1.rise, rise2.rise) < 1 {
-            (points, triangles) = outsideTrenches(points, triangles: triangles, lift: lift, roadCuts: roadCuts, level: bed != nil)
+            (points, triangles) = outsideTrenches(points, triangles: triangles, lift: lift, roadCuts: roadCuts, roadBedCuts: false, level: bed != nil)
             guard !triangles.isEmpty else { return }
         }
         // Decision 709: sized as what it adds, its own width across, so
@@ -1257,7 +1258,17 @@ extension Map3DScene.Builder {
         let under = foot + left * reach
         let ring = Map3DProp.poolRing.map { under + $0 * Self.lampPoolRadius }
         // Decision 709: a pool as wide as its light reaches.
-        let centre = onGround([under])[0], onGroundRing = onGround(ring)
+        func poolPoint(_ pt: Map3DPoint) -> Map3DPoint {
+            let p = Map3DBaseMap.Point(x: Double(pt.x), z: Double(pt.z))
+            let tops = state.roadBed.tops(at: p, onDeck: false)
+            if let best = tops.map({ (height: $0.height, rise: roadRise(at: $0.on, along: $0.way, onDeck: false).rise) })
+                .filter({ $0.rise < Self.propRise })
+                .max(by: { $0.height + $0.rise < $1.height + $1.rise }) {
+                return Map3DPoint(pt.x, best.height + best.rise + Map3DShadow.lift, pt.z)
+            }
+            return Map3DPoint(pt.x, drawnGround(x: pt.x, z: pt.z) + Map3DShadow.lift, pt.z)
+        }
+        let centre = poolPoint(under), onGroundRing = ring.map(poolPoint)
         shadow(at: key(of: foot), size: 4 * Self.lampPoolRadius) {
             $0.addPool(centre: centre, ring: onGroundRing, colour: Map3DProp.lampLight, strength: Self.lampPoolStrength)
         }

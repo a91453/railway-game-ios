@@ -120,7 +120,7 @@ extension Map3DScene.Builder {
                           !state.streets.crossings.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }) else { continue }
                     // On the level: the deck just over the road, which is not
                     // lifted over the track there.
-                    let surface = drawnGround(x: at.x, z: at.z) + Self.lift(of: road.kind)
+                    let surface = roadGround(at: Map3DBaseMap.Point(x: Double(at.x), z: Double(at.z)), onDeck: false) + Self.lift(of: road.kind)
                     let rise = crossing.deckTop - surface
                     guard rise >= 0, rise <= Self.levelCrossingMostRise,
                           !roadRise(at: Map3DBaseMap.Point(x: Double(at.x), z: Double(at.z)), along: (Double(low.along.x), Double(low.along.z)),
@@ -235,7 +235,7 @@ extension Map3DScene.Builder {
                 officialTracks: entry.tracks > 0 ? Int(entry.tracks) : nil,
                 electrified: entry.electrified
             )
-            let surface = drawnGround(x: snap.point.x, z: snap.point.z) + Self.lift(of: kind)
+            let surface = roadGround(at: Map3DBaseMap.Point(x: Double(snap.point.x), z: Double(snap.point.z)), onDeck: false) + Self.lift(of: kind)
             let rise = crossing.deckTop - surface
             guard rise >= 0, rise <= Self.levelCrossingMostRise,
                   !roadRise(at: Map3DBaseMap.Point(x: Double(snap.point.x), z: Double(snap.point.z)),

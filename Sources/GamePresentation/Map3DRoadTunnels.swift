@@ -82,7 +82,13 @@ extension Map3DScene.Builder {
             // The way in: toward the line's point 6 m or more in.
             guard let ahead = line.first(where: { ($0 - start).length >= 6 }) ?? line.last,
                   let into = (ahead - start).normalized else { continue }
-            let ground = drawnGround(x: start.x, z: start.z)
+            let ground: Float
+            if state.roadBed.isEmpty {
+                ground = drawnGround(x: start.x, z: start.z)
+            } else {
+                let dir = (Double(into.x), Double(into.z))
+                ground = roadGround(at: end.point, along: dir, onDeck: false) + roadRise(at: end.point, along: dir, onDeck: false).rise
+            }
             let path = Map3DStreetLife.Path(line)
             var samples: [(Float, Float)] = []
             for step in stride(from: Float(4), through: Self.riseReach, by: 4) {
@@ -270,7 +276,13 @@ extension Map3DScene.Builder {
             let lift = open ? Self.lift(of: portal.kind) : Self.liningFloorLift
             for centre in part.centres {
                 let corners = [(x, centre - half), (x, centre + half), (next, centre + half), (next, centre - half)].map { x, z in
-                    world(x, max(ground(x, z), 0) + lift, z)
+                    if open, !state.roadBed.isEmpty {
+                        let wp = world(x, 0, z)
+                        if let bed = state.roadBed.level(at: Map3DBaseMap.Point(x: Double(wp.x), z: Double(wp.z)), along: (Double(along.x), Double(along.z)), onDeck: false) {
+                            return Map3DPoint(wp.x, max(bed + lift, origin.y + lift), wp.z)
+                        }
+                    }
+                    return world(x, max(ground(x, z), 0) + lift, z)
                 }
                 if open { Self.addFace(&lit, corners, facing: .up, color: Map3DPalette.road(portal.kind)) }
                 else { Self.addFace(&dark, corners, facing: .up, color: Map3DRoadTunnelPortals.liningShades[3]) }

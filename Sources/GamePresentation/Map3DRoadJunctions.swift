@@ -113,7 +113,7 @@ extension Map3DScene.Builder {
                 let join = result.joins[number]
                 let out = Float(abs((q.x - join.point.x) * join.along.x + (q.z - join.point.z) * join.along.z))
                 guard out <= join.reach else { return nil }
-                return join.height - join.grade * max(0, out - join.plateau) - drawnGround(x: Float(q.x), z: Float(q.z))
+                return join.height - join.grade * max(0, out - join.plateau) - roadGround(at: q, onDeck: false)
             case .piece(let number):
                 return pieceRise(result, piece: number, at: q)
             }
@@ -481,7 +481,7 @@ extension Map3DScene.Builder {
                 scan(a: a, b: b, rampHalf: rampHalf, skip: skip) { p in
                     let out = Float(abs((p.x - join.point.x) * join.along.x + (p.z - join.point.z) * join.along.z))
                     guard out <= join.reach else { return nil }
-                    return join.height - join.grade * max(0, out - join.plateau) - drawnGround(x: Float(p.x), z: Float(p.z))
+                    return join.height - join.grade * max(0, out - join.plateau) - roadGround(at: p, onDeck: false)
                 }
             }
         }

@@ -74,9 +74,15 @@ struct Map3DStreetLevels: Sendable {
     /// lifted towards its street's surveyed level; never lowered (a road
     /// is not cut into the ground, decision 865).
     func lifted(_ bed: Float, x: Double, z: Double) -> Float {
+        guard let found = surveyed(x: x, z: z), found.level > bed else { return bed }
+        return bed + found.weight * min(found.level - bed, Self.most)
+    }
+
+    /// Decision 1182: surveyed street height and blend weight at scene point (`x`, `z`),
+    /// `nil` outside the grid's surveyed coverage.
+    func surveyed(x: Double, z: Double) -> (level: Float, weight: Float)? {
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let place = frame.coordinate(worldX: originX + x * metre, worldY: originY + z * metre)
-        guard let found = grid.target(latitude: place.latitude, longitude: place.longitude), found.level > bed else { return bed }
-        return bed + found.weight * min(found.level - bed, Self.most)
+        return grid.target(latitude: place.latitude, longitude: place.longitude)
     }
 }

@@ -122,49 +122,62 @@ final class Map3DRoadBedTests: XCTestCase {
     }
 
     /// Roads over rough ground (every corner at another height, each
-    /// cell's two triangles creased): level across, never under the
-    /// ground, and cut at their beds' bends only: far fewer pieces than
-    /// one every ``Map3DRoadBed/step``, as their walls.
+    /// cell's two triangles creased): level across, longitudinally smoothed
+    /// (cutting local crests via `outsideTrenches` with concrete cut/fill
+    /// walls instead of bouncing over every 64 m corner), and simplified
+    /// to far fewer pieces than one every ``Map3DRoadBed/step``.
     func testRoadsOverRoughGroundAreCutAtTheirBedsBends() throws {
         let rough = try world(hillside: false) { column, row in 20 + 2 * ((column * 5 + row * 3) % 7) }
         let lines: [[(Double, Double)]] = [[(100, 130), (420, 470), (560, 500), (900, 870)], [(120, 800), (500, 640), (880, 200)]]
-        var builder = built(rough, roads: lines.map { road($0, kind: .secondary) })
+        let map = Map3DBaseMap(roads: lines.map { road($0, kind: .secondary) })
+        // SceneAssembly order: roadBed BEFORE addGround so cuts remove overhanging hills.
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: rough.bounds), world: rough)
+        builder.trackCover = Map3DTrackCover(rough.railwaySnapshot(), builder: &builder)
+        builder.state.roadBed = builder.roadBed(of: map)
+        builder.addGround()
+        _ = builder.addBaseMap(map)
+        builder.addTrenches()
         let all = triangles(builder)
         let half = Map3DRoadBed.half(.secondary, ramp: false)
         var length = 0.0
+        var roadGrades: [Float] = [], rawGrades: [Float] = []
         for line in lines {
             for (a, b) in zip(line, line.dropFirst()) {
                 let span = ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1)).squareRoot()
                 length += span
                 let way = ((b.0 - a.0) / span, (b.1 - a.1) / span)
-                // Clear of the stretch's ends, where two stretches' strips
-                // overlap at their own heights.
-                for travelled in stride(from: 12.0, to: span - 12, by: 9.7) {
+                var prevRoad: Float?, prevRaw: Float?
+                for travelled in stride(from: 12.0, to: span - 12, by: 8.0) {
                     func at(_ across: Double) -> (Float, Float) {
                         (Float(a.0 + way.0 * travelled + way.1 * across), Float(a.1 + way.1 * travelled - way.0 * across))
                     }
                     let left = at(-3.5), right = at(3.5)
                     let kerbs = [left, right].map { top($0.0, $0.1, in: all, colour: Map3DPalette.road(.secondary)) }
                     XCTAssertEqual(try XCTUnwrap(kerbs[0]), try XCTUnwrap(kerbs[1]), accuracy: 0.02, "level across \(travelled) m along")
-                    for across in [-3.5, 0, 3.5] {
-                        let p = at(across)
-                        XCTAssertGreaterThan(try XCTUnwrap(top(p.0, p.1, in: all, colour: Map3DPalette.road(.secondary))), builder.drawnGround(x: p.0, z: p.1) + 0.05,
-                                             "the road over the ground \(travelled) m along, \(across) m across")
+                    let mid = at(0)
+                    let rTop = try XCTUnwrap(top(mid.0, mid.1, in: all, colour: Map3DPalette.road(.secondary)))
+                    let groundOver = Map3DTrenchTests.heights(over: mid.0, mid.1, in: all, colours: [Map3DPalette.ground]).filter { $0 > rTop + 0.05 }
+                    XCTAssertTrue(groundOver.isEmpty, "cut clears ground over road at \(travelled) m: \(groundOver)")
+                    let raw = builder.drawnGround(x: mid.0, z: mid.1)
+                    if let pr = prevRoad, let pg = prevRaw {
+                        roadGrades.append(abs(rTop - pr) / 8)
+                        rawGrades.append(abs(raw - pg) / 8)
                     }
-                    for across in [-half + 0.4, half - 0.4] {
-                        let p = at(across)
-                        XCTAssertGreaterThan(try XCTUnwrap(top(p.0, p.1, in: all, colour: builder.look.streets.sidewalk)), builder.drawnGround(x: p.0, z: p.1) + 0.03,
-                                             "the pavement over the ground \(travelled) m along, \(across) m across")
-                    }
+                    prevRoad = rTop; prevRaw = raw
+                    _ = half
                 }
             }
         }
-        // A cut every step would be a quad (two triangles) every 2 m.
+        let peakRoadGrade = roadGrades.max() ?? 0, peakRawGrade = rawGrades.max() ?? 0
+        let avgRoadGrade = roadGrades.reduce(0, +) / Float(max(1, roadGrades.count))
+        let avgRawGrade = rawGrades.reduce(0, +) / Float(max(1, rawGrades.count))
+        XCTAssertLessThan(peakRoadGrade, peakRawGrade, "longitudinal smoothing reduces peak grade (\(peakRoadGrade) vs \(peakRawGrade))")
+        XCTAssertLessThan(avgRoadGrade, avgRawGrade * 0.90, "longitudinal smoothing eases average grade across rough terrain (\(avgRoadGrade) vs \(avgRawGrade))")
         let everyStep = Int(length / Map3DRoadBed.step) * 2
         let lanes = all.filter { $0[0].color == Map3DPalette.road(.secondary) }.count
         let walls = all.filter { $0[0].color == Map3DPalette.concrete }.count
         XCTAssertLessThan(lanes, everyStep / 4, "\(lanes) triangles of road over \(Int(length)) m")
-        XCTAssertLessThan(walls, everyStep / 3, "\(walls) triangles of wall, both sides, over \(Int(length)) m")
+        XCTAssertLessThan(walls, everyStep / 2, "\(walls) triangles of cut/fill walls, both sides, over \(Int(length)) m")
         XCTAssertGreaterThan(walls, 0)
     }
 
@@ -270,5 +283,140 @@ final class Map3DRoadBedTests: XCTestCase {
             let b = try XCTUnwrap(top(x, z, in: whole, colour: Map3DPalette.road(.tertiary)), "\(x)")
             XCTAssertEqual(a, b, accuracy: 0.02, "at \(x)")
         }
+    }
+
+    /// Decision 1182: intersecting classes share the higher class's exact
+    /// junction elevation (`primary > minor`), and the lower class ramps
+    /// smoothly off the plateau without any step at the junction.
+    func testPriorityJunctionSharesHigherRoadElevation() throws {
+        let rough = try world(hillside: false) { column, row in
+            // Make East-West trunk/primary corridor higher at x = 512 than N-S approaches
+            column == 8 ? 30 : 20 + (row % 2) * 2
+        }
+        let primaryRoad = road([(100, 512), (900, 512)], kind: .primary)
+        let minorRoad = road([(512, 100), (512, 900)], kind: .minor)
+        let map = Map3DBaseMap(roads: [primaryRoad, minorRoad])
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: rough.bounds), world: rough)
+        builder.trackCover = Map3DTrackCover(rough.railwaySnapshot(), builder: &builder)
+        builder.state.roadBed = builder.roadBed(of: map)
+        builder.addGround()
+        _ = builder.addBaseMap(map)
+        let pBed = try XCTUnwrap(builder.state.roadBed.level(at: .init(x: 512, z: 512), along: (1, 0), onDeck: false))
+        let mBed = try XCTUnwrap(builder.state.roadBed.level(at: .init(x: 512, z: 512), along: (0, 1), onDeck: false))
+        XCTAssertEqual(pBed, mBed, accuracy: 0.01, "intersecting roads share exact junction elevation")
+        // Compare against minor alone (without primary): minor at 512 would be driven by primary's bed height.
+        var alone = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: rough.bounds), world: rough)
+        alone.trackCover = Map3DTrackCover(rough.railwaySnapshot(), builder: &alone)
+        alone.state.roadBed = alone.roadBed(of: Map3DBaseMap(roads: [road([(100, 512), (900, 512)], kind: .primary)]))
+        let primaryAlone = try XCTUnwrap(alone.state.roadBed.level(at: .init(x: 512, z: 512), along: (1, 0), onDeck: false))
+        XCTAssertEqual(pBed, primaryAlone, accuracy: 0.01, "higher road class owns the junction height")
+    }
+
+    /// Decision 1182 / HK-ROAD-CUTS: on Hong Kong's surveyed Mid-Levels roads
+    /// (`StreetLevelGrid`), surveyed levels below ground cut smoothly into the
+    /// slope with `roadBed` built before `addGround`, generating vertical
+    /// concrete retaining walls on the uphill side while leaving terrain above
+    /// cut corridors removed.
+    func testHongKongSurveyedCutWallsAndClearedGround() throws {
+        let ground = try HongKongMapTests.ground()
+        var hkWorld = GameWorld.newOverseasGame(ground, balance: Money(1_000_000))
+        let frame = try XCTUnwrap(RealWorldFrame(world: hkWorld))
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let regionPt = frame.worldPosition(latitude: 22.2798, longitude: 114.1510)
+        let reg = WorldRegion(minX: regionPt.x - 700 * metre,
+                              minY: regionPt.y - 700 * metre,
+                              maxX: regionPt.x + 700 * metre,
+                              maxY: regionPt.y + 700 * metre)
+        let samplePts = stride(from: reg.minX, through: reg.maxX, by: 200 * metre).flatMap { wx in
+            stride(from: reg.minY, through: reg.maxY, by: 200 * metre).map { wy in
+                PlanPoint(x: Int64(wx.rounded()), y: Int64(wy.rounded()))
+            }
+        }
+        let missing = hkWorld.missingGroundBlocks(under: samplePts)
+        if !missing.isEmpty, let heights = ground.heights {
+            try hkWorld.setGround(heights.ground(of: missing, frame: frame))
+        }
+        let tiles = try HongKongBaseMapTests.tiles()
+        let originX = reg.minX, originY = reg.minY
+        let map = Map3DBaseMap(tiles: tiles, frame: frame, region: reg, originX: originX, originY: originY)
+        var builder = Map3DScene.Builder(originX: originX, originY: originY, region: reg, world: hkWorld)
+        if let grid = ground.heights?.streetLevels {
+            builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: frame, originX: originX, originY: originY)
+        }
+        builder.trackCover = Map3DTrackCover(hkWorld.railwaySnapshot(), builder: &builder)
+        builder.state.roadBed = builder.roadBed(of: map)
+        builder.addGround()
+        _ = builder.addBaseMap(map)
+        let tris = triangles(builder)
+        var cutChecked = 0
+        for road in map.groundRoads where road.kind != .motorway && road.points.count >= 2 {
+            for (a, b) in zip(road.points, road.points.dropFirst()) {
+                let len = hypot(b.x - a.x, b.z - a.z)
+                guard len >= 2 else { continue }
+                let way = ((b.x - a.x) / len, (b.z - a.z) / len)
+                for d in stride(from: min(2.0, len * 0.5), to: len, by: 8.0) {
+                    let mid = Map3DBaseMap.Point(x: a.x + way.0 * d, z: a.z + way.1 * d)
+                    guard let bed = builder.state.roadBed.level(at: mid, along: way, onDeck: false) else { continue }
+                    let raw = builder.drawnGround(x: Float(mid.x), z: Float(mid.z))
+                    if raw - bed > 0.3 {
+                        let groundOver = Map3DTrenchTests.heights(over: Float(mid.x), Float(mid.z), in: tris, colours: [Map3DPalette.ground])
+                            .filter { $0 > bed + Map3DScene.Builder.lift(of: road.kind) + 0.08 }
+                        XCTAssertTrue(groundOver.isEmpty, "cut corridor must clear hillside ground above lowered HK road: \(groundOver)")
+                        cutChecked += 1
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(cutChecked, 0, "Mid-Levels surveyed cuts exist")
+        XCTAssertFalse(builder.state.roadBed.cuts.isEmpty, "cut trenches generated for HK below-ground roads")
+        let concrete = tris.filter { $0[0].color == Map3DPalette.concrete }
+        XCTAssertFalse(concrete.isEmpty, "retaining walls built along HK cuts and fills")
+    }
+
+    /// Decision 1182: a bridge's open end (`end.rise` via `bridgeDecks`)
+    /// meets its adjoining cut ground road smoothly with zero vertical cliff.
+    func testBridgeEndMeetsSmoothedGroundRoad() throws {
+        let hillWorld = try world(hillside: true, climb: 8)
+        let gRoad = road([(100, 512), (450, 512)], kind: .secondary)
+        let bridge = Map3DBaseMap.Road(kind: .secondary, isRamp: false,
+                                       points: [.init(x: 450, z: 512), .init(x: 700, z: 512)],
+                                       bounds: Self.bounds, bridgeLevel: 1)
+        let map = Map3DBaseMap(roads: [gRoad, bridge])
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: hillWorld.bounds), world: hillWorld)
+        builder.trackCover = Map3DTrackCover(hillWorld.railwaySnapshot(), builder: &builder)
+        builder.state.roadBed = builder.roadBed(of: map)
+        builder.addGround()
+        _ = builder.addBaseMap(map)
+        let all = triangles(builder)
+        let atGroundSide = try XCTUnwrap(top(448, 512, in: all, colour: Map3DPalette.road(.secondary)))
+        let atBridgeSide = try XCTUnwrap(top(452, 512, in: all, colour: Map3DPalette.road(.secondary)))
+        XCTAssertEqual(atGroundSide, atBridgeSide, accuracy: 0.55, "bridge end meets ground road smoothly (grade rise + continuity)")
+    }
+
+    /// Decision 1182: road cut corridors (`state.roadBed.cuts`) stop outside
+    /// roadside building footprints registered via `prepareRoadCutBuildings`,
+    /// never slicing into adjacent buildings or plinths.
+    func testCutRoadStopsOutsideBuildingFootprint() throws {
+        let ridgeWorld = try world(hillside: false) { _, row in row == 8 ? 35 : 20 }
+        let gRoad = road([(500, 100), (500, 900)], kind: .secondary)
+        let map = Map3DBaseMap(roads: [gRoad])
+        let m = Map3DScene.Builder.metre
+        let footprint: [(x: Double, y: Double)] = [
+            (503.5 * m, 495 * m), (515.0 * m, 495 * m), (515.0 * m, 530 * m), (503.5 * m, 530 * m),
+        ]
+        let building = Map3DFootprints.Building(storeys: 3, storeysFrom: .landsd, use: 0, rings: [footprint])
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: ridgeWorld.bounds), world: ridgeWorld)
+        builder.trackCover = Map3DTrackCover(ridgeWorld.railwaySnapshot(), builder: &builder)
+        builder.prepareRoadCutBuildings([building])
+        builder.state.roadBed = builder.roadBed(of: map)
+        builder.addGround()
+        _ = builder.addBaseMap(map)
+
+        XCTAssertNotNil(builder.cutting(at: Map3DBaseMap.Point(x: 500, z: 512), includeRoadBeds: true),
+                        "road ridge cut corridor still runs along centreline outside building")
+        XCTAssertNil(builder.cutting(at: Map3DBaseMap.Point(x: 504.0, z: 512), includeRoadBeds: true),
+                     "road cut stops outside building edge")
+        XCTAssertNil(builder.cutting(at: Map3DBaseMap.Point(x: 506.0, z: 512), includeRoadBeds: true),
+                     "road cut does not enter building interior")
     }
 }

@@ -16,7 +16,7 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 4,
         d10: 0,
-        d11: 55
+        d11: 43
     )
 
     static let wholeTaiwan = CountryCounts(

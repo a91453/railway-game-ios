@@ -162,7 +162,7 @@ extension Map3DScene.Builder {
             guard top.rise < Self.propRise else { return nil }
             return .init(height: top.height, ground: nil, lane: top.lane)
         }
-        guard onDeck || cutting(at: p) == nil else { return nil }
+        guard onDeck || cutting(at: p, includeRoadBeds: false) == nil else { return nil }
         if let found = state.roadBed.found(at: p, along: nil, onDeck: onDeck, beyond: Self.besideBed) {
             let piece = state.roadBed.pieces[found.piece]
             let a = piece.points[found.index - 1], b = piece.points[found.index]
@@ -251,8 +251,10 @@ extension Map3DScene.Builder {
     /// between its two sections) and the way its track or road runs;
     /// `nil` outside every trench. Its ring reaches its rims, so `p` may
     /// be on a slope over the floor.
-    func cutting(at p: Map3DBaseMap.Point) -> (floor: Float, along: Map3DPoint, ofTrack: Bool)? {
-        for (trenches, ofTrack) in [(trackCover.trenches, true), (state.roadGrade.cuts, false)] where !trenches.isEmpty {
+    func cutting(at p: Map3DBaseMap.Point, includeRoadBeds: Bool = true) -> (floor: Float, along: Map3DPoint, ofTrack: Bool)? {
+        var list: [(Map3DTrenches, Bool)] = [(trackCover.trenches, true), (state.roadGrade.cuts, false)]
+        if includeRoadBeds { list.append((state.roadBed.cuts, false)) }
+        for (trenches, ofTrack) in list where !trenches.isEmpty {
             if let index = trenches.piece(at: p) { return (trenches.pieces[index].floor, trenches.pieces[index].along, ofTrack) }
         }
         return nil

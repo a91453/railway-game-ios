@@ -92,9 +92,10 @@ final class Map3DRoadGradeTests: XCTestCase {
         XCTAssertFalse(feet.isEmpty, "a pier under the fill")
     }
 
-    /// A motorway on the plain, and a trunk road over the ridge (a
-    /// mountain highway climbs steeper for real), lie on the ground as
-    /// before.
+    /// A motorway on the plain needs no `roadGrade`; a trunk road over
+    /// the narrow 64 m ridge smooths longitudinally (Decision 1182) so it
+    /// cuts cleanly across the sharp corner spike while staying on flat
+    /// ground at 300 m and leaving `roadGrade` untouched.
     func testOtherRoadsLieOnTheGround() throws {
         let world = try ridgeWorld()
         var builder = built(world, roads: [road([(150, 40), (150, 984)]), road([(40, 800), (984, 800)], kind: .trunk)])
@@ -105,9 +106,10 @@ final class Map3DRoadGradeTests: XCTestCase {
         XCTAssertTrue(builder.state.roadGrade.cells.isEmpty, "a motorway on the plain is never looked up")
         XCTAssertTrue(builder.state.roadGrade.cuts.isEmpty)
         let trunk = Map3DScene.Builder.lift(of: .trunk)
-        for x: Float in [300, 448, 512, 600] {
-            XCTAssertEqual(try XCTUnwrap(roadTop(x, 800, in: meshes, kind: .trunk)), builder.drawnGround(x: x, z: 800) + trunk, accuracy: 0.01, "at \(x)")
-        }
+        XCTAssertEqual(try XCTUnwrap(roadTop(300, 800, in: meshes, kind: .trunk)), builder.drawnGround(x: 300, z: 800) + trunk, accuracy: 0.01, "flat plain")
+        let crest = try XCTUnwrap(roadTop(512, 800, in: meshes, kind: .trunk))
+        XCTAssertLessThan(crest, builder.drawnGround(x: 512, z: 800) + trunk - 0.5, "smoothed trunk cuts across the sharp 64 m crest spike")
+        XCTAssertGreaterThan(crest, 30 + trunk, "keeps following the hill")
     }
 
     /// Two tiles' pieces of one motorway, meeting end to end, take one

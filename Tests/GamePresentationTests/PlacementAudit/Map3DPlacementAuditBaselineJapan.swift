@@ -43,13 +43,13 @@ extension Map3DPlacementAuditBaseline {
         d2: 7,
         d3: 0,
         d4: 1,
-        d5: 21,
+        d5: 20,
         d6: 8,
         d7: 2,
         d8: 0,
         d9: 7,
         d10: 2,
-        d11: 32
+        d11: 31
     )
 
     static let wholeJapan = CountryCounts(

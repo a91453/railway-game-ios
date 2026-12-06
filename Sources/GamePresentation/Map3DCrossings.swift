@@ -208,7 +208,8 @@ extension Map3DScene.Builder {
     /// drawn ground there.
     mutating func registerLevelCrossings(_ crossings: ArraySlice<Map3DLevelCrossing>) {
         for crossing in crossings {
-            state.crossings.register(levelCrossing: crossing, ground: drawnGround(x: crossing.point.x, z: crossing.point.z))
+            let pt = Map3DBaseMap.Point(x: Double(crossing.point.x), z: Double(crossing.point.z))
+            state.crossings.register(levelCrossing: crossing, ground: roadGround(at: pt, onDeck: false))
         }
     }
 }
