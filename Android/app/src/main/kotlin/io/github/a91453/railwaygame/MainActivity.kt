@@ -27,8 +27,22 @@ class MainActivity : ComponentActivity() {
             else -> CameraPreset3D.TAIPEI
         }
         val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
+        val initialSpeed = intent?.getIntExtra("speed", 10)?.let { req ->
+            Speed.entries.firstOrNull { it.tenthsPerTick == req }
+        } ?: Speed.X10
+        val initialAdvanceTicks = intent?.getIntExtra("advanceTicks", 0)?.coerceAtLeast(0) ?: 0
+        val hasFocus = intent?.hasExtra("focusX") == true && intent.hasExtra("focusZ")
+        val initialFocusX = if (hasFocus) intent?.getFloatExtra("focusX", 195f) else null
+        val initialFocusZ = if (hasFocus) intent?.getFloatExtra("focusZ", 125f) else null
+        val initialFocusDistance = if (intent?.hasExtra("focusDistance") == true) {
+            intent?.getFloatExtra("focusDistance", 580f)
+        } else null
 
-        session = GameSession { assets.open(SAVE).use { it.readBytes() } }
+        session = GameSession(
+            save = { assets.open(SAVE).use { it.readBytes() } },
+            initialSpeed = initialSpeed,
+            initialAdvanceTicks = initialAdvanceTicks,
+        )
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 GameScreen(
@@ -36,6 +50,9 @@ class MainActivity : ComponentActivity() {
                     initialMode = initialMode,
                     initialPreset = initialPreset,
                     preferOpenGL3D = preferOpenGL3D,
+                    initialFocusX = initialFocusX,
+                    initialFocusZ = initialFocusZ,
+                    initialFocusDistance = initialFocusDistance,
                 )
             }
         }

@@ -1,30 +1,339 @@
-// Decision 1184 (Android Spike 3): vertex-colored low-poly material for
-// Filament matching Map3DShaders.metal's single-material palette aesthetic
-// ("F 台灣版＋", decision 229). Vertex COLOR carries sRGB RGBA8 from
-// Map3DPalette, decoded to linear light here so Filament's sun, hemisphere IBL
-// and neutral tone mapping preserve the game's warm pastel colours.
+// Decision 1185 (ANDROID-3D-MATERIAL-DETAIL): ported procedural surface details
+// from RailwayGameApp/Views/Map3D/Map3DShaders.metal to Google Filament 1.81.1
+// (Vulkan SPIR-V + OpenGL ES 3.0 mobile):
+// - Curtain wall grid lines (mullions & spandrels on landmarks + CBD towers)
+// - Floor slab / window horizontal bands (landmarks + Taipei urban blocks)
+// - Roof tile ribs (heritage roofs)
+// - Animated water ripples (4 crossing waves + sky Fresnel + sun glint)
+// - Nighttime lit windows, landmark night glow (Taipei 101 modules & floodlit
+//   crown), road streetlight pools, night-lit tracks & trains, and day-night
+//   colour temperature grading driven by the GameCore simulation clock.
 material {
     name : Map3DVertex,
     shadingModel : lit,
+    flipUV : false,
     requires : [
-        color
+        color,
+        uv0,
+        custom0
+    ],
+    variables : [
+        vMeta
     ],
     doubleSided : false,
     parameters : [
-        { type : float, name : roughness },
-        { type : float, name : metallic },
-        { type : float, name : reflectance }
+        { type : float,  name : roughness },
+        { type : float,  name : metallic },
+        { type : float,  name : reflectance },
+        { type : float,  name : time },
+        { type : float,  name : nightFactor },
+        { type : float,  name : lights },
+        { type : float,  name : mirrorStrength },
+        { type : float3, name : skyHorizon },
+        { type : float3, name : skyZenith },
+        { type : float3, name : sunDir },
+        { type : float3, name : sunTint },
+        { type : float4, name : colourGrade }
     ]
 }
 
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.vMeta = getCustom0();
+    }
+}
+
 fragment {
+    // Surface class IDs encoded in custom0.x (RGVertexSurface in Swift).
+    const int SURF_PLAIN              = 0;
+    const int SURF_WATER              = 1;
+    const int SURF_ROAD               = 2;
+    const int SURF_NIGHT_LIT          = 3;
+    const int SURF_GLOWING            = 4;
+    const int SURF_FLOODLIT           = 5;
+    const int SURF_CURTAIN_GLASS      = 6;
+    const int SURF_FLOOR_LINES        = 7;
+    const int SURF_ROOF_TILES         = 8;
+    const int SURF_TOWER_GLASS        = 9;
+    const int SURF_URBAN_FLOOR_WALL   = 10;
+    const int SURF_URBAN_CURTAIN_WALL = 11;
+    const int SURF_TRAIN_GLASS        = 12;
+    const int SURF_TRAIN_BODY         = 13;
+    const int SURF_CONCRETE           = 14;
+
+    vec3 srgbToLinear(vec3 c) {
+        return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+    }
+
+    // Dave Hoskins / Map3DShaders.metal hash12 (MIT).
+    float hash12(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+    }
+
+    // Screen-space anti-aliased grid line at every whole `stepSize` of `t`.
+    // `dt` must be precomputed via `fwidth(t)` outside divergent branches.
+    float gridLine(float t, float dt, float stepSize) {
+        float x = t / stepSize;
+        float w = dt / stepSize;
+        float d = abs(fract(x - 0.5) - 0.5);
+        float line = 1.0 - smoothstep(0.0, max(w * 1.2, 1e-4), d - w * 0.15);
+        float antiShimmer = 1.0 - smoothstep(0.45, 0.95, w);
+        return line * antiShimmer;
+    }
+
+    // Procedural 4-wave animated water ripple slope in world (x, z) metres.
+    vec2 rippleSlope(vec2 p, float t, float footprint) {
+        vec2 bent = p + 2.0 * vec2(sin(p.y * 0.11 + t * 0.03), sin(p.x * 0.11 - t * 0.03 + 9.0));
+        vec2 slope = vec2(0.0);
+        {
+            float k = 1.1;
+            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
+            slope += vec2(0.92, 0.39) * (0.30 * k * cos(dot(vec2(0.92, 0.39), bent) * k + 1.1 * t) * kept);
+        }
+        {
+            float k = 1.6;
+            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
+            slope += vec2(-0.45, 0.89) * (0.28 * k * cos(dot(vec2(-0.45, 0.89), bent) * k - 1.4 * t + 1.3) * kept);
+        }
+        {
+            float k = 2.7;
+            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
+            slope += vec2(0.20, -0.98) * (0.22 * k * cos(dot(vec2(0.20, -0.98), bent) * k + 1.9 * t + 4.0) * kept);
+        }
+        {
+            float k = 4.3;
+            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
+            slope += vec2(-0.80, -0.60) * (0.14 * k * cos(dot(vec2(-0.80, -0.60), bent) * k - 2.6 * t) * kept);
+        }
+        return slope * 0.055;
+    }
+
+    vec3 seenSky(vec3 way, vec3 horizon, vec3 zenith) {
+        if (way.y >= 0.0) {
+            return mix(horizon, zenith, sqrt(way.y));
+        }
+        return horizon * (1.0 - 0.45 * smoothstep(0.0, 0.4, -way.y));
+    }
+
+    float roadPoolAt(vec2 at) {
+        vec2 g = at / 24.0;
+        vec2 cell = floor(g);
+        float nearest = 1.0e30;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                vec2 c = cell + vec2(float(i), float(j));
+                vec2 off = g - (c + vec2(hash12(c + 3.1), hash12(c + 7.7)));
+                nearest = min(nearest, dot(off, off));
+            }
+        }
+        return 0.08 + 1.6 * exp(-nearest * 576.0 / 28.0);
+    }
+
+    vec3 litWindowGlow(
+        vec2 uv,
+        vec2 duv,
+        vec2 baySize,
+        vec4 pane,
+        float occupancy,
+        float faceKey,
+        float lights,
+        vec3 warmLinear
+    ) {
+        vec2 cell = uv / baySize;
+        vec2 stepBay = duv / baySize;
+        vec2 within = fract(cell);
+        vec2 edge = max(stepBay, vec2(1e-4));
+        vec2 open = smoothstep(pane.xy - edge, pane.xy + edge, within)
+            * (1.0 - smoothstep(pane.zw - edge, pane.zw + edge, within));
+        vec2 room = floor(cell) + fract(faceKey * vec2(0.1373, 0.2719)) * 512.0;
+        float on = step(1.0 - clamp(occupancy, 0.0, 0.95), hash12(room + 23.0)) * open.x * open.y;
+        float paneShare = (pane.z - pane.x) * (pane.w - pane.y);
+        float distant = smoothstep(0.25, 0.70, max(stepBay.x, stepBay.y));
+        float average = clamp(occupancy, 0.0, 0.95) * paneShare * 1.35;
+        float brightness = mix(mix(0.55, 1.15, hash12(room + 1.3)) * on, average, distant);
+        return warmLinear * (brightness * lights * 1.25);
+    }
+
     void material(inout MaterialInputs material) {
+        vec3 wp = getWorldPosition();
+        vec2 uv = getUV0();
+        // Precompute screen-space derivatives unconditionally before branching.
+        vec2 duv = fwidth(uv);
+        float waterFootprint = length(fwidth(wp.xz));
+
+        vec4 meta = variable_vMeta;
+        int surf = int(floor(meta.x * 255.0 + 0.5));
+        float seed = floor(meta.y * 255.0 + 0.5);
+
+        // Perturb water normal in tangent space BEFORE prepareMaterial().
+        if (surf == SURF_WATER) {
+            vec2 slope = rippleSlope(wp.xz, materialParams.time, waterFootprint);
+            material.normal = normalize(vec3(-slope.x, slope.y, 1.0));
+        }
+
         prepareMaterial(material);
-        vec4 c = getColor();
-        vec3 lin = mix(c.rgb / 12.92, pow((c.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c.rgb));
-        material.baseColor = vec4(lin, c.a);
-        material.roughness = materialParams.roughness;
-        material.metallic = materialParams.metallic;
-        material.reflectance = materialParams.reflectance;
+
+        vec4 vertColor = getColor();
+        vec3 srgb = vertColor.rgb;
+        vec3 wn = getWorldNormalVector();
+        mat3 tbn = getWorldTangentFrame();
+        vec3 geoN = tbn[2];
+        vec3 toEye = normalize(getWorldCameraPosition() - wp);
+
+        float lights = materialParams.lights;
+        float nightFall = smoothstep(0.45, 0.60, lights);
+        float rough = materialParams.roughness;
+        float metal = materialParams.metallic;
+        float refl = materialParams.reflectance;
+        float kept = 0.0;
+
+        // Warm bulb #FFC86B -> linear RGB, and amber streetlight tint #FFB857 -> linear.
+        const vec3 windowWarmLin = vec3(1.0, 0.577, 0.147);
+        const vec3 amberPoolLin = vec3(1.0, 0.478, 0.095);
+        vec3 emissive = vec3(0.0);
+
+        float facing = dot(floor(geoN * 4.0 + 0.5), vec3(1.0, 17.0, 289.0));
+        bool steepWall = abs(geoN.y) < 0.70;
+
+        if (surf == SURF_CURTAIN_GLASS) {
+            float g = steepWall
+                ? (gridLine(uv.x, duv.x, 3.0) * 0.10 + gridLine(uv.y, duv.y, 4.2) * 0.04)
+                : (gridLine(uv.x, duv.x, 3.0) * 0.12 + gridLine(uv.y, duv.y, 3.0) * 0.12);
+            srgb *= (1.0 - g);
+            rough = 0.14;
+            refl = 0.85;
+            if (lights > 0.0 && steepWall) {
+                emissive += litWindowGlow(
+                    uv, duv, vec2(3.0, 4.2), vec4(0.10, 0.26, 0.90, 0.90),
+                    0.42, facing + seed * 19.0, lights, windowWarmLin
+                );
+            }
+        } else if (surf == SURF_FLOOR_LINES) {
+            float g = steepWall
+                ? (gridLine(uv.y, duv.y, 5.0) * 0.12 + gridLine(uv.x, duv.x, 1.6) * 0.045)
+                : 0.0;
+            srgb = clamp(srgb * (1.0 - g) * 1.12, 0.0, 1.0);
+            if (lights > 0.0 && steepWall) {
+                emissive += litWindowGlow(
+                    uv, duv, vec2(3.2, 5.0), vec4(0.10, 0.26, 0.90, 0.90),
+                    0.42, facing + seed * 19.0, lights, windowWarmLin
+                );
+            }
+        } else if (surf == SURF_ROOF_TILES) {
+            srgb *= 1.0 - gridLine(uv.x, duv.x, 0.9) * 0.10;
+            rough = 0.78;
+        } else if (surf == SURF_TOWER_GLASS) {
+            float g = steepWall
+                ? (gridLine(uv.y, duv.y, 5.0) * 0.12 + gridLine(uv.x, duv.x, 1.6) * 0.045)
+                : 0.0;
+            srgb = clamp(srgb * (1.0 - g) * 1.12, 0.0, 1.0);
+            rough = 0.14;
+            refl = 0.85;
+            if (lights > 0.0 && steepWall) {
+                emissive += windowWarmLin * ((0.12 + 0.62 * smoothstep(-12.0, 0.0, uv.y)) * lights);
+            }
+        } else if (surf == SURF_URBAN_FLOOR_WALL) {
+            float gY = gridLine(uv.y, duv.y, 3.4) * 0.18;
+            float gX = gridLine(uv.x, duv.x, 3.2) * 0.10;
+            vec2 within = fract(uv / vec2(3.2, 3.4));
+            vec2 edge = max(duv / vec2(3.2, 3.4), vec2(1e-4));
+            vec2 open = smoothstep(vec2(0.14, 0.24) - edge, vec2(0.14, 0.24) + edge, within)
+                * (1.0 - smoothstep(vec2(0.86, 0.84) - edge, vec2(0.86, 0.84) + edge, within));
+            float paneTint = open.x * open.y * (1.0 - smoothstep(0.35, 0.85, max(duv.x / 3.2, duv.y / 3.4)));
+            srgb *= (1.0 - max(gY, gX)) * (1.0 - paneTint * 0.09);
+            srgb *= mix(0.74, 1.0, smoothstep(0.0, 10.0, uv.y));
+            if (lights > 0.0 && steepWall) {
+                float busy = mix(0.55, 1.55, hash12(vec2(seed * 0.37 + 11.0, facing)));
+                float baseRate = uv.y < 3.4 ? 0.58 : 0.34;
+                emissive += litWindowGlow(
+                    uv, duv, vec2(3.2, 3.4), vec4(0.14, 0.24, 0.86, 0.84),
+                    baseRate * busy, facing + seed * 37.0, lights, windowWarmLin
+                );
+            }
+        } else if (surf == SURF_URBAN_CURTAIN_WALL) {
+            srgb = mix(srgb, vec3(0.80, 0.87, 0.93), 0.52);
+            float gX = gridLine(uv.x, duv.x, 3.0) * 0.16;
+            float gY = gridLine(uv.y, duv.y, 3.4) * 0.22;
+            srgb *= (1.0 - max(gX, gY));
+            srgb *= mix(0.74, 1.0, smoothstep(0.0, 10.0, uv.y));
+            rough = 0.16;
+            refl = 0.80;
+            if (lights > 0.0 && steepWall) {
+                float busy = mix(0.60, 1.50, hash12(vec2(seed * 0.53 + 5.0, facing)));
+                emissive += litWindowGlow(
+                    uv, duv, vec2(3.0, 3.4), vec4(0.10, 0.22, 0.90, 0.88),
+                    0.42 * busy, facing + seed * 37.0, lights, windowWarmLin
+                );
+            }
+        } else if (surf == SURF_CONCRETE) {
+            rough = 0.92;
+            refl = 0.24;
+        } else if (surf == SURF_TRAIN_GLASS) {
+            rough = 0.12;
+            refl = 0.85;
+            kept = 1.0;
+            if (lights > 0.0) {
+                emissive += windowWarmLin * (0.45 * lights);
+            }
+        } else if (surf == SURF_TRAIN_BODY) {
+            rough = 0.42;
+            metal = 0.12;
+            refl = 0.55;
+            kept = 1.0;
+        } else if (surf == SURF_NIGHT_LIT) {
+            kept = 1.0;
+        }
+
+        vec3 lin = srgbToLinear(srgb);
+
+        // Sky Fresnel reflections & sun glint on water and curtain-wall / train glass.
+        if (surf == SURF_WATER) {
+            vec3 r = reflect(-toEye, wn);
+            float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(toEye, wn), 0.0), 4.0);
+            vec3 seen = seenSky(vec3(r.x, abs(r.y), r.z), materialParams.skyHorizon, materialParams.skyZenith);
+            float s = max(dot(r, materialParams.sunDir), 0.0);
+            vec3 glint = materialParams.sunTint * (pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.20);
+            float mirror = materialParams.mirrorStrength;
+            emissive += (seen * (fresnel * 0.65) + glint) * mirror;
+            lin *= 1.0 - fresnel * 0.45 * mirror;
+            rough = 0.08;
+            refl = 0.90;
+        } else if ((surf == SURF_CURTAIN_GLASS || surf == SURF_TOWER_GLASS || surf == SURF_URBAN_CURTAIN_WALL || surf == SURF_TRAIN_GLASS) && materialParams.mirrorStrength > 0.0) {
+            vec3 r = reflect(-toEye, wn);
+            float c = max(dot(toEye, wn), 0.0);
+            float fresnel = 0.08 + 0.65 * pow(1.0 - c, 4.0);
+            vec3 seen = seenSky(r, materialParams.skyHorizon, materialParams.skyZenith);
+            float s = max(dot(r, materialParams.sunDir), 0.0);
+            float glassReflect = (surf == SURF_URBAN_CURTAIN_WALL || surf == SURF_TOWER_GLASS) ? 0.35 : 0.42;
+            vec3 glint = materialParams.sunTint * (pow(s, 360.0) * 0.9 + pow(s, 48.0) * 0.12) * step(0.0, dot(geoN, materialParams.sunDir));
+            emissive += (seen * (fresnel * glassReflect * (1.0 - 0.65 * lights)) + glint) * materialParams.mirrorStrength;
+        }
+
+        // Emissive passes: glowing spires/lamps, floodlit landmark crowns, road pools, and night-lit tracks/trains.
+        if (surf == SURF_GLOWING) {
+            emissive += lin * (1.3 * lights);
+            kept = 1.0;
+        } else if (surf == SURF_FLOODLIT) {
+            emissive += windowWarmLin * (0.72 * lights);
+        } else if (surf == SURF_ROAD && lights > 0.0) {
+            vec3 lampCol = mix(vec3(1.0, 0.67, 0.32), amberPoolLin, materialParams.colourGrade.w * 0.65);
+            emissive += lin * lampCol * (0.55 * lights * roadPoolAt(wp.xz));
+        } else if (surf == SURF_NIGHT_LIT) {
+            emissive += lin * (0.30 * nightFall);
+        } else if (surf == SURF_TRAIN_BODY) {
+            emissive += lin * (0.28 * nightFall);
+        }
+
+        // Decision 1083 global colour temperature grade (relaxed on kept rails/trains).
+        lin *= mix(materialParams.colourGrade.rgb, vec3(1.0), kept * 0.45);
+
+        material.baseColor = vec4(lin, 1.0);
+        material.roughness = rough;
+        material.metallic = metal;
+        material.reflectance = refl;
+        // emissive.a = 0.0 bypasses camera exposure scaling so values are in post-exposure HDR units.
+        material.emissive = vec4(emissive, 0.0);
     }
 }

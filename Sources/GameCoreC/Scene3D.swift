@@ -22,12 +22,35 @@ import Musl
 /// yaw (radians, +X east toward +Z south), state, cars, carPitch (metres).
 public let train3DStride = 8
 
-/// One Filament-ready vertex: 24 bytes, zero padding, matching `RGVertex3D`
+/// Procedural surface class encoded in `RGVertex3D.meta` byte 0 (`custom0.x`
+/// in `Android/materials/map3d_vertex.mat`). Keep numeric values aligned with
+/// `SURF_*` constants in `map3d_vertex.mat`.
+public enum RGVertexSurface: UInt8, Sendable {
+    case plain = 0
+    case water = 1
+    case road = 2
+    case nightLit = 3
+    case glowing = 4
+    case floodlit = 5
+    case curtainGlass = 6
+    case floorLines = 7
+    case roofTiles = 8
+    case towerGlass = 9
+    case urbanFloorWall = 10
+    case urbanCurtainWall = 11
+    case trainGlass = 12
+    case trainBody = 13
+    case concrete = 14
+}
+
+/// One Filament-ready vertex: 36 bytes, zero padding, matching `RGVertex3D`
 /// in `Sources/GameCoreJNI/include/GameCoreC.h`.
 /// - offset  0 (12 B): `x, y, z` (`FLOAT3`) — metres (x east, y up, z south)
 /// - offset 12 ( 8 B): `tx, ty, tz, tw` (`SHORT4` normalized) — tangent-frame
 ///   quaternion whose Z column is the outward unit normal
 /// - offset 20 ( 4 B): `color` (`UBYTE4` normalized) — RGBA8 sRGB (R low byte)
+/// - offset 24 ( 8 B): `u, v` (`FLOAT2`) — surface coordinates in metres
+/// - offset 32 ( 4 B): `meta` (`UBYTE4` normalized) — `(surface, seed, param, flags)`
 @frozen
 public struct RGVertex3D: Equatable, Sendable {
     public var x: Float
@@ -38,8 +61,29 @@ public struct RGVertex3D: Equatable, Sendable {
     public var tz: Int16
     public var tw: Int16
     public var color: UInt32
+    public var u: Float
+    public var v: Float
+    public var meta: UInt32
 
-    public init(x: Float, y: Float, z: Float, tx: Int16, ty: Int16, tz: Int16, tw: Int16, color: UInt32) {
+    public static func packMeta(
+        surface: RGVertexSurface,
+        seed: UInt8 = 0,
+        param: UInt8 = 0,
+        flags: UInt8 = 0
+    ) -> UInt32 {
+        UInt32(surface.rawValue) | (UInt32(seed) << 8) | (UInt32(param) << 16) | (UInt32(flags) << 24)
+    }
+
+    public var surface: RGVertexSurface? {
+        RGVertexSurface(rawValue: UInt8(truncatingIfNeeded: meta & 0xFF))
+    }
+
+    public init(
+        x: Float, y: Float, z: Float,
+        tx: Int16, ty: Int16, tz: Int16, tw: Int16,
+        color: UInt32,
+        u: Float = 0, v: Float = 0, meta: UInt32 = 0
+    ) {
         self.x = x
         self.y = y
         self.z = z
@@ -48,6 +92,9 @@ public struct RGVertex3D: Equatable, Sendable {
         self.tz = tz
         self.tw = tw
         self.color = color
+        self.u = u
+        self.v = v
+        self.meta = meta
     }
 }
 
@@ -150,7 +197,11 @@ public struct Scene3DMesh: Sendable {
         _ ax: Float, _ ay: Float, _ az: Float,
         _ bx: Float, _ by: Float, _ bz: Float,
         _ cx: Float, _ cy: Float, _ cz: Float,
-        color: UInt32
+        color: UInt32,
+        u0: Float = 0, v0: Float = 0,
+        u1: Float = 0, v1: Float = 0,
+        u2: Float = 0, v2: Float = 0,
+        meta: UInt32 = 0
     ) {
         let e1x = bx - ax, e1y = by - ay, e1z = bz - az
         let e2x = cx - ax, e2y = cy - ay, e2z = cz - az
@@ -161,9 +212,9 @@ public struct Scene3DMesh: Sendable {
         guard lenSq > 1e-10 else { return }
         let q = encodeTangentQuaternion(nx: nx, ny: ny, nz: nz)
         let base = UInt32(vertices.count)
-        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
-        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
-        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u0, v: v0, meta: meta))
+        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u1, v: v1, meta: meta))
+        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u2, v: v2, meta: meta))
         indices.append(base)
         indices.append(base + 1)
         indices.append(base + 2)
@@ -175,7 +226,12 @@ public struct Scene3DMesh: Sendable {
         _ bx: Float, _ by: Float, _ bz: Float,
         _ cx: Float, _ cy: Float, _ cz: Float,
         _ dx: Float, _ dy: Float, _ dz: Float,
-        color: UInt32
+        color: UInt32,
+        u0: Float = 0, v0: Float = 0,
+        u1: Float = 0, v1: Float = 0,
+        u2: Float = 0, v2: Float = 0,
+        u3: Float = 0, v3: Float = 0,
+        meta: UInt32 = 0
     ) {
         let e1x = bx - ax, e1y = by - ay, e1z = bz - az
         let e2x = cx - ax, e2y = cy - ay, e2z = cz - az
@@ -186,10 +242,10 @@ public struct Scene3DMesh: Sendable {
         guard lenSq > 1e-10 else { return }
         let q = encodeTangentQuaternion(nx: nx, ny: ny, nz: nz)
         let base = UInt32(vertices.count)
-        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
-        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
-        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
-        vertices.append(RGVertex3D(x: dx, y: dy, z: dz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color))
+        vertices.append(RGVertex3D(x: ax, y: ay, z: az, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u0, v: v0, meta: meta))
+        vertices.append(RGVertex3D(x: bx, y: by, z: bz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u1, v: v1, meta: meta))
+        vertices.append(RGVertex3D(x: cx, y: cy, z: cz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u2, v: v2, meta: meta))
+        vertices.append(RGVertex3D(x: dx, y: dy, z: dz, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: u3, v: v3, meta: meta))
         indices.append(base)
         indices.append(base + 1)
         indices.append(base + 2)
@@ -199,11 +255,15 @@ public struct Scene3DMesh: Sendable {
     }
 
     /// Axis-aligned box from `y0` to `y1`, rotated by `yaw` (0 = axis-aligned),
-    /// with separate roof and wall colours.
+    /// with separate roof and wall colours, procedural surface tags, and per-wall
+    /// metre UVs (`u` along wall width, `v` height from `y0`).
     mutating func addBox(
         cx: Float, cz: Float, halfW: Float, halfD: Float,
         y0: Float, y1: Float, yaw: Float = 0,
-        wallColor: UInt32, roofColor: UInt32
+        wallColor: UInt32, roofColor: UInt32,
+        wallSurface: RGVertexSurface = .plain,
+        roofSurface: RGVertexSurface = .plain,
+        seed: UInt8 = 0
     ) {
         let c = cos(yaw), s = sin(yaw)
         func pt(_ lx: Float, _ lz: Float) -> (Float, Float) {
@@ -215,16 +275,26 @@ public struct Scene3DMesh: Sendable {
         let p1 = pt(halfW, -halfD)
         let p2 = pt(halfW, halfD)
         let p3 = pt(-halfW, halfD)
+        let h = max(0, y1 - y0)
+        let w = 2 * halfW
+        let d = 2 * halfD
+        let roofMeta = RGVertex3D.packMeta(surface: roofSurface, seed: seed)
+        let wallMeta = RGVertex3D.packMeta(surface: wallSurface, seed: seed)
         // Top (+Y)
-        addQuad(p0.0, y1, p0.1, p3.0, y1, p3.1, p2.0, y1, p2.1, p1.0, y1, p1.1, color: roofColor)
+        addQuad(p0.0, y1, p0.1, p3.0, y1, p3.1, p2.0, y1, p2.1, p1.0, y1, p1.1, color: roofColor,
+                u0: p0.0, v0: p0.1, u1: p3.0, v1: p3.1, u2: p2.0, v2: p2.1, u3: p1.0, v3: p1.1, meta: roofMeta)
         // North (-Z): 1 -> 0 -> 0top -> 1top (CCW seen from -Z, outward normal -Z)
-        addQuad(p1.0, y0, p1.1, p0.0, y0, p0.1, p0.0, y1, p0.1, p1.0, y1, p1.1, color: wallColor)
+        addQuad(p1.0, y0, p1.1, p0.0, y0, p0.1, p0.0, y1, p0.1, p1.0, y1, p1.1, color: wallColor,
+                u0: 0, v0: 0, u1: w, v1: 0, u2: w, v2: h, u3: 0, v3: h, meta: wallMeta)
         // East (+X): 2 -> 1 -> 1top -> 2top (CCW seen from +X, outward normal +X)
-        addQuad(p2.0, y0, p2.1, p1.0, y0, p1.1, p1.0, y1, p1.1, p2.0, y1, p2.1, color: wallColor)
+        addQuad(p2.0, y0, p2.1, p1.0, y0, p1.1, p1.0, y1, p1.1, p2.0, y1, p2.1, color: wallColor,
+                u0: 0, v0: 0, u1: d, v1: 0, u2: d, v2: h, u3: 0, v3: h, meta: wallMeta)
         // South (+Z): 3 -> 2 -> 2top -> 3top (CCW seen from +Z, outward normal +Z)
-        addQuad(p3.0, y0, p3.1, p2.0, y0, p2.1, p2.0, y1, p2.1, p3.0, y1, p3.1, color: wallColor)
+        addQuad(p3.0, y0, p3.1, p2.0, y0, p2.1, p2.0, y1, p2.1, p3.0, y1, p3.1, color: wallColor,
+                u0: 0, v0: 0, u1: w, v1: 0, u2: w, v2: h, u3: 0, v3: h, meta: wallMeta)
         // West (-X): 0 -> 3 -> 3top -> 0top (CCW seen from -X, outward normal -X)
-        addQuad(p0.0, y0, p0.1, p3.0, y0, p3.1, p3.0, y1, p3.1, p0.0, y1, p0.1, color: wallColor)
+        addQuad(p0.0, y0, p0.1, p3.0, y0, p3.1, p3.0, y1, p3.1, p0.0, y1, p0.1, color: wallColor,
+                u0: 0, v0: 0, u1: d, v1: 0, u2: d, v2: h, u3: 0, v3: h, meta: wallMeta)
     }
 
     /// Extruded beam along a 3D segment `(ax,ay,az) -> (bx,by,bz)` with flat
@@ -232,7 +302,8 @@ public struct Scene3DMesh: Sendable {
     mutating func addBeam(
         ax: Float, az: Float, ayTop: Float, ayBot: Float,
         bx: Float, bz: Float, byTop: Float, byBot: Float,
-        halfWidth: Float, topColor: UInt32, sideColor: UInt32
+        halfWidth: Float, topColor: UInt32, sideColor: UInt32,
+        topSurface: RGVertexSurface = .plain, sideSurface: RGVertexSurface = .plain
     ) {
         let dx = bx - ax, dz = bz - az
         let segLen = (dx * dx + dz * dz).squareRoot()
@@ -246,12 +317,18 @@ public struct Scene3DMesh: Sendable {
         let blx = bx - rx, blz = bz - rz
         let brx = bx + rx, brz = bz + rz
 
-        // Top (+Y): al -> bl -> br -> ar (check cross: (bl-al) x (ar-al) = (dx,0,dz) x (2rx,0,2rz) = (0, dz*2rx - dx*2rz, 0) = (0, -2*(dx^2+dz^2)/len*hw, 0) -> points -Y! So reverse: al -> ar -> br -> bl!)
-        addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor)
-        // Right side (+R): arBot -> brBot -> brTop -> arTop (cross: (dx,0,dz) x (0,h,0) = (-h*dz, 0, h*dx) = +R!)
-        addQuad(arx, ayBot, arz, brx, byBot, brz, brx, byTop, brz, arx, ayTop, arz, color: sideColor)
+        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
+
+        // Top (+Y): al -> ar -> br -> bl
+        addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
+                u0: alx, v0: alz, u1: arx, v1: arz, u2: brx, v2: brz, u3: blx, v3: blz, meta: topMeta)
+        // Right side (+R): arBot -> brBot -> brTop -> arTop
+        addQuad(arx, ayBot, arz, brx, byBot, brz, brx, byTop, brz, arx, ayTop, arz, color: sideColor,
+                u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, byTop - byBot), u3: 0, v3: max(0, ayTop - ayBot), meta: sideMeta)
         // Left side (-R): blBot -> alBot -> alTop -> blTop
-        addQuad(blx, byBot, blz, alx, ayBot, alz, alx, ayTop, alz, blx, byTop, blz, color: sideColor)
+        addQuad(blx, byBot, blz, alx, ayBot, alz, alx, ayTop, alz, blx, byTop, blz, color: sideColor,
+                u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, ayTop - ayBot), u3: 0, v3: max(0, byTop - byBot), meta: sideMeta)
     }
 }
 
@@ -389,8 +466,10 @@ public enum Scene3DBuilder {
                 let hAvg = 0.25 * (h00 + h10 + h01 + h11)
 
                 let color: UInt32
+                var surface: RGVertexSurface = .plain
                 if isInRiver(x: xMid, z: zMid) {
                     color = Scene3DPalette.water
+                    surface = .water
                 } else if isInTaipeiPark(x: xMid, z: zMid) {
                     color = Scene3DPalette.park
                 } else if hAvg > 55.0 {
@@ -411,7 +490,12 @@ public enum Scene3DBuilder {
                     x0, h01, z1,
                     x1, h11, z1,
                     x1, h10, z0,
-                    color: color
+                    color: color,
+                    u0: x0, v0: z0,
+                    u1: x0, v1: z1,
+                    u2: x1, v2: z1,
+                    u3: x1, v3: z0,
+                    meta: RGVertex3D.packMeta(surface: surface)
                 )
             }
         }
@@ -437,7 +521,7 @@ public enum Scene3DBuilder {
         func ribbon(x0: Float, z0: Float, x1: Float, z1: Float, halfWidth: Float) {
             let g0 = groundHeightMetres(world: world, worldX: origin.x + Double(x0) * unitsPerMetre, worldY: origin.y + Double(z0) * unitsPerMetre) + yLift
             let g1 = groundHeightMetres(world: world, worldX: origin.x + Double(x1) * unitsPerMetre, worldY: origin.y + Double(z1) * unitsPerMetre) + yLift
-            mesh.addBeam(ax: x0, az: z0, ayTop: g0, ayBot: g0 - 0.25, bx: x1, bz: z1, byTop: g1, byBot: g1 - 0.25, halfWidth: halfWidth, topColor: Scene3DPalette.roadAsphalt, sideColor: Scene3DPalette.paved)
+            mesh.addBeam(ax: x0, az: z0, ayTop: g0, ayBot: g0 - 0.25, bx: x1, bz: z1, byTop: g1, byBot: g1 - 0.25, halfWidth: halfWidth, topColor: Scene3DPalette.roadAsphalt, sideColor: Scene3DPalette.paved, topSurface: .road, sideSurface: .plain)
         }
         // Zhongxiao W/E Rd (just south of Taipei Main Station, z ~ +215 m)
         ribbon(x0: -1100, z0: 215, x1: 5400, z1: 215, halfWidth: 18)
@@ -520,7 +604,8 @@ public enum Scene3DBuilder {
                     mesh.addBeam(
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: ay - 1.95,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: by - 1.95,
-                        halfWidth: 2.8, topColor: Scene3DPalette.ballast, sideColor: deckColor
+                        halfWidth: 2.8, topColor: Scene3DPalette.ballast, sideColor: deckColor,
+                        topSurface: .nightLit, sideSurface: kind == .bridge ? .plain : .concrete
                     )
                     // Left & right low parapet walls
                     let dx = bx - ax, dz = bz - az
@@ -531,7 +616,8 @@ public enum Scene3DBuilder {
                             mesh.addBeam(
                                 ax: ax + rx * side, az: az + rz * side, ayTop: ay + 0.75, ayBot: ay - 0.15,
                                 bx: bx + rx * side, bz: bz + rz * side, byTop: by + 0.75, byBot: by - 0.15,
-                                halfWidth: 0.22, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet
+                                halfWidth: 0.22, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet,
+                                topSurface: .concrete, sideSurface: .concrete
                             )
                         }
                         // Concrete piers every ~38 m
@@ -546,7 +632,8 @@ public enum Scene3DBuilder {
                                 mesh.addBox(
                                     cx: px, cz: pz, halfW: 0.9, halfD: 1.5,
                                     y0: pyBot, y1: pyTop, yaw: yaw,
-                                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete
+                                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete,
+                                    wallSurface: .concrete, roofSurface: .concrete
                                 )
                             }
                         }
@@ -558,7 +645,8 @@ public enum Scene3DBuilder {
                     mesh.addBeam(
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: botA,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: botB,
-                        halfWidth: 2.5, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.embankment
+                        halfWidth: 2.5, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.embankment,
+                        topSurface: .nightLit, sideSurface: .plain
                     )
                 }
 
@@ -570,12 +658,14 @@ public enum Scene3DBuilder {
                     mesh.addBeam(
                         ax: ax - rx, az: az - rz, ayTop: ay, ayBot: ay - 0.16,
                         bx: bx - rx, bz: bz - rz, byTop: by, byBot: by - 0.16,
-                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail,
+                        topSurface: .nightLit, sideSurface: .nightLit
                     )
                     mesh.addBeam(
                         ax: ax + rx, az: az + rz, ayTop: ay, ayBot: ay - 0.16,
                         bx: bx + rx, bz: bz + rz, byTop: by, byBot: by - 0.16,
-                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                        halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail,
+                        topSurface: .nightLit, sideSurface: .nightLit
                     )
                 }
             }
@@ -595,13 +685,15 @@ public enum Scene3DBuilder {
                 mesh.addBeam(
                     ax: ax, az: zLine, ayTop: yRail - 0.15, ayBot: yRail - 2.1,
                     bx: bx, bz: zLine, byTop: yRail - 0.15, byBot: yRail - 2.1,
-                    halfWidth: 5.4, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.concrete
+                    halfWidth: 5.4, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.concrete,
+                    topSurface: .nightLit, sideSurface: .concrete
                 )
                 for side: Float in [-5.1, 5.1] {
                     mesh.addBeam(
                         ax: ax, az: zLine + side, ayTop: yRail + 0.8, ayBot: yRail - 0.15,
                         bx: bx, bz: zLine + side, byTop: yRail + 0.8, byBot: yRail - 0.15,
-                        halfWidth: 0.25, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet
+                        halfWidth: 0.25, topColor: Scene3DPalette.parapet, sideColor: Scene3DPalette.parapet,
+                        topSurface: .concrete, sideSurface: .concrete
                     )
                 }
                 // Four rails (double track)
@@ -610,7 +702,8 @@ public enum Scene3DBuilder {
                         mesh.addBeam(
                             ax: ax, az: zLine + trackOff + rOff, ayTop: yRail, ayBot: yRail - 0.16,
                             bx: bx, bz: zLine + trackOff + rOff, byTop: yRail, byBot: yRail - 0.16,
-                            halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail
+                            halfWidth: 0.10, topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail,
+                            topSurface: .nightLit, sideSurface: .nightLit
                         )
                     }
                 }
@@ -620,7 +713,8 @@ public enum Scene3DBuilder {
                 mesh.addBox(
                     cx: px, cz: zLine, halfW: 1.1, halfD: 2.6,
                     y0: g - 2.0, y1: yRail - 2.0, yaw: 0,
-                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete
+                    wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete,
+                    wallSurface: .concrete, roofSurface: .concrete
                 )
             }
             clearBoxes.append(ClearBox(minX: -1820, maxX: 1420, minZ: zLine - 28, maxZ: zLine + 28))
@@ -667,29 +761,33 @@ public enum Scene3DBuilder {
             mesh.addBox(
                 cx: sx, cz: sz, halfW: 48.0, halfD: 6.2,
                 y0: platY - 1.2, y1: platY + 0.9, yaw: bestYaw,
-                wallColor: Scene3DPalette.concrete, roofColor: Scene3DPalette.platform
+                wallColor: Scene3DPalette.concrete, roofColor: Scene3DPalette.platform,
+                wallSurface: .concrete, roofSurface: .concrete
             )
-            // Yellow safety edge strips
+            // Yellow safety edge strips (kept readable at night like Map3DVertex.nightLit)
             let c = cos(bestYaw), s = sin(bestYaw)
             for side: Float in [-5.7, 5.7] {
                 mesh.addBox(
                     cx: sx - side * s, cz: sz + side * c, halfW: 47.0, halfD: 0.35,
                     y0: platY + 0.85, y1: platY + 0.96, yaw: bestYaw,
-                    wallColor: Scene3DPalette.platformEdge, roofColor: Scene3DPalette.platformEdge
+                    wallColor: Scene3DPalette.platformEdge, roofColor: Scene3DPalette.platformEdge,
+                    wallSurface: .nightLit, roofSurface: .nightLit
                 )
             }
             // Taiwanese blue station canopy roof
             mesh.addBox(
                 cx: sx, cz: sz, halfW: 42.0, halfD: 7.0,
                 y0: platY + 5.6, y1: platY + 6.3, yaw: bestYaw,
-                wallColor: Scene3DPalette.canopy, roofColor: Scene3DPalette.canopy
+                wallColor: Scene3DPalette.canopy, roofColor: Scene3DPalette.canopy,
+                wallSurface: .concrete, roofSurface: .concrete
             )
             // Steel canopy columns
             for offset: Float in [-30.0, -10.0, 10.0, 30.0] {
                 mesh.addBox(
                     cx: sx + offset * c, cz: sz + offset * s, halfW: 0.45, halfD: 0.45,
                     y0: platY + 0.9, y1: platY + 5.6, yaw: bestYaw,
-                    wallColor: Scene3DPalette.steel, roofColor: Scene3DPalette.steel
+                    wallColor: Scene3DPalette.steel, roofColor: Scene3DPalette.steel,
+                    wallSurface: .concrete, roofSurface: .concrete
                 )
             }
         }
@@ -770,7 +868,15 @@ public enum Scene3DBuilder {
             let hd = min(cellMetres * 0.34, 14.0 + Float((hHash >> 16) % 9))
             let wall = walls[Int((hHash >> 24) % UInt64(walls.count))]
             let roof = roofs[Int((hHash >> 32) % UInt64(roofs.count))]
-            mesh.addBox(cx: bx, cz: bz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height, wallColor: wall, roofColor: roof)
+            let seed = UInt8(truncatingIfNeeded: hHash)
+            let isCurtain = building.density >= .d3 || (wall == Scene3DPalette.paleBlue && stories >= 6)
+            mesh.addBox(
+                cx: bx, cz: bz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height,
+                wallColor: wall, roofColor: roof,
+                wallSurface: isCurtain ? .urbanCurtainWall : .urbanFloorWall,
+                roofSurface: .concrete,
+                seed: seed
+            )
         }
 
         // 5b. Deterministic low-poly Taipei urban blocks around Taipei Main Station
@@ -819,14 +925,25 @@ public enum Scene3DBuilder {
                     let hd = 13.0 + Float((h >> 27) % 14)
                     let wall = walls[Int((h >> 32) % UInt64(walls.count))]
                     let roof = roofs[Int((h >> 37) % UInt64(roofs.count))]
+                    let seed = UInt8(truncatingIfNeeded: h >> 41)
+                    let isCurtain = (dIdx == 1 && height > 30.0)
+                        || (wall == Scene3DPalette.paleBlue && height > 24.0)
+                        || ((h & 7) == 5 && height > 34.0)
 
-                    mesh.addBox(cx: px, cz: pz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height, wallColor: wall, roofColor: roof)
+                    mesh.addBox(
+                        cx: px, cz: pz, halfW: hw, halfD: hd, y0: g - 1.0, y1: g + height,
+                        wallColor: wall, roofColor: roof,
+                        wallSurface: isCurtain ? .urbanCurtainWall : .urbanFloorWall,
+                        roofSurface: .concrete,
+                        seed: seed
+                    )
                     // Stepped rooftop mechanical penthouse on taller towers
                     if height > 26.0 {
                         mesh.addBox(
                             cx: px, cz: pz, halfW: hw * 0.52, halfD: hd * 0.52,
                             y0: g + height, y1: g + height + 4.2,
-                            wallColor: roof, roofColor: Scene3DPalette.concrete
+                            wallColor: roof, roofColor: Scene3DPalette.concrete,
+                            wallSurface: .concrete, roofSurface: .concrete, seed: seed
                         )
                     }
                 }
@@ -930,6 +1047,155 @@ public func worldSceneMesh(
                 outIndices.update(from: base, count: src.count)
             }
         }
+    }
+    return 1
+}
+
+// MARK: - Day-night lighting bridge (Decision 1185)
+
+/// Total `Float` values written by ``rg_world_lighting_3d(_:_:)``, matching
+/// `RG_LIGHTING_3D_FLOATS` in `GameCoreC.h`.
+public let lighting3DFloats = 32
+
+/// Pure-GameCore + C math port of `Map3DLighting` (`minute:`) and
+/// `Map3DNightGlow` (Decision 1083) so Android Filament receives the exact
+/// solar arc, hemisphere colours, night factor, and colour-temperature grade
+/// without pulling `Foundation` / ICU into `libGameCoreC.so`.
+public enum Scene3DLighting {
+    private struct Key {
+        let hour: Float
+        let zenith: UInt32
+        let sky: UInt32
+        let sun: UInt32
+        let ground: UInt32
+        let ambient: Float
+        let sunStrength: Float
+        let night: Float
+    }
+
+    private static let keys: [Key] = [
+        Key(hour: 0,    zenith: 0x06141C, sky: 0x163742, sun: 0x9FD0D8, ground: 0x2C4A52, ambient: 0.75, sunStrength: 1.0,  night: 1.0),
+        Key(hour: 5,    zenith: 0x0E1C2A, sky: 0x2C4553, sun: 0xF4BD92, ground: 0x3E5560, ambient: 0.75, sunStrength: 1.0,  night: 1.0),
+        Key(hour: 6.5,  zenith: 0x6F89B3, sky: 0xF0C1A0, sun: 0xFFB98A, ground: 0x958071, ambient: 1.0,  sunStrength: 1.0,  night: 0.35),
+        Key(hour: 8,    zenith: 0x86ACD6, sky: 0xE4E3D8, sun: 0xFFE2BC, ground: 0xA69986, ambient: 1.2,  sunStrength: 2.3,  night: 0.0),
+        Key(hour: 12,   zenith: 0x78A5D6, sky: 0xDDE6E8, sun: 0xFFF1DC, ground: 0xA79987, ambient: 1.3,  sunStrength: 2.6,  night: 0.0),
+        Key(hour: 15.5, zenith: 0x86A9CF, sky: 0xF4D4AC, sun: 0xFFBF78, ground: 0xC39F80, ambient: 1.2,  sunStrength: 2.85, night: 0.0),
+        Key(hour: 17.5, zenith: 0x8494B8, sky: 0xF6BB8C, sun: 0xFFB276, ground: 0xA47C63, ambient: 1.0,  sunStrength: 1.9,  night: 0.12),
+        Key(hour: 18.5, zenith: 0x38466E, sky: 0xD88A74, sun: 0xFF9C78, ground: 0x5F5F74, ambient: 1.0,  sunStrength: 0.35, night: 0.7),
+        Key(hour: 20,   zenith: 0x0A1824, sky: 0x1E3F4B, sun: 0x9FD0D8, ground: 0x2F4D56, ambient: 0.75, sunStrength: 1.0,  night: 1.0),
+        Key(hour: 24,   zenith: 0x06141C, sky: 0x163742, sun: 0x9FD0D8, ground: 0x2C4A52, ambient: 0.75, sunStrength: 1.0,  night: 1.0),
+    ]
+
+    private static func smoothstep(_ lo: Float, _ hi: Float, _ x: Float) -> Float {
+        let t = min(max((x - lo) / (hi - lo), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    private static func normalize(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> {
+        let len = (x * x + y * y + z * z).squareRoot()
+        return len > 1e-6 ? SIMD3(x / len, y / len, z / len) : SIMD3(0, 1, 0)
+    }
+
+    private static func rgb(_ hex: UInt32) -> SIMD3<Float> {
+        SIMD3(Float((hex >> 16) & 0xFF), Float((hex >> 8) & 0xFF), Float(hex & 0xFF)) / 255.0
+    }
+
+    private static func tinted(_ colour: SIMD3<Float>, share: Float, scale: Float) -> SIMD3<Float> {
+        (SIMD3<Float>(repeating: 1) + (colour - SIMD3<Float>(repeating: 1)) * share) * scale
+    }
+
+    /// Computes the 32 lighting floats matching `Map3DLighting(minute:)` + `Map3DNightGlow`.
+    public static func computeFloats(secondsInDay: Double) -> [Float] {
+        let daySec = Double(GameTime.secondsPerDay)
+        var wrapped = secondsInDay.truncatingRemainder(dividingBy: daySec)
+        if wrapped < 0 { wrapped += daySec }
+        let hour = Float(wrapped / 3600.0)
+
+        var idx = 1
+        while idx < keys.count - 1 && keys[idx].hour <= hour { idx += 1 }
+        let a = keys[idx - 1], b = keys[idx]
+        let t = b.hour > a.hour ? min(max((hour - a.hour) / (b.hour - a.hour), 0), 1) : 0
+        let zenithRgb = rgb(a.zenith) + (rgb(b.zenith) - rgb(a.zenith)) * t
+        let skyRgb = rgb(a.sky) + (rgb(b.sky) - rgb(a.sky)) * t
+        let sunRgb = rgb(a.sun) + (rgb(b.sun) - rgb(a.sun)) * t
+        let groundRgb = rgb(a.ground) + (rgb(b.ground) - rgb(a.ground)) * t
+        let ambient = a.ambient + (b.ambient - a.ambient) * t
+        let sunStrength = a.sunStrength + (b.sunStrength - a.sunStrength) * t
+        let night = a.night + (b.night - a.night) * t
+
+        // Solar & moon light direction (matching Map3DLighting.init(minute:)).
+        let dayShare = (hour - 6.0) / 12.0
+        let angle = Float.pi * min(max(dayShare, 0), 1)
+        let elevation = max(sinf(angle), 0.08) * 1.15
+        let sunLightVec = normalize(cosf(angle), elevation, 0.45 * sinf(angle))
+        let moonLightVec = normalize(0.2, 1.0, 0.3)
+        let fromEdge = min(abs(hour - 6.0), abs(hour - 18.0)) / 0.5
+        let isDay = dayShare > 0 && dayShare < 1
+        let sunShare = fromEdge >= 1 ? (isDay ? 1 : 0) : 0.5 + (isDay ? 0.5 : -0.5) * fromEdge
+        let sunDir = normalize(
+            sunLightVec.x * sunShare + moonLightVec.x * (1 - sunShare),
+            sunLightVec.y * sunShare + moonLightVec.y * (1 - sunShare),
+            sunLightVec.z * sunShare + moonLightVec.z * (1 - sunShare)
+        )
+
+        // Unclamped solar elevation on sky arc (Map3DSky.path(at: dayShare, rise: 1.15)).
+        let skyAngle = Float.pi * dayShare
+        let skySun = normalize(cosf(skyAngle), 1.15 * sinf(skyAngle), 0.45 * sinf(skyAngle))
+        let sunElevationDeg = asinf(min(max(skySun.y, -1), 1)) * (180.0 / Float.pi)
+
+        let daylight = 1.0 - min(max(night, 0), 1)
+        let dayBoost = 1.0 + 0.12 * daylight
+        let sunLight = sunRgb * (sunStrength * 0.16 * dayBoost)
+        let skyLight = tinted(skyRgb, share: 0.3, scale: ambient * 0.5 * dayBoost)
+        let groundLight = tinted(groundRgb, share: 0.5, scale: ambient * 0.5 * 0.8 * dayBoost)
+        let lights = min(max(night * 1.4, 0), 1)
+
+        // Decision 1083 colour temperature grade & warm ground glow.
+        let warm = (1.0 - smoothstep(2.0, 14.0, sunElevationDeg)) * smoothstep(-8.0, 2.0, sunElevationDeg)
+        let cool = 1.0 - smoothstep(-10.0, 0.0, sunElevationDeg)
+        let one = SIMD3<Float>(repeating: 1)
+        let warmTint = SIMD3<Float>(1.08, 0.98, 0.86)
+        let coolTint = SIMD3<Float>(0.84, 0.94, 1.14)
+        let grade = one + (warmTint - one) * warm + (coolTint - one) * cool
+        let nightDepth = 1.0 - smoothstep(-8.0, 4.0, sunElevationDeg)
+        let warmGlow = lights * (0.35 + 0.65 * nightDepth)
+
+        let sunShown = smoothstep(-0.08, 0.04, skySun.y)
+        let sunTint = sunRgb * sunShown
+
+        return [
+            sunDir.x, sunDir.y, sunDir.z, lights,
+            sunLight.x, sunLight.y, sunLight.z, night,
+            skyLight.x, skyLight.y, skyLight.z, hour,
+            groundLight.x, groundLight.y, groundLight.z, sunStrength,
+            skyRgb.x, skyRgb.y, skyRgb.z, ambient,
+            zenithRgb.x, zenithRgb.y, zenithRgb.z, sunElevationDeg,
+            grade.x, grade.y, grade.z, warmGlow,
+            sunTint.x, sunTint.y, sunTint.z, daylight,
+        ]
+    }
+}
+
+/// Time of day in simulation seconds since midnight (`0..<86400`), including
+/// sub-second `pendingTenths` for smooth solar/ripple motion at any clock speed.
+@c(rg_world_time_of_day)
+public func worldTimeOfDay(_ handle: UnsafeMutableRawPointer?) -> Double {
+    guard let clock = WorldBox.from(handle)?.world.clock else { return 12.0 * 3600.0 }
+    let spd = GameTime.secondsPerDay
+    let rem = clock.now.seconds % spd
+    let secInDay = rem < 0 ? rem + spd : rem
+    return Double(secInDay) + Double(clock.pendingTenths) * 0.1
+}
+
+/// Writes `RG_LIGHTING_3D_FLOATS` (32 floats) describing the sun, ambient
+/// hemisphere, sky/fog colours, night intensity, and colour-temperature grade
+/// for `world`'s simulation clock. Returns 1 on success, 0 on null handle.
+@c(rg_world_lighting_3d)
+public func worldLighting3D(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<Float>?) -> Int32 {
+    guard WorldBox.from(handle) != nil, let out else { return 0 }
+    let vals = Scene3DLighting.computeFloats(secondsInDay: worldTimeOfDay(handle))
+    for i in 0..<vals.count {
+        out[i] = vals[i]
     }
     return 1
 }

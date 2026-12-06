@@ -39,10 +39,13 @@ import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
 import java.nio.ByteBuffer
+import java.util.ArrayDeque
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -62,23 +65,30 @@ data class Stats3D(
 )
 
 /**
- * Decision 1184 (Android Spike 3): Google Filament 3D Taipei scene view
- * (Vulkan with automatic OpenGL ES 3.0 fallback), rendering:
- * - Real `GamePresentation` Taipei landmarks (`Map3DTaipeiLandmark`: Taipei
- *   Main Station, Shin Kong Life Tower, North Gate, Presidential Office,
- *   CKS Memorial Hall, Taipei 101, etc.)
- * - Live `GameCoreC` Taipei terrain, elevated concrete viaducts + piers,
- *   rails, station platforms + blue canopies, and low-poly Taipei urban blocks
+ * Decision 1184 & 1185: Google Filament 3D Taipei scene view (Vulkan with
+ * automatic OpenGL ES 3.0 fallback), rendering:
+ * - Real `GamePresentation` Taipei landmarks (`Map3DTaipeiLandmark`) with
+ *   procedural curtain walls, horizontal floor lines, roof tiles, Taipei 101
+ *   nighttime tower glass & floodlit crown
+ * - Live `GameCoreC` Taipei terrain, animated Tamsui River water ripples with
+ *   sky Fresnel & sun glint, elevated concrete viaducts + piers, night-lit
+ *   rails, avenues with amber streetlamp pools, and urban city blocks with
+ *   lit nighttime windows
  * - Real `GamePresentation` studio train models (`Map3DTaoyuanAirport` 1000 &
- *   2000 + `Map3DEMU3000`) moving live on the elevated viaducts every tick.
+ *   2000 + `Map3DEMU3000`) moving live on the elevated viaducts
+ * - Full GameCore simulation clock day-night solar arc, hemisphere ambient IBL,
+ *   sky/fog gradients, and Decision 1083 colour-temperature grading.
  */
 @Composable
 fun FilamentMap3D(
     frame: WorldFrame?,
     sceneMesh: Scene3DMeshData?,
     preset: CameraPreset3D,
-    dark: Boolean,
+    @Suppress("UNUSED_PARAMETER") dark: Boolean,
     preferOpenGL: Boolean,
+    initialFocusX: Float? = null,
+    initialFocusZ: Float? = null,
+    initialFocusDistance: Float? = null,
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
     modifier: Modifier = Modifier,
@@ -95,11 +105,13 @@ fun FilamentMap3D(
     LaunchedEffect(controller, sceneMesh) {
         if (sceneMesh != null) controller.uploadCorridorMesh(sceneMesh)
     }
+    val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
     LaunchedEffect(controller, preset) {
         controller.applyPreset(preset)
-    }
-    LaunchedEffect(controller, dark) {
-        controller.setDarkTheme(dark)
+        if (!appliedInitialFocus[0] && initialFocusX != null && initialFocusZ != null) {
+            appliedInitialFocus[0] = true
+            controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
+        }
     }
 
     DisposableEffect(lifecycle, controller) {
@@ -159,11 +171,15 @@ private class FilamentTaipeiController(
     private val material: Material
     private val matCity: MaterialInstance
     private val matTrain: MaterialInstance
-    private val skyboxDay: Skybox
-    private val skyboxNight: Skybox
-    private val indirectLight: IndirectLight
+    private val skybox: Skybox
+    private var indirectLight: IndirectLight
+    private val retiredIndirectLights = ArrayDeque<Pair<Long, IndirectLight>>()
     private val sunEntity: Int
     private val colorGrading: ColorGrading
+    private var renderedFrames: Long = 0L
+    private var lastLightingFrameNanos: Long = 0L
+    private var shaderTimeSec: Float = 0f
+    private var lastIblHour: Float = Float.NaN
 
     private val loadedMeshes = ArrayList<GpuMesh>()
     private var landmarkEntity: Int = 0
@@ -258,29 +274,20 @@ private class FilamentTaipeiController(
             color = floatArrayOf(0.80f, 0.88f, 0.94f)
         }
 
-        // Day & night skyboxes matching Map3DLighting ("F 台灣版＋")
-        skyboxDay = Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
-        skyboxNight = Skybox.Builder().color(0.10f, 0.17f, 0.25f, 1.0f).build(engine)
-        scene.skybox = skyboxDay
+        // Dynamic skybox driven by GameCore time-of-day (Map3DLighting)
+        skybox = Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
+        scene.skybox = skybox
 
-        // Sky-to-ground 2-band Spherical Harmonics ambient light (no KTX needed)
-        val sh2 = floatArrayOf(
-            // L00: balanced pastel ambient without washing out highlights
-            0.66f, 0.72f, 0.80f,
-            // L1,-1 (Y): cool blue sky above, warm cream ground bounce below
-            0.14f, 0.22f, 0.32f,
-            // L1,0 (Z): subtle southerly fill
-            0.03f, 0.02f, 0.01f,
-            // L1,1 (X): subtle easterly fill
-            0.04f, 0.03f, 0.01f,
+        // Sky-to-ground 2-band Spherical Harmonics ambient light (updated dynamically)
+        indirectLight = buildHemisphereIbl(
+            upLin = floatArrayOf(0.55f, 0.72f, 0.88f),
+            downLin = floatArrayOf(0.42f, 0.39f, 0.34f),
+            intensity = 22_000f,
+            daylight = 1f,
         )
-        indirectLight = IndirectLight.Builder()
-            .irradiance(2, sh2)
-            .intensity(22_000f)
-            .build(engine)
         scene.indirectLight = indirectLight
 
-        // Warm afternoon Taipei sunlight with cascaded soft shadows
+        // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
         sunEntity = EntityManager.get().create()
         val shadowOpts = LightManager.ShadowOptions().apply {
             mapSize = 2048
@@ -299,19 +306,11 @@ private class FilamentTaipeiController(
             .build(engine, sunEntity)
         scene.addEntity(sunEntity)
 
-        // Single vertex-color material matching Map3DShaders.metal
+        // Procedural surface-detail material (Map3DVertex) matching Map3DShaders.metal
         val matBuf = Scene3DAsset.loadMaterial(context.assets)
         material = Material.Builder().payload(matBuf, matBuf.remaining()).build(engine)
-        matCity = material.createInstance().apply {
-            setParameter("roughness", 0.88f)
-            setParameter("metallic", 0.0f)
-            setParameter("reflectance", 0.30f)
-        }
-        matTrain = material.createInstance().apply {
-            setParameter("roughness", 0.42f)
-            setParameter("metallic", 0.12f)
-            setParameter("reflectance", 0.55f)
-        }
+        matCity = initMaterialInstance(rough = 0.88f, metal = 0.0f, refl = 0.30f)
+        matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
 
         // Load real GamePresentation Taipei landmarks & studio train car models
         loadTaipeiAssetPack(context)
@@ -404,16 +403,37 @@ private class FilamentTaipeiController(
         return ConsistEntities(entities, carPitch, isExpress)
     }
 
+    private fun buildVertexBuffer(vertexCount: Int): VertexBuffer = VertexBuffer.Builder()
+        .bufferCount(1)
+        .vertexCount(vertexCount)
+        .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, GameCoreNative.VERTEX_3D_BYTES)
+        .attribute(VertexBuffer.VertexAttribute.TANGENTS, 0, VertexBuffer.AttributeType.SHORT4, 12, GameCoreNative.VERTEX_3D_BYTES)
+        .normalized(VertexBuffer.VertexAttribute.TANGENTS)
+        .attribute(VertexBuffer.VertexAttribute.COLOR, 0, VertexBuffer.AttributeType.UBYTE4, 20, GameCoreNative.VERTEX_3D_BYTES)
+        .normalized(VertexBuffer.VertexAttribute.COLOR)
+        .attribute(VertexBuffer.VertexAttribute.UV0, 0, VertexBuffer.AttributeType.FLOAT2, 24, GameCoreNative.VERTEX_3D_BYTES)
+        .attribute(VertexBuffer.VertexAttribute.CUSTOM0, 0, VertexBuffer.AttributeType.UBYTE4, 32, GameCoreNative.VERTEX_3D_BYTES)
+        .normalized(VertexBuffer.VertexAttribute.CUSTOM0)
+        .build(engine)
+
+    private fun initMaterialInstance(rough: Float, metal: Float, refl: Float): MaterialInstance =
+        material.createInstance().apply {
+            setParameter("roughness", rough)
+            setParameter("metallic", metal)
+            setParameter("reflectance", refl)
+            setParameter("time", 0f)
+            setParameter("nightFactor", 0f)
+            setParameter("lights", 0f)
+            setParameter("mirrorStrength", 1f)
+            setParameter("skyHorizon", 0.72f, 0.79f, 0.81f)
+            setParameter("skyZenith", 0.21f, 0.39f, 0.67f)
+            setParameter("sunDir", 0.46f, 0.74f, 0.49f)
+            setParameter("sunTint", 1.0f, 0.89f, 0.70f)
+            setParameter("colourGrade", 1f, 1f, 1f, 0f)
+        }
+
     private fun uploadPackedMesh(mesh: PackedMesh3D): GpuMesh {
-        val vb = VertexBuffer.Builder()
-            .bufferCount(1)
-            .vertexCount(mesh.vertexCount)
-            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 24)
-            .attribute(VertexBuffer.VertexAttribute.TANGENTS, 0, VertexBuffer.AttributeType.SHORT4, 12, 24)
-            .normalized(VertexBuffer.VertexAttribute.TANGENTS)
-            .attribute(VertexBuffer.VertexAttribute.COLOR, 0, VertexBuffer.AttributeType.UBYTE4, 20, 24)
-            .normalized(VertexBuffer.VertexAttribute.COLOR)
-            .build(engine)
+        val vb = buildVertexBuffer(mesh.vertexCount)
         vb.setBufferAt(engine, 0, mesh.vertices)
 
         val ib = IndexBuffer.Builder()
@@ -448,15 +468,7 @@ private class FilamentTaipeiController(
 
         data.vertices.rewind()
         data.indices.rewind()
-        val vb = VertexBuffer.Builder()
-            .bufferCount(1)
-            .vertexCount(data.vertexCount)
-            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 24)
-            .attribute(VertexBuffer.VertexAttribute.TANGENTS, 0, VertexBuffer.AttributeType.SHORT4, 12, 24)
-            .normalized(VertexBuffer.VertexAttribute.TANGENTS)
-            .attribute(VertexBuffer.VertexAttribute.COLOR, 0, VertexBuffer.AttributeType.UBYTE4, 20, 24)
-            .normalized(VertexBuffer.VertexAttribute.COLOR)
-            .build(engine)
+        val vb = buildVertexBuffer(data.vertexCount)
         vb.setBufferAt(engine, 0, data.vertices)
 
         val ib = IndexBuffer.Builder()
@@ -487,6 +499,14 @@ private class FilamentTaipeiController(
 
     fun updateFrame(frame: WorldFrame?) {
         latestFrame = frame
+    }
+
+    fun focusAt(x: Float, z: Float, dist: Float?) {
+        targetX = x.toDouble()
+        targetY = 12.0
+        targetZ = z.toDouble()
+        if (dist != null) distance = dist.toDouble().coerceIn(110.0, 5200.0)
+        maybeRequestCorridor(x, z)
     }
 
     fun applyPreset(preset: CameraPreset3D) {
@@ -551,19 +571,23 @@ private class FilamentTaipeiController(
         }
     }
 
-    fun setDarkTheme(dark: Boolean) {
-        if (destroyed) return
-        scene.skybox = if (dark) skyboxNight else skyboxDay
-        view.fogOptions = View.FogOptions().apply {
-            enabled = true
-            distance = 2400f
-            cutOffDistance = 18_000f
-            maximumOpacity = 0.42f
-            height = 140f
-            heightFalloff = 0.008f
-            density = 0.00009f
-            color = if (dark) floatArrayOf(0.11f, 0.19f, 0.27f) else floatArrayOf(0.80f, 0.88f, 0.94f)
-        }
+    private fun buildHemisphereIbl(
+        upLin: FloatArray,
+        downLin: FloatArray,
+        intensity: Float,
+        daylight: Float,
+    ): IndirectLight {
+        val sideScale = 0.4f + 0.6f * daylight
+        val sh2 = floatArrayOf(
+            0.46f * (upLin[0] + downLin[0]), 0.46f * (upLin[1] + downLin[1]), 0.46f * (upLin[2] + downLin[2]),
+            0.28f * (upLin[0] - downLin[0]), 0.28f * (upLin[1] - downLin[1]), 0.28f * (upLin[2] - downLin[2]),
+            0.03f * sideScale, 0.02f * sideScale, 0.01f * sideScale,
+            0.04f * sideScale, 0.03f * sideScale, 0.01f * sideScale,
+        )
+        return IndirectLight.Builder()
+            .irradiance(2, sh2)
+            .intensity(intensity)
+            .build(engine)
     }
 
     private fun setupSurface() {
@@ -683,13 +707,19 @@ private class FilamentTaipeiController(
         val sc = swapChain ?: return
         if (!uiHelper.isReadyToRender) return
 
+        while (retiredIndirectLights.isNotEmpty() && retiredIndirectLights.peekFirst()!!.first <= renderedFrames) {
+            engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
+        }
+
         val cpuStart = System.nanoTime()
         updateTrainsAndCamera(frameTimeNanos)
+        applyDayNightLighting(latestFrame, frameTimeNanos)
 
         val drew = renderer.beginFrame(sc, frameTimeNanos)
         if (drew) {
             renderer.render(view)
             renderer.endFrame()
+            renderedFrames++
         }
         val cpuMs = (System.nanoTime() - cpuStart) / 1_000_000f
         lastRenderDurationMs = if (lastRenderDurationMs == 0f) cpuMs else lastRenderDurationMs * 0.85f + cpuMs * 0.15f
@@ -761,6 +791,150 @@ private class FilamentTaipeiController(
         camera.lookAt(eyeX, eyeY, eyeZ, targetX, targetY, targetZ, 0.0, 1.0, 0.0)
     }
 
+    private fun applyDayNightLighting(frame: WorldFrame?, frameTimeNanos: Long) {
+        val dt = if (lastLightingFrameNanos == 0L) 0.016f
+        else ((frameTimeNanos - lastLightingFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+        lastLightingFrameNanos = frameTimeNanos
+
+        val speed = frame?.tenthsPerTick ?: 10
+        val timeScale = when {
+            speed <= 0 -> 0f
+            speed <= 10 -> 1.0f
+            speed <= 60 -> 1.5f
+            else -> 2.2f
+        }
+        shaderTimeSec = (shaderTimeSec + dt * timeScale) % 3600f
+
+        val l = frame?.lighting3d
+        if (l == null || l.size < GameCoreNative.LIGHTING_3D_FLOATS) {
+            matCity.setParameter("time", shaderTimeSec)
+            matTrain.setParameter("time", shaderTimeSec)
+            return
+        }
+
+        val sunDirX = l[0]
+        val sunDirY = l[1]
+        val sunDirZ = l[2]
+        val lights = l[3]
+        val sunLightR = l[4]
+        val sunLightG = l[5]
+        val sunLightB = l[6]
+        val night = l[7]
+        val skyLightR = l[8]
+        val skyLightG = l[9]
+        val skyLightB = l[10]
+        val hour = l[11]
+        val groundLightR = l[12]
+        val groundLightG = l[13]
+        val groundLightB = l[14]
+        val skyHorizonR = l[16]
+        val skyHorizonG = l[17]
+        val skyHorizonB = l[18]
+        val skyZenithR = l[20]
+        val skyZenithG = l[21]
+        val skyZenithB = l[22]
+        val gradeR = l[24]
+        val gradeG = l[25]
+        val gradeB = l[26]
+        val warmGlow = l[27]
+        val sunTintR = l[28]
+        val sunTintG = l[29]
+        val sunTintB = l[30]
+        val daylight = l[31]
+
+        // Match Map3DShaders.metal nightDim curve: dusk dims scene ambient/sun so
+        // warm glowing windows, amber streetlight pools & lit rails stand out cleanly.
+        val nightFall = smoothstep(0.45f, 0.60f, lights)
+        val nightSceneScale = 1.0f - 0.64f * nightFall
+
+        // 1. Directional sunlight / moonlight
+        val lm = engine.lightManager
+        val li = lm.getInstance(sunEntity)
+        lm.setDirection(li, -sunDirX, -sunDirY, -sunDirZ)
+        val maxSun = max(0.001f, max(sunLightR, max(sunLightG, sunLightB)))
+        lm.setColor(
+            li,
+            srgbToLinear(sunLightR / maxSun),
+            srgbToLinear(sunLightG / maxSun),
+            srgbToLinear(sunLightB / maxSun),
+        )
+        lm.setIntensity(li, maxSun * 168_000f * nightSceneScale)
+
+        // 2. Hemisphere ambient IndirectLight (smooth intensity per frame; SH hue rebuilt on clock drift)
+        val maxHemi = max(0.05f, max(skyLightR, max(skyLightG, skyLightB)))
+        val ambientLux = maxHemi * 30_000f * nightSceneScale
+        indirectLight.setIntensity(ambientLux)
+        val hourDelta = if (lastIblHour.isNaN()) 24f else {
+            val d = abs(hour - lastIblHour)
+            min(d, 24f - d)
+        }
+        if (hourDelta >= 0.20f) {
+            lastIblHour = hour
+            val upLin = floatArrayOf(
+                srgbToLinear(skyLightR / maxHemi),
+                srgbToLinear(skyLightG / maxHemi),
+                srgbToLinear(skyLightB / maxHemi),
+            )
+            val downLin = floatArrayOf(
+                srgbToLinear(groundLightR / maxHemi),
+                srgbToLinear(groundLightG / maxHemi),
+                srgbToLinear(groundLightB / maxHemi),
+            )
+            val nextIbl = buildHemisphereIbl(upLin, downLin, ambientLux, daylight)
+            retiredIndirectLights.addLast((renderedFrames + 6L) to indirectLight)
+            indirectLight = nextIbl
+            scene.indirectLight = nextIbl
+        }
+
+        // 3. Skybox, clear color, and horizon fog tinted with 50% of Map3DNightGlow grade
+        val fogGradeR = 1f + (gradeR - 1f) * 0.50f
+        val fogGradeG = 1f + (gradeG - 1f) * 0.50f
+        val fogGradeB = 1f + (gradeB - 1f) * 0.50f
+        val horLinR = srgbToLinear((skyHorizonR * fogGradeR).coerceIn(0f, 1f))
+        val horLinG = srgbToLinear((skyHorizonG * fogGradeG).coerceIn(0f, 1f))
+        val horLinB = srgbToLinear((skyHorizonB * fogGradeB).coerceIn(0f, 1f))
+        val zenLinR = srgbToLinear((skyZenithR * fogGradeR).coerceIn(0f, 1f))
+        val zenLinG = srgbToLinear((skyZenithG * fogGradeG).coerceIn(0f, 1f))
+        val zenLinB = srgbToLinear((skyZenithB * fogGradeB).coerceIn(0f, 1f))
+
+        skybox.setColor(horLinR, horLinG, horLinB, 1.0f)
+        renderer.clearOptions = renderer.clearOptions.apply {
+            setClearColor(horLinR.toDouble(), horLinG.toDouble(), horLinB.toDouble(), 1.0)
+        }
+        view.fogOptions = view.fogOptions.apply {
+            maximumOpacity = 0.42f + 0.14f * nightFall
+            color = floatArrayOf(horLinR, horLinG, horLinB)
+        }
+
+        // 4. Shader parameters for Map3DVertex (city & trains)
+        val tintLinR = srgbToLinear(sunTintR.coerceIn(0f, 1f))
+        val tintLinG = srgbToLinear(sunTintG.coerceIn(0f, 1f))
+        val tintLinB = srgbToLinear(sunTintB.coerceIn(0f, 1f))
+        fun updateParams(inst: MaterialInstance) {
+            inst.setParameter("time", shaderTimeSec)
+            inst.setParameter("nightFactor", night)
+            inst.setParameter("lights", lights)
+            inst.setParameter("mirrorStrength", 1.0f)
+            inst.setParameter("skyHorizon", horLinR, horLinG, horLinB)
+            inst.setParameter("skyZenith", zenLinR, zenLinG, zenLinB)
+            inst.setParameter("sunDir", sunDirX, sunDirY, sunDirZ)
+            inst.setParameter("sunTint", tintLinR, tintLinG, tintLinB)
+            inst.setParameter("colourGrade", gradeR, gradeG, gradeB, warmGlow)
+        }
+        updateParams(matCity)
+        updateParams(matTrain)
+    }
+
+    private fun srgbToLinear(c: Float): Float {
+        val x = c.coerceIn(0f, 1f)
+        return if (x <= 0.04045f) x / 12.92f else ((x + 0.055f) / 1.055f).pow(2.4f)
+    }
+
+    private fun smoothstep(lo: Float, hi: Float, x: Float): Float {
+        val t = ((x - lo) / (hi - lo)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+
     private fun placeConsist(
         tm: com.google.android.filament.TransformManager,
         consist: ConsistEntities,
@@ -823,9 +997,11 @@ private class FilamentTaipeiController(
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
-        engine.destroySkybox(skyboxDay)
-        engine.destroySkybox(skyboxNight)
+        engine.destroySkybox(skybox)
         engine.destroyIndirectLight(indirectLight)
+        while (retiredIndirectLights.isNotEmpty()) {
+            engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
+        }
         engine.destroyColorGrading(colorGrading)
         engine.destroyRenderer(renderer)
         engine.destroyView(view)
