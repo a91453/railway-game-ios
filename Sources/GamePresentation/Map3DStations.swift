@@ -393,19 +393,11 @@ extension Map3DScene.Builder {
         }
         // Decision 625: each station's middle from all its platforms, not
         // only those in the scene, so every block of chunks agrees.
-        var longestOf: [StationID: Map3DStreetLife.Path] = [:]
-        var platformMiddles: [StationID: [Map3DPoint]] = [:]
-        for platform in snapshot.platforms where platform.points.count > 1 {
-            guard let path = Map3DStreetLife.Path(platform.points.map { point($0) }) else { continue }
-            let id = platform.platform.station
-            platformMiddles[id, default: []].append(path.at(path.length / 2).point)
-            if let held = longestOf[id], held.length >= path.length { continue }
-            longestOf[id] = path
-        }
-        let anchors = longestOf.mapValues { $0.at($0.length / 2).point }
+        let platformAnchors = stationPlatformAnchors(of: snapshot)
+        let anchors = platformAnchors.longest
         // Decision 1020: the stations a station landmark stands over, which
         // draw no building, entrances or canopies of their own.
-        let underLandmarks = stationsUnderLandmarks(snapshot, frame: frame, anchors: platformMiddles)
+        let underLandmarks = stationsUnderLandmarks(snapshot, frame: frame, anchors: platformAnchors.middles)
         state.stations.underStationLandmarks = underLandmarks
         // Decision 625: a station a real exterior study stands for (one of
         // its recipes, or its platforms within the study's outlines) draws

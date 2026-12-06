@@ -194,21 +194,57 @@ extension Map3DScene.Builder {
         return made
     }
 
+    /// Each station's platform middles (from the whole network so every
+    /// chunk block agrees) and its longest platform's middle.
+    func stationPlatformAnchors(of snapshot: RailwaySnapshot)
+        -> (middles: [StationID: [Map3DPoint]], longest: [StationID: Map3DPoint]) {
+        var longestOf: [StationID: Map3DStreetLife.Path] = [:]
+        var middles: [StationID: [Map3DPoint]] = [:]
+        for platform in snapshot.platforms where platform.points.count > 1 {
+            guard let path = Map3DStreetLife.Path(platform.points.map { point($0) }) else { continue }
+            let id = platform.platform.station
+            middles[id, default: []].append(path.at(path.length / 2).point)
+            if let held = longestOf[id], held.length >= path.length { continue }
+            longestOf[id] = path
+        }
+        return (middles, longestOf.mapValues { $0.at($0.length / 2).point })
+    }
+
+    /// Decision 1200: the stations of the game standing station landmarks
+    /// cover, mapped to the strongest platform suppression any covering
+    /// landmark asks for (`onlySuppressing` skips landmarks with `.none`).
+    mutating func stationLandmarkSuppressions(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
+                                             anchors: [StationID: [Map3DPoint]],
+                                             onlySuppressing: Bool = false) -> [StationID: Map3DStationLandmark.PlatformSuppression] {
+        guard let frame else { return [:] }
+        // Only those whose ground may reach into the scene.
+        let margin = 400 * Self.metre
+        let stood = Map3DLandmarkRegistry.landmarks.compactMap { landmark -> (place: StationLandmarkPlace, suppression: Map3DStationLandmark.PlatformSuppression)? in
+            guard let station = landmark.station else { return nil }
+            if onlySuppressing && station.suppressesPlatforms == .none { return nil }
+            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            guard place.x > region.minX - margin && place.x < region.maxX + margin
+                && place.y > region.minY - margin && place.y < region.maxY + margin else { return nil }
+            let placed = stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
+            guard placed.stands else { return nil }
+            return (placed, station.suppressesPlatforms)
+        }
+        guard !stood.isEmpty else { return [:] }
+        var covered: [StationID: Map3DStationLandmark.PlatformSuppression] = [:]
+        for (id, points) in anchors {
+            for item in stood where points.contains(where: { item.place.plan.covers($0) }) {
+                covered[id] = max(covered[id] ?? .none, item.suppression)
+            }
+        }
+        return covered
+    }
+
     /// The stations of the game a standing station landmark stands for:
     /// those with any platform whose middle (from the whole network) it
     /// stands over.
     mutating func stationsUnderLandmarks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
                                          anchors: [StationID: [Map3DPoint]]) -> Set<StationID> {
-        guard let frame else { return [] }
-        // Only those whose ground may reach into the scene.
-        let margin = 400 * Self.metre
-        let stood = Map3DLandmarkRegistry.landmarks.filter { landmark in
-            guard landmark.station != nil else { return false }
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            return place.x > region.minX - margin && place.x < region.maxX + margin && place.y > region.minY - margin && place.y < region.maxY + margin
-        }.map { stationLandmarkPlace($0, snapshot: snapshot, frame: frame) }.filter(\.stands)
-        guard !stood.isEmpty else { return [] }
-        return Set(anchors.filter { _, points in points.contains { point in stood.contains { $0.plan.covers(point) } } }.keys)
+        Set(stationLandmarkSuppressions(snapshot, frame: frame, anchors: anchors).keys)
     }
 }
 
