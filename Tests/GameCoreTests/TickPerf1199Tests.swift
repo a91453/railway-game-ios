@@ -178,6 +178,28 @@ final class TickPerf1199Tests: XCTestCase {
         assertIndexesMatch(decoded)
     }
 
+    func testTrainIndexFastHandlesExtremeAndMissingIDsWithoutOverflow() throws {
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 200_000, height: 32_768),
+            economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+            clock: GameClock(speed: .normal)
+        )
+        XCTAssertNil(world.train(id: TrainID(rawValue: Int.min)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: -1)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: 0)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: 1)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: Int.max)))
+
+        let t1 = try world.purchaseTrain(named: "T1").id
+        let t2 = try world.purchaseTrain(named: "T2").id
+        XCTAssertEqual(world.train(id: t1)?.id, t1)
+        XCTAssertEqual(world.train(id: t2)?.id, t2)
+        XCTAssertNil(world.train(id: TrainID(rawValue: Int.min)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: -1)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: 0)))
+        XCTAssertNil(world.train(id: TrainID(rawValue: Int.max)))
+    }
+
     func testFollowerCutOffIndexAndReleaseAuditOnMultiTrainWorlds() throws {
         for blocks in [false, true] {
             var world = try TickScaleReportTests.world(trains: 12, layout: .meet, blocks: blocks, budget: 900)

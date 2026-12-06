@@ -2222,8 +2222,10 @@ public struct GameWorld: Equatable, Sendable {
     /// (IDs are assigned from 1 in ascending order), falling back to a scan if
     /// trains have gaps or were loaded out of order.
     func trainIndexFast(of id: TrainID) -> Int? {
-        let guess = id.rawValue - 1
-        if guess >= 0, guess < trains.count, trains[guess].id == id { return guess }
+        if id.rawValue >= 1, id.rawValue <= trains.count {
+            let guess = id.rawValue - 1
+            if trains[guess].id == id { return guess }
+        }
         return trains.firstIndex { $0.id == id }
     }
 
