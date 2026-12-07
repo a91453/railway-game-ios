@@ -727,7 +727,10 @@ public struct Map3DStreetLife: Sendable {
                     frame.closeUpTriangles += triangles
                 }
             }
-            frame.instances.append(.prop(index, at: foot, forward: facing, scale: scale * size, tint: tint))
+            var person = Map3DInstance.prop(index, at: foot, forward: facing, scale: scale * size, tint: tint)
+            person.materialFlags = [.protectSkinHair]
+            person.paint = Map3DPedestrian.outfitSlot(pick: r(13))
+            frame.instances.append(person)
             frame.people += 1
         }
     }

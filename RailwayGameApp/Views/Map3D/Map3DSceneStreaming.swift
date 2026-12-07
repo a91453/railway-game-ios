@@ -191,17 +191,10 @@ final class Map3DModelBuffers: @unchecked Sendable {
     private let file: Map3DModelVertexFile?
     private let lock = NSLock()
     private var buffers: [MTLBuffer?]
-    /// Decision 795: the models' buffers in the Christmas livery, made as
-    /// they are first drawn. Decision 983: and in each paint a player
-    /// chose (``Map3DInstance/paint``), with the livery or without.
-    private var liveried: [Dress: MTLBuffer] = [:]
-
-    /// What a car is drawn in other than its model's own vertices.
-    private struct Dress: Hashable {
-        let model: Int
-        let paint: UInt8
-        let christmas: Bool
-    }
+    /// Decision 795 + Decision 1214 (PR 2A): the models' buffers in the
+    /// Christmas livery, made once per model as they are first drawn (train
+    /// and pedestrian liveries are applied dynamically on the GPU via `paintLUT`).
+    private var liveried: [Int: MTLBuffer] = [:]
     private var bytesMade = 0
 
     init(device: MTLDevice, file: Map3DModelVertexFile) {
@@ -250,31 +243,24 @@ final class Map3DModelBuffers: @unchecked Sendable {
         return buffer
     }
 
-    /// Decisions 795 and 806: `model`'s vertices in the Christmas livery
+    /// Decisions 795, 806, and 1214: `model`'s vertices in the Christmas livery
     /// (``Map3DChristmasLivery/dressed(_:minimum:maximum:wear:)``: its roof
-    /// under snow and the decoration's own triangles after its own), made
-    /// from its own buffer the first time a car of it is drawn so, then
-    /// kept; longer than the model's own, so the draw counts its length.
-    /// Decision 983: in `paint` first (``TrainPaint/painted(_:)``), when
-    /// the player chose one for its line; with no livery, as long as the
-    /// model's own. `nil` when it cannot be made (the car is then drawn in
-    /// its own paint).
-    func dressed(_ index: Int, paint: UInt8 = 0, in family: TrainPaintFamily? = nil, wear: Map3DChristmasLivery.Wear?,
-                 model: Map3DModelPack.Model) -> MTLBuffer? {
+    /// under snow and the decoration's own triangles after its own), built once
+    /// per `model` from its base vertex buffer and reused across all paints via
+    /// the GPU Paint LUT (`paintLUT` buffer(3)). Returns `nil` when `wear` is
+    /// `nil` or the base buffer is not yet ready.
+    func dressed(_ index: Int, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
         let stride = MemoryLayout<Map3DVertex>.stride
-        let chosen = family?.paint(slot: paint)
-        guard chosen != nil || wear != nil, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
+        guard let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        let dress = Dress(model: index, paint: chosen == nil ? 0 : paint, christmas: wear != nil)
-        if let buffer = liveried[dress] { return buffer }
-        var vertices = Array(UnsafeBufferPointer(start: plain.contents().bindMemory(to: Map3DVertex.self, capacity: model.vertexCount), count: model.vertexCount))
-        if let chosen { vertices = chosen.painted(vertices) }
-        if let wear { vertices = Map3DChristmasLivery.dressed(vertices, minimum: model.minimum, maximum: model.maximum, wear: wear) }
+        if let buffer = liveried[index] { return buffer }
+        let baseVertices = Array(UnsafeBufferPointer(start: plain.contents().bindMemory(to: Map3DVertex.self, capacity: model.vertexCount), count: model.vertexCount))
+        let vertices = Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
         let buffer = vertices.withUnsafeBytes { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
-        liveried[dress] = buffer
+        liveried[index] = buffer
         bytesMade += buffer?.length ?? 0
         return buffer
     }

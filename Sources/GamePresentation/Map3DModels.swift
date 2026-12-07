@@ -83,6 +83,9 @@ public struct Map3DModelPack: Sendable {
     /// Decision 983: the paints each car with paints to choose can wear,
     /// by model index: its family's place in ``TrainPaintFamily/all``.
     public private(set) var paintFamilies: [Int: Int] = [:]
+    /// Decision 1214 (PR 2A): pedestrian model indices that receive GPU garment
+    /// swaps while protecting skin, hair, silver hair and shoes.
+    public private(set) var pedestrianModels: Set<Int> = []
 
     /// Every style's cab car and middle car, made once (on first use).
     /// Decision 608: the app lets go of their vertices once they are on
@@ -448,6 +451,7 @@ public struct Map3DModelPack: Sendable {
         }
         headSigns = Map3DHeadSign.anchors(in: models)
         paintFamilies = TrainPaintFamily.families(of: self.models)
+        pedestrianModels = Set(self.models.indices.filter { Map3DPaintLUT.pedestrianModelNames.contains(self.models[$0].name) })
     }
 
     init(models: [Model], lights: [Int: Map3DTrainLights.Car] = [:]) {
@@ -455,12 +459,19 @@ public struct Map3DModelPack: Sendable {
         self.lights = lights
         headSigns = Map3DHeadSign.anchors(in: models)
         paintFamilies = TrainPaintFamily.families(of: self.models)
+        pedestrianModels = Set(self.models.indices.filter { Map3DPaintLUT.pedestrianModelNames.contains(self.models[$0].name) })
     }
 
     /// Decision 983: the paint family of the car at model `index`, `nil`
     /// for a model with only its own paint.
     public func paintFamily(of index: Int) -> TrainPaintFamily? {
         paintFamilies[index].map { TrainPaintFamily.all[$0] }
+    }
+
+    /// Whether `index` is a pedestrian model receiving garment swaps with
+    /// skin/hair/shoe protection.
+    public func isPedestrianModel(_ index: Int) -> Bool {
+        pedestrianModels.contains(index)
     }
 
     /// The model called `name`'s index: the first of that name.
@@ -1159,8 +1170,12 @@ public struct Map3DInstance: Sendable {
     public var christmas = false
     /// Decision 983: the paint the player chose for its line
     /// (``TrainPaintFamily/paint(slot:)`` of ``Map3DModelPack/paintFamily(of:)``),
-    /// 0 for the model's own. Not read by the shader.
+    /// or a pedestrian's garment variation slot (``Map3DPedestrian/outfitSlot(pick:)``);
+    /// `0` for the model's own.
     public var paint: UInt8 = 0
+    /// Decision 1214 (PR 2A): per-instance GPU material flags packed into
+    /// ``Map3DPackedInstance/flags`` bits `16...19` (e.g. pedestrian skin/hair protection).
+    public var materialFlags: Map3DPackedInstance.MaterialFlags = []
     /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): per-car tunnel immersion
     /// factor (0 in open air, 1 deep in a tunnel, smoothly ramped across
     /// portal boundaries) consumed by ``Map3DTrainLights`` to illuminate cars
@@ -1207,13 +1222,71 @@ public struct Map3DInstance: Sendable {
     }
 }
 
+/// Draw-call batch for instanced cars/models grouped by `(model, christmas)`
+/// so custom `TrainPaint` variations merge into 1 Draw Call per model.
+public struct Map3DInstanceBatch: Equatable, Sendable {
+    public let model: Int
+    public let christmas: Bool
+    public let first: Int
+    public let count: Int
+}
+
+extension Map3DInstance {
+    /// Sorts instanced models by `(model, christmas)` without splitting on
+    /// `paint`, because `TrainPaint` swaps run per instance on the GPU.
+    public static func sortedByModelAndChristmas(_ instances: [Map3DInstance]) -> [Map3DInstance] {
+        instances.sorted {
+            $0.model != $1.model ? $0.model < $1.model : !$0.christmas && $1.christmas
+        }
+    }
+
+    /// Groups pre-sorted instances into Draw Call batches by `(model, christmas)`.
+    public static func carDrawBatches(inSorted sorted: [Map3DInstance]) -> [Map3DInstanceBatch] {
+        var batches: [Map3DInstanceBatch] = []
+        var first = 0
+        while first < sorted.count {
+            let model = sorted[first].model
+            let christmas = sorted[first].christmas
+            var last = first
+            while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].christmas == christmas {
+                last += 1
+            }
+            batches.append(Map3DInstanceBatch(model: model, christmas: christmas, first: first, count: last - first + 1))
+            first = last + 1
+        }
+        return batches
+    }
+}
+
 /// Track 4a GPU instance packing: 56 bytes per model instance (down from
 /// 80 bytes, -30%). Drops the constant `(0, 0, 0, 1)` bottom row of the 4×4
 /// affine transform and packs `stripe` RGB + `lit` into RGBA8.
 /// - offset  0..47 (48 B): 4 columns × 3 floats (`3×4` affine transform)
 /// - offset 48..51 ( 4 B): `stripeRGBA` (`r8 | g8 << 8 | b8 << 16 | lit8 << 24`)
-/// - offset 52..55 ( 4 B): `flags` (`UInt32`, reserved/padding for 4-byte alignment)
+/// - offset 52..55 ( 4 B): `flags` (`UInt32`:
+///   - `bits  0..11` (12-bit): `paintTableOffset` (`0...4095`)
+///   - `bits 12..15` ( 4-bit): `paintSwapCount` (`0...15`, `0` = no LUT swap)
+///   - `bits 16..19` ( 4-bit): `materialFlags` (bit 0 / total bit 16 = `protectSkinHair`, bit 1 / total bit 17 = `forcePlainSteel`)
+///   - `bits 20..31` (12-bit): reserved `0` for Phase 3 expansion)
 public struct Map3DPackedInstance: Hashable, Sendable {
+    public struct MaterialFlags: OptionSet, Hashable, Sendable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue & 0x0F }
+
+        /// Overall bit 16: protects pedestrian skin, hair, silver hair and shoes from LUT swaps.
+        public static let protectSkinHair = MaterialFlags(rawValue: 1 << 0)
+        /// Overall bit 17: forces stainless steel (`trainSteel`) vertices to matte `plain` (`u = 0`).
+        public static let forcePlainSteel = MaterialFlags(rawValue: 1 << 1)
+    }
+
+    public static let paintTableOffsetMask: UInt32 = 0x0000_0FFF
+    public static let paintSwapCountShift: UInt32 = 12
+    public static let paintSwapCountMask: UInt32 = 0x0000_F000
+    public static let materialFlagsShift: UInt32 = 16
+    public static let materialFlagsMask: UInt32 = 0x000F_0000
+    public static let maxPaintTableOffset = 4095
+    public static let maxPaintSwapCount = 15
+
     public var c0x: Float
     public var c0y: Float
     public var c0z: Float
@@ -1229,7 +1302,43 @@ public struct Map3DPackedInstance: Hashable, Sendable {
     public var stripeRGBA: UInt32
     public var flags: UInt32
 
+    public static func encodeFlags(
+        paintTableOffset: Int = 0,
+        paintSwapCount: Int = 0,
+        materialFlags: MaterialFlags = []
+    ) -> UInt32 {
+        let offset = UInt32(max(0, min(maxPaintTableOffset, paintTableOffset))) & paintTableOffsetMask
+        let count = (UInt32(max(0, min(maxPaintSwapCount, paintSwapCount))) << paintSwapCountShift) & paintSwapCountMask
+        let material = (UInt32(materialFlags.rawValue & 0x0F) << materialFlagsShift) & materialFlagsMask
+        return offset | count | material
+    }
+
+    public static func paintTableOffset(from flags: UInt32) -> Int {
+        Int(flags & paintTableOffsetMask)
+    }
+
+    public static func paintSwapCount(from flags: UInt32) -> Int {
+        Int((flags & paintSwapCountMask) >> paintSwapCountShift)
+    }
+
+    public static func materialFlags(from flags: UInt32) -> MaterialFlags {
+        MaterialFlags(rawValue: UInt8((flags & materialFlagsMask) >> materialFlagsShift))
+    }
+
+    public var paintTableOffset: Int { Self.paintTableOffset(from: flags) }
+    public var paintSwapCount: Int { Self.paintSwapCount(from: flags) }
+    public var materialFlags: MaterialFlags { Self.materialFlags(from: flags) }
+
     public init(_ instance: Map3DInstance) {
+        self.init(instance, paintTableOffset: 0, paintSwapCount: 0, materialFlags: instance.materialFlags)
+    }
+
+    public init(
+        _ instance: Map3DInstance,
+        paintTableOffset: Int,
+        paintSwapCount: Int,
+        materialFlags: MaterialFlags? = nil
+    ) {
         let t = instance.transform
         if t.count >= 15 {
             c0x = t[0]; c0y = t[1]; c0z = t[2]
@@ -1247,7 +1356,11 @@ public struct Map3DPackedInstance: Hashable, Sendable {
         let b = UInt32(max(0, min(255, (instance.stripe.2 * 255).rounded())))
         let a = UInt32(max(0, min(255, (instance.lit * 255).rounded())))
         stripeRGBA = r | (g << 8) | (b << 16) | (a << 24)
-        flags = 0
+        flags = Self.encodeFlags(
+            paintTableOffset: paintTableOffset,
+            paintSwapCount: paintSwapCount,
+            materialFlags: materialFlags ?? instance.materialFlags
+        )
     }
 
     public static func pack(_ instances: [Map3DInstance]) -> [Map3DPackedInstance] {
@@ -1255,6 +1368,27 @@ public struct Map3DPackedInstance: Hashable, Sendable {
         out.reserveCapacity(instances.count)
         for instance in instances {
             out.append(Map3DPackedInstance(instance))
+        }
+        return out
+    }
+
+    /// Packs `instances` into 56-byte GPU records, resolving per-instance
+    /// `TrainPaint` / pedestrian garment LUT entries and material flags.
+    public static func pack(
+        _ instances: [Map3DInstance],
+        paintLUT: Map3DPaintLUT,
+        in pack: Map3DModelPack? = nil
+    ) -> [Map3DPackedInstance] {
+        var out: [Map3DPackedInstance] = []
+        out.reserveCapacity(instances.count)
+        for instance in instances {
+            let resolved = paintLUT.resolve(for: instance, in: pack)
+            out.append(Map3DPackedInstance(
+                instance,
+                paintTableOffset: resolved.entry.offset,
+                paintSwapCount: resolved.entry.count,
+                materialFlags: resolved.materialFlags
+            ))
         }
         return out
     }

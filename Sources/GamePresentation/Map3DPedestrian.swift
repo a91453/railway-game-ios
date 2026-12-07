@@ -80,6 +80,35 @@ public enum Map3DPedestrian {
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: second ? Map3DPedestrianBatch2.palette : palette)
     }
 
+    // MARK: GPU garment variations (decision 1214)
+
+    /// Secondary garment/trouser/accessory swaps layered over ``Map3DPaintLUT``
+    /// while ``Map3DPackedInstance/MaterialFlags/protectSkinHair`` keeps skin,
+    /// hair, silver hair and shoes untouched. All colours come from ``Map3DPalette``.
+    public static let outfitSwaps: [[TrainPaint.Swap]] = [
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.slateRoofTile),
+         TrainPaint.Swap(from: Map3DPalette.tankBlue, to: Map3DPalette.patinaGreen)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.timber),
+         TrainPaint.Swap(from: Map3DPalette.terrazzo, to: Map3DPalette.limestoneWarm)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.arcade),
+         TrainPaint.Swap(from: Map3DPalette.tankBlue, to: Map3DPalette.heritageBrick)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.limestoneWarm)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.patinaGreen),
+         TrainPaint.Swap(from: Map3DPalette.terrazzo, to: Map3DPalette.arcade)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.bridge),
+         TrainPaint.Swap(from: Map3DPalette.tankBlue, to: Map3DPalette.player)],
+        [TrainPaint.Swap(from: Map3DStreetModel.trousers, to: Map3DPalette.chuKuangNavy),
+         TrainPaint.Swap(from: Map3DPalette.terrazzo, to: Map3DPalette.timber)],
+    ]
+
+    /// Deterministic outfit slot (`0` keeps the mesh's own trousers;
+    /// `1...outfitSwaps.count` select GPU LUT garment swaps).
+    public static func outfitSlot(pick: Float) -> UInt8 {
+        let total = outfitSwaps.count + 1
+        let clamped = min(max(pick, 0), 0.999_999)
+        return UInt8(Int(clamped * Float(total)))
+    }
+
     // MARK: Who stands where (decision 1037)
 
     /// Who stands in each of a place's 24 slots (the assets repository's
