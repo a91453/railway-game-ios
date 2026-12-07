@@ -913,6 +913,27 @@ final class LayoutOverviewDumpTests: XCTestCase {
                                            bundles: [[NippoLineTests.north, NippoLineTests.south], [HohiLineTests.id]])
     }
 
+    @MainActor
+    func testWriteSagaStationOnItsGround() throws {
+        try writeBatch2StationOnItsGround(envKey: "SAGA_STATION_GROUND_DIR", landmark: Map3DSagaStation.registration,
+                                           start: 1,
+                                           bundles: [[RelayKamomeTests.id]])
+    }
+
+    @MainActor
+    func testWriteMiyazakiStationOnItsGround() throws {
+        try writeBatch2StationOnItsGround(envKey: "MIYAZAKI_STATION_GROUND_DIR", landmark: Map3DMiyazakiStation.registration,
+                                           start: 7,
+                                           bundles: [[NippoLineTests.north, NippoLineTests.south]])
+    }
+
+    @MainActor
+    func testWriteBeppuStationOnItsGround() throws {
+        try writeBatch2StationOnItsGround(envKey: "BEPPU_STATION_GROUND_DIR", landmark: Map3DBeppuStation.registration,
+                                           start: NippoLineTests.oita,
+                                           bundles: [[NippoLineTests.north, NippoLineTests.south]])
+    }
+
     func testWriteTheMeshes() throws {
         guard let path = ProcessInfo.processInfo.environment["LAYOUT_OVERVIEW_DIR"] else { throw XCTSkip("LAYOUT_OVERVIEW_DIR not set") }
         let directory = URL(fileURLWithPath: path)

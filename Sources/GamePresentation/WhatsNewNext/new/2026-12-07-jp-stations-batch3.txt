@@ -1,0 +1,2 @@
+en: Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D station buildings and platforms.
+zh: 九州地圖的佐賀、宮崎、別府 3 座車站現在有了專屬 3D 站體與月台。
