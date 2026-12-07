@@ -255,12 +255,15 @@ Airport MRT Type 1000	空港MRT 1000型
 Airport passengers, flights and destinations	空港の旅客数・便数・就航地
 Airports	空港
 Airports and open land	空港と空地
+Airports now host a 100-seat regional jet and a long-haul wide-body jet, and all six civil aircraft feature sculpted noses with six-pane windshields.	空港に100席級リージョナルジェットと長距離ワイドボディ機が加わり、全6機種の機首と6枚窓コクピットを一新しました。
 Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
 Alert	警告
+Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
+All 17 Kyushu and Yamaguchi railway lines now align with surveyed rail centrelines and recover over 140 missing bridges.	九州・山口の全17路線（新幹線・JR・地下鉄・路面電車）を実測中心線に揃え、未記載だった140以上の橋を補完しました。
 All day	終日
 All five badges: the winter keepsake card is yours.	バッジ5個コンプリート：冬の記念カードを獲得しました。
 All four of its lines: the Circular Line, the Danhai Light Rail (Green Mountain and Blue Coast Lines), the Ankeng Light Rail and the Sanying Line, each in its own colour. On the map the Circular Line is grouped with Taipei Metro’s lines.	全4路線：環状線、淡海ライトレール（緑山線・藍海線）、安坑ライトレール、三鶯線。各路線の色で描きます。地図では環状線を台北MRTの路線とまとめています。
@@ -621,6 +624,7 @@ Changing lines here is quickest across one island platform. Pick each line's pla
 Changing {0}	{0}を変更中
 Charge by distance from {0}	距離制運賃にする（{0}から）
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
+Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
 Chime name	チャイム名
 Choose a Destination	目的地を選択

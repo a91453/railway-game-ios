@@ -1,2 +1,0 @@
-en: Faster 3D map rendering with specialized Metal shaders, binary pipeline cache, crisp office night windows, and cleaner wall shadows.
-zh: 升級 3D 地圖 Metal 特化著色器與管線快取，並優化辦公大樓夜間窗光層次與斜陽牆面陰影，兼顧流暢省電。

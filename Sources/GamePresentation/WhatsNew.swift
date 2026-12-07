@@ -39,6 +39,74 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 164: 7 Kyushu stations (Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki, Beppu), 17 Kyushu/Yamaguchi rail lines aligned + 140+ bridges, 4-country surveyed 3D road levels (TW/JP/HK/FI), 3D Metal rendering modernization & crowd trim, 3D camera feel & aircraft flare, 6-aircraft civil family, 1/2/4-track station templates & 60x slowdown guardrail, nature trees/shrubs, Japanese kei cars, 5 original 3/4 melody presets; elevated shadows & sloped station plinth (Beppu), HK SIL/TCL depot leads, map pack update refetch, Hashimoto depot alignment.
+        Entry(
+            id: "2026-12-08-164",
+            items: [
+                Line(
+                    english: "Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D buildings and platforms.",
+                    chinese: "九州地圖的鳥栖、鹿兒島中央、長崎、大分、佐賀、宮崎與別府 7 座車站換上專屬 3D 站體與月台。"
+                ),
+                Line(
+                    english: "All 17 Kyushu and Yamaguchi railway lines now align with surveyed rail centrelines and recover over 140 missing bridges.",
+                    chinese: "九州與山口 17 條鐵道與市電全面對齊國土地理院實測中心線，並補回逾 140 座漏標橋梁。"
+                ),
+                Line(
+                    english: "3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.",
+                    chinese: "台灣、九州、香港與羅瓦涅米四地 3D 道路全面接軌實測高程，山坡起伏更平順、減少道路懸空或埋地。"
+                ),
+                Line(
+                    english: "Major 3D Metal rendering upgrade with specialized shaders, pipeline cache, GPU batching and FP16 lighting for smoother, cooler play.",
+                    chinese: "3D 地圖 Metal 繪圖全面升級：特化著色器、管線快取、GPU 批次與省電著色，畫面更流暢、發熱更低。"
+                ),
+                Line(
+                    english: "3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.",
+                    chinese: "3D 地圖斜視拖曳加入透視補償，列車過彎柔和微傾，航機起降自然平飄與緊貼跟隨，並全面強化軌道與月台行人淨空。"
+                ),
+                Line(
+                    english: "Trimmed 3D background street crowds and halved them at 60×+ speed to reduce heat and save headroom while keeping all trains and buses.",
+                    chinese: "適度精簡 3D 街道背景人車密度，高倍速時自動再減量，保留火車與公車並降低發熱、留出更多效能空間。"
+                ),
+                Line(
+                    english: "Airports now host a 100-seat regional jet and a long-haul wide-body jet, and all six civil aircraft feature sculpted noses with six-pane windshields.",
+                    chinese: "機場新增百座區域噴射客機與長程大型廣體客機，全系列六款客機同步升級圓順機鼻與六片獨立駕駛艙風擋。"
+                ),
+                Line(
+                    english: "Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.",
+                    chinese: "建站支援 1／2／4 股直站模板與前後渡線開關；60× 以上遇列車卡住、客滿或資金危機自動降速到 10×。"
+                ),
+                Line(
+                    english: "Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.",
+                    chinese: "街道、站前與山林新增櫻花、銀杏、闊葉樹、雲杉、柏樹、棕櫚與花叢灌木。"
+                ),
+                Line(
+                    english: "Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.",
+                    chinese: "日本地圖的道路多了方盒輕自動車與輕型貨卡行駛。"
+                ),
+                Line(
+                    english: "Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.",
+                    chinese: "旋律工作坊與聲音中樞新增五組原創 3/4 發車旋律預設，可直接套用、試聽與複製分享碼。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.",
+                    chinese: "修正高架與橋樑列車地面陰影懸空，並為斜坡高架站（如別府站）補上台基讓一樓齊地不埋坡。"
+                ),
+                Line(
+                    english: "Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.",
+                    chinese: "修正香港南港島綫與東涌綫車廠出入軌空車占位，收班回庫與早班出庫不再受阻。"
+                ),
+                Line(
+                    english: "Map pack updates now refetch cleanly when a newer pack is published and show clear progress when replacing an older version.",
+                    chinese: "修正地圖包新版釋出後的重新下載流程，更新舊版地圖包時狀態顯示更清楚。"
+                ),
+                Line(
+                    english: "Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.",
+                    chinese: "福岡市地下鐵七隈線橋本車輛基地對齊實測西端路線，連同基地購入路線接軌更順暢。"
+                ),
+            ]
+        ),
         // 163: 3D cab view, cab announcements, Sound Hub & Melody Workshop, train sim audio pack, CT273 steam rods, freight export & storage rent, Kokura, Kurume & Takeo-Onsen stations, Penny's Bay station & hotels, Kamō no Ōkusu & Queen Victoria statue, waterfowl, Kyushu flush tram rails, smooth roads & Hong Kong retaining walls, iPad bottom drawer, busy Taiwan & Hong Kong simulation speedup; cab pronunciation, city bus far from stations, 1x follow speed feel, Kagoshima tram depot, 3D city build cyan box, 4 landmarks aligned.
         Entry(
             id: "2026-12-06-163",

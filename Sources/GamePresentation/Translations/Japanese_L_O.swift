@@ -182,6 +182,7 @@ MOTC TDX	交通部 TDX
 MOTC Transport Data eXchange (TDX)	MOTC Transport Data eXchange（TDX）
 MTR	MTR
 Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan (「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Each 500 m cell’s people and workers are spread evenly over it.	「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（500mメッシュ）。各500mメッシュの人口と従業者はメッシュ内に均等に配置しています。
+Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成) along streets from © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; smoothed along each street.	国土地理院の標高タイルを加工して作成。© OpenStreetMap contributors（Open Database License (ODbL) 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	国土地理院の標高タイルを加工して作成
 Made for mountain lines: it climbs track other trains cannot.	山岳路線専用：ほかの列車が登れない山の線路を走れます。
 Made order	作成順
@@ -191,6 +192,7 @@ Maglev guideway	リニア用ガイドウェイ
 Maglev train	リニアモーターカー
 Main Line	本線
 Maintenance	保守費
+Major 3D Metal rendering upgrade with specialized shaders, pipeline cache, GPU batching and FP16 lighting for smoother, cooler play.	3DマップのMetal描画を刷新し、特化シェーダーやキャッシュ・GPUバッチ・FP16処理でより滑らかかつ省電力になりました。
 Make a Postcard	ポストカードを作る
 Make a depot	車両基地にする
 Make a line: {0} → {1}	路線を作る：{0} → {1}
@@ -210,6 +212,7 @@ Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumb
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図
+Map pack updates now refetch cleanly when a newer pack is published and show clear progress when replacing an older version.	マップパックの新版公開時に再取得が正常に行われ、旧版からの更新状況が分かりやすく表示されるようになりました。
 Map packs: {0}	地図パック：{0}
 Map seed	地図シード
 Map, {0} by {1} kilometres	地図、{0}×{1} km
@@ -615,17 +618,21 @@ Old town	古い町並み
 Oldest first	古い順
 On	オン
 On Current Map	現在のマップ内
+On Fukuoka and Kyushu’s 3D map, how the roads rise and fall along the hills.	福岡・九州の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
 On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place names, on the flat map and the 3D map.	福岡の地図の海と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
+On Hong Kong’s 3D map, how the roads rise and fall along the hills.	香港の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Hong Kong’s 3D map, the colour of the ground outside the city, its woods, scrub, grassland, farms and wetlands, and the trees in its woods.	香港の3D地図で、市街地以外の地面の色（森林、低木、草地、農地、湿地）と森林の木々。
 On Hong Kong’s 3D map, where each building stands, its outline and how tall it is.	香港の3D地図で、各建物の位置、形、高さ。
 On Hong Kong’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	香港の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
+On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。

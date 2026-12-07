@@ -1,2 +1,0 @@
-en: Smoother 3D city views and shadows with reduced GPU work, and cleaner train shadows on elevated tracks and bridges.
-zh: 3D 都市景觀與陰影繪製更流暢省電，並修正高架與橋樑列車地面陰影懸空。

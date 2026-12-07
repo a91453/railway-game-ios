@@ -188,6 +188,8 @@ extension TranslationTable {
 3D City: Taichung Station	3D都市：台中駅
 3D Map	3D地図
 3D Map of This Game	このゲームの3D地図
+3D Pedestrian Network	3D歩行者ネットワーク
+3D Pedestrian Network and 5 m Digital Terrain Model (along streets outside the pedestrian network), Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Smoothed along each street.	3D Pedestrian Network および 5 m Digital Terrain Model（歩行者ネットワーク外の道路に使用）、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。各道路に沿って平滑化しています。
 3D Photo	3D写真
 3D Quality	3Dの画質
 3D Visualisation Map	3D Visualisation Map
@@ -198,7 +200,9 @@ extension TranslationTable {
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
 3D isn't available on this device.	この端末では3Dを利用できません。
 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
+3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
+3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
 4 Tracks	4線
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
