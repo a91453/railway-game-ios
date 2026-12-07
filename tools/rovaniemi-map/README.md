@@ -62,6 +62,11 @@ python3 -I tools/airfields/build_airfields.py /tmp/rv/osm/rovaniemi.pbf RailwayG
 python3 -I tools/no-build-land/build_no_build.py /tmp/rv/osm/rovaniemi.pbf RailwayGameApp/Resources/MapPacks/rovaniemi/no_build.json
 python3 -I -c "import sys; sys.path.insert(0, 'tools/rovaniemi-map'); import build_rovaniemi_rail as b; b.write_manifest('RailwayGameApp/Resources/MapPacks/rovaniemi')"
 
+# 7. 街道實測高度（決策 1221：Väylävirasto Digiroad 3D＋MML 2 m DEM）：road_levels.dat，並更新 pack.json。
+pip install numpy scipy mapbox-vector-tile tifffile imagecodecs
+python3 -I tools/rovaniemi-map/build_fi_road_levels.py fetch /tmp/fi-road-work
+python3 -I tools/rovaniemi-map/build_fi_road_levels.py build /tmp/fi-road-work
+
 swift build --build-tests -Xswiftc -warnings-as-errors
 swift test --skip-build --filter RovaniemiRailwaysTests
 ```
