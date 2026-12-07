@@ -225,7 +225,10 @@ final class RealWorldDataLoadTests: XCTestCase {
             ]
         )
 
-        let withoutLevels = RealWorldData.load(overseas: [], file: Self.file)
+        let withoutLevels = RealWorldData.load(overseas: []) { name, ext in
+            if name == "taiwan_road_levels", ext == "dat" { throw CocoaError(.fileNoSuchFile) }
+            return try Self.file(name, ext)
+        }
         XCTAssertEqual(withoutLevels.issues, [])
         XCTAssertNotNil(withoutLevels.heights)
         XCTAssertNil(withoutLevels.heights?.streetLevels)
