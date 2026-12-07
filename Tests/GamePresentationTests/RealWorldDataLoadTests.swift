@@ -207,4 +207,51 @@ final class RealWorldDataLoadTests: XCTestCase {
         XCTAssertFalse(launcher.isLoadingRealWorldData)
         XCTAssertNil(launcher.railways, "nothing could be read: the demo stays closed")
     }
+
+    /// Decision 1218: `taiwan_road_levels.dat` is optional in both
+    /// `RealWorldData.load` (0 load issues when absent, decoded when
+    /// present) and `HeadlessGame` (`RealWorldFiles.install`).
+    func testOptionalTaiwanRoadLevelsLoadsWhenPresentAndIsSilentWhenAbsent() throws {
+        let levelsData = StreetLevelGridTests.file(
+            magic: "STRL",
+            version: 2,
+            north: 24.0,
+            west: 121.0,
+            cellDegrees: 0.25,
+            rows: [
+                [StreetLevelGridTests.encodeV2(level: 2200.0, quarters: 4), StreetLevelGridTests.encodeV2(level: 2200.0, quarters: 4), 0],
+                [StreetLevelGridTests.encodeV2(level: 3275.0, quarters: 2), StreetLevelGridTests.encodeV2(level: 3275.0, quarters: 2), 0],
+                [StreetLevelGridTests.encodeV2(level: 3275.0, quarters: 2), StreetLevelGridTests.encodeV2(level: 3275.0, quarters: 2), 0],
+            ]
+        )
+
+        let withoutLevels = RealWorldData.load(overseas: [], file: Self.file)
+        XCTAssertEqual(withoutLevels.issues, [])
+        XCTAssertNotNil(withoutLevels.heights)
+        XCTAssertNil(withoutLevels.heights?.streetLevels)
+
+        let withLevels = RealWorldData.load(overseas: []) { name, ext in
+            if name == "taiwan_road_levels", ext == "dat" { return levelsData }
+            return try Self.file(name, ext)
+        }
+        XCTAssertEqual(withLevels.issues, [])
+        let loadedGrid = try XCTUnwrap(withLevels.heights?.streetLevels)
+        XCTAssertEqual(try XCTUnwrap(loadedGrid.target(latitude: 23.875, longitude: 121.125)).level, 2200.0, accuracy: 0.001)
+
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let heightsData = StreetLevelGridTests.file(magic: "TWHG", version: 1, north: 24.0, west: 121.0, cellDegrees: 0.25, rows: [[10, 10], [20, 20]])
+        try heightsData.write(to: directory.appendingPathComponent("taiwan_heights.dat"))
+
+        let headlessWithout = GameSession(world: GameWorld.newGame())
+        try RealWorldFiles(folder: directory).install(RealWorldDataSet(heights: true), in: headlessWithout)
+        XCTAssertNotNil(headlessWithout.heights)
+        XCTAssertNil(headlessWithout.heights?.streetLevels)
+
+        try levelsData.write(to: directory.appendingPathComponent("taiwan_road_levels.dat"))
+        let headlessWith = GameSession(world: GameWorld.newGame())
+        try RealWorldFiles(folder: directory).install(RealWorldDataSet(heights: true), in: headlessWith)
+        let headlessGrid = try XCTUnwrap(headlessWith.heights?.streetLevels)
+        XCTAssertEqual(try XCTUnwrap(headlessGrid.target(latitude: 23.625, longitude: 121.125)).level, 3275.0, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(headlessGrid.target(latitude: 23.625, longitude: 121.125)).weight, 0.5, accuracy: 0.001)
+    }
 }

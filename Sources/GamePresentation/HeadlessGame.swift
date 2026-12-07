@@ -372,7 +372,12 @@ public final class RealWorldFiles {
             session.water = water
         }
         if set.heights, session.heights == nil {
-            heights = try heights ?? HeightGrid(data: data("taiwan_heights.dat"))
+            if heights == nil {
+                var read = try HeightGrid(data: data("taiwan_heights.dat"))
+                // Decision 1218: Taiwan's surveyed street levels go with its ground when bundled.
+                read.streetLevels = (try? data("taiwan_road_levels.dat")).flatMap { try? StreetLevelGrid(data: $0) }
+                heights = read
+            }
             session.heights = heights
         }
         if set.coverage, session.coverage == nil {

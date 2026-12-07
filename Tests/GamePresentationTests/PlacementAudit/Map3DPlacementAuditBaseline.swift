@@ -71,6 +71,16 @@
 /// (+0.015 m) instead of lifting roads up to `railLift`, dropping sample
 /// Japan R1 4 → 3, D2 7 → 1, D5 20 → 4, D11 31 → 12 (D6 8 → 10 as two
 /// formerly floating street tram stops now sit at road surface level).
+///
+/// Decision 1218 (ROAD-LEVELS-V2-HK-FIX, 2026-12-07): wire `streets.levels`
+/// into `Map3DPlacementAuditTests.roads(in:)`, remove the Decision 1176
+/// upward bias from `build_hk_road_levels.py`, fill unsurveyed alleys with
+/// CSDI 5 m DTM, fix < 30 m intersection stubs, and drop elevated skywalk
+/// contamination (`> DTM + 8 m`): sample Hong Kong D4 2 → 1, D7 19 → 13,
+/// D11 222 → 195; D10 15 → 31 (Tsing Yi ridge/terrace roads now follow 5 m
+/// DTM / surveyed grade rather than floating at 64 m `drawnGround`) and D2
+/// 0 → 1 (one unclipped 1.5 m MVT tile-buffer stub outside `road.bounds` in
+/// Wong Chuk Hang). Whole Hong Kong baseline awaits nightly `PLACEMENT_AUDIT=1`.
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

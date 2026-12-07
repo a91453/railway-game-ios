@@ -28,6 +28,7 @@ public struct HeightGrid: Sendable {
     let cellDegrees: Double
     let rows: Int
     let columns: Int
+    let version: Int
     /// Where each row's bytes start in ``body``, and (last) where the last
     /// ends.
     let offsets: [Int]
@@ -70,8 +71,15 @@ public struct HeightGrid: Sendable {
     }
 
     /// Reads a grid of whole numbers in the heights file's form under
-    /// `magic` (decision 147: ``CoverageGrid``'s `TWCV`).
-    init(data: Data, magic: String) throws {
+    /// `magic` (decision 147: ``CoverageGrid``'s `TWCV`) and any version in
+    /// `versions`.
+    init(data: Data, magic: String, versions: ClosedRange<Int> = 1...1) throws {
+        try self.init(data: data, accepted: versions.map { (magic: magic, version: $0) })
+    }
+
+    /// Reads a grid of whole numbers in the heights file's form under any
+    /// `(magic, version)` pair in `accepted`.
+    init(data: Data, accepted: [(magic: String, version: Int)]) throws {
         func corrupt(_ why: String) -> DecodingError {
             DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: why))
         }
@@ -80,9 +88,15 @@ public struct HeightGrid: Sendable {
             (0..<size).reduce(UInt64(0)) { $0 | UInt64(bytes[offset + $1]) << (8 * $1) }
         }
         let header = 4 + 2 + 2 + 8 * 3 + 4 * 2
-        guard bytes.count >= header, bytes.prefix(4).elementsEqual(magic.utf8), integer(at: 4, size: 2) == 1 else {
-            throw corrupt("The file starts with \(magic) and version 1.")
+        guard bytes.count >= header else {
+            throw corrupt("The heights file is shorter than its header.")
         }
+        let fileVersion = Int(integer(at: 4, size: 2))
+        guard accepted.contains(where: { bytes.prefix(4).elementsEqual($0.magic.utf8) && fileVersion == $0.version }) else {
+            let expected = accepted.map { "\($0.magic) v\($0.version)" }.joined(separator: " or ")
+            throw corrupt("The file starts with \(expected).")
+        }
+        version = fileVersion
         north = Double(bitPattern: integer(at: 8, size: 8))
         west = Double(bitPattern: integer(at: 16, size: 8))
         cellDegrees = Double(bitPattern: integer(at: 24, size: 8))

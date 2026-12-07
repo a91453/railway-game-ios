@@ -8,6 +8,70 @@ import XCTest
 /// (``StreetLevelGrid``) and how a road's bed takes them
 /// (``Map3DStreetLevels``).
 final class StreetLevelGridTests: XCTestCase {
+    /// Writes a street-level grid buffer in `HeightGrid`'s binary form.
+    static func file(
+        magic: String = "STRL",
+        version: Int = 2,
+        north: Double = 24.0,
+        west: Double = 121.0,
+        cellDegrees: Double = 0.25,
+        rows heights: [[Int16]]
+    ) -> Data {
+        var bytes = Array(magic.utf8)
+        func little(_ value: UInt64, _ size: Int) {
+            bytes += (0..<size).map { UInt8(truncatingIfNeeded: value >> (8 * UInt64($0))) }
+        }
+        func varint(_ value: Int, into out: inout [UInt8]) {
+            var value = value
+            while value >= 0x80 {
+                out.append(UInt8(value & 0x7F) | 0x80)
+                value >>= 7
+            }
+            out.append(UInt8(value))
+        }
+        var body: [UInt8] = [], offsets = [0]
+        for row in heights {
+            var previous = 0, index = 0
+            while index < row.count {
+                let current = Int(row[index])
+                let difference = current - previous
+                if difference == 0 {
+                    var end = index
+                    while end < row.count, Int(row[end]) == previous { end += 1 }
+                    body.append(0)
+                    varint(end - index, into: &body)
+                    index = end
+                } else {
+                    varint((difference << 1) ^ (difference >> 63), into: &body)
+                    previous = current
+                    index += 1
+                }
+            }
+            offsets.append(body.count)
+        }
+        little(UInt64(version), 2)
+        little(0, 2)
+        little(north.bitPattern, 8)
+        little(west.bitPattern, 8)
+        little(cellDegrees.bitPattern, 8)
+        little(UInt64(heights.count), 4)
+        little(UInt64(heights.first?.count ?? 0), 4)
+        for offset in offsets { little(UInt64(offset), 4) }
+        return Data(bytes + body)
+    }
+
+    static func encodeV1(level: Float, quarters: Int) -> Int16 {
+        let decimetres = Int((level * 10).rounded())
+        let pattern = UInt16(1 + (decimetres + 2000) * 4 + (quarters - 1))
+        return Int16(bitPattern: pattern)
+    }
+
+    static func encodeV2(level: Float, quarters: Int) -> Int16 {
+        let step = Int(((level + 100) * 4).rounded())
+        let pattern = UInt16(1 + step * 4 + (quarters - 1))
+        return Int16(bitPattern: pattern)
+    }
+
     func testACellHoldsALevelAndAWeight() {
         XCTAssertNil(StreetLevelGrid.cell(0))
         // 12.3 m at the whole weight; 0 m at a quarter; 950 m (past 15 bits).
@@ -17,6 +81,102 @@ final class StreetLevelGridTests: XCTestCase {
         let high = StreetLevelGrid.cell(Int16(bitPattern: UInt16(1 + (9500 + 2000) * 4 + 1)))
         XCTAssertEqual(high?.level, 950)
         XCTAssertEqual(high?.weight, 0.5)
+    }
+
+    /// Decision 1218 (`STRL` v2): 0.25 m steps from -100 m up to +3,995.5 m
+    /// cover all of Taiwan's mountain highways within `UInt16` (`1...65532`).
+    func testV2CellEncodingAndBounds() throws {
+        XCTAssertNil(StreetLevelGrid.cell(0, format: .v2))
+        XCTAssertNil(StreetLevelGrid.cell(Int16(bitPattern: 65_533), format: .v2))
+        XCTAssertNil(StreetLevelGrid.cell(Int16(bitPattern: UInt16.max), format: .v2))
+        let cases: [(Float, Int, Float)] = [
+            (-100.0, 1, 0.25),
+            (0.0, 2, 0.5),
+            (1438.25, 3, 0.75),
+            (2200.0, 4, 1.0),
+            (3275.0, 2, 0.5),
+            (3995.5, 4, 1.0),
+        ]
+        for (level, quarters, weight) in cases {
+            let decoded = try XCTUnwrap(StreetLevelGrid.cell(Self.encodeV2(level: level, quarters: quarters), format: .v2))
+            XCTAssertEqual(decoded.level, level, accuracy: 0.001, "level \(level)")
+            XCTAssertEqual(decoded.weight, weight, accuracy: 0.001, "weight \(weight)")
+        }
+    }
+
+    /// Both `HKRL` v1 and `STRL` v2 round-trip through `StreetLevelGrid`,
+    /// while mismatched magic/version pairs and truncated files are rejected.
+    func testV1AndV2BuffersRoundTripAndRejectWrongFormatOrVersion() throws {
+        // v1 (`HKRL`, version 1)
+        let v1Data = Self.file(
+            magic: "HKRL",
+            version: 1,
+            north: 23.0,
+            west: 114.0,
+            cellDegrees: 0.25,
+            rows: [
+                [Self.encodeV1(level: 12.3, quarters: 4), Self.encodeV1(level: 1438.2, quarters: 2)],
+                [Self.encodeV1(level: 0.0, quarters: 1), Self.encodeV1(level: 950.0, quarters: 3)],
+            ]
+        )
+        let v1Grid = try StreetLevelGrid(data: v1Data)
+        // Middle of cell (0, 0) at (22.875, 114.125): fx=0, fy=0 -> exact cell (0, 0).
+        let v1Target = try XCTUnwrap(v1Grid.target(latitude: 22.875, longitude: 114.125))
+        XCTAssertEqual(v1Target.level, 12.3, accuracy: 0.01)
+        XCTAssertEqual(v1Target.weight, 1.0, accuracy: 0.001)
+
+        // v2 (`STRL`, version 2) covering -100 m through +3,995.5 m (Taiwan high mountain highways).
+        let v2Data = Self.file(
+            magic: "STRL",
+            version: 2,
+            north: 24.0,
+            west: 121.0,
+            cellDegrees: 0.25,
+            rows: [
+                [Self.encodeV2(level: -100.0, quarters: 1), Self.encodeV2(level: 1438.25, quarters: 3), Self.encodeV2(level: 2200.0, quarters: 4), 0],
+                [Self.encodeV2(level: 3275.0, quarters: 2), Self.encodeV2(level: 3995.5, quarters: 4), 0, 0],
+                [Self.encodeV2(level: 0.0, quarters: 1), Self.encodeV2(level: 0.0, quarters: 4), 0, 0],
+            ]
+        )
+        let v2Grid = try StreetLevelGrid(data: v2Data)
+        // Exact cell (0, 0) middle -> -100.0 m, weight 0.25.
+        let low = try XCTUnwrap(v2Grid.target(latitude: 23.875, longitude: 121.125))
+        XCTAssertEqual(low.level, -100.0, accuracy: 0.001)
+        XCTAssertEqual(low.weight, 0.25, accuracy: 0.001)
+        // Exact cell (0, 1) middle -> 1438.25 m, weight 0.75.
+        let mid = try XCTUnwrap(v2Grid.target(latitude: 23.875, longitude: 121.375))
+        XCTAssertEqual(mid.level, 1438.25, accuracy: 0.001)
+        XCTAssertEqual(mid.weight, 0.75, accuracy: 0.001)
+        // Exact cell (1, 0) middle -> 3275.0 m (Wuling), weight 0.5.
+        let wuling = try XCTUnwrap(v2Grid.target(latitude: 23.625, longitude: 121.125))
+        XCTAssertEqual(wuling.level, 3275.0, accuracy: 0.001)
+        XCTAssertEqual(wuling.weight, 0.5, accuracy: 0.001)
+        // Exact cell (1, 1) middle -> 3995.5 m, weight 1.0.
+        let peak = try XCTUnwrap(v2Grid.target(latitude: 23.625, longitude: 121.375))
+        XCTAssertEqual(peak.level, 3995.5, accuracy: 0.001)
+        XCTAssertEqual(peak.weight, 1.0, accuracy: 0.001)
+        // Exact cell (0, 2) middle (23.875, 121.625) -> 2200.0 m (Alishan), weight 1.0.
+        let alishan = try XCTUnwrap(v2Grid.target(latitude: 23.875, longitude: 121.625))
+        XCTAssertEqual(alishan.level, 2200.0, accuracy: 0.001)
+        XCTAssertEqual(alishan.weight, 1.0, accuracy: 0.001)
+        // Halfway between (0, 0) (-100 m, w=0.25) and (0, 1) (1438.25 m, w=0.75) -> 669.125 m, w=0.5.
+        let blended = try XCTUnwrap(v2Grid.target(latitude: 23.875, longitude: 121.25))
+        XCTAssertEqual(blended.level, 669.125, accuracy: 0.01)
+        XCTAssertEqual(blended.weight, 0.5, accuracy: 0.001)
+        // Halfway from (0, 2) (2200 m, w=1.0) towards empty (0, 3) -> 2200 m, weight fades to 0.5.
+        let faded = try XCTUnwrap(v2Grid.target(latitude: 23.875, longitude: 121.75))
+        XCTAssertEqual(faded.level, 2200.0, accuracy: 0.001)
+        XCTAssertEqual(faded.weight, 0.5, accuracy: 0.001)
+        // Empty 2x2 block at (1, 2)-(2, 3) -> nil.
+        XCTAssertNil(v2Grid.target(latitude: 23.5, longitude: 121.75))
+
+        // Reject wrong version / magic / truncated buffer.
+        XCTAssertThrowsError(try StreetLevelGrid(data: Self.file(magic: "HKRL", version: 2, rows: [[1, 1], [1, 1]])))
+        XCTAssertThrowsError(try StreetLevelGrid(data: Self.file(magic: "STRL", version: 1, rows: [[1, 1], [1, 1]])))
+        XCTAssertThrowsError(try StreetLevelGrid(data: Self.file(magic: "STRL", version: 3, rows: [[1, 1], [1, 1]])))
+        XCTAssertThrowsError(try StreetLevelGrid(data: Self.file(magic: "TWHG", version: 1, rows: [[1, 1], [1, 1]])))
+        XCTAssertThrowsError(try StreetLevelGrid(data: Data(v2Data.prefix(20))))
+        XCTAssertThrowsError(try StreetLevelGrid(data: Data(v2Data.dropLast())))
     }
 
     /// The pack's file reads, has levels along Caine Road in the
