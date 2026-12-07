@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 827: the Tamsui-Xinyi line's elevated stations, the local
 /// studio's four shells (`tools/landmarks/glb_to_swift.py --legacy tpe-mrt`): the
@@ -248,4 +249,8 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(footprint)
         return cells(under: footprint)
     }
+}
+
+extension Map3DTaipeiMRTStation {
+    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DTaipeiMRTStationMeshes.encodedMeshes }
 }

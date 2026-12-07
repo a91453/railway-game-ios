@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1174: Taichung's 2016 elevated station, from the local studio
 /// (`a91453/railway-assets-private-2`
@@ -67,4 +68,12 @@ enum Map3DNangangStation {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
     }
+}
+
+extension Map3DNangangStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNangangStationMesh.encoded }
+}
+
+extension Map3DTaichungNewStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungNewStationMesh.encoded }
 }

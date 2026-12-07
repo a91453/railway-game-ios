@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// The local studio's day and work company buildings
 /// (`a91453/railway-assets-private-2`,
@@ -56,4 +57,8 @@ enum Map3DEstateDayWork {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
     }
+}
+
+extension Map3DEstateDayWork {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEstateDayWorkMesh.encoded }
 }

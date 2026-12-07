@@ -12,6 +12,8 @@
 // down the steps that climb to it (OSM way 1117398876, 299°) and toward
 // Hakata Bay. Decision 1167.
 
+import Map3DMeshData
+
 /// The Retired Emperor Kameyama's statue, Fukuoka (decision 1167).
 enum Map3DFukuokaKameyamaStatue {
     /// roofSlate (the bronze), patinaGreen (the shaku, shoulders and
@@ -36,4 +38,8 @@ enum Map3DFukuokaKameyamaStatue {
         // The base 3.63 m by 3.66 m turned 60.9° from the map's axes;
         // 9.50 m to the crown.
         size: (4.96, 4.96, 9.50))
+}
+
+extension Map3DFukuokaKameyamaStatue {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaKameyamaStatueMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1035: the small things of a temple's square that the studio
 /// made from the owner's Meshy models, beside decision 935's stone lions
@@ -51,4 +52,8 @@ public enum Map3DTempleProp: String, CaseIterable, Sendable {
         guard let text = encoded[prop.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return (prop, nil) }
         return (prop, Map3DRedCommuter.decodedMesh([UInt8](data), named: prop.modelName, palette: palette))
     })
+}
+
+extension Map3DTempleProp {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTemplePropMesh.encoded }
 }

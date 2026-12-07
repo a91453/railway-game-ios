@@ -19,6 +19,8 @@
 // (22.3089386, 114.0367144). Decision 1198 (decision 1110 §7: neutral
 // geographic/architectural naming only, with no character motifs or signage).
 
+import Map3DMeshData
+
 /// Penny's Bay modern Art Deco waterfront resort hotel on Lantau, Hong Kong (decision 1198).
 enum Map3DHKResortHotelArtDeco {
     /// concrete (soffits and base), officeWalls0 (officeWalls[0], blue-grey
@@ -51,4 +53,8 @@ enum Map3DHKResortHotelArtDeco {
         plinth: Map3DPalette.concrete,
         // 174.25 m east–west by 155.50 m north–south, 39.83 m tall.
         size: (174.25, 155.50, 39.83))
+}
+
+extension Map3DHKResortHotelArtDeco {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortHotelArtDecoMesh.encoded }
 }

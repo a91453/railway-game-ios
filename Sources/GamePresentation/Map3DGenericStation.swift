@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 899: the station the player builds, and every small station
 /// with no model of its own (``Map3DStationKit/Profile/regional`` and
@@ -146,4 +147,8 @@ extension StationKitBuilder {
         let end = first + Float(units - 1) * 12 + 6
         box(back + depth + 6.8, 0.25, -end, 0.2, 0.2, 6.2, Map3DPalette.steel)
     }
+}
+
+extension Map3DGenericStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGenericStationMesh.encoded }
 }

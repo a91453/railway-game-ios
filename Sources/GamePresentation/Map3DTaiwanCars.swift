@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 // Decision 838: the cars of Taiwan's streets. Decision 259's were a box
 // with a glass wedge on it (110 triangles), its wheels inside the body.
@@ -66,4 +67,8 @@ public enum Map3DTaiwanCars {
         else { preconditionFailure("Map3DTaiwanCars: missing encoded mesh for \(model)") }
         return decoded
     }
+}
+
+extension Map3DTaiwanCars {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaiwanCarsMesh.encoded }
 }

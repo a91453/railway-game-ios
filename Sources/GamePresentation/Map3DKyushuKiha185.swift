@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1152 (continued): JR Kyushu's KiHa 185 series, the diesel
 /// railcars of the Kyushu Odan Limited Express on the Hohi Line between
@@ -106,4 +107,8 @@ extension Map3DTrainSet {
             return Cars(head: litEnd(car, leading: true), middle: nil, tail: litEnd(car.turned, leading: false), single: nil)
         }
     }
+}
+
+extension Map3DKyushuKiha185 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuKiha185Mesh.encoded }
 }

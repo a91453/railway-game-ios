@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1122: the Danhai light rail's train, CRRC Taiwan's five-module
 /// low-floor car (the line's "Wuxingzhe"), as the local studio modelled it
@@ -50,4 +51,8 @@ extension Map3DPalette {
     /// photographs' shaded waves, #54B6D6), which no colour of the palette
     /// is near; a real train colour, as the owner's rule of 2026-12-03 has it.
     public static let danhaiWave = Map3DColor.rgb(0x54B6D6)
+}
+
+extension Map3DDanhaiLRT {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDanhaiLRTMesh.encoded }
 }

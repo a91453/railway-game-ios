@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// FUSE-FLATIRON: the local studio's three triangular flatiron buildings for
 /// acute street corners (`a91453/railway-assets-private-2`
@@ -245,4 +246,8 @@ enum Map3DFlatironBuildings {
             mesh.appendTriangle(tri)
         }
     }
+}
+
+extension Map3DFlatironBuildings {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFlatironBuildingsMesh.encoded }
 }

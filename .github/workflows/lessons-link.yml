@@ -12,7 +12,7 @@ name: Lessons link
 #
 # A model is brought in when the pull request adds or changes a file under
 # RailwayGameApp/Resources/Models/ or adds a Map3D*.swift under
-# Sources/GamePresentation/. It reads the pull request through the API and
+# Sources/GamePresentation/ or Sources/Map3DMeshData/. It reads the pull request through the API and
 # writes nothing; editing the description runs it again.
 
 on:
@@ -52,7 +52,8 @@ jobs:
                   continue
               if path.startswith("RailwayGameApp/Resources/Models/"):
                   models.append(path)
-              elif (status == "added" and path.startswith("Sources/GamePresentation/")
+              elif (status == "added"
+                    and path.startswith(("Sources/GamePresentation/", "Sources/Map3DMeshData/"))
                     and re.match(r"Map3D\w*\.swift$", os.path.basename(path))):
                   models.append(path)
           if not models:

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 903: Taiwan's street light, utility pole and traffic signal
 /// (``Map3DProp/lamp``, ``Map3DProp/pole``, ``Map3DProp/signalGo``,
@@ -59,4 +60,8 @@ enum Map3DTaiwanStreet {
         else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: prop.modelName, palette: meshPalette, lamps: lit)
     }
+}
+
+extension Map3DTaiwanStreet {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaiwanStreetMesh.encoded }
 }

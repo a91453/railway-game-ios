@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Independent EMU800 blue-face / yellow-smile miniature. Native metres, tread Z=0.
 /// Body and wheel dimensions: Nippon Sharyo. Equipment stations are visual estimates.
@@ -309,4 +310,8 @@ extension Map3DPalette {
     /// the photographs of ED840 and EMB813).
     public static let emu800Navy = Map3DColor.rgb(0x3857B8)
     public static let emu800Yellow = Map3DColor.rgb(0xF9DD61)
+}
+
+extension Map3DEMU800 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEMU800Mesh.encoded }
 }

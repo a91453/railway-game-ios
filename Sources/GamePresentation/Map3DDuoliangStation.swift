@@ -11,6 +11,8 @@
 // is the attraction t142): a station landmark set on the line's rails
 // (``Map3DStationLandmark/railHeight``), the line running between its two
 // platforms (8.1 m to 9.8 m apart at their edges).
+import Map3DMeshData
+
 enum Map3DDuoliangStation {
     static let registration = Map3DLandmarkRegistration(
         id: "duoliang-station", map: "taiwan",
@@ -28,4 +30,8 @@ enum Map3DDuoliangStation {
         // Its rails 2.5 m over its foot (the retaining walls' foot).
         station: Map3DStationLandmark(railHeight: 2.5),
         size: (48.99, 103.70, 8.55))
+}
+
+extension Map3DDuoliangStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDuoliangStationMesh.encoded }
 }

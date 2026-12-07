@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 998 (continued): the Nishi-Kyushu Shinkansen's N700S series
 /// 8000, the "Kamome", in its own livery: the owner's old Kamome cars
@@ -136,4 +137,8 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
+}
+
+extension Map3DN700SKamome {
+    static var encoded: [String: String] { Map3DMeshData.Map3DN700SKamomeMesh.encoded }
 }

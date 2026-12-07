@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 989: the 700 series in its own paint, the owner's old cars
 /// (SwiftRailMac's 7a188937, the cab car, ede98f53, the cab car of the
@@ -161,4 +162,8 @@ extension Map3DTrainSet {
                         pantographBack: pantograph.turned)
         }
     }
+}
+
+extension Map3DSeries700 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSeries700Mesh.encoded }
 }

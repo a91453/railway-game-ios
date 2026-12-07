@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: Chihkan Tower (赤崁樓), Tainan: the two halls with their
 /// double eaves (Haishen Temple before, Wenchang Pavilion behind) on the
 /// brick platform of the Dutch fort, the nine steles on their stone
@@ -23,4 +25,8 @@ enum Map3DChihkanTower {
         // The turned platform and forecourt, 41.4 m by 43.9 m; the
         // pavilion's ridge 17.95 m.
         size: (41.44, 43.92, 17.95))
+}
+
+extension Map3DChihkanTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChihkanTowerMesh.encoded }
 }

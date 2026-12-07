@@ -12,6 +12,8 @@
 // viaduct and platforms run through the room the model leaves for the
 // real platforms (rails 10 m up, its roof 16.5 m up).
 
+import Map3DMeshData
+
 /// The station over its platforms and the Shirakawa exit's canopy.
 enum Map3DKumamotoStation {
     static let registration = Map3DLandmarkRegistration(
@@ -49,4 +51,12 @@ enum Map3DKumamotoStationTower {
         glass: [3],
         encoded: encoded,
         size: (118.70, 151.49, 59.40))
+}
+
+extension Map3DKumamotoStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoStationMesh.encoded }
+}
+
+extension Map3DKumamotoStationTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoStationTowerMesh.encoded }
 }

@@ -13,6 +13,8 @@
 // 2.13 m (28.54 to 30.66 m), so it stands on an embankment-coloured
 // mossy earth plinth (`plinth: Map3DPalette.embankment`). Decision 1179.
 
+import Map3DMeshData
+
 /// The Great Camphor Tree of Kamō, Aira, Kagoshima (decision 1179).
 enum Map3DKagoshimaKamouOokusu {
     /// trunk (barkMain), timberSiding (barkDark), embankment (rootMoss),
@@ -38,4 +40,8 @@ enum Map3DKagoshimaKamouOokusu {
         // Crown 33.00 m east–west by 31.09 m north–south after -90° turn;
         // 30.00 m tall.
         size: (33.00, 31.09, 30.00))
+}
+
+extension Map3DKagoshimaKamouOokusu {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaKamouOokusuMesh.encoded }
 }

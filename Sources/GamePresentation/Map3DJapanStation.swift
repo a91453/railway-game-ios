@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 922: a small station in Japan (decision 802's ``Map3DRegionLook/Buildings/japan``)
 /// is a wooden station of a Japanese country line, not Taiwan's studio
@@ -54,4 +55,8 @@ extension StationKitBuilder {
         guard let model = Map3DJapanStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
+}
+
+extension Map3DJapanStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanStationMesh.encoded }
 }

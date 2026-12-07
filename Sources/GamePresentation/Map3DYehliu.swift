@@ -7,6 +7,8 @@
 // rock's foot goes 0.20 m into the ground (`sink`), as the studio built it.
 // Not turned: OpenStreetMap maps the rocks as points with no bearing.
 
+import Map3DMeshData
+
 /// sandstone, rockHead, rockDark: the pale neck and mound, the brown head
 /// and its darker honeycomb.
 private let yehliuPalette: [UInt32] = [Map3DPalette.slatGold, Map3DPalette.trunk, Map3DPalette.arcade]
@@ -47,4 +49,12 @@ enum Map3DYehliuMushroomRocks {
         palette: yehliuPalette,
         encoded: model("yehliu-mushroom-rock-b"),
         size: (2.32, 2.09, 1.50))
+}
+
+extension Map3DYehliuMushroomRocks {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYehliuMushroomRocksMesh.encoded }
+}
+
+extension Map3DYehliuQueensHead {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYehliuQueensHeadMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// N700ST-PAINT (the owner, 2026-11-26: 「把台灣高鐵 n700s 改成 n700st 塗裝
 /// 不就解決了」「這樣也不用刪 n700s 了」「跟真實車輛一樣吧」): the N700S in the
@@ -101,4 +102,8 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
+}
+
+extension Map3DN700ST {
+    static var encoded: [String: String] { Map3DMeshData.Map3DN700STMesh.encoded }
 }

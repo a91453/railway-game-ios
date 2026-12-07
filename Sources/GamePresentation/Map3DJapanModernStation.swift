@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 922's later note (2026-12-02): beside the wooden station, a
 /// small station in Japan may be a modern one of JR Kyushu's Fukuoka
@@ -56,4 +57,8 @@ extension StationKitBuilder {
         guard let model = Map3DJapanModernStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
+}
+
+extension Map3DJapanModernStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanModernStationMesh.encoded }
 }

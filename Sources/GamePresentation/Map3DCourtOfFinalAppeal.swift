@@ -9,6 +9,8 @@
 // clockwise to match OSM way 42293414 and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn -15.7` (``encoded``).
 
+import Map3DMeshData
+
 /// Hong Kong Court of Final Appeal Building (1912).
 enum Map3DCourtOfFinalAppeal {
     /// graniteMain, graniteShade, roofDark, domeSlate, crownBronze, paneDark,
@@ -32,4 +34,8 @@ enum Map3DCourtOfFinalAppeal {
         encoded: encoded,
         // 38.00 m by 70.00 m turned 15.7° clockwise, 40.00 m to the Tudor crown.
         size: (54.37, 77.35, 40.00))
+}
+
+extension Map3DCourtOfFinalAppeal {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCourtOfFinalAppealMesh.encoded }
 }

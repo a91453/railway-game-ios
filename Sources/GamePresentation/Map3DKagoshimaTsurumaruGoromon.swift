@@ -7,6 +7,8 @@
 // 55.4° anticlockwise (+x along 34.6°, -y facing the moat and stone bridge)
 // and written by `tools/landmarks/glb_to_swift.py --centre --turn 55.4` (``encoded``).
 
+import Map3DMeshData
+
 /// Tsurumaru Castle Ruins Goromon gate in Kagoshima.
 enum Map3DKagoshimaTsurumaruGoromon {
     /// trunk, dark, woodDark, stoneWall, portal, slate, tileWhite, copper:
@@ -30,4 +32,8 @@ enum Map3DKagoshimaTsurumaruGoromon {
         palette: palette,
         encoded: encoded,
         size: (20.50, 26.22, 20.00))
+}
+
+extension Map3DKagoshimaTsurumaruGoromon {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTsurumaruGoromonMesh.encoded }
 }

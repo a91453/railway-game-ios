@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 929: the high-speed stations of Miaoli, Changhua, Yunlin and
 /// Chiayi, each the local studio's own model of it
@@ -147,4 +148,8 @@ enum Map3DHSRStudioStation: String, CaseIterable, Sendable {
         }
         return Map3DMesh(vertices: vertices, indices: indices)
     }
+}
+
+extension Map3DHSRStudioStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHSRStudioStationMesh.encoded }
 }

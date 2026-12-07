@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 398's sequel (2026-11-29): the player's amusement park, the
 /// local studio's (`a91453/railway-assets-private-2`,
@@ -50,4 +51,8 @@ enum Map3DEstateAmusementPark {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette(group: group), perMetre: 100)
     }
+}
+
+extension Map3DEstateAmusementPark {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEstateAmusementParkMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1209 (upgrading Batch 8 D): the six civil aircraft models
 /// (19-seat commuter turboprop, 70-seat regional turboprop, 100-seat regional
@@ -56,4 +57,8 @@ enum Map3DAircraftStudio {
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette(paint: paint), lamps: lamps, perMetre: 100)
     }
+}
+
+extension Map3DAircraftStudio {
+    static var encoded: [String: String] { Map3DMeshData.Map3DAircraftStudioMesh.encoded }
 }

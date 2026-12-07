@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 977: the Kyushu Shinkansen's N700 series 7000 and 8000 (the
 /// through trains "Mizuho" and "Sakura"), the owner's old cars
@@ -135,4 +136,8 @@ extension Map3DTrainSet {
                         single: nil)
         }
     }
+}
+
+extension Map3DKyushuN700 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuN700Mesh.encoded }
 }

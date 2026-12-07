@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1110 (continued): the fairy-tale park on Lantau's north-east
 /// shore, the local studio's models (`a91453/railway-assets-private-2`
@@ -203,3 +204,23 @@ enum Map3DHKDreamParkZones {}
 
 /// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
 enum Map3DHKDreamParkTurning {}
+
+extension Map3DHKDreamParkCastle {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkCastleMesh.encoded }
+}
+
+extension Map3DHKDreamParkRides {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkRidesMesh.encoded }
+}
+
+extension Map3DHKDreamParkStreet {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkStreetMesh.encoded }
+}
+
+extension Map3DHKDreamParkTurning {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkTurningMesh.encoded }
+}
+
+extension Map3DHKDreamParkZones {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkZonesMesh.encoded }
+}

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// EMU700 study, independent shell. Builder x forward, y up, z right;
 /// Model.flat converts once to native +X forward/+Y left/+Z up, metres.
@@ -386,4 +387,8 @@ private struct EMU700Recipe {
         let boxes:[Float]=role == .et ? [-3.7,-1.6,1.0,3.4] : (role == .ep ? [-3.7,-0.8,2.3] : [-3.6,-1.1,1.5,3.5])
         for x in boxes {kit.box(x,0.48,0,1.35,1.60,0.50,steel)}
     }
+}
+
+extension Map3DEMU700 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEMU700Mesh.encoded }
 }

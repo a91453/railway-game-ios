@@ -2230,7 +2230,7 @@ path_plan() {
   case "$path" in
     Package.swift | Package.resolved | Sources/GameCore/* | .github/scripts/* | .github/workflows/ci.yml)
       echo full ;;
-    Sources/GamePresentation/* | Tests/GamePresentationTests/*)
+    Sources/GamePresentation/* | Sources/Map3DMeshData/* | Tests/GamePresentationTests/*)
       echo "presentation GamePresentationTests.*" ;;
     RailwayGameApp/Resources/*)
       # Only the GamePresentation tests read the app's bundled data; if a

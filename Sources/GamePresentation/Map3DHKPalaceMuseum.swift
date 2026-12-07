@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 931: the Hong Kong Palace Museum at the west end of the West
 /// Kowloon Cultural District: a block that steps out storey by storey to
 /// its roof (an upturned measure), ringed by pale bands with dark joints,
@@ -22,4 +24,8 @@ enum Map3DHKPalaceMuseum {
         encoded: encoded,
         // 96.8 m by 82.8 m at its roof (76 m by 62 m at the ground), 45 m high.
         size: (96.80, 82.80, 45.0))
+}
+
+extension Map3DHKPalaceMuseum {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKPalaceMuseumMesh.encoded }
 }

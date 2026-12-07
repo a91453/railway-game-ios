@@ -1,5 +1,6 @@
 // Decision 1085: writes each Taipei temple as a Decision 895 registered
-// landmark (`Map3D<Landmark>.swift` + `Map3D<Landmark>Mesh.swift`) in
+// landmark (`Sources/GamePresentation/Map3D<Landmark>.swift` +
+// `Sources/Map3DMeshData/Map3D<Landmark>Mesh.swift`, Decision 1220) in
 // `LandmarkMesh.decodedLandmark`'s palette-indexed binary format.
 
 export const paletteNames = new Map([
@@ -89,9 +90,9 @@ export function formatMeshSwift(recipe, usedColours, nearEnc, farEnc) {
     `// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0; ${recipe.files.map(f => `${f}.kmz`).join(', ')}). Do not edit by hand.`,
     `// Palette order: ${names.join(', ')}.`,
     ``,
-    `extension ${recipe.swiftEnum} {`,
+    `public enum ${recipe.swiftEnum}Mesh {`,
     `    /// Near and far palette-indexed meshes (decisions 725, 895, 1085).`,
-    `    static let encoded: [String: String] = [`,
+    `    public static let encoded: [String: String] = [`,
   ];
   for (const [key, enc] of [[recipe.id, nearEnc], [`${recipe.id}-far`, farEnc]]) {
     const b64 = enc.data.toString('base64');
@@ -114,6 +115,8 @@ export function formatRegistrationSwift(recipe, usedColours, lat, lon, size) {
   }
   const kmzList = recipe.files.map(f => `${f}.kmz`).join(', ');
   return [
+    `import Map3DMeshData`,
+    ``,
     `/// Decisions 725 & 1085: ${recipe.name}, from the Taipei City Government`,
     `/// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"`,
     `/// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;`,
@@ -130,6 +133,10 @@ export function formatRegistrationSwift(recipe, usedColours, lat, lon, size) {
     `        palette: palette,`,
     `        encoded: encoded,`,
     `        size: (${size.x.toFixed(2)}, ${size.y.toFixed(2)}, ${size.z.toFixed(2)}))`,
+    `}`,
+    ``,
+    `extension ${recipe.swiftEnum} {`,
+    `    static var encoded: [String: String] { Map3DMeshData.${recipe.swiftEnum}Mesh.encoded }`,
     `}`,
     ``,
   ].join('\n');

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1033: Taiwan's fast ferry between Donggang and Xiaoliuqiu
 /// (``Map3DFerry/Boat/liuqiu``), from the local studio's model
@@ -36,4 +37,8 @@ enum Map3DLiuqiuFerry {
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps)
     }
+}
+
+extension Map3DLiuqiuFerry {
+    static var encoded: [String: String] { Map3DMeshData.Map3DLiuqiuFerryMesh.encoded }
 }

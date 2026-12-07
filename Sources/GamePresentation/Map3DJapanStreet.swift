@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 923: Japan's utility poles, pedestrian signals and bus stop on
 /// Fukuoka's map, beside its traffic signals (``Map3DJapanSignal``,
@@ -132,4 +133,9 @@ public enum Map3DJapanStreet {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
     }
+}
+
+extension Map3DJapanStreet {
+    static var poleEncoded: [String: String] { Map3DMeshData.Map3DJapanPoleMesh.poleEncoded }
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanStudioMesh.encoded }
 }

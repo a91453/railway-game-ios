@@ -12,6 +12,8 @@
 // `tools/landmarks/glb_to_swift.py --turn 140.2 --raise 2.0` (``encoded``,
 // raised by the 2 m its piers and abutments reach under the water).
 
+import Map3DMeshData
+
 /// Megane Bridge (1634), Nagasaki. The deck's ends, 6.6 m over the
 /// model's foot, are set level with the drawn ground on the two banks
 /// (``Map3DLandmarkRegistration/deck``), and the map's own footbridge
@@ -41,4 +43,8 @@ enum Map3DNagasakiMeganebashi {
         // 22.0 m by 5.25 m turned 140.2°; the railings 6.3 m over the
         // water, the piers' foot 2.0 m under it.
         size: (19.78, 17.60, 8.30))
+}
+
+extension Map3DNagasakiMeganebashi {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiMeganebashiMesh.encoded }
 }

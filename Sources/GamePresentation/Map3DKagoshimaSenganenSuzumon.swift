@@ -7,6 +7,8 @@
 // 3.1° anticlockwise (+x along 86.9°, -y facing south) and written by
 // `tools/landmarks/glb_to_swift.py --centre --turn 3.1` (``encoded``).
 
+import Map3DMeshData
+
 /// Sengan-en Suzumon (Tin Gate) in Kagoshima.
 enum Map3DKagoshimaSenganenSuzumon {
     /// portal, templeRidge, tankSteel, dark: all existing ``Map3DPalette`` slots.
@@ -25,4 +27,8 @@ enum Map3DKagoshimaSenganenSuzumon {
         palette: palette,
         encoded: encoded,
         size: (7.70, 3.84, 4.80))
+}
+
+extension Map3DKagoshimaSenganenSuzumon {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSenganenSuzumonMesh.encoded }
 }

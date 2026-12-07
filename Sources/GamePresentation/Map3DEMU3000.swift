@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TRA EMU3000 Tze-Chiang, twelve cars. Decision 1140: the local studio's
 /// ED3000 cab car, EM3000 trailer and EP3000 pantograph car
@@ -118,3 +119,6 @@ public enum Map3DEMU3000 {
     }
 }
 
+extension Map3DEMU3000 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEMU3000Mesh.encoded }
+}

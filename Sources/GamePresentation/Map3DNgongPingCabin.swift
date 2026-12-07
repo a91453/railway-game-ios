@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 897: the Ngong Ping cable car's own cabins, made by the local
 /// studio (`a91453/railway-assets-private-2`
@@ -49,4 +50,8 @@ public enum Map3DNgongPingCabin {
     /// The kind of Ngong Ping cabin `number`: crystal as the other lines'
     /// rule picks (``CablewayCabins/isCrystal(_:)``), standard otherwise.
     public static func kind(_ number: Int) -> Kind { CablewayCabins.isCrystal(number) ? .crystal : .standard }
+}
+
+extension Map3DNgongPingCabin {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNgongPingCabinMesh.encoded }
 }

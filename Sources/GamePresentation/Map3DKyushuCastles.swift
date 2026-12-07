@@ -10,6 +10,8 @@
 // point's foot (Karatsu): the ground under each outline falls some 8 to 9
 // metres, about the walls' height.
 
+import Map3DMeshData
+
 /// Kokura's five-storey keep, its top storey wider than the one below
 /// (唐造り), with its entrance turret (付櫓) to the west-north-west, on its
 /// dark rough-stone wall.
@@ -50,4 +52,12 @@ enum Map3DKaratsuCastle {
         palette: palette,
         encoded: encoded,
         size: (31.15, 30.10, 30.50))
+}
+
+extension Map3DKaratsuCastle {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKaratsuCastleMesh.encoded }
+}
+
+extension Map3DKokuraCastle {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKokuraCastleMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: the Taiwan Railway's CT273 steam locomotive and its
 /// tender, the Midsummer Formosa's, as the local studio modelled it in
@@ -40,4 +41,8 @@ public enum Map3DCT273 {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 5)
     }
+}
+
+extension Map3DCT273 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCT273Mesh.encoded }
 }

@@ -7,6 +7,8 @@
 // (+x along bearing 68.7° of OSM way 375783919) and written by
 // `tools/landmarks/glb_to_swift.py --centre --turn 21.3` (``encoded``).
 
+import Map3DMeshData
+
 /// Kumamoto Castle's Nagabei (long wall and stone wall) along the Tsuboi River.
 enum Map3DKumamotoNagabei {
     static let registration = Map3DLandmarkRegistration(
@@ -19,4 +21,8 @@ enum Map3DKumamotoNagabei {
         palette: Map3DKumamotoCastleKeep.palette,
         encoded: encoded,
         size: (227.50, 92.24, 7.16))
+}
+
+extension Map3DKumamotoNagabei {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoNagabeiMesh.encoded }
 }

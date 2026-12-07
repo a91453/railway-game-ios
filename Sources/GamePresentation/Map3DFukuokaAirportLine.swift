@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 893: the six-car train of Fukuoka's subway Airport line (the
 /// newest trains, from 2024, which the Hakozaki line runs too), as the
@@ -108,4 +109,8 @@ extension Map3DTrainSet {
                         middleBack: model(.middle).turned, pantographBack: model(.pantograph).turned)
         }
     }
+}
+
+extension Map3DFukuokaAirportLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaAirportLineMesh.encoded }
 }

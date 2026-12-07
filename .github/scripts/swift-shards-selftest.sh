@@ -820,6 +820,7 @@ expect_plan fixtures "PassengerRoutesTests SavedGameTests" "a save fixture, read
 expect_plan fixtures "ReplayFixtureTests" "a replay fixture" ReplayFixtures/kernel.json
 expect_plan presentation "$present" "the app's bundled data" RailwayGameApp/Resources/RealWorld/taiwan_places.json
 expect_plan full "" "the package, the CI scripts and ci.yml" Package.resolved .github/scripts/swift-shards.sh
+expect_plan presentation "$present" "a Map3DMeshData file" Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift
 expect_plan full "" "another test module" Tests/OtherTests/X.swift
 expect_plan presentation "$present" "a tool's file a GamePresentation test reads" tools/tourism-spots/taiwan_attractions.json
 expect_plan tests-only ServiceRepeatingPropertyTests "one campaign file" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift
@@ -831,7 +832,8 @@ expect_plan full "" "a campaign file beside GamePresentation" Tests/GameCoreTest
 for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreTests/FreightTests.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
-  Sources/GamePresentation/GameSession.swift Tests/GamePresentationTests/FinanceHistoryTests.swift \
+  Sources/GamePresentation/GameSession.swift Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift \
+  Tests/GamePresentationTests/FinanceHistoryTests.swift \
   tools/tourism-spots/taiwan_attractions.json; do
   tier="$(cd "$tree" && echo "$path" | "$script" plan 2>/dev/null | sed -n 's/^tier=//p')"
   if [[ "$(relevant "$path")" == true && -n "$tier" && "$tier" != none ]]; then
@@ -1101,7 +1103,33 @@ final class LedgerSecondHalfTests: LedgerChecks {
     func testSecond() { checkTheBook() }
 }
 SWIFT
+mkdir -p "$tree/Sources/Map3DMeshData"
+cat >"$tree/Sources/Map3DMeshData/Map3DTowerMesh.swift" <<'SWIFT'
+public enum Map3DTowerMesh {
+    public static let encoded: [String: String] = [:]
+}
+SWIFT
+cat >"$tree/Sources/GamePresentation/Map3DTower.swift" <<'SWIFT'
+import Map3DMeshData
+
+enum Map3DTower {}
+
+extension Map3DTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTowerMesh.encoded }
+}
+SWIFT
+cat >"$tree/Tests/GamePresentationTests/Map3DTowerTests.swift" <<'SWIFT'
+@testable import GamePresentation
+import XCTest
+
+final class Map3DTowerTests: XCTestCase {
+    func testTower() { XCTAssertNotNil(Map3DTower.encoded) }
+}
+SWIFT
 smoke='GoldenScenarioTests ReplayFixtureTests SavedGameTests'
+expect_decision true affected "\"tests\":\"GoldenScenarioTests Map3DTowerTests ReplayFixtureTests SavedGameTests\"" \
+  "a Map3DMeshData file narrows through its GamePresentation owner (decision 1220)" \
+  EVENT=pull_request LISTED=true -- Sources/Map3DMeshData/Map3DTowerMesh.swift
 expect_decision true affected "{\"include\":[{\"shard\":\"selected\",\"tests\":\"GoldenScenarioTests PackUserTests ReplayFixtureTests SavedGameTests TrainPackTests\",\"part\":\"1/1\"}]}" \
   "a pull request of a source file runs the tests that name it, through a helper too" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/TrainPack.swift docs/ROADMAP.md

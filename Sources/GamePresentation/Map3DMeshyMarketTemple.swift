@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 935: the night market's string of bulbs, striped canopy and
 /// snack cart, and the Tiangong burner before a temple.
@@ -96,4 +97,8 @@ public enum Map3DMeshyMarketTemple: String, CaseIterable, Sendable {
     static func alleyParts(lift: Float) -> [(model: Map3DModelPack.Model, x: Float, right: Float, lift: Float, angle: Float)] {
         alley.compactMap { place in place.piece.model.map { ($0, place.x, place.z, lift, place.angle) } }
     }
+}
+
+extension Map3DMeshyMarketTemple {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMeshyMarketTempleMesh.encoded }
 }

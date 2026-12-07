@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1202 (NATURE-WATERFOWL-GLB): calm-water mallard duck (`prop-duck`,
 /// 208 triangles), mute swan (`prop-swan`, 316 triangles) and juvenile swanling
@@ -490,4 +491,8 @@ extension Map3DScene.Builder {
 
         return result
     }
+}
+
+extension Map3DWaterfowl {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWaterfowlMesh.encoded }
 }

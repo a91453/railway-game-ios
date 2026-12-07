@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 // The Changhua Roundhouse (彰化扇形車庫, 1922), decision 581 rebuilt by
 // decision 1154: the owner's earlier version's roundhouse (SwiftRailMac
@@ -38,4 +39,8 @@ enum Map3DChanghuaRoundhouse {
         else { return LandmarkMesh(full: full) }
         return mesh
     }
+}
+
+extension Map3DChanghuaRoundhouse {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChanghuaRoundhouseMesh.encoded }
 }

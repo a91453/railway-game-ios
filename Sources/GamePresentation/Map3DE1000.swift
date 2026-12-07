@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TRA E1000 single-cab power car of the push-pull Tze-Chiang, its cab at
 /// +X. Decision 1131: the local studio's car
@@ -47,4 +48,8 @@ extension Map3DPalette {
     /// pilot stripes (the studio's, from the photographs' #FFB002 in
     /// shade).
     public static let warningYellow = Map3DColor.rgb(0xE8BC35)
+}
+
+extension Map3DE1000 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DE1000Mesh.encoded }
 }

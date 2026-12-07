@@ -10,6 +10,8 @@
 // spine) and written here by `tools/landmarks/glb_to_swift.py --centre --turn 6.0`
 // (``encoded``).
 
+import Map3DMeshData
+
 /// Hong Kong West Kowloon Station (2018).
 enum Map3DHKWestKowloonStation {
     /// roofSilver, metalBright, frameWhite, roofGreen, paneBlue, paneDark, dark:
@@ -38,4 +40,8 @@ enum Map3DHKWestKowloonStation {
         plinth: Map3DPalette.concrete,
         // 96.00 m by 200.00 m turned 6.0° anticlockwise, 27.00 m to the south V-wing tip.
         size: (105.13, 203.06, 27.00))
+}
+
+extension Map3DHKWestKowloonStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKWestKowloonStationMesh.encoded }
 }

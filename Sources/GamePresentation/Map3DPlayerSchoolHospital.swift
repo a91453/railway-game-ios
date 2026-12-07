@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 963: the player's primary school and hospital, the local
 /// studio's (`a91453/railway-assets-private-2`,
@@ -65,4 +66,8 @@ enum Map3DPlayerSchoolHospital {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
+}
+
+extension Map3DPlayerSchoolHospital {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPlayerSchoolHospitalMesh.encoded }
 }

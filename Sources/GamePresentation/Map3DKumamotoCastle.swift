@@ -8,6 +8,8 @@
 // studio's +x is south) and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn -90` (``encoded``).
 
+import Map3DMeshData
+
 extension Map3DPalette {
     /// Decision 1018: grey roof tiles (the castle's, Chi Lin Nunnery's),
     /// the studio's `slate`, the tourist train's roof grey.
@@ -43,4 +45,12 @@ enum Map3DKumamotoCastleUto {
         palette: Map3DKumamotoCastleKeep.palette,
         encoded: encoded,
         size: (22.66, 24.66, 26.00))
+}
+
+extension Map3DKumamotoCastleKeep {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCastleKeepMesh.encoded }
+}
+
+extension Map3DKumamotoCastleUto {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCastleUtoMesh.encoded }
 }

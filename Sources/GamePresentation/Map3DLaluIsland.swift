@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: Lalu Island (拉魯島) in the middle of Sun Moon Lake: a low
 /// mound of grass and trees with a stone rim, and the floating reed rafts
 /// either side of it. Modelled by the local studio from photographs
@@ -23,4 +25,8 @@ enum Map3DLaluIsland {
         // 78.9 m by 21.5 m with the rafts, the treetops 9.6 m over the
         // water.
         size: (78.88, 21.47, 10.1))
+}
+
+extension Map3DLaluIsland {
+    static var encoded: [String: String] { Map3DMeshData.Map3DLaluIslandMesh.encoded }
 }

@@ -10,6 +10,8 @@
 // here by `tools/landmarks/glb_to_swift.py --turn -27 --raise 1.0`
 // (``encoded``, raised by the 1 m its basin reaches down).
 
+import Map3DMeshData
+
 /// The Fountain of Peace (1969), Nagasaki.
 enum Map3DNagasakiPeaceFountain {
     /// stone (the pool's wall, the benches), limestoneWarm (its kerb),
@@ -34,4 +36,8 @@ enum Map3DNagasakiPeaceFountain {
         encoded: encoded,
         // The 18 m pool, the jets 5.2 m over its 1.0 m foot.
         size: (17.96, 17.96, 6.20))
+}
+
+extension Map3DNagasakiPeaceFountain {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiPeaceFountainMesh.encoded }
 }

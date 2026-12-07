@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 916: the Finnish open double-deck car carrier (Gfot), the
 /// white and green car with the dipped waist and the railing round its
@@ -34,4 +35,8 @@ public enum Map3DFinlandCarCarrierGfot {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
+}
+
+extension Map3DFinlandCarCarrierGfot {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandCarCarrierGfotMesh.encoded }
 }

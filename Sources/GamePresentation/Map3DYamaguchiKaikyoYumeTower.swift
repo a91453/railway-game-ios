@@ -13,6 +13,8 @@
 // --turn 50.1 --raise 1.5` (``encoded``, raised by the 1.5 m its base
 // reaches down).
 
+import Map3DMeshData
+
 /// Kaikyo Yume Tower, Shimonoseki (decision 1133).
 enum Map3DYamaguchiKaikyoYumeTower {
     /// trackPaving (the base under the ground), stone (the base),
@@ -42,4 +44,8 @@ enum Map3DYamaguchiKaikyoYumeTower {
         encoded: encoded,
         // 23 m by 23 m turned 50.1°; 153 m to the rod over the 1.5 m base.
         size: (29.15, 29.19, 154.50))
+}
+
+extension Map3DYamaguchiKaikyoYumeTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKaikyoYumeTowerMesh.encoded }
 }

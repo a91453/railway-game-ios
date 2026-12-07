@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TRA E500 electric locomotive (Toshiba), a cab at each end, the +X cab
 /// leading. Decision 1137: the local studio's locomotive
@@ -43,4 +44,8 @@ public enum Map3DE500 {
         else { preconditionFailure("\(file): its mesh does not decode") }
         return Map3DTRADiesel.litEnds(model, front: true, back: false)
     }
+}
+
+extension Map3DE500 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DE500Mesh.encoded }
 }

@@ -19,7 +19,7 @@
 // `placements.json` (each temple's point, its size, triangles and error).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readCollada, readKml } from './collada.mjs';
 import { triangleColour } from './textures.mjs';
@@ -424,8 +424,12 @@ async function build(folder, output, recipe) {
   const nearEnc = encodeLandmarkMesh(near, usedColours);
   const farEnc = encodeLandmarkMesh(far, usedColours);
 
+  const meshOutput = basename(resolve(output)) === 'GamePresentation'
+    ? join(dirname(resolve(output)), 'Map3DMeshData')
+    : output;
+  mkdirSync(meshOutput, { recursive: true });
   writeFileSync(join(output, `${recipe.swiftEnum}.swift`), formatRegistrationSwift(recipe, usedColours, lat, lon, size));
-  writeFileSync(join(output, `${recipe.swiftEnum}Mesh.swift`), formatMeshSwift(recipe, usedColours, nearEnc, farEnc));
+  writeFileSync(join(meshOutput, `${recipe.swiftEnum}Mesh.swift`), formatMeshSwift(recipe, usedColours, nearEnc, farEnc));
 
   process.stdout.write(
     `${recipe.id}: orig=${triangles.length} near=${nearEnc.triangles} (v=${nearEnc.vertices}, err=${nearError.toFixed(3)}m, twins=${nearWind.twins}) `

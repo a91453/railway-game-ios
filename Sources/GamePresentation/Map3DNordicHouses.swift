@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// NORDIC-HOUSES: Finland's wooden houses and blocks of flats, as the
 /// local studio modelled them in Blender from photographs (Rovaniemi,
@@ -147,4 +148,8 @@ extension Map3DMesh {
             appendTriangle(corners)
         }
     }
+}
+
+extension Map3DNordicHouses {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNordicHousesMesh.encoded }
 }

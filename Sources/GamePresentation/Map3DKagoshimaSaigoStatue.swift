@@ -13,6 +13,8 @@
 // sidewalk before it (OSM way 1419378899, 34.5°) and to the front of its
 // wooded plot (way 304380175, 33.5°). Decision 1148.
 
+import Map3DMeshData
+
 /// The Saigō Takamori statue, Kagoshima (decision 1148).
 enum Map3DKagoshimaSaigoStatue {
     /// patinaGreen (the bronze), slateRoofTile (the boots, belt and
@@ -35,4 +37,8 @@ enum Map3DKagoshimaSaigoStatue {
         encoded: encoded,
         // The base 3.21 m by 3.00 m turned 34.5°; 8.00 m to the head.
         size: (3.40, 3.27, 8.00))
+}
+
+extension Map3DKagoshimaSaigoStatue {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSaigoStatueMesh.encoded }
 }

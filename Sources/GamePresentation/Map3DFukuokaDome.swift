@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// FUKUOKA-LANDMARKS (decision 854's later note): Fukuoka Dome, the local
 /// studio's model, rebuilt from the earlier version's dome and photographs
 /// (`a91453/railway-assets-private-2`,
@@ -17,4 +19,8 @@ enum Map3DFukuokaDome {
         // OpenStreetMap's outline, 84 m high, with the hall on its
         // south-east side.
         size: (224.9, 223.9, 84.85))
+}
+
+extension Map3DFukuokaDome {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaDomeMesh.encoded }
 }

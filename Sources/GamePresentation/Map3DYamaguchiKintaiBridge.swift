@@ -13,6 +13,8 @@
 // `tools/landmarks/glb_to_swift.py --turn 143.0 --raise 4.0` (``encoded``,
 // raised by the 4 m its piers and abutments reach under the river).
 
+import Map3DMeshData
+
 /// Kintai Bridge (1673), Iwakuni. Its deck's ends, 10.25 m over the
 /// model's foot, are set level with the drawn ground on the two banks
 /// (``Map3DLandmarkRegistration/deck``), and the map's own footbridge
@@ -44,4 +46,8 @@ enum Map3DYamaguchiKintaiBridge {
         // 193.3 m by 7.5 m turned 143.0°; the middle arches' railings
         // 13 m over the riverbed, the piers' foot 4 m under it.
         size: (158.28, 121.52, 17.00))
+}
+
+extension Map3DYamaguchiKintaiBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKintaiBridgeMesh.encoded }
 }

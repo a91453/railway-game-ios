@@ -15,6 +15,8 @@
 // moves off the box's middle. The studio's window glass is drawn in the
 // palette's dark, which the palette keeps for dark windows and glass.
 
+import Map3DMeshData
+
 /// Mojiko station: its symmetric front of warm grey plaster between two
 /// slate mansard towers, the copper-framed clock in the roof, the low wings
 /// and the long canopy, the hall's back wings toward the tracks.
@@ -72,4 +74,16 @@ enum Map3DMojikoMitsuiClub {
         palette: palette,
         encoded: encoded,
         size: (33.60, 35.38, 13.50))
+}
+
+extension Map3DMojikoCustoms {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoCustomsMesh.encoded }
+}
+
+extension Map3DMojikoMitsuiClub {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoMitsuiClubMesh.encoded }
+}
+
+extension Map3DMojikoStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoStationMesh.encoded }
 }

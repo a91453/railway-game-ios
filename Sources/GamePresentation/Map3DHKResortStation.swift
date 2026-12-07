@@ -16,6 +16,8 @@
 // way 112659018's verified anchor (22.3153919, 114.0451412).
 // Decision 1187 (decision 1110 §7: neutral geographic/railway naming only).
 
+import Map3DMeshData
+
 /// Penny's Bay resort line terminus station on Lantau, Hong Kong (decision 1187).
 enum Map3DHKResortStation {
     /// ironGreen (cityRoofs[3]), patinaGreen, roofSilver (officeWalls[1]),
@@ -56,4 +58,8 @@ enum Map3DHKResortStation {
         plinth: Map3DPalette.limestoneWarm,
         // 84.80 m east–west by 35.40 m north–south, 15.50 m tall.
         size: (84.80, 35.40, 15.50))
+}
+
+extension Map3DHKResortStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortStationMesh.encoded }
 }

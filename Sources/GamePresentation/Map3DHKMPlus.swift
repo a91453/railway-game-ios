@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 931: M+ in the West Kowloon Cultural District, beside Kowloon
 /// station on the harbour: a thin tall slab of dense horizontal fins
 /// standing on a long low dark podium that floats over a set-back ground
@@ -26,4 +28,8 @@ enum Map3DHKMPlus {
         // The podium's outline, 121.3 m east to west by 132.3 m north to
         // south, turned 4°; the slab's top 66 m up.
         size: (130.24, 140.44, 66.0))
+}
+
+extension Map3DHKMPlus {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKMPlusMesh.encoded }
 }

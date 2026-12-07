@@ -7,6 +7,8 @@
 // 1.3° clockwise (+x along 91.3°, -y facing south toward the garden) and
 // written by `tools/landmarks/glb_to_swift.py --centre --turn -1.3` (``encoded``).
 
+import Map3DMeshData
+
 /// Sengan-en Goten (Shimadzu residence) in Kagoshima.
 enum Map3DKagoshimaSenganenGoten {
     /// woodDark, tileWhite, dark, slate: all existing ``Map3DPalette`` slots.
@@ -25,4 +27,8 @@ enum Map3DKagoshimaSenganenGoten {
         palette: palette,
         encoded: encoded,
         size: (74.47, 36.23, 6.20))
+}
+
+extension Map3DKagoshimaSenganenGoten {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSenganenGotenMesh.encoded }
 }

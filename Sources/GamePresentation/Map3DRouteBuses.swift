@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Palette-styled 3D models for every player ``BusVehicleKind`` tier.
 /// All surfaces reuse the existing ``Map3DPalette`` swatches and white-shell
@@ -159,4 +160,8 @@ public enum Map3DRouteBuses {
         b.coachBus(accent: tintableAccent)
         return .flat(named: coachModelName, from: b.mesh)
     }
+}
+
+extension Map3DRouteBuses {
+    static var encoded: [String: String] { Map3DMeshData.Map3DArticulatedBusMesh.encoded }
 }

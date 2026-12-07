@@ -33,6 +33,8 @@
 // `tools/landmarks/glb_to_swift.py --centre --turn 36.3 --raise 4.0`
 // (``encoded``, raised by the 4 m its stone base reaches down).
 
+import Map3DMeshData
+
 /// The Suitenmon of Akama Shrine, Shimonoseki, with komainu and stone
 /// lanterns at the foot of its steps (decision 1133).
 enum Map3DYamaguchiAkamaShrine {
@@ -76,4 +78,8 @@ enum Map3DYamaguchiAkamaShrine {
         // 29.1 m by 14.8 m and the steps, wall and lanterns before it,
         // turned 36.3°; 14.5 m to the ridge ornaments over the 4 m base.
         size: (28.35, 27.77, 18.47))
+}
+
+extension Map3DYamaguchiAkamaShrine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiAkamaShrineMesh.encoded }
 }

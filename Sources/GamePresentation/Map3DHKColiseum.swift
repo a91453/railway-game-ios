@@ -8,6 +8,8 @@
 // turned 5.4° clockwise to match OSM way 33613733 / 1386601348 and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn -5.4` (``encoded``).
 
+import Map3DMeshData
+
 /// Hong Kong Coliseum (1983).
 enum Map3DHKColiseum {
     /// bodyConcrete, trimCream, roofDark, frameWhite, bandBlue, bandGreen, dark:
@@ -32,4 +34,8 @@ enum Map3DHKColiseum {
         encoded: encoded,
         // 94.00 m by 94.00 m turned 5.4° clockwise, 42.00 m to the roof plant room.
         size: (102.42, 102.42, 42.00))
+}
+
+extension Map3DHKColiseum {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKColiseumMesh.encoded }
 }

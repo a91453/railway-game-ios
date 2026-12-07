@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// FINLAND-TRAINS-2: the Finnish intercity's double-deck control car (the
 /// 2010 green and white livery), the coach's body with a cab at one end,
@@ -33,4 +34,8 @@ public enum Map3DFinlandControlCar {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
+}
+
+extension Map3DFinlandControlCar {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandControlCarMesh.encoded }
 }

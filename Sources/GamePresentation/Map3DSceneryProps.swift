@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 // Decision 458: the conifers of the mountains, the bushes of the station
 // plazas and the open ground beside the line, and the horizontal tanks of
@@ -400,4 +401,12 @@ extension Map3DScene.Builder {
                                                            tint: Map3DColor.rgb(0xFFFFFF)))
         }
     }
+}
+
+extension Map3DSceneryProp {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSceneryPropsMesh.encoded }
+}
+
+extension Map3DSceneryProp.BusStopPole {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaiwanBusStopPoleMesh.encoded }
 }

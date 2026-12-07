@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// The TEMU1000 (the Taroko): the operating set's cars and the static
 /// studies' units. Decision 906: the local studio's models
@@ -90,4 +91,8 @@ public enum Map3DTEMU1000 {
 extension Map3DPalette {
     /// Decision 906: the TEMU1000's orange band.
     public static let temu1000Orange = Map3DColor.rgb(0xEE8A22)
+}
+
+extension Map3DTEMU1000 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTEMU1000Mesh.encoded }
 }

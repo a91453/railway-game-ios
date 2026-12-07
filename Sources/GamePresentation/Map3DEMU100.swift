@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: the Taiwan Railway's EMU100 Tze-Chiang, as the local
 /// studio modelled it in Blender from photographs (each car 20.00 m
@@ -86,4 +87,8 @@ extension Map3DTrainSet {
                         single: nil)
         }
     }
+}
+
+extension Map3DEMU100 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEMU100Mesh.encoded }
 }

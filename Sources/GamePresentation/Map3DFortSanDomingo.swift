@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 926: Fort San Domingo (淡水紅毛城) at Tamsui: the red fort
 /// with its battlements, two brick corner turrets and flagpole, and the
 /// lower brick wing to its east-south-east, on a stone plinth. Modelled
@@ -17,4 +19,8 @@ enum Map3DFortSanDomingo {
                   Map3DPalette.gymGreen, Map3DPalette.stone, Map3DPalette.mastSteel, Map3DPalette.awningCream],
         encoded: encoded,
         size: (32.26, 27.44, 22.60))
+}
+
+extension Map3DFortSanDomingo {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFortSanDomingoMesh.encoded }
 }

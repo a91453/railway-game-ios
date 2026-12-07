@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 988: the Taiwan High Speed Rail 700T, the owner's old 700
 /// series cars (SwiftRailMac's 7a188937, the cab car, and e33da7fa, the
@@ -171,4 +172,8 @@ extension Map3DTrainSet {
         }
         return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
     }
+}
+
+extension Map3DTHSR700T {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTHSR700TMesh.encoded }
 }

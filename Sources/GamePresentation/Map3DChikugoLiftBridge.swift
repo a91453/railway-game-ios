@@ -11,6 +11,8 @@
 // toward the Saga (north-west) end, and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn 146.85` (``encoded``).
 
+import Map3DMeshData
+
 /// 507.2 m from end to end, its lifting span 43.9 m south-east of its
 /// middle, as OpenStreetMap's line has it (relation 11745196). Its piers'
 /// feet are the river's surface; it is sunk 1 m into the water, set on the
@@ -29,4 +31,8 @@ enum Map3DChikugoLiftBridge {
         encoded: encoded,
         // 507.2 m by 9.6 m turned 146.85°, the towers 30 m up.
         size: (429.02, 284.06, 30.00))
+}
+
+extension Map3DChikugoLiftBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChikugoLiftBridgeMesh.encoded }
 }

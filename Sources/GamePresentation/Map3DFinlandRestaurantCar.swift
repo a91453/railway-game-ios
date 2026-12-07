@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: the Finnish single-deck restaurant car (Rx), the low car
 /// among the night train's double-deck ones, half green and half white
@@ -30,4 +31,8 @@ public enum Map3DFinlandRestaurantCar {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
+}
+
+extension Map3DFinlandRestaurantCar {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandRestaurantCarMesh.encoded }
 }

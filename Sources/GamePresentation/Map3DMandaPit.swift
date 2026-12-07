@@ -12,6 +12,8 @@
 // --raise 1.5` (``encoded``): raised by the 1.5 m its footings reach
 // into the ground, which ``registration``'s `sink` lowers again.
 
+import Map3DMeshData
+
 /// It stands where OpenStreetMap's winding house (way 832591924) is, which
 /// it covers; the brick sheds north and east of it (ways 832591921–923)
 /// and the museum (way 244384012) stay.
@@ -36,4 +38,8 @@ enum Map3DMandaPit {
         // the headframe's mast 18.9 m up, its footings 1.5 m under the
         // ground.
         size: (23.52, 35.87, 20.40))
+}
+
+extension Map3DMandaPit {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMandaPitMesh.encoded }
 }

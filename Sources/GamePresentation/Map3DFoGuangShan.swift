@@ -12,6 +12,8 @@
 // where the studio placed them. The pagoda is turned 20.3° clockwise
 // (`--turn -20.3`) to lie along the avenue's bearing of 110.3°.
 
+import Map3DMeshData
+
 /// The bronze Buddha seated on its terrace, the great stair below it.
 enum Map3DFoGuangShanBuddha {
     /// gold, sandstone, terrace, dark: the bronze, the pale stone of the
@@ -75,4 +77,16 @@ enum Map3DFoGuangShanPagodas {
     // OSM way 526772906 (八道塔).
     static let eighth = Map3DLandmarkRegistration(id: "fgs-pagoda-8", map: "taiwan", latitude: 22.7563941, longitude: 120.4444180,
         palette: palette, encoded: model(as: "fgs-pagoda-8"), size: (33.10, 29.08, 38.00))
+}
+
+extension Map3DFoGuangShanBuddha {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanBuddhaMesh.encoded }
+}
+
+extension Map3DFoGuangShanMainHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanMainHallMesh.encoded }
+}
+
+extension Map3DFoGuangShanPagodas {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanPagodasMesh.encoded }
 }

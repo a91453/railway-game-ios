@@ -15,6 +15,8 @@
 // printed. The cloister between them is not modelled; the outline is not
 // drawn (``Map3DLandmarkRegistration/replaces``).
 
+import Map3DMeshData
+
 /// The main hall: its thick curved cypress-bark roof, the wide karahafu
 /// porch in the middle of its front, vermilion pillars and gilt carving,
 /// its front to the south (181.8°).
@@ -79,4 +81,16 @@ enum Map3DDazaifuTaikoBridge {
         palette: palette,
         encoded: encoded,
         size: (8.02, 58.67, 5.84))
+}
+
+extension Map3DDazaifuHonden {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuHondenMesh.encoded }
+}
+
+extension Map3DDazaifuRomon {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuRomonMesh.encoded }
+}
+
+extension Map3DDazaifuTaikoBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuTaikoBridgeMesh.encoded }
 }

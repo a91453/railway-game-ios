@@ -8,6 +8,8 @@
 // (+x along SW 216.8°, -y facing NW 306.8° toward the tramway and castle) and
 // written by `tools/landmarks/glb_to_swift.py --centre --turn -126.8` (``encoded``).
 
+import Map3DMeshData
+
 /// Kumamoto City Hall main building and assembly hall.
 enum Map3DKumamotoCityHall {
     /// schoolWalls, dark, cityRoofBrown, ochre, concrete, tinRoofBrown, glassBlueGrey:
@@ -31,4 +33,8 @@ enum Map3DKumamotoCityHall {
         palette: palette,
         encoded: encoded,
         size: (106.08, 123.24, 64.10))
+}
+
+extension Map3DKumamotoCityHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCityHallMesh.encoded }
 }

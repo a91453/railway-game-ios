@@ -13,6 +13,8 @@
 // `tools/landmarks/glb_to_swift.py --turn -16.9 --raise 1.5` (``encoded``,
 // raised by the 1.5 m its podium reaches into the ground).
 
+import Map3DMeshData
+
 /// The Rurikō-ji five-storied pagoda (1442), Yamaguchi (decision 1133).
 enum Map3DYamaguchiRurikojiPagoda {
     /// podiumStone (trackPaving), barkRoof (trackInsulator),
@@ -44,4 +46,8 @@ enum Map3DYamaguchiRurikojiPagoda {
         // 12.0 m by 11.8 m turned 16.9°; 31.2 m to the finial over the
         // 1.5 m podium.
         size: (14.92, 14.78, 32.70))
+}
+
+extension Map3DYamaguchiRurikojiPagoda {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiRurikojiPagodaMesh.encoded }
 }

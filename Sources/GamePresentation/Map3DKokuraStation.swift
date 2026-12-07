@@ -25,6 +25,8 @@
 // so the model stays aligned to the PLATEAU origin (33.8869182, 130.8832203).
 // Decision 1200.
 
+import Map3DMeshData
+
 /// Kokura Station in Kitakyushu, Fukuoka Prefecture on Kyushu's map (decision 1200).
 enum Map3DKokuraStation {
     /// stoneWhite (cityConcreteWalls[4]), roofConcrete (cityConcreteWalls[5]),
@@ -63,4 +65,8 @@ enum Map3DKokuraStation {
         station: Map3DStationLandmark(railHeight: 12.3, suppressesPlatforms: .elevated),
         // 401.63 m east–west by 197.60 m north–south, 58.46 m tall.
         size: (401.63, 197.60, 58.46))
+}
+
+extension Map3DKokuraStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKokuraStationMesh.encoded }
 }

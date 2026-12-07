@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decisions 725 & 1085: 台北霞海城隍廟, from the Taipei City Government
 /// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
 /// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
@@ -16,4 +18,8 @@ enum Map3DXiahaiCityGodTemple {
         palette: palette,
         encoded: encoded,
         size: (28.74, 21.40, 8.41))
+}
+
+extension Map3DXiahaiCityGodTemple {
+    static var encoded: [String: String] { Map3DMeshData.Map3DXiahaiCityGodTempleMesh.encoded }
 }

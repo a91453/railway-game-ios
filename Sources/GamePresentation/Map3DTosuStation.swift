@@ -19,6 +19,8 @@
 // without `--centre`) so the model stays aligned to the PLATEAU origin
 // (33.3738297, 130.5196440). Decision 1213.
 
+import Map3DMeshData
+
 /// Tosu Station in Saga Prefecture on Kyushu's map (decision 1213).
 enum Map3DTosuStation {
     /// slateTile (slateRoofTile), charcoalTrim (cityRoofs[2]), canopyMetal
@@ -65,4 +67,8 @@ enum Map3DTosuStation {
         plinth: Map3DPalette.concrete,
         // 124.32 m east–west by 210.70 m north–south, 10.21 m tall.
         size: (124.32, 210.70, 10.21))
+}
+
+extension Map3DTosuStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTosuStationMesh.encoded }
 }

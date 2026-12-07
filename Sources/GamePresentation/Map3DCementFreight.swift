@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1033: Taiwan Railway's cement trains and their silo yard, the
 /// local studio's models (`a91453/railway-assets-private-2`
@@ -79,4 +80,12 @@ extension Map3DTrainSet {
                  tail: Map3DCementWagon.model(tail: true, far: far), single: nil)
         }
     }
+}
+
+extension Map3DCementSilo {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCementSiloMesh.encoded }
+}
+
+extension Map3DCementWagon {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCementWagonMesh.encoded }
 }

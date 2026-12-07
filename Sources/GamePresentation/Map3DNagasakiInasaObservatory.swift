@@ -13,6 +13,8 @@
 // --raise 4.5` (``encoded``, raised by the 4.5 m its base reaches down the
 // summit's slope).
 
+import Map3DMeshData
+
 /// The Mount Inasa summit observatory, Nagasaki. Its glass drum lit at
 /// night (decision 817).
 enum Map3DNagasakiInasaObservatory {
@@ -43,4 +45,8 @@ enum Map3DNagasakiInasaObservatory {
         // About 32 m by 28 m turned 135.8°; 15 m to the roof's railings
         // over the 4.5 m base.
         size: (27.29, 26.66, 19.50))
+}
+
+extension Map3DNagasakiInasaObservatory {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiInasaObservatoryMesh.encoded }
 }

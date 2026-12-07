@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 907: the Santa Claus village on the Arctic Circle: the red
 /// main house with its pointed tower, two dark log houses, the stone
 /// posts and the white line on the ground. Modelled by the local studio
@@ -20,4 +22,8 @@ enum Map3DRovaniemiArcticVillage {
         glass: [6],
         encoded: encoded,
         size: (128.15, 97.75, 25.5))
+}
+
+extension Map3DRovaniemiArcticVillage {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiArcticVillageMesh.encoded }
 }

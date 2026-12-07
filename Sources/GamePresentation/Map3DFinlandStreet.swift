@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 846's later note: Finland's own street furniture, in place of
 /// the Hong Kong signals, Taiwan's pedestrian faces with no countdown,
@@ -145,4 +146,8 @@ public enum Map3DFinlandStreet {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: low, maximum: high)
     }
+}
+
+extension Map3DFinlandStreet {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandStreetMesh.encoded }
 }

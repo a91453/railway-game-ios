@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 840: the local studio's reindeer (REINDEER, §29.17): the team
 /// that pulls Santa's sleigh across the sky on Christmas Eve (decision
@@ -71,4 +72,8 @@ public enum Map3DReindeer {
         }
         return Map3DModelPack.Model(name: name, vertices: lit, minimum: model.minimum, maximum: model.maximum)
     }
+}
+
+extension Map3DReindeer {
+    static var encoded: [String: String] { Map3DMeshData.Map3DReindeerMesh.encoded }
 }

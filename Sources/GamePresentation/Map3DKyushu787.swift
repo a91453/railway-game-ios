@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1028 (continued): JR Kyushu's 787 series, the Relay Kamome's
 /// other train between Hakata and Takeo-Onsen, the owner's old cars
@@ -123,4 +124,8 @@ extension Map3DTrainSet {
                         middleBack: model(.middle).turned)
         }
     }
+}
+
+extension Map3DKyushu787 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu787Mesh.encoded }
 }

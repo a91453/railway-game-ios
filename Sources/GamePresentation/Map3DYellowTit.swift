@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 889: the station master's bird in 3D. Now and then by day a
 /// Taiwan yellow tit (黃山雀, *Machlolophus holsti*, the 2D station master
@@ -164,4 +165,8 @@ public enum Map3DYellowTit {
         guard let index = pack.index(of: drawn.pose.rawValue) else { return }
         frame.instances.append(.prop(index, at: drawn.point, forward: drawn.forward, scale: 1, tint: 0xFFFFFF))
     }
+}
+
+extension Map3DYellowTit {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYellowTitMesh.encoded }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 929: a level crossing's warning post and its boom, from the
 /// local studio's rebuild of the owner's Meshy model
@@ -277,4 +278,8 @@ enum Map3DCrossingBooms {
         }
         return usage
     }
+}
+
+extension Map3DCrossingGate {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCrossingGateMesh.encoded }
 }

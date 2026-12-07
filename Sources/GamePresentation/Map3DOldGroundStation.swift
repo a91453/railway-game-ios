@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1042: a ground station in Japan (decision 802's
 /// ``Map3DRegionLook/Buildings/japan``) from the owner's earlier version's
@@ -158,4 +159,8 @@ extension StationKitBuilder {
         guard let model = Map3DOldGroundStation.model(building.rawValue, far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
+}
+
+extension Map3DOldGroundStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOldGroundStationMesh.encoded }
 }

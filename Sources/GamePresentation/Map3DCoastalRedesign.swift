@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1172: the coastal kit's auction shelter and beacon tower made
 /// anew, and a fishing boat, a marina clubhouse and a sailing dinghy for
@@ -84,4 +85,8 @@ enum Map3DCoastalRedesign {
         }
         return models
     }()
+}
+
+extension Map3DCoastalRedesign {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCoastalRedesignMesh.encoded }
 }

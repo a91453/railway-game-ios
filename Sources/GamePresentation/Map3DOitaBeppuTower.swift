@@ -14,6 +14,8 @@
 // by `tools/landmarks/glb_to_swift.py --centre --turn 15 --raise 2.0`
 // (``encoded``, raised by the 2 m its base reaches into the ground).
 
+import Map3DMeshData
+
 /// Beppu Tower (1957), Beppu (decision 1141).
 enum Map3DOitaBeppuTower {
     /// towerWhite (tileWhite), towerSilver (mtrRoofSilver), steelMid
@@ -44,4 +46,8 @@ enum Map3DOitaBeppuTower {
         // The 19.6 m square base turned 15°; 100 m to the lightning rod's
         // tip over the 2 m below ground.
         size: (24.00, 24.00, 102.00))
+}
+
+extension Map3DOitaBeppuTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOitaBeppuTowerMesh.encoded }
 }

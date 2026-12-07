@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 944: 關渡大橋 over the Tamsui River: its three red half-through
 /// steel arches (143, 165 and 143 m, the middle one highest) with their
@@ -135,4 +136,8 @@ extension Map3DScene.Builder {
     mutating func standsOnArchBridge(x: Float, z: Float) -> Bool {
         archBridges().contains { $0.covers(x: x, z: z) }
     }
+}
+
+extension Map3DGuanduBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuanduBridgeMesh.encoded }
 }

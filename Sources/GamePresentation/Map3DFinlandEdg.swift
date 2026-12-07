@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: the Finnish double-deck luggage car (Edg), the night
 /// train's car with no upper windows at one end and the two large green
@@ -30,4 +31,8 @@ public enum Map3DFinlandEdg {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
+}
+
+extension Map3DFinlandEdg {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandEdgMesh.encoded }
 }

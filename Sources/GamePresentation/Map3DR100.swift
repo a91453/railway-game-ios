@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// EMD G22U / TRA R100: R122 orange era and R123 Breezy Blue, 22 January 2023.
 /// Metres, +X the SHORT hood (cab) end, +Y left looking toward +X, +Z up,
@@ -61,4 +62,8 @@ extension Map3DPalette {
     /// recipe the studio matched.
     public static let r100BreezyNavy = Map3DColor.rgb(0x243E59)
     public static let r100BreezyRoof = Map3DColor.rgb(0x30475C)
+}
+
+extension Map3DR100 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DR100Mesh.encoded }
 }

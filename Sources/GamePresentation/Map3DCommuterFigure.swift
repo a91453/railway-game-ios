@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 787: the commuter the streets, platforms and bus stops show
 /// close up, in place of decision 259's block figure: a standing commuter
@@ -53,4 +54,9 @@ public enum Map3DCommuterFigure {
     /// The pack's close-up models, after Hong Kong's vehicles and before
     /// the route bus.
     static var drawn: [Map3DModelPack.Model] { models.map { $0.model() } }
+}
+
+extension Map3DCommuterFigure {
+    static var encodedStanding: String { Map3DMeshData.Map3DCommuterFigureMesh.encodedStanding }
+    static var encodedWalking: String { Map3DMeshData.Map3DCommuterFigureMesh.encodedWalking }
 }

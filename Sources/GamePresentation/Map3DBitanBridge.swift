@@ -11,6 +11,8 @@
 // OpenStreetMap's way, and raised by the 7 m its abutments reach down
 // the banks.
 
+import Map3DMeshData
+
 /// The deck 7 m over the model's foot is set level with the drawn ground
 /// at its two ends (``Map3DLandmarkRegistration/deck``), where the paths
 /// come onto it from the banks, and the abutments reach down the banks
@@ -34,4 +36,8 @@ enum Map3DBitanBridge {
         // 198 m by 5.2 m turned 4.7°; the towers' saddles 20.5 m over
         // the deck, the abutments' foot 7 m under it.
         size: (197.76, 21.40, 27.50))
+}
+
+extension Map3DBitanBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBitanBridgeMesh.encoded }
 }

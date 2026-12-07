@@ -14,6 +14,8 @@
 // --turn 6.9 --raise 2.0` (``encoded``, raised by the 2 m its stone base
 // reaches into the ground).
 
+import Map3DMeshData
+
 /// The upper shrine of Usa Jingū, Usa (decision 1141).
 enum Map3DOitaUsaJingu {
     /// vermilion timber (heritageBrick, terracottaTile), cypress bark
@@ -53,4 +55,8 @@ enum Map3DOitaUsaJingu {
         // The 35.4 m by 24.2 m halls, gate and cloister turned 6.9°;
         // 12.4 m to the gate's ridge ends over the 2 m below ground.
         size: (37.26, 26.37, 14.44))
+}
+
+extension Map3DOitaUsaJingu {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOitaUsaJinguMesh.encoded }
 }

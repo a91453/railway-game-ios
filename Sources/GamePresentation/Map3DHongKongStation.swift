@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 933: a small station in Hong Kong
 /// (``Map3DRegionLook/Buildings/hongKong``) is the local studio's
@@ -126,4 +127,8 @@ extension StationKitBuilder {
             add(canopy, at: Map3DPoint(canopyX, 0.25, -x), angle: -Float.pi / 2)
         }
     }
+}
+
+extension Map3DHongKongStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongStationMesh.encoded }
 }

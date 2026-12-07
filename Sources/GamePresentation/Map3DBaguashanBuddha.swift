@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 927: the Great Buddha of Baguashan (八卦山大佛), Changhua: the
 /// seated Buddha on his lotus over a round plinth, facing west over the
 /// town, its steps on the west. Modelled by the local studio from
@@ -20,4 +22,8 @@ enum Map3DBaguashanBuddha {
         // The plinth 20 m across, the steps 6 m west of it, the Buddha's
         // head 26 m up.
         size: (26.4, 20.0, 25.99))
+}
+
+extension Map3DBaguashanBuddha {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBaguashanBuddhaMesh.encoded }
 }

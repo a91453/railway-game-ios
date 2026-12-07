@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1164: JR Kyushu's KiHa 200 and KiHa 220 diesel railcars, the
 /// red local trains of the Hohi Line east of Higo-Ozu and of JR Kyushu's
@@ -155,4 +156,8 @@ extension Map3DTrainSet {
             return Cars(head: lit(back: false), middle: nil, tail: nil, single: lit(back: true))
         }
     }
+}
+
+extension Map3DKyushuKiha200 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuKiha200Mesh.encoded }
 }

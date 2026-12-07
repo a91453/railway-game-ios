@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decisions 725 & 1085: 艋舺龍山寺（含牌坊）, from the Taipei City Government
 /// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
 /// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
@@ -16,4 +18,8 @@ enum Map3DLongshanTemple {
         palette: palette,
         encoded: encoded,
         size: (47.78, 89.38, 15.15))
+}
+
+extension Map3DLongshanTemple {
+    static var encoded: [String: String] { Map3DMeshData.Map3DLongshanTempleMesh.encoded }
 }

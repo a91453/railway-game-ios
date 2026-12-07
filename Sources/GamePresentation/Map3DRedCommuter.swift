@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 956 (decision 891, later): the Keikyu New 1000 (京急新1000形),
 /// the owner's old detailed cars (SwiftRailMac's 54af03fa, the cab car, and
@@ -116,4 +117,8 @@ public enum Map3DRedCommuter {
         guard at == bytes.count, !vertices.isEmpty else { return nil }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: low, maximum: high)
     }
+}
+
+extension Map3DRedCommuter {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRedCommuterMesh.encoded }
 }

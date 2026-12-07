@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 913: the Peak Tower (凌霄閣) at the Peak Tram's upper end: the
 /// silver "wok" on two white piers over its plinth. Modelled by the local
 /// studio from photographs (`a91453/railway-assets-private-2`
@@ -22,4 +24,8 @@ enum Map3DPeakTower {
         glass: [3],
         encoded: encoded,
         size: (71.02, 40.89, 43.0))
+}
+
+extension Map3DPeakTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPeakTowerMesh.encoded }
 }

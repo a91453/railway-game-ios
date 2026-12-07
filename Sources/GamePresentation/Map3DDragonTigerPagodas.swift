@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 927: the Dragon and Tiger Pagodas (龍虎塔) on Lotus Pond,
 /// Zuoying, Kaohsiung: two seven-storey octagonal towers on one platform
 /// over the water, the dragon before the north one and the tiger before
@@ -28,4 +30,8 @@ enum Map3DDragonTigerPagodas {
         // 65.9 m by 39 m (bridge, platform, towers) turned 19.3°, the
         // spires 27.9 m over the water.
         size: (71.47, 42.92, 27.9))
+}
+
+extension Map3DDragonTigerPagodas {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDragonTigerPagodasMesh.encoded }
 }

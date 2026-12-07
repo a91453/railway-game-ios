@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 936: the way between the platforms of a station on the ground,
 /// which the 3D map had not: a footbridge over its tracks (a stair tower on
@@ -391,4 +392,8 @@ extension Map3DScene.Builder {
             }
         }
     }
+}
+
+extension Map3DStationFootbridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DStationFootbridgeMesh.encoded }
 }

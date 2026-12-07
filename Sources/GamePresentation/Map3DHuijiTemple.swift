@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decisions 725 & 1085: 芝山岩惠濟宮, from the Taipei City Government
 /// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
 /// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
@@ -16,4 +18,8 @@ enum Map3DHuijiTemple {
         palette: palette,
         encoded: encoded,
         size: (49.68, 53.06, 14.53))
+}
+
+extension Map3DHuijiTemple {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHuijiTempleMesh.encoded }
 }

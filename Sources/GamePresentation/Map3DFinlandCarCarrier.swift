@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 914: the Finnish closed car carrier (Gd), the white car with
 /// the green band and green ramp panels the night trains to and from
@@ -31,4 +32,8 @@ public enum Map3DFinlandCarCarrier {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
+}
+
+extension Map3DFinlandCarCarrier {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandCarCarrierMesh.encoded }
 }

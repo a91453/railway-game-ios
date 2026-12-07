@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 929: Pingxi's station, from the local studio
 /// (`a91453/railway-assets-private-2`
@@ -622,4 +623,76 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
+}
+
+extension Map3DBeimenStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBeimenStationMesh.encoded }
+}
+
+extension Map3DChechengStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChechengStationMesh.encoded }
+}
+
+extension Map3DChiayiStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChiayiStationMesh.encoded }
+}
+
+extension Map3DChishangStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChishangStationMesh.encoded }
+}
+
+extension Map3DDongshanStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDongshanStationMesh.encoded }
+}
+
+extension Map3DErshuiStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
+}
+
+extension Map3DHexingStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHexingStationMesh.encoded }
+}
+
+extension Map3DHsinchuStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHsinchuStationMesh.encoded }
+}
+
+extension Map3DJingtongStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJingtongStationMesh.encoded }
+}
+
+extension Map3DNeiwanStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNeiwanStationMesh.encoded }
+}
+
+extension Map3DPingxiStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPingxiStationMesh.encoded }
+}
+
+extension Map3DRinanStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRinanStationMesh.encoded }
+}
+
+extension Map3DRuifangStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRuifangStationMesh.encoded }
+}
+
+extension Map3DShanjiaStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DShanjiaStationMesh.encoded }
+}
+
+extension Map3DShifenStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DShifenStationMesh.encoded }
+}
+
+extension Map3DShuiliStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DShuiliStationMesh.encoded }
+}
+
+extension Map3DTaichungOldStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOldStationMesh.encoded }
+}
+
+extension Map3DTainanStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTainanStationMesh.encoded }
 }

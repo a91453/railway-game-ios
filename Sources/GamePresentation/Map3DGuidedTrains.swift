@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: what the three guideway trains the local studio modelled
 /// (``Map3DGuidedMonorail``, ``Map3DGuidedMaglev``, ``Map3DGuidedSkyrail``)
@@ -174,4 +175,16 @@ public enum Map3DGuidedSkyrail {
                Map3DGuidedTrains.set(key, far: true, cab: { _ in model(cab: true, far: true) }, middle: { _ in model(cab: false, far: true) })],
         showcase: [Map3DShowcase.Entry(key, "Light monorail", "輕型單軌", .other, cars: 3, most: 6, gauge: 1.435)],
         triangles: 890...2_850, length: 11.95...12.05)
+}
+
+extension Map3DGuidedMaglev {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedMaglevMesh.encoded }
+}
+
+extension Map3DGuidedMonorail {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedMonorailMesh.encoded }
+}
+
+extension Map3DGuidedSkyrail {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedSkyrailMesh.encoded }
 }

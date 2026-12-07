@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1123: the Wenhu line's two fleets, Matra's VAL256 and
 /// Bombardier's 370 (the INNOVIA APM256), as the local studio modelled
@@ -74,4 +75,8 @@ extension Map3DPalette {
     public static let wenhuWindowBand = Map3DColor.rgb(0xA8B1C1)
     /// Decision 558's near-black of the rubber tyres and the 370's coupler recess.
     public static let wenhuRubber = Map3DColor.rgb(0x24292E)
+}
+
+extension Map3DWenhuTrains {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWenhuTrainsMesh.encoded }
 }

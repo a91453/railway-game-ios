@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 918: five more people the streets, platforms and bus stops
 /// show close up, beside decision 787's commuter
@@ -202,4 +203,12 @@ enum Map3DPedestrianBatch2 {
         Map3DPalette.sidewalk, Map3DPalette.platformEdge, Map3DPalette.lantern, Map3DPalette.terrazzo, Map3DStreetLife.shirts[9],
         Map3DPalette.timber, Map3DPalette.tankSteel, Map3DPalette.lantern, Map3DPalette.steel,
     ]
+}
+
+extension Map3DPedestrian {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPedestrianMesh.encoded }
+}
+
+extension Map3DPedestrianBatch2 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPedestrianBatch2Mesh.encoded }
 }

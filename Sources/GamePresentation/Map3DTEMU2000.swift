@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TEMU2000: the operating Puyuma's cars since decision 484 and the static
 /// studies' units; decision 905: the local studio's models in place of
@@ -123,4 +124,8 @@ public enum Map3DTEMU2000 {
         }
         return .flat(named: "temu2000-formation", from: builder.mesh)
     }
+}
+
+extension Map3DTEMU2000 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTEMU2000Mesh.encoded }
 }

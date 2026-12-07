@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: the National Taichung Theater (臺中國家歌劇院): a white
 /// box cut by curved openings, its glass walls behind them and the plaza
 /// before it. Modelled by the local studio from photographs
@@ -21,4 +23,8 @@ enum Map3DTaichungOpera {
         // The turned building and its plaza, 127 m by 143 m; the roof
         // 36.5 m.
         size: (126.99, 142.96, 36.5))
+}
+
+extension Map3DTaichungOpera {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOperaMesh.encoded }
 }

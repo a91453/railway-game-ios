@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: Hong Kong's Peak Tram car of 2022 (the sixth generation),
 /// the two coupled cars as one model, as the local studio modelled it in
@@ -65,4 +66,8 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
+}
+
+extension Map3DHKPeakTram {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKPeakTramMesh.encoded }
 }

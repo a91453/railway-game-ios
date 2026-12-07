@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1116: three of JR Kyushu's sightseeing trains, as the local
 /// studio modelled them from photographs (`a91453/railway-assets-private-2`,
@@ -212,4 +213,16 @@ extension Map3DTrainSet {
                         centre: car(.third))
         }
     }
+}
+
+extension Map3DKyushuAsoboy {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuAsoboyMesh.encoded }
+}
+
+extension Map3DKyushuTamatebako {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuTamatebakoMesh.encoded }
+}
+
+extension Map3DKyushuYufuinNoMori {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuYufuinNoMoriMesh.encoded }
 }

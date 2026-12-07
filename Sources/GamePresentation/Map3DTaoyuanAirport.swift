@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 561: the Taoyuan Airport MRT's cars by their roles; decision
 /// 1124: as the local studio modelled them from photographs
@@ -95,4 +96,8 @@ extension Map3DPalette {
     public static let tymetroPurple = Map3DColor.rgb(0xB57BC8)
     /// Decision 1124: the express's and the DMB's magenta-purple band under their windows.
     public static let tymetroDeepPurple = Map3DColor.rgb(0x9A4FB0)
+}
+
+extension Map3DTaoyuanAirport {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaoyuanAirportMesh.encoded }
 }

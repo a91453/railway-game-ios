@@ -16,6 +16,8 @@
 // 31.5840, 130.5420 shifted -25.35 m east and +15.63 m north in
 // ``RealWorldFrame`` metres). Decision 1213.
 
+import Map3DMeshData
+
 /// Kagoshima-Chuo Station in Kagoshima Prefecture on Kyushu's map (decision 1213).
 enum Map3DKagoshimaChuoStation {
     /// stoneWhite (cityConcreteWalls[4]), tileWhite, silverPanel (roof),
@@ -59,4 +61,8 @@ enum Map3DKagoshimaChuoStation {
         station: Map3DStationLandmark(railHeight: 12.0, suppressesPlatforms: .elevated),
         // 355.16 m east–west by 244.70 m north–south, 91.00 m tall.
         size: (355.16, 244.70, 91.00))
+}
+
+extension Map3DKagoshimaChuoStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaChuoStationMesh.encoded }
 }

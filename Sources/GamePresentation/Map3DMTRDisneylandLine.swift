@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 852: the four-car train of Hong Kong's Disneyland Resort line
 /// (the three trains rebuilt in 2005 from the urban lines' first cars of
@@ -92,4 +93,8 @@ extension Map3DTrainSet {
                         tail: litLenses(model(.cab).turned, front: false), single: nil, pantograph: model(.pantograph))
         }
     }
+}
+
+extension Map3DMTRDisneylandLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTRDisneylandLineMesh.encoded }
 }

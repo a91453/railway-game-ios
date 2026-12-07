@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 893: the four-car train of Fukuoka's subway Nanakuma line (its
 /// small linear-motor cars), as the local studio modelled it in Blender
@@ -102,4 +103,8 @@ extension Map3DTrainSet {
                         single: nil, middleBack: model(.middle).turned)
         }
     }
+}
+
+extension Map3DFukuokaNanakumaLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaNanakumaLineMesh.encoded }
 }

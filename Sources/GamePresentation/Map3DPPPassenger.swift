@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Independently built PP push-pull passenger-car study. This is a static asset,
 /// not an operating train or a push-pull-control implementation. Dimensions and
@@ -272,4 +273,8 @@ extension StationKitBuilder {
             for dx: Float in [-0.65, 0.65] { box(x + dx, 0.90, side, 0.10, 0.38, 0.12, dark) }
         }
     }
+}
+
+extension Map3DPPPassenger {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPPPassengerMesh.encoded }
 }

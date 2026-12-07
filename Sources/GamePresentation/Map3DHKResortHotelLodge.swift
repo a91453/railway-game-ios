@@ -16,6 +16,8 @@
 // (22.3074309, 114.0382341). Decision 1198 (decision 1110 §7: neutral
 // geographic/architectural naming only).
 
+import Map3DMeshData
+
 /// Penny's Bay expedition courtyard resort hotel on Lantau, Hong Kong (decision 1198).
 enum Map3DHKResortHotelLodge {
     /// ballast (flat mechanical roofs), cityRoofs2 (cityRoofs[2], curved lobby
@@ -49,4 +51,8 @@ enum Map3DHKResortHotelLodge {
         plinth: Map3DPalette.limestoneWarm,
         // 206.00 m east–west by 195.94 m north–south, 27.51 m tall.
         size: (206.00, 195.94, 27.51))
+}
+
+extension Map3DHKResortHotelLodge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortHotelLodgeMesh.encoded }
 }

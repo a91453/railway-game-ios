@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// FUSE-TERMINAL-HALL: the local studio's vaulted terminal hall
 /// (`a91453/railway-assets-private-2`
@@ -151,4 +152,12 @@ extension StationKitBuilder {
         guard let model = flagship.model(far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
+}
+
+extension Map3DStationCommercialBuilding {
+    static var encoded: [String: String] { Map3DMeshData.Map3DStationCommercialBuildingMesh.encoded }
+}
+
+extension Map3DTerminalHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTerminalHallMesh.encoded }
 }

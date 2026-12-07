@@ -8,6 +8,8 @@
 // 1.9° anticlockwise (+x along 88.1° toward Kinko Bay, -x facing the entrance
 // plaza) and written by `tools/landmarks/glb_to_swift.py --centre --turn 1.9` (``encoded``).
 
+import Map3DMeshData
+
 /// Io World Kagoshima City Aquarium.
 enum Map3DKagoshimaAquarium {
     /// tankSteel, steel, tileWhite, trainRed, aquaBlue, concrete, roof, dark:
@@ -31,4 +33,8 @@ enum Map3DKagoshimaAquarium {
         palette: palette,
         encoded: encoded,
         size: (123.31, 84.79, 31.00))
+}
+
+extension Map3DKagoshimaAquarium {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaAquariumMesh.encoded }
 }

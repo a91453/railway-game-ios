@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 839: the eight-car train of Hong Kong's Tuen Ma line (the
 /// trains built from 2003 for the West Rail and Ma On Shan lines, joined
@@ -89,4 +90,8 @@ extension Map3DTrainSet {
                         middleBack: model(.car).turned, pantographBack: model(.pantograph).turned, centreBack: model(.car).turned)
         }
     }
+}
+
+extension Map3DMTRTuenMaLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTRTuenMaLineMesh.encoded }
 }

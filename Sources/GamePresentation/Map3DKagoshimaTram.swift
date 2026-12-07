@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1116: the Kagoshima City Tram's three low-floor trams, the
 /// 1000, 7500 and 7000 types, as the local studio modelled them from
@@ -126,4 +127,8 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
+}
+
+extension Map3DKagoshimaTram {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTramMesh.encoded }
 }

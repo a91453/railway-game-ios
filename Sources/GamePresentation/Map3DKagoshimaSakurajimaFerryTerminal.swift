@@ -8,6 +8,8 @@
 // 52.4° clockwise (+x along 142.4°, -y facing the south-west landside plaza)
 // and written by `tools/landmarks/glb_to_swift.py --centre --turn -52.4` (``encoded``).
 
+import Map3DMeshData
+
 /// Sakurajima Ferry Terminal (Kagoshima Port side).
 enum Map3DKagoshimaSakurajimaFerryTerminal {
     /// slate, tankSteel, tileWhite, dark, portal, redBrick, concrete, copper:
@@ -31,4 +33,8 @@ enum Map3DKagoshimaSakurajimaFerryTerminal {
         palette: palette,
         encoded: encoded,
         size: (84.61, 100.36, 14.50))
+}
+
+extension Map3DKagoshimaSakurajimaFerryTerminal {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSakurajimaFerryTerminalMesh.encoded }
 }

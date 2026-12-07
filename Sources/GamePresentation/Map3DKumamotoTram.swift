@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1041 (continued): the Kumamoto City Tram's two-section
 /// low-floor tram (the 0800 type's, from 2009), its two sections and the
@@ -77,4 +78,8 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
+}
+
+extension Map3DKumamotoTram {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoTramMesh.encoded }
 }
