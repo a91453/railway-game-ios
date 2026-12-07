@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Hong Kong's surveyed street levels, for the roads' beds (decision 1176).
+"""Hong Kong's surveyed street levels, for the roads' beds (decisions 1176, 1218).
 
     python3 -I tools/hk-map/build_hk_road_levels.py fetch <work>
-    python3 -I tools/hk-map/build_hk_road_levels.py build <work> [--pack <folder>]
+    python3 -I tools/hk-map/build_hk_road_levels.py build <work> [--dtm "Digital Terrain Model.tif"] [--pack <folder>]
 
 The game's roads lie on the drawn ground, 64 m triangles of whole-metre
 corners (decisions 124, 737, 865): on Hong Kong's slopes a road's long
@@ -10,8 +10,8 @@ profile bends at every facet. The Lands Department's 3D Pedestrian Network
 (CSDI dataset `landsd_rcd_1637222018065_52265`, layer `PedestrianRoute`,
 465,892 lines on the HK1980 Grid, each vertex with its surveyed level in
 metres over the Principal Datum) gives the true level of the pavements and
-crossings along almost every street. `fetch` pages the layer through the
-portal's FeatureServer into `<work>/ped.jsonl` (some 100 MB, ten minutes).
+crossings along most streets. `fetch` pages the layer through the portal's
+FeatureServer into `<work>/ped.jsonl` (some 100 MB, ten minutes).
 
 `build` reads the roads the game draws (the zoom-14 `transportation` lines
 of the pack's `basemap.pmtiles`; no bridge, tunnel or motorway) and, every
@@ -19,32 +19,33 @@ of the pack's `basemap.pmtiles`; no bridge, tunnel or motorway) and, every
 
 1. the surveyed level: the median of the outdoor footways', service lanes',
    traffic islands', run-ins' and crossings' points (`KINDS`) within the
-   road's half width and 6 m; gaps up to 60 m are bridged, and the profile
-   is averaged over 30 m;
-2. the game's bed as near as this tool can tell it (the pack's
-   `heights.dat`, the highest across the road's width; the game's own 64 m
-   grid is laid from wherever a game starts, so its facets are not these);
-3. the target: the surveyed profile lifted by the smooth part (a Gaussian
-   of 30 m) of the difference between the two, and by that difference's
-   spread (so the target lies over the ground most of the way and the game,
-   which never cuts a road into the ground, can follow it).
+   road's half width and 6 m, with gaps up to 60 m bridged;
+2. with `--dtm` (the Lands Department's 5 m Digital Terrain Model GeoTIFF,
+   `DTM_EAST`, `DTM_NORTH`, `DTM_STEP`), samples lacking pedestrian network
+   points (steep lanes and rural roads outside the pedestrian network) sample
+   the 5 m DTM bilinearly on dry HKSAR land (excluding `-9999` nodata, water
+   from `water.json`, and uncovered zero-filled areas outside HK), align
+   smoothly across pedestrian-network transitions with zero step, and bridge
+   gaps up to 60 m;
+3. the combined profile is averaged over 30 m and written directly as `target`
+   (decision 1218: decision 1182 cuts up to 10 m and fills up to 8 m with
+   vertical retaining walls, removing decision 1176's upward bias over the
+   64 m ground).
 
-So the target keeps the street's true grades and leaves out the facets; it
-is not the street's true height over the sea (the terrain model stands a
-metre or so over the streets, being whole metres). The targets are drawn
-into a grid of `CELL` degrees (some 8.9 x 8.2 m) round each road's line,
-the nearest road's where two reach a cell, and evened out between cells
-whose levels are within a slope of each other (roads that meet), not
-across roads at different heights on a hillside. A target fades over
-`FADE` metres towards a road with no surveyed level (a bridge's end, a
-motorway, an unsurveyed lane), where the game's own bed goes on.
+The targets are drawn into a grid of `CELL` degrees (some 8.9 x 8.2 m)
+round each road's line, the nearest road's where two reach a cell, and
+evened out between cells whose levels are within a slope of each other
+(roads that meet), not across roads at different heights on a hillside. A
+target fades over `FADE` metres towards a road with no level (a bridge's
+end, a motorway, water or outside HK), where the game's own bed goes on.
 
 Written as `road_levels.dat` in the form of the heights file
 (`build_slope_grid.py`'s `encode_heights`, magic `HKRL`): each cell 0
 (no target) or `1 + (decimetres + 2000) * 4 + (quarters of weight - 1)`
 as a 16-bit pattern, read by `StreetLevelGrid` (GamePresentation).
 
-Needs numpy, scipy and mapbox-vector-tile (Python, the data tools' only).
+Needs numpy, scipy, mapbox-vector-tile, and (with `--dtm`) tifffile and
+imagecodecs.
 """
 import argparse
 import gzip
@@ -67,6 +68,9 @@ STEP = 2.0
 FADE = 40.0
 #: Half widths by the base map's class, metres (the game's, rounded up).
 HALF = {'trunk': 8, 'primary': 7.5, 'secondary': 6.5, 'tertiary': 5.5, 'minor': 4.5, 'service': 3}
+#: Lands Department 5 m DTM (EPSG:2326, `build_hk_ground_grids.py`).
+DTM_EAST, DTM_NORTH, DTM_STEP = 800_000.0, 848_000.0, 5.0
+DTM_NODATA = -9999
 
 
 def fetch(work):
@@ -140,28 +144,114 @@ def varint_reader(data):
     return read, lambda: position
 
 
-def heights_grid(path):
-    """The pack's heights file as an array, with its north, west and cell."""
+def load_dtm(dtm_path):
+    """Load Lands Department 5 m DTM GeoTIFF and build a 100 m coverage mask
+    (True on HKSAR land within 300 m of non-zero DTM, False in Shenzhen / sea)."""
     import numpy as np
-    data = open(path, 'rb').read()
-    north, west, cell = struct.unpack_from('<ddd', data, 8)
-    rows, columns = struct.unpack_from('<II', data, 32)
-    offsets = struct.unpack_from(f'<{rows + 1}I', data, 40)
-    start = 40 + 4 * (rows + 1)
-    grid = np.zeros((rows, columns))
-    for row in range(rows):
-        body = data[start + offsets[row]:start + offsets[row + 1]]
-        read, at = varint_reader(body)
-        out, height = [], 0
-        while at() < len(body):
-            value = read()
-            if value == 0:
-                out.extend([height] * read())
-            else:
-                height += (value >> 1) ^ -(value & 1)
-                out.append(height)
-        grid[row, :len(out)] = out[:columns]
-    return grid, north, west, cell
+    import tifffile
+    from scipy.ndimage import binary_dilation
+
+    dtm = tifffile.imread(dtm_path)
+    nz = (dtm != DTM_NODATA) & (dtm != 0)
+    bh, bw = dtm.shape[0] // 20, dtm.shape[1] // 20
+    coarse = nz[:bh * 20, :bw * 20].reshape(bh, 20, bw, 20).any(axis=(1, 3))
+    covered = binary_dilation(coarse, structure=np.ones((7, 7), dtype=bool))
+    return dtm, covered
+
+
+def dtm_at(dtm, covered, e, n, is_water):
+    """Bilinearly sample 5 m DTM at HK1980 `(e, n)`, excluding nodata, water and
+    uncovered regions outside HK."""
+    import numpy as np
+
+    dtm_rows, dtm_cols = dtm.shape
+    cov_rows, cov_cols = covered.shape
+    c = (e - DTM_EAST) / DTM_STEP
+    r = (DTM_NORTH - n) / DTM_STEP
+    inside = (r >= 0) & (r <= dtm_rows - 1) & (c >= 0) & (c <= dtm_cols - 1) & (~is_water)
+    out = np.full(len(e), np.nan, dtype=np.float64)
+    if not inside.any():
+        return out
+    ri, ci = r[inside], c[inside]
+    r0 = np.minimum(np.floor(ri).astype(np.int64), dtm_rows - 2)
+    c0 = np.minimum(np.floor(ci).astype(np.int64), dtm_cols - 2)
+    fr, fc = ri - r0, ci - c0
+    cov = covered[np.minimum(r0 // 20, cov_rows - 1), np.minimum(c0 // 20, cov_cols - 1)]
+    total = np.zeros(len(ri), dtype=np.float64)
+    weight = np.zeros(len(ri), dtype=np.float64)
+    for dr, dc, w in ((0, 0, (1 - fr) * (1 - fc)), (0, 1, (1 - fr) * fc), (1, 0, fr * (1 - fc)), (1, 1, fr * fc)):
+        val = dtm[r0 + dr, c0 + dc]
+        ok = (val != DTM_NODATA) & cov
+        total += np.where(ok, val.astype(np.float64) * w, 0.0)
+        weight += np.where(ok, w, 0.0)
+    out[inside] = np.where(weight > 0.25, total / np.maximum(weight, 1e-6), np.nan)
+    return out
+
+
+def bridge_gaps(level, max_gap_m=60.0):
+    """Bridge interior gaps up to `max_gap_m` along a sampled road profile."""
+    import numpy as np
+
+    has = np.isfinite(level)
+    if not has.any():
+        return level, has
+    index = np.arange(len(level))
+    known = index[has]
+    before = known[np.clip(np.searchsorted(known, index, side='right') - 1, 0, len(known) - 1)]
+    after = known[np.clip(np.searchsorted(known, index), 0, len(known) - 1)]
+    inside = (before <= index) & (after >= index) & ((after - before) * STEP <= max_gap_m)
+    return np.where(inside, np.interp(index, known, level[has]), np.nan), inside
+
+
+def merge_ped_and_dtm(ped_level, ped_has, dtm_level, dtm_has):
+    """Merge 3D Pedestrian Network and 5 m DTM profiles, keeping pedestrian
+    network where available and smoothly aligning DTM across transitions."""
+    import numpy as np
+
+    has = ped_has | dtm_has
+    if not ped_has.any():
+        return np.where(dtm_has, dtm_level, np.nan), has
+    if not (dtm_has & ~ped_has).any():
+        return np.where(ped_has, ped_level, np.nan), has
+    both = ped_has & dtm_has
+    if not both.any():
+        return np.where(ped_has, ped_level, np.where(dtm_has, dtm_level, np.nan)), has
+    index = np.arange(len(ped_level))
+    b_idx = np.flatnonzero(both)
+    b_diff = np.clip(ped_level[b_idx] - dtm_level[b_idx], -8.0, 8.0)
+    interp_diff = np.interp(index, b_idx, b_diff)
+    pos = np.searchsorted(b_idx, index)
+    d_left = np.where(pos > 0, (index - b_idx[np.maximum(pos - 1, 0)]) * STEP, np.inf)
+    d_right = np.where(pos < len(b_idx), (b_idx[np.minimum(pos, len(b_idx) - 1)] - index) * STEP, np.inf)
+    dist_m = np.minimum(d_left, d_right)
+    in_short_gap = (pos > 0) & (pos < len(b_idx)) & ((b_idx[np.minimum(pos, len(b_idx) - 1)] - b_idx[np.maximum(pos - 1, 0)]) * STEP <= 160)
+    offset = np.where(in_short_gap, interp_diff, interp_diff * np.exp(-dist_m / 40.0))
+    merged = np.where(ped_has, ped_level, np.where(dtm_has, dtm_level + offset, np.nan))
+    return merged, has
+
+
+def refresh_manifest(pack, has_dtm):
+    """Update `pack.json` byte sizes and `road_levels.dat` sources without requiring osmium."""
+    path = os.path.join(pack, 'pack.json')
+    if not os.path.exists(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        manifest = json.load(f)
+    files = manifest.get('files', {})
+    if 'road_levels.dat' in files:
+        files['road_levels.dat']['bytes'] = os.path.getsize(os.path.join(pack, 'road_levels.dat'))
+        sources = {
+            'the levels of the pavements and crossings along each street': 'Lands Department 3D Pedestrian Network',
+            'which roads are drawn': 'OpenStreetMap',
+        }
+        if has_dtm:
+            sources['the 5 m terrain model along streets outside the pedestrian network'] = 'Lands Department DTM'
+        sources['the smoothing, the 0.00008 degree cells and the fade'] = 'this project'
+        files['road_levels.dat']['sources'] = sources
+        manifest['bytes'] = sum(entry['bytes'] for entry in files.values())
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, separators=(',', ':'))
+        f.write('\n')
 
 
 def base_map_roads(path, zoom=14):
@@ -249,12 +339,11 @@ def base_map_roads(path, zoom=14):
     return roads
 
 
-def build(work, pack):
+def build(work, pack, dtm_path=None):
     import numpy as np
-    from scipy.ndimage import gaussian_filter, gaussian_filter1d
     from scipy.spatial import cKDTree
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'real-world-population'))
-    from build_slope_grid import encode_heights
+    from build_slope_grid import encode_heights, water_mask
 
     cache = os.path.join(work, 'ped.npy')
     if not os.path.exists(cache):
@@ -269,20 +358,35 @@ def build(work, pack):
             points.append(np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1]), np.interp(t, s, p[:, 2])])
         np.save(cache, np.vstack(points))
     surveyed = np.load(cache).astype(np.float64)
-    tree = cKDTree(surveyed[:, :2])
     print('surveyed points', len(surveyed))
 
-    ground, north, west, cell = heights_grid(os.path.join(pack, 'heights.dat'))
-    # The game levels its ground about as much (decision 737).
-    ground = ground + np.clip(gaussian_filter(ground, 2.0, truncate=1.5) - ground, -3, 3)
+    dtm = covered_dtm = w_mask = None
+    w_north = w_west = w_cell = 0.0
+    w_rows = w_cols = 0
+    if dtm_path:
+        dtm, covered_dtm = load_dtm(dtm_path)
+        water_path = os.path.join(pack, 'water.json')
+        if os.path.exists(water_path):
+            w_data = json.load(open(water_path, encoding='utf-8'))
+            w_mask = water_mask(w_data)
+            w_north, w_west, w_cell = w_data['north'], w_data['west'], w_data['cellDegrees']
+            w_rows, w_cols = w_mask.shape
+        print('loaded 5 m DTM', dtm.shape)
+        # Drop elevated skywalks/podium decks (> 8 m above the 5 m DTM) so
+        # pedestrian overpasses do not pull ground roads underneath into the air.
+        c_p = (surveyed[:, 0] - DTM_EAST) / DTM_STEP
+        r_p = (DTM_NORTH - surveyed[:, 1]) / DTM_STEP
+        inb = (r_p >= 0) & (r_p < dtm.shape[0]) & (c_p >= 0) & (c_p < dtm.shape[1])
+        ri = np.clip(np.rint(r_p).astype(np.int64), 0, dtm.shape[0] - 1)
+        ci = np.clip(np.rint(c_p).astype(np.int64), 0, dtm.shape[1] - 1)
+        dtm_p = dtm[ri, ci]
+        cov_p = covered_dtm[np.minimum(ri // 20, covered_dtm.shape[0] - 1), np.minimum(ci // 20, covered_dtm.shape[1] - 1)]
+        elevated = inb & (dtm_p != DTM_NODATA) & cov_p & ((surveyed[:, 2] - dtm_p) > 8.0)
+        if elevated.any():
+            surveyed = surveyed[~elevated]
+            print('filtered elevated pedestrian points (> DTM + 8 m):', int(elevated.sum()))
 
-    def ground_at(lat, lon):
-        r, c = (north - lat) / cell - 0.5, (lon - west) / cell - 0.5
-        r0 = np.clip(np.floor(r).astype(int), 0, ground.shape[0] - 2)
-        c0 = np.clip(np.floor(c).astype(int), 0, ground.shape[1] - 2)
-        fr, fc = r - r0, c - c0
-        return (ground[r0, c0] * (1 - fr) * (1 - fc) + ground[r0, c0 + 1] * (1 - fr) * fc
-                + ground[r0 + 1, c0] * fr * (1 - fc) + ground[r0 + 1, c0 + 1] * fr * fc)
+    tree = cKDTree(surveyed[:, :2])
 
     middle = math.radians((EXTENT[1] + EXTENT[3]) / 2)
     east_metres, north_metres = 111320 * math.cos(middle), 110574
@@ -290,8 +394,9 @@ def build(work, pack):
     # What each road sample would draw: cell, distance from the line,
     # target, weight; and the samples with no target (the fade's ends).
     drawn = {name: [] for name in ('cell', 'away', 'target', 'fade')}
-    bare, covered_length, length = [], 0.0, 0.0
+    bare, ped_length, dtm_length, covered_length, length = [], 0.0, 0.0, 0.0, 0.0
     reach = 8
+    by_half = {}
     for properties, line in base_map_roads(os.path.join(pack, 'basemap.pmtiles')):
         kind, structure = properties.get('class'), properties.get('brunnel')
         lonlat = np.array(line)
@@ -310,49 +415,73 @@ def build(work, pack):
         length += s[-1]
         half = HALF[kind]
         e, n = hk80(lat, lon)
-        level = np.array([np.median(surveyed[near, 2]) if near else np.nan for near in tree.query_ball_point(np.c_[e, n], half + 6)])
-        has = np.isfinite(level)
-        # Gaps of up to 60 m bridged; longer ones and the ends stay bare.
-        index = np.arange(len(t))
-        if has.any():
-            known = index[has]
-            before = known[np.clip(np.searchsorted(known, index, side='right') - 1, 0, len(known) - 1)]
-            after = known[np.clip(np.searchsorted(known, index), 0, len(known) - 1)]
-            inside = (before <= index) & (after >= index) & ((after - before) * STEP <= 60)
-            level = np.where(inside, np.interp(index, known, level[has]), np.nan)
-            has = inside
-        if has.sum() * STEP < 30:
-            bare.extend(np.c_[x, y])
-            continue
-        bare.extend(np.c_[x, y][~has])
-        covered_length += has.sum() * STEP
-        filled = np.interp(index, index[has], level[has])
-        width = max(1, round(30 / STEP))
-        filled = np.convolve(np.pad(filled, (width // 2, width // 2), mode='edge'), np.ones(width) / width, mode='valid')[:len(t)]
-        dx, dy = np.gradient(x), np.gradient(y)
-        norm = np.hypot(dx, dy) + 1e-9
-        across = np.arange(-half, half + 0.1, 1.5)
-        bed = np.max([ground_at((y + o * dx / norm) / north_metres, (x - o * dy / norm) / east_metres) for o in across], axis=0) - 0.15
-        over = bed - filled
-        smooth = gaussian_filter1d(over, 30 / STEP, mode='nearest')
-        spread = np.sqrt(gaussian_filter1d((over - smooth) ** 2, 30 / STEP, mode='nearest'))
-        target = filled + smooth + spread
-        # Fades to nothing at the ends of what is surveyed.
-        ends = np.flatnonzero(~has)
-        fade = np.ones(len(t)) if len(ends) == 0 else np.clip(np.abs(index[:, None] - ends[None, :]).min(1) * STEP / FADE, 0, 1)
-        radius = half + reach
-        span_r, span_c = math.ceil(radius / (CELL * north_metres)), math.ceil(radius / (CELL * east_metres))
-        r0, c0 = np.floor((EXTENT[3] - lat) / CELL).astype(int), np.floor((lon - EXTENT[0]) / CELL).astype(int)
-        for dr in range(-span_r, span_r + 1):
-            for dc in range(-span_c, span_c + 1):
-                r, c = r0 + dr, c0 + dc
-                away = np.hypot(((c + 0.5) * CELL + EXTENT[0]) * east_metres - x, (EXTENT[3] - (r + 0.5) * CELL) * north_metres - y)
-                keep = has & (away <= radius) & (r >= 0) & (r < rows) & (c >= 0) & (c < columns)
-                drawn['cell'].append((r * columns + c)[keep])
-                drawn['away'].append(away[keep].astype(np.float32))
-                drawn['target'].append(target[keep].astype(np.float32))
-                drawn['fade'].append(fade[keep].astype(np.float32))
-    print('roads on the ground %.0f km, with a surveyed level %.0f km' % (length / 1000, covered_length / 1000))
+        by_half.setdefault(half, []).append((x, y, lon, lat, e, n, float(s[-1])))
+
+    z_ped = surveyed[:, 2]
+    width = max(1, round(30 / STEP))
+    for half, group in by_half.items():
+        pts = np.vstack([np.c_[e, n] for _, _, _, _, e, n, _ in group])
+        hits = tree.query_ball_point(pts, half + 6, workers=-1)
+        raw_all = np.array([np.median(z_ped[near]) if near else np.nan for near in hits])
+        del hits
+        pos_in_group = 0
+        for x, y, lon, lat, e, n, road_len in group:
+            count = len(x)
+            ped_raw = raw_all[pos_in_group:pos_in_group + count]
+            pos_in_group += count
+            ped_level, ped_has = bridge_gaps(ped_raw)
+            if dtm is not None:
+                if w_mask is not None:
+                    wr = np.clip(np.floor((w_north - lat) / w_cell).astype(np.int64), 0, w_rows - 1)
+                    wc = np.clip(np.floor((lon - w_west) / w_cell).astype(np.int64), 0, w_cols - 1)
+                    in_grid = (lat <= w_north) & (lat > w_north - w_rows * w_cell) & (lon >= w_west) & (lon < w_west + w_cols * w_cell)
+                    is_water = in_grid & w_mask[wr, wc]
+                else:
+                    is_water = np.zeros(count, dtype=bool)
+                dtm_raw = dtm_at(dtm, covered_dtm, e, n, is_water)
+                dtm_level, dtm_has = bridge_gaps(dtm_raw)
+                level, has = merge_ped_and_dtm(ped_level, ped_has, dtm_level, dtm_has)
+            else:
+                level, has = ped_level, ped_has
+
+            # Keep short (<30 m) tile/intersection stubs when >=50% covered so
+            # they do not punch bare fade-out holes into surrounding intersections.
+            enough = has.any() and ((road_len < 30 and has.mean() >= 0.5) or has.sum() * STEP >= 30)
+            if not enough:
+                bare.extend(np.c_[x, y])
+                continue
+            bare.extend(np.c_[x, y][~has])
+            ped_length += (has & ped_has).sum() * STEP
+            dtm_length += (has & ~ped_has).sum() * STEP
+            covered_length += has.sum() * STEP
+            index = np.arange(count)
+            filled = np.interp(index, index[has], level[has])
+            filled = np.convolve(np.pad(filled, (width // 2, width // 2), mode='edge'), np.ones(width) / width, mode='valid')[:count]
+            # Decision 1218: output true smoothed surveyed/DTM profile without decision 1176's upward bias.
+            target = filled
+            # Fades to nothing at the ends of what is surveyed.
+            ends = np.flatnonzero(~has)
+            if len(ends) == 0:
+                fade = np.ones(count)
+            else:
+                pos = np.searchsorted(ends, index)
+                d_left = np.where(pos > 0, (index - ends[np.maximum(pos - 1, 0)]) * STEP, np.inf)
+                d_right = np.where(pos < len(ends), (ends[np.minimum(pos, len(ends) - 1)] - index) * STEP, np.inf)
+                fade = np.clip(np.minimum(d_left, d_right) / FADE, 0, 1)
+            radius = half + reach
+            span_r, span_c = math.ceil(radius / (CELL * north_metres)), math.ceil(radius / (CELL * east_metres))
+            r0, c0 = np.floor((EXTENT[3] - lat) / CELL).astype(int), np.floor((lon - EXTENT[0]) / CELL).astype(int)
+            for dr in range(-span_r, span_r + 1):
+                for dc in range(-span_c, span_c + 1):
+                    r, c = r0 + dr, c0 + dc
+                    away = np.hypot(((c + 0.5) * CELL + EXTENT[0]) * east_metres - x, (EXTENT[3] - (r + 0.5) * CELL) * north_metres - y)
+                    keep = has & (away <= radius) & (r >= 0) & (r < rows) & (c >= 0) & (c < columns)
+                    drawn['cell'].append((r * columns + c)[keep])
+                    drawn['away'].append(away[keep].astype(np.float32))
+                    drawn['target'].append(target[keep].astype(np.float32))
+                    drawn['fade'].append(fade[keep].astype(np.float32))
+    print('roads on the ground %.1f km, covered %.1f km (3D ped %.1f km, 5 m DTM %.1f km)' % (
+        length / 1000, covered_length / 1000, ped_length / 1000, dtm_length / 1000))
     cells, away, target, fade = (np.concatenate(drawn[name]) for name in ('cell', 'away', 'target', 'fade'))
     # The nearest line's where several reach a cell.
     order = np.lexsort((away, cells))
@@ -387,6 +516,7 @@ def build(work, pack):
     data = encode_heights(grid.reshape(rows, columns), {'north': EXTENT[3], 'west': EXTENT[0], 'cellDegrees': CELL}, magic=b'HKRL')
     with open(os.path.join(pack, 'road_levels.dat'), 'wb') as out:
         out.write(data)
+    refresh_manifest(pack, dtm_path is not None)
     print('cells', int(keep.sum()), 'bytes', len(data))
 
 
@@ -395,5 +525,6 @@ if __name__ == '__main__':
     parser.add_argument('step', choices=('fetch', 'build'))
     parser.add_argument('work')
     parser.add_argument('--pack', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'RailwayGameApp', 'Resources', 'MapPacks', 'hongkong'))
+    parser.add_argument('--dtm', help='optional Lands Department 5 m Digital Terrain Model GeoTIFF to fill streets outside the 3D Pedestrian Network')
     args = parser.parse_args()
-    fetch(args.work) if args.step == 'fetch' else build(args.work, args.pack)
+    fetch(args.work) if args.step == 'fetch' else build(args.work, args.pack, args.dtm)

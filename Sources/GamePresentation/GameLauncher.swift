@@ -2718,7 +2718,8 @@ public struct RealWorldData: Sendable {
     }
 
     /// Reads `taiwan_population.json`, `taiwan_places.json`,
-    /// `taiwan_water.json`, `taiwan_heights.dat`, `taiwan_coverage.dat`
+    /// `taiwan_water.json`, `taiwan_heights.dat` (and optional
+    /// `taiwan_road_levels.dat`, decision 1218), `taiwan_coverage.dat`
     /// (decision 147), `taiwan_place_names.json` (decision 159),
     /// `taiwan_station_landmarks.json` (decision 569),
     /// `taiwan_no_build.json` (decision 385 (續)), `taiwan_sight_visitors.json`
@@ -2762,7 +2763,9 @@ public struct RealWorldData: Sendable {
             places?.noBuild = taiwan.map { $0.adding(land) } ?? land
         }
         let water = grid("taiwan_water", WaterGrid.init(data:))
-        let heights = grid("taiwan_heights", ext: "dat", HeightGrid.init(data:))
+        var heights = grid("taiwan_heights", ext: "dat", HeightGrid.init(data:))
+        // Decision 1218: Taiwan's surveyed street levels go with its ground when bundled.
+        heights?.streetLevels = (try? file("taiwan_road_levels", "dat")).flatMap { try? StreetLevelGrid(data: $0) }
         var coverage = grid("taiwan_coverage", ext: "dat", CoverageGrid.init(data:))
         // Decision 1025: the land prices go with the coverage.
         coverage?.landPrice = grid("taiwan_land_price", ext: "dat", LandPriceGrid.init(data:))

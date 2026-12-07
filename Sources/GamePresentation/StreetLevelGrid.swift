@@ -1,37 +1,61 @@
 import Foundation
 import GameCore
 
-// Decision 1176: the surveyed levels of a city's streets
-// (`MapPacks/hongkong/road_levels.dat`, made by
-// `tools/hk-map/build_hk_road_levels.py` from the Lands Department's 3D
-// Pedestrian Network, whose docstring gives how): for each cell of some
-// 9 m along a surveyed street, the height its road's bed aims at, in
-// metres over the sea, and how much of it holds there (a quarter to the
-// whole; it fades towards a road with no surveyed level). The grid is laid
-// on the Earth, not on a game's 64 m grid, which lies wherever that game
-// started; a road's bed reads it where the road is
-// (``Map3DScene/Builder/bedLevel(at:along:half:onBridge:)``).
+// Decision 1176 (`HKRL` v1) and Decision 1218 (`STRL` v2): the surveyed
+// levels of a city's or country's streets (`MapPacks/<city>/road_levels.dat`
+// or `taiwan_road_levels.dat`): for each cell along a surveyed street, the
+// height its road's bed aims at, in metres over the sea, and how much of it
+// holds there (a quarter to the whole; it fades towards a road with no
+// surveyed level). The grid is laid on the Earth, not on a game's 64 m
+// grid, which lies wherever that game started; a road's bed reads it where
+// the road is (``Map3DRoadBed``).
 //
-// In the form of the heights file (``HeightGrid``), under the magic
-// `HKRL`: a cell is 0, with no level, or
-// `1 + (decimetres + 2000) * 4 + (quarters - 1)` as a 16-bit pattern.
+// In the form of the heights file (``HeightGrid``):
+// - v1 under magic `HKRL` (version 1): a cell is 0, with no level, or
+//   `1 + (decimetres + 2000) * 4 + (quarters - 1)` as a 16-bit pattern
+//   (0.1 m steps from -200.0 m up to +1,438.2 m).
+// - v2 under magic `STRL` (version 2): a cell is 0, with no level, or
+//   `1 + step * 4 + (quarters - 1)` where `step = round((level + 100) * 4)`
+//   as a 16-bit pattern (0.25 m steps from -100.00 m up to +3,995.50 m
+//   within `1...65532`, max `step = 16382`).
 
-/// Decision 1176: the levels a city's surveyed streets aim at.
+/// Decision 1176 / 1218: the levels a map's surveyed streets aim at.
 public final class StreetLevelGrid: Sendable {
-    let grid: HeightGrid
-
-    /// Reads a pack's street levels. Throws for a file out of shape, as
-    /// ``HeightGrid/init(data:)`` does.
-    public init(data: Data) throws {
-        grid = try HeightGrid(data: data, magic: "HKRL")
+    enum Format: Sendable {
+        case v1
+        case v2
     }
 
-    /// What a cell's number says: its level in metres and its weight, or
-    /// `nil` for a cell with none.
+    let grid: HeightGrid
+    let format: Format
+
+    /// Reads a street levels grid (`HKRL` v1 or `STRL` v2). Throws for a
+    /// file out of shape, as ``HeightGrid/init(data:)`` does.
+    public init(data: Data) throws {
+        grid = try HeightGrid(data: data, accepted: [("HKRL", 1), ("STRL", 2)])
+        format = grid.version == 2 ? .v2 : .v1
+    }
+
+    /// What a v1 (`HKRL`) cell's number says: its level in metres and its
+    /// weight, or `nil` for a cell with none.
     static func cell(_ value: Int16) -> (level: Float, weight: Float)? {
+        cell(value, format: .v1)
+    }
+
+    /// What a cell's number says under `format`: its level in metres and
+    /// its weight, or `nil` for a cell with none.
+    static func cell(_ value: Int16, format: Format) -> (level: Float, weight: Float)? {
         let pattern = Int(UInt16(bitPattern: value))
         guard pattern > 0 else { return nil }
-        return (Float((pattern - 1) / 4 - 2000) / 10, Float((pattern - 1) % 4 + 1) / 4)
+        let weight = Float((pattern - 1) % 4 + 1) / 4
+        let step = (pattern - 1) / 4
+        switch format {
+        case .v1:
+            return (Float(step - 2000) / 10, weight)
+        case .v2:
+            guard pattern <= 65_532 else { return nil }
+            return (Float(step) * 0.25 - 100, weight)
+        }
     }
 
     /// The level the street at (`latitude`, `longitude`) aims at and how
@@ -48,7 +72,7 @@ public final class StreetLevelGrid: Sendable {
         for (r, wy) in [(row, 1 - fy), (row + 1, fy)] {
             guard let values = grid.rowMemo.row(r, unpack: { grid.row(r) }) else { continue }
             for (c, wx) in [(column, 1 - fx), (column + 1, fx)] {
-                guard let found = Self.cell(values[c]) else { continue }
+                guard let found = Self.cell(values[c], format: format) else { continue }
                 level += found.level * wy * wx
                 share += wy * wx
                 weight += found.weight * wy * wx

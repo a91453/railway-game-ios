@@ -379,9 +379,9 @@ def varints(values):
     return out
 
 
-def encode_heights(heights, data, magic=b'TWHG'):
+def encode_heights(heights, data, magic=b'TWHG', version=1):
     """The heights file's bytes (see the module's docstring); another grid
-    of whole numbers in the same form under another `magic`."""
+    of whole numbers in the same form under another `magic` and `version`."""
     rows, columns = heights.shape
     body = []
     offsets = [0]
@@ -403,7 +403,7 @@ def encode_heights(heights, data, magic=b'TWHG'):
         encoded = varints(numbers)
         body.append(encoded.tobytes())
         offsets.append(offsets[-1] + len(encoded))
-    header = magic + struct.pack('<HHdddII', 1, 0, data['north'], data['west'], data['cellDegrees'], rows, columns)
+    header = magic + struct.pack('<HHdddII', version, 0, data['north'], data['west'], data['cellDegrees'], rows, columns)
     return header + struct.pack(f'<{len(offsets)}I', *offsets) + b''.join(body)
 
 

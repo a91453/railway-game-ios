@@ -343,10 +343,11 @@ SOURCES = {
     "landcover.dat": {"covers (the 2025 land use grid's 10 m classes, the most of each 1.875 arc-second cell's, folded into eight)": PLAND,
                       "the sea, OpenStreetMap's water": OSM, "the fold and the 3 × 3 majority": OURS},
     "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": LANDSD},
-    # Decision 1176 (build_hk_road_levels.py).
+    # Decisions 1176 and 1218 (build_hk_road_levels.py).
     "road_levels.dat": {"the levels of the pavements and crossings along each street": LANDSD_PEDESTRIAN,
-                        "which roads are drawn": OSM, "the ground they are fitted to (heights.dat)": LANDSD,
-                        "the fit, the 0.00005 degree cells and the fade": OURS},
+                        "which roads are drawn": OSM,
+                        "the 5 m terrain model along streets outside the pedestrian network": LANDSD,
+                        "the smoothing, the 0.00008 degree cells and the fade": OURS},
     "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS},
     "track_stations.geojson": {"geometry": OSM, "name (checked against MTR's list)": OSM, "name of 茘景 and 茘枝角 (MTR's form of 荔)": MTR, "color": OSM,
                                "code (MTR's station code)": MTR},

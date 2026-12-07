@@ -118,6 +118,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DRoadBridgeBuilder.swift",
         "Sources/GamePresentation/Map3DRoadBridgePiers.swift",
         "Sources/GamePresentation/Map3DRoadBed.swift",
+        "Sources/GamePresentation/StreetLevelGrid.swift",
         "Sources/GamePresentation/Map3DRoadGrade.swift",
         "Sources/GamePresentation/Map3DRoadTunnels.swift",
         "Sources/GamePresentation/Map3DRoadMarkings.swift",
@@ -719,6 +720,10 @@ final class Map3DPlacementAuditTests: XCTestCase {
         let worldRegion = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
         var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: worldRegion, world: world, heights: session.heights)
         builder.state.water.grid = session.water
+        // Decision 1176: the surveyed levels the roads' beds aim at.
+        if let grid = session.heights?.streetLevels {
+            builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: frame, originX: at.x, originY: at.y)
+        }
         // As ``Map3DScene`` builds it (Map3DSceneAssembly.swift).
         builder.levelGround(under: snapshot)
         var real = Map3DBaseMap(tiles: tiles, frame: frame, region: worldRegion, originX: at.x, originY: at.y,

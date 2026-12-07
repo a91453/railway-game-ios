@@ -87,11 +87,11 @@ python3 -I tools/hk-map/build_hk_landcover.py fetch /tmp/hk/landuse
 python3 -I tools/hk-map/build_hk_landcover.py build /tmp/hk/landuse RailwayGameApp/Resources/MapPacks/hongkong
 swift test --skip-build --filter "HongKongLandCoverTests|HongKongRailwaysTests"
 
-# 11. 香港街道的實測高度（決策 1176）：road_levels.dat，並更新 pack.json（build_hk_mtr.py 的 SOURCES 有它的來源）。
-#     地政總署「三維行人道路網」，CSDI 資料集 landsd_rcd_1637222018065_52265，經 FeatureServer 分頁取（約 10 分鐘、100 MB，不進 repo）。
-pip install numpy scipy mapbox-vector-tile
+# 11. 香港街道的實測高度（決策 1176、1218）：road_levels.dat，並更新 pack.json（build_hk_mtr.py 的 SOURCES 有它的來源）。
+#     地政總署「三維行人道路網」（CSDI landsd_rcd_1637222018065_52265，經 FeatureServer 分頁取，約 100 MB）與第 8 步的 5 m DTM（補齊未涵蓋巷道）。
+pip install numpy scipy mapbox-vector-tile tifffile imagecodecs
 python3 -I tools/hk-map/build_hk_road_levels.py fetch /tmp/hk/ped
-python3 -I tools/hk-map/build_hk_road_levels.py build /tmp/hk/ped
+python3 -I tools/hk-map/build_hk_road_levels.py build /tmp/hk/ped --dtm "/tmp/hk/Digital Terrain Model.tif"
 swift test --skip-build --filter "StreetLevelGridTests|HongKongRailwaysTests"
 ```
 
