@@ -93,6 +93,13 @@
 
 - 2026-10-10 的資料（Overture `2026-09-23.1`）：1,118,307 格有建物，平均 18.7%，85,482 格在一半以上；2.1 MB。
 
+## 道路實測高程（決策 1224）
+
+`build_tw_road_levels.py` 直接讀取本機內政部地政司 2026 年版 20 公尺數值地形模型（`moi-dtm-2026`，本島＋金門＋蘭嶼／小琉球，澎湖／馬祖／綠島等離島則線性內插回退至 `taiwan_heights.dat`），沿 `BaseMap/taiwan.pmtiles`（`z=14`）地面道路幾何取樣、依 `taiwan_water.json` 排除水域並做 30 m 平滑與 4 級邊緣權重衰減，編碼為 `STRL` v2 格式之 `RailwayGameApp/Resources/RealWorld/taiwan_road_levels.dat`（與芬蘭 `PR 1`／九州 `PR 2` 共用 `tools/real-world-population/road_levels_grid.py` 引擎與 `Sources/GamePresentation/StreetLevelGrid.swift` 解碼器）：
+
+- 全台格網 `60,521 × 52,500`（`0.00008°`，約 `8.2–8.9 m` 解析度），收錄 `511,857` 條地面道路（`139,544.01 km`）、`63,968,980` 個有效高程格，檔案大小 `82,186,045` bytes（`78.38 MiB`）。
+- 若未放置 `taiwan_road_levels.dat`，`RealWorldData.load` 與 `RealWorldFiles.install` 皆可靜默略過並維持原 `taiwan_heights.dat` 邏輯。
+
 ## 重新產生
 
 ```sh

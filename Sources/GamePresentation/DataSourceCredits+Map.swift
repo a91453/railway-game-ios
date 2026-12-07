@@ -118,6 +118,28 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: "Copernicus DEM", url: copernicusDEMURL),
                     ]
                 ),
+                // Decision 1224: the surveyed levels of Taiwan's ground streets
+                // (`taiwan_road_levels.dat`, STRL v2), sampled from MOI 20 m DTM
+                // with `taiwan_heights.dat` (Copernicus DEM) fallback for
+                // outlying islands along OpenStreetMap's ground roads.
+                DataSourceCredit(
+                    id: "taiwanStreetLevels",
+                    title: language.text("Taiwan’s street levels", "台灣的街道高度"),
+                    detail: language.text(
+                        "On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.",
+                        "台灣的 3D 地圖上，台灣本島與金門道路沿實測 20 公尺地形起伏，離島並接回既有地形。"
+                    ),
+                    notice: language.text(
+                        "Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. ",
+                        "內政部地政司 2026 年「2026年版全臺灣20公尺網格數值地形模型DTM資料」（未涵蓋的離島接回 Copernicus DEM GLO-30／GLO-90），沿 © OpenStreetMap 貢獻者（ODbL 1.0）道路中心線取樣並平滑。"
+                    ) + openGovernmentAttribution(in: language),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("The dataset", "資料集"), url: moiTerrainURL),
+                        openGovernmentLicense(in: language),
+                        DataSourceCredit.Link(title: "Copernicus DEM", url: copernicusDEMURL),
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // Decision 811: what covers the countryside's ground,
                 // and where the 3D map's forests have trees; CC BY 4.0
                 // asks for the project's own credit line.
