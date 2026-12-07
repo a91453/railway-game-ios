@@ -344,8 +344,10 @@ struct RealLineDepotSite: Sendable {
     /// each.
     static let hashimoto = RealLineDepotSite(
         line: "fksubway:N", english: "Hashimoto Depot", chinese: "橋本車輛基地",
-        junction: (33.556400, 130.318700),
-        yard: ((33.556720, 130.318180), (33.557800, 130.316400)),
+        // Decision 1226: aligned collinearly along the GSI-calibrated Nanakuma
+        // Line west tangent out of Hashimoto (312.35°, 240–505 m NW of station).
+        junction: (33.556305, 130.319446),
+        yard: ((33.556669, 130.318968), (33.557909, 130.317335)),
         sidings: 19, beyond: "橋本", compact: true
     )
 

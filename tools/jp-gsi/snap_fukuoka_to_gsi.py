@@ -74,6 +74,17 @@ class LateralOffsetRule:
 
 
 @dataclasses.dataclass(frozen=True)
+class ExtraRtcodeZone:
+    """Allow an extra GSI vt_rtcode (e.g. JR at Meinohama) only inside a local bbox."""
+
+    rtcode: str
+    min_lat: float
+    max_lat: float
+    min_lon: float
+    max_lon: float
+
+
+@dataclasses.dataclass(frozen=True)
 class SystemProfile:
     """Declarative calibration profile for a Fukuoka/Kyushu MapPack subsystem."""
 
@@ -91,6 +102,7 @@ class SystemProfile:
     max_node_turn_deg: float = 130.0
     tile_buffer_m: float = 30.0
     include_sidings_near: tuple[tuple[float, float, float], ...] = ()
+    extra_rtcode_zones: tuple[ExtraRtcodeZone, ...] = ()
     recover_missing_bridges: bool = False
     min_recovered_bridge_m: float = 20.0
     lateral_offsets: tuple[LateralOffsetRule, ...] = ()
@@ -234,6 +246,19 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.4,
         probe_step_m=25.0,
         tile_buffer_m=40.0,
+        # Meinohama (姪濱) is a joint JR Chikuhi / Fukuoka Subway Kuko Line
+        # station; GSI tags the viaduct & station tracks west of Muromi as
+        # vt_rtcode="JR". Allow "JR" ONLY in Meinohama so underground K/N
+        # sections near Hakata never snap to surface JR tracks.
+        extra_rtcode_zones=(
+            ExtraRtcodeZone(
+                rtcode="JR",
+                min_lat=33.5800,
+                max_lat=33.5880,
+                min_lon=130.3150,
+                max_lon=130.3350,
+            ),
+        ),
     ),
 }
 
@@ -292,6 +317,17 @@ WAVE1A_QA_SPOTS: dict[str, list[dict[str, Any]]] = {
         {"slug": "kgt_chuo", "title": "KGT: 鹿兒島中央站前–高見馬場", "lat": 31.5840, "lon": 130.5430, "radius_m": 320.0},
         {"slug": "kgt_takamibaba", "title": "KGT: 高見馬場–天文館通 (1/2 分岔)", "lat": 31.5908, "lon": 130.5515, "radius_m": 260.0},
         {"slug": "kgt_korimoto", "title": "KGT: 郡元末端 (2號線 END_BACK 收編段)", "lat": 31.5646, "lon": 130.5453, "radius_m": 320.0},
+    ],
+    "nishi-kyushu-shinkansen": [
+        {"slug": "nk_takeo_onsen", "title": "NK: 武雄溫泉起點與 11 番線對面轉乘接力海鷗", "lat": 33.1962, "lon": 130.0231, "radius_m": 450.0},
+        {"slug": "nk_isahaya", "title": "NK: 諫早站高架彎道與河川橋補齊", "lat": 32.8520, "lon": 130.0410, "radius_m": 520.0},
+        {"slug": "nk_nagasaki", "title": "NK: 長崎終點高架站區 (貼合 jp-station-nagasaki)", "lat": 32.7523, "lon": 129.8696, "radius_m": 450.0},
+    ],
+    "fksubway": [
+        {"slug": "fks_meinohama", "title": "fksubway K: 姪濱站高架端點 (局部 JR 標籤白名單)", "lat": 33.5836, "lon": 130.3256, "radius_m": 450.0},
+        {"slug": "fks_nakasu_kawabata", "title": "fksubway K/H: 中洲川端地下交會段", "lat": 33.5945, "lon": 130.4062, "radius_m": 420.0},
+        {"slug": "fks_hakata_nanakuma", "title": "fksubway K/N: 博多地下段 (避免吸附地面 JR)", "lat": 33.5898, "lon": 130.4196, "radius_m": 450.0},
+        {"slug": "fks_kaizuka", "title": "fksubway H: 貝塚終點段", "lat": 33.6315, "lon": 130.4254, "radius_m": 420.0},
     ],
 }
 
@@ -616,13 +652,21 @@ def _feature_matches_or_local_siding(
 ) -> bool:
     if feature_matches_profile(props, profile):
         return True
-    if not profile.include_sidings_near or sample_latlon is None:
+    if sample_latlon is None:
         return False
     rt = str(props.get("vt_rtcode") or "")
     sd = str(props.get("vt_sngldbl") or "")
+    la, lo = sample_latlon
+    if profile.extra_rtcode_zones and not (profile.exclude_sngldbl and sd in profile.exclude_sngldbl):
+        if any(
+            z.rtcode == rt and z.min_lat <= la <= z.max_lat and z.min_lon <= lo <= z.max_lon
+            for z in profile.extra_rtcode_zones
+        ):
+            return True
+    if not profile.include_sidings_near:
+        return False
     if rt != "側線" and sd != "側線":
         return False
-    la, lo = sample_latlon
     return any(haversine_m(la, lo, zlat, zlon) <= zrad for zlat, zlon, zrad in profile.include_sidings_near)
 
 
@@ -650,7 +694,7 @@ def load_clipped_railcl_features(
                 continue
             props = feat["properties"]
             base_match = feature_matches_profile(props, profile)
-            if not base_match and not profile.include_sidings_near:
+            if not base_match and not profile.include_sidings_near and not profile.extra_rtcode_zones:
                 continue
             state = str(props.get("vt_railstate") or "")
             sd = str(props.get("vt_sngldbl") or "")
