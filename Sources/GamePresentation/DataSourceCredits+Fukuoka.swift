@@ -38,13 +38,14 @@ extension DataSourceCredits {
                         "九州新幹線博多到鹿兒島中央全線，十二個車站有中文、英文與日文站名，含瑞穗、櫻花、燕子號停站模式，照估計的時刻行駛。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、月台、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與九州旅客鐵道、日本政府沒有任何關係。"
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、月台、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線與漏標橋梁以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與九州旅客鐵道、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // Decision 1028: the Relay Kamome, Hakata to Takeo-Onsen
@@ -120,13 +121,14 @@ extension DataSourceCredits {
                         "JR西日本山陽新幹線博多到新岩國，七個車站有中文、英文與日文站名，照估計的時刻行駛。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with West Japan Railway Company or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與西日本旅客鐵道、日本政府沒有任何關係。"
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with West Japan Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線與漏標橋梁以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與西日本旅客鐵道、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // Decision 1041: the Kumamoto City Tram's Lines A and B
@@ -184,12 +186,13 @@ extension DataSourceCredits {
                         "鹿兒島市電 1、2 系統，電車站有中文、英文與日文站名，照它的時刻表行駛。"
                     ),
                     notice: language.text(
-                        "Stops, their names and the timetable: Kagoshima City Transportation Bureau’s route map and timetables at each stop (鹿児島市交通局), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kagoshima City Transportation Bureau.",
-                        "電車站、站名與時刻表：鹿兒島市交通局的路線圖與各站時刻表，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與鹿兒島市交通局沒有任何關係。"
+                        "Stops, their names and the timetable: Kagoshima City Transportation Bureau’s route map and timetables at each stop (鹿児島市交通局), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with the Kagoshima City Transportation Bureau.",
+                        "電車站、站名與時刻表：鹿兒島市交通局的路線圖與各站時刻表，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與鹿兒島市交通局沒有任何關係。"
                     ),
                     links: [
                         DataSourceCredit.Link(title: language.text("Kagoshima City Transportation Bureau", "鹿兒島市交通局"), url: "https://www.kotsu-city-kagoshima.jp/"),
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
