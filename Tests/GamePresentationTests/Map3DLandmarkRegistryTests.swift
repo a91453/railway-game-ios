@@ -192,6 +192,10 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// courtyard 5,447, modern Art Deco 2,218) — reached 101,131 near
     /// triangles inside one 8.192 km square (whole-map Hong Kong GPU meshes
     /// 24.72 MB, well within the 36 MB cap).
+    /// Decision 1227: 42 MB, once Kyushu's third station batch (Saga,
+    /// Miyazaki, and Beppu stations) took the Japan map's whole-map landmark
+    /// GPU mesh total to 36.90 MB across eight prefectures and Yamaguchi
+    /// (a game builds only the land tiles it owns, decision 969).
     func testTheBudgets() {
         let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
@@ -226,7 +230,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 }
             }
             XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 36_000_000, "\(map): every landmark's meshes, near and far")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 42_000_000, "\(map): every landmark's meshes, near and far")
         }
     }
 

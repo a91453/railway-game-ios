@@ -203,5 +203,8 @@ extension Map3DLandmarkRegistry {
         Map3DKagoshimaChuoStation.registration,
         Map3DNagasakiStation.registration,
         Map3DOitaStation.registration,
+        Map3DSagaStation.registration,
+        Map3DMiyazakiStation.registration,
+        Map3DBeppuStation.registration,
     ]
 }
