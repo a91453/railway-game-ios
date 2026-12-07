@@ -264,14 +264,79 @@ enum MapPackDownloader {
     static func download(_ city: OverseasMap) {
         guard isAvailable else { return }
         // MAP-PACK-UPDATE: one on the device that was not taken (not
-        // whole, or of another version) is fetched whole if asking does
-        // not mend it; nothing is read from it meanwhile.
+        // whole, or of another version) or failed to fetch is fetched whole
+        // if asking does not mend it; nothing is read from it meanwhile.
         var refetch = false
-        if case .refused = MapPackDownloads.status(city) { refetch = !city.isCarried }
+        switch MapPackDownloads.status(city) {
+        case .refused, .failed:
+            refetch = !city.isCarried
+        default:
+            break
+        }
         MapPackChoices.set(city, removed: false)
         if city.downloadsOnDemand { MapPackChoices.set(city, wanted: true) }
         MapPackDownloads.note(city, .downloading)
         keepFetching(city, refetch: refetch)
+    }
+
+    /// Compact, human-readable description of an `AssetPackManager` / XPC /
+    /// Commerce error so problem reports identify the exact code, underlying
+    /// cause, and failing pack without being truncated by verbose `URLSession`
+    /// task dumps.
+    private static func describeError(_ error: Error) -> String {
+        if let fetchError = error as? FetchError { return fetchError.text }
+        let ns = error as NSError
+        var parts = ["\(ns.domain)(\(ns.code)) \(ns.localizedDescription)"]
+        if let packID = ns.userInfo["BAAssetPackIdentifierErrorKey"] as? String {
+            parts.append("pack=\(packID)")
+        }
+        if let url = (ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString
+            ?? ns.userInfo["NSErrorFailingURLStringKey"] as? String
+        {
+            parts.append("url=\(url)")
+        }
+        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+            parts.append("underlying=\(underlying.domain)(\(underlying.code)) \(underlying.localizedDescription)")
+        }
+        return parts.joined(separator: "; ")
+    }
+
+    /// Resolves every asset pack in `ids` using the iOS 27 `manifest` API when
+    /// available (falling back to iOS 26 `assetPack(withID:)`), returning both
+    /// the resolved packs and a compact `id:vN` manifest summary for reports.
+    private static func resolvePacks(_ ids: [String], from manager: AssetPackManager) async throws -> (packs: [AssetPack], summary: String) {
+        var packs: [AssetPack] = []
+        if #available(iOS 27, *) {
+            let manifest: AssetPackManifest
+            do {
+                manifest = try await manager.manifest
+            } catch {
+                throw FetchError(text: "manifest: \(describeError(error))")
+            }
+            let manifestSummary = manifest.assetPacks
+                .sorted { $0.id < $1.id }
+                .map { "\($0.id.replacingOccurrences(of: "mappack-", with: "")):v\($0.version)" }
+                .joined(separator: ",")
+            for id in ids {
+                guard let pack = manifest.assetPack(withID: id) else {
+                    throw FetchError(text: "manifest-missing(\(id), seen=[\(manifestSummary)])")
+                }
+                packs.append(pack)
+            }
+            return (packs, manifestSummary)
+        } else {
+            for id in ids {
+                do {
+                    packs.append(try await manager.assetPack(withID: id))
+                } catch {
+                    throw FetchError(text: "assetPack(\(id)): \(describeError(error))")
+                }
+            }
+            let summary = packs
+                .map { "\($0.id.replacingOccurrences(of: "mappack-", with: "")):v\($0.version)" }
+                .joined(separator: ",")
+            return (packs, summary)
+        }
     }
 
     /// Decision 1118: has every asset pack of `city`'s map on the device
@@ -280,8 +345,7 @@ enum MapPackDownloader {
     /// packs' sizes together, those done counted whole.
     private static func ensure(_ ids: [String], of city: OverseasMap, latest: Bool = false) async throws {
         let manager = AssetPackManager.shared
-        var packs: [AssetPack] = []
-        for id in ids { packs.append(try await manager.assetPack(withID: id)) }
+        let (packs, manifestSummary) = try await resolvePacks(ids, from: manager)
         let total = Double(max(packs.reduce(0) { $0 + $1.downloadSize }, 1))
         var done = 0.0
         for pack in packs {
@@ -294,10 +358,15 @@ enum MapPackDownloader {
                 }
             }
             defer { watch.cancel() }
-            if latest, #available(iOS 26.4, *) {
-                try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: true)
-            } else {
-                try await manager.ensureLocalAvailability(of: pack)
+            do {
+                if #available(iOS 26.4, *) {
+                    try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: latest)
+                } else {
+                    try await manager.ensureLocalAvailability(of: pack)
+                }
+            } catch {
+                let shortID = pack.id.replacingOccurrences(of: "mappack-", with: "")
+                throw FetchError(text: "ensure(\(shortID) v\(pack.version), latest=\(latest), manifest=[\(manifestSummary)]): \(describeError(error))")
             }
             done += size
             MapPackDownloads.noteProgress(city, done / total)
@@ -315,7 +384,45 @@ enum MapPackDownloader {
         var refetchError: String?
         do {
             let manager = AssetPackManager.shared
-            try await ensure(city.assetPackIDs, of: city)
+            // 0.6.0 (164) on iOS 27.3: on-demand packs returned Commerce -88404
+            // when `ensure(..., latest: false)` hit a stale/superseded cached
+            // manifest, jumping straight to `catch` without refreshing via
+            // `checkForUpdates()`, asking for `requireLatestVersion: true`, or
+            // clearing stale local pack metadata. Recover in place before failing.
+            do {
+                try await ensure(city.assetPackIDs, of: city, latest: false)
+            } catch let initialError {
+                let initialText = describeError(initialError)
+                log.notice("map pack \(city.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
+                _ = try? await manager.checkForUpdates()
+                MapPackDownloads.restartProgress(city)
+                do {
+                    try await ensure(city.assetPackIDs, of: city, latest: true)
+                } catch let latestError {
+                    let latestText = describeError(latestError)
+                    let hasUsableCopy = MapPackDownloads.pack(city) != nil
+                        || take(city, from: manager, expected: nil) == nil
+                    guard !city.isCarried, refetch || !hasUsableCopy else {
+                        throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText)")
+                    }
+                    log.notice("map pack \(city.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
+                    refetched = true
+                    MapPackDownloads.forget(city)
+                    Copier(city: city, manager: manager).removeCopies()
+                    MapPackDownloads.note(city, .downloading)
+                    MapPackDownloads.restartProgress(city)
+                    for id in city.assetPackIDs {
+                        try? await manager.remove(assetPackWithID: id)
+                    }
+                    _ = try? await manager.checkForUpdates()
+                    do {
+                        try await ensure(city.assetPackIDs, of: city, latest: true)
+                    } catch let cleanError {
+                        let cleanText = describeError(cleanError)
+                        throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)")
+                    }
+                }
+            }
             var refusal = take(city, from: manager)
             // DEBUG-138: a pack whose `pack.json` is not the app's own is the
             // version an earlier build was given (0.6.0 (138) on the owner's
@@ -358,8 +465,8 @@ enum MapPackDownloader {
                     do {
                         try await ensure(ids, of: city, latest: true)
                     } catch {
-                        updateError = "latest: \(String(describing: error).prefix(160))"
-                        log.notice("map pack \(city.assetPackID, privacy: .public) latest update failed: \(String(describing: error), privacy: .public)")
+                        updateError = "latest: \(describeError(error).prefix(200))"
+                        log.notice("map pack \(city.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
                     refusal = take(city, from: manager)
                 }
@@ -381,8 +488,8 @@ enum MapPackDownloader {
                 do {
                     try await ensure(city.assetPackIDs, of: city, latest: true)
                 } catch {
-                    refetchError = "refetch latest: \(String(describing: error).prefix(160))"
-                    log.notice("map pack \(city.assetPackID, privacy: .public) refetch latest failed, trying default: \(String(describing: error), privacy: .public)")
+                    refetchError = "refetch latest: \(describeError(error).prefix(200))"
+                    log.notice("map pack \(city.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
                     try await ensure(city.assetPackIDs, of: city, latest: false)
                 }
                 refusal = take(city, from: manager)
@@ -410,7 +517,8 @@ enum MapPackDownloader {
                 for id in city.assetPackIDs {
                     try? await manager.remove(assetPackWithID: id)
                 }
-                try await ensure(city.assetPackIDs, of: city)
+                _ = try? await manager.checkForUpdates()
+                try await ensure(city.assetPackIDs, of: city, latest: true)
                 refusal = take(city, from: manager)
                 if refusal != nil {
                     MapPackDownloads.addToClue(city, "fetched again")
@@ -474,7 +582,7 @@ enum MapPackDownloader {
             // (taken once; asking again goes on).
             let existingPack = MapPackDownloads.pack(city) != nil
             if !city.isCarried, existingPack || take(city, from: AssetPackManager.shared, expected: nil) == nil {
-                let errorText = "fetch error: \(String(describing: error).prefix(160))"
+                let errorText = "fetch error: \(describeError(error).prefix(240))"
                 let copied = MapPackDownloads.way(city).flatMap { $0.hasPrefix("copied out:") ? $0 : nil }
                 let parts = [
                     refetched ? "fetched whole at the player's word" : (manualUpdate ? "update asked at the player's word" : nil),
@@ -487,7 +595,7 @@ enum MapPackDownloader {
                 MapPackDownloads.note(city, .earlier)
                 return .failed
             }
-            MapPackDownloads.note(city, .failed(String(describing: error)))
+            MapPackDownloads.note(city, .failed(describeError(error)))
             return .failed
         }
     }
@@ -697,6 +805,11 @@ enum MapPackDownloader {
     }
 
     private struct CopyFailure: Error, CustomStringConvertible {
+        let text: String
+        var description: String { text }
+    }
+
+    private struct FetchError: Error, CustomStringConvertible {
         let text: String
         var description: String { text }
     }

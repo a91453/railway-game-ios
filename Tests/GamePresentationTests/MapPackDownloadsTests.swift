@@ -517,7 +517,7 @@ final class MapPackDownloadsTests: XCTestCase {
             XCTAssertEqual(MapPackDownloads.report(of: [.hongKong]), "mappack-hongkong \(report)")
         }
         // A long error is cut, not carried whole.
-        XCTAssertEqual(MapPackStatus.failed(String(repeating: "x", count: 500)).reportText.count, "not fetched: ".count + 200)
+        XCTAssertEqual(MapPackStatus.failed(String(repeating: "x", count: 800)).reportText.count, "not fetched: ".count + 600)
         // The open cities are what a report lists unasked.
         XCTAssertEqual(MapPackDownloads.report(), "mappack-hongkong not fetched: no network; mappack-rovaniemi bundled; mappack-fukuoka bundled")
         MapPackDownloads.note(.fukuoka, .notAsked)
