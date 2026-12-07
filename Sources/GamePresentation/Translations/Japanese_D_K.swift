@@ -63,6 +63,7 @@ Demolition	解体費
 Demolition Preview ({0})	解体プレビュー（{0}棟）
 Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
+Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（未収録の離島は Copernicus DEM GLO-30 / GLO-90 で補完）、© OpenStreetMap contributors（ODbL 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
 Department store	百貨店
 Departure	発車
@@ -86,6 +87,7 @@ Detail	細部
 Did not reach the stop in time	停止位置に間に合わず
 Diesel railcar recordings	気動車の録音
 Difficulty	難易度
+Digiroad	Digiroad
 Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
@@ -201,6 +203,7 @@ Elevated +{0} m	高架 +{0} m
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
+Elevation model 2 m	2m数値標高モデル
 Elsewhere	その他
 Emergency brake	非常ブレーキ
 Empty	なし
@@ -312,8 +315,10 @@ First, build two stations	まず駅を2つ建設
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
+Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
+Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
 Flat	平坦
 Flat ground: track on this map is always level. Change it in New Game Options.	平坦な地形：この地図の線路は常に水平です。「ニューゲームの設定」で変更できます。
 Flat ground: track stays level whatever the heights here.	平坦な地形：ここの標高に関係なく線路は水平です。
@@ -403,6 +408,7 @@ Fukuoka’s buildings	福岡の建物
 Fukuoka’s hills and plains: how high the ground is where track is laid, and the hill shading of the map.	福岡の山と平野：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Fukuoka’s map	福岡の地図
 Fukuoka’s people	福岡の人口
+Fukuoka’s street levels	福岡の道路の高さ
 Fukuoka’s terrain	福岡の地形
 Full	満員
 Full railway museum	鉄道博物館の展示を満杯にする
@@ -554,6 +560,7 @@ Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glas
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
+Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.	香港の南港島線・東涌線で車庫連絡線に回送列車が滞留する不具合を修正し、夜間入庫と始発出庫が円滑になりました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
@@ -561,6 +568,7 @@ Hong Kong’s hills and sea: how high the ground is where track is laid, and the
 Hong Kong’s land use	香港の土地利用
 Hong Kong’s map	香港の地図
 Hong Kong’s people	香港の人口
+Hong Kong’s street levels	香港の道路の高さ
 Hong Kong’s terrain	香港の地形
 Hong Kong’s weather	香港の天気
 Horn	警笛
@@ -696,6 +704,7 @@ Japan's 3D streets now feature newly modelled horizontal traffic signals and fiv
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
 Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.	3D建物情報・写真フィルター・データ出典など残り全ての画面を網羅し、日本語UI翻訳が100%完了しました。
+Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。

@@ -49,6 +49,7 @@ Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
 Taiwan’s real freeway coaches and long highway buses between cities: their stops in order, the roads they take, when they leave and their fares.	台湾の実在の国道客運（高速バス）と都市間の公路客運：停留所の順序、経路、発車時刻、運賃。
+Taiwan’s street levels	台湾の道路の高さ
 Taiwan’s terrain	台湾の地形
 Taiwan’s weather	台湾の天気
 Take Back the Last Stop	直前の停車駅を取り消す
@@ -608,6 +609,7 @@ Took {0} off its line. A trip under way is finished.	{0}を路線から外しま
 Took {0} off the track.	{0}を線路から外しました。
 Top speed	最高速度
 Top {0} km/h · accelerates {1} · brakes {2} km/h/s	最高 {0} km/h · 加速 {1} · 減速 {2} km/h/s
+Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D buildings and platforms.	九州マップの鳥栖・鹿児島中央・長崎・大分・佐賀・宮崎・別府の7駅に、専用の3D駅舎とホームが加わりました。
 Total	合計
 Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
@@ -711,6 +713,7 @@ Transport	交通施設
 Transport Facility	交通施設
 Travel demand	移動需要
 Trends	推移
+Trimmed 3D background street crowds and halved them at 60×+ speed to reduce heat and save headroom while keeping all trains and buses.	3D街路の背景人車を適度に抑え、60倍速以上ではさらに半減して発熱を抑えつつ、列車とバスはすべて表示します。
 Trips	便数
 Trips a day	1日の旅客数
 Trips a day that took a scooter or a car, or found the fare too high.	1日のうち、バイクや車を使ったか、運賃が高すぎると感じた旅客数です。
