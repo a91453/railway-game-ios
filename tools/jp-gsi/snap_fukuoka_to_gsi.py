@@ -77,6 +77,9 @@ class SystemProfile:
     max_angle_deg: float = 75.0
     max_node_turn_deg: float = 130.0
     tile_buffer_m: float = 30.0
+    include_sidings_near: tuple[tuple[float, float, float], ...] = ()
+    recover_missing_bridges: bool = False
+    min_recovered_bridge_m: float = 20.0
 
 
 # Extensible registry for Wave 1A + future Wave 1B / 1C / 2 / 3 systems.
@@ -118,6 +121,11 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.5,
         probe_step_m=30.0,
         tile_buffer_m=60.0,
+        # Takeo-Onsen Track 10 (cross-platform transfer across Platform 10/11
+        # from Nishi-Kyushu Shinkansen Track 11) is tagged vt_rtcode="側線" in GSI.
+        include_sidings_near=((33.1967, 130.0238, 350.0),),
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "hohi-line": SystemProfile(
         name="hohi-line",
@@ -129,6 +137,8 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.5,
         probe_step_m=30.0,
         tile_buffer_m=50.0,
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "nippo-line": SystemProfile(
         name="nippo-line",
@@ -140,6 +150,8 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.5,
         probe_step_m=30.0,
         tile_buffer_m=55.0,
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "kyushu-shinkansen": SystemProfile(
         name="kyushu-shinkansen",
@@ -151,6 +163,8 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.8,
         probe_step_m=50.0,
         tile_buffer_m=160.0,
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "nishi-kyushu-shinkansen": SystemProfile(
         name="nishi-kyushu-shinkansen",
@@ -162,6 +176,8 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.5,
         probe_step_m=30.0,
         tile_buffer_m=40.0,
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "sanyo-shinkansen": SystemProfile(
         name="sanyo-shinkansen",
@@ -173,6 +189,8 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         simplify_tol_m=0.8,
         probe_step_m=50.0,
         tile_buffer_m=100.0,
+        recover_missing_bridges=True,
+        min_recovered_bridge_m=20.0,
     ),
     "fksubway": SystemProfile(
         name="fksubway",
@@ -201,6 +219,16 @@ WAVE1A_QA_SPOTS: dict[str, list[dict[str, Any]]] = {
         {"slug": "nagasaki_meganebashi_hamano", "title": "Nagasaki: 眼鏡橋–濱町商店街 (5彎道)", "lat": 32.7460, "lon": 129.8780, "radius_m": 240.0},
         {"slug": "nagasaki_shinchi_nishihamano", "title": "Nagasaki: 新地中華街–西濱町分岔口 (1/5)", "lat": 32.7433, "lon": 129.8755, "radius_m": 220.0},
         {"slug": "nagasaki_station_fork", "title": "Nagasaki: 長崎站前分岔口 (1/3 分流)", "lat": 32.7523, "lon": 129.8720, "radius_m": 240.0},
+    ],
+    "relay-kamome": [
+        {"slug": "rk_kohoku", "title": "RK: 江北站周邊 (原 29.3 m 真實地表偏移)", "lat": 33.2193, "lon": 130.1610, "radius_m": 450.0},
+        {"slug": "rk_saga", "title": "RK: 佐賀站周邊 (原 14.2 m 站場偏移)", "lat": 33.2643, "lon": 130.2974, "radius_m": 450.0},
+        {"slug": "rk_hakata_south", "title": "RK: 博多南側 (鹿兒島本線對齊＋美野島橋補齊＋並行新幹線辨別)", "lat": 33.5805, "lon": 130.4220, "radius_m": 650.0},
+        {"slug": "rk_takeshita", "title": "RK: 竹下站場與新幹線跨線橋 (原 14.6 m 外側股道)", "lat": 33.5680, "lon": 130.4325, "radius_m": 450.0},
+        {"slug": "rk_minami_fukuoka_bridge3", "title": "RK: 笹原–南福岡站場 (原 16.0 m 外側股道＋漏橋 #3 補齊)", "lat": 33.5438, "lon": 130.4582, "radius_m": 520.0},
+        {"slug": "rk_tosu", "title": "RK: 鳥栖站場段 (中心線對齊)", "lat": 33.3740, "lon": 130.5197, "radius_m": 450.0},
+        {"slug": "rk_shin_tosu_saga_bridges", "title": "RK: 新鳥栖–佐賀 河川橋補齊 (漏橋 #5/#6)", "lat": 33.2825, "lon": 130.3270, "radius_m": 520.0},
+        {"slug": "rk_takeo_onsen", "title": "RK: 武雄溫泉終點段 (10番線對面接續西九州新幹線)", "lat": 33.1967, "lon": 130.0238, "radius_m": 320.0},
     ],
 }
 
@@ -508,16 +536,43 @@ def collect_tiles_for_lines(
     return sorted(tiles)
 
 
-def load_clipped_railcl_polylines(
+@dataclasses.dataclass(frozen=True)
+class ClippedRailFeature:
+    """Clipped GSI RailCL polyline in local metres together with key semantic tags."""
+
+    xy: list[tuple[float, float]]
+    railstate: str
+    sngldbl: str
+    rtcode: str
+
+
+def _feature_matches_or_local_siding(
+    props: dict[str, Any],
+    profile: SystemProfile,
+    sample_latlon: tuple[float, float] | None = None,
+) -> bool:
+    if feature_matches_profile(props, profile):
+        return True
+    if not profile.include_sidings_near or sample_latlon is None:
+        return False
+    rt = str(props.get("vt_rtcode") or "")
+    sd = str(props.get("vt_sngldbl") or "")
+    if rt != "側線" and sd != "側線":
+        return False
+    la, lo = sample_latlon
+    return any(haversine_m(la, lo, zlat, zlon) <= zrad for zlat, zlon, zrad in profile.include_sidings_near)
+
+
+def load_clipped_railcl_features(
     tiles: list[tuple[int, int]],
     reader: Any,
     profile: SystemProfile,
     lat0: float,
     lon0: float,
     z: int = 16,
-) -> list[list[tuple[float, float]]]:
-    """Load, filter, clip to [0, extent]^2, and project GSI RailCL polylines to local metres."""
-    polylines: list[list[tuple[float, float]]] = []
+) -> list[ClippedRailFeature]:
+    """Load, filter, clip to [0, extent]^2, and project GSI RailCL polylines with metadata."""
+    features: list[ClippedRailFeature] = []
     for tx, ty in tiles:
         mvt = reader.get_tile(z, tx, ty)
         if not mvt:
@@ -530,18 +585,36 @@ def load_clipped_railcl_polylines(
         for feat in ldata["features"]:
             if feat["type"] != "LineString":
                 continue
-            if not feature_matches_profile(feat["properties"], profile):
+            props = feat["properties"]
+            base_match = feature_matches_profile(props, profile)
+            if not base_match and not profile.include_sidings_near:
                 continue
+            state = str(props.get("vt_railstate") or "")
+            sd = str(props.get("vt_sngldbl") or "")
+            rt = str(props.get("vt_rtcode") or "")
             for line in feat["geometry"]:
                 for clipped in clip_polyline_to_box(line, ext):
-                    pts_xy: list[tuple[float, float]] = []
-                    for px, py in clipped:
-                        la, lo = oq.tile_pixel_to_latlon(z, tx, ty, px, py, int(ext))
-                        pts_xy.append(oq.latlon_to_local(la, lo, lat0, lon0))
+                    pts_ll = [oq.tile_pixel_to_latlon(z, tx, ty, px, py, int(ext)) for px, py in clipped]
+                    if not base_match:
+                        if not any(_feature_matches_or_local_siding(props, profile, p) for p in (pts_ll[0], pts_ll[-1])):
+                            continue
+                    pts_xy = [oq.latlon_to_local(la, lo, lat0, lon0) for la, lo in pts_ll]
                     pts_xy = dedupe_consecutive(pts_xy, min_gap_m=0.05)
                     if len(pts_xy) >= 2 and polyline_length(pts_xy) >= 0.5:
-                        polylines.append(pts_xy)
-    return polylines
+                        features.append(ClippedRailFeature(xy=pts_xy, railstate=state, sngldbl=sd, rtcode=rt))
+    return features
+
+
+def load_clipped_railcl_polylines(
+    tiles: list[tuple[int, int]],
+    reader: Any,
+    profile: SystemProfile,
+    lat0: float,
+    lon0: float,
+    z: int = 16,
+) -> list[list[tuple[float, float]]]:
+    """Load, filter, clip to [0, extent]^2, and project GSI RailCL polylines to local metres."""
+    return [f.xy for f in load_clipped_railcl_features(tiles, reader, profile, lat0, lon0, z=z)]
 
 
 # --- Topological RailCL Graph --------------------------------------------------
@@ -1329,6 +1402,159 @@ def project_stations_and_insert_vertices(
     return shape_latlon, new_stations, st_stats
 
 
+def _merge_along_intervals(intervals: list[tuple[float, float]], gap_m: float = 3.0) -> list[tuple[float, float]]:
+    if not intervals:
+        return []
+    ordered = sorted(intervals)
+    merged: list[list[float]] = [[ordered[0][0], ordered[0][1]]]
+    for a, b in ordered[1:]:
+        if a <= merged[-1][1] + gap_m:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return [(a, b) for a, b in merged]
+
+
+def _subtract_intervals(
+    base: list[tuple[float, float]], covered: list[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for ga, gb in base:
+        pieces = [(ga, gb)]
+        for ea, eb in covered:
+            nxt: list[tuple[float, float]] = []
+            for pa, pb in pieces:
+                if eb <= pa or ea >= pb:
+                    nxt.append((pa, pb))
+                else:
+                    if pa < ea:
+                        nxt.append((pa, ea))
+                    if pb > eb:
+                        nxt.append((eb, pb))
+            pieces = nxt
+        out.extend(pieces)
+    return out
+
+
+GSI_RECOVERED_BRIDGE_NOTE = "Recovered from GSI optimal_bvmap RailCL (橋・高架)"
+
+
+def recover_missing_bridges_for_line(
+    structures: list[dict[str, Any]],
+    system_id: str,
+    line_id: str,
+    shape_latlon: list[list[float]],
+    railcl_features: list[ClippedRailFeature],
+    lat0: float,
+    lon0: float,
+    *,
+    match_tol_m: float = 3.0,
+    max_angle_deg: float = 25.0,
+    min_bridge_len_m: float = 20.0,
+    seam_gap_m: float = 3.0,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Append missing GSI `橋・高架` bridge spans along a snapped centerline without
+    removing or modifying existing `rail_structures.json` entries (preserving benign
+    short OSM bridges, manual station viaducts, and tunnels).
+
+    Matches only GSI `橋・高架` sub-segments that lie within `match_tol_m` AND have
+    tangent angle <= `max_angle_deg` relative to the snapped centerline, preventing
+    parallel viaducts (e.g. Kyushu Shinkansen beside Kagoshima Main Line) or overhead
+    crossings from being misattributed to this line.
+    """
+    shape_xy = [oq.latlon_to_local(p[0], p[1], lat0, lon0) for p in shape_latlon]
+    cum = cumulative_lengths(shape_xy)
+    total = cum[-1]
+    if total < 1.0:
+        return list(structures), {"recovered_count": 0, "recovered_total_m": 0.0, "recovered_spans": []}
+
+    # Project every tangent-compatible GSI 橋・高架 sub-segment lying directly on shape_xy
+    gsi_bridge_ivs: list[tuple[float, float]] = []
+    for feat in railcl_features:
+        if feat.railstate != "橋・高架":
+            continue
+        pl = feat.xy
+        for i in range(len(pl) - 1):
+            a, b = pl[i], pl[i + 1]
+            slen = math.hypot(b[0] - a[0], b[1] - a[1])
+            if slen < 0.2:
+                continue
+            mid = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]))
+            dm, sm, _, mtan = project_point_to_polyline(mid, shape_xy, cum)
+            if dm > match_tol_m:
+                continue
+            stan = ((b[0] - a[0]) / slen, (b[1] - a[1]) / slen)
+            ang = angle_deg(stan, mtan)
+            if min(ang, 180.0 - ang) > max_angle_deg:
+                continue
+            win_lo = max(0.0, sm - slen - 10.0)
+            win_hi = min(total, sm + slen + 10.0)
+            da, sa, _, _ = project_point_to_polyline(a, shape_xy, cum, min_s=win_lo, max_s=win_hi)
+            db, sb, _, _ = project_point_to_polyline(b, shape_xy, cum, min_s=win_lo, max_s=win_hi)
+            if da <= match_tol_m and db <= match_tol_m and abs(sb - sa) >= 0.5:
+                gsi_bridge_ivs.append((min(sa, sb), max(sa, sb)))
+
+    gsi_merged = _merge_along_intervals(gsi_bridge_ivs, gap_m=seam_gap_m)
+
+    # Collect intervals already covered by existing bridge or tunnel structures on this line
+    existing_ivs: list[tuple[float, float]] = []
+    for st in structures:
+        if st.get("line") != line_id:
+            continue
+        if st.get("kind") not in ("bridge", "tunnel"):
+            continue
+        pts_lonlat = st.get("points", [])
+        if len(pts_lonlat) < 2:
+            continue
+        p0 = oq.latlon_to_local(pts_lonlat[0][1], pts_lonlat[0][0], lat0, lon0)
+        p1 = oq.latlon_to_local(pts_lonlat[-1][1], pts_lonlat[-1][0], lat0, lon0)
+        d0, s0, _, _ = project_point_to_polyline(p0, shape_xy, cum)
+        d1, s1, _, _ = project_point_to_polyline(p1, shape_xy, cum)
+        if d0 <= 25.0 and d1 <= 25.0 and abs(s1 - s0) >= 0.5:
+            existing_ivs.append((min(s0, s1), max(s0, s1)))
+    existing_merged = _merge_along_intervals(existing_ivs, gap_m=2.0)
+
+    uncovered = _subtract_intervals(gsi_merged, existing_merged)
+    out = list(structures)
+    recovered_spans: list[dict[str, Any]] = []
+    recovered_total = 0.0
+
+    for pa, pb in uncovered:
+        span_len = pb - pa
+        if span_len < min_bridge_len_m:
+            continue
+        sub = extract_subpolyline(shape_xy, cum, pa, pb)
+        sub = douglas_peucker(sub, 0.25)
+        if len(sub) < 2:
+            continue
+        pts_lonlat: list[list[float]] = []
+        for x, y in sub:
+            la, lo = oq.local_to_latlon(x, y, lat0, lon0)
+            pts_lonlat.append([round(lo, 6), round(la, 6)])
+        out.append({
+            "way": None,
+            "system": system_id,
+            "kind": "bridge",
+            "points": pts_lonlat,
+            "note": GSI_RECOVERED_BRIDGE_NOTE,
+            "line": line_id,
+        })
+        recovered_total += span_len
+        recovered_spans.append({
+            "start_m": round(pa, 1),
+            "end_m": round(pb, 1),
+            "length_m": round(span_len, 1),
+            "start": [pts_lonlat[0][1], pts_lonlat[0][0]],
+            "end": [pts_lonlat[-1][1], pts_lonlat[-1][0]],
+        })
+
+    return out, {
+        "recovered_count": len(recovered_spans),
+        "recovered_total_m": round(recovered_total, 1),
+        "recovered_spans": recovered_spans,
+    }
+
+
 def snap_structures_for_line(
     structures: list[dict[str, Any]],
     line_id: str,
@@ -1485,8 +1711,10 @@ def render_comparison_svg(
     after_lines: list[dict[str, Any]],
     out_path: Path,
     profile: SystemProfile,
+    structures_after: list[dict[str, Any]] | None = None,
+    context_shapes: list[list[list[float]]] | None = None,
 ) -> None:
-    """Render a top-down Before(red) / After(green) / GSI RailCL(blue) / RdEdg(gray) QA SVG."""
+    """Render a top-down Before(red) / After(green) / GSI RailCL(blue/orange) / RdEdg(gray) QA SVG."""
     size = 1000
     header_h = 46
     footer_h = 68
@@ -1506,7 +1734,8 @@ def render_comparison_svg(
     # Load RdEdg and RailCL around spot
     tiles = oq.tiles_for_bbox(center_lat, center_lon, radius_m + 30.0, z=16)
     rdedg_lines: list[list[tuple[float, float]]] = []
-    railcl_lines: list[list[tuple[float, float]]] = []
+    railcl_surface: list[list[tuple[float, float]]] = []
+    railcl_bridge: list[list[tuple[float, float]]] = []
     railcl_other: list[list[tuple[float, float]]] = []
 
     for tz, tx, ty in tiles:
@@ -1522,18 +1751,23 @@ def render_comparison_svg(
             for feat in ldata["features"]:
                 if feat["type"] != "LineString":
                     continue
+                props = feat["properties"]
+                state = str(props.get("vt_railstate") or "")
                 for line in feat["geometry"]:
                     for clipped in clip_polyline_to_box(line, ext):
-                        xy = [
-                            oq.latlon_to_local(*oq.tile_pixel_to_latlon(tz, tx, ty, px, py, int(ext)), center_lat, center_lon)
-                            for px, py in clipped
-                        ]
+                        pts_ll = [oq.tile_pixel_to_latlon(tz, tx, ty, px, py, int(ext)) for px, py in clipped]
+                        xy = [oq.latlon_to_local(la, lo, center_lat, center_lon) for la, lo in pts_ll]
                         if not oq._point_in_radius(xy, radius_m + 20.0):
                             continue
                         if lname == "RdEdg":
                             rdedg_lines.append(xy)
-                        elif feature_matches_profile(feat["properties"], profile):
-                            railcl_lines.append(xy)
+                        elif feature_matches_profile(props, profile) or any(
+                            _feature_matches_or_local_siding(props, profile, p) for p in (pts_ll[0], pts_ll[-1])
+                        ):
+                            if state == "橋・高架":
+                                railcl_bridge.append(xy)
+                            else:
+                                railcl_surface.append(xy)
                         else:
                             railcl_other.append(xy)
 
@@ -1556,9 +1790,32 @@ def render_comparison_svg(
     for xy in railcl_other:
         out.append(f'<polyline points="{pts_str(xy)}" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.6"/>')
 
-    # Target GSI RailCL (blue)
-    for xy in railcl_lines:
+    # Target GSI RailCL surface (blue) & bridge/viaduct (orange)
+    for xy in railcl_surface:
         out.append(f'<polyline points="{pts_str(xy)}" fill="none" stroke="#2563eb" stroke-width="5.5" stroke-linecap="round" opacity="0.45"/>')
+    for xy in railcl_bridge:
+        out.append(f'<polyline points="{pts_str(xy)}" fill="none" stroke="#ea580c" stroke-width="6.0" stroke-linecap="round" opacity="0.50"/>')
+
+    # Context lines (e.g. parallel/connecting Shinkansen in cyan dashed)
+    if context_shapes:
+        for cshape in context_shapes:
+            cxy = [oq.latlon_to_local(p[0], p[1], center_lat, center_lon) for p in cshape]
+            if oq._point_in_radius(cxy, radius_m + 30.0):
+                out.append(f'<polyline points="{pts_str(cxy)}" fill="none" stroke="#0891b2" stroke-width="2.2" stroke-dasharray="7 3" opacity="0.85"/>')
+
+    # After rail_structures bridges (gold halo for recovered GSI bridges, subtle amber for existing)
+    if structures_after:
+        for st in structures_after:
+            if st.get("kind") != "bridge":
+                continue
+            sxy = [oq.latlon_to_local(p[1], p[0], center_lat, center_lon) for p in st.get("points", [])]
+            if not oq._point_in_radius(sxy, radius_m + 20.0):
+                continue
+            is_rec = st.get("note") == GSI_RECOVERED_BRIDGE_NOTE
+            if is_rec:
+                out.append(f'<polyline points="{pts_str(sxy)}" fill="none" stroke="#f59e0b" stroke-width="8.0" stroke-linecap="round" opacity="0.85"/>')
+            else:
+                out.append(f'<polyline points="{pts_str(sxy)}" fill="none" stroke="#fbbf24" stroke-width="6.5" stroke-linecap="round" opacity="0.35"/>')
 
     # Before lines (red)
     for line in before_lines:
@@ -1599,9 +1856,16 @@ def render_comparison_svg(
     out.append(f'<rect x="{nx - 6}" y="{ny - 18}" width="32" height="24" rx="4" fill="#ffffff" fill-opacity="0.88"/>')
     out.append(f'<text x="{nx}" y="{ny}" font-size="16" font-weight="bold" fill="#0f172a">N↑</text>')
 
-    # 20 m scale bar
+    # Adaptive scale bar
     bar_y = plot_y + plot_size + 18
-    bar_m = 20.0 if view >= 160.0 else 10.0
+    if view >= 500.0:
+        bar_m = 100.0
+    elif view >= 300.0:
+        bar_m = 50.0
+    elif view >= 160.0:
+        bar_m = 20.0
+    else:
+        bar_m = 10.0
     bar_px = bar_m * scale
     out.append(f'<line x1="{pad_x}" y1="{bar_y}" x2="{pad_x + bar_px:.1f}" y2="{bar_y}" stroke="#0f172a" stroke-width="2.5"/>')
     out.append(f'<line x1="{pad_x}" y1="{bar_y - 4}" x2="{pad_x}" y2="{bar_y + 4}" stroke="#0f172a" stroke-width="1.5"/>')
@@ -1611,17 +1875,18 @@ def render_comparison_svg(
     # Legend & credit
     ly = bar_y + 24
     legend = [
-        ("#dc2626", "4 2", "Before (OSM 單股)"),
-        ("#16a34a", "", "After (貼合中心線)"),
-        ("#2563eb", "", "GSI RailCL 中心線"),
-        ("#94a3b8", "", "GSI RdEdg 路緣"),
+        ("#dc2626", "4 2", "Before (OSM)"),
+        ("#16a34a", "", "After (中心線)"),
+        ("#2563eb", "", "GSI RailCL"),
+        ("#ea580c", "", "GSI 橋・高架"),
+        ("#f59e0b", "", "補齊橋梁"),
     ]
     lx = pad_x
     for col, dash, lbl in legend:
         da = f' stroke-dasharray="{dash}"' if dash else ""
-        out.append(f'<line x1="{lx}" y1="{ly - 4}" x2="{lx + 20}" y2="{ly - 4}" stroke="{col}" stroke-width="3"{da}/>')
-        out.append(f'<text x="{lx + 26}" y="{ly}" fill="#1e293b" font-size="11">{esc(lbl)}</text>')
-        lx += 195
+        out.append(f'<line x1="{lx}" y1="{ly - 4}" x2="{lx + 18}" y2="{ly - 4}" stroke="{col}" stroke-width="3.2"{da}/>')
+        out.append(f'<text x="{lx + 24}" y="{ly}" fill="#1e293b" font-size="11">{esc(lbl)}</text>')
+        lx += 165
     out.append(f'<text x="{pad_x}" y="{ly + 20}" fill="#64748b" font-size="10">{esc(GSI_CREDIT)}</text>')
     out.append("</svg>\n")
 
@@ -1673,7 +1938,8 @@ def calibrate_system(
     lon0 = sum(all_lons) / len(all_lons)
 
     tiles = collect_tiles_for_lines([line["shape"] for line in lines_before], buffer_m=profile.tile_buffer_m, z=16)
-    raw_polylines = load_clipped_railcl_polylines(tiles, reader, profile, lat0, lon0, z=16)
+    raw_features = load_clipped_railcl_features(tiles, reader, profile, lat0, lon0, z=16)
+    raw_polylines = [f.xy for f in raw_features]
     graph = build_railcl_graph(
         raw_polylines,
         stitch_tol_m=profile.stitch_tol_m,
@@ -1708,8 +1974,20 @@ def calibrate_system(
         updated["stations"] = new_stations
         updated_lines.append(updated)
 
+        bridge_rec: dict[str, Any] = {"recovered_count": 0, "recovered_total_m": 0.0, "recovered_spans": []}
         if rs_doc is not None:
             new_structures = snap_structures_for_line(new_structures, lid, new_shape, lat0, lon0, max_offset_m=max_off)
+            if profile.recover_missing_bridges:
+                new_structures, bridge_rec = recover_missing_bridges_for_line(
+                    new_structures,
+                    profile.system_id,
+                    lid,
+                    new_shape,
+                    raw_features,
+                    lat0,
+                    lon0,
+                    min_bridge_len_m=profile.min_recovered_bridge_m,
+                )
 
         line_reports.append({
             "lineKey": f"{profile.system_id}|{lid}",
@@ -1720,6 +1998,7 @@ def calibrate_system(
             "before": before_eval,
             "after": after_eval,
             "station_stats": st_stats,
+            "bridge_recovery": bridge_rec,
         })
 
     # Pairwise co-linear divergence before & after
@@ -1742,6 +2021,12 @@ def calibrate_system(
     svg_paths: list[str] = []
     if svg_dir is not None:
         spots = WAVE1A_QA_SPOTS.get(profile.name, [])
+        context_shapes: list[list[list[float]]] = []
+        if profile.category == "jr":
+            ks_path = mappack_dir / "kyushushinkansen.json"
+            if ks_path.is_file():
+                ks_doc = json.loads(ks_path.read_text(encoding="utf-8"))
+                context_shapes = [ln["shape"] for ln in ks_doc.get("lines", []) if ln.get("shape")]
         for spot in spots:
             out_svg = svg_dir / f"{spot['slug']}.svg"
             render_comparison_svg(
@@ -1754,6 +2039,8 @@ def calibrate_system(
                 updated_lines,
                 out_svg,
                 profile,
+                structures_after=new_structures if rs_doc is not None else None,
+                context_shapes=context_shapes or None,
             )
             svg_paths.append(str(out_svg))
 
@@ -1796,6 +2083,8 @@ def calibrate_system(
 
         # Update rail_structures.json
         if rs_doc is not None:
+            if "_readme" in rs_doc:
+                rs_doc["_readme"] = _append_gsi_note(rs_doc["_readme"])
             rs_doc["structures"] = new_structures
             _write_compact_json(rs_path, rs_doc)
 
@@ -1827,6 +2116,8 @@ def _print_summary(report: dict[str, Any]) -> None:
         )
         for lr in sys_rep["lines"]:
             b, a, st = lr["before"], lr["after"], lr["station_stats"]
+            br = lr.get("bridge_recovery") or {}
+            br_str = f" | +bridges {br['recovered_count']} ({br['recovered_total_m']:.0f}m)" if br.get("recovered_count") else ""
             print(
                 f"  {lr['lineKey']} {lr['name']}: "
                 f"RailCL med {b['median_m']:.2f}->{a['median_m']:.2f}m | "
@@ -1835,7 +2126,7 @@ def _print_summary(report: dict[str, Any]) -> None:
                 f"verts {b['vertices']}->{a['vertices']} | "
                 f"maxTurn {a['max_turn_deg']:.1f}° (spikes>145°: {a['turns_gt_145']}) | "
                 f"stShift med/max {st['median_station_shift_m']:.2f}/{st['max_station_shift_m']:.2f}m | "
-                f"len {st['orig_total_km']:.4f}->{st['new_total_km']:.4f}km"
+                f"len {st['orig_total_km']:.4f}->{st['new_total_km']:.4f}km{br_str}"
             )
         for cr in sys_rep["colinear"]:
             cb, ca = cr["before"], cr["after"]

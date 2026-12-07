@@ -58,13 +58,13 @@ python3 -I tools/jp-gsi/optbv_query.py audit-roads \
 
 ### 4. 地圖包軌道中心線對齊校準（`snap_fukuoka_to_gsi.py`）
 
-依路線類別濾取官方 `RailCL` 中心線（如路面電車 `vt_rtcode == "路面"`、排除 `側線`），以圖磚精準裁剪＋跨磚接續＋方向相容 Viterbi 連續路徑投影，將暫存目錄中的 `shape`、站點座標與 `rail_structures.json` 對齊至 `RailCL` 中心線（保留站序、站距與單調 `d`），再搭配 `build_kyushu_shinkansen.py merge` 同步至地圖包：
+依路線類別濾取官方 `RailCL` 中心線（如路面電車 `vt_rtcode == "路面"`、JR 在來線 `vt_rtcode == "JR"`、預設排除 `側線` 並支援局部站場白名單 `include_sidings_near`），以圖磚精準裁剪＋跨磚接續＋方向相容 Viterbi 連續路徑投影，將暫存目錄中的 `shape`、站點座標與 `rail_structures.json` 對齊至 `RailCL` 中心線（保留站序、站距與單調 `d`），並於 JR／新幹線模式自動補齊距離與切線相容之漏標 `橋・高架` 橋梁（`recover_missing_bridges_for_line`），再搭配 `build_kyushu_shinkansen.py merge` 同步至地圖包：
 
 ```bash
 python3 -I tools/jp-gsi/snap_fukuoka_to_gsi.py \
-    --systems kumamoto-tram nagasaki-tram \
+    --systems kumamoto-tram nagasaki-tram relay-kamome \
     --cache /tmp/optbv-cache --offline \
-    --svg-dir /tmp/optbv-snap-w1a
+    --svg-dir /tmp/optbv-snap
 ```
 
 ## 與既有測繪／對位工具整合
