@@ -540,6 +540,11 @@ SOURCES = {
                       "(tools/no-build-land/build_no_build.py)": OSM},
     # build_fukuoka_ground.py grids.
     "heights.dat": {"heights (the mean of the model's pixels in each 1.875 arc-second cell)": GSI},
+    "road_levels.dat": {
+        "elevations along each street (GSI 1 m / 5 m / 10 m elevation tiles)": GSI,
+        "which roads are drawn": OSM,
+        "the smoothing, the 0.00008 degree cells and the fade": OURS,
+    },
     "water.json": {"water (the sea, rivers and ponds)": OSM, "steep (slopes over 30 %)": GSI},
     "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": GSI},
     "track_lines.geojson": {"geometry": OSM, "id, name, color": OURS},
@@ -593,7 +598,7 @@ def write_manifest(folder):
     if "buildings.pmtiles" in files:
         licences[OVERTURE] = OVERTURE_CREDIT
         licences[PLATEAU] = PLATEAU_CREDIT
-    if "heights.dat" in files:
+    if "heights.dat" in files or "road_levels.dat" in files:
         licences[GSI] = "国土地理院の標高タイルを加工して作成 (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)"
     write(folder, "pack.json", {
         "id": "fukuoka", "system": SYSTEM, "decision": 854,
