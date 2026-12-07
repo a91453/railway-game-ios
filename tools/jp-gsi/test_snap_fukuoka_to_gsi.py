@@ -415,6 +415,42 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
         self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.2643, 130.2974)))
         self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.5894, 130.4207)))
 
+    def test_station_projection_handles_intermediate_curve_length_drift(self) -> None:
+        """Long lines with balanced S-curve expansion + contraction keep global scale ~1.0,
+        so tracking inter-station distance from `projected_s[-1]` avoids clamping mid-line stations.
+        """
+        lat0, lon0 = 33.00, 131.50
+        # Build a snapped polyline ~20 km long:
+        # 0..10 km has +300 m extra curve length; 10..20 km is shortened by 300 m -> total = 20,000 m.
+        # Construct exact piece lengths: 5150 m + 5150 m = 10,300 m for first half, 9,700 m for second half = 20,000 m
+        dy = math.sqrt(5150.0 ** 2 - 5000.0 ** 2)
+        snapped_xy = [(0.0, 0.0), (5000.0, dy), (10000.0, 0.0), (19700.0, 0.0)]
+        # True station B lies on the snapped polyline at x=10000, y=0 (s = 10,300 m), while orig d = 10.0 km!
+        st_b_ll = oq.local_to_latlon(10000.0, 0.0, lat0, lon0)
+        st_c_ll = oq.local_to_latlon(19700.0, 0.0, lat0, lon0)
+        orig_stations = [
+            {"id": "A", "name": "Start", "lat": lat0, "lon": lon0, "d": 0.0},
+            {"id": "B", "name": "Mid", "lat": round(st_b_ll[0], 6), "lon": round(st_b_ll[1], 6), "d": 10.0},
+            {"id": "C", "name": "End", "lat": round(st_c_ll[0], 6), "lon": round(st_c_ll[1], 6), "d": 20.0},
+        ]
+        _, new_stations, st_stats = sn.project_stations_and_insert_vertices(
+            snapped_xy, orig_stations, lat0, lon0, max_offset_m=35.0
+        )
+        # Without inter-station anchor tracking, window=105 m around s=10000 m clamped 195 m short of B!
+        self.assertLess(st_stats["station_shifts_m"][1], 1.0)
+        self.assertAlmostEqual(new_stations[1]["d"], 10.3, places=1)
+
+    def test_lateral_offset_shifts_only_configured_corridor_and_direction(self) -> None:
+        lat0, lon0 = 33.230, 131.615
+        pts = [oq.latlon_to_local(33.230, lon, lat0, lon0) for lon in (131.608, 131.612, 131.616, 131.622)]
+        rule = sn.LateralOffsetRule("HH", 33.229, 33.231, 131.610, 131.620, offset_m=8.5, side="south")
+        shifted = sn.apply_lateral_offsets(pts, "HH", (rule,), lat0, lon0)
+        self.assertEqual(shifted[0], pts[0])
+        self.assertEqual(shifted[-1], pts[-1])
+        self.assertAlmostEqual(shifted[1][1] - pts[1][1], -8.5, places=2)
+        self.assertAlmostEqual(shifted[2][1] - pts[2][1], -8.5, places=2)
+        self.assertEqual(sn.apply_lateral_offsets(pts, "NS", (rule,), lat0, lon0), pts)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,19 @@ EARTH_RADIUS_M = 6371008.8
 
 
 @dataclasses.dataclass(frozen=True)
+class LateralOffsetRule:
+    """Per-line local lateral offset along a collapsed single-centerline GSI corridor."""
+
+    line_id: str
+    min_lat: float
+    max_lat: float
+    min_lon: float
+    max_lon: float
+    offset_m: float
+    side: str = "south"  # "south" | "north" | "east" | "west" | "left" | "right"
+
+
+@dataclasses.dataclass(frozen=True)
 class SystemProfile:
     """Declarative calibration profile for a Fukuoka/Kyushu MapPack subsystem."""
 
@@ -80,6 +93,7 @@ class SystemProfile:
     include_sidings_near: tuple[tuple[float, float, float], ...] = ()
     recover_missing_bridges: bool = False
     min_recovered_bridge_m: float = 20.0
+    lateral_offsets: tuple[LateralOffsetRule, ...] = ()
 
 
 # Extensible registry for Wave 1A + future Wave 1B / 1C / 2 / 3 systems.
@@ -136,9 +150,23 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         max_offset_m=30.0,
         simplify_tol_m=0.5,
         probe_step_m=30.0,
-        tile_buffer_m=50.0,
+        tile_buffer_m=90.0,
         recover_missing_bridges=True,
         min_recovered_bridge_m=20.0,
+        # East of Oita, GSI merges the Hohi Line and Nippo Line into one
+        # multi-track corridor (~1.02 km); separate Hohi south onto its track
+        # side (~8.5 m, matching real viaduct separation & origin/main's 8–13 m).
+        lateral_offsets=(
+            LateralOffsetRule(
+                line_id="HH",
+                min_lat=33.2289,
+                max_lat=33.2310,
+                min_lon=131.6100,
+                max_lon=131.6205,
+                offset_m=8.5,
+                side="south",
+            ),
+        ),
     ),
     "nippo-line": SystemProfile(
         name="nippo-line",
@@ -149,7 +177,7 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         max_offset_m=35.0,
         simplify_tol_m=0.5,
         probe_step_m=30.0,
-        tile_buffer_m=55.0,
+        tile_buffer_m=90.0,
         recover_missing_bridges=True,
         min_recovered_bridge_m=20.0,
     ),
@@ -229,6 +257,19 @@ WAVE1A_QA_SPOTS: dict[str, list[dict[str, Any]]] = {
         {"slug": "rk_tosu", "title": "RK: 鳥栖站場段 (中心線對齊)", "lat": 33.3740, "lon": 130.5197, "radius_m": 450.0},
         {"slug": "rk_shin_tosu_saga_bridges", "title": "RK: 新鳥栖–佐賀 河川橋補齊 (漏橋 #5/#6)", "lat": 33.2825, "lon": 130.3270, "radius_m": 520.0},
         {"slug": "rk_takeo_onsen", "title": "RK: 武雄溫泉終點段 (10番線對面接續西九州新幹線)", "lat": 33.1967, "lon": 130.0238, "radius_m": 320.0},
+    ],
+    "hohi-line": [
+        {"slug": "hh_kumamoto", "title": "HH: 熊本站南端起點與市電高架跨線區 (中心線對齊)", "lat": 32.7898, "lon": 130.6887, "radius_m": 480.0},
+        {"slug": "hh_tateno_switchback", "title": "HH: 立野–立野折返線 Z 字折返 (真實 180° 保留)", "lat": 32.8780, "lon": 130.9600, "radius_m": 720.0},
+        {"slug": "hh_oita", "title": "HH: 大分站高架進站與日豐本線交會", "lat": 33.2322, "lon": 131.6068, "radius_m": 520.0},
+    ],
+    "nippo-line": [
+        {"slug": "np_kokura", "title": "NP: 小倉站場起點段 (新幹線／JR 高架並行辨別)", "lat": 33.8867, "lon": 130.8831, "radius_m": 520.0},
+        {"slug": "np_yukuhashi", "title": "NP: 行橋附近對角圖磚角落補全", "lat": 33.6921, "lon": 131.0116, "radius_m": 420.0},
+        {"slug": "np_beppu", "title": "NP: 別府站高架段與別府灣海濱線", "lat": 33.2800, "lon": 131.5003, "radius_m": 480.0},
+        {"slug": "ns_shigeoka", "title": "NS: 重岡站正交投影 (修正前 155m 里程飄移 -> 貼線)", "lat": 32.8405, "lon": 131.7156, "radius_m": 450.0},
+        {"slug": "ns_nobeoka_bridge", "title": "NS: 延岡–五瀨川河川橋梁段", "lat": 32.5901, "lon": 131.6726, "radius_m": 520.0},
+        {"slug": "ns_miyazaki", "title": "NS: 宮崎站高架進站 (宮崎終點)", "lat": 31.9161, "lon": 131.4318, "radius_m": 480.0},
     ],
 }
 
@@ -1325,9 +1366,15 @@ def project_stations_and_insert_vertices(
             foot = snapped_xy[-1]
             shift = math.hypot(st_xy[0] - foot[0], st_xy[1] - foot[1])
         else:
-            expected_s = float(st["d"]) * 1000.0 * scale
-            lo_s = max(projected_s[-1] + 1.0, expected_s - window_m)
-            hi_s = min(total_len - 1.0 * (n_st - 1 - idx), expected_s + window_m)
+            prev_gap_m = max(10.0, (float(st["d"]) - float(orig_stations[idx - 1]["d"])) * 1000.0)
+            next_gap_m = max(10.0, (float(orig_stations[idx + 1]["d"]) - float(st["d"])) * 1000.0)
+            expected_s = projected_s[-1] + prev_gap_m * scale
+            local_win = max(
+                window_m,
+                min(0.4 * min(prev_gap_m, next_gap_m), max(250.0, prev_gap_m * 0.08)),
+            )
+            lo_s = max(projected_s[-1] + 1.0, expected_s - local_win)
+            hi_s = min(total_len - 1.0 * (n_st - 1 - idx), expected_s + local_win)
             if hi_s <= lo_s:
                 lo_s = projected_s[-1] + 0.5
                 hi_s = total_len - 0.5 * (n_st - 1 - idx)
@@ -1400,6 +1447,46 @@ def project_stations_and_insert_vertices(
         "new_total_km": new_stations[-1]["d"] if new_stations else 0.0,
     }
     return shape_latlon, new_stations, st_stats
+
+
+def apply_lateral_offsets(
+    pts_xy: list[tuple[float, float]],
+    line_id: str,
+    rules: tuple[LateralOffsetRule, ...],
+    lat0: float,
+    lon0: float,
+) -> list[tuple[float, float]]:
+    """Shift vertices matched by any ``LateralOffsetRule`` along the local normal."""
+    matching = [r for r in rules if r.line_id == line_id]
+    if not matching or len(pts_xy) < 2:
+        return pts_xy
+    out = list(pts_xy)
+    for i, (x, y) in enumerate(pts_xy):
+        la, lo = oq.local_to_latlon(x, y, lat0, lon0)
+        rule = next(
+            (r for r in matching if r.min_lat <= la <= r.max_lat and r.min_lon <= lo <= r.max_lon),
+            None,
+        )
+        if rule is None:
+            continue
+        a = pts_xy[max(0, i - 1)]
+        b = pts_xy[min(len(pts_xy) - 1, i + 1)]
+        tang = unit_vec(b[0] - a[0], b[1] - a[1])
+        if tang is None:
+            continue
+        nx, ny = -tang[1], tang[0]  # left normal
+        if rule.side == "right":
+            nx, ny = -nx, -ny
+        elif rule.side == "south" and ny > 0:
+            nx, ny = -nx, -ny
+        elif rule.side == "north" and ny < 0:
+            nx, ny = -nx, -ny
+        elif rule.side == "east" and nx < 0:
+            nx, ny = -nx, -ny
+        elif rule.side == "west" and nx > 0:
+            nx, ny = -nx, -ny
+        out[i] = (x + rule.offset_m * nx, y + rule.offset_m * ny)
+    return out
 
 
 def _merge_along_intervals(intervals: list[tuple[float, float]], gap_m: float = 3.0) -> list[tuple[float, float]]:
@@ -1964,6 +2051,7 @@ def calibrate_system(
             max_angle_deg=profile.max_angle_deg,
             max_node_turn_deg=profile.max_node_turn_deg,
         )
+        snapped_xy = apply_lateral_offsets(snapped_xy, lid, profile.lateral_offsets, lat0, lon0)
         new_shape, new_stations, st_stats = project_stations_and_insert_vertices(
             snapped_xy, line["stations"], lat0, lon0, max_offset_m=max_off
         )
