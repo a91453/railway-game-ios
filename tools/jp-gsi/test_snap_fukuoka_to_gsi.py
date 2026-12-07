@@ -464,6 +464,16 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
         self.assertAlmostEqual(shifted[2][1] - pts[2][1], -8.5, places=2)
         self.assertEqual(sn.apply_lateral_offsets(pts, "NS", (rule,), lat0, lon0), pts)
 
+    def test_clean_micro_segments_removes_tile_seam_kink_and_preserves_stations(self) -> None:
+        # Station at 0, near-station 1.5m stub at 1, mid-line 12m S-kink (2-3), station at 4
+        pts = [(0.0, 0.0), (1.5, 0.0), (500.0, 0.0), (512.0, 2.2), (1000.0, 2.2)]
+        cleaned, st_map = sn.clean_micro_segments(pts, {0: 0, 1: 4}, min_segment_m=25.0)
+        self.assertEqual(len(cleaned), 3)
+        self.assertEqual(cleaned[st_map[0]], (0.0, 0.0))
+        self.assertEqual(cleaned[st_map[1]], (1000.0, 2.2))
+        self.assertAlmostEqual(cleaned[1][0], 506.0, places=2)
+        self.assertAlmostEqual(cleaned[1][1], 1.1, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

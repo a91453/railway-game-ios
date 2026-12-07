@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-miyazaki: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-miyazaki" : {
+      "hash" : "4afb77744980a2bf",
+      "triangles" : 4304
+    },
+    "jp-station-miyazaki-far" : {
+      "hash" : "441466c1268d4578",
+      "triangles" : 1964
+    }
+  }
+}
