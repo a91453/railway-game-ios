@@ -166,7 +166,7 @@ final class KyushuShinkansenTests: XCTestCase {
             let frame = Map3DScene.frame(world: world, focus: (x: Double(station.location.x), y: Double(station.location.y)))
             var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
             builder.shared = shared
-            builder.addPlatforms(snapshot)
+            builder.addPlatforms(snapshot, suppressed: [:])
             let laid = builder.state.platforms.laidPlatforms.filter { $0.station == stop }
             let drawn = (islands: laid.count { $0.island } / 2, sides: laid.count { !$0.island })
             let real = try XCTUnwrap(Self.real[station.name])

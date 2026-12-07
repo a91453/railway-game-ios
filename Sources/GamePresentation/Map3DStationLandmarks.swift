@@ -50,7 +50,7 @@ extension Map3DScene.Builder {
     struct StationLandmarkPlace {
         let centre: Map3DPoint
         let ground: Float
-        let plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
+        let plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)]
         let rails: (model: Float, drawn: Float)?
         let room: Map3DTrainRoom
         let intrusion: Float
@@ -67,7 +67,7 @@ extension Map3DScene.Builder {
         /// `model` stood here, not cut.
         func stood(_ model: LandmarkMesh) -> Map3DMesh {
             var model = model
-            if let plinth {
+            for plinth in plinths {
                 model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
             }
             let mesh = model.placed(origin: centre, ground: ground, rotation: 0)
@@ -155,12 +155,16 @@ extension Map3DScene.Builder {
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
             let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
             var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
-            var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
-            if let colour = landmark.plinth, landmark.sink == 0, landmark.station?.railHeight == nil, let foot = near.footOutline() {
-                let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            var plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)] = []
+            if let colour = landmark.plinth, landmark.sink == 0, landmark.station?.railHeight == nil, let foot = near.footConnectedParts() {
+                let heights = foot.rings.flatMap { LandmarkMesh.plinthSamples($0, step: 2) }.map {
+                    drawnGround(x: centre.x + $0.x, z: centre.z - $0.y)
+                }
                 if let high = heights.max(), let low = heights.min() {
                     found = high
-                    plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
+                    plinths = foot.rings.map {
+                        ($0, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
+                    }
                 }
             }
             var ground = max(found, landmark.baseHeight) - landmark.sink
@@ -172,11 +176,11 @@ extension Map3DScene.Builder {
                     ground = height - model
                 }
             }
-            let stood = StationLandmarkPlace(centre: centre, ground: ground, plinth: plinth, rails: rails, room: room, intrusion: 0, share: 0,
+            let stood = StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, room: room, intrusion: 0, share: 0,
                                              plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)))
             let mesh = stood.stood(near)
             let intrusion = room.intrusion(of: mesh)
-            return StationLandmarkPlace(centre: centre, ground: ground, plinth: plinth, rails: rails, room: room, intrusion: intrusion,
+            return StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, room: room, intrusion: intrusion,
                                         share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
         }
         var made = placed(at: real)

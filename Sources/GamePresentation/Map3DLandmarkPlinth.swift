@@ -33,6 +33,58 @@ extension LandmarkMesh {
         return (ring: ring, z: low)
     }
 
+    /// The foot (as ``footOutline()``) split by mesh triangle connectivity
+    /// (vertices snapped to 1 cm) so separate buildings and platforms across
+    /// track corridors each take their own base instead of one hull spanning
+    /// open tracks between them. `nil` when no component has three corners.
+    func footConnectedParts() -> (rings: [[P2]], z: Float)? {
+        guard let low = vertices.map(\.z).min() else { return nil }
+        var keyOfVertex = [Int](repeating: 0, count: vertices.count)
+        var byCell: [SIMD3<Int32>: Int] = [:]
+        var uniqueCount = 0
+        for (i, v) in vertices.enumerated() {
+            let cell = SIMD3<Int32>(Int32((v.x * 100).rounded()), Int32((v.y * 100).rounded()), Int32((v.z * 100).rounded()))
+            if let existing = byCell[cell] {
+                keyOfVertex[i] = existing
+            } else {
+                byCell[cell] = uniqueCount
+                keyOfVertex[i] = uniqueCount
+                uniqueCount += 1
+            }
+        }
+        var parent = Array(0..<uniqueCount)
+        func root(_ start: Int) -> Int {
+            var k = start
+            while parent[k] != k {
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            }
+            return k
+        }
+        func union(_ a: Int, _ b: Int) {
+            let ra = root(a), rb = root(b)
+            if ra != rb { parent[max(ra, rb)] = min(ra, rb) }
+        }
+        for at in stride(from: 0, to: indices.count - 2, by: 3) {
+            let a = keyOfVertex[Int(indices[at])]
+            let b = keyOfVertex[Int(indices[at + 1])]
+            let c = keyOfVertex[Int(indices[at + 2])]
+            union(a, b)
+            union(b, c)
+        }
+        var footByComponent: [Int: [P2]] = [:]
+        for (i, v) in vertices.enumerated() where v.z <= low + 0.5 {
+            footByComponent[root(keyOfVertex[i]), default: []].append((x: v.x, y: v.y))
+        }
+        var rings: [[P2]] = []
+        for key in footByComponent.keys.sorted() {
+            let ring = Self.convexHull(footByComponent[key] ?? [])
+            if ring.count >= 3 { rings.append(ring) }
+        }
+        guard !rings.isEmpty else { return nil }
+        return (rings: rings, z: low)
+    }
+
     /// The foot (as ``footOutline()``) part by part: its points within
     /// `gap` metres of each other, through others, are one part, and each
     /// part of three corners or more has its own outline,

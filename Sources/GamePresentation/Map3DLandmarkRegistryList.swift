@@ -199,5 +199,9 @@ extension Map3DLandmarkRegistry {
         Map3DHKResortHotelArtDeco.registration,
         Map3DKurumeStation.registration,
         Map3DKokuraStation.registration,
+        Map3DTosuStation.registration,
+        Map3DKagoshimaChuoStation.registration,
+        Map3DNagasakiStation.registration,
+        Map3DOitaStation.registration,
     ]
 }
