@@ -465,3 +465,15 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **1 在鹿兒島站前多出來的車一沒用就回谷山**（`BACK_EARLY`，`extract_metro_runs.sent_back_early`，決策 1119「後來」）：表上 1 的車到鹿兒島站前後真的改跑 2 或回庫，
   平日 08 時起多 8–11 輛；回谷山的空車改成在那輛車之後再也不會被用到的那一刻就開（平日 07:55–08:39 七班、19:12、20:38），不等收班。
 - **軌距、電、速度**：1,435 mm、DC 600 V 架空線、40 km/h，寫在線上當記錄。
+
+## 街道高度（`road_levels.dat`，決策 1223）
+
+九州八縣的實測街道高度各自切成與決策 991 相同的 8 份地圖包資料夾（`fukuoka/road_levels.dat` 與 7 份 `fukuoka-<縣>/road_levels.dat`，各 11.5–25.9 MB，合計 118,527,606 個 `STRL` v2 格網），執行時由 `StreetLevelGrid.load` 依邊界無縫拼接（跨越縣界仍維持連續 5×5 混合與雙線性權重）：
+
+```sh
+python3 -I tools/fukuoka-map/build_fukuoka_road_levels.py build /tmp/kyushu-road-dem \
+  --pack RailwayGameApp/Resources/MapPacks/fukuoka --qa-dir /tmp/jp-road-qa
+```
+
+- **資料階層**：優先取國土地理院 `dem1a_png`（z17 1 m LiDAR，博多／天神／熊本／鹿兒島等都會區），再補 `dem5a/b/c_png`（z15 5 m 裸地 DEM），無 5 m 處補 `dem_png`（z14 10 m DEM）；共覆蓋 `973,658` 條地面道路、`225,325.93 km`（DEM 命中率 `99.995%`）。
+- **共用分段光柵化器**：由 [tools/real-world-population/road_levels_grid.py](../real-world-population/road_levels_grid.py) 以分帶（`BandedRoadRasterizer`）與稀疏 RLE 直接編碼，免除 17 GB 密集陣列記憶體配置並維持與 `build_slope_grid` 位元組完全一致。
