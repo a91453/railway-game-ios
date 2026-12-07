@@ -1,0 +1,2 @@
+en: Tosu, Kagoshima-Chuo, Nagasaki and Oita stations on Kyushu's map now have their own 3D station buildings and platforms.
+zh: 九州地圖的鳥栖、鹿兒島中央、長崎、大分 4 座車站現在有了專屬 3D 站體與月台。

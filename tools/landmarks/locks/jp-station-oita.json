@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-oita: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-oita" : {
+      "hash" : "f47a888b91676883",
+      "triangles" : 4388
+    },
+    "jp-station-oita-far" : {
+      "hash" : "19da12823b71bd4d",
+      "triangles" : 2074
+    }
+  }
+}

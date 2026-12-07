@@ -141,6 +141,7 @@ Profit is this line's fares less its own running costs, before interest, buildin
 Project PLATEAU: Kitakyushu City (2020)	Project PLATEAU：北九州市（2020）
 Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
+Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。

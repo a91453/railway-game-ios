@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-kagoshima-chuo: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-kagoshima-chuo" : {
+      "hash" : "018d9e5db5fdd1c0",
+      "triangles" : 4574
+    },
+    "jp-station-kagoshima-chuo-far" : {
+      "hash" : "73e760d91b4410fb",
+      "triangles" : 2226
+    }
+  }
+}
