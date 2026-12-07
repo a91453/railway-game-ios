@@ -41,10 +41,19 @@
 /// tram stops now sit properly on the road surface (+0.365 m safety islands),
 /// bringing them within D6's 1.5 m road-level band. Whole baselines await the
 /// nightly `PLACEMENT_AUDIT=1` run.
+///
+/// Decision 1216 (JP-GSI-SNAP-TRAMS-W1A, 2026-12-07): Kumamoto and Nagasaki
+/// tram tracks are centred on GSI `optimal_bvmap` `RailCL` (eliminating
+/// 3.0–5.4 m opposing-track splits). Sample Japan D5 drops 4 → 3 (-25%);
+/// D6 rises 10 → 13 (+3) for the same reason as decision 1196 (centring the
+/// avenue tracks places symmetric safety-island stops within the dual-road
+/// carriageway band, which D6 does not exclude for `laid.tramStop`); R1
+/// moves 3 → 4 (+1, existing `PLACEMENT-R1-TRAM-STOPS` 64 m DEM edge on one
+/// shifted stop, awaiting Japan's surveyed `road_levels.dat`).
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
-        // R1: Japan's 3 are on Kumamoto's city tram.
-        r1: 3,
+        // R1: Japan's 4 are on Kumamoto's city tram.
+        r1: 4,
         r2: 0,
         r3: 0,
         r4: 0,
@@ -52,8 +61,8 @@ extension Map3DPlacementAuditBaseline {
         d2: 1,
         d3: 0,
         d4: 1,
-        d5: 4,
-        d6: 10,
+        d5: 3,
+        d6: 13,
         d7: 2,
         d8: 0,
         d9: 7,

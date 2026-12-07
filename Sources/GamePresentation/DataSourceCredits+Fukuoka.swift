@@ -137,13 +137,14 @@ extension DataSourceCredits {
                         "熊本市電 A 系統與 B 系統，電車站有中文、英文與日文站名，電車照真實時刻表行駛。"
                     ),
                     notice: language.text(
-                        "Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kumamoto City Transportation Bureau.",
-                        "電車站、站名與時刻表：熊本市交通局的 GTFS 資料，CC BY 2.1 JP，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與熊本市交通局沒有任何關係。"
+                        "Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with the Kumamoto City Transportation Bureau.",
+                        "電車站、站名與時刻表：熊本市交通局的 GTFS 資料，CC BY 2.1 JP，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與熊本市交通局沒有任何關係。"
                     ),
                     links: [
                         DataSourceCredit.Link(title: language.text("Kumamoto City Tram GTFS data", "熊本市電 GTFS 資料"), url: "https://gtfs-data.jp/search?target_feed=kumamoto-shiden/kumamotoshiden"),
                         DataSourceCredit.Link(title: "CC BY 2.1 JP", url: "https://creativecommons.org/licenses/by/2.1/jp/"),
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // Decision 1102: the Nagasaki Electric Tramway's Routes 1 and
@@ -159,12 +160,13 @@ extension DataSourceCredits {
                         "長崎電氣軌道 1、3 號系統，電車站有中文、英文與日文站名，照估計的時刻行駛。"
                     ),
                     notice: language.text(
-                        "Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.",
-                        "電車站、站名、站間分鐘、首末班與班距：長崎電氣軌道公布的路線資訊，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與長崎電氣軌道沒有任何關係。"
+                        "Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with the Nagasaki Electric Tramway.",
+                        "電車站、站名、站間分鐘、首末班與班距：長崎電氣軌道公布的路線資訊，為遊戲改過。軌道與車庫：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與長崎電氣軌道沒有任何關係。"
                     ),
                     links: [
                         DataSourceCredit.Link(title: language.text("Nagasaki Electric Tramway", "長崎電氣軌道"), url: "https://www.naga-den.com/pages/9/"),
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // Decision 1119: the Kagoshima City Tram's Routes 1 and 2

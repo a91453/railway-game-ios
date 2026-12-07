@@ -56,6 +56,17 @@ python3 -I tools/jp-gsi/optbv_query.py audit-roads \
     --out /tmp/audit_roads.md
 ```
 
+### 4. 地圖包軌道中心線對齊校準（`snap_fukuoka_to_gsi.py`）
+
+依路線類別濾取官方 `RailCL` 中心線（如路面電車 `vt_rtcode == "路面"`、排除 `側線`），以圖磚精準裁剪＋跨磚接續＋方向相容 Viterbi 連續路徑投影，將暫存目錄中的 `shape`、站點座標與 `rail_structures.json` 對齊至 `RailCL` 中心線（保留站序、站距與單調 `d`），再搭配 `build_kyushu_shinkansen.py merge` 同步至地圖包：
+
+```bash
+python3 -I tools/jp-gsi/snap_fukuoka_to_gsi.py \
+    --systems kumamoto-tram nagasaki-tram \
+    --cache /tmp/optbv-cache --offline \
+    --svg-dir /tmp/optbv-snap-w1a
+```
+
 ## 與既有測繪／對位工具整合
 
 - `tools/landmark-survey/survey.py --gsi-optbv [--optbv-cache DIR]`：可免 `--pbf` 單獨執行日本建築／車站測繪，或與 `--pbf` 並用疊加 GSI `BldA`（含 `3111/3112` 雨棚）、`RailTrCL` 股道與 `RdEdg` 路緣至 `survey.json`、`plan.svg` 與 `survey.md`。
