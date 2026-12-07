@@ -329,3 +329,370 @@ extension GameSession {
         trainPaintChanged?(chosen)
     }
 }
+
+// MARK: - GPU Paint LUT & Pedestrian Part Protection (Decision 1214, PR 2A)
+
+/// GPU-aligned colour swap entry (32 bytes), matching `Map3DPaintSwap` in
+/// `Map3DShaders.metal`.
+public struct Map3DPaintSwap: Hashable, Sendable {
+    /// `(fromR, fromG, fromB, minZ)` with RGB in `0...1` and `minZ` in model-space metres.
+    public var fromRGBMinZ: SIMD4<Float>
+    /// `(toR, toG, toB, maxZ)` with RGB in `0...1` and `maxZ` in model-space metres.
+    public var toRGBMaxZ: SIMD4<Float>
+
+    public init(fromRGBMinZ: SIMD4<Float>, toRGBMaxZ: SIMD4<Float>) {
+        self.fromRGBMinZ = fromRGBMinZ
+        self.toRGBMaxZ = toRGBMaxZ
+    }
+
+    public init(_ swap: TrainPaint.Swap) {
+        let from = Self.normalizedRGB(swap.from)
+        let to = Self.normalizedRGB(swap.to)
+        let minZ = swap.heights?.lowerBound ?? -Float.greatestFiniteMagnitude
+        let maxZ = swap.heights?.upperBound ?? Float.greatestFiniteMagnitude
+        fromRGBMinZ = SIMD4<Float>(from.x, from.y, from.z, minZ)
+        toRGBMaxZ = SIMD4<Float>(to.x, to.y, to.z, maxZ)
+    }
+
+    public static let identity = Map3DPaintSwap(
+        fromRGBMinZ: SIMD4<Float>(0, 0, 0, -Float.greatestFiniteMagnitude),
+        toRGBMaxZ: SIMD4<Float>(0, 0, 0, Float.greatestFiniteMagnitude)
+    )
+
+    static func normalizedRGB(_ colour: UInt32) -> SIMD3<Float> {
+        SIMD3<Float>(
+            Float(colour & 0xFF) / 255,
+            Float((colour >> 8) & 0xFF) / 255,
+            Float((colour >> 16) & 0xFF) / 255
+        )
+    }
+}
+
+/// Flat GPU paint-swap lookup table indexing every ``TrainPaintFamily`` in
+/// ``TrainPaintFamily/all`` and every pedestrian outfit variation in
+/// ``Map3DPedestrian/outfitSwaps``, paired with a pure Swift reference
+/// evaluator matching `map3dInstancedVertex`.
+public struct Map3DPaintLUT: Sendable {
+    public struct Entry: Equatable, Sendable {
+        public let offset: Int
+        public let count: Int
+
+        public init(offset: Int, count: Int) {
+            self.offset = offset
+            self.count = count
+        }
+
+        public static let empty = Entry(offset: 0, count: 0)
+    }
+
+    public struct ShadedVertex: Equatable, Sendable {
+        public let rgb: SIMD3<Float>
+        public let u: Float
+        public let layer: Float
+    }
+
+    /// Flat array of swaps uploaded once to Metal buffer(3).
+    public let swaps: [Map3DPaintSwap]
+    /// Indexed by `[familyIndex][paintSlot]`, where slot `0` is `.empty`.
+    private let trainEntries: [[Entry]]
+    /// Indexed by pedestrian `outfitSlot`, where slot `0` is `.empty`.
+    private let pedestrianEntries: [Entry]
+
+    /// All pedestrian model names that use ``Map3DPedestrian/outfitSwaps`` and
+    /// ``Map3DPackedInstance/MaterialFlags/protectSkinHair``.
+    public static let pedestrianModelNames: Set<String> = {
+        var names = Set<String>([
+            Map3DStreetModel.walking.modelName,
+            Map3DStreetModel.standing.modelName,
+            Map3DStreetModel.commuterStanding.modelName,
+            Map3DStreetModel.commuterWalking.modelName,
+        ])
+        names.formUnion(Map3DPedestrian.names)
+        return names
+    }()
+
+    /// Pedestrian skin, hair, silver hair, and dark shoes/accessories protected
+    /// when `protectSkinHair` is set.
+    public static let protectedPedestrianColours: [UInt32] = [
+        Map3DStreetModel.skin,
+        Map3DStreetModel.hair,
+        Map3DPalette.tankSteel,
+        Map3DStreetModel.tyre,
+    ]
+
+    private static let protectedPedestrianC255: [SIMD3<Float>] = protectedPedestrianColours.map { colour in
+        SIMD3<Float>(
+            Float(colour & 0xFF),
+            Float((colour >> 8) & 0xFF),
+            Float((colour >> 16) & 0xFF)
+        )
+    }
+
+    public static let standard = Map3DPaintLUT()
+
+    public init(
+        families: [TrainPaintFamily] = TrainPaintFamily.all,
+        pedestrianOutfits: [[TrainPaint.Swap]] = Map3DPedestrian.outfitSwaps
+    ) {
+        var swaps: [Map3DPaintSwap] = []
+        var trainEntries: [[Entry]] = []
+        trainEntries.reserveCapacity(families.count)
+        for family in families {
+            var slots: [Entry] = [.empty]
+            slots.reserveCapacity(family.paints.count + 1)
+            for paint in family.paints {
+                let count = paint.swaps.count
+                let offset = swaps.count
+                if count > 0, count <= Map3DPackedInstance.maxPaintSwapCount, offset <= Map3DPackedInstance.maxPaintTableOffset {
+                    swaps.append(contentsOf: paint.swaps.map(Map3DPaintSwap.init))
+                    slots.append(Entry(offset: offset, count: count))
+                } else {
+                    slots.append(.empty)
+                }
+            }
+            trainEntries.append(slots)
+        }
+
+        var pedestrianEntries: [Entry] = [.empty]
+        pedestrianEntries.reserveCapacity(pedestrianOutfits.count + 1)
+        for outfit in pedestrianOutfits {
+            let count = outfit.count
+            let offset = swaps.count
+            if count > 0, count <= Map3DPackedInstance.maxPaintSwapCount, offset <= Map3DPackedInstance.maxPaintTableOffset {
+                swaps.append(contentsOf: outfit.map(Map3DPaintSwap.init))
+                pedestrianEntries.append(Entry(offset: offset, count: count))
+            } else {
+                pedestrianEntries.append(.empty)
+            }
+        }
+
+        self.swaps = swaps
+        self.trainEntries = trainEntries
+        self.pedestrianEntries = pedestrianEntries
+    }
+
+    /// LUT entry for `(familyIndex, paintSlot)`.
+    public func entry(familyIndex: Int, slot: UInt8) -> Entry {
+        guard slot > 0, trainEntries.indices.contains(familyIndex) else { return .empty }
+        let slots = trainEntries[familyIndex]
+        return Int(slot) < slots.count ? slots[Int(slot)] : .empty
+    }
+
+    /// LUT entry for a pedestrian outfit `slot` (`0` keeps default trousers).
+    public func entry(forPedestrianSlot slot: UInt8) -> Entry {
+        guard slot > 0, Int(slot) < pedestrianEntries.count else { return .empty }
+        return pedestrianEntries[Int(slot)]
+    }
+
+    /// LUT entry for `model` wearing `paint` in `pack` (train families or
+    /// pedestrian garment variations).
+    public func entry(forModel model: Int, paint: UInt8, in pack: Map3DModelPack) -> Entry {
+        guard paint > 0 else { return .empty }
+        if let familyIndex = pack.paintFamilies[model] {
+            return entry(familyIndex: familyIndex, slot: paint)
+        }
+        if pack.pedestrianModels.contains(model) {
+            return entry(forPedestrianSlot: paint)
+        }
+        return .empty
+    }
+
+    /// Resolves the LUT entry and effective `MaterialFlags` for packing `instance`.
+    public func resolve(
+        for instance: Map3DInstance,
+        in pack: Map3DModelPack?
+    ) -> (entry: Entry, materialFlags: Map3DPackedInstance.MaterialFlags) {
+        var flags = instance.materialFlags
+        let entry: Entry
+        if let pack {
+            if let familyIndex = pack.paintFamilies[instance.model] {
+                entry = self.entry(familyIndex: familyIndex, slot: instance.paint)
+            } else if pack.pedestrianModels.contains(instance.model) {
+                flags.insert(.protectSkinHair)
+                entry = self.entry(forPedestrianSlot: instance.paint)
+            } else if flags.contains(.protectSkinHair) {
+                entry = self.entry(forPedestrianSlot: instance.paint)
+            } else {
+                entry = .empty
+            }
+        } else if flags.contains(.protectSkinHair) {
+            entry = self.entry(forPedestrianSlot: instance.paint)
+        } else {
+            entry = .empty
+        }
+        guard entry.count > 0,
+              entry.offset >= 0,
+              entry.offset <= Map3DPackedInstance.maxPaintTableOffset,
+              entry.count <= Map3DPackedInstance.maxPaintSwapCount,
+              entry.offset + entry.count <= swaps.count else {
+            return (.empty, flags)
+        }
+        return (entry, flags)
+    }
+
+    /// Encodes `Map3DPackedInstance/flags` for `(model, paint, materialFlags)` in `pack`.
+    public func flags(
+        forModel model: Int,
+        paint: UInt8,
+        materialFlags: Map3DPackedInstance.MaterialFlags = [],
+        in pack: Map3DModelPack
+    ) -> UInt32 {
+        var resolvedFlags = materialFlags
+        let entry = self.entry(forModel: model, paint: paint, in: pack)
+        if pack.pedestrianModels.contains(model) {
+            resolvedFlags.insert(.protectSkinHair)
+        }
+        return Map3DPackedInstance.encodeFlags(
+            paintTableOffset: entry.offset,
+            paintSwapCount: entry.count,
+            materialFlags: resolvedFlags
+        )
+    }
+
+    /// Returns whether `colour` is a shade of any protected pedestrian part
+    /// (`skin`, `hair`, `tankSteel`, `tyre`).
+    public static func isProtectedPedestrianColour(_ colour: UInt32) -> Bool {
+        guard colour >> 24 == 0xFF else { return false }
+        let c255 = SIMD3<Float>(
+            Float(colour & 0xFF),
+            Float((colour >> 8) & 0xFF),
+            Float((colour >> 16) & 0xFF)
+        )
+        return isProtectedPedestrianC255(c255)
+    }
+
+    static func isProtectedPedestrianC255(_ c255: SIMD3<Float>) -> Bool {
+        protectedPedestrianC255.contains { matchShade(c255: c255, base255: $0) != nil }
+    }
+
+    static func matchShade(c255: SIMD3<Float>, base255: SIMD3<Float>) -> Float? {
+        let size = base255.x * base255.x + base255.y * base255.y + base255.z * base255.z
+        guard size > 0 else { return nil }
+        let factor = (c255.x * base255.x + c255.y * base255.y + c255.z * base255.z) / size
+        let brightest = max(base255.x, max(base255.y, base255.z))
+        guard factor * brightest >= TrainPaint.darkest,
+              factor <= 1 + TrainPaint.tolerance / brightest else { return nil }
+        let diffX = abs(c255.x - factor * base255.x)
+        let diffY = abs(c255.y - factor * base255.y)
+        let diffZ = abs(c255.z - factor * base255.z)
+        guard max(diffX, max(diffY, diffZ)) <= TrainPaint.tolerance else { return nil }
+        return min(factor, 1)
+    }
+
+    private static func rounded255(_ rgb: SIMD3<Float>) -> SIMD3<Float> {
+        SIMD3<Float>((rgb.x * 255).rounded(), (rgb.y * 255).rounded(), (rgb.z * 255).rounded())
+    }
+
+    private static func base255(of swap: Map3DPaintSwap) -> SIMD3<Float> {
+        rounded255(SIMD3<Float>(swap.fromRGBMinZ.x, swap.fromRGBMinZ.y, swap.fromRGBMinZ.z))
+    }
+
+    /// Evaluates one vertex using the exact float math of `map3dInstancedVertex`.
+    public func evaluateVertex(
+        _ vertex: Map3DVertex,
+        flags: UInt32,
+        stripe: (Float, Float, Float) = (1, 1, 1)
+    ) -> ShadedVertex {
+        let alpha = Float((vertex.color >> 24) & 0xFF) / 255
+        let inRGB = SIMD3<Float>(
+            Float(vertex.color & 0xFF) / 255,
+            Float((vertex.color >> 8) & 0xFF) / 255,
+            Float((vertex.color >> 16) & 0xFF) / 255
+        )
+        let stripeRGB = SIMD3<Float>(stripe.0, stripe.1, stripe.2)
+        var rgb = stripeRGB * (1 - alpha) + inRGB * alpha
+
+        let layer = vertex.layer
+        let isPlain = layer > -1.5 && layer < -0.5
+        let isSteel = layer > -14.5 && layer < -13.5
+        let glowing = layer < -1.5 && layer > -2.5
+        let material = layer < -12.5 && layer > -15.5
+        let transparent = layer < -15.5 && layer > -17.5
+        var outLayer: Float = (glowing || material || transparent) ? layer : -1.0
+        var outU: Float = (transparent || material) ? vertex.u : 0.0
+
+        let materialFlags = Map3DPackedInstance.materialFlags(from: flags)
+        if materialFlags.contains(.forcePlainSteel), isSteel {
+            outLayer = -1.0
+            outU = 0.0
+        }
+
+        let offset = Map3DPackedInstance.paintTableOffset(from: flags)
+        let count = Map3DPackedInstance.paintSwapCount(from: flags)
+        if count > 0, alpha > 0.998, isPlain || isSteel, offset + count <= swaps.count {
+            let c255 = Self.rounded255(inRGB)
+            let protect = materialFlags.contains(.protectSkinHair) && Self.isProtectedPedestrianC255(c255)
+            if !protect {
+                for i in 0..<count {
+                    let swap = swaps[offset + i]
+                    if vertex.z < swap.fromRGBMinZ.w || vertex.z > swap.toRGBMaxZ.w { continue }
+                    if let factor = Self.matchShade(c255: c255, base255: Self.base255(of: swap)) {
+                        rgb = SIMD3<Float>(
+                            min(max(swap.toRGBMaxZ.x * factor, 0), 1),
+                            min(max(swap.toRGBMaxZ.y * factor, 0), 1),
+                            min(max(swap.toRGBMaxZ.z * factor, 0), 1)
+                        )
+                        if isSteel {
+                            outLayer = -1.0
+                            outU = 0.0
+                        }
+                        break
+                    }
+                }
+            }
+        }
+        return ShadedVertex(rgb: rgb, u: outU, layer: outLayer)
+    }
+
+    /// Pure Swift reference transformation of `vertices` using `flags`
+    /// (preserving `alpha`, positions and normals while writing swapped RGBA8
+    /// colours and `trainSteel -> plain` transitions).
+    public func apply(to vertices: [Map3DVertex], flags: UInt32) -> [Map3DVertex] {
+        let offset = Map3DPackedInstance.paintTableOffset(from: flags)
+        let count = Map3DPackedInstance.paintSwapCount(from: flags)
+        let materialFlags = Map3DPackedInstance.materialFlags(from: flags)
+        guard (count > 0 && offset + count <= swaps.count) || materialFlags.contains(.forcePlainSteel) else {
+            return vertices
+        }
+        var out = vertices
+        let protect = materialFlags.contains(.protectSkinHair)
+        let forcePlainSteel = materialFlags.contains(.forcePlainSteel)
+        for index in out.indices {
+            let vertex = out[index]
+            let isPlain = vertex.layer > -1.5 && vertex.layer < -0.5
+            let isSteel = vertex.layer > -14.5 && vertex.layer < -13.5
+            if forcePlainSteel && isSteel {
+                out[index].layer = Map3DVertex.plain
+                out[index].u = 0
+            }
+            guard count > 0, vertex.color >> 24 == 0xFF, isPlain || isSteel else { continue }
+            let c255 = SIMD3<Float>(
+                Float(vertex.color & 0xFF),
+                Float((vertex.color >> 8) & 0xFF),
+                Float((vertex.color >> 16) & 0xFF)
+            )
+            if protect && Self.isProtectedPedestrianC255(c255) { continue }
+            for i in 0..<count {
+                let swap = swaps[offset + i]
+                if vertex.z < swap.fromRGBMinZ.w || vertex.z > swap.toRGBMaxZ.w { continue }
+                guard let factor = Self.matchShade(c255: c255, base255: Self.base255(of: swap)) else { continue }
+                let toRGB = toPackedUInt32(swap.toRGBMaxZ, alpha: vertex.color & 0xFF00_0000, factor: factor)
+                out[index].color = toRGB
+                if isSteel {
+                    out[index].layer = Map3DVertex.plain
+                    out[index].u = 0
+                }
+                break
+            }
+        }
+        return out
+    }
+
+    private func toPackedUInt32(_ toRGBMaxZ: SIMD4<Float>, alpha: UInt32, factor: Float) -> UInt32 {
+        let clamped = min(max(factor, 0), 1)
+        let r = UInt32((min(max(toRGBMaxZ.x * 255 * clamped, 0), 255)).rounded())
+        let g = UInt32((min(max(toRGBMaxZ.y * 255 * clamped, 0), 255)).rounded())
+        let b = UInt32((min(max(toRGBMaxZ.z * 255 * clamped, 0), 255)).rounded())
+        return r | (g << 8) | (b << 16) | alpha
+    }
+}

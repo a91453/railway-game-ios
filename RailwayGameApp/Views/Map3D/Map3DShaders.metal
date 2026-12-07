@@ -141,7 +141,9 @@ vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], con
 }
 
 // Decision 230 + Track 4a: packed model instance (56 bytes, down from 80 bytes,
-// -30%): 3×4 affine transform (bottom row is always 0,0,0,1) + RGBA8 stripe/lit.
+// -30%): 3×4 affine transform (bottom row is always 0,0,0,1) + RGBA8 stripe/lit
+// + 32-bit flags (Decision 1214: bits 0..11 LUT offset, 12..15 swap count,
+// 16..19 material flags, 20..31 reserved).
 struct Map3DInstance {
     packed_float3 c0;
     packed_float3 c1;
@@ -152,6 +154,47 @@ struct Map3DInstance {
 };
 static_assert(sizeof(Map3DInstance) == 56, "Map3DInstance must match Map3DPackedInstance (56 bytes)");
 
+// Decision 1214 (PR 2A): GPU Paint LUT entry (32 bytes), matching Swift
+// Map3DPaintSwap (`fromRGBMinZ`, `toRGBMaxZ`).
+struct Map3DPaintSwap {
+    float4 fromRGBMinZ;
+    float4 toRGBMaxZ;
+};
+static_assert(sizeof(Map3DPaintSwap) == 32, "Map3DPaintSwap must match Swift Map3DPaintSwap (32 bytes)");
+
+constant uint kPaintTableOffsetMask = 0x0FFFu;
+constant uint kPaintSwapCountShift = 12u;
+constant uint kPaintSwapCountMask = 0xFu;
+constant uint kMaterialFlagsShift = 16u;
+constant uint kMaterialFlagsMask = 0xFu;
+constant uint kMaterialFlagProtectSkinHair = 0x1u;
+constant uint kMaterialFlagForcePlainSteel = 0x2u;
+
+static inline bool map3dMatchShade(float3 c255, float3 base255, thread float &factorOut) {
+    float size = base255.x * base255.x + base255.y * base255.y + base255.z * base255.z;
+    if (size <= 0.0) { return false; }
+    float factor = (c255.x * base255.x + c255.y * base255.y + c255.z * base255.z) / size;
+    float brightest = max(base255.x, max(base255.y, base255.z));
+    constexpr float tolerance = 1.5;
+    constexpr float darkest = 8.0;
+    if (factor * brightest < darkest || factor > 1.0 + tolerance / brightest) { return false; }
+    float3 diff = abs(c255 - factor * base255);
+    if (max(diff.x, max(diff.y, diff.z)) > tolerance) { return false; }
+    factorOut = min(factor, 1.0);
+    return true;
+}
+
+static inline bool map3dIsProtectedPedestrianPart(float3 c255) {
+    float factor = 0.0;
+    // Matches Map3DPaintLUT.protectedPedestrianColours:
+    // skin (237, 196, 160), hair (44, 42, 48), tankSteel (200, 205, 210), tyre (43, 46, 52).
+    if (map3dMatchShade(c255, float3(237.0, 196.0, 160.0), factor)) { return true; }
+    if (map3dMatchShade(c255, float3(44.0, 42.0, 48.0), factor)) { return true; }
+    if (map3dMatchShade(c255, float3(200.0, 205.0, 210.0), factor)) { return true; }
+    if (map3dMatchShade(c255, float3(43.0, 46.0, 52.0), factor)) { return true; }
+    return false;
+}
+
 static inline float3 map3dInstancePoint(Map3DInstance inst, float3 p) {
     return float3(inst.c0) * p.x + float3(inst.c1) * p.y + float3(inst.c2) * p.z + float3(inst.c3);
 }
@@ -161,13 +204,15 @@ static inline float3 map3dInstanceNormal(Map3DInstance inst, float3 n) {
 }
 
 vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                           const device Map3DInstance *instances [[buffer(2)]], uint instance [[instance_id]]) {
+                                           const device Map3DInstance *instances [[buffer(2)]],
+                                           const device Map3DPaintSwap *paintLUT [[buffer(3)]],
+                                           uint instance [[instance_id]]) {
     Map3DInstance car = instances[instance];
     float3 world = map3dInstancePoint(car, in.position);
     float4 stripe = unpack_unorm4x8_to_float(car.stripeRGBA);
     Map3DVertexOut out;
     out.position = uniforms.viewProjection * float4(world, 1.0);
-    out.color = half3(mix(stripe.rgb, in.color.rgb, in.color.a));
+    float3 rgb = mix(stripe.rgb, in.color.rgb, in.color.a);
     out.normal = map3dInstanceNormal(car, in.normal);
     out.world = world;
     // Decision 229 續: a street light's head glows (Map3DVertex.glowing).
@@ -175,11 +220,45 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], consta
     // (Map3DVertex.trainGlass, trainSteel, trainGlassLit), its u the shade
     // decision 439 baked into it.
     float layer = in.texture.z;
+    bool isPlain = layer > -1.5 && layer < -0.5;
+    bool isSteel = layer > -14.5 && layer < -13.5;
     bool glowing = layer < -1.5 && layer > -2.5;
     bool material = layer < -12.5 && layer > -15.5;
     bool transparent = map3dIsTransparentGlass(layer);
-    out.surfaceAt = transparent ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
-    out.layer = (glowing || material || transparent) ? layer : -1.0;
+    float2 surfaceAt = transparent ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
+    float outLayer = (glowing || material || transparent) ? layer : -1.0;
+
+    uint paintOffset = car.flags & kPaintTableOffsetMask;
+    uint paintCount = (car.flags >> kPaintSwapCountShift) & kPaintSwapCountMask;
+    uint materialFlags = (car.flags >> kMaterialFlagsShift) & kMaterialFlagsMask;
+    if ((materialFlags & kMaterialFlagForcePlainSteel) != 0u && isSteel) {
+        outLayer = -1.0;
+        surfaceAt.x = 0.0;
+    }
+    if (paintCount > 0u && in.color.a > 0.998 && (isPlain || isSteel)) {
+        float3 c255 = round(in.color.rgb * 255.0);
+        bool protect = ((materialFlags & kMaterialFlagProtectSkinHair) != 0u) && map3dIsProtectedPedestrianPart(c255);
+        if (!protect) {
+            for (uint i = 0u; i < paintCount; ++i) {
+                Map3DPaintSwap swap = paintLUT[paintOffset + i];
+                if (in.position.z < swap.fromRGBMinZ.w || in.position.z > swap.toRGBMaxZ.w) { continue; }
+                float3 base255 = round(swap.fromRGBMinZ.rgb * 255.0);
+                float factor = 0.0;
+                if (map3dMatchShade(c255, base255, factor)) {
+                    rgb = clamp(swap.toRGBMaxZ.rgb * factor, float3(0.0), float3(1.0));
+                    if (isSteel) {
+                        outLayer = -1.0;
+                        surfaceAt.x = 0.0;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    out.color = half3(rgb);
+    out.surfaceAt = surfaceAt;
+    out.layer = outLayer;
     out.plane = 0.0;
     out.lit = stripe.a;
     return out;

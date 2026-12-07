@@ -490,6 +490,10 @@ final class Map3DMetalView: MTKView {
     private let skyDepthState: MTLDepthStencilState
     /// Decision 231: the surfaces' textures, one layer each.
     private let surfaces: MTLTexture
+    /// Decision 1214 (PR 2A): instance-level GPU colour lookup table bound at
+    /// vertex `buffer(3)` for `map3dInstancedVertex` (trains and pedestrians).
+    private let paintLUT: Map3DPaintLUT
+    private let paintLUTBuffer: MTLBuffer
     /// Decision 352: the signs' pipeline and their atlas; none where the
     /// shader or the picture does not load (the map is drawn without).
     private var signDrawing: (pipeline: MTLRenderPipelineState, atlas: MTLTexture)?
@@ -822,12 +826,18 @@ final class Map3DMetalView: MTKView {
               ),
               let shadowDepthState = device.makeDepthStencilState(descriptor: shadowDepthDescriptor)
         else { return nil }
+        let paintLUT = Map3DPaintLUT.standard
+        let lutSwaps = paintLUT.swaps.isEmpty ? [Map3DPaintSwap.identity] : paintLUT.swaps
+        guard let paintLUTBuffer = lutSwaps.withUnsafeBytes({ bytes in
+            bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
+        }) else { return nil }
         let view = Map3DMetalView(device: device, queue: queue, specialized: specialized,
                                   instancedPipeline: instancedPipeline, seeThroughPipeline: seeThroughPipeline,
                                   boxSeeThroughPipeline: boxSeeThroughPipeline, boxIndices: boxIndices,
                                   chunkShadowPipeline: chunkShadowPipeline, dynamicShadowPipeline: dynamicShadowPipeline,
                                   shadowDepthState: shadowDepthState, depthState: depthState, skyPipeline: skyPipeline,
-                                  skyDepthState: skyDepthState, surfaces: surfaces, samples: samples)
+                                  skyDepthState: skyDepthState, surfaces: surfaces,
+                                  paintLUT: paintLUT, paintLUTBuffer: paintLUTBuffer, samples: samples)
         guard let glassDrawing = Map3DGlassPipeline.make(device: device, library: library, vertexDescriptor: vertexDescriptor, samples: samples) else { return nil }
         view.glassDrawing = glassDrawing
         // Track 4b: dedicated Bayer 4×4 dissolve pipelines for newly streamed chunks.
@@ -985,7 +995,8 @@ final class Map3DMetalView: MTKView {
         boxSeeThroughPipeline: MTLRenderPipelineState, boxIndices: MTLBuffer,
         chunkShadowPipeline: MTLRenderPipelineState, dynamicShadowPipeline: MTLRenderPipelineState,
         shadowDepthState: MTLDepthStencilState, depthState: MTLDepthStencilState, skyPipeline: MTLRenderPipelineState,
-        skyDepthState: MTLDepthStencilState, surfaces: MTLTexture, samples: Int
+        skyDepthState: MTLDepthStencilState, surfaces: MTLTexture,
+        paintLUT: Map3DPaintLUT, paintLUTBuffer: MTLBuffer, samples: Int
     ) {
         self.queue = queue
         self.specialized = specialized
@@ -1000,6 +1011,8 @@ final class Map3DMetalView: MTKView {
         self.skyPipeline = skyPipeline
         self.skyDepthState = skyDepthState
         self.surfaces = surfaces
+        self.paintLUT = paintLUT
+        self.paintLUTBuffer = paintLUTBuffer
         super.init(frame: .zero, device: device)
         colorPixelFormat = .bgra8Unorm
         depthStencilPixelFormat = .depth32Float
@@ -2019,13 +2032,10 @@ final class Map3DMetalView: MTKView {
         // car of it an instance.
         var carsSorted: [Map3DInstance] = []
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
-            // Decision 795: those in the Christmas livery after the rest of
-            // their model, drawn with its repainted vertices.
-            // Decision 983: and those in a paint the player chose, each
-            // paint's together.
-            carsSorted = instances.sorted {
-                $0.model != $1.model ? $0.model < $1.model : $0.paint != $1.paint ? $0.paint < $1.paint : !$0.christmas && $1.christmas
-            }
+            // Decision 795 + Decision 1214 (PR 2A): batch cars strictly by
+            // `(model, christmas)`; line paint customisation runs per-instance on
+            // the GPU via `paintLUT` so N liveries merge into 1 draw call.
+            carsSorted = Map3DInstance.sortedByModelAndChristmas(instances)
         }
         // Decision 259: the people and vehicles near the target.
         // Decision 417: in what the trains leave of the budget.
@@ -2226,9 +2236,9 @@ final class Map3DMetalView: MTKView {
             xrayCars = (vertices, indices, mesh.indices.count)
         }
         var cars: (sorted: [Map3DInstance], buffer: MTLBuffer)?
-        if let buffer = fill(.cars, Map3DPackedInstance.pack(carsSorted)) { cars = (carsSorted, buffer) }
+        if let buffer = fill(.cars, Map3DPackedInstance.pack(carsSorted, paintLUT: paintLUT, in: models?.pack)) { cars = (carsSorted, buffer) }
         var lifeDraw: (sorted: [Map3DInstance], buffer: MTLBuffer)?
-        if let buffer = fill(.life, Map3DPackedInstance.pack(lifeSorted)) { lifeDraw = (lifeSorted, buffer) }
+        if let buffer = fill(.life, Map3DPackedInstance.pack(lifeSorted, paintLUT: paintLUT, in: models?.pack)) { lifeDraw = (lifeSorted, buffer) }
         var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
         if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
         let trainGlows = fill(.glows, trainGlowFloats)
@@ -2462,31 +2472,24 @@ final class Map3DMetalView: MTKView {
             ].compactMap { $0 }
             for (sorted, buffer, modelPipeline) in instancedBatches {
                 encoder.setRenderPipelineState(modelPipeline)
-                var first = 0
-                while first < sorted.count {
-                    let model = sorted[first].model, christmas = sorted[first].christmas, paint = sorted[first].paint
-                    var last = first
-                    while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].christmas == christmas,
-                          sorted[last + 1].paint == paint { last += 1 }
-                    let count = last - first + 1
+                encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+                for batch in Map3DInstance.carDrawBatches(inSorted: sorted) {
+                    let model = batch.model
                     if model < models.buffers.count {
-                        // Decision 806: a car in the Christmas livery has its
-                        // decoration after its own triangles, in the same buffer.
-                        // Decision 983: one in a paint the player chose,
-                        // its own vertices repainted.
-                        let dressed = christmas || paint != 0
-                            ? models.buffers.dressed(model, paint: paint, in: models.pack.paintFamily(of: model),
-                                                     wear: christmas ? models.pack.christmas[model] : nil, model: models.pack.models[model]) : nil
-                        guard let vertices = dressed ?? models.buffers[model] else { first = last + 1; continue }
+                        // Decision 806 + Decision 1214 (PR 2A): Christmas livery
+                        // builds snow & garland geometry once per model; line paints
+                        // run dynamically per-instance via `paintLUT` in `buffer(3)`.
+                        let dressed = batch.christmas
+                            ? models.buffers.dressed(model, wear: models.pack.christmas[model], model: models.pack.models[model]) : nil
+                        guard let vertices = dressed ?? models.buffers[model] else { continue }
                         let vertexCount = dressed.map { $0.length / MemoryLayout<Map3DVertex>.stride } ?? models.pack.models[model].vertexCount
                         encoder.setVertexBuffer(vertices, offset: 0, index: 0)
-                        encoder.setVertexBuffer(buffer, offset: first * Self.instanceStride, index: 2)
-                        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertexCount, instanceCount: count)
+                        encoder.setVertexBuffer(buffer, offset: batch.first * Self.instanceStride, index: 2)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertexCount, instanceCount: batch.count)
                         drawCalls += 1
-                        triangles += vertexCount / 3 * count
-                        glowRun(buffer, offset: first * Self.instanceStride, model: model, count: count)
+                        triangles += vertexCount / 3 * batch.count
+                        glowRun(buffer, offset: batch.first * Self.instanceStride, model: model, count: batch.count)
                     }
-                    first = last + 1
                 }
             }
         }
@@ -2495,6 +2498,7 @@ final class Map3DMetalView: MTKView {
         if let models, let activePropBatch {
             let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite
             encoder.setRenderPipelineState(propPipeline)
+            encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
             for draw in activePropBatch.batch.draws {
                 guard let vertices = models.buffers[draw.model] else { continue }
                 encoder.setVertexBuffer(vertices, offset: 0, index: 0)
@@ -3333,6 +3337,8 @@ private extension Map3DMetalView {
             ?? "dev"
         let buildPart = sanitizedCacheComponent(build, fallback: "dev")
         let gpuPart = sanitizedCacheComponent(deviceName, fallback: "gpu")
-        return directory.appendingPathComponent("\(buildPart)-\(gpuPart).metallibcache")
+        // Decision 1214 (PR 2A): version tag invalidates older cached vertex pipelines
+        // built before `map3dInstancedVertex` added `paintLUT [[buffer(3)]]`.
+        return directory.appendingPathComponent("\(buildPart)-lut1-\(gpuPart).metallibcache")
     }
 }
