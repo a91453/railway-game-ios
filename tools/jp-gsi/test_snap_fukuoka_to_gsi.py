@@ -323,6 +323,98 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
                 [sys_out["lines"][0]["stations"][0]["lon"], sys_out["lines"][0]["stations"][0]["lat"]],
             )
 
+    def test_recover_missing_bridges_adds_genuine_and_ignores_parallel_or_crossing(self) -> None:
+        lat0, lon0 = 33.30, 130.35
+        shape_xy = [(0.0, 0.0), (500.0, 0.0)]
+        shape_ll = [
+            [round(la, 6), round(lo, 6)]
+            for la, lo in (oq.local_to_latlon(x, y, lat0, lon0) for x, y in shape_xy)
+        ]
+
+        # Synthetic RailCL features:
+        # 1. Genuine 60 m bridge split across a 1.2 m tile seam at x=100..160 -> should merge & recover as 1 bridge
+        # 2. Short 12 m culvert bridge at x=220..232 -> below min_bridge_len_m=20, ignored
+        # 3. Parallel Shinkansen viaduct 10 m north at x=260..420 -> > match_tol_m=3.0, ignored
+        # 4. Crossing overpass at x=350 (angle 45 deg) -> > max_angle_deg=25, ignored
+        feats = [
+            sn.ClippedRailFeature(xy=[(100.0, 0.0), (130.0, 0.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            sn.ClippedRailFeature(xy=[(131.2, 0.0), (160.0, 0.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            sn.ClippedRailFeature(xy=[(220.0, 0.0), (232.0, 0.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            sn.ClippedRailFeature(xy=[(260.0, 10.0), (420.0, 10.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            sn.ClippedRailFeature(xy=[(320.0, -30.0), (380.0, 30.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+        ]
+        # Existing benign short OSM bridge at x=20..35 (GSI says surface) -> must be preserved intact
+        p_a = oq.local_to_latlon(20.0, 0.0, lat0, lon0)
+        p_b = oq.local_to_latlon(35.0, 0.0, lat0, lon0)
+        existing = [
+            {
+                "way": 999,
+                "system": "jrkyushu",
+                "kind": "bridge",
+                "line": "RK",
+                "points": [[round(p_a[1], 6), round(p_a[0], 6)], [round(p_b[1], 6), round(p_b[0], 6)]],
+            }
+        ]
+
+        updated, stats = sn.recover_missing_bridges_for_line(
+            existing, "jrkyushu", "RK", shape_ll, feats, lat0, lon0, min_bridge_len_m=20.0
+        )
+        self.assertEqual(stats["recovered_count"], 1)
+        self.assertAlmostEqual(stats["recovered_total_m"], 60.0, delta=1.5)
+        self.assertEqual(len(updated), 2)
+        self.assertEqual(updated[0]["way"], 999, "existing benign OSM bridge must be preserved")
+        self.assertIsNone(updated[1]["way"])
+        self.assertEqual(updated[1]["kind"], "bridge")
+        self.assertEqual(updated[1]["note"], sn.GSI_RECOVERED_BRIDGE_NOTE)
+
+        # Idempotency check: running again adds 0 bridges
+        updated2, stats2 = sn.recover_missing_bridges_for_line(
+            updated, "jrkyushu", "RK", shape_ll, feats, lat0, lon0, min_bridge_len_m=20.0
+        )
+        self.assertEqual(stats2["recovered_count"], 0)
+        self.assertEqual(len(updated2), len(updated))
+
+    def test_recover_missing_bridges_respects_existing_tunnels_and_partial_bridges(self) -> None:
+        lat0, lon0 = 33.30, 130.35
+        shape_xy = [(0.0, 0.0), (400.0, 0.0)]
+        shape_ll = [
+            [round(la, 6), round(lo, 6)]
+            for la, lo in (oq.local_to_latlon(x, y, lat0, lon0) for x, y in shape_xy)
+        ]
+        feats = [
+            # 100 m GSI bridge at x=50..150 where OSM already covers 50..100 -> recover only 100..150 (50 m)
+            sn.ClippedRailFeature(xy=[(50.0, 0.0), (150.0, 0.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            # 80 m span at x=250..330 already tagged as tunnel -> must not emit a bridge over tunnel
+            sn.ClippedRailFeature(xy=[(250.0, 0.0), (330.0, 0.0)], railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+        ]
+        def seg_ll(x0: float, x1: float) -> list[list[float]]:
+            a = oq.local_to_latlon(x0, 0.0, lat0, lon0)
+            b = oq.local_to_latlon(x1, 0.0, lat0, lon0)
+            return [[round(a[1], 6), round(a[0], 6)], [round(b[1], 6), round(b[0], 6)]]
+
+        existing = [
+            {"way": 10, "system": "jrkyushu", "kind": "bridge", "line": "RK", "points": seg_ll(50.0, 100.0)},
+            {"way": 11, "system": "jrkyushu", "kind": "tunnel", "line": "RK", "points": seg_ll(250.0, 330.0)},
+        ]
+        updated, stats = sn.recover_missing_bridges_for_line(
+            existing, "jrkyushu", "RK", shape_ll, feats, lat0, lon0, min_bridge_len_m=20.0
+        )
+        self.assertEqual(stats["recovered_count"], 1)
+        self.assertAlmostEqual(stats["recovered_spans"][0]["start_m"], 100.0, delta=1.0)
+        self.assertAlmostEqual(stats["recovered_spans"][0]["end_m"], 150.0, delta=1.0)
+        self.assertEqual(len(updated), 3)
+
+    def test_local_siding_allowance_matches_only_inside_configured_zone(self) -> None:
+        prof = sn.SYSTEM_PROFILES["relay-kamome"]
+        siding_props = {"vt_rtcode": "側線", "vt_sngldbl": "側線", "vt_railstate": "通常部"}
+        # Rejected globally
+        self.assertFalse(sn.feature_matches_profile(siding_props, prof))
+        # Allowed inside Takeo-Onsen Track 10 zone (~33.1967, 130.0238, r=350 m)
+        self.assertTrue(sn._feature_matches_or_local_siding(siding_props, prof, (33.1964, 130.0232)))
+        # Rejected outside zone (e.g. Saga / Hakata yards)
+        self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.2643, 130.2974)))
+        self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.5894, 130.4207)))
+
 
 if __name__ == "__main__":
     unittest.main()
