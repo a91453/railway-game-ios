@@ -206,7 +206,107 @@ def name_of(tags):
     return tags.get("name:ja") or tags.get("name:zh") or tags.get("name") or tags.get("name:en") or ""
 
 
-def pick(elements, lat0, lon0, osm, name, radius):
+def _load_optbv():
+    tools_jp_gsi = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "jp-gsi"))
+    if tools_jp_gsi not in sys.path:
+        sys.path.insert(0, tools_jp_gsi)
+    import optbv_query
+    return optbv_query
+
+
+def _gsi_to_osm_slice(gsi_res, lat, lon, name=None):
+    """Build an osm-slice compatible dict from GSI BldA polygons for --gsi-optbv standalone runs."""
+    elements = []
+    for idx, feat in enumerate(gsi_res["layers"].get("BldA", [])):
+        sem = feat["semantic"]
+        code = sem.get("vt_code")
+        is_canopy = bool(sem.get("is_canopy"))
+        rings = []
+        for poly in feat["wgs84"]:
+            outer = [[p[0], p[1]] for p in poly["outer"]]
+            if len(outer) >= 3:
+                rings.append(outer)
+        if not rings:
+            continue
+        tz, tx, ty = feat["tile"]
+        fid = feat["id"] if feat["id"] is not None else idx
+        tags = {"building": "roof" if is_canopy else "yes", "gsi:vt_code": str(code or "")}
+        elements.append({"ref": f"gsi:{tz}/{tx}/{ty}/{fid}", "type": "area", "tags": tags, "rings": rings})
+    return {
+        "lat": lat,
+        "lon": lon,
+        "reach": gsi_res["radius_m"],
+        "read": time.strftime("%Y-%m-%d"),
+        "source": "国土地理院最適化ベクトルタイル (optimal_bvmap-v1)",
+        "gsi_only": True,
+        "requested_name": name or "",
+        "elements": elements,
+    }
+
+
+def _build_gsi_overlay(gsi_res, lat0, lon0):
+    """Project GSI query_area result into survey-local metres (centred on lat0, lon0)."""
+    def proj_ring(wgs_ring):
+        arr = to_local(wgs_ring, lat0, lon0)
+        return np.round(arr, 2).tolist()
+
+    buildings, canopies = [], []
+    for idx, feat in enumerate(gsi_res["layers"].get("BldA", [])):
+        sem = feat["semantic"]
+        tz, tx, ty = feat["tile"]
+        fid = feat["id"] if feat["id"] is not None else idx
+        ref = f"gsi:{tz}/{tx}/{ty}/{fid}"
+        is_canopy = bool(sem.get("is_canopy"))
+        for poly in feat["wgs84"]:
+            if len(poly["outer"]) < 3:
+                continue
+            entry = {
+                "id": ref,
+                "vt_code": sem.get("vt_code"),
+                "is_canopy": is_canopy,
+                "ring": proj_ring(poly["outer"]),
+            }
+            if is_canopy:
+                canopies.append(entry)
+            else:
+                buildings.append(entry)
+
+    rail_tracks = []
+    for idx, feat in enumerate(gsi_res["layers"].get("RailTrCL", [])):
+        sem = feat["semantic"]
+        lines = [proj_ring(line) for line in feat["wgs84"] if len(line) >= 2]
+        if lines:
+            rail_tracks.append({
+                "id": feat["id"] if feat["id"] is not None else idx,
+                "vt_code": sem.get("vt_code"),
+                "rail_class": sem.get("rail_class", "other"),
+                "structure_kind": sem.get("structure_kind", "unknown"),
+                "lines": lines,
+            })
+
+    road_edges = []
+    for idx, feat in enumerate(gsi_res["layers"].get("RdEdg", [])):
+        sem = feat["semantic"]
+        lines = [proj_ring(line) for line in feat["wgs84"] if len(line) >= 2]
+        if lines:
+            road_edges.append({
+                "id": feat["id"] if feat["id"] is not None else idx,
+                "vt_code": sem.get("vt_code"),
+                "lines": lines,
+            })
+
+    return {
+        "credit": gsi_res["credit"],
+        "tiles_present": gsi_res["tiles_present"],
+        "summary": gsi_res["summary"],
+        "buildings": buildings,
+        "canopies": canopies,
+        "rail_tracks": rail_tracks,
+        "road_edges": road_edges,
+    }
+
+
+def pick(elements, lat0, lon0, osm, name, radius, gsi_only=False):
     areas = [e for e in elements if e["type"] == "area"]
     if osm:
         for e in areas:
@@ -214,7 +314,7 @@ def pick(elements, lat0, lon0, osm, name, radius):
                 return e
         raise SystemExit(f"{osm} is not an area in the slice; make --radius larger or check the id")
     here = np.zeros(2)
-    if name:
+    if name and not gsi_only:
         named = []
         for e in areas:
             if not any(name in e["tags"].get(k, "") for k in e["tags"] if k == "name" or k.startswith("name:")):
@@ -230,6 +330,17 @@ def pick(elements, lat0, lon0, osm, name, radius):
     for e in areas:
         if "building" in e["tags"] and inside(here, to_local(e["rings"][0], lat0, lon0)):
             return e
+    if gsi_only and areas:
+        # Fallback in GSI-only mode: pick the nearest BldA polygon within radius (prefer non-canopy).
+        cands = []
+        for e in areas:
+            ring = to_local(e["rings"][0], lat0, lon0)
+            d = float(np.linalg.norm(centroid(ring)))
+            if d <= radius:
+                is_canopy = e["tags"].get("building") == "roof"
+                cands.append((is_canopy, d, e))
+        if cands:
+            return min(cands, key=lambda t: t[:2])[2]
     raise SystemExit("no building under the point; give --name or --osm")
 
 
@@ -411,6 +522,15 @@ def svg(path, survey, view):
     for a, b in survey.get("_contours", []):
         out.append(f'<line x1="{p(*a).split(",")[0]}" y1="{p(*a).split(",")[1]}" x2="{p(*b).split(",")[0]}" '
                    f'y2="{p(*b).split(",")[1]}" stroke="#c9b99a" stroke-width="0.8"/>')
+    gsi = survey.get("gsi_optbv")
+    if gsi:
+        for re_item in gsi.get("road_edges", []):
+            for line in re_item["lines"]:
+                out.append(f'<polyline points="{" ".join(p(*q) for q in line)}" fill="none" stroke="#52606d" stroke-width="0.9"/>')
+        for bld in gsi.get("buildings", []):
+            out.append(poly(bld["ring"], "fill:none;stroke:#4a7c8c;stroke-width:.7;opacity:.85"))
+        for can in gsi.get("canopies", []):
+            out.append(poly(can["ring"], "fill:#93d5dc;fill-opacity:.45;stroke:#0f766e;stroke-width:1;stroke-dasharray:3 2"))
     for n in survey["neighbours"]:
         out.append(poly(n["ring"], "fill:#d9d6cf;stroke:#9a978f;stroke-width:.6"))
     for n in survey["covers"]:
@@ -418,6 +538,11 @@ def svg(path, survey, view):
     out.append(poly(survey["footprint"]["ring"], "fill:#f3d27a;stroke:#7a5a12;stroke-width:1.6"))
     for part in survey["parts"]:
         out.append(poly(part["ring"], "fill:none;stroke:#7a5a12;stroke-width:.8;stroke-dasharray:3 2"))
+    if gsi:
+        for tr in gsi.get("rail_tracks", []):
+            stroke = "#0284c7" if tr.get("rail_class") == "shinkansen" else "#b91c1c"
+            for line in tr["lines"]:
+                out.append(f'<polyline points="{" ".join(p(*q) for q in line)}" fill="none" stroke="{stroke}" stroke-width="1.1"/>')
     out.append(poly(survey["footprint"]["box"]["corners"], "fill:none;stroke:#2b5fa8;stroke-width:1;stroke-dasharray:6 3"))
     for f in survey["famous"]:
         x, y = f["at"]
@@ -431,6 +556,9 @@ def svg(path, survey, view):
     bar = 10 * scale
     out.append(f'<line x1="{pad}" y1="{size - 14}" x2="{pad + bar}" y2="{size - 14}" stroke="#000" stroke-width="2"/>'
                f'<text x="{pad + bar + 6}" y="{size - 10}">10 m</text>')
+    if gsi:
+        out.append(f'<text x="{pad + bar + 54}" y="{size - 10}" font-size="10" fill="#334155">'
+                   f'GSI: 青框=BldA 建物 / 藍綠虛線=3111雨棚 / 紅藍線=RailTrCL 股道 / 灰線=RdEdg 路緣（国土地理院最適化ベクトルタイル）</text>')
     out.append(f'<text x="{size - pad - 10}" y="{pad + 4}" font-size="16">N↑</text></svg>')
     with open(path, "w") as f:
         f.write("\n".join(out))
@@ -477,20 +605,27 @@ def height_of(tags, ref):
 def markdown(survey):
     s = survey
     b = s["footprint"]["box"]
+    is_gsi_ref = str(s["ref"]).startswith("gsi:")
+    src_prefix = "GSI" if is_gsi_ref else "OSM"
     rows = [("量", "值", "來源"),
-            ("輪廓長 L × 寬 W", f"{b['L']} × {b['W']} m", f"OSM {s['ref']} 的輪廓（最小外接矩形）"),
-            ("長邊方位", f"{b['bearing']}°（從北順時針）", f"OSM {s['ref']}"),
-            ("輪廓面積", f"{s['footprint']['area']} m²", f"OSM {s['ref']}")]
+            ("輪廓長 L × 寬 W", f"{b['L']} × {b['W']} m", f"{src_prefix} {s['ref']} 的輪廓（最小外接矩形）"),
+            ("長邊方位", f"{b['bearing']}°（從北順時針）", f"{src_prefix} {s['ref']}"),
+            ("輪廓面積", f"{s['footprint']['area']} m²", f"{src_prefix} {s['ref']}")]
     h = s.get("height")
     rows.append(("高度", f"{h['value']} m" + ("（推估）" if h["estimate"] else "") if h else "—",
-                 h["source"] if h else "OSM 沒有：從立面圖或照片量"))
+                 h["source"] if h else f"{src_prefix} 沒有：從立面圖或照片量"))
     for k, v in s["tags"].items():
-        rows.append((f"`{k}`", v["value"], f"OSM {v['source']}"))
+        rows.append((f"`{k}`", v["value"], f"{src_prefix} {v['source']}"))
     g = s.get("ground")
     if g:
         rows.append(("輪廓下的地面", f"{g['lowest']}–{g['highest']} m（落差 {g['drop']} m）", s["dem_credit"]))
+    ref_credit = (
+        f"GSI {s['ref']}，出典：国土地理院最適化ベクトルタイル（国土地理院コンテンツ利用規約）"
+        if is_gsi_ref
+        else f"OSM {s['ref']}，© OpenStreetMap contributors, ODbL"
+    )
     lines = [f"# {s['name']}：實測紀錄", "",
-             f"`survey.py` {s['read']} 從 {s['osm_source']} 量（OSM {s['ref']}，© OpenStreetMap contributors, ODbL）。"
+             f"`survey.py` {s['read']} 從 {s['osm_source']} 量（{ref_credit}）。"
              "下表每格都有來源；「還要補」一節由做的人照 landmark-survey skill 從平面圖、立面圖、照片補上，補的每一格也寫來源。", "",
              "| " + " | ".join(rows[0]) + " |", "| --- | --- | --- |"]
     lines += ["| " + " | ".join(str(c).replace("|", "／") for c in r) + " |" for r in rows[1:]]
@@ -509,6 +644,24 @@ def markdown(survey):
     lines += [f"- {c['ref']} {c['name'] or '（無名）'}" for c in s["covers"]] or ["- 沒有"]
     lines += ["", "## 附近有名的（不能清掉、不能蓋到）", ""]
     lines += [f"- {f['ref']} {f['name']}（{f['why']}，離中心 {f['distance']} m）" for f in s["famous"]] or ["- 沒有"]
+    gsi = s.get("gsi_optbv")
+    if gsi:
+        gsum = gsi.get("summary", {})
+        blda_sum = gsum.get("BldA", {})
+        tr_sum = gsum.get("RailTrCL", {})
+        edg_sum = gsum.get("RdEdg", {})
+        lines += [
+            "",
+            "## 国土地理院最適化ベクトルタイル（GSI）對照",
+            "",
+            f"- {gsi['credit']}",
+            f"- 讀取 z=16 圖磚：`{len(gsi.get('tiles_present', []))}` 張",
+            f"- `BldA` 建物：`{len(gsi.get('buildings', []))}` 棟；無壁舎／車站雨棚（`3111`/`3112`）：`{len(gsi.get('canopies', []))}` 處"
+            + (f"（原始代碼分布：`{blda_sum.get('by_vt_code')}`）" if blda_sum.get("by_vt_code") else ""),
+            f"- `RailTrCL` 個別股道：`{len(gsi.get('rail_tracks', []))}` 條"
+            + (f"（車種：`{tr_sum.get('by_rail_class')}`）" if tr_sum.get("by_rail_class") else ""),
+            f"- `RdEdg` 道路邊緣線：`{edg_sum.get('count', len(gsi.get('road_edges', [])))}` 條",
+        ]
     lines += ["", "## 還要補（每格附來源）", "",
               "| 量 | 值 | 來源 |", "| --- | --- | --- |",
               "| 總高（地面到最高點） |  | 立面圖／官方資料 |",
@@ -522,9 +675,11 @@ def markdown(survey):
     return "\n".join(lines)
 
 
-def survey(osm, lat, lon, osm_ref, name, radius, dem, tiles, out):
+def survey(osm, lat, lon, osm_ref, name, radius, dem, tiles, out, *,
+           gsi_optbv=False, optbv_cache=None, optbv_source=None):
     lat0, lon0 = osm["lat"], osm["lon"]
-    target = pick(osm["elements"], lat, lon, osm_ref, name, radius)
+    gsi_only = bool(osm.get("gsi_only"))
+    target = pick(osm["elements"], lat, lon, osm_ref, name, radius, gsi_only=gsi_only)
     ring_ll = target["rings"][0]
     ring0 = to_local(ring_ll, lat0, lon0)
     c = centroid(ring0)
@@ -539,7 +694,8 @@ def survey(osm, lat, lon, osm_ref, name, radius, dem, tiles, out):
         ring = ring[::-1]
     if np.allclose(ring[0], ring[-1]):
         ring = ring[:-1]
-    result = {"name": name_of(target["tags"]) or target["ref"], "ref": target["ref"], "read": osm["read"],
+    resolved_name = name_of(target["tags"]) or (name if gsi_only and name else "") or target["ref"]
+    result = {"name": resolved_name, "ref": target["ref"], "read": osm["read"],
               "osm_source": osm["source"], "centre": {"lat": round(lat0, 7), "lon": round(lon0, 7)},
               "footprint": {"ring": np.round(ring, 2).tolist(), "area": round(area(ring), 1), "box": box(ring),
                             "walls": walls(ring, lat0, lon0)},
@@ -573,6 +729,16 @@ def survey(osm, lat, lon, osm_ref, name, radius, dem, tiles, out):
                                      "at": [round(float(at[0]), 1), round(float(at[1]), 1)]})
     result["famous"].sort(key=lambda f: f["distance"])
     view = max(60.0, float(np.abs(ring).max()) * 2.2)
+    if gsi_optbv:
+        oq = _load_optbv()
+        src = optbv_source or oq.GSI_OPTBV_URL
+        cache = optbv_cache or os.path.join(out, "optbv-cache")
+        gsi_res = oq.query_area(
+            lat0, lon0, max(radius, view),
+            layers=("BldA", "RailTrCL", "RdEdg", "RailCL", "RdCL"),
+            source=src, cache_dir=cache,
+        )
+        result["gsi_optbv"] = _build_gsi_overlay(gsi_res, lat0, lon0)
     if dem != "none":
         ground = Ground(dem, tiles or os.path.join(out, "tiles"))
         result["ground"] = ground_under(ground, ring, lat0, lon0)
@@ -605,6 +771,10 @@ def main(argv=None):
     ap.add_argument("--radius", type=float, default=250, help="metres round the point to look (default 250)")
     ap.add_argument("--dem", choices=sorted(DEMS) + ["none"], default="none")
     ap.add_argument("--tiles", help="folder caching the elevation tiles (default OUT/tiles)")
+    ap.add_argument("--gsi-optbv", action="store_true",
+                    help="overlay (or run standalone with) GSI optimal_bvmap BldA/RailTrCL/RdEdg (Japan)")
+    ap.add_argument("--optbv-cache", help="folder caching GSI optimal_bvmap tiles (default OUT/optbv-cache)")
+    ap.add_argument("--optbv-source", help="override GSI optimal_bvmap PMTiles URL or local path")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.slice:
@@ -612,15 +782,29 @@ def main(argv=None):
             osm = json.load(f)
         lat = a.lat if a.lat is not None else osm["lat"]
         lon = a.lon if a.lon is not None else osm["lon"]
-    else:
-        if not a.pbf or a.lat is None or a.lon is None:
-            ap.error("give --pbf with --lat and --lon, or --slice")
+    elif a.pbf:
+        if a.lat is None or a.lon is None:
+            ap.error("give --lat and --lon with --pbf")
         lat, lon = a.lat, a.lon
         osm = read_extract(a.pbf, lat, lon, a.radius * 1.5)
         os.makedirs(a.out, exist_ok=True)
         with open(os.path.join(a.out, "osm-slice.json"), "w") as f:
             json.dump(osm, f, ensure_ascii=False)
-    r = survey(osm, lat, lon, a.osm, a.name, a.radius, a.dem, a.tiles, a.out)
+    elif a.gsi_optbv:
+        if a.lat is None or a.lon is None:
+            ap.error("give --lat and --lon with --gsi-optbv")
+        lat, lon = a.lat, a.lon
+        oq = _load_optbv()
+        cache = a.optbv_cache or os.path.join(a.out, "optbv-cache")
+        gsi_init = oq.query_area(
+            lat, lon, a.radius, layers=("BldA",),
+            source=a.optbv_source or oq.GSI_OPTBV_URL, cache_dir=cache,
+        )
+        osm = _gsi_to_osm_slice(gsi_init, lat, lon, name=a.name)
+    else:
+        ap.error("give --pbf with --lat and --lon, --slice, or --gsi-optbv with --lat and --lon")
+    r = survey(osm, lat, lon, a.osm, a.name, a.radius, a.dem, a.tiles, a.out,
+               gsi_optbv=a.gsi_optbv, optbv_cache=a.optbv_cache, optbv_source=a.optbv_source)
     b = r["footprint"]["box"]
     h = r["height"]
     g = r.get("ground")

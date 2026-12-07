@@ -131,6 +131,48 @@ def read_osm(pbfs, items, cache):
     return outlines
 
 
+def _load_optbv():
+    tools_jp_gsi = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "jp-gsi"))
+    if tools_jp_gsi not in sys.path:
+        sys.path.insert(0, tools_jp_gsi)
+    import optbv_query
+    return optbv_query
+
+
+NON_JAPAN_MAPS = {"taiwan", "hongkong", "rovaniemi"}
+JAPAN_MAP_PREFIXES = ("fukuoka", "kyushu", "tokyo", "osaka", "nagoya", "sapporo", "sendai", "japan", "jp")
+
+
+def is_japan_map(map_name, group):
+    m = (map_name or "").lower()
+    if m in NON_JAPAN_MAPS:
+        return False
+    if any(m.startswith(p) for p in JAPAN_MAP_PREFIXES):
+        return True
+    return bool(group) and all(
+        24.0 <= float(i.get("latitude", 0)) <= 46.0 and 122.5 <= float(i.get("longitude", 0)) <= 154.0
+        for i in group
+    )
+
+
+def read_gsi_optbv(items, cache_dir=None, source=None):
+    """Read official GSI optimal_bvmap BldA building outlines round `items` (Japan).
+    No 355 MB kyushu.pbf needed; tiles are cached in `cache_dir`."""
+    oq = _load_optbv()
+    src = source or oq.GSI_OPTBV_URL
+    outlines, seen = [], set()
+    with oq.PMTilesReader(source=src, cache_dir=cache_dir) as rdr:
+        for item in items:
+            found = oq.extract_building_outlines(
+                item["latitude"], item["longitude"], REACH_M, reader=rdr
+            )
+            for o in found:
+                if o["id"] not in seen:
+                    seen.add(o["id"])
+                    outlines.append(o)
+    return outlines
+
+
 # --- Geometry ------------------------------------------------------------------
 
 def model_shape(item):
@@ -360,20 +402,22 @@ def game_layer(item, model):
 LOOSE = ("no-osm", "no-overlap", "site")
 
 
-def judge(item, model, osm, game):
+def judge(item, model, osm, game, secondary_ruler="OSM"):
     """The verdict against the buildings the game draws (its tiles merge,
     map by map, the official outlines, OpenStreetMap and Overture in the
     order each map's decision set; the houses it makes up where none is
-    are not in them), with OpenStreetMap as the second ruler: it decides
-    where the game's tiles have nothing under the model and OpenStreetMap
-    has (a temple mapped only as a place of worship)."""
+    are not in them), with OpenStreetMap (or GSI BldA when `--gsi-optbv` is
+    used on Japan maps) as the second ruler: it decides where the game's tiles
+    have nothing under the model and the reference outline layer has."""
     tiles = [({"id": f"g{i}", "name": "", "notable": False}, p) for i, (_, p) in enumerate(game.get("game_shapes", []))]
     by_tiles, tile_hits = measure(item, model, tiles) if tiles else ({"verdict": "no-osm", "iou": None, "offset": None, "turn": None}, [])
     by_osm, osm_hits = measure(item, model, osm)
+    hit_is_gsi = bool(osm_hits) and all(str(o.get("id", "")).startswith("gsi:") for o, _ in osm_hits)
+    sec_label = "GSI BldA" if hit_is_gsi else secondary_ruler
     if by_tiles["verdict"] in LOOSE and by_osm["verdict"] not in LOOSE:
-        result, hits, ruler = dict(by_osm), osm_hits, "OSM"
+        result, hits, ruler = dict(by_osm), osm_hits, sec_label
     elif by_tiles["verdict"] == "no-osm" and by_osm["verdict"] != "no-osm":
-        result, hits, ruler = dict(by_osm), osm_hits, "OSM"
+        result, hits, ruler = dict(by_osm), osm_hits, sec_label
     else:
         result, hits, ruler = dict(by_tiles), tile_hits, game.get("game_source") or "遊戲建物"
     result["game_source"] = game.get("game_source")
@@ -559,10 +603,29 @@ def run(args):
     results, drawn = [], {}
     for m in sorted({i["map"] for i in items}):
         group = [i for i in items if i["map"] == m]
-        if m not in pbfs:
+        if args.only:
+            active_group = [i for i in group if i["id"] in args.only]
+        else:
+            active_group = group
+        use_gsi = bool(getattr(args, "gsi_optbv", False)) and is_japan_map(m, active_group or group)
+        if m not in pbfs and not use_gsi:
             print(f"no extract for {m}: {len(group)} skipped", file=sys.stderr)
             continue
-        outlines = read_osm(pbfs[m], group, os.path.join(args.cache, f"{m}.json") if args.cache else None)
+        outlines = []
+        secondary_ruler = "OSM"
+        if m in pbfs:
+            outlines.extend(read_osm(pbfs[m], group, os.path.join(args.cache, f"{m}.json") if args.cache else None))
+        if use_gsi:
+            gsi_cache = getattr(args, "optbv_cache", None) or (os.path.join(args.cache, "gsi-optbv") if args.cache else os.path.join(args.out, "optbv-cache"))
+            gsi_outlines = read_gsi_optbv(
+                active_group or group,
+                cache_dir=gsi_cache,
+                source=getattr(args, "optbv_source", None),
+            )
+            outlines.extend(gsi_outlines)
+            if m not in pbfs:
+                secondary_ruler = "GSI BldA"
+            print(f"{m}: +{len(gsi_outlines)} GSI optimal_bvmap BldA outlines (出典：国土地理院最適化ベクトルタイル)", file=sys.stderr)
         print(f"{m}: {len(group)} models, {len(outlines)} outlines", file=sys.stderr)
         for item in group:
             if args.only and item["id"] not in args.only:
@@ -572,7 +635,7 @@ def run(args):
                 continue
             shapes = osm_shapes(item, outlines)
             game = game_layer(item, model)
-            result, hits, ruler = judge(item, model, shapes, game)
+            result, hits, ruler = judge(item, model, shapes, game, secondary_ruler=secondary_ruler)
             result["ruler"] = ruler
             if "clashes" in game:
                 result["clashes"] = len(game["clashes"])
@@ -648,6 +711,10 @@ def main():
     ap.add_argument("--items")
     ap.add_argument("--pbf", action="append", default=[], help="MAP=extract.pbf (repeat; several for one map)")
     ap.add_argument("--cache", help="folder for the outlines read from each map's extracts")
+    ap.add_argument("--gsi-optbv", action="store_true",
+                    help="use/supplement Japan maps (e.g. fukuoka) with GSI optimal_bvmap BldA outlines (no kyushu.pbf needed)")
+    ap.add_argument("--optbv-cache", help="folder caching GSI optimal_bvmap PMTiles (default CACHE/gsi-optbv or OUT/optbv-cache)")
+    ap.add_argument("--optbv-source", help="override GSI optimal_bvmap PMTiles URL or local path")
     ap.add_argument("--out")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--pick", help="a file of ids (one a line, # for comments) to put in the overview instead of every flagged one")

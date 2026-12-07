@@ -167,6 +167,124 @@ class Survey(unittest.TestCase):
         self.assertEqual([p["ref"] for p in r["parts"]], ["way/4"])
         self.assertEqual([f["ref"] for f in r["famous"]], ["way/3"])
 
+    def _make_local_gsi_pmtiles(self, root_dir, lat, lon):
+        jp_gsi_dir = HERE.parent / "jp-gsi"
+        if str(jp_gsi_dir) not in sys.path:
+            sys.path.insert(0, str(jp_gsi_dir))
+        import optbv_query as oq
+        import test_optbv_query as toq
+
+        tx, ty = oq.latlon_to_tile(lat, lon, 16)
+
+        def rect_px(cx, cy, hx, hy):
+            # CW in tile pixel coords (+x right, +y down) = NW -> NE -> SE -> SW
+            corners_local = [(cx - hx, cy + hy), (cx + hx, cy + hy), (cx + hx, cy - hy), (cx - hx, cy - hy)]
+            return [toq._latlon_to_tile_px(*oq.local_to_latlon(x, y, lat, lon), 16, tx, ty) for x, y in corners_local]
+
+        mvt = toq.build_synthetic_mvt([
+            {
+                "name": "BldA",
+                "features": [
+                    {"id": 101, "type": 3, "props": {"vt_code": 3102, "vt_lvorder": 0}, "geom": [rect_px(0, 0, 15, 8)]},
+                    {"id": 102, "type": 3, "props": {"vt_code": 3111, "vt_lvorder": 0}, "geom": [rect_px(0, 20, 12, 4)]},
+                ],
+            },
+            {
+                "name": "RailTrCL",
+                "features": [
+                    {
+                        "id": 201,
+                        "type": 2,
+                        "props": {"vt_code": 2842},
+                        "geom": [[
+                            toq._latlon_to_tile_px(*oq.local_to_latlon(-30, 20, lat, lon), 16, tx, ty),
+                            toq._latlon_to_tile_px(*oq.local_to_latlon(30, 20, lat, lon), 16, tx, ty),
+                        ]],
+                    }
+                ],
+            },
+            {
+                "name": "RdEdg",
+                "features": [
+                    {
+                        "id": 301,
+                        "type": 2,
+                        "props": {"vt_code": 2201},
+                        "geom": [[
+                            toq._latlon_to_tile_px(*oq.local_to_latlon(-30, -18, lat, lon), 16, tx, ty),
+                            toq._latlon_to_tile_px(*oq.local_to_latlon(30, -18, lat, lon), 16, tx, ty),
+                        ]],
+                    }
+                ],
+            },
+        ])
+        return toq.build_synthetic_pmtiles(Path(root_dir) / "local_gsi.pmtiles", {(16, tx, ty): mvt})
+
+    def test_gsi_optbv_standalone_and_overlay_offline(self):
+        lat, lon = 33.5900, 130.4204
+        with tempfile.TemporaryDirectory() as d:
+            pm = self._make_local_gsi_pmtiles(d, lat, lon)
+            out_standalone = Path(d) / "standalone"
+            cache_dir = Path(d) / "cache"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                survey.main([
+                    "--gsi-optbv",
+                    "--optbv-source", str(pm),
+                    "--optbv-cache", str(cache_dir),
+                    "--lat", str(lat),
+                    "--lon", str(lon),
+                    "--name", "博多駅テスト",
+                    "--radius", "120",
+                    "--out", str(out_standalone),
+                ])
+            s_doc = json.loads((out_standalone / "survey.json").read_text(encoding="utf-8"))
+            self.assertEqual(s_doc["name"], "博多駅テスト")
+            self.assertAlmostEqual(s_doc["footprint"]["box"]["L"], 30.0, delta=1.5)
+            self.assertAlmostEqual(s_doc["footprint"]["box"]["W"], 16.0, delta=1.5)
+            self.assertIn("gsi_optbv", s_doc)
+            self.assertEqual(len(s_doc["gsi_optbv"]["buildings"]), 1)
+            self.assertEqual(len(s_doc["gsi_optbv"]["canopies"]), 1)
+            self.assertEqual(len(s_doc["gsi_optbv"]["rail_tracks"]), 1)
+            self.assertEqual(len(s_doc["gsi_optbv"]["road_edges"]), 1)
+            svg_txt = (out_standalone / "plan.svg").read_text(encoding="utf-8")
+            self.assertIn("国土地理院最適化ベクトルタイル", svg_txt)
+            self.assertIn("RailTrCL", svg_txt)
+            md_txt = (out_standalone / "survey.md").read_text(encoding="utf-8")
+            self.assertIn("国土地理院最適化ベクトルタイル", md_txt)
+            self.assertIn("無壁舎／車站雨棚", md_txt)
+
+            # Combined mode: OSM slice + --gsi-optbv overlay
+            dlat, dlon = 1 / 110574.0, 1 / (111320.0 * math.cos(math.radians(lat)))
+            ring = [[lat + y * dlat, lon + x * dlon] for x, y in ((-15, -8), (15, -8), (15, 8), (-15, 8))]
+            osm_slice = {
+                "lat": lat, "lon": lon, "read": "2026-12-07", "source": "test",
+                "elements": [{"ref": "way/99", "type": "area", "tags": {"building": "yes", "name": "博多駅"}, "rings": [ring]}],
+            }
+            out_combo = Path(d) / "combo"
+            r_combo = survey.survey(
+                osm_slice, lat, lon, None, "博多", 120, "none", None, str(out_combo),
+                gsi_optbv=True, optbv_cache=str(cache_dir), optbv_source=str(pm),
+            )
+            self.assertEqual(r_combo["ref"], "way/99")
+            self.assertEqual(len(r_combo["gsi_optbv"]["canopies"]), 1)
+            self.assertEqual(len(r_combo["gsi_optbv"]["rail_tracks"]), 1)
+
+            # Align helper offline check (no shapely required for outline extraction)
+            align_dir = HERE.parent / "landmark-align"
+            if str(align_dir) not in sys.path:
+                sys.path.insert(0, str(align_dir))
+            import align  # noqa: E402
+
+            self.assertTrue(align.is_japan_map("fukuoka", [{"latitude": lat, "longitude": lon}]))
+            self.assertFalse(align.is_japan_map("taiwan", [{"latitude": 25.04, "longitude": 121.51}]))
+            gsi_outlines = align.read_gsi_optbv(
+                [{"latitude": lat, "longitude": lon}], cache_dir=str(cache_dir), source=str(pm)
+            )
+            self.assertEqual(len(gsi_outlines), 2)
+            self.assertTrue(all(o["id"].startswith("gsi:") for o in gsi_outlines))
+            self.assertEqual(sum(1 for o in gsi_outlines if o["is_canopy"]), 1)
+
 
 def _srgb_u8_to_linear(c):
     v = c / 255.0
