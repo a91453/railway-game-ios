@@ -75,6 +75,34 @@ extension DataSourceCredits {
                         nationalLandSurveyLicence(in: language),
                     ]
                 ),
+                // Decision 1221: the levels Rovaniemi's streets keep
+                // (`MapPacks/rovaniemi/road_levels.dat`), from Väylävirasto's
+                // Digiroad 3D centrelines and the National Land Survey of
+                // Finland's 2 m elevation model for streets outside it.
+                DataSourceCredit(
+                    id: "rovaniemiStreetLevels",
+                    title: language.text("Rovaniemi’s street levels", "羅瓦涅米的街道高度"),
+                    detail: language.text(
+                        "On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.",
+                        "羅瓦涅米的 3D 地圖上，道路沿拉普蘭坡地與河谷的起伏。"
+                    ),
+                    notice: language.text(
+                        "Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m (CC BY 4.0). Smoothed along each street.",
+                        "資料來源：芬蘭交通基礎設施局（Väylävirasto）／Digiroad（CC BY 4.0）與芬蘭國土測量局（Maanmittauslaitos）2 公尺高程模型（CC BY 4.0）。沿道路中心線平滑過。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("Digiroad", "Digiroad"),
+                            url: "https://vayla.fi/en/transport-network/data/digiroad"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("Elevation model 2 m", "2 公尺數值高程模型"),
+                            url: "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/elevation-model-2-m"
+                        ),
+                        nationalLandSurveyLicence(in: language),
+                        ccByLicense,
+                    ]
+                ),
                 DataSourceCredit(
                     id: "rovaniemiPopulation",
                     title: language.text("Rovaniemi’s people", "羅瓦涅米的人口"),

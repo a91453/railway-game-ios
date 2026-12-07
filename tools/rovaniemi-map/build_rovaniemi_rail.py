@@ -323,6 +323,7 @@ OSM, FINTRAFFIC, OURS = "OpenStreetMap", "Fintraffic / Digitraffic", "this proje
 # Decision 1007: the people and jobs (tools/census-grid/finland_census_grid.py).
 STATFIN, WORLDPOP = "Statistics Finland", "WorldPop"
 NLS = "National Land Survey of Finland"
+DIGIROAD = "Väylävirasto / Digiroad"
 SOURCES = {
     "population.json": {"runs (residents of the 1 km population grid 2025) and jobs (workplaces of Paavo 2025), on 7.5 arc-second cells": STATFIN,
                         "where in each 1 km cell or postal area (by the floor area of buildings.pmtiles)": OURS},
@@ -338,6 +339,11 @@ SOURCES = {
     "heights.dat": {"heights (the mean of the 10 m elevation model within each 1.875 arc-second cell)": NLS},
     "water.json": {"water (rivers and lakes)": OSM, "steep (slopes over 30 %)": NLS},
     "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": NLS},
+    # Decision 1221 (build_fi_road_levels.py).
+    "road_levels.dat": {"the 3D centrelines along each street (Digiroad)": DIGIROAD,
+                        "the 2 m elevation model along streets outside Digiroad": NLS,
+                        "which roads are drawn": OSM,
+                        "the smoothing, the 0.00008 degree cells and the fade": OURS},
     "track_lines.geojson": {"geometry": OSM, "id, name, color": OURS},
     "track_stations.geojson": {"geometry": OSM, "code (Digitraffic's station short code)": FINTRAFFIC,
                                "name (Chinese)": OURS, "color": OURS},
@@ -368,11 +374,14 @@ def write_manifest(folder):
         else:
             licences[STATFIN] = ("Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo – Open data "
                                  "by postal code area 2025, CC BY 4.0")
-    if "heights.dat" in files or "buildings.pmtiles" in files:
+    if "heights.dat" in files or "buildings.pmtiles" in files or "road_levels.dat" in files:
         licences[NLS] = ("National Land Survey of Finland, " + ", ".join(
             name for name, present in (("Elevation model 10 m, 08/2023", "heights.dat" in files),
+                                       ("Elevation model 2 m", "road_levels.dat" in files),
                                        ("Topographic Database and Buildings 3D (2022)", "buildings.pmtiles" in files))
             if present) + ", CC BY 4.0")
+    if "road_levels.dat" in files:
+        licences[DIGIROAD] = "Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad, CC BY 4.0"
     write(folder, "pack.json", {
         "id": "rovaniemi", "system": SYSTEM, "decision": 789,
         "english": "Rovaniemi", "chinese": "羅瓦涅米",

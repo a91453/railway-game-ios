@@ -81,6 +81,17 @@
 /// DTM / surveyed grade rather than floating at 64 m `drawnGround`) and D2
 /// 0 → 1 (one unclipped 1.5 m MVT tile-buffer stub outside `road.bounds` in
 /// Wong Chuk Hang). Whole Hong Kong baseline awaits nightly `PLACEMENT_AUDIT=1`.
+///
+/// Decision 1221 (FI-ROAD-LEVELS, 2026-12-07): add Rovaniemi's `STRL` v2
+/// `road_levels.dat` from Väylävirasto Digiroad 3D centrelines (`link_tila = 3`,
+/// `silta_alik = 0`, drivable links within `[-2.5, +3.0]` m of 2 m DEM) and
+/// National Land Survey of Finland 2 m bare-earth DEM for streets outside
+/// Digiroad (`3220.5 / 3206.5 km` covered): sample Finland D7 5 → 8, D10 10 → 34
+/// (sunken E75 highway cut, Candle Bridge ramp and station embankments follow
+/// 2 m bare-earth street levels rather than 58 m `heights.dat` triangles,
+/// matching Decision 1218), and D11 29 → 38 (real steep riverbank/hillside
+/// approaches resolved at 2 m scale). Whole Finland baseline awaits nightly
+/// `PLACEMENT_AUDIT=1`.
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

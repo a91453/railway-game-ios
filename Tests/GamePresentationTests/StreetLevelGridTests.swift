@@ -193,6 +193,22 @@ final class StreetLevelGridTests: XCTestCase {
         XCTAssertNil(grid.target(latitude: 22.2900, longitude: 114.1700))
     }
 
+    /// Decision 1221: Rovaniemi's `road_levels.dat` (`STRL` v2) reads, holds
+    /// surveyed levels along town streets, and leaves open river water empty.
+    func testRovaniemiPackHasItsStreetsLevels() throws {
+        let ground = try RovaniemiRailwaysTests.ground()
+        let grid = try XCTUnwrap(ground.heights?.streetLevels)
+        var found: [Float] = []
+        for step in 0..<30 {
+            if let target = grid.target(latitude: 66.5015, longitude: 25.7260 + Double(step) * 0.0003) {
+                found.append(target.level)
+            }
+        }
+        XCTAssertGreaterThan(found.count, 5)
+        XCTAssertTrue(found.allSatisfy { (70...120).contains($0) }, "\(found)")
+        XCTAssertNil(grid.target(latitude: 66.5000, longitude: 25.7450))
+    }
+
     /// A bed is lifted towards the level, by its weight, and never lowered.
     func testABedIsLiftedNeverLowered() throws {
         let ground = try HongKongMapTests.ground()
