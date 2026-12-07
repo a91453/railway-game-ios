@@ -94,6 +94,7 @@ class SystemProfile:
     recover_missing_bridges: bool = False
     min_recovered_bridge_m: float = 20.0
     lateral_offsets: tuple[LateralOffsetRule, ...] = ()
+    min_segment_m: float = 0.0
 
 
 # Extensible registry for Wave 1A + future Wave 1B / 1C / 2 / 3 systems.
@@ -193,6 +194,7 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         tile_buffer_m=160.0,
         recover_missing_bridges=True,
         min_recovered_bridge_m=20.0,
+        min_segment_m=25.0,
     ),
     "nishi-kyushu-shinkansen": SystemProfile(
         name="nishi-kyushu-shinkansen",
@@ -206,6 +208,7 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         tile_buffer_m=40.0,
         recover_missing_bridges=True,
         min_recovered_bridge_m=20.0,
+        min_segment_m=25.0,
     ),
     "sanyo-shinkansen": SystemProfile(
         name="sanyo-shinkansen",
@@ -219,6 +222,7 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
         tile_buffer_m=100.0,
         recover_missing_bridges=True,
         min_recovered_bridge_m=20.0,
+        min_segment_m=25.0,
     ),
     "fksubway": SystemProfile(
         name="fksubway",
@@ -270,6 +274,24 @@ WAVE1A_QA_SPOTS: dict[str, list[dict[str, Any]]] = {
         {"slug": "ns_shigeoka", "title": "NS: 重岡站正交投影 (修正前 155m 里程飄移 -> 貼線)", "lat": 32.8405, "lon": 131.7156, "radius_m": 450.0},
         {"slug": "ns_nobeoka_bridge", "title": "NS: 延岡–五瀨川河川橋梁段", "lat": 32.5901, "lon": 131.6726, "radius_m": 520.0},
         {"slug": "ns_miyazaki", "title": "NS: 宮崎站高架進站 (宮崎終點)", "lat": 31.9161, "lon": 131.4318, "radius_m": 480.0},
+    ],
+    "kyushu-shinkansen": [
+        {"slug": "ks_hakata", "title": "KS: 博多站新幹線月台區", "lat": 33.5897, "lon": 130.4207, "radius_m": 480.0},
+        {"slug": "ks_kurume", "title": "KS: 久留米站周邊高架", "lat": 33.3195, "lon": 130.5015, "radius_m": 480.0},
+        {"slug": "ks_kumamoto", "title": "KS: 熊本站新幹線段 (原 14.8 m 外側股道)", "lat": 32.7898, "lon": 130.6887, "radius_m": 480.0},
+        {"slug": "ks_izumi", "title": "KS: 出水站周邊 (原 17.4 m 站點偏移)", "lat": 32.0906, "lon": 130.3587, "radius_m": 480.0},
+        {"slug": "ks_sendai", "title": "KS: 川內–鹿兒島中央高架", "lat": 31.8136, "lon": 130.3125, "radius_m": 480.0},
+    ],
+    "sanyo-shinkansen": [
+        {"slug": "sy_hakata", "title": "SY: 博多–吉塚基地連絡高架", "lat": 33.5950, "lon": 130.4220, "radius_m": 520.0},
+        {"slug": "sy_kokura", "title": "SY: 小倉站新幹線高架 (JR九州並線)", "lat": 33.8867, "lon": 130.8831, "radius_m": 480.0},
+        {"slug": "sy_tokuyama", "title": "SY: 德山站段 (原 14.1 m 外側股道)", "lat": 34.0513, "lon": 131.8027, "radius_m": 480.0},
+        {"slug": "sy_shin_iwakuni", "title": "SY: 新岩國站終點段 (原 13.3 m 偏移)", "lat": 34.1656, "lon": 132.1489, "radius_m": 480.0},
+    ],
+    "kagoshima-tram": [
+        {"slug": "kgt_chuo", "title": "KGT: 鹿兒島中央站前–高見馬場", "lat": 31.5840, "lon": 130.5430, "radius_m": 320.0},
+        {"slug": "kgt_takamibaba", "title": "KGT: 高見馬場–天文館通 (1/2 分岔)", "lat": 31.5908, "lon": 130.5515, "radius_m": 260.0},
+        {"slug": "kgt_korimoto", "title": "KGT: 郡元末端 (2號線 END_BACK 收編段)", "lat": 31.5646, "lon": 130.5453, "radius_m": 320.0},
     ],
 }
 
@@ -1323,12 +1345,54 @@ def snap_polyline_to_graph(
 
 # --- Station Projection & Monotonic Distance Recomputation --------------------
 
+def clean_micro_segments(
+    pts: list[tuple[float, float]],
+    station_vertex_idx: dict[int, int],
+    min_segment_m: float,
+) -> tuple[list[tuple[float, float]], dict[int, int]]:
+    """Collapse sub-`min_segment_m` tile-seam jogs and near-station micro-segments
+    on high-speed corridors so synthetic MVT kinks never trigger curve speed penalties,
+    while preserving every station coordinate and both polyline endpoints verbatim."""
+    if min_segment_m <= 0.0 or len(pts) < 3:
+        return pts, station_vertex_idx
+    out = list(pts)
+    st_map = dict(station_vertex_idx)
+    while len(out) >= 3:
+        pinned = {0, len(out) - 1} | set(st_map.values())
+        best_i = -1
+        best_d = min_segment_m
+        for i in range(len(out) - 1):
+            if i in pinned and (i + 1) in pinned:
+                continue
+            d = math.hypot(out[i + 1][0] - out[i][0], out[i + 1][1] - out[i][1])
+            if d < best_d:
+                best_d = d
+                best_i = i
+        if best_i < 0:
+            break
+        i = best_i
+        if i in pinned:
+            drop = i + 1
+        elif (i + 1) in pinned:
+            drop = i
+        else:
+            # Collapse both ends of a non-station short seam edge into their midpoint.
+            out[i] = ((out[i][0] + out[i + 1][0]) * 0.5, (out[i][1] + out[i + 1][1]) * 0.5)
+            drop = i + 1
+        out.pop(drop)
+        for st_idx, v_idx in list(st_map.items()):
+            if v_idx > drop:
+                st_map[st_idx] = v_idx - 1
+    return out, st_map
+
+
 def project_stations_and_insert_vertices(
     snapped_xy: list[tuple[float, float]],
     orig_stations: list[dict[str, Any]],
     lat0: float,
     lon0: float,
     max_offset_m: float,
+    min_segment_m: float = 0.0,
 ) -> tuple[list[list[float]], list[dict[str, Any]], dict[str, Any]]:
     """Orthogonally project stations onto `snapped_xy`, insert them as exact vertices,
     and recompute strictly monotonic `d` (km, 4 dp).
@@ -1414,6 +1478,9 @@ def project_stations_and_insert_vertices(
             else:
                 if math.hypot(pt[0] - merged_xy[-1][0], pt[1] - merged_xy[-1][1]) >= 0.15:
                     merged_xy.append(pt)
+
+    if min_segment_m > 0.0:
+        merged_xy, station_vertex_idx = clean_micro_segments(merged_xy, station_vertex_idx, min_segment_m)
 
     # Convert merged vertices to 6-decimal rounded WGS84 [lat, lon]
     shape_latlon: list[list[float]] = []
@@ -2053,7 +2120,7 @@ def calibrate_system(
         )
         snapped_xy = apply_lateral_offsets(snapped_xy, lid, profile.lateral_offsets, lat0, lon0)
         new_shape, new_stations, st_stats = project_stations_and_insert_vertices(
-            snapped_xy, line["stations"], lat0, lon0, max_offset_m=max_off
+            snapped_xy, line["stations"], lat0, lon0, max_offset_m=max_off, min_segment_m=profile.min_segment_m
         )
         after_eval = evaluate_line_against_railcl(new_shape, raw_polylines, lat0, lon0)
 
