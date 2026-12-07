@@ -92,6 +92,17 @@
 /// matching Decision 1218), and D11 29 → 38 (real steep riverbank/hillside
 /// approaches resolved at 2 m scale). Whole Finland baseline awaits nightly
 /// `PLACEMENT_AUDIT=1`.
+///
+/// Decision 1223 (JP-ROAD-LEVELS, 2026-12-07): add Kyushu's 8-prefecture
+/// surveyed `STRL` v2 `road_levels.dat` parts (`fukuoka` + 7 `fukuoka-*`
+/// prefecture packs, 973,658 roads / 225,326 km covered from GSI 1 m LiDAR,
+/// 5 m DEM and 10 m DEM): sample Japan D1 1 → 5 (Kumamoto moat bridges
+/// 0 → 4), D4 1 → 2 (Kumamoto 0 → 1), D10 2 → 35 (Kumamoto 0 → 33 beside
+/// Shirakawa/Tsuboi/moat banks where 1 m LiDAR keeps real embankment heights
+/// above 58 m `heights.dat` river-averaged cells, matching Decisions 1218 and
+/// 1221), and D11 12 → 27 (Tenjin 3 → 11, Kumamoto 9 → 16, fine 1 m LiDAR /
+/// 5 m DEM grade relief); R1..R4, D2, D3 and D5..D9 are unchanged. Whole
+/// Japan baseline awaits nightly `PLACEMENT_AUDIT=1`.
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 

@@ -50,6 +50,14 @@
 /// carriageway band, which D6 does not exclude for `laid.tramStop`); R1
 /// moves 3 → 4 (+1, existing `PLACEMENT-R1-TRAM-STOPS` 64 m DEM edge on one
 /// shifted stop, awaiting Japan's surveyed `road_levels.dat`).
+///
+/// Decision 1223 (JP-ROAD-LEVELS, 2026-12-07): all 8 Kyushu prefecture parts
+/// load surveyed `road_levels.dat` (`STRL` v2, GSI 1 m LiDAR + 5 m/10 m DEM)
+/// through multi-part `StreetLevelGrid.load`. Sample Japan lifts streets out
+/// of 58 m river/moat-averaged `heights.dat` cells onto surveyed ground: D1
+/// 1 → 5 (Kumamoto 0 → 4), D4 1 → 2 (Kumamoto 0 → 1), D10 2 → 35 (Kumamoto
+/// 0 → 33 along Shirakawa/Tsuboi rivers and Kumamoto Castle moat banks), D11
+/// 12 → 27 (Tenjin 3 → 11, Kumamoto 9 → 16); R1..R4, D2, D3, D5..D9 hold.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -57,17 +65,17 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 1,
+        d1: 5,
         d2: 1,
         d3: 0,
-        d4: 1,
+        d4: 2,
         d5: 3,
         d6: 13,
         d7: 2,
         d8: 0,
         d9: 7,
-        d10: 2,
-        d11: 12
+        d10: 35,
+        d11: 27
     )
 
     static let wholeJapan = CountryCounts(
