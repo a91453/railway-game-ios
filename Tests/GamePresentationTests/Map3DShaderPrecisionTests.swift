@@ -76,5 +76,29 @@ final class Map3DShaderPrecisionTests: XCTestCase {
         // Four taps of anisotropy everywhere.
         XCTAssertFalse(metal.contains("max_anisotropy(8)"))
         XCTAssertEqual(metal.components(separatedBy: "max_anisotropy(4)").count - 1, 3)
+
+        // Decision 1217 (PR 2B): full-pipeline FP16 textures & secondary fragments,
+        // plus 32-byte packed vertex inputs for instanced model & sun depth shaders.
+        XCTAssertTrue(metal.contains("texture2d_array<half> surfaces"))
+        XCTAssertFalse(metal.contains("texture2d_array<float> surfaces"))
+        XCTAssertTrue(metal.contains("texture2d<half> atlas"))
+        XCTAssertFalse(metal.contains("texture2d<float> atlas"))
+        for secondaryFragment in [
+            "map3dShadowFragment",
+            "map3dXRayFragment",
+            "map3dSkyFragment",
+            "map3dSignFragment",
+            "map3dGlowFragment",
+            "map3dSignGlowFragment",
+            "map3dRainFragment",
+            "map3dCabFragment",
+            "map3dWindshieldFragment",
+            "map3dSteamPuffFragment",
+        ] {
+            XCTAssertTrue(metal.contains("fragment half4 \(secondaryFragment)("), "Expected half4 output on \(secondaryFragment)")
+            XCTAssertFalse(metal.contains("fragment float4 \(secondaryFragment)("), "Unexpected float4 output on \(secondaryFragment)")
+        }
+        XCTAssertTrue(metal.contains("vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn"))
+        XCTAssertTrue(metal.contains("vertex float4 map3dSunDepthInstancedVertex(Map3DPackedVertexIn"))
     }
 }

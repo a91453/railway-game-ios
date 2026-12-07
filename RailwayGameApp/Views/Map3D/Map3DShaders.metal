@@ -20,6 +20,7 @@ constant bool kEnableAlphaDiscardRaw [[function_constant(5)]];
 constant bool kEnableRevealDitherRaw [[function_constant(6)]];
 constant bool kEnableSeeThroughRaw [[function_constant(7)]];
 constant bool kEnableShadowHeightGuardRaw [[function_constant(8)]];
+constant bool kBackfaceTintRaw [[function_constant(9)]];
 
 constant bool kEnableSunShadow = is_function_constant_defined(kEnableSunShadowRaw) ? kEnableSunShadowRaw : true;
 constant bool kShadowSingleTap = is_function_constant_defined(kShadowSingleTapRaw) ? kShadowSingleTapRaw : false;
@@ -30,6 +31,7 @@ constant bool kEnableAlphaDiscard = is_function_constant_defined(kEnableAlphaDis
 constant bool kEnableRevealDither = is_function_constant_defined(kEnableRevealDitherRaw) ? kEnableRevealDitherRaw : false;
 constant bool kEnableSeeThrough = is_function_constant_defined(kEnableSeeThroughRaw) ? kEnableSeeThroughRaw : false;
 constant bool kEnableShadowHeightGuard = is_function_constant_defined(kEnableShadowHeightGuardRaw) ? kEnableShadowHeightGuardRaw : false;
+constant bool kBackfaceTint = is_function_constant_defined(kBackfaceTintRaw) ? kBackfaceTintRaw : false;
 
 struct Map3DVertexIn {
     float3 position [[attribute(0)]];
@@ -203,29 +205,30 @@ static inline float3 map3dInstanceNormal(Map3DInstance inst, float3 n) {
     return float3(inst.c0) * n.x + float3(inst.c1) * n.y + float3(inst.c2) * n.z;
 }
 
-vertex Map3DVertexOut map3dInstancedVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]],
                                            const device Map3DPaintSwap *paintLUT [[buffer(3)]],
                                            uint instance [[instance_id]]) {
     Map3DInstance car = instances[instance];
     float3 world = map3dInstancePoint(car, in.position);
+    float3 normal = map3dDecodeOctNormal(in.octNormal);
     float4 stripe = unpack_unorm4x8_to_float(car.stripeRGBA);
     Map3DVertexOut out;
     out.position = uniforms.viewProjection * float4(world, 1.0);
     float3 rgb = mix(stripe.rgb, in.color.rgb, in.color.a);
-    out.normal = map3dInstanceNormal(car, in.normal);
+    out.normal = map3dInstanceNormal(car, normal);
     out.world = world;
     // Decision 229 續: a street light's head glows (Map3DVertex.glowing).
     // Decision 450: a train's glass, stainless body or lit glass
     // (Map3DVertex.trainGlass, trainSteel, trainGlassLit), its u the shade
     // decision 439 baked into it.
-    float layer = in.texture.z;
+    float layer = float(in.layer);
     bool isPlain = layer > -1.5 && layer < -0.5;
     bool isSteel = layer > -14.5 && layer < -13.5;
     bool glowing = layer < -1.5 && layer > -2.5;
     bool material = layer < -12.5 && layer > -15.5;
     bool transparent = map3dIsTransparentGlass(layer);
-    float2 surfaceAt = transparent ? in.texture.xy : material ? float2(in.texture.x, 0.0) : float2(0.0);
+    float2 surfaceAt = transparent ? in.uv : material ? float2(in.uv.x, 0.0) : float2(0.0);
     float outLayer = (glowing || material || transparent) ? layer : -1.0;
 
     uint paintOffset = car.flags & kPaintTableOffsetMask;
@@ -616,7 +619,7 @@ static inline Map3DNightWindowSample map3dNightWindow(uint surface, float2 surfa
 // the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
 // Four taps of anisotropy, not eight: the city's walls at the map's
 // camera angles are not steep enough to need more.
-static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces,
+static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces,
                                    depth2d<float> sunShadow, bool enableSunShadow, bool shadowSingleTap,
                                    bool enableReflections, bool enableDetailTex, bool enableSurfaceArray) {
     constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
@@ -739,7 +742,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
         }
         if (in.layer >= 0.0) {
             uint packed = uint(in.layer + 0.5);
-            float4 texel = surfaces.sample(repeating, in.surfaceAt, packed % 64u);
+            half4 texel = surfaces.sample(repeating, in.surfaceAt, packed % 64u);
             // Decision 370: the model look. The face is its own colour, the
             // surface's brightness and decision 242's material only a faint
             // detail on it (0.35 of their contrast; decision 451: 0.60 on a
@@ -756,7 +759,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // hatched squares on the slopes.
             bool wall = abs(normal.y) < 0.7 && (packed % 64u) != 0u;
             float contrast = wall ? 0.60 : 0.35;
-            tinted *= half(mix(1.0, clamp(dot(texel.rgb, float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast));
+            tinted *= half(mix(1.0, clamp(dot(float3(texel.rgb), float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast));
             if (enableDetailTex) {
                 uint material = packed / 64u;
                 if (material > 0u) {
@@ -769,8 +772,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                     // 2026-10-21 (the GPU's time on Taipei): no second sample where
                     // the pattern has faded out.
                     if (near > 0.0) {
-                        float detail = surfaces.sample(repeating, at / metres, layer).r * 2.0;
-                        tinted *= half(mix(1.0, detail, near * contrast));
+                        half detail = surfaces.sample(repeating, at / metres, layer).r * 2.0h;
+                        tinted *= mix(1.0h, detail, half(near * contrast));
                     }
                 }
             }
@@ -786,7 +789,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // model look's faint detail left the paint grey and the marks
             // darker than the road around them.
             if (packed == 22u || packed == 23u) {
-                base = mix(half3(texel.rgb), in.color, half(texel.a));
+                base = mix(texel.rgb, in.color, texel.a);
                 glow += base * streetLight * map3dRoadPool(in.world.xz);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
@@ -794,13 +797,13 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             uint surface = packed % 64u;
             float4 row = uniforms.nightWindows[min(surface / 2u, 15u)];
             float2 rule = (surface % 2u == 0u) ? row.xy : row.zw;
-            float bright = dot(texel.rgb, float3(0.2126, 0.7152, 0.0722));
-            float mirrorGlass = mirrors ? (1.0 - texel.a) * step(bright, 0.45) * pane.x : 0.0;
+            float bright = dot(float3(texel.rgb), float3(0.2126, 0.7152, 0.0722));
+            float mirrorGlass = mirrors ? (1.0 - float(texel.a)) * step(bright, 0.45) * pane.x : 0.0;
             // Decision 645 (D6): how far out the bays are, taken before the
             // branch below (a derivative needs its neighbours' pixels).
             float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(fwidth(in.surfaceAt.x), fwidth(in.surfaceAt.y)));
             if ((lights > 0.0 && rule.x > 0.0) || mirrorGlass > 0.0) {
-                Map3DNightWindowSample win = map3dNightWindow(surface, in.surfaceAt, normal, in.plane, bright, texel.a, rule, distant, lights, uniforms.shade.z);
+                Map3DNightWindowSample win = map3dNightWindow(surface, in.surfaceAt, normal, in.plane, bright, float(texel.a), rule, distant, lights, uniforms.shade.z);
                 glow += win.glow;
                 if (enableReflections && mirrorGlass > 0.0) {
                     // Each pane a little out of true (materials.js's wobble),
@@ -837,7 +840,14 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
-half4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
+static inline half4 map3dApplyBackfaceTint(half4 colour, bool frontFacing) {
+    if (kBackfaceTint && !frontFacing) {
+        return half4(1.0h, 0.0h, 1.0h, colour.a);
+    }
+    return colour;
+}
+
+half4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces, depth2d<float> sunShadow) {
     return map3dShadeCore(in, uniforms, surfaces, sunShadow,
                           kEnableSunShadow, kShadowSingleTap, kEnableReflections, kEnableDetailTex, kEnableSurfaceArray);
 }
@@ -845,14 +855,16 @@ half4 map3dShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_
 // Opaque geometry (chunks, street props, and instanced models without opt-in
 // transparent glass) never discards fragments, preserving Apple GPU Early-Z.
 fragment half4 map3dOpaqueFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                    texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
-    return map3dShade(in, uniforms, surfaces, sunShadow);
+                                    texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                    bool frontFacing [[front_facing]]) {
+    return map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
 }
 
 fragment half4 map3dAlphaFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                  texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                  texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                  bool frontFacing [[front_facing]]) {
     if (kEnableAlphaDiscard && map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
-    return map3dShade(in, uniforms, surfaces, sunShadow);
+    return map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
 }
 
 // Track 4b: 4×4 Bayer ordered screen-door dissolve for newly streamed chunks
@@ -873,15 +885,16 @@ static inline float map3dBayer4x4(float2 pixel) {
 
 fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                    constant float &reveal [[buffer(3)]],
-                                   texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                   texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                   bool frontFacing [[front_facing]]) {
     if (kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
-    return map3dShade(in, uniforms, surfaces, sunShadow);
+    return map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
 }
 
 // Simplified shading for distant city boxes (Map3DBoxInstance, !chunk.detailed):
 // no discard_fragment(), no water ripples, train reflections, landmark glass,
 // road light pools, detail texture second tap, or night street reflection raycast.
-half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<float> surfaces, depth2d<float> sunShadow) {
+half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces, depth2d<float> sunShadow) {
     constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     half3 base = in.color;
     half3 glow = half3(0.0h);
@@ -890,13 +903,13 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     float sunSeen = map3dSunSeen(in.world, normal, uniforms, sunShadow);
     if (kEnableSurfaceArray && in.layer >= 0.0) {
         uint surface = uint(in.layer + 0.5) % 64u;
-        float4 texel = surfaces.sample(repeating, in.surfaceAt, surface);
+        half4 texel = surfaces.sample(repeating, in.surfaceAt, surface);
         float2 pane = glassMirror[min(surface, 31u)];
         half3 tinted = base;
         if (pane.x > 0.6 && pane.y < 0.5) { tinted = mix(tinted, half3(0.80h, 0.87h, 0.93h), 0.6h); }
         bool wall = abs(normal.y) < 0.7 && surface != 0u;
         float contrast = wall ? 0.60 : 0.35;
-        float bright = dot(texel.rgb, float3(0.2126, 0.7152, 0.0722));
+        float bright = dot(float3(texel.rgb), float3(0.2126, 0.7152, 0.0722));
         tinted *= half(mix(1.0, clamp(bright * 2.0, 0.6, 1.2), contrast));
         if (wall) {
             tinted *= 1.0 - 0.13 * max(map3dGridLine(in.surfaceAt.x, 1.0) * 0.7, map3dGridLine(in.surfaceAt.y, 1.0));
@@ -906,10 +919,10 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
         float lights = uniforms.shade.y;
         float4 row = uniforms.nightWindows[min(surface / 2u, 15u)];
         float2 rule = (surface % 2u == 0u) ? row.xy : row.zw;
-        float mirrorGlass = (kEnableReflections && uniforms.mirror.x > 0.0) ? (1.0 - texel.a) * step(bright, 0.45) * pane.x : 0.0;
+        float mirrorGlass = (kEnableReflections && uniforms.mirror.x > 0.0) ? (1.0 - float(texel.a)) * step(bright, 0.45) * pane.x : 0.0;
         float distant = smoothstep(nightWindowsFar.x, nightWindowsFar.y, max(fwidth(in.surfaceAt.x), fwidth(in.surfaceAt.y)));
         if ((lights > 0.0 && rule.x > 0.0) || mirrorGlass > 0.0) {
-            Map3DNightWindowSample win = map3dNightWindow(surface, in.surfaceAt, normal, in.plane, bright, texel.a, rule, distant, lights, uniforms.shade.z);
+            Map3DNightWindowSample win = map3dNightWindow(surface, in.surfaceAt, normal, in.plane, bright, float(texel.a), rule, distant, lights, uniforms.shade.z);
             glow += win.glow;
             if (kEnableReflections && mirrorGlass > 0.0) {
                 float3 toEye = normalize(uniforms.eye.xyz - in.world);
@@ -924,26 +937,28 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
 }
 
 fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                 texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
-    return map3dFarShade(in, uniforms, surfaces, sunShadow);
+                                 texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                 bool frontFacing [[front_facing]]) {
+    return map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
 }
 
 fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                       constant float &reveal [[buffer(3)]],
-                                      texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                      texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                      bool frontFacing [[front_facing]]) {
     if (kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
-    return map3dFarShade(in, uniforms, surfaces, sunShadow);
+    return map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
 }
 
 fragment half4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                              texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                              texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     // Glass must not write opaque colour or depth before its sorted pass.
     if (map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
     return map3dShadeCore(in, uniforms, surfaces, sunShadow, true, false, true, true, true);
 }
 
 fragment half4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                             texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                             texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     if (!map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
     Map3DVertexOut pane = in;
     pane.layer = in.layer < -16.5 ? -15.0 : -13.0;
@@ -994,18 +1009,20 @@ static float map3dSeeThroughOpacity(float3 world, constant Map3DUniforms &unifor
 // four samples it covers, so the train behind shows in the rest.
 fragment half4 map3dSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                         constant Map3DSeeThroughCars &see [[buffer(2)]],
-                                        texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                        texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                        bool frontFacing [[front_facing]]) {
     half4 colour = map3dShade(in, uniforms, surfaces, sunShadow);
     if (kEnableSeeThrough) { colour.a = half(map3dSeeThroughOpacity(in.world, uniforms, see)); }
-    return colour;
+    return map3dApplyBackfaceTint(colour, frontFacing);
 }
 
 fragment half4 map3dFarSeeThroughFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                            constant Map3DSeeThroughCars &see [[buffer(2)]],
-                                           texture2d_array<float> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
+                                           texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
+                                           bool frontFacing [[front_facing]]) {
     half4 colour = map3dFarShade(in, uniforms, surfaces, sunShadow);
     if (kEnableSeeThrough) { colour.a = half(map3dSeeThroughOpacity(in.world, uniforms, see)); }
-    return colour;
+    return map3dApplyBackfaceTint(colour, frontFacing);
 }
 
 // Decision 357: the sun's shadow map, the city's depth seen from the sun
@@ -1021,9 +1038,9 @@ vertex float4 map3dPackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], con
     return sun * float4(in.position, 1.0);
 }
 
-vertex float4 map3dSunDepthInstancedVertex(Map3DVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]],
+vertex float4 map3dSunDepthInstancedVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]], uint instance [[instance_id]]) {
-    if (map3dIsTransparentGlass(in.texture.z)) { return float4(2.0, 2.0, 2.0, 1.0); }
+    if (map3dIsTransparentGlass(float(in.layer))) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(map3dInstancePoint(instances[instance], in.position), 1.0);
 }
 
@@ -1104,17 +1121,17 @@ vertex float4 map3dSunDepthBoxVertex(uint index [[vertex_id]], uint instance [[i
 // rather than black, faded with the fog like everything else.
 struct Map3DShadowOut {
     float4 position [[position]];
-    float darkness;
+    half darkness;
     // Decision 229 續: a colour is a street light's pool, not a shadow.
-    float3 light;
+    half3 light;
     float3 world;
 };
 
 vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = uniforms.viewProjection * float4(in.position, 1.0);
-    out.darkness = in.color.a;
-    out.light = in.color.rgb;
+    out.darkness = half(in.color.a);
+    out.light = half3(in.color.rgb);
     out.world = in.position;
     return out;
 }
@@ -1122,8 +1139,8 @@ vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant 
 vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = uniforms.viewProjection * float4(in.position, 1.0);
-    out.darkness = in.color.a;
-    out.light = in.color.rgb;
+    out.darkness = half(in.color.a);
+    out.light = half3(in.color.rgb);
     out.world = in.position;
     return out;
 }
@@ -1149,20 +1166,20 @@ static inline float map3dShadowHeightGuard(float3 world, constant Map3DUniforms 
     return 1.0 - smoothstep(1.0, 2.5, verticalDrop);
 }
 
-fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+fragment half4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                      depth2d<float> sunShadow [[texture(1)]]) {
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, distance(in.world, uniforms.eye.xyz));
-    if (any(in.light > 0.0)) {
-        float warm = uniforms.colourGrade.w;
-        float3 poolColour = mix(in.light, amberPoolTint, warm * poolAmberMix);
-        float alpha = min(in.darkness * (1.0 + warm * poolAlphaBoost), 0.92) * uniforms.shade.y * (1.0 - fog);
-        return float4(poolColour, alpha);
+    if (any(in.light > 0.0h)) {
+        half warm = half(uniforms.colourGrade.w);
+        half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix));
+        half alpha = min(in.darkness * (1.0h + warm * half(poolAlphaBoost)), 0.92h) * half(uniforms.shade.y * (1.0 - fog));
+        return half4(poolColour, alpha);
     }
     float heightGuard = (kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0)
         ? map3dShadowHeightGuard(in.world, uniforms, sunShadow)
         : 1.0;
     // Decision 370: the model look's shadows, lighter.
-    return float4(0.10, 0.12, 0.20, in.darkness * uniforms.shade.x * 0.65 * (1.0 - fog) * heightGuard);
+    return half4(0.10h, 0.12h, 0.20h, in.darkness * half(uniforms.shade.x * 0.65 * (1.0 - fog) * heightGuard));
 }
 
 // Decision 672: seeing underground. The tunnels, their trains and the
@@ -1171,21 +1188,21 @@ fragment float4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map
 // tested against the depth nor written into it.
 struct Map3DXRayOut {
     float4 position [[position]];
-    float4 color;
+    half4 color;
     float3 world;
 };
 
 vertex Map3DXRayOut map3dXRayVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DXRayOut out;
     out.position = uniforms.viewProjection * float4(in.position, 1.0);
-    out.color = in.color;
+    out.color = half4(in.color);
     out.world = in.position;
     return out;
 }
 
-fragment float4 map3dXRayFragment(Map3DXRayOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+fragment half4 map3dXRayFragment(Map3DXRayOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, distance(in.world, uniforms.eye.xyz));
-    return float4(in.color.rgb, in.color.a * (1.0 - fog));
+    return half4(in.color.rgb, in.color.a * half(1.0 - fog));
 }
 
 // Decision 347: the sky, one triangle over the whole screen at the far
@@ -1230,22 +1247,22 @@ static float map3dSkyHash(float2 p) {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-fragment float4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUniforms &sky [[buffer(3)]]) {
+fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUniforms &sky [[buffer(3)]]) {
     float3 d = normalize(sky.look.xyz + sky.side.xyz * (in.screen.x * sky.lens.x) + sky.up.xyz * (in.screen.y * sky.lens.y));
     float high = max(d.y, 0.0);
-    float3 colour = mix(sky.horizon.rgb, sky.zenith.rgb, sqrt(high));
+    half3 colour = half3(mix(sky.horizon.rgb, sky.zenith.rgb, sqrt(high)));
     float towardSun = max(dot(d, sky.sun.xyz), 0.0);
-    colour += float3(1.0, 0.82, 0.6) * ((pow(towardSun, 12.0) * 0.18 + pow(towardSun, 180.0) * 0.5) * sky.sun.w);
-    colour = mix(colour, float3(1.0, 0.97, 0.9), smoothstep(0.9994, 0.9998, towardSun) * sky.sun.w);
+    colour += half3(1.0h, 0.82h, 0.6h) * half((pow(towardSun, 12.0) * 0.18 + pow(towardSun, 180.0) * 0.5) * sky.sun.w);
+    colour = mix(colour, half3(1.0h, 0.97h, 0.9h), half(smoothstep(0.9994, 0.9998, towardSun) * sky.sun.w));
     float towardMoon = max(dot(d, sky.moon.xyz), 0.0);
-    colour += float3(0.6, 0.65, 0.75) * (pow(towardMoon, 80.0) * 0.12 * sky.moon.w * sky.moonLit.w);
+    colour += half3(0.6h, 0.65h, 0.75h) * half(pow(towardMoon, 80.0) * 0.12 * sky.moon.w * sky.moonLit.w);
     // Decision 942: the moon's phase (Map3DSky.moonPhase): the disc as a
     // ball lit from the sun's side, its dark side faint.
     float3 across = (d - sky.moon.xyz * dot(d, sky.moon.xyz)) / 0.04;
     float3 normal = across - sky.moon.xyz * sqrt(max(1.0 - dot(across, across), 0.0));
     float phase = 0.06 + 0.94 * smoothstep(-0.1, 0.1, dot(normal, sky.moonLit.xyz));
     float disc = smoothstep(0.9990, 0.9994, towardMoon) * sky.moon.w;
-    colour = mix(colour, float3(0.93, 0.92, 0.86), disc * phase);
+    colour = mix(colour, half3(0.93h, 0.92h, 0.86h), half(disc * phase));
     // A cell that holds a star (Map3DSky.star) shows it as a round point
     // about a pixel across somewhere in the cell, not the whole cell: the
     // cells come to several pixels in the cab's wide lens.
@@ -1255,7 +1272,7 @@ fragment float4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyU
     float2 centre = grid + 0.25 + 0.5 * float2(map3dSkyHash(grid + 7.1), map3dSkyHash(grid + 3.7));
     float pixel = max(length(fwidth(cells)), 1e-4);
     float spot = 1.0 - smoothstep(0.6, 1.4, length(cells - centre) / pixel);
-    colour += float3(0.8, 0.85, 1.0) * (star * spot * 0.5 * sky.stars.x * (1.0 - disc));
+    colour += half3(0.8h, 0.85h, 1.0h) * half(star * spot * 0.5 * sky.stars.x * (1.0 - disc));
     // Decision 813's later part (AURORA): a curtain over the northern sky,
     // worked as Map3DSky.auroraLight (the owner's geo-scene aurora ribbon).
     if (sky.aurora.x > 0.0 && d.y > 0.0) {
@@ -1268,17 +1285,18 @@ fragment float4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyU
             float v = (asin(min(d.y, 1.0)) - foot) / 0.42;
             if (v > 0.0 && v < 1.0) {
                 float band = sin((v + t * 0.25) * tau) * 0.5 + 0.5;
-                float3 tint = mix(float3(0x4C, 0xFF, 0xA6) / 255.0, float3(0xA0, 0x80, 0xFF) / 255.0, band * v);
+                half3 tint = mix(half3(0x4C, 0xFF, 0xA6) / 255.0h, half3(0xA0, 0x80, 0xFF) / 255.0h, half(band * v));
                 float edge = pow(sin(u * 3.14159265), 0.5) * pow(1.0 - v, 0.5) * smoothstep(0.0, 0.06, v);
                 float rays = 0.7 + 0.3 * sin(u * tau * 23.0 + sin(u * tau * 5.0 + t * 0.6) * 2.0);
-                colour += tint * (edge * rays * 0.55 * sky.aurora.x);
+                colour += tint * half(edge * rays * 0.55 * sky.aurora.x);
             }
         }
     }
     // Decision 349: the haze on the ground (a ray that meets nothing taken
     // 60 km), in the fog's colour, and the picture's finish, as on the city.
-    colour = mix(colour, sky.horizon.rgb, map3dHaze(sky.stars.y, d, 60000.0, sky.stars.z, sky.stars.w));
-    return float4(float3(map3dFinish(half3(colour))), 1.0);
+    half haze = half(map3dHaze(sky.stars.y, d, 60000.0, sky.stars.z, sky.stars.w));
+    colour = mix(colour, half3(sky.horizon.rgb), haze);
+    return half4(map3dFinish(colour), 1.0h);
 }
 
 // Decision 352: the signs, billboards and LED screens (Web/CityView's
@@ -1306,13 +1324,13 @@ struct Map3DSignOut {
     float picture [[flat]];
     float seed [[flat]];
     float aspect [[flat]];
-    float3 board [[flat]];
-    float3 letters [[flat]];
-    float lit [[flat]];
+    half3 board [[flat]];
+    half3 letters [[flat]];
+    half lit [[flat]];
 };
 
-static float3 map3dUnpack(float packed) {
-    return float3(fmod(packed, 256.0), fmod(floor(packed / 256.0), 256.0), floor(packed / 65536.0)) / 255.0;
+static half3 map3dUnpack(float packed) {
+    return half3(float3(fmod(packed, 256.0), fmod(floor(packed / 256.0), 256.0), floor(packed / 65536.0)) / 255.0);
 }
 
 vertex Map3DSignOut map3dSignVertex(uint corner [[vertex_id]], uint instance [[instance_id]], constant Map3DUniforms &uniforms [[buffer(1)]],
@@ -1335,12 +1353,12 @@ vertex Map3DSignOut map3dSignVertex(uint corner [[vertex_id]], uint instance [[i
     out.aspect = length(sign.right.xyz) / max(length(sign.up.xyz), 1e-3);
     out.board = map3dUnpack(sign.colours.x);
     out.letters = map3dUnpack(sign.colours.y);
-    out.lit = clock.y < sign.colours.z ? 1.0 : 0.0;
+    out.lit = clock.y < sign.colours.z ? 1.0h : 0.0h;
     return out;
 }
 
 // A poster's cell (ads.js `poster`), `at` from its bottom left.
-static float3 map3dPoster(texture2d<float> atlas, sampler s, float index, float2 at) {
+static half3 map3dPoster(texture2d<half> atlas, sampler s, float index, float2 at) {
     float i = floor(index + 0.5);
     float2 cell = float2(fmod(i, 8.0), floor(i / 8.0));
     return atlas.sample(s, (cell + clamp(float2(at.x, 1.0 - at.y), 0.004, 0.996)) / 8.0).rgb;
@@ -1350,15 +1368,15 @@ static float3 map3dPoster(texture2d<float> atlas, sampler s, float index, float2
 // each metre high: the word's strip (`shape` wide for each high, at
 // `origin`, `size` of the atlas) fitted in the board's middle, the rest
 // the board's own colour.
-static float map3dWord(texture2d<float> atlas, sampler s, float2 origin, float2 size, float shape, float aspect, float2 at) {
+static half map3dWord(texture2d<half> atlas, sampler s, float2 origin, float2 size, float shape, float aspect, float2 at) {
     float2 fitted = aspect > shape ? float2((at.x - 0.5) * aspect / shape + 0.5, at.y) : float2(at.x, (at.y - 0.5) * shape / aspect + 0.5);
     // Sampled everywhere, so the pixels round it keep their mipmaps.
     float inside = step(0.0, min(fitted.x, fitted.y)) * step(max(fitted.x, fitted.y), 1.0);
-    return atlas.sample(s, origin + clamp(float2(fitted.x, 1.0 - fitted.y), 0.01, 0.99) * size).r * inside;
+    return atlas.sample(s, origin + clamp(float2(fitted.x, 1.0 - fitted.y), 0.01, 0.99) * size).r * half(inside);
 }
 
-fragment float4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
-                                  constant float4 &clock [[buffer(3)]], texture2d<float> atlas [[texture(0)]],
+fragment half4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                  constant float4 &clock [[buffer(3)]], texture2d<half> atlas [[texture(0)]],
                                   depth2d<float> sunShadow [[texture(1)]]) {
     constexpr sampler s(address::clamp_to_edge, filter::linear, mip_filter::linear, max_anisotropy(4));
     // Read from behind (a blade sign's far side), the right way round.
@@ -1369,25 +1387,25 @@ fragment float4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUn
         at.x = 1.0 - at.x;
     }
     uint kind = uint(in.kind + 0.5);
-    float lights = uniforms.shade.y;
-    float3 colour, base, glow;
+    half lights = half(uniforms.shade.y);
+    half3 colour, base, glow;
     if (kind == 1u) {
         // A screen: the next poster wipes in every few seconds; LED
         // pixels show close up.
         float t = clock.x * 0.16 + in.seed * 9.0, wipe = smoothstep(0.86, 1.0, fract(t));
         float now = fmod(in.picture + floor(t), 24.0), next = fmod(now + 1.0, 24.0);
-        colour = mix(map3dPoster(atlas, s, now, at), map3dPoster(atlas, s, next, at), step(at.x, wipe));
+        colour = mix(map3dPoster(atlas, s, now, at), map3dPoster(atlas, s, next, at), half(step(at.x, wipe)));
         float2 led = fract(at * float2(160.0, 90.0));
         float fine = max(fwidth(at.x * 160.0), fwidth(at.y * 90.0));
-        colour *= mix(0.72 + 0.5 * step(0.22, led.x) * step(0.22, led.y), 1.0, smoothstep(0.3, 1.0, fine));
+        colour *= half(mix(0.72 + 0.5 * step(0.22, led.x) * step(0.22, led.y), 1.0, smoothstep(0.3, 1.0, fine)));
         // Bright by day too; dark once switched off.
-        base = colour * 0.35;
-        glow = colour * (0.55 + 0.75 * lights) * in.lit;
+        base = colour * 0.35h;
+        glow = colour * (0.55h + 0.75h * lights) * in.lit;
     } else if (kind <= 2u) {
         // A neon poster or banner: by day dull glass on a dark board.
         colour = kind == 2u ? map3dPoster(atlas, s, 24.0 + in.picture, float2(at.x / 3.0, at.y)) : map3dPoster(atlas, s, in.picture, at);
-        base = mix(colour * 0.55 + 0.03, colour, lights);
-        glow = colour * (0.1 + 1.6 * lights * in.lit);
+        base = mix(colour * 0.55h + 0.03h, colour, lights);
+        glow = colour * (0.1h + 1.6h * lights * in.lit);
     } else {
         // A shop's board, its word in its letters' colour, lit from
         // inside after dark until the shop closes.
@@ -1396,14 +1414,14 @@ fragment float4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUn
         float index = (kind == 3u ? 32.0 : 48.0) + floor(i / 4.0);
         float2 origin = float2(fmod(index, 8.0), floor(index / 8.0)) / 8.0 + float2(1.0 - across, across) * (strip / 32.0);
         float2 size = kind == 3u ? float2(0.125, 0.03125) : float2(0.03125, 0.125);
-        float letter = map3dWord(atlas, s, origin, size, kind == 3u ? 4.0 : 0.25, in.aspect, at);
+        half letter = map3dWord(atlas, s, origin, size, kind == 3u ? 4.0 : 0.25, in.aspect, at);
         colour = mix(in.board, in.letters, letter);
         base = colour;
-        glow = colour * (1.1 * lights * in.lit);
+        glow = colour * (1.1h * lights * in.lit);
     }
     // Decision 370: by day, halfway to the model look's pale grey.
-    base = mix(base, mix(base, float3(0.94, 0.94, 0.93), 0.55), 1.0 - lights);
-    return float4(map3dLit(half3(base), half3(glow), half4(0.0h), normal, in.world, map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, true, false), uniforms));
+    base = mix(base, mix(base, half3(0.94h, 0.94h, 0.93h), 0.55h), 1.0h - lights);
+    return map3dLit(base, glow, half4(0.0h), normal, in.world, map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, true, false), uniforms);
 }
 
 
@@ -1429,7 +1447,7 @@ struct Map3DGlowAxes {
 struct Map3DGlowOut {
     float4 position [[position]];
     float2 at;
-    float3 colour;
+    half3 colour;
 };
 
 constant float glowNarrowest = 0.0025;
@@ -1457,18 +1475,18 @@ vertex Map3DGlowOut map3dGlowVertex(uint vertexID [[vertex_id]], uint instance [
     Map3DGlowOut out;
     out.position = uniforms.viewProjection * float4(world, 1.0);
     out.at = at;
-    out.colour = spot.colour.rgb * (spot.colour.w * strength * axes.right.w * (1.0 - fog * 0.7));
+    out.colour = half3(spot.colour.rgb * (spot.colour.w * strength * axes.right.w * (1.0 - fog * 0.7)));
     // Nothing to draw: every corner past the far plane.
     if (strength <= 0.0 || axes.right.w <= 0.0) { out.position = float4(0.0, 0.0, -1.0, 1.0); }
     return out;
 }
 
 // Map3DGlow.falloff: a soft bell, nothing at the edge, a brighter core.
-fragment float4 map3dGlowFragment(Map3DGlowOut in [[stage_in]]) {
+fragment half4 map3dGlowFragment(Map3DGlowOut in [[stage_in]]) {
     float q2 = min(dot(in.at, in.at), 1.0);
     float edge = exp(-4.5);
     float bell = max(0.0, (exp(-4.5 * q2) - edge) / (1.0 - edge)) + 0.35 * exp(-30.0 * q2);
-    return float4(in.colour * bell, 0.0);
+    return half4(in.colour * half(bell), 0.0h);
 }
 
 // Decision 617: a sign's glow, its board's square drawn larger round it,
@@ -1480,12 +1498,12 @@ struct Map3DSignGlowOut {
     float4 position [[position]];
     float2 at;
     float2 board;
-    float3 colour;
+    half3 colour;
 };
 
 vertex Map3DSignGlowOut map3dSignGlowVertex(uint corner [[vertex_id]], uint instance [[instance_id]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                             const device Map3DSignIn *signs [[buffer(2)]], constant float4 &clock [[buffer(3)]],
-                                            constant Map3DGlowAxes &axes [[buffer(4)]], texture2d<float> atlas [[texture(0)]]) {
+                                            constant Map3DGlowAxes &axes [[buffer(4)]], texture2d<half> atlas [[texture(0)]]) {
     Map3DSignIn sign = signs[instance];
     float2 extent = float2(length(sign.right.xyz), length(sign.up.xyz));
     float margin = clamp(extent.y * 0.6 + 0.3, 0.3, 1.6);
@@ -1501,32 +1519,32 @@ vertex Map3DSignGlowOut map3dSignGlowVertex(uint corner [[vertex_id]], uint inst
     out.at = at * extent;
     out.board = extent;
     uint kind = uint(sign.middle.w + 0.5);
-    float3 colour;
+    half3 colour;
     if (kind <= 2u) {
         constexpr sampler s(address::clamp_to_edge, filter::linear, mip_filter::linear);
         float i = kind == 2u ? 24.0 + floor(sign.right.w + 0.5) : floor(sign.right.w + 0.5);
         float2 cell = (float2(fmod(i, 8.0), floor(i / 8.0)) + 0.5) / 8.0;
         float lod = max(log2(float(atlas.get_width()) / 8.0), 0.0);
         colour = atlas.sample(s, cell, level(lod)).rgb;
-        colour /= max(max(colour.r, max(colour.g, colour.b)), 0.05);
+        colour /= max(max(colour.r, max(colour.g, colour.b)), 0.05h);
     } else {
         colour = map3dUnpack(sign.colours.y);
     }
     float lit = clock.y < sign.colours.z ? 1.0 : 0.0;
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
-    out.colour = colour * (axes.right.w * 0.7 * lit * (1.0 - fog * 0.7));
+    out.colour = colour * half(axes.right.w * 0.7 * lit * (1.0 - fog * 0.7));
     if (lit <= 0.0 || axes.right.w <= 0.0 || far > clock.z) { out.position = float4(0.0, 0.0, -1.0, 1.0); }
     return out;
 }
 
-fragment float4 map3dSignGlowFragment(Map3DSignGlowOut in [[stage_in]]) {
+fragment half4 map3dSignGlowFragment(Map3DSignGlowOut in [[stage_in]]) {
     // How far outside the board, metres, against the margin it fades over.
     float2 outside = max(abs(in.at) - in.board, 0.0);
     float d = length(outside);
     float margin = clamp(in.board.y * 0.6 + 0.3, 0.3, 1.6);
     float inside = step(d, 0.0);
     float glow = exp(-3.0 * (d / margin) * (d / margin)) * (1.0 - smoothstep(margin * 0.7, margin, d)) * (1.0 - inside);
-    return float4(in.colour * glow, 0.0);
+    return half4(in.colour * half(glow), 0.0h);
 }
 
 
@@ -1550,7 +1568,7 @@ struct Map3DRainUniforms {
 
 struct Map3DRainOut {
     float4 position [[position]];
-    float4 colour;
+    half4 colour;
 };
 
 vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[instance_id]],
@@ -1559,7 +1577,7 @@ vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[i
     if (instance >= uint(rain.line.y)) {
         float2 c = float2(corner == 1 ? 3.0 : -1.0, corner >= 2 ? 3.0 : -1.0);
         out.position = float4(c, 0.0, 1.0);
-        out.colour = rain.flash;
+        out.colour = half4(rain.flash);
         return out;
     }
     float4 seed = seeds[instance];
@@ -1571,11 +1589,11 @@ vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[i
     float2 side = normalize(float2(1.0, -slant)) * rain.line.x;
     float2 p = head + (corner >= 2 ? along : float2(0.0)) + ((corner & 1) != 0 ? side : -side);
     out.position = float4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
-    out.colour = rain.colour;
+    out.colour = half4(rain.colour);
     return out;
 }
 
-fragment float4 map3dRainFragment(Map3DRainOut in [[stage_in]]) {
+fragment half4 map3dRainFragment(Map3DRainOut in [[stage_in]]) {
     return in.colour;
 }
 
@@ -1604,8 +1622,8 @@ struct Map3DCabVertexOut {
     float4 position [[position]];
     float3 worldNormal;
     float3 eyeRelativePos;
-    float4 color;
-    float isLamp;
+    half4 color;
+    half isLamp;
 };
 
 vertex Map3DCabVertexOut map3dCabVertex(Map3DVertexIn in [[stage_in]],
@@ -1620,33 +1638,33 @@ vertex Map3DCabVertexOut map3dCabVertex(Map3DVertexIn in [[stage_in]],
     out.position = cab.cabViewProjection * float4(worldOffset, 1.0);
     out.worldNormal = worldNormal;
     out.eyeRelativePos = worldOffset;
-    out.color = in.color;
+    out.color = half4(in.color);
     // Map3DVertex.glowing stores -2.0 in texture.z (`layer`)
-    out.isLamp = in.texture.z < -1.5 && in.texture.z > -2.5 ? 1.0 : 0.0;
+    out.isLamp = in.texture.z < -1.5 && in.texture.z > -2.5 ? 1.0h : 0.0h;
     return out;
 }
 
-fragment float4 map3dCabFragment(Map3DCabVertexOut in [[stage_in]],
+fragment half4 map3dCabFragment(Map3DCabVertexOut in [[stage_in]],
                                  constant Map3DCabUniforms &cab [[buffer(1)]]) {
-    float3 base = in.color.rgb;
+    half3 base = in.color.rgb;
     float3 n = normalize(in.worldNormal);
     float3 sunDir = normalize(cab.sunDirection.xyz);
     float3 viewDir = normalize(-in.eyeRelativePos);
 
     // Sun + sky/ground hemisphere + gentle night/tunnel interior console readability fill.
-    float sunDot = max(dot(n, sunDir), 0.0);
-    float hemi = n.y * 0.5 + 0.5;
-    float3 ambient = mix(cab.ambientGround.rgb, cab.ambientSky.rgb, hemi);
-    float rim = abs(dot(n, viewDir));
-    float nightMix = clamp(cab.cabBasisForward.w, 0.0, 1.0);
-    float3 interiorDome = float3(0.16, 0.165, 0.18) * (0.25 + 0.75 * nightMix) * (0.60 + 0.40 * rim);
-    float3 light = ambient * (0.72 + 0.28 * rim) + cab.sunColor.rgb * (sunDot * 0.85) + interiorDome;
+    half sunDot = half(max(dot(n, sunDir), 0.0));
+    half hemi = half(n.y * 0.5 + 0.5);
+    half3 ambient = mix(half3(cab.ambientGround.rgb), half3(cab.ambientSky.rgb), hemi);
+    half rim = half(abs(dot(n, viewDir)));
+    half nightMix = clamp(half(cab.cabBasisForward.w), 0.0h, 1.0h);
+    half3 interiorDome = half3(0.16h, 0.165h, 0.18h) * (0.25h + 0.75h * nightMix) * (0.60h + 0.40h * rim);
+    half3 light = ambient * (0.72h + 0.28h * rim) + half3(cab.sunColor.rgb) * (sunDot * 0.85h) + interiorDome;
 
-    float3 lit = base * light * mix(cab.colourGrade.rgb, float3(1.0), 0.35);
-    if (in.isLamp > 0.5) {
-        lit = mix(lit, base * (0.85 + 0.55 * nightMix), 0.55 + 0.35 * nightMix);
+    half3 lit = base * light * mix(half3(cab.colourGrade.rgb), half3(1.0h), 0.35h);
+    if (in.isLamp > 0.5h) {
+        lit = mix(lit, base * (0.85h + 0.55h * nightMix), 0.55h + 0.35h * nightMix);
     }
-    return float4(clamp(lit, 0.0, 1.0), 1.0);
+    return half4(clamp(lit, 0.0h, 1.0h), 1.0h);
 }
 
 struct Map3DWindshieldOut {
@@ -1736,19 +1754,19 @@ static float map3dWiperClearMask(float2 metricPos, float4 wiper, float topHung, 
     return mix(0.58, 1.0, clamp(-behind, 0.0, 1.0));
 }
 
-fragment float4 map3dWindshieldFragment(Map3DWindshieldOut in [[stage_in]],
+fragment half4 map3dWindshieldFragment(Map3DWindshieldOut in [[stage_in]],
                                         constant Map3DCabUniforms &cab [[buffer(1)]]) {
     float rain = clamp(cab.cabBasisLeft.w, 0.0, 1.5);
     float time = cab.cabEyeOffset.w;
-    float nightMix = clamp(cab.cabBasisForward.w, 0.0, 1.0);
+    half nightMix = clamp(half(cab.cabBasisForward.w), 0.0h, 1.0h);
 
     // Very subtle glass sheen along edge Fresnel so clean dry glass barely dims outdoors.
     float fresnel = pow(1.0 - clamp(abs(dot(normalize(in.worldNormal), normalize(in.viewDir))), 0.0, 1.0), 3.0);
-    float3 glassColor = mix(cab.ambientSky.rgb, float3(0.75, 0.86, 0.96), 0.45);
-    float glassAlpha = mix(0.015, 0.075, fresnel) * mix(1.0, 0.45, nightMix);
+    half3 glassColor = mix(half3(cab.ambientSky.rgb), half3(0.75h, 0.86h, 0.96h), 0.45h);
+    half glassAlpha = half(mix(0.015, 0.075, fresnel)) * mix(1.0h, 0.45h, nightMix);
 
     if (rain <= 0.01) {
-        return float4(glassColor, glassAlpha);
+        return half4(glassColor, glassAlpha);
     }
 
     float intensityScale = clamp(rain / 1.25, 0.25, 1.25);
@@ -1764,12 +1782,12 @@ fragment float4 map3dWindshieldFragment(Map3DWindshieldOut in [[stage_in]],
 
     float3 sunDir = normalize(cab.sunDirection.xyz);
     float3 glintVec = normalize(float3(refractedGrad.x, refractedGrad.y, 1.0));
-    float spec = pow(max(dot(glintVec, normalize(float3(sunDir.x, max(sunDir.y, 0.25), 0.75))), 0.0), 10.0);
-    float3 beadColor = mix(cab.ambientSky.rgb * 0.85 + float3(0.18, 0.22, 0.26), cab.sunColor.rgb + float3(0.45), spec * 0.65);
+    half spec = half(pow(max(dot(glintVec, normalize(float3(sunDir.x, max(sunDir.y, 0.25), 0.75))), 0.0), 10.0));
+    half3 beadColor = mix(half3(cab.ambientSky.rgb) * 0.85h + half3(0.18h, 0.22h, 0.26h), half3(cab.sunColor.rgb) + half3(0.45h), spec * 0.65h);
 
-    float3 finalColor = mix(glassColor, beadColor, clamp(dropMask * 1.2, 0.0, 1.0));
-    float finalAlpha = clamp(glassAlpha + dropMask * 0.48, 0.0, 0.65);
-    return float4(finalColor, finalAlpha);
+    half3 finalColor = mix(glassColor, beadColor, half(clamp(dropMask * 1.2, 0.0, 1.0)));
+    half finalAlpha = clamp(glassAlpha + half(dropMask * 0.48), 0.0h, 0.65h);
+    return half4(finalColor, finalAlpha);
 }
 
 // Decision 1189 (TRAIN-SIM-STEAM-RODS): Cross-platform standard vertex/fragment
@@ -1792,7 +1810,7 @@ struct Map3DSteamPuffOut {
     float4 position [[position]];
     float2 at;
     float3 world;
-    float4 colourOpacity [[flat]];
+    half4 colourOpacity [[flat]];
     float4 meta [[flat]];
 };
 
@@ -1810,7 +1828,7 @@ vertex Map3DSteamPuffOut map3dSteamPuffVertex(uint vertexID [[vertex_id]],
     out.position = uniforms.viewProjection * float4(world, 1.0);
     out.at = at;
     out.world = world;
-    out.colourOpacity = puff.colourOpacity;
+    out.colourOpacity = half4(puff.colourOpacity);
     out.meta = puff.meta;
     if (radius <= 0.0 || puff.colourOpacity.a <= 0.001) {
         out.position = float4(0.0, 0.0, -1.0, 1.0);
@@ -1818,7 +1836,7 @@ vertex Map3DSteamPuffOut map3dSteamPuffVertex(uint vertexID [[vertex_id]],
     return out;
 }
 
-fragment float4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
+fragment half4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
                                         constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float r = length(in.at);
     float angle = atan2(in.at.y, in.at.x);
@@ -1826,19 +1844,19 @@ fragment float4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
     float warped = r / lobe;
     float edge = 1.0 - smoothstep(0.45, 1.0, warped);
     float core = exp(-2.6 * warped * warped);
-    float density = clamp(edge * (0.55 + 0.45 * core), 0.0, 1.0);
+    half density = half(clamp(edge * (0.55 + 0.45 * core), 0.0, 1.0));
 
     // Gentle miniature hemisphere shading (bright sunlit top, softly shaded underside).
-    float vertical = clamp(in.at.y * 0.5 + 0.5, 0.0, 1.0);
-    float3 skyLight = uniforms.ambientSky.rgb * (0.72 + 0.24 * vertical);
-    float sunLift = clamp(uniforms.sunDirection.y, 0.0, 1.0) * (0.20 + 0.30 * vertical);
-    float3 light = skyLight + uniforms.sunColor.rgb * sunLift;
-    float nightDimFactor = mix(1.0, 0.55, map3dNightFall(uniforms.shade.y));
-    float3 colour = in.colourOpacity.rgb * light * nightDimFactor;
+    half vertical = half(clamp(in.at.y * 0.5 + 0.5, 0.0, 1.0));
+    half3 skyLight = half3(uniforms.ambientSky.rgb) * (0.72h + 0.24h * vertical);
+    half sunLift = clamp(half(uniforms.sunDirection.y), 0.0h, 1.0h) * (0.20h + 0.30h * vertical);
+    half3 light = skyLight + half3(uniforms.sunColor.rgb) * sunLift;
+    half nightDimFactor = half(mix(1.0, 0.55, map3dNightFall(uniforms.shade.y)));
+    half3 colour = in.colourOpacity.rgb * light * nightDimFactor;
 
     float far = distance(in.world, uniforms.eye.xyz);
-    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
-    colour = mix(colour, uniforms.fogColor.rgb, fog * 0.75);
-    float alpha = density * in.colourOpacity.a * (1.0 - fog * 0.85);
-    return float4(clamp(colour, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
+    half fog = half(smoothstep(uniforms.fog.x, uniforms.fog.y, far));
+    colour = mix(colour, half3(uniforms.fogColor.rgb), fog * 0.75h);
+    half alpha = density * in.colourOpacity.a * (1.0h - fog * 0.85h);
+    return half4(clamp(colour, 0.0h, 1.0h), clamp(alpha, 0.0h, 1.0h));
 }

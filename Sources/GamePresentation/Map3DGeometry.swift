@@ -151,12 +151,34 @@ public struct Map3DPackedVertex: Hashable, Sendable {
         pad = 0
     }
 
+    /// Unpacks this 32-byte GPU vertex back into a 40-byte CPU vertex.
+    public var unpacked: Map3DVertex {
+        Map3DVertex(
+            Map3DPoint(x, y, z),
+            normal: Self.decodeOctNormal(x: octX, y: octY),
+            color: color,
+            u: u,
+            v: v,
+            layer: Float(layer)
+        )
+    }
+
     /// Packs a chunk's vertices into 32-byte GPU vertices.
     public static func pack(_ vertices: [Map3DVertex]) -> [Map3DPackedVertex] {
         var out: [Map3DPackedVertex] = []
         out.reserveCapacity(vertices.count)
         for vertex in vertices {
             out.append(Map3DPackedVertex(vertex))
+        }
+        return out
+    }
+
+    /// Unpacks 32-byte GPU vertices back into 40-byte CPU vertices.
+    public static func unpack(_ vertices: [Map3DPackedVertex]) -> [Map3DVertex] {
+        var out: [Map3DVertex] = []
+        out.reserveCapacity(vertices.count)
+        for vertex in vertices {
+            out.append(vertex.unpacked)
         }
         return out
     }

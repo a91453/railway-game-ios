@@ -68,6 +68,7 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
             (5, "kEnableAlphaDiscardRaw", "kEnableAlphaDiscard", "false"),
             (6, "kEnableRevealDitherRaw", "kEnableRevealDither", "false"),
             (7, "kEnableSeeThroughRaw", "kEnableSeeThrough", "false"),
+            (9, "kBackfaceTintRaw", "kBackfaceTint", "false"),
         ]
         for entry in expectedConstants {
             XCTAssertTrue(metal.contains("constant bool \(entry.raw) [[function_constant(\(entry.slot))]];"),
@@ -174,6 +175,17 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
         XCTAssertTrue(streetLifeDef.contains("enableAlphaDiscard: false"))
 
         XCTAssertTrue(swift.contains("let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite"))
+        for packedCall in ["let trainHero = makeSpecializedPipeline(",
+                           "let trainHeroNoShadow = makeSpecializedPipeline(",
+                           "let propOpaque = makeSpecializedPipeline(",
+                           "let streetLifeLite = makeSpecializedPipeline(",
+                           "guard let instancedPipeline = makeSpecializedPipeline("] {
+            let block = try callBlock(startingWith: packedCall, in: swift)
+            XCTAssertTrue(block.contains("vertexLayout: packedVertexDescriptor"), "Expected packedVertexDescriptor for \(packedCall)")
+        }
+        XCTAssertTrue(swift.contains("--backface-tint"))
+        XCTAssertTrue(swift.contains("-p32-"))
+        XCTAssertTrue(swift.contains("closedCCWModels"))
         XCTAssertTrue(swift.contains("MTLBinaryArchiveDescriptor"))
         XCTAssertTrue(swift.contains("appendingPathComponent(\"Map3DShaders\", isDirectory: true)"))
         XCTAssertTrue(swift.contains(".metallibcache"))
@@ -186,10 +198,10 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
         XCTAssertTrue(metal.contains("constant bool kEnableShadowHeightGuardRaw [[function_constant(8)]];"))
         XCTAssertTrue(metal.contains("constant bool kEnableShadowHeightGuard = is_function_constant_defined(kEnableShadowHeightGuardRaw) ? kEnableShadowHeightGuardRaw : false;"))
 
-        let shadowFragBody = try body(of: "fragment float4 map3dShadowFragment(", in: metal)
+        let shadowFragBody = try body(of: "fragment half4 map3dShadowFragment(", in: metal)
         XCTAssertFalse(shadowFragBody.contains("discard_fragment"))
         XCTAssertTrue(shadowFragBody.contains("kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0"))
-        XCTAssertTrue(shadowFragBody.contains("if (any(in.light > 0.0))"))
+        XCTAssertTrue(shadowFragBody.contains("if (any(in.light > 0.0h))"))
 
         let guardBody = try body(of: "static inline float map3dShadowHeightGuard(", in: metal)
         XCTAssertTrue(guardBody.contains("sunShadow.sample(s, uv)"))

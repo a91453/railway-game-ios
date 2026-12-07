@@ -115,14 +115,18 @@ final class Map3DUploadedModels: @unchecked Sendable {
     /// (`nil` when no model glows).
     let glows: Map3DGlow.Table
     let glowBuffer: MTLBuffer?
+    /// Decision 1217 (PR 2B): models verified as closed outward CCW solids,
+    /// safe for GPU `.back` face culling.
+    let closedCCWModels: Set<Int>
 
     private init(pack: Map3DModelPack, buffers: Map3DModelBuffers, glass: Map3DTransparentGlass.Cache,
-                 glows: Map3DGlow.Table, glowBuffer: MTLBuffer?) {
+                 glows: Map3DGlow.Table, glowBuffer: MTLBuffer?, closedCCWModels: Set<Int>) {
         self.pack = pack
         self.buffers = buffers
         self.glass = glass
         self.glows = glows
         self.glowBuffer = glowBuffer
+        self.closedCCWModels = closedCCWModels
     }
 
     /// MEM3D (2026-11-14): the pack handed to ``make(from:)``, which takes
@@ -153,6 +157,7 @@ final class Map3DUploadedModels: @unchecked Sendable {
         // What is read from the vertices, before they go.
         let glass = Map3DTransparentGlass.Cache(models: full.models)
         let glows = Map3DGlow.Table(models: full.models)
+        let closedCCWModels = Map3DClosedMeshAudit.closedCCWModelIndices(in: full.models)
         let glowBuffer = glows.floats.withUnsafeBytes { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
@@ -166,7 +171,8 @@ final class Map3DUploadedModels: @unchecked Sendable {
             var made: [MTLBuffer] = []
             made.reserveCapacity(full.models.count)
             for index in full.models.indices {
-                guard let buffer = full.models[index].vertices.withUnsafeBytes({ bytes in
+                let packed = Map3DPackedVertex.pack(full.models[index].vertices)
+                guard let buffer = packed.withUnsafeBytes({ bytes in
                     bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
                 }) else { return nil }
                 made.append(buffer)
@@ -175,7 +181,7 @@ final class Map3DUploadedModels: @unchecked Sendable {
             buffers = Map3DModelBuffers(device: device, all: made)
         }
         return Map3DUploadedModels(pack: full.withoutVertices(), buffers: buffers, glass: glass, glows: glows,
-                                   glowBuffer: glowBuffer)
+                                   glowBuffer: glowBuffer, closedCCWModels: closedCCWModels)
     }
 }
 
@@ -250,14 +256,19 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// the GPU Paint LUT (`paintLUT` buffer(3)). Returns `nil` when `wear` is
     /// `nil` or the base buffer is not yet ready.
     func dressed(_ index: Int, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
-        let stride = MemoryLayout<Map3DVertex>.stride
+        let stride = MemoryLayout<Map3DPackedVertex>.stride
         guard let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
         lock.lock()
         defer { lock.unlock() }
         if let buffer = liveried[index] { return buffer }
-        let baseVertices = Array(UnsafeBufferPointer(start: plain.contents().bindMemory(to: Map3DVertex.self, capacity: model.vertexCount), count: model.vertexCount))
-        let vertices = Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
-        let buffer = vertices.withUnsafeBytes { bytes in
+        let packedPlain = UnsafeBufferPointer(
+            start: plain.contents().bindMemory(to: Map3DPackedVertex.self, capacity: model.vertexCount),
+            count: model.vertexCount
+        )
+        let baseVertices = packedPlain.map(\.unpacked)
+        let dressedVertices = Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+        let packed = Map3DPackedVertex.pack(dressedVertices)
+        let buffer = packed.withUnsafeBytes { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
         liveried[index] = buffer
