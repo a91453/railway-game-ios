@@ -231,6 +231,9 @@ final class Map3DMetalView: MTKView {
     /// cast a sun shadow (``Map3DSunShadow/propsCastingNone(in:)``), found
     /// once with the models.
     private var sunCastingNone: Set<Int> = []
+    /// Decision 1217 (PR 2B): models verified as closed outward CCW solids,
+    /// drawn with GPU `.back` culling.
+    private var closedCCWModels: Set<Int> = []
     /// Track 4b: precomputed street prop distance LOD tiers (small <= 420 m,
     /// medium <= 950 m, tall/lamps/trees full detailed range).
     private var propLOD: Map3DPropLOD.Table?
@@ -596,7 +599,8 @@ final class Map3DMetalView: MTKView {
         packedVertexDescriptor.attributes[4].bufferIndex = 0
         packedVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DPackedVertex>.stride
 
-        let archiveURL = shaderArchiveURL(deviceName: device.name)
+        let backfaceTint = isBackfaceTintEnabled()
+        let archiveURL = backfaceTint ? nil : shaderArchiveURL(deviceName: device.name)
         var loadedArchive = false
         var archiveHitFailed = false
         var archive: MTLBinaryArchive?
@@ -647,10 +651,12 @@ final class Map3DMetalView: MTKView {
         func makeSpecializedPipeline(
             vertex: MTLFunction,
             fragmentName: String,
-            constants: Map3DShaderConstants,
+            constants rawConstants: Map3DShaderConstants,
             vertexLayout: MTLVertexDescriptor?,
             alphaToCoverage: Bool = false
         ) -> MTLRenderPipelineState? {
+            var constants = rawConstants
+            constants.enableBackfaceTint = backfaceTint
             guard let fragment = try? library.makeFunction(name: fragmentName, constantValues: constants.makeValues()) else {
                 return nil
             }
@@ -726,25 +732,25 @@ final class Map3DMetalView: MTKView {
                   vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
                                                   enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
-                  vertexLayout: vertexDescriptor
+                  vertexLayout: packedVertexDescriptor
               ),
               let trainHeroNoShadow = makeSpecializedPipeline(
                   vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: true,
                                                   enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
-                  vertexLayout: vertexDescriptor
+                  vertexLayout: packedVertexDescriptor
               ),
               let propOpaque = makeSpecializedPipeline(
                   vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: false,
                                                   enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
-                  vertexLayout: vertexDescriptor
+                  vertexLayout: packedVertexDescriptor
               ),
               let streetLifeLite = makeSpecializedPipeline(
                   vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: false,
                                                   enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
-                  vertexLayout: vertexDescriptor
+                  vertexLayout: packedVertexDescriptor
               )
         else { return nil }
         let specialized = SpecializedPipelines(
@@ -769,7 +775,7 @@ final class Map3DMetalView: MTKView {
             vertex: instancedFunction, fragmentName: "map3dAlphaFragment",
             constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
                                             enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: true),
-            vertexLayout: vertexDescriptor
+            vertexLayout: packedVertexDescriptor
         ),
               let depthState = device.makeDepthStencilState(descriptor: depthDescriptor),
               let surfaces = makeSurfaces(device: device, queue: queue),
@@ -937,7 +943,7 @@ final class Map3DMetalView: MTKView {
             if let chunks = try? device.makeRenderPipelineState(descriptor: sun),
                let depth = device.makeDepthStencilState(descriptor: sunDepth) {
                 sun.vertexFunction = sunInstanced
-                sun.vertexDescriptor = vertexDescriptor
+                sun.vertexDescriptor = packedVertexDescriptor
                 let instanced = try? device.makeRenderPipelineState(descriptor: sun)
                 sun.vertexFunction = sunBoxes
                 sun.vertexDescriptor = nil
@@ -1214,6 +1220,7 @@ final class Map3DMetalView: MTKView {
                     encoder.setRenderPipelineState(sunDrawing.instanced)
                     for draw in shadowBatch.draws {
                         guard let vertices = models.buffers[draw.model] else { continue }
+                        encoder.setCullMode(closedCCWModels.contains(draw.model) ? .back : .none)
                         encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                         encoder.setVertexBuffer(shadowPropBuffer, offset: draw.first * Self.instanceStride, index: 2)
                         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[draw.model].vertexCount,
@@ -1221,6 +1228,7 @@ final class Map3DMetalView: MTKView {
                         drawCalls += 1
                         triangles += models.pack.models[draw.model].triangleCount * draw.count
                     }
+                    encoder.setCullMode(.none)
                 }
             }
         }
@@ -1685,6 +1693,7 @@ final class Map3DMetalView: MTKView {
         let pack = uploaded.pack
         models = (pack, uploaded.buffers)
         sunCastingNone = Map3DSunShadow.propsCastingNone(in: pack)
+        closedCCWModels = uploaded.closedCCWModels
         propLOD = Map3DPropLOD.Table(pack: pack)
         glowSpots = uploaded.glowBuffer.map { (table: uploaded.glows, buffer: $0) }
         transparentGlass = uploaded.glass
@@ -2482,7 +2491,9 @@ final class Map3DMetalView: MTKView {
                         let dressed = batch.christmas
                             ? models.buffers.dressed(model, wear: models.pack.christmas[model], model: models.pack.models[model]) : nil
                         guard let vertices = dressed ?? models.buffers[model] else { continue }
-                        let vertexCount = dressed.map { $0.length / MemoryLayout<Map3DVertex>.stride } ?? models.pack.models[model].vertexCount
+                        let vertexCount = dressed.map { $0.length / MemoryLayout<Map3DPackedVertex>.stride } ?? models.pack.models[model].vertexCount
+                        let cullBack = !batch.christmas && closedCCWModels.contains(model)
+                        encoder.setCullMode(cullBack ? .back : .none)
                         encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                         encoder.setVertexBuffer(buffer, offset: batch.first * Self.instanceStride, index: 2)
                         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertexCount, instanceCount: batch.count)
@@ -2492,6 +2503,7 @@ final class Map3DMetalView: MTKView {
                     }
                 }
             }
+            encoder.setCullMode(.none)
         }
         // Decision 244 + Decision 1212: street furniture drawn 1 DC per model via
         // the three-slot `propBatch` ring buffer (zero allocations after warmup).
@@ -2501,6 +2513,7 @@ final class Map3DMetalView: MTKView {
             encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
             for draw in activePropBatch.batch.draws {
                 guard let vertices = models.buffers[draw.model] else { continue }
+                encoder.setCullMode(closedCCWModels.contains(draw.model) ? .back : .none)
                 encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                 encoder.setVertexBuffer(activePropBatch.buffer, offset: draw.first * Self.instanceStride, index: 2)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: models.pack.models[draw.model].vertexCount,
@@ -2509,6 +2522,7 @@ final class Map3DMetalView: MTKView {
                 triangles += models.pack.models[draw.model].triangleCount * draw.count
                 glowRun(activePropBatch.buffer, offset: draw.first * Self.instanceStride, model: draw.model, count: draw.count)
             }
+            encoder.setCullMode(.none)
         }
         // Decision 352 + Decision 1212: merge visible detailed chunks' signs
         // into `.signBatch` (1 DC here, reused by `signGlows` below).
@@ -3266,6 +3280,7 @@ private extension Map3DMetalView {
         var enableRevealDither = false
         var enableSeeThrough = false
         var enableShadowHeightGuard = false
+        var enableBackfaceTint = false
 
         func makeValues() -> MTLFunctionConstantValues {
             let values = MTLFunctionConstantValues()
@@ -3278,6 +3293,7 @@ private extension Map3DMetalView {
             var b6 = enableRevealDither
             var b7 = enableSeeThrough
             var b8 = enableShadowHeightGuard
+            var b9 = enableBackfaceTint
             values.setConstantValue(&b0, type: .bool, index: 0)
             values.setConstantValue(&b1, type: .bool, index: 1)
             values.setConstantValue(&b2, type: .bool, index: 2)
@@ -3287,8 +3303,13 @@ private extension Map3DMetalView {
             values.setConstantValue(&b6, type: .bool, index: 6)
             values.setConstantValue(&b7, type: .bool, index: 7)
             values.setConstantValue(&b8, type: .bool, index: 8)
+            values.setConstantValue(&b9, type: .bool, index: 9)
             return values
         }
+    }
+
+    static func isBackfaceTintEnabled(arguments: [String] = CommandLine.arguments) -> Bool {
+        arguments.contains("--backface-tint")
     }
 
     final class Map3DShaderArchiveBox: @unchecked Sendable {
@@ -3337,8 +3358,9 @@ private extension Map3DMetalView {
             ?? "dev"
         let buildPart = sanitizedCacheComponent(build, fallback: "dev")
         let gpuPart = sanitizedCacheComponent(deviceName, fallback: "gpu")
-        // Decision 1214 (PR 2A): version tag invalidates older cached vertex pipelines
-        // built before `map3dInstancedVertex` added `paintLUT [[buffer(3)]]`.
-        return directory.appendingPathComponent("\(buildPart)-lut1-\(gpuPart).metallibcache")
+        // Decision 1217 (PR 2B): version tag invalidates older cached vertex pipelines
+        // built before `map3dInstancedVertex` / `map3dSunDepthInstancedVertex` switched
+        // to 32-byte `Map3DPackedVertexIn` and full-pipeline FP16 textures.
+        return directory.appendingPathComponent("\(buildPart)-p32-\(gpuPart).metallibcache")
     }
 }

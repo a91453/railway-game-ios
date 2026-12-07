@@ -80,6 +80,17 @@ final class Map3DGPUPackingTests: XCTestCase {
 
         let negativeLayer = Map3DVertex(Map3DPoint(0, 0, 0), normal: Map3DPoint(0, 0, -1), color: 0xFF000000, layer: Map3DVertex.water)
         XCTAssertEqual(Map3DPackedVertex(negativeLayer).layer, -3)
+
+        let unpacked = Map3DPackedVertex.unpack([packed, Map3DPackedVertex(negativeLayer)])
+        XCTAssertEqual(unpacked.count, 2)
+        XCTAssertEqual(unpacked[0].x, v.x)
+        XCTAssertEqual(unpacked[0].y, v.y)
+        XCTAssertEqual(unpacked[0].z, v.z)
+        XCTAssertEqual(unpacked[0].color, v.color)
+        XCTAssertEqual(unpacked[0].u, v.u)
+        XCTAssertEqual(unpacked[0].v, v.v)
+        XCTAssertEqual(unpacked[0].layer, v.layer)
+        XCTAssertEqual(unpacked[1].layer, Float(-3))
     }
 
     func testPackedInstancePreservesAffineTransformStripeAndLit() {

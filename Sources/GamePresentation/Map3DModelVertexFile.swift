@@ -12,7 +12,7 @@ import Foundation
 /// keeps it instead (``kept(_:in:)``), so it is written once, not at
 /// every launch.
 /// Each model's vertices are its bytes as the GPU reads them
-/// (``Map3DVertex``, 40 bytes each), one model after another.
+/// (``Map3DPackedVertex``, 32 bytes each), one model after another.
 public final class Map3DModelVertexFile: @unchecked Sendable {
     private let data: Data
     private let ranges: [Range<Int>]
@@ -51,18 +51,19 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         ranges.reserveCapacity(pack.models.count)
         var offset = 0
         for model in pack.models {
-            let count = model.vertices.count * MemoryLayout<Map3DVertex>.stride
+            let count = model.vertices.count * MemoryLayout<Map3DPackedVertex>.stride
             ranges.append(offset ..< offset + count)
             offset += count
         }
         let name = keptName(of: pack)
         let url = directory.appendingPathComponent(name)
-        if let file = mapped(url, ranges: ranges) { return file }
-        // Not there, or not whole: whatever else of ours is here goes
-        // (another version's pack, a file a crash left half written).
-        for other in (try? manager.contentsOfDirectory(atPath: directory.path)) ?? [] where other.hasPrefix(prefix) {
-            try? manager.removeItem(at: directory.appendingPathComponent(other))
+        if let file = mapped(url, ranges: ranges) {
+            removeLegacyAndOtherFiles(in: directory, keeping: name, using: manager)
+            return file
         }
+        // Not there, or not whole: whatever else of ours is here goes
+        // (another version's pack, legacy 40 B pack, a file a crash left half written).
+        removeLegacyAndOtherFiles(in: directory, keeping: nil, using: manager)
         let writing = directory.appendingPathComponent("\(prefix)\(UUID().uuidString).writing")
         defer { try? manager.removeItem(at: writing) }
         guard store(pack, at: writing) != nil, (try? manager.moveItem(at: writing, to: url)) != nil else { return nil }
@@ -84,7 +85,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
                 let words = bytes.count / 8
                 for word in 0 ..< words { mix(bytes.loadUnaligned(fromByteOffset: word * 8, as: UInt64.self)) }
                 for index in words * 8 ..< bytes.count { mix(UInt64(bytes[index])) }
-                total += bytes.count
+                total += model.vertices.count * MemoryLayout<Map3DPackedVertex>.stride
             }
         }
         hash ^= hash >> 33
@@ -93,10 +94,18 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         return "\(prefix)\(String(hash, radix: 16))-\(total).bin"
     }
 
-    private static let prefix = "map3d-models-"
+    private static let prefix = "map3d-models-p32-"
+    private static let legacyPrefix = "map3d-models-"
 
-    /// `pack`'s vertices written to `url`, one model after another, and on
-    /// the disk before this returns; where each model's are, or `nil`.
+    private static func removeLegacyAndOtherFiles(in directory: URL, keeping keptName: String?, using manager: FileManager) {
+        for other in (try? manager.contentsOfDirectory(atPath: directory.path)) ?? []
+            where other != keptName && other.hasPrefix(legacyPrefix) {
+            try? manager.removeItem(at: directory.appendingPathComponent(other))
+        }
+    }
+
+    /// `pack`'s packed 32-byte vertices written to `url`, one model after another,
+    /// and on the disk before this returns; where each model's are, or `nil`.
     private static func store(_ pack: Map3DModelPack, at url: URL) -> [Range<Int>]? {
         guard FileManager.default.createFile(atPath: url.path, contents: nil),
               let handle = try? FileHandle(forWritingTo: url) else { return nil }
@@ -105,7 +114,8 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         var offset = 0
         do {
             for model in pack.models {
-                let bytes = model.vertices.withUnsafeBytes { Data($0) }
+                let packed = Map3DPackedVertex.pack(model.vertices)
+                let bytes = packed.withUnsafeBytes { Data($0) }
                 try handle.write(contentsOf: bytes)
                 ranges.append(offset ..< offset + bytes.count)
                 offset += bytes.count
@@ -135,11 +145,14 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         }
     }
 
-    /// Model `index`'s vertices, read back (the tests compare them).
+    /// Model `index`'s unpacked vertices, read back (the tests compare them).
     public func vertices(of index: Int) -> [Map3DVertex] {
         withBytes(of: index) { bytes in
-            let count = bytes.count / MemoryLayout<Map3DVertex>.stride
-            return (0 ..< count).map { bytes.loadUnaligned(fromByteOffset: $0 * MemoryLayout<Map3DVertex>.stride, as: Map3DVertex.self) }
+            let stride = MemoryLayout<Map3DPackedVertex>.stride
+            let count = bytes.count / stride
+            return (0 ..< count).map {
+                bytes.loadUnaligned(fromByteOffset: $0 * stride, as: Map3DPackedVertex.self).unpacked
+            }
         }
     }
 }
