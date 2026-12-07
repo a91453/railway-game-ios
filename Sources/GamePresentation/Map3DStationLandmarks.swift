@@ -76,7 +76,9 @@ extension Map3DScene.Builder {
             return Map3DMesh(vertices: mesh.vertices.map { vertex in
                 var vertex = vertex
                 let up = vertex.y - ground
-                vertex.y = ground + (up < rails.model ? up * rails.drawn / rails.model : up + rails.drawn - rails.model)
+                if up > 0 {
+                    vertex.y = ground + (up < rails.model ? up * rails.drawn / rails.model : up + rails.drawn - rails.model)
+                }
                 return vertex
             }, indices: mesh.indices)
         }
@@ -156,7 +158,7 @@ extension Map3DScene.Builder {
             let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
             var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
             var plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)] = []
-            if let colour = landmark.plinth, landmark.sink == 0, landmark.station?.railHeight == nil, let foot = near.footConnectedParts() {
+            if let colour = landmark.plinth, landmark.sink == 0, let foot = near.footConnectedParts() {
                 let heights = foot.rings.flatMap { LandmarkMesh.plinthSamples($0, step: 2) }.map {
                     drawnGround(x: centre.x + $0.x, z: centre.z - $0.y)
                 }

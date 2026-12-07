@@ -23,6 +23,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station",
             "hk-resort-station", "jp-station-takeo-onsen", "jp-station-kurume", "jp-station-kokura",
             "jp-station-tosu", "jp-station-kagoshima-chuo", "jp-station-nagasaki", "jp-station-oita",
+            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -33,14 +34,21 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.railHeight, 12.0)
         XCTAssertEqual(Map3DNagasakiStation.registration.station?.railHeight, 9.5)
         XCTAssertEqual(Map3DOitaStation.registration.station?.railHeight, 9.5)
+        XCTAssertEqual(Map3DSagaStation.registration.station?.railHeight, 9.5)
+        XCTAssertEqual(Map3DMiyazakiStation.registration.station?.railHeight, 9.5)
+        XCTAssertEqual(Map3DBeppuStation.registration.station?.railHeight, 9.5)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DNagasakiStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DOitaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSagaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DMiyazakiStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DBeppuStation.registration.station?.suppressesPlatforms, .all)
         let suppressing: Set<String> = [
             "jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
             "jp-station-nagasaki", "jp-station-oita",
+            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
@@ -593,7 +601,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             if let low = heights.min(), let high = heights.max() {
                 let sunk = high - (place.ground + foot.z)
                 footRange = "footGround=[\(low)..\(high)], footZ=\(foot.z), sunk=\(sunk), plinths=\(place.plinths.count)"
-                if landmark.station?.railHeight == nil {
+                if landmark.station?.railHeight == nil || landmark.plinth != nil {
                     XCTAssertLessThan(sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id) floor must not sink 0.5 m under drawnGround")
                 }
             }
@@ -716,5 +724,32 @@ final class Map3DStationLandmarksTests: XCTestCase {
         try verifyStationLandmark(Map3DOitaStation.registration, stationName: "大分",
                                   start: NippoLineTests.oita,
                                   bundles: [[NippoLineTests.north, NippoLineTests.south], [HohiLineTests.id]])
+    }
+
+    /// Decision 1227: Saga Station (`jp-station-saga`) stands over the
+    /// elevated JR Kyushu Relay Kamome (`jrkyushu:RK`, `railHeight: 9.5`),
+    /// suppressing all generic platforms (`suppressesPlatforms: .all`).
+    func testSagaStandsOverTheRelayKamome() throws {
+        try verifyStationLandmark(Map3DSagaStation.registration, stationName: "佐賀",
+                                  start: 1,
+                                  bundles: [[RelayKamomeTests.id]])
+    }
+
+    /// Decision 1227: Miyazaki Station (`jp-station-miyazaki`) stands over the
+    /// elevated JR Kyushu Nippo Main Line south (`jrkyushu:NS`,
+    /// `railHeight: 9.5`), suppressing all generic platforms (`suppressesPlatforms: .all`).
+    func testMiyazakiStandsOverTheNippoLine() throws {
+        try verifyStationLandmark(Map3DMiyazakiStation.registration, stationName: "宮崎",
+                                  start: 7,
+                                  bundles: [[NippoLineTests.north, NippoLineTests.south]])
+    }
+
+    /// Decision 1227: Beppu Station (`jp-station-beppu`) stands over the
+    /// elevated JR Kyushu Nippo Main Line north (`jrkyushu:NP`,
+    /// `railHeight: 9.5`), suppressing all generic platforms (`suppressesPlatforms: .all`).
+    func testBeppuStandsOverTheNippoLine() throws {
+        try verifyStationLandmark(Map3DBeppuStation.registration, stationName: "別府",
+                                  start: NippoLineTests.oita,
+                                  bundles: [[NippoLineTests.north, NippoLineTests.south]])
     }
 }
