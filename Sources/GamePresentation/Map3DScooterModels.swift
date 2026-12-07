@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1037: the riding scooters (機車) from the local studio's
 /// models (`a91453/railway-assets-private-2`
@@ -61,4 +62,8 @@ enum Map3DScooterModels {
         let high = vertices.reduce(Map3DPoint(-.infinity, -.infinity, -.infinity)) { Map3DPoint(max($0.x, $1.x), max($0.y, $1.y), max($0.z, $1.z)) }
         return Map3DModelPack.Model(name: model.modelName, vertices: vertices, minimum: low, maximum: high)
     }
+}
+
+extension Map3DScooterModels {
+    static var encoded: [String: String] { Map3DMeshData.Map3DScooterMesh.encoded }
 }

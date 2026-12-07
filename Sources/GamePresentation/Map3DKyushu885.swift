@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1028 (continued): JR Kyushu's 885 series, the Relay Kamome's
 /// train between Hakata and Takeo-Onsen, the owner's old cars
@@ -122,4 +123,8 @@ extension Map3DTrainSet {
                         middleBack: model(.middle).turned)
         }
     }
+}
+
+extension Map3DKyushu885 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu885Mesh.encoded }
 }

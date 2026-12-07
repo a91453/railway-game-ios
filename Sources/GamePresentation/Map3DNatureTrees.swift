@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1204 (NATURE-TREES-SHRUBS-GLB): studio closed low-poly species
 /// trees (sakura, ginkgo/icho, broadleaf zelkova, spruce, cypress, palm) and
@@ -295,4 +296,8 @@ extension Map3DScene.Builder {
         )
         return max(low, centre - maxTuck)
     }
+}
+
+extension Map3DNatureTrees {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNatureTreesMesh.encoded }
 }

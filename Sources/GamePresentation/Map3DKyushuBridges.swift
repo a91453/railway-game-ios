@@ -9,6 +9,8 @@
 // and written here by `tools/landmarks/glb_to_swift.py --centre --turn`
 // (``encoded``).
 
+import Map3DMeshData
+
 /// The Tsujun Bridge: its single stone arch 27.6 m across, the battered
 /// walls, the grass along its top, 76 m long and 20.2 m high, its +x at
 /// 342° (north-north-west). Shown without its water display.
@@ -46,4 +48,12 @@ enum Map3DTenmonBridge {
         encoded: encoded,
         // 508 m by 12 m turned 19.7°, its top chord 54 m over the sea.
         size: (482.32, 182.54, 54.07))
+}
+
+extension Map3DTenmonBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTenmonBridgeMesh.encoded }
+}
+
+extension Map3DTsujunBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTsujunBridgeMesh.encoded }
 }

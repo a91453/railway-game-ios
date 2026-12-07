@@ -8,7 +8,7 @@ registered landmark's mesh file (decision 895), in
 `tools/landmarks/glb_to_swift.py`'s encoding.
 
     python3 -I tools/fukuoka-map/fukuoka_tower.py OLD/fukuoka-tower.glb \
-        Sources/GamePresentation/Map3DFukuokaTowerMesh.swift
+        Sources/Map3DMeshData/Map3DFukuokaTowerMesh.swift
 
 What it changes, and only this (decision 854's later note FUKUOKA-LANDMARKS):
 - the 40 m square of plaza under the tower is left out (the map draws
@@ -201,7 +201,8 @@ def main(glb, swift):
           f'size {max(xs) - min(xs):.2f} x {max(ys) - min(ys):.2f} x {REAL_TOP:.1f} m')
     models = [('fukuoka-tower', near, len(points), len(triangles)),
               ('fukuoka-tower-far', far, len(far_points), len(far_triangles))]
-    open(swift, 'w').write(mesh_file('Map3DFukuokaTower', MATERIALS, SOURCE, models, tool='tools/fukuoka-map/fukuoka_tower.py'))
+    stem = os.path.splitext(os.path.basename(swift))[0]
+    open(swift, 'w').write(mesh_file(stem, MATERIALS, SOURCE, models, tool='tools/fukuoka-map/fukuoka_tower.py'))
 
 
 def convex_hull(points):

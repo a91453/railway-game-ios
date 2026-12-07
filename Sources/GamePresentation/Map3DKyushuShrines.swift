@@ -12,6 +12,8 @@
 // Each stands at the middle of its OpenStreetMap outline's box (the
 // studio's origin) moved by the offset the converter printed.
 
+import Map3DMeshData
+
 /// Munakata Taisha's Hetsu-gu: the bark-roofed main hall (本殿) and the
 /// worship hall (拝殿) before it, their white walls and vermilion
 /// pillars, the main hall to the south-east (+x at 138.7°).
@@ -69,4 +71,16 @@ enum Map3DAoiAsoShrine {
         palette: palette,
         encoded: encoded,
         size: (27.32, 41.03, 12.60))
+}
+
+extension Map3DAoiAsoShrine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DAoiAsoShrineMesh.encoded }
+}
+
+extension Map3DMunakataTaisha {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMunakataTaishaMesh.encoded }
+}
+
+extension Map3DYutokuInari {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYutokuInariMesh.encoded }
 }

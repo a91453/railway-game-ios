@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 909: Hong Kong's green and white double-ended harbour ferry
 /// (``Map3DFerry/Boat/hongKong``) and its two piers, the long finger pier
@@ -37,4 +38,8 @@ enum Map3DHongKongFerry {
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps, perMetre: 100)
     }
+}
+
+extension Map3DHongKongFerry {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongFerryMesh.encoded }
 }

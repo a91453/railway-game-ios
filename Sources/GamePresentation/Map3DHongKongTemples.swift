@@ -9,6 +9,8 @@
 // show its entrance. Each model's middle is set from its main hall's
 // OpenStreetMap outline and where that hall stands in the model.
 
+import Map3DMeshData
+
 extension Map3DPalette {
     /// Decision 1018: the green-glazed eave bands and tiles of Wong Tai
     /// Sin's and Che Kung's halls (the studio's `teal`, the cable cars'),
@@ -86,4 +88,20 @@ enum Map3DCheKungTemple {
         palette: palette,
         encoded: encoded,
         size: (103.78, 101.54, 22.00))
+}
+
+extension Map3DCheKungTemple {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCheKungTempleMesh.encoded }
+}
+
+extension Map3DChiLinNunnery {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChiLinNunneryMesh.encoded }
+}
+
+extension Map3DWongTaiSin {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWongTaiSinMesh.encoded }
+}
+
+extension Map3DWongTaiSinGate {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWongTaiSinGateMesh.encoded }
 }

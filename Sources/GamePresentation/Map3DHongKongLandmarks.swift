@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 // Decision 791: Hong Kong's landmark towers on its 3D map. Their shapes
 // are the Lands Department's surveyed models (3D Visualisation Map,
@@ -414,4 +415,8 @@ extension Map3DBaseMap {
         map.bridges.removeAll { under($0.points) }
         return map
     }
+}
+
+extension Map3DHongKongLandmark {
+    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DHongKongLandmarkMeshes.encodedMeshes }
 }

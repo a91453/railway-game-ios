@@ -20,6 +20,8 @@
 // `mtrCharcoal`, is drawn in `roofSlate`, the review's lighter grey
 // nearer the photographs (`compose_glb.py --rename mtrCharcoal=roofSlate`).
 
+import Map3DMeshData
+
 /// The Kanmon Bridge, in two halves that meet over the strait.
 enum Map3DYamaguchiKanmonBridge {
     /// trackPaving (the foundations under the ground), stone (the piers
@@ -79,4 +81,12 @@ enum Map3DYamaguchiKanmonBridge {
     enum Shimonoseki {}
     /// The Moji half's meshes.
     enum Moji {}
+}
+
+extension Map3DYamaguchiKanmonBridge.Moji {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeMojiMesh.encoded }
+}
+
+extension Map3DYamaguchiKanmonBridge.Shimonoseki {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeShimonosekiMesh.encoded }
 }

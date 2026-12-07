@@ -7,6 +7,8 @@
 // `tools/landmarks/bungo_mori_roundhouse.py`, written here by
 // `tools/landmarks/glb_to_swift.py` (``encoded``).
 
+import Map3DMeshData
+
 /// The former Bungo-Mori roundhouse (1934), Kusu.
 enum Map3DBungoMoriRoundhouse {
     /// wall, opening, roof, stack, oxide, glass, gravel: all existing
@@ -40,4 +42,8 @@ enum Map3DBungoMoriRoundhouse {
         // 1,928 m²) and the flush turntable pit north-west of it, the
         // smokejacks' caps 10.7 m over the floor.
         size: (70.67, 61.36, 10.7))
+}
+
+extension Map3DBungoMoriRoundhouse {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBungoMoriRoundhouseMesh.encoded }
 }

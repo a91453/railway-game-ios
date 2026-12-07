@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1186 (`TRAIN-SIM-3D-CAB`): namespace holding the six pure-palette
 /// converted interior cab meshes emitted into `Map3DCabMeshData.swift` by
@@ -688,4 +689,8 @@ extension Map3DCamera {
         ])
         return proj * eyeOriginView
     }
+}
+
+extension Map3DCabMeshData {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCabMeshData.encoded }
 }

@@ -15,6 +15,8 @@
 // --raise 2.5` (``encoded``, raised by the 2.5 m its base reaches into the
 // ground).
 
+import Map3DMeshData
+
 /// The Miyazaki Prefectural Office's main building (1932), Miyazaki
 /// (decision 1141).
 enum Map3DMiyazakiKencho {
@@ -48,4 +50,8 @@ enum Map3DMiyazakiKencho {
         // 72.8 m by 48.1 m (OSM), the porch and palms reaching 14 m further
         // south; 22.2 m to the tower's pinnacles over the 2.5 m base.
         size: (76.16, 67.10, 24.70))
+}
+
+extension Map3DMiyazakiKencho {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiKenchoMesh.encoded }
 }

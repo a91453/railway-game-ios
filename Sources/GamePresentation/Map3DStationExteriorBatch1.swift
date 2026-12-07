@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// The exterior studies of #1904. Decision 625 stands them on the 3D map
 /// (`Map3DStationExteriors.swift`); the station kit's catalogue does not list them.
@@ -1678,4 +1679,8 @@ extension StationKitBuilder {
         }
         mesh.append(Map3DMesh(vertices: vertices, indices: indices))
     }
+}
+
+extension Map3DHualienCanopy {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHualienCanopyMesh.encoded }
 }

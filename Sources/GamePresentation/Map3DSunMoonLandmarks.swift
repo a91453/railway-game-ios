@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 // Decision 879: the owner's earlier Sun Moon Lake on Taiwan's 3D map. Its
 // models are the owner's own (`a91453/railway-reference-private`,
@@ -394,4 +395,8 @@ extension Map3DScene.Builder {
         guard let out = (1...steps).map({ -Float($0) * step }).first(where: wet) else { return 0 }
         return out + step
     }
+}
+
+extension Map3DSunMoonLandmark {
+    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DSunMoonLandmarkMeshes.encodedMeshes }
 }

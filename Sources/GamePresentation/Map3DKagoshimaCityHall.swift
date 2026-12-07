@@ -8,6 +8,8 @@
 // 27.6° clockwise (+x along 117.6° facing the tramway) and written by
 // `tools/landmarks/glb_to_swift.py --centre --turn -27.6` (``encoded``).
 
+import Map3DMeshData
+
 /// Kagoshima City Hall Main Building (1937).
 enum Map3DKagoshimaCityHall {
     /// sandTile, sandTrim, terrazzo, tileWhite, roof, dark, copper, steel:
@@ -31,4 +33,8 @@ enum Map3DKagoshimaCityHall {
         palette: palette,
         encoded: encoded,
         size: (74.32, 79.55, 28.50))
+}
+
+extension Map3DKagoshimaCityHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaCityHallMesh.encoded }
 }

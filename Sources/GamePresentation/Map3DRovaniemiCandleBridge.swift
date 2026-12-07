@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 907: the Lumberjack's Candle (Jätkänkynttilä), Rovaniemi's
 /// cable-stayed road bridge over the Kemijoki: one pylon of two square
 /// columns a third of the way along, a fan of stays each side and a lamp
@@ -23,4 +25,8 @@ enum Map3DRovaniemiCandleBridge {
         encoded: encoded,
         // 320 m by 25.5 m turned 155.5°, the pylon 54.5 m over the river.
         size: (301.76, 155.9, 54.5))
+}
+
+extension Map3DRovaniemiCandleBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiCandleBridgeMesh.encoded }
 }

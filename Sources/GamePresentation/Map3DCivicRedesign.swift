@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1173: the civic kit's clinic and community hall made anew, the
 /// local studio's (`a91453/railway-assets-private-2`,
@@ -44,4 +45,8 @@ enum Map3DCivicRedesign {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? name, palette: meshPalette)
     }
+}
+
+extension Map3DCivicRedesign {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCivicRedesignMesh.encoded }
 }

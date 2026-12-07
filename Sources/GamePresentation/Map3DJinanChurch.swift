@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decisions 725 & 1085: 濟南基督長老教會, from the Taipei City Government
 /// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
 /// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
@@ -15,4 +17,8 @@ enum Map3DJinanChurch {
         palette: palette,
         encoded: encoded,
         size: (28.54, 22.66, 19.05))
+}
+
+extension Map3DJinanChurch {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJinanChurchMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 918: the bicycles parked by some of the streets' bus stops
 /// (decision 949: in the kits' racks, there and by the station exits): an
@@ -79,4 +80,8 @@ public enum Map3DBicycle {
             Parked(unit: unit, ahead: rackAhead + offset, fromBack: rackFromBack, across: true)
         }
     }
+}
+
+extension Map3DBicycle {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBicycleMesh.encoded }
 }

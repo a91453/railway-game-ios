@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1033: 西螺大橋 over the Zhuoshui River and 大樹舊鐵橋 over
 /// the Gaoping River, the local studio's two long truss bridges
@@ -177,4 +178,12 @@ extension Map3DScene.Builder {
         }
         return built
     }
+}
+
+extension Map3DDashuIronBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDashuIronBridgeMesh.encoded }
+}
+
+extension Map3DXiluoBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DXiluoBridgeMesh.encoded }
 }

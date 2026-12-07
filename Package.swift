@@ -34,9 +34,13 @@ let package = Package(
     ],
     targets: [
         .target(name: "GameCore", swiftSettings: core),
+        // Decision 1220: generated Base64 3D mesh data separated from
+        // GamePresentation so editing presentation code does not recompile
+        // ~239k lines of static mesh strings.
+        .target(name: "Map3DMeshData"),
         // Decision 415's amendment: the next build's news, a text file each,
         // read by WhatsNewTests and moved into the code at a release.
-        .target(name: "GamePresentation", dependencies: ["GameCore"], exclude: ["WhatsNewNext"], swiftSettings: presentation),
+        .target(name: "GamePresentation", dependencies: ["GameCore", "Map3DMeshData"], exclude: ["WhatsNewNext"], swiftSettings: presentation),
         // Decision 260: the game with no screen, for tools (`swift run GameSim --help`).
         .executableTarget(name: "GameSim", dependencies: ["GamePresentation"]),
         // Decision 1117: the C interface (`@c`), and on Android the JNI

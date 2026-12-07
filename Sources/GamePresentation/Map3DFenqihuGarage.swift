@@ -10,6 +10,8 @@
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn 40.41`
 // (``encoded``).
 
+import Map3DMeshData
+
 /// The Fenqihu garage: 43.0 × 17.5 m and 7.0 m to the ridge, the 13.7 m
 /// timber shed under its galvanised sheet roof with the 3.8 m workshop
 /// lean-to along its north-west side, the 6.8 × 4.0 m doorway for two
@@ -41,4 +43,8 @@ enum Map3DFenqihuGarage {
         // tracks are.
         // 43.0 × 17.5 m turned 40.41° anticlockwise, 7.0 m to the ridge.
         size: (44.09, 41.20, 7.0))
+}
+
+extension Map3DFenqihuGarage {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFenqihuGarageMesh.encoded }
 }

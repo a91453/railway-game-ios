@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Scenic freight wagons (`FUSE-WORK-TRAINS`): the local studio's three
 /// classic freight cars (`a91453/railway-assets-private-2`
@@ -67,4 +68,8 @@ extension Map3DTrainSet {
                  fourth: Map3DScenicFreightWagons.model(.gondola, far: far))
         }
     }
+}
+
+extension Map3DScenicFreightWagons {
+    static var encoded: [String: String] { Map3DMeshData.Map3DScenicFreightWagonMesh.encoded }
 }

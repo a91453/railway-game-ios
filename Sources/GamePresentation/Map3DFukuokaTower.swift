@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// FUKUOKA-LANDMARKS (decision 854's later note): Fukuoka Tower at
 /// Momochihama, the owner's own model from the earlier version
 /// (`a91453/railway-assets-private-2`,
@@ -22,4 +24,8 @@ enum Map3DFukuokaTower {
         encoded: encoded,
         // The earlier version's model, its mast to the real 234 m.
         size: (19.8, 21.4, 234.0))
+}
+
+extension Map3DFukuokaTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaTowerMesh.encoded }
 }

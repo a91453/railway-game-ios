@@ -16,6 +16,8 @@
 // (22.3078093, 114.0438333). Decision 1198 (decision 1110 §7: neutral
 // geographic/architectural naming only).
 
+import Map3DMeshData
+
 /// Penny's Bay waterfront Victorian resort hotel on Lantau, Hong Kong (decision 1198).
 enum Map3DHKResortHotelVictorian {
     /// concrete (flat roofs), heritageBrick (pitched roofs and turrets),
@@ -46,4 +48,8 @@ enum Map3DHKResortHotelVictorian {
         plinth: Map3DPalette.limestoneWarm,
         // 286.94 m east–west by 155.44 m north–south, 40.02 m tall.
         size: (286.94, 155.44, 40.02))
+}
+
+extension Map3DHKResortHotelVictorian {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortHotelVictorianMesh.encoded }
 }

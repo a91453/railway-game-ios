@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 986: the Keikyu New 1000 (京急新1000形) at its real size, the
 /// train of the type ``TrainType/keikyuNew1000``. The same cars as the
@@ -110,4 +111,8 @@ extension TrainLivery {
     /// (``Map3DRedCommuter/meshPalette``), and the rounded front its cab's
     /// slanted windscreen gives it.
     public static let keikyuNew1000 = TrainLivery(body: 0x8C1C1C, stripe: 0xE9E7DF, cab: 0x8C1C1C, nose: .round)
+}
+
+extension Map3DKeikyuNew1000 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKeikyuNew1000Mesh.encoded }
 }

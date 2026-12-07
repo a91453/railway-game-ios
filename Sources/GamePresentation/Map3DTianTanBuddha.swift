@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 938: the Tian Tan Buddha (天壇大佛) at Ngong Ping, Lantau,
 /// where the Ngong Ping cable car ends: the seated bronze Buddha, his
 /// right hand raised, on his lotus over three round terraces, facing
@@ -25,4 +27,8 @@ enum Map3DTianTanBuddha {
         // the top of his head 34 m over its foot, the short steps' foot
         // 0.35 m under it.
         size: (42.46, 42.46, 34.35))
+}
+
+extension Map3DTianTanBuddha {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTianTanBuddhaMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// The local studio's night and leisure company buildings
 /// (`a91453/railway-assets-private-2`,
@@ -58,4 +59,8 @@ enum Map3DEstateNightLeisure {
         let scale: Float = (name == onsenRyokanName || name == onsenRyokanFarName) ? 100.1 : 100
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: scale)
     }
+}
+
+extension Map3DEstateNightLeisure {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEstateNightLeisureMesh.encoded }
 }

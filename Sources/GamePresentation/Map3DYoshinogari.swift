@@ -12,6 +12,8 @@
 // again. Its colours are the palette's: the thatch the city's dark brown
 // roof, the weathered wood ballast's grey and the arcade's.
 
+import Map3DMeshData
+
 /// The main hall, its ridge at 97.4° (east, a little south).
 enum Map3DYoshinogariSanctuary {
     /// dark, thatch, timber (the stairs' treads), timberDark (the eaves'
@@ -45,4 +47,12 @@ enum Map3DYoshinogariWatchtower {
         palette: palette,
         encoded: encoded,
         size: (8.09, 8.17, 12.60))
+}
+
+extension Map3DYoshinogariSanctuary {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYoshinogariSanctuaryMesh.encoded }
+}
+
+extension Map3DYoshinogariWatchtower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYoshinogariWatchtowerMesh.encoded }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1033: the local studio's unroofed street-tram stop
 /// (`a91453/railway-assets-private-2`
@@ -97,4 +98,8 @@ enum Map3DTramStop {
         }
         return back
     }
+}
+
+extension Map3DTramStop {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTramStopMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1108: a family restaurant by a suburban road of Japan (ファミレス,
 /// ドライブイン), the local studio's (`a91453/railway-assets-private-2`,
@@ -75,4 +76,8 @@ enum Map3DJapanRoadsideRestaurant {
         guard kind == .shophouse, storeys == 1, single, length > 0, width > 0 else { return false }
         return area >= fill * length * width && stretch.contains(length / body.length) && stretch.contains(width / body.width)
     }
+}
+
+extension Map3DJapanRoadsideRestaurant {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanRoadsideRestaurantMesh.encoded }
 }

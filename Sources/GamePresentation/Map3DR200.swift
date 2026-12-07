@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TRA R200 (Stadler), its ordinary white and navy service livery.
 /// Decision 1130: the local studio's locomotive
@@ -40,4 +41,8 @@ public enum Map3DR200 {
     static func leading(far: Bool) -> Map3DModelPack.Model {
         Map3DTRADiesel.litEnds(model(far: far), front: true, back: false)
     }
+}
+
+extension Map3DR200 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DR200Mesh.encoded }
 }

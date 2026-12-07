@@ -1,4 +1,5 @@
 import GameCore
+import Map3DMeshData
 
 // Decision 1165: the woods round eight landmarks that stand in forest
 // (LANDMARK-GROVES, all three batches): Yūtoku Inari, Usa Jingū's upper
@@ -473,4 +474,36 @@ extension Map3DScene.Builder {
             drawnGround(x: $0, z: $1)
         }
     }
+}
+
+extension Map3DCienPagodaGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCienPagodaGroveMesh.encoded }
+}
+
+extension Map3DKaratsuCastleGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKaratsuCastleGroveMesh.encoded }
+}
+
+extension Map3DMunakataTaishaGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMunakataTaishaGroveMesh.encoded }
+}
+
+extension Map3DOitaUsaJinguGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOitaUsaJinguGroveMesh.encoded }
+}
+
+extension Map3DWenwuMainHallGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWenwuMainHallGroveMesh.encoded }
+}
+
+extension Map3DYamaguchiRurikojiPagodaGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiRurikojiPagodaGroveMesh.encoded }
+}
+
+extension Map3DYutokuInariGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYutokuInariGroveMesh.encoded }
+}
+
+extension Map3DZhinanTempleGrove {
+    static var encoded: [String: String] { Map3DMeshData.Map3DZhinanTempleGroveMesh.encoded }
 }

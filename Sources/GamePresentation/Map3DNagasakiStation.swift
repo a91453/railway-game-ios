@@ -16,6 +16,8 @@
 // 32.7523, 129.8691 shifted +52.36 m east and +8.87 m north in
 // ``RealWorldFrame`` metres). Decision 1213.
 
+import Map3DMeshData
+
 /// Nagasaki Station in Nagasaki Prefecture on Kyushu's map (decision 1213).
 enum Map3DNagasakiStation {
     /// sailWhite (tileWhite), stoneWhite (cityConcreteWalls[4]), warmStone
@@ -60,4 +62,8 @@ enum Map3DNagasakiStation {
         station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
         // 219.14 m east–west by 255.04 m north–south, 60.00 m tall.
         size: (219.14, 255.04, 60.00))
+}
+
+extension Map3DNagasakiStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiStationMesh.encoded }
 }

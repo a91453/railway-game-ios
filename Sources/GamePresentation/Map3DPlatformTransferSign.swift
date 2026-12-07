@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 936: the sign on an island platform whose two tracks' lines
 /// change across it (decision 912's "across the platform"): an arrow and
@@ -108,4 +109,8 @@ enum Map3DPlatformTransferSign {
         }
         return true
     }
+}
+
+extension Map3DPlatformTransferSign {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPlatformTransferSignMesh.encoded }
 }

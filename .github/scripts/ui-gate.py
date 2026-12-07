@@ -33,7 +33,8 @@ read, is ui=gate and the four run as before:
 - the release notes: `Sources/GamePresentation/WhatsNew.swift` changed
   only inside its entries (release-notes-only.py's own test), a line in
   `WhatsNewNext/new/` or `fixed/`;
-- a `Sources/GamePresentation/Map3D*.swift` file none of whose top-level
+- a `Sources/GamePresentation/Map3D*.swift` or `Sources/Map3DMeshData/Map3D*.swift`
+  file none of whose top-level
   names (the types, extensions, functions and constants it declares,
   before or after the change) appears in the app's own 2D code
   (`RailwayGameApp/App/`, `RailwayGameApp/Views/` but `Views/Map3D/` and
@@ -66,9 +67,9 @@ IGNORED = re.compile(
 DATA = re.compile(r"RailwayGameApp/Resources/(MapPacks|RealWorld|RealRailways|RealBuses|RealCoaches|Map3D|Models)/.+")
 WHATS_NEW = "Sources/GamePresentation/WhatsNew.swift"
 NEXT_LINE = re.compile(r"Sources/GamePresentation/WhatsNewNext/(new|fixed)/[^/]+\.txt")
-MAP3D = re.compile(r"Sources/GamePresentation/Map3D[^/]*\.swift")
+MAP3D = re.compile(r"Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
 TWO_D = re.compile(r"RailwayGameApp/(App|Views)/.*\.swift")
-THREE_D = re.compile(r"RailwayGameApp/Views/(Map3D/.*|CityView3D\.swift)|Sources/GamePresentation/Map3D[^/]*\.swift")
+THREE_D = re.compile(r"RailwayGameApp/Views/(Map3D/.*|CityView3D\.swift)|Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
 # A top-level declaration (no indentation): its name, or the first part of
 # an extension's dotted name.
 DECLARATION = re.compile(
@@ -177,6 +178,7 @@ BASE_FILES = {
     WHATS_NEW: WHATS_NEW_FILE.format(body=ENTRY.format(id="one")),
     "Sources/GamePresentation/Map3DCastle.swift": "public enum Map3DCastle {\n    static let parts = 1\n}\n",
     "Sources/GamePresentation/Map3DCastleMesh.swift": "extension Map3DCastle {\n    static let mesh = [0]\n}\n",
+    "Sources/Map3DMeshData/Map3DFortMesh.swift": "public enum Map3DFortMesh {\n    public static let encoded = \"\"\n}\n",
     "Sources/GamePresentation/Map3DQuality.swift": "public struct Map3DQuality {}\n",
     "Sources/GamePresentation/Map3DLandmarkRegistryList.swift": "extension Map3DLandmarkRegistry {\n    static let all = [Map3DCastle.self]\n}\n",
     "Sources/GamePresentation/Map3DLandmarkRegistry.swift": "public enum Map3DLandmarkRegistry {}\n",
@@ -226,6 +228,8 @@ def selftest():
 
     castle = {"Sources/GamePresentation/Map3DCastleMesh.swift": "extension Map3DCastle {\n    static let mesh = [0, 1]\n}\n"}
     check("a 3D model's mesh", True, castle)
+    check("a 3D model's mesh in Map3DMeshData", True,
+          {"Sources/Map3DMeshData/Map3DFortMesh.swift": "public enum Map3DFortMesh {\n    public static let encoded = \"AA==\"\n}\n"})
     check("a new 3D model and the registry's list", True, {
         "Sources/GamePresentation/Map3DTower.swift": "public enum Map3DTower {}\n",
         "Sources/GamePresentation/Map3DLandmarkRegistryList.swift":

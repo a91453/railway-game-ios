@@ -8,6 +8,8 @@
 // approach) and written by
 // `tools/landmarks/glb_to_swift.py --centre --turn 58.4` (``encoded``).
 
+import Map3DMeshData
+
 /// Terukuni Shrine worship hall and cloister in Kagoshima.
 enum Map3DKagoshimaTerukuniHaiden {
     /// portal, tileWhite, blushStone, dark, copper, roofSage, blushCream:
@@ -30,4 +32,8 @@ enum Map3DKagoshimaTerukuniHaiden {
         palette: palette,
         encoded: encoded,
         size: (61.95, 63.39, 13.00))
+}
+
+extension Map3DKagoshimaTerukuniHaiden {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTerukuniHaidenMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 437: the evening garbage truck of the 3D map's streets, and
 /// the recycling truck that follows it, as Taiwan's trucks come round
@@ -345,4 +346,8 @@ extension Map3DBuses.Frame {
         frame.clear += trucks.clear
         return frame
     }
+}
+
+extension Map3DGarbageTruck {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGarbageTruckMesh.encoded }
 }

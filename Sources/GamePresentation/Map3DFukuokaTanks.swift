@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 924 / 1018 (續 7): Fukuoka's spherical gas holders and water towers
 /// where OpenStreetMap maps them (`man_made=gasometer`, `man_made=water_tower`),
 /// rebuilt in the local studio (`a91453/railway-assets-private-2`
@@ -86,4 +88,8 @@ enum Map3DFukuokaTanks {
     // OSM way 1418044218 (原団地給水塔, 30 m).
     static let waterTower1418044218 = Map3DLandmarkRegistration(id: "fukuoka-water-tower-1418044218", map: "fukuoka", latitude: 33.5715036, longitude: 130.3427531,
         palette: waterPalette, encoded: model("fukuoka-water-tower-tall", as: "fukuoka-water-tower-1418044218"), size: (16.47, 16.12, 29.97))
+}
+
+extension Map3DFukuokaTanks {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaTanksMesh.encoded }
 }

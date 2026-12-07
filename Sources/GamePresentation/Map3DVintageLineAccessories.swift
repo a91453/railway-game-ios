@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Presentation-layer line era style (`FUSE-LINE-ERA`, decision 1095): switches
 /// trackside accessories between modern and vintage appearances without
@@ -391,3 +392,6 @@ extension GameSession {
     }
 }
 
+extension Map3DVintageLineAccessories {
+    static var encoded: [String: String] { Map3DMeshData.Map3DVintageLineAccessoriesMesh.encoded }
+}

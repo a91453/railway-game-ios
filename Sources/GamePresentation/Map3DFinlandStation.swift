@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 929: a small station in Finland
 /// (``Map3DRegionLook/Buildings/nordic``, the Rovaniemi map) is the local
@@ -54,4 +55,8 @@ extension StationKitBuilder {
         guard let model = Map3DFinlandStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + Map3DFinlandStation.backWall, 0.25, 0), angle: -Float.pi / 2)
     }
+}
+
+extension Map3DFinlandStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandStationMesh.encoded }
 }

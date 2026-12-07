@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 1033: JR Kyushu's Ōmura depot (大村車両基地) of the Nishi
 /// Kyushu Shinkansen, between Ureshino-Onsen and Shin-Ōmura, the local
 /// studio's models (`a91453/railway-assets-private-2`
@@ -65,4 +67,12 @@ enum Map3DOmuraDepotOffice {
         // 50.5 × 18.8 m with its canopies, 11.8 m to its plant room,
         // turned to east and north.
         size: (25.84, 52.68, 11.8))
+}
+
+extension Map3DOmuraDepotOffice {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOmuraDepotOfficeMesh.encoded }
+}
+
+extension Map3DOmuraDepotSheds {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOmuraDepotShedsMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 979: the N700S, the owner's old cars (SwiftRailMac's c264b30b,
 /// the cab car, 2cf2255b, the middle car, and 8d903762, the car under the
@@ -199,4 +200,8 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
+}
+
+extension Map3DN700S {
+    static var encoded: [String: String] { Map3DMeshData.Map3DN700SMesh.encoded }
 }

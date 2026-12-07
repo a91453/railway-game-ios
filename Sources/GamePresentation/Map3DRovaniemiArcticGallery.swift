@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 907: the Arktikum museum's glass gallery, a 172 m vaulted
 /// glass tube reaching out over the slope to the Ounasjoki, its north end
 /// high above the bank. Modelled by the local studio from photographs
@@ -17,4 +19,8 @@ enum Map3DRovaniemiArcticGallery {
         glass: [0],
         encoded: encoded,
         size: (100.97, 151.48, 15.2))
+}
+
+extension Map3DRovaniemiArcticGallery {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiArcticGalleryMesh.encoded }
 }

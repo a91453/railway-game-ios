@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: the Luce Memorial Chapel (路思義教堂) at Tunghai
 /// University, Taichung: four curved walls of yellow glazed tile leaning
 /// together, a slot of glass along the ridge and at both ends. Modelled by
@@ -18,4 +20,8 @@ enum Map3DLuceChapel {
         // The turned chapel on its base, 26.3 m by 26.2 m; the cross
         // 21.4 m.
         size: (26.30, 26.16, 21.4))
+}
+
+extension Map3DLuceChapel {
+    static var encoded: [String: String] { Map3DMeshData.Map3DLuceChapelMesh.encoded }
 }

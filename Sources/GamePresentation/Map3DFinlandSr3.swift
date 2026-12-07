@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// FINLAND-TRAINS-2: the Finnish Sr3 electric locomotive (green and white,
 /// the livery it runs in now), as the local studio modelled it in Blender
@@ -69,4 +70,8 @@ extension Map3DFinlandSr3 {
                                 cars: Map3DFinlandSr2.cars, most: 10, gauge: 1.524),
         ],
         triangles: 2_200...7_200, length: 19.0...27.45)
+}
+
+extension Map3DFinlandSr3 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandSr3Mesh.encoded }
 }

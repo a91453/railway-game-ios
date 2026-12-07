@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 978: the Kyushu Shinkansen's 800 series (the "Tsubame"), the
 /// owner's old cars (SwiftRailMac's d7f7f5e4, the cab car, and 652fb052,
@@ -151,4 +152,8 @@ extension Map3DTrainSet {
                         single: nil)
         }
     }
+}
+
+extension Map3DKyushu800 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu800Mesh.encoded }
 }

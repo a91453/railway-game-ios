@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 780: the eight-car trains of Hong Kong's airport railway, built
 /// 1996–97 for both of its lines, as the local studio modelled them in
@@ -129,4 +130,8 @@ extension Map3DTrainSet {
         mtrAirportLine(Map3DMTRAirportLine.tungChungKey, far: far, head: .localCab, tail: .localCab,
                        car: .localCar, pantograph: .localPantograph)
     }
+}
+
+extension Map3DMTRAirportLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTRAirportLineMesh.encoded }
 }

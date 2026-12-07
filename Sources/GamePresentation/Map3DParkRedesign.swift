@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1171: the park kit's pavilion and slide made anew, and a bench
 /// and a park tree for its scenes, the local studio's
@@ -57,4 +58,8 @@ enum Map3DParkRedesign {
     /// The bench and the tree, decoded once: a scene stands several.
     static let bench = model(benchName)
     static let tree = model(treeName)
+}
+
+extension Map3DParkRedesign {
+    static var encoded: [String: String] { Map3DMeshData.Map3DParkRedesignMesh.encoded }
 }

@@ -10,6 +10,8 @@
 // `tools/landmarks/glb_to_swift.py --centre --turn -12 --raise 2.5`
 // (``encoded``, raised so the stone base down the hillside is its 0).
 
+import Map3DMeshData
+
 /// The former Glover House (1863), Nagasaki.
 enum Map3DNagasakiGloverHouse {
     /// wallWhite, wallTrim, roofTile, chimneyBrick (the studio kept the name
@@ -41,4 +43,8 @@ enum Map3DNagasakiGloverHouse {
         // 34.0 m by 26.0 m turned 12° clockwise, 9.6 m to its chimneys over
         // its 2.5 m base.
         size: (36.25, 28.39, 12.10))
+}
+
+extension Map3DNagasakiGloverHouse {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiGloverHouseMesh.encoded }
 }

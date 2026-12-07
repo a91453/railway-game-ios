@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 843: the nine-car train of Hong Kong's East Rail line (the
 /// trains that entered service from 2021 and run the whole line since
@@ -91,4 +92,8 @@ extension Map3DTrainSet {
                         single: nil, pantograph: model(.pantograph), centre: model(.first), fourth: model(.pantograph).turned)
         }
     }
+}
+
+extension Map3DMTREastRailLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTREastRailLineMesh.encoded }
 }

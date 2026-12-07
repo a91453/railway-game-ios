@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 902: the player's shop and office block, as the local studio
 /// modelled them in Blender from photographs of Taiwan's streets
@@ -50,4 +51,8 @@ enum Map3DPlayerShopOffice {
     /// The angle (``Map3DScene/Builder/PlacedKitLayout``'s) that turns a
     /// model's front, −y, to a layout's front, +x.
     static let frontTurn: Float = -.pi / 2
+}
+
+extension Map3DPlayerShopOffice {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPlayerShopOfficeMesh.encoded }
 }

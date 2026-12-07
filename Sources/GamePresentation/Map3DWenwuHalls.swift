@@ -12,6 +12,8 @@
 // base reaches 2 m below its floor down the hillside, so each is sunk that far
 // and its floor stands on the ground at its middle.
 
+import Map3DMeshData
+
 /// The front hall (the gate hall toward the lake), from photographs.
 enum Map3DWenwuFrontHall {
     static let registration = Map3DLandmarkRegistration(
@@ -62,4 +64,16 @@ extension Map3DPalette {
     /// under its eaves: the green the N700S already wrote for itself, now
     /// the palette's.
     static let bracketGreen = Map3DColor.rgb(0x1D4A44)
+}
+
+extension Map3DWenwuFrontHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWenwuFrontHallMesh.encoded }
+}
+
+extension Map3DWenwuMainHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWenwuMainHallMesh.encoded }
+}
+
+extension Map3DWenwuRearHall {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWenwuRearHallMesh.encoded }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1068 (`OLD-STATION-INTEGRATION` priority 2): elevated stations in
 /// Japan (`Map3DRegionLook.Buildings.japan`) using the studio's redesigned
@@ -405,4 +406,8 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
+}
+
+extension Map3DOldElevatedStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOldElevatedStationMesh.encoded }
 }

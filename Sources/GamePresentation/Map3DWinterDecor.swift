@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// The winter event's decorations (`docs/research/WINTER_EVENT_2026-11-15.md`
 /// §2.2, §2.3): two Christmas trees, a string of lights to hang under a
@@ -76,4 +77,8 @@ public enum Map3DWinterDecor: String, CaseIterable, Sendable {
         }
         return Map3DModelPack.Model(name: modelName, vertices: vertices, minimum: plain.minimum, maximum: plain.maximum)
     }
+}
+
+extension Map3DWinterDecor {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWinterDecorMesh.encoded }
 }

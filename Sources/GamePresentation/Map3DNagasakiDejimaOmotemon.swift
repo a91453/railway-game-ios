@@ -13,6 +13,8 @@
 // --centre --turn -22 --raise 1.5` (``encoded``, raised by the 1.5 m its stone
 // walls reach down the banks).
 
+import Map3DMeshData
+
 /// Dejima's Front Gate and Front Gate Bridge, Nagasaki. The island's and
 /// the Edomachi bank's ground, 3.5 m over the model's foot, is set level
 /// with the drawn ground at its ends (``Map3DLandmarkRegistration/deck``),
@@ -46,4 +48,8 @@ enum Map3DNagasakiDejimaOmotemon {
         // 25.0 m by 47.0 m turned 22°; the gate's ridge 7.24 m over its
         // ground, the walls' foot 1.5 m under it.
         size: (31.06, 47.79, 8.74))
+}
+
+extension Map3DNagasakiDejimaOmotemon {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiDejimaOmotemonMesh.encoded }
 }

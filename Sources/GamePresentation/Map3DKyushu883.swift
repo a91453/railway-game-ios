@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1152: JR Kyushu's 883 series, the Sonic limited express's
 /// older fleet between Hakata and Oita in its renewal blue, the owner's
@@ -134,4 +135,8 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
+}
+
+extension Map3DKyushu883 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu883Mesh.encoded }
 }

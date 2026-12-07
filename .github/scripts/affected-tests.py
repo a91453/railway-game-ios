@@ -384,7 +384,7 @@ def plan(paths, repo, log):
             f = repo.files.get(path)
             if f is None:
                 raise Unfollowed(f"{path}: deleted or renamed")
-            if path.startswith("Sources/") and f.module not in ("GameCore", "GamePresentation"):
+            if path.startswith("Sources/") and f.module not in ("GameCore", "GamePresentation", "Map3DMeshData"):
                 raise Unfollowed(f"{path}: module {f.module}")
             if path.startswith("Tests/"):
                 test_files.add(path)
@@ -392,7 +392,22 @@ def plan(paths, repo, log):
             else:
                 found = repo.followed_names(f)
                 names |= found
-                log(f"  {path}: {len(found)} names")
+                if f.module == "Map3DMeshData":
+                    # Decision 1220: generated Base64 mesh files live in
+                    # Map3DMeshData and are forwarded by their owner in
+                    # GamePresentation. Follow 1 hop to the owner(s) naming
+                    # this file's top-level enum(s) so narrowing stays exact.
+                    owners = {b.owner for b in f.blocks if b.owner} or found
+                    refs = [
+                        src for src in repo.sources
+                        if src.module == "GamePresentation" and (owners & src.words)
+                    ]
+                    for src in refs:
+                        names |= repo.followed_names(src)
+                    via = ", ".join(s.path for s in refs) if refs else "no GamePresentation owner"
+                    log(f"  {path}: {len(found)} names (via {via})")
+                else:
+                    log(f"  {path}: {len(found)} names")
             continue
         component, hits = repo.reached_by_data(path)
         for f in hits:

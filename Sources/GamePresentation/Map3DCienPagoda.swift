@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: Ci'en Pagoda (慈恩塔) on Shabalan Mountain above Sun Moon
 /// Lake: nine octagonal storeys of brick with a dark eave and a white
 /// balcony each, on its stepped terrace. Modelled by the local studio from
@@ -20,4 +22,8 @@ enum Map3DCienPagoda {
         encoded: encoded,
         // The terrace 40 m by 28.55 m, the finial 47.5 m over it.
         size: (40.0, 28.55, 47.5))
+}
+
+extension Map3DCienPagoda {
+    static var encoded: [String: String] { Map3DMeshData.Map3DCienPagodaMesh.encoded }
 }

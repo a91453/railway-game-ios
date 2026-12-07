@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 926: the Miramar Ferris wheel (美麗華摩天輪) at Dazhi, on the
 /// roof of its shopping centre: a 70 m wheel of red and white cabins on
 /// two A-frames. Modelled by the local studio from photographs
@@ -21,4 +23,8 @@ enum Map3DMiramarWheel {
                   Map3DPalette.mtrRed, Map3DPalette.tankWhite, Map3DPalette.concrete, Map3DPalette.tunnelLamp],
         encoded: encoded,
         size: (79.89, 14.0, 83.34))
+}
+
+extension Map3DMiramarWheel {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMiramarWheelMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1132: the Kaohsiung light rail's first fleet, CAF's Urbos 3
 /// (the first phase's nine trains), as the local studio modelled it from
@@ -53,4 +54,8 @@ extension Map3DPalette {
     /// gym green, is ΔE 14.1 away); a real train colour, as the owner's rule
     /// of 2026-12-03 has it.
     public static let klrtGreen = Map3DColor.rgb(0x3D6F5E)
+}
+
+extension Map3DKaohsiungCAF {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungCAFMesh.encoded }
 }

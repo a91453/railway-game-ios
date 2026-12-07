@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// FUKUOKA-LANDMARKS (decision 854's later note): Hakata Station, the
 /// local studio's model (`a91453/railway-assets-private-2`,
 /// `game-art-previews/docs/art/fukuoka-landmarks-2026-11/revision-4`):
@@ -27,4 +29,8 @@ enum Map3DHakataStation {
         // OpenStreetMap's outlines of the main building and the platform
         // roofs, and the Hakata exit's canopy to the west.
         size: (196.7, 400.7, 63.05))
+}
+
+extension Map3DHakataStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHakataStationMesh.encoded }
 }

@@ -22,6 +22,8 @@
 // so the model stays aligned to the PLATEAU origin (33.3205899, 130.5014194).
 // Decision 1197.
 
+import Map3DMeshData
+
 /// Kurume Station in Fukuoka Prefecture on Kyushu's map (decision 1197).
 enum Map3DKurumeStation {
     /// archBrick (heritageBrick), stoneBand (limestoneWarm), shellWhite
@@ -66,4 +68,8 @@ enum Map3DKurumeStation {
         station: Map3DStationLandmark(railHeight: 11.5),
         // 118.52 m east–west by 210.53 m north–south, 23.37 m tall.
         size: (118.52, 210.53, 23.37))
+}
+
+extension Map3DKurumeStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKurumeStationMesh.encoded }
 }

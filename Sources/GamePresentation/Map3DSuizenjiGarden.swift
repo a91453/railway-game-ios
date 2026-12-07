@@ -14,6 +14,8 @@
 // north of the mound's peak (OpenStreetMap node 6393522205, 32.7913322,
 // 130.735541), at the middle of its OpenStreetMap outline.
 
+import Map3DMeshData
+
 /// The lawn mound shaped as Mount Fuji, 8 m tall, 36 m across, with three
 /// round shrubs beside it. Its foot reaches 0.3 m below the ground, so it
 /// is sunk that far (`--raise 0.3`).
@@ -100,4 +102,28 @@ enum Map3DSuizenjiEastBridge {
         palette: [Map3DPalette.concrete],
         encoded: encoded,
         size: (9.40, 3.98, 1.80))
+}
+
+extension Map3DSuizenjiEastBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiEastBridgeMesh.encoded }
+}
+
+extension Map3DSuizenjiFujiMound {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiFujiMoundMesh.encoded }
+}
+
+extension Map3DSuizenjiNohStage {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiNohStageMesh.encoded }
+}
+
+extension Map3DSuizenjiShrine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiShrineMesh.encoded }
+}
+
+extension Map3DSuizenjiTeahouse {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiTeahouseMesh.encoded }
+}
+
+extension Map3DSuizenjiWestBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiWestBridgeMesh.encoded }
 }

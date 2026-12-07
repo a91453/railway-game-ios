@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 938: Po Lin Monastery (寶蓮禪寺) at Ngong Ping, Lantau, below
 /// the Tian Tan Buddha: the Grand Hall of Ten Thousand Buddhas (萬佛寶殿)
 /// under its four orange eaves and, before it to the west, the Hall of
@@ -24,4 +26,8 @@ enum Map3DPoLinMonastery {
         // The two halls 75.2 m from back to front and 51 m across, turned
         // 2.7 degrees off east to west; the great hall's ridge 35 m up.
         size: (76.53, 52.4, 35.0))
+}
+
+extension Map3DPoLinMonastery {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPoLinMonasteryMesh.encoded }
 }

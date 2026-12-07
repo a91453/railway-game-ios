@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 907: Rovaniemi Church (Rovaniemen kirkko): a steep dark roof
 /// over cream walls and the tall spire at one corner. Modelled by the
 /// local studio from photographs (`a91453/railway-assets-private-2`
@@ -16,4 +18,8 @@ enum Map3DRovaniemiChurch {
         glass: [4],
         encoded: encoded,
         size: (56.83, 29.19, 53.7))
+}
+
+extension Map3DRovaniemiChurch {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiChurchMesh.encoded }
 }

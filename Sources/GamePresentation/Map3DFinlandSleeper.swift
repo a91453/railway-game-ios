@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// FINLAND-TRAINS-2: the Finnish night train's double-deck sleeping car
 /// (the green and white livery), as the local studio modelled it in
@@ -97,4 +98,8 @@ extension Map3DTrainSet {
         sr3 ? Map3DFinlandSr3.model(far: far) ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: Map3DFinlandSr3.name)
             : Map3DFinlandSr2.model(far: far) ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: true).model(named: Map3DFinlandSr2.name)
     }
+}
+
+extension Map3DFinlandSleeper {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandSleeperMesh.encoded }
 }

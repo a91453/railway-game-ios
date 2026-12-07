@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 864: the Finnish intercity double-deck second-class coach (the
 /// 2010 green and white livery), as the local studio modelled it in
@@ -37,4 +38,8 @@ public enum Map3DFinlandDoubleDeck {
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
+}
+
+extension Map3DFinlandDoubleDeck {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandDoubleDeckMesh.encoded }
 }

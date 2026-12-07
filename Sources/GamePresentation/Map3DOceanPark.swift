@@ -9,6 +9,8 @@
 // (``encoded``). The cable car's towers, rope and moving cabins are drawn by
 // ``Map3DOceanParkCableway``; the wheel's ring turns (``Map3DOceanParkWheelRotor``).
 
+import Map3DMeshData
+
 /// The studio's materials as ``Map3DPalette`` slots (the round's README
 /// table): wallWhite tileWhite, roofRed lantern, roofTeal templeTeal, blue
 /// canopy, trimBlue trimBlue, yellow platformEdge, silver mtrRoofSilver,
@@ -213,4 +215,38 @@ enum Map3DOceanParkWheelRotor {
         Map3DPalette.steel, Map3DPalette.platformEdge, Map3DPalette.mtrRoofSilver, Map3DPalette.dark,
         Map3DPalette.canopy, Map3DPalette.templeTeal, Map3DPalette.tileWhite,
     ]
+}
+
+extension Map3DOceanParkAquarium {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkAquariumMesh.encoded }
+}
+
+extension Map3DOceanParkCableCar {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableCarMesh.encoded }
+}
+
+extension Map3DOceanParkCableStationLower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableStationLowerMesh.encoded }
+}
+
+extension Map3DOceanParkCableStationUpper {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableStationUpperMesh.encoded }
+}
+
+extension Map3DOceanParkCoaster {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCoasterMesh.encoded }
+}
+
+extension Map3DOceanParkTower {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkTowerMesh.encoded }
+}
+
+extension Map3DOceanParkWheel {
+    static var farStand: String { Map3DMeshData.Map3DOceanParkWheelFarMesh.farStand }
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkWheelMesh.encoded }
+}
+
+extension Map3DOceanParkWheelRotor {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkWheelRotorMesh.encoded }
+    static var cabins: [(colour: String, east: Float, north: Float, up: Float)] { Map3DMeshData.Map3DOceanParkWheelRotorMesh.cabins }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1099: the Taiwan Railway's DR3100 diesel Tze-Chiang (its
 /// DR3100 cab car and DR3150 power trailer) and the 45DR1000 branch-line
@@ -115,4 +116,8 @@ extension Map3DTrainSet {
                         single: Diesel.litEnds(car, front: true, back: true))
         }
     }
+}
+
+extension Map3DTRADiesel {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTRADieselMesh.encoded }
 }

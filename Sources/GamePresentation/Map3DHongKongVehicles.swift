@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 // Decision 743: Hong Kong's street traffic on its map. Taiwan's streets
 // are scooters, cars and single-deck buses; Hong Kong's buses are
@@ -142,4 +143,8 @@ public enum Map3DHongKongVehicles {
         default: return nil
         }
     }
+}
+
+extension Map3DHongKongVehicles {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongVehiclesMesh.encoded }
 }

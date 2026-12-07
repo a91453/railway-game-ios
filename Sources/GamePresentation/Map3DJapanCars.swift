@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 // Decision 1203 (JP-KEI-CARS-1203): studio-modelled Japanese kei cars
 // (`railway-assets-private-2` `jp-kei-cars-2026-12/revision-2/`), replacing
@@ -78,4 +79,8 @@ public enum Map3DJapanCars {
         guard model == .keiTruck else { return nil }
         return pick < 0.80 ? Map3DStreetLife.carPaints[0] : Map3DStreetLife.carPaints[2]
     }
+}
+
+extension Map3DJapanCars {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanCarsMesh.encoded }
 }

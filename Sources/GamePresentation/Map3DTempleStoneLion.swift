@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 935: the pair of stone lions at a temple's door, the male on
 /// the temple's left and its mirror image on the right.
@@ -31,4 +32,8 @@ public enum Map3DTempleStoneLion: String, CaseIterable, Sendable {
         guard let text = Self.encoded[rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: modelName, palette: Self.palette)
     }
+}
+
+extension Map3DTempleStoneLion {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTempleStoneLionMesh.encoded }
 }

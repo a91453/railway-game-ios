@@ -13,6 +13,8 @@
 // --centre --turn -90`, ``encoded``) it faces due south (180°), toward
 // Causeway Road and Hong Kong Central Library. Decision 1179.
 
+import Map3DMeshData
+
 /// The statue of Queen Victoria in Victoria Park, Hong Kong (decision 1179).
 enum Map3DHKQueenVictoriaStatue {
     /// taipeiTempleOpeningDark (bronzeBody), roofSlate (bronzeThrone),
@@ -38,4 +40,8 @@ enum Map3DHKQueenVictoriaStatue {
         // Pedestal base 2.16 m east–west by 2.04 m north–south after -90° turn;
         // 4.94 m official height (2.49 m bronze + 2.45 m granite pedestal).
         size: (2.16, 2.04, 4.94))
+}
+
+extension Map3DHKQueenVictoriaStatue {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKQueenVictoriaStatueMesh.encoded }
 }

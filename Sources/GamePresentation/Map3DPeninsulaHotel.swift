@@ -7,6 +7,8 @@
 // anticlockwise (+x along Salisbury Road) and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn 4.6` (``encoded``).
 
+import Map3DMeshData
+
 /// The Peninsula Hong Kong (1928 / 1994).
 enum Map3DPeninsulaHotel {
     /// stoneCream, stoneWarm, stoneBase, roofSlate, awningBlue, awningGreen,
@@ -30,4 +32,8 @@ enum Map3DPeninsulaHotel {
         encoded: encoded,
         // 88.00 m by 70.00 m turned 4.6° anticlockwise, 117.70 m to the helipad.
         size: (92.16, 76.53, 117.70))
+}
+
+extension Map3DPeninsulaHotel {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPeninsulaHotelMesh.encoded }
 }

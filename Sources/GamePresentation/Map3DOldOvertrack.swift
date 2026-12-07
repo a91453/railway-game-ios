@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 1043 (the second step of decision 1042): a ground station in
 /// Japan whose building stands over its tracks (橋上駅舎), from the owner's
@@ -344,4 +345,8 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
+}
+
+extension Map3DOldOvertrack {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOldOvertrackMesh.encoded }
 }

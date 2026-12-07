@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 925: the Hong Kong Observation Wheel on the Central waterfront,
 /// beside the Star Ferry's Central piers: a white wheel 60 m high with 42
 /// red cabins, on two A-shaped pairs of legs over a low boarding deck.
@@ -21,4 +23,8 @@ enum Map3DHKObservationWheel {
         // The A-legs' feet 25.6 m apart east to west, the wheel 55.1 m
         // along the shore, its top 60 m up.
         size: (25.58, 55.14, 60.0))
+}
+
+extension Map3DHKObservationWheel {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKObservationWheelMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// TRA Chu-Kuang automatic-door coach (the 10400–10600 shells), its
 /// 1-end at +X. Decision 1137: the local studio's coach
@@ -70,4 +71,8 @@ public enum Map3DChuKuangPassenger {
         else { preconditionFailure("\(file): its mesh does not decode") }
         return model
     }
+}
+
+extension Map3DChuKuangPassenger {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChuKuangPassengerMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1132: the Kaohsiung light rail's second fleet, Alstom's
 /// Citadis 305 (the second phase's fifteen trains), as the local studio
@@ -31,4 +32,8 @@ public enum Map3DKaohsiungCitadis {
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: Map3DKaohsiungCAF.meshPalette,
                                             glass: Map3DKaohsiungCAF.glassIndex)
     }
+}
+
+extension Map3DKaohsiungCitadis {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungCitadisMesh.encoded }
 }

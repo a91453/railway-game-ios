@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 // Decision 1035 (STREET-TEMPLE-VIADUCT-TRAM-RULES §4): shops in the spans
 // under the player's own viaducts near an elevated station, as Taiwan's
@@ -298,4 +299,8 @@ extension Map3DScene.Builder {
             })
         }
     }
+}
+
+extension Map3DViaductShops {
+    static var encoded: [String: String] { Map3DMeshData.Map3DViaductShopsMesh.encoded }
 }

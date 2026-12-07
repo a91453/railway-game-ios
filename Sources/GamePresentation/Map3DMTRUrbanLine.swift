@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 786: the eight-car train of Hong Kong's urban lines (the Tsuen
 /// Wan, Kwun Tong, Island and Tseung Kwan O lines), the new trains that
@@ -100,4 +101,8 @@ extension Map3DTrainSet {
                         single: nil, pantograph: model(.pantograph))
         }
     }
+}
+
+extension Map3DMTRUrbanLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTRUrbanLineMesh.encoded }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 // Decision 441: a depot is seen as one in 3D. Beside each depot station
 // (`Station.isDepot`) stands a three-track maintenance shed in place of a
@@ -664,4 +665,8 @@ extension Map3DScene.Builder {
         }
         return cells(under: outline)
     }
+}
+
+extension Map3DDepotParts {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDepotPartsMesh.encoded }
 }

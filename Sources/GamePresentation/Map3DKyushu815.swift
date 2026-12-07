@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1152: JR Kyushu's 815 series, the two-car AC electric units of
 /// the Hohi Line's Kumamoto–Higo-Ozu section and the Nippo Main Line's
@@ -123,4 +124,8 @@ extension Map3DTrainSet {
                         tail: litEnd(model(.trailer).turned, leading: false), single: nil)
         }
     }
+}
+
+extension Map3DKyushu815 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu815Mesh.encoded }
 }

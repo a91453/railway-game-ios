@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1116: Nagasaki Electric Tramway's three low-floor trams, the
 /// 3000, 5000 and 6000 types, as the local studio modelled them from
@@ -128,4 +129,8 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
+}
+
+extension Map3DNagasakiTram {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiTramMesh.encoded }
 }

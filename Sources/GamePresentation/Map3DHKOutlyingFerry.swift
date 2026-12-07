@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: Hong Kong's orange, white and green fast catamaran of the
 /// outlying island routes (``Map3DFerry/Boat/hongKongOutlying``), from the
@@ -35,4 +36,8 @@ enum Map3DHKOutlyingFerry {
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps)
     }
+}
+
+extension Map3DHKOutlyingFerry {
+    static var encoded: [String: String] { Map3DMeshData.Map3DHKOutlyingFerryMesh.encoded }
 }

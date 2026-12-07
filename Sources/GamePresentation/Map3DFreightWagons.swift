@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Decision 837: what a freight line's train carries, as the 3D map draws
 /// it (FREIGHT_DEEPENING F1): nothing (the bare flat wagons), goods (decision
@@ -260,4 +261,8 @@ extension StationKitBuilder {
                  inside: inside, color: Map3DColor.shaded(stone, 0.85))
         }
     }
+}
+
+extension Map3DFreightHopper {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFreightHopperMesh.encoded }
 }

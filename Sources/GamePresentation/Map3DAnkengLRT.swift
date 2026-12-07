@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1122: the Ankeng light rail's train, the same CRRC Taiwan
 /// five-module car as Danhai's in its own champagne gold, as the local
@@ -45,4 +46,8 @@ extension Map3DPalette {
     /// studio's second round, a little less saturated than its first
     /// #C4B082 against the photographs' roof, pillars and chin).
     public static let ankengGold = Map3DColor.rgb(0xBCB295)
+}
+
+extension Map3DAnkengLRT {
+    static var encoded: [String: String] { Map3DMeshData.Map3DAnkengLRTMesh.encoded }
 }

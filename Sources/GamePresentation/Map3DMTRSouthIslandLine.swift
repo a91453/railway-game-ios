@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 851: the three-car train of Hong Kong's South Island line (the
 /// driverless trains it opened with in 2016, a short version of the Kwun
@@ -97,4 +98,8 @@ extension Map3DTrainSet {
                         tail: litLenses(model(.cab).turned, front: false), single: nil, pantograph: model(.pantograph))
         }
     }
+}
+
+extension Map3DMTRSouthIslandLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMTRSouthIslandLineMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Breezy Blue's restored non-air-conditioned passenger cars: the
 /// 40TPK32200 mixed coach (India's ICF shell, its lower side tucked in),
@@ -79,4 +80,8 @@ extension Map3DPalette {
     /// the studio from photographs of the restored train (#045F85) and
     /// the classic blue (#2B6EA8), between the two.
     public static let breezyBlue = Map3DColor.rgb(0x265E86)
+}
+
+extension Map3DBreezyBlueCoaches {
+    static var encoded: [String: String] { Map3DMeshData.Map3DBreezyBlueCoachesMesh.encoded }
 }

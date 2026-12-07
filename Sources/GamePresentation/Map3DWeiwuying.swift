@@ -1,3 +1,5 @@
+import Map3DMeshData
+
 /// Decision 928: the National Kaohsiung Center for the Arts (衛武營): one
 /// white roof that rolls over four halls, the open plaza under it between
 /// them, and the outdoor theatre where the roof comes down to the lawn.
@@ -26,4 +28,8 @@ extension Map3DPalette {
     /// depot's doors): the dark glass the depots, the street's shops and
     /// the old models already wrote for themselves, now the palette's.
     static let shadedGlass = Map3DColor.rgb(0x26313D)
+}
+
+extension Map3DWeiwuying {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWeiwuyingMesh.encoded }
 }

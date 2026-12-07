@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Independent early-service EMU900. Published coupling pitches; unsourced shell
 /// stations and equipment dimensions are visual estimates, not engineering measurements.
@@ -331,4 +332,8 @@ private struct E900Builder {
 extension Map3DPalette {
     /// Decision 904: the EMU900's waist band (the owner, 2026-11-20).
     public static let emu900Green = Map3DColor.rgb(0x5CB82E)
+}
+
+extension Map3DEMU900 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DEMU900Mesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 930: the Wulai cable car's two large cabins, the green one and
 /// the red one, made by the local studio from photographs of 2010 and 2011
@@ -56,4 +57,8 @@ public enum Map3DWulaiCabin {
     /// The cabin that is number `number` of its line's two
     /// (``CablewayCabins/numbers(of:pair:)``): the first green, the other red.
     public static func kind(_ number: Int) -> Kind { number == 0 ? .green : .red }
+}
+
+extension Map3DWulaiCabin {
+    static var encoded: [String: String] { Map3DMeshData.Map3DWulaiCabinMesh.encoded }
 }

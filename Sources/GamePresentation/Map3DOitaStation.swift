@@ -16,6 +16,8 @@
 // 33.2328, 131.6064 shifted -7.21 m east and +9.92 m north in
 // ``RealWorldFrame`` metres). Decision 1213.
 
+import Map3DMeshData
+
 /// Oita Station in Oita Prefecture on Kyushu's map (decision 1213).
 enum Map3DOitaStation {
     /// stoneWhite (cityConcreteWalls[4]), tileWhite, silverRoof (roof),
@@ -64,4 +66,8 @@ enum Map3DOitaStation {
         station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
         // 302.40 m east–west by 211.19 m north–south, 89.00 m tall.
         size: (302.40, 211.19, 89.00))
+}
+
+extension Map3DOitaStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DOitaStationMesh.encoded }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 893: the two-car train of Fukuoka's Kaizuka line (the
 /// Nishitetsu line from Kaizuka to Nishitetsu-Shingu, its steel cars of
@@ -96,4 +97,8 @@ extension Map3DTrainSet {
             return Cars(head: model(.motor), middle: nil, tail: model(.trailer).turned, single: nil)
         }
     }
+}
+
+extension Map3DFukuokaKaizukaLine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaKaizukaLineMesh.encoded }
 }

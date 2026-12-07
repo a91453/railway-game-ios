@@ -8,6 +8,8 @@
 // 121.6° toward the city) and written by
 // `tools/landmarks/glb_to_swift.py --centre --turn 58.4` (``encoded``).
 
+import Map3DMeshData
+
 /// Terukuni Shrine white concrete Otorii gate in Kagoshima.
 enum Map3DKagoshimaTerukuniTorii {
     /// portal, tileWhite: all existing ``Map3DPalette`` slots.
@@ -23,4 +25,8 @@ enum Map3DKagoshimaTerukuniTorii {
         palette: palette,
         encoded: encoded,
         size: (19.28, 28.60, 20.00))
+}
+
+extension Map3DKagoshimaTerukuniTorii {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTerukuniToriiMesh.encoded }
 }

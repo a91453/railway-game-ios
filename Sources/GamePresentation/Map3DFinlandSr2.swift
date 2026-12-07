@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 864: the Finnish Sr2 electric locomotive (green and white, the
 /// livery it runs in now), as the local studio modelled it in Blender
@@ -99,4 +100,8 @@ extension Map3DTrainSet {
                         tail: litLenses(control.turned, front: false), single: nil)
         }
     }
+}
+
+extension Map3DFinlandSr2 {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandSr2Mesh.encoded }
 }

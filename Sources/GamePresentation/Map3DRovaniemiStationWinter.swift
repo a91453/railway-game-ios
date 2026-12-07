@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DMeshData
 
 /// Rovaniemi station (ROI, 1954 brick-and-stucco fifth-generation station
 /// building, winter snow-roofed edition), modelled by the local studio
@@ -104,4 +105,12 @@ enum Map3DRovaniemiCarLoadingRamp {
         // 26.0 × 5.2 m turned −7.37° (parallel to bearing 97.37°).
         body: [(-13.23, -0.91), (12.56, -4.25), (13.23, 0.91), (-12.56, 4.25)],
         size: (26.15, 8.07, 4.60))
+}
+
+extension Map3DRovaniemiCarLoadingRamp {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiCarLoadingRampMesh.encoded }
+}
+
+extension Map3DRovaniemiStationWinter {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiStationWinterMesh.encoded }
 }

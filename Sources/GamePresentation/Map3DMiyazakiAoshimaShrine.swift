@@ -13,6 +13,8 @@
 // --centre --turn 35 --raise 4.5` (``encoded``, raised by the 4.5 m its
 // ground reaches below its sand).
 
+import Map3DMeshData
+
 /// Aoshima Shrine, Aoshima, Miyazaki (decision 1141).
 enum Map3DMiyazakiAoshimaShrine {
     /// vermilion posts and fences (heritageBrick), sunlit vermilion
@@ -66,4 +68,8 @@ enum Map3DMiyazakiAoshimaShrine {
         // The 60 m by 50 m precinct and forest turned 35°; 11.4 m to the
         // forest's top over the 4.5 m below its sand.
         size: (65.50, 64.03, 15.90))
+}
+
+extension Map3DMiyazakiAoshimaShrine {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiAoshimaShrineMesh.encoded }
 }

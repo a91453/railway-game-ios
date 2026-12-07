@@ -21,6 +21,8 @@
 // 8.0` (``encoded``), raised by the 8 m its piers reach below the river
 // bed.
 
+import Map3DMeshData
+
 /// The Takachiho Bridge, in two halves that meet over the gorge.
 enum Map3DMiyazakiTakachihoBridge {
     /// concrete (the piers and abutments), stone (the pier caps,
@@ -82,4 +84,12 @@ enum Map3DMiyazakiTakachihoBridge {
     enum East {}
     /// The Takachiho half's meshes.
     enum West {}
+}
+
+extension Map3DMiyazakiTakachihoBridge.East {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeEastMesh.encoded }
+}
+
+extension Map3DMiyazakiTakachihoBridge.West {
+    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeWestMesh.encoded }
 }

@@ -13,6 +13,8 @@
 // water, which ``registration``'s `sink` lowers again, so the water at
 // its middle is the bay's.
 
+import Map3DMeshData
+
 /// The base map's own bridges (the two carriageways with their curved
 /// approaches, some 455 m each) are kept and lifted onto its deck
 /// (``deck``, as decision 944 lifts the road onto 關渡大橋's), so the
@@ -48,4 +50,8 @@ enum Map3DPengwanBridge {
         half: 116, width: 14.8,
         // Its road's top over the water at its middle.
         top: 17.5)
+}
+
+extension Map3DPengwanBridge {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPengwanBridgeMesh.encoded }
 }

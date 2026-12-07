@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 921: Japan's traffic signal on Fukuoka's map, in place of
 /// Taiwan's (``Map3DProp/signalGo``) that stood there with no model of its
@@ -76,4 +77,8 @@ public enum Map3DJapanSignal {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
     }
+}
+
+extension Map3DJapanSignal {
+    static var encoded: [String: String] { Map3DMeshData.Map3DJapanSignalMesh.encoded }
 }

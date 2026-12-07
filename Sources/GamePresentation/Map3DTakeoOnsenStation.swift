@@ -20,6 +20,8 @@
 // so the model stays aligned to the PLATEAU origin (33.1962508, 130.0230564).
 // Decision 1192.
 
+import Map3DMeshData
+
 /// Takeo-Onsen Station in Saga Prefecture on Kyushu's map (decision 1192).
 enum Map3DTakeoOnsenStation {
     /// roofCharcoal (cityRoofs[2]), slateMetal (slateRoofTile), roofSteel
@@ -63,4 +65,8 @@ enum Map3DTakeoOnsenStation {
         station: Map3DStationLandmark(railHeight: 10),
         // 164.97 m east–west by 130.36 m north–south, 21.66 m tall.
         size: (164.97, 130.36, 21.66))
+}
+
+extension Map3DTakeoOnsenStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTakeoOnsenStationMesh.encoded }
 }

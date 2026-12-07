@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 957: the steam train's old wooden coach, the author's own
 /// earlier model (SwiftRailMac's `item_3be063aafeecef486b52bc5b.glb`)
@@ -86,4 +87,8 @@ extension Map3DTrainSet {
         wooden.steam = true
         return wooden
     }()
+}
+
+extension Map3DSteamCoach {
+    static var encoded: [String: String] { Map3DMeshData.Map3DSteamCoachMesh.encoded }
 }

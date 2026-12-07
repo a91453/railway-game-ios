@@ -10,6 +10,8 @@
 // by `tools/landmarks/glb_to_swift.py --centre --turn 180 --raise 4.2`
 // (``encoded``, raised so the stone base down the hillside is its 0).
 
+import Map3DMeshData
+
 /// Ōura Church (1864), Nagasaki.
 enum Map3DNagasakiOuraChurch {
     /// wallWhite, wallTrim, roofTile, towerMetal, crossGold, timberDoor,
@@ -38,4 +40,8 @@ enum Map3DNagasakiOuraChurch {
         encoded: encoded,
         // 22.4 m by 31.8 m, 21.55 m to the belfry's cross over its 4.2 m base.
         size: (22.40, 31.80, 25.75))
+}
+
+extension Map3DNagasakiOuraChurch {
+    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiOuraChurchMesh.encoded }
 }
