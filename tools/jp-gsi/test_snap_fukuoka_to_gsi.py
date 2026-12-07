@@ -415,6 +415,19 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
         self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.2643, 130.2974)))
         self.assertFalse(sn._feature_matches_or_local_siding(siding_props, prof, (33.5894, 130.4207)))
 
+    def test_extra_rtcode_zone_matches_only_inside_configured_bbox(self) -> None:
+        prof = sn.SYSTEM_PROFILES["fksubway"]
+        jr_main = {"vt_rtcode": "JR", "vt_sngldbl": "複線以上", "vt_railstate": "橋・高架"}
+        jr_siding = {"vt_rtcode": "JR", "vt_sngldbl": "側線", "vt_railstate": "通常部"}
+        # Rejected globally (fksubway only allows 地下鉄 by default)
+        self.assertFalse(sn.feature_matches_profile(jr_main, prof))
+        # Allowed inside Meinohama local bbox (33.5800..33.5880, 130.3150..130.3350)
+        self.assertTrue(sn._feature_matches_or_local_siding(jr_main, prof, (33.5836, 130.3256)))
+        # Sidings stay excluded even inside the bbox
+        self.assertFalse(sn._feature_matches_or_local_siding(jr_siding, prof, (33.5836, 130.3256)))
+        # Rejected outside bbox (e.g. Hakata surface JR tracks must never pull underground K/N)
+        self.assertFalse(sn._feature_matches_or_local_siding(jr_main, prof, (33.5898, 130.4206)))
+
     def test_station_projection_handles_intermediate_curve_length_drift(self) -> None:
         """Long lines with balanced S-curve expansion + contraction keep global scale ~1.0,
         so tracking inter-station distance from `projected_s[-1]` avoids clamping mid-line stations.
