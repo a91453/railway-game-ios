@@ -22,6 +22,26 @@
 // demand also uses the derived physical service queries of PassengerRoutes;
 // neither mode changes anything but the passengers and its route credits.
 
+/// Precomputed world-wide inputs shared across repeated calls to
+/// ``GameWorld/dailyDemands(from:context:)``,
+/// ``GameWorld/modeShiftLosses(from:context:)``, and
+/// ``GameWorld/modeShiftTotals(from:context:)`` on one immutable ``GameWorld``
+/// snapshot (decision 1236).
+///
+/// Building the passenger route graph, today's tourist/extra flows, and
+/// world-level multipliers once eliminates rebuilding them per station while
+/// producing bit-identical results.
+public struct DailyDemandContext: Sendable {
+    let network: Bool
+    let graph: PassengerRouteGraph?
+    let tourists: TouristFlows
+    let typhoons: [StationID: Int64]
+    let rivals: [StationID: [StationID: CoachLink]]
+    let classKeeps: [LineID: Int64]
+    let serviceStations: Set<StationID>
+    let attractions: [StationID: Int64]
+}
+
 extension GameWorld {
     /// A passenger's release is counted in 1/3600ths: a trip rate per hour,
     /// spread over the 60 minutes of the hour.
@@ -212,14 +232,66 @@ extension GameWorld {
         hourlyDemand(of: dailyDemand(from: origin, to: destination), from: origin, to: destination)
     }
 
+    /// Precomputes the world-wide route graph, tourist/extra flows, and demand
+    /// multipliers once for repeated ``dailyDemands(from:context:)``,
+    /// ``modeShiftLosses(from:context:)``, and ``modeShiftTotals(from:context:)``
+    /// queries on this world snapshot (decision 1236).
+    public func dailyDemandContext() -> DailyDemandContext {
+        makeDailyDemandContext(shouldContinue: { true })!
+    }
+
+    /// Decision 1236: like ``dailyDemandContext()``, returning `nil` early if
+    /// `shouldContinue()` becomes `false` before the shared context finishes.
+    public func dailyDemandContext(shouldContinue: () -> Bool) -> DailyDemandContext? {
+        makeDailyDemandContext(shouldContinue: shouldContinue)
+    }
+
+    private func makeDailyDemandContext(shouldContinue: () -> Bool) -> DailyDemandContext? {
+        var stopped = false
+        func keepsGoing() -> Bool {
+            if stopped { return false }
+            if !shouldContinue() {
+                stopped = true
+                return false
+            }
+            return true
+        }
+        guard keepsGoing() else { return nil }
+        let network = passengerRoutingMode == .network
+        let graph = network ? PassengerRouteGraph(world: self) : nil
+        guard keepsGoing() else { return nil }
+        let tourists = currentTouristFlows(graph: graph, shouldContinue: keepsGoing)
+        guard keepsGoing() else { return nil }
+        let serviceStations = Set(stations.filter(\.operationMode.allowsService).map(\.id))
+        var attractions: [StationID: Int64] = [:]
+        attractions.reserveCapacity(passengers.count)
+        for record in passengers {
+            if let demand = record.demand, demand.dailyTrips > 0 {
+                attractions[record.station] = attraction(of: demand, at: record.station)
+            }
+        }
+        return DailyDemandContext(
+            network: network,
+            graph: graph,
+            tourists: tourists,
+            typhoons: typhoonMultipliers(),
+            rivals: network ? coachRivals() : [:],
+            classKeeps: fareClassKeeps(),
+            serviceStations: serviceStations,
+            attractions: attractions
+        )
+    }
+
     /// The trips from `origin` to each station it reaches each day, as
     /// ``dailyDemand(from:to:)`` gives them one by one, worked out once for
     /// all of them: a station's ridership panel reads every pair, and asking
     /// pair by pair works the origin's whole share out again each time.
     /// Stations it sends no trips to are left out.
-    public func dailyDemands(from origin: StationID) -> [StationID: Int64] {
+    /// Decision 1236: pass a shared `context` from ``dailyDemandContext()``
+    /// when querying multiple stations on the same world snapshot.
+    public func dailyDemands(from origin: StationID, context: DailyDemandContext? = nil) -> [StationID: Int64] {
         var trips: [StationID: Int64] = [:]
-        for entry in dailyDemand(from: origin) {
+        for entry in dailyDemand(from: origin, context: context) {
             trips[entry.destination] = entry.trips
         }
         return trips
@@ -437,14 +509,14 @@ extension GameWorld {
 
     /// The origin's daily trips to each station it reaches that has demand,
     /// by ascending station ID, leaving out those with no trips.
-    func dailyDemand(from origin: StationID) -> [(destination: StationID, trips: Int64, trip: PassengerTrip)] {
-        dailyDemandDetails(from: origin).compactMap { $0.trips > 0 ? ($0.destination, $0.trips, $0.trip) : nil }
+    func dailyDemand(from origin: StationID, context: DailyDemandContext? = nil) -> [(destination: StationID, trips: Int64, trip: PassengerTrip)] {
+        dailyDemandDetails(from: origin, context: context).compactMap { $0.trips > 0 ? ($0.destination, $0.trips, $0.trip) : nil }
     }
 
     /// Each pair from `origin` that ``dailyDemand(from:)`` works out, with
     /// what decisions 36 and 332 took off it, those with no trips left
     /// too, by ascending station ID.
-    struct DemandDetail {
+    struct DemandDetail: Equatable {
         let destination: StationID
         /// All the pair's trips, as ``dailyDemand(from:)`` gives them.
         let trips: Int64
@@ -460,25 +532,38 @@ extension GameWorld {
         let route: PassengerRoute?
     }
 
-    func dailyDemandDetails(from origin: StationID) -> [DemandDetail] {
+    func dailyDemandDetails(from origin: StationID, context: DailyDemandContext? = nil) -> [DemandDetail] {
         // The reference releases passengers only where they may enter
         // (`metroStationAllowsEntryForLine`), for destinations that are not
         // closed (`metroStationAllowsPassengerDestination`).
         // Decision 168: in a network game a high-speed station with people
         // round it has intercity trips though its own catchment has none.
+        guard let demand = stationDemand(of: origin), allowsEntry(at: origin) else { return [] }
         let network = passengerRoutingMode == .network
+        var graph = context?.graph
         // Decision 174: the tourists' trips from here, added to its others.
-        let tourists = currentTouristFlows().pairs[origin] ?? [:]
-        guard let demand = stationDemand(of: origin), demand.dailyTrips > 0 || (network && demand.hinterland > 0) || !tourists.isEmpty,
-              allowsEntry(at: origin) else { return [] }
+        // Decision 1236: reuse the precomputed graph & tourist flows when a
+        // shared context is given, and build the graph at most once even for a
+        // single-station query.
+        let tourists: [StationID: TouristFlows.Pair]
+        if let context {
+            tourists = context.tourists.pairs[origin] ?? [:]
+        } else if hasPassengerExtraFlows {
+            if network, graph == nil { graph = PassengerRouteGraph(world: self) }
+            tourists = currentTouristFlows(graph: graph).pairs[origin] ?? [:]
+        } else {
+            tourists = [:]
+        }
+        guard demand.dailyTrips > 0 || (network && demand.hinterland > 0) || !tourists.isEmpty else { return [] }
+        if network, graph == nil { graph = PassengerRouteGraph(world: self) }
         var reached: [(destination: StationID, weight: Int64, trip: PassengerTrip)] = []
-        var searches = network ? PassengerRouteSearches(graph: PassengerRouteGraph(world: self)) : nil
+        var searches = graph.map { PassengerRouteSearches(graph: $0) }
         var fastest: [StationID: PassengerRoute] = [:]
         var destinations: [StationID: StationDemand] = [:]
         for record in passengers {
             guard let demand = record.demand, demand.dailyTrips > 0 || (network && demand.hinterland > 0) || tourists[record.station] != nil,
-                  allowsService(at: record.station) else { continue }
-            let weight = demand.dailyTrips > 0 ? attraction(of: demand, at: record.station) : 0
+                  context?.serviceStations.contains(record.station) ?? allowsService(at: record.station) else { continue }
+            let weight = demand.dailyTrips > 0 ? (context?.attractions[record.station] ?? attraction(of: demand, at: record.station)) : 0
             destinations[record.station] = demand
             let trip: PassengerTrip?
             if network {
@@ -496,10 +581,10 @@ extension GameWorld {
             reached.append((record.station, weight, trip))
         }
         let shares = Self.apportion(trips(of: demand, at: origin), by: reached.map { farWeight($0.weight, from: origin, to: $0.destination) })
-        let typhoons = typhoonMultipliers()
-        let rivals = network ? coachRivals() : [:]
+        let typhoons = context?.typhoons ?? typhoonMultipliers()
+        let rivals = context?.rivals ?? (network ? coachRivals() : [:])
         // Decision 1138: fewer set out on a line of dearer trains.
-        let classKeeps = fareClassKeeps()
+        let classKeeps = context?.classKeeps ?? fareClassKeeps()
         return zip(reached, shares).map { reached, trips in
             // ``keptTrips(_:from:to:typhoons:)``, the fare's step apart.
             let left = distancedTrips(Self.typhoonTrips(trips, from: origin, to: reached.destination, multipliers: typhoons),

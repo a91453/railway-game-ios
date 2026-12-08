@@ -354,9 +354,11 @@ extension NetworkFlowReport {
 
     /// The trips a day that left the trains between each pair, one way.
     static func lostRows(of world: GameWorld) -> [UnmetRow] {
+        guard world.modeShift != nil else { return [] }
+        let context = world.dailyDemandContext()
         var rows: [UnmetRow] = []
         for station in world.stations {
-            for loss in world.modeShiftLosses(from: station.id) where loss.switched + loss.tooExpensive > 0 {
+            for loss in world.modeShiftLosses(from: station.id, context: context) where loss.switched + loss.tooExpensive > 0 {
                 rows.append(UnmetRow(kind: .lost, from: station.id, to: loss.destination,
                                      people: loss.switched + loss.tooExpensive, bothWays: false, longestWaitMinutes: nil))
             }

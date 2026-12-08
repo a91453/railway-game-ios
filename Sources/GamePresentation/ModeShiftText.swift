@@ -114,12 +114,17 @@ extension GameWorld {
     /// Decision 332: what kept riders off line `id`, the pairs whose
     /// fastest route rides it, and the pair that lost most (the first by
     /// station IDs on a tie), or `nil` as ``stationModeShift(of:)``.
-    public func lineModeShift(_ id: LineID) -> ModeShiftSummary? {
-        guard modeShift != nil else { return nil }
+    /// Decision 1236: builds the route graph and tourist flows once across all
+    /// stations and stops early, returning `nil`, if `shouldContinue()` turns
+    /// `false`.
+    public func lineModeShift(_ id: LineID, shouldContinue: () -> Bool = { true }) -> ModeShiftSummary? {
+        guard modeShift != nil, shouldContinue() else { return nil }
+        guard let context = dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
         var losses: [ModeShiftLoss] = []
         var top: (from: StationID, to: StationID, lost: Int64)?
         for station in stations.map(\.id).sorted() {
-            for loss in modeShiftLosses(from: station) where loss.lines.contains(id) {
+            guard shouldContinue() else { return nil }
+            for loss in modeShiftLosses(from: station, context: context) where loss.lines.contains(id) {
                 losses.append(loss)
                 let lost = loss.switched + loss.tooExpensive
                 if lost > (top?.lost ?? 0) { top = (station, loss.destination, lost) }
@@ -157,16 +162,21 @@ extension GameWorld {
     /// station most switch from (the lowest ID on a tie) when more than
     /// ``ModeShiftHint/share`` of all the trips from the stations take a
     /// scooter or a car instead; `nil` otherwise.
-    public func modeShiftHint() -> StationMasterAdvice? {
-        guard modeShift != nil else { return nil }
+    /// Decision 1236: builds the route graph and tourist flows once across all
+    /// stations, computes switched and riding trips in one pass per station,
+    /// and stops early, returning `nil`, if `shouldContinue()` turns `false`.
+    public func modeShiftHint(shouldContinue: () -> Bool = { true }) -> StationMasterAdvice? {
+        guard modeShift != nil, shouldContinue() else { return nil }
+        guard let context = dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
         var switched: Int64 = 0
         var riding: Int64 = 0
         var top: (station: StationID, switched: Int64)?
         for id in stations.map(\.id).sorted() {
-            let lost = modeShiftLosses(from: id).reduce(0) { $0 + $1.switched }
-            switched += lost
-            riding += dailyDemands(from: id).values.reduce(0, +)
-            if lost > (top?.switched ?? 0) { top = (id, lost) }
+            guard shouldContinue() else { return nil }
+            let totals = modeShiftTotals(from: id, context: context)
+            switched += totals.switched
+            riding += totals.riding
+            if totals.switched > (top?.switched ?? 0) { top = (id, totals.switched) }
         }
         guard let top, switched * 1_000 > (switched + riding) * ModeShiftHint.share else { return nil }
         return .modeShift(station: top.station)
