@@ -76,6 +76,12 @@ object GameCoreNative {
      * ([centerX], [centerZ]) with detail [radius] metres, returning
      * `[vertexCount, indexCount]`.
      */
+    const val ECONOMY_SUMMARY_STRIDE = 16
+    const val LINE_INFO_STRIDE = 20
+    const val LINE_STOP_STRIDE = 6
+    const val STATION_DETAIL_STRIDE = 16
+    const val STATION_ARRIVAL_STRIDE = 8
+
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
     /**
@@ -86,4 +92,18 @@ object GameCoreNative {
         world: Long, centerX: Float, centerZ: Float, radius: Float,
         vertices: ByteBuffer, indices: ByteBuffer,
     ): Boolean
+
+    @JvmStatic external fun economySummary(world: Long): LongArray?
+    @JvmStatic external fun stationsScenePos(world: Long): FloatArray?
+    @JvmStatic external fun lineCount(world: Long): Int
+    @JvmStatic external fun lineInfo(world: Long, index: Int, outMetrics: LongArray): ByteArray?
+    @JvmStatic external fun lineStops(world: Long, lineIndex: Int): LongArray?
+    @JvmStatic external fun stationDetail(
+        world: Long,
+        stationIndex: Int,
+        outMetrics: LongArray,
+        outSceneXyz: FloatArray?,
+    ): Boolean
+    @JvmStatic external fun stationLines(world: Long, stationIndex: Int): IntArray?
+    @JvmStatic external fun stationArrivals(world: Long, stationIndex: Int, maxArrivals: Int): LongArray?
 }

@@ -157,6 +157,167 @@ static jboolean scene_mesh_copy(
     return ok != 0 && vc <= (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES) && ic <= (int32_t)(ind_bytes / (jlong)sizeof(uint32_t));
 }
 
+static jlongArray economy_summary(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int64_t raw[RG_ECONOMY_SUMMARY_STRIDE] = {0};
+    int32_t n = rg_world_economy_summary(world_of(world), raw, RG_ECONOMY_SUMMARY_STRIDE);
+    if (n <= 0) return NULL;
+    jlong values[RG_ECONOMY_SUMMARY_STRIDE];
+    for (int32_t i = 0; i < n; i++) values[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)n);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, (jsize)n, values);
+    return result;
+}
+
+static jfloatArray stations_scene_pos(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t count = rg_world_station_count(world_of(world));
+    if (count <= 0) return (*env)->NewFloatArray(env, 0);
+    int32_t floats_needed = count * 3;
+    float *raw = malloc((size_t)floats_needed * sizeof(float));
+    if (raw == NULL) return NULL;
+    int32_t written = rg_world_stations_scene_pos(world_of(world), raw, floats_needed);
+    int32_t actual_floats = written * 3;
+    jfloatArray result = (*env)->NewFloatArray(env, (jsize)actual_floats);
+    if (result != NULL && actual_floats > 0) {
+        (*env)->SetFloatArrayRegion(env, result, 0, (jsize)actual_floats, raw);
+    }
+    free(raw);
+    return result;
+}
+
+static jint line_count(JNIEnv *env, jclass type, jlong world) {
+    (void)env; (void)type;
+    return rg_world_line_count(world_of(world));
+}
+
+static jbyteArray line_info(JNIEnv *env, jclass type, jlong world, jint index, jlongArray out_metrics) {
+    (void)type;
+    if (out_metrics == NULL || (*env)->GetArrayLength(env, out_metrics) < RG_LINE_INFO_STRIDE) return NULL;
+    int64_t raw[RG_LINE_INFO_STRIDE] = {0};
+    char name[256] = "";
+    char code[32] = "";
+    int32_t name_len = rg_world_line_info(
+        world_of(world), index, raw, RG_LINE_INFO_STRIDE,
+        name, sizeof name, code, sizeof code
+    );
+    if (name_len < 0) return NULL;
+    jlong metrics[RG_LINE_INFO_STRIDE];
+    for (int32_t i = 0; i < RG_LINE_INFO_STRIDE; i++) metrics[i] = (jlong)raw[i];
+    (*env)->SetLongArrayRegion(env, out_metrics, 0, RG_LINE_INFO_STRIDE, metrics);
+
+    jsize nlen = 0;
+    while (name[nlen] != 0) nlen++;
+    jsize clen = 0;
+    while (code[clen] != 0) clen++;
+
+    jsize total_len = nlen + 1 + clen;
+    jbyte packed[288];
+    for (jsize i = 0; i < nlen; i++) packed[i] = (jbyte)name[i];
+    packed[nlen] = 0;
+    for (jsize i = 0; i < clen; i++) packed[nlen + 1 + i] = (jbyte)code[i];
+
+    jbyteArray result = (*env)->NewByteArray(env, total_len);
+    if (result != NULL) (*env)->SetByteArrayRegion(env, result, 0, total_len, packed);
+    return result;
+}
+
+static jlongArray line_stops(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int64_t meta[RG_LINE_INFO_STRIDE] = {0};
+    if (rg_world_line_info(world_of(world), line_index, meta, RG_LINE_INFO_STRIDE, NULL, 0, NULL, 0) < 0) {
+        return NULL;
+    }
+    int32_t stop_count = (int32_t)meta[3];
+    if (stop_count <= 0) return (*env)->NewLongArray(env, 0);
+    int32_t cap = stop_count * RG_LINE_STOP_STRIDE;
+    int64_t *raw = calloc((size_t)cap, sizeof(int64_t));
+    if (raw == NULL) return NULL;
+    int32_t written = rg_world_line_stops(world_of(world), line_index, raw, cap, stop_count);
+    int32_t total = written * RG_LINE_STOP_STRIDE;
+    jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
+    if (total > 0 && vals == NULL) {
+        free(raw);
+        return NULL;
+    }
+    for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)total);
+    if (result != NULL && total > 0) {
+        (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
+    }
+    free(vals);
+    free(raw);
+    return result;
+}
+
+static jboolean station_detail(
+    JNIEnv *env, jclass type, jlong world, jint station_index,
+    jlongArray out_metrics, jfloatArray out_scene_xyz
+) {
+    (void)type;
+    if (out_metrics == NULL || (*env)->GetArrayLength(env, out_metrics) < RG_STATION_DETAIL_STRIDE) {
+        return JNI_FALSE;
+    }
+    int64_t raw[RG_STATION_DETAIL_STRIDE] = {0};
+    float xyz[3] = {0, 0, 0};
+    int32_t ok = rg_world_station_detail(
+        world_of(world), station_index, raw, RG_STATION_DETAIL_STRIDE, xyz
+    );
+    if (ok == 0) return JNI_FALSE;
+    jlong metrics[RG_STATION_DETAIL_STRIDE];
+    for (int32_t i = 0; i < RG_STATION_DETAIL_STRIDE; i++) metrics[i] = (jlong)raw[i];
+    (*env)->SetLongArrayRegion(env, out_metrics, 0, RG_STATION_DETAIL_STRIDE, metrics);
+    if (out_scene_xyz != NULL && (*env)->GetArrayLength(env, out_scene_xyz) >= 3) {
+        (*env)->SetFloatArrayRegion(env, out_scene_xyz, 0, 3, xyz);
+    }
+    return JNI_TRUE;
+}
+
+static jintArray station_lines(JNIEnv *env, jclass type, jlong world, jint station_index) {
+    (void)type;
+    int32_t total_lines = rg_world_line_count(world_of(world));
+    if (total_lines <= 0) return (*env)->NewIntArray(env, 0);
+    int32_t *raw = calloc((size_t)total_lines, sizeof(int32_t));
+    if (raw == NULL) return NULL;
+    int32_t written = rg_world_station_lines(world_of(world), station_index, raw, total_lines);
+    jint *vals = written > 0 ? malloc((size_t)written * sizeof(jint)) : NULL;
+    if (written > 0 && vals == NULL) {
+        free(raw);
+        return NULL;
+    }
+    for (int32_t i = 0; i < written; i++) vals[i] = (jint)raw[i];
+    jintArray result = (*env)->NewIntArray(env, (jsize)written);
+    if (result != NULL && written > 0) {
+        (*env)->SetIntArrayRegion(env, result, 0, (jsize)written, vals);
+    }
+    free(vals);
+    free(raw);
+    return result;
+}
+
+static jlongArray station_arrivals(JNIEnv *env, jclass type, jlong world, jint station_index, jint max_arrivals) {
+    (void)type;
+    int32_t clamped = max_arrivals > 64 ? 64 : (max_arrivals < 1 ? 1 : max_arrivals);
+    int32_t cap = clamped * RG_STATION_ARRIVAL_STRIDE;
+    int64_t *raw = calloc((size_t)cap, sizeof(int64_t));
+    if (raw == NULL) return NULL;
+    int32_t written = rg_world_station_arrivals(world_of(world), station_index, raw, cap, clamped);
+    int32_t total = written * RG_STATION_ARRIVAL_STRIDE;
+    jlong *vals = total > 0 ? malloc((size_t)total * sizeof(jlong)) : NULL;
+    if (total > 0 && vals == NULL) {
+        free(raw);
+        return NULL;
+    }
+    for (int32_t i = 0; i < total; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)total);
+    if (result != NULL && total > 0) {
+        (*env)->SetLongArrayRegion(env, result, 0, (jsize)total, vals);
+    }
+    free(vals);
+    free(raw);
+    return result;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -173,6 +334,14 @@ static const JNINativeMethod methods[] = {
     {"trains3d", "(JLjava/nio/ByteBuffer;)I", (void *)trains_3d},
     {"sceneMeshCounts", "(JFFF)[I", (void *)scene_mesh_counts},
     {"sceneMeshCopy", "(JFFFLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z", (void *)scene_mesh_copy},
+    {"economySummary", "(J)[J", (void *)economy_summary},
+    {"stationsScenePos", "(J)[F", (void *)stations_scene_pos},
+    {"lineCount", "(J)I", (void *)line_count},
+    {"lineInfo", "(JI[J)[B", (void *)line_info},
+    {"lineStops", "(JI)[J", (void *)line_stops},
+    {"stationDetail", "(JI[J[F)Z", (void *)station_detail},
+    {"stationLines", "(JI)[I", (void *)station_lines},
+    {"stationArrivals", "(JII)[J", (void *)station_arrivals},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

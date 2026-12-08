@@ -33,6 +33,8 @@ final class WorldBox {
     let sceneOrigin: (x: Double, y: Double)
     var cachedScene3D: Scene3DMesh?
     var cachedScene3DKey: Scene3DCacheKey?
+    var cachedLineHeadway: [Int: (level: ServiceLevel?, assignedCount: Int, minutes: Int64?)] = [:]
+    var cachedStationSceneXYZ: [Float]?
 
     init(world: GameWorld) {
         self.world = world
@@ -60,7 +62,7 @@ public let trainStride = 5
 
 /// Copies `text` into `buffer` as UTF-8 with a closing zero, cut to the
 /// whole characters that fit. The bytes written, without the zero.
-private func write(_ text: String, to buffer: UnsafeMutablePointer<CChar>?, capacity: Int) -> Int {
+func write(_ text: String, to buffer: UnsafeMutablePointer<CChar>?, capacity: Int) -> Int {
     guard let buffer, capacity > 0 else { return 0 }
     var written = 0
     for scalar in text.unicodeScalars {

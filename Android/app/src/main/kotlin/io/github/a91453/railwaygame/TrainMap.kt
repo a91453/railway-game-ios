@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -17,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.hypot
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -46,11 +48,13 @@ fun TrainMap(
     map: WorldMap,
     frameFlow: StateFlow<WorldFrame?>,
     dark: Boolean,
+    onStationTap: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
+    val latestOnStationTap by rememberUpdatedState(onStationTap)
 
     val view = remember {
         MapLibre.getInstance(context)
@@ -130,6 +134,34 @@ fun TrainMap(
                 )
 
                 bounds(map)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                val tapRadiusPx = 44f * context.resources.displayMetrics.density.coerceAtLeast(1f)
+                mapLibre.addOnMapClickListener { clickedLatLng ->
+                    val tapHandler = latestOnStationTap ?: return@addOnMapClickListener false
+                    val projection = mapLibre.projection
+                    val tapScreen = projection.toScreenLocation(clickedLatLng)
+                    var bestIdx: Int? = null
+                    var bestDist = tapRadiusPx
+                    var bestDepot = true
+                    for (st in map.stations) {
+                        val pt = projection.toScreenLocation(LatLng(st.latitude, st.longitude))
+                        val d = hypot(pt.x - tapScreen.x, pt.y - tapScreen.y)
+                        if (d <= tapRadiusPx) {
+                            val betterPassenger = !st.isDepot && bestDepot && d <= bestDist + tapRadiusPx * 0.3f
+                            val closer = d < bestDist && !(st.isDepot && !bestDepot && bestDist <= d + tapRadiusPx * 0.3f)
+                            if (betterPassenger || closer || bestIdx == null) {
+                                bestIdx = st.index
+                                bestDist = d
+                                bestDepot = st.isDepot
+                            }
+                        }
+                    }
+                    if (bestIdx != null) {
+                        tapHandler(bestIdx)
+                        true
+                    } else {
+                        false
+                    }
+                }
                 trains = source
             }
         }

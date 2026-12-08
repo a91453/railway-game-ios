@@ -46,7 +46,10 @@ class MainActivity : ComponentActivity() {
         }
         val initialPanel = when (intent?.getStringExtra("panel")) {
             "camera" -> HudPanel.CAMERA
+            "lines" -> HudPanel.LINES
+            "stations" -> HudPanel.STATIONS
             "trains" -> HudPanel.TRAINS
+            "finance" -> HudPanel.FINANCE
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
