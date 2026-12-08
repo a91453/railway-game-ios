@@ -119,7 +119,7 @@ extension GameWorld {
         // on them too.
         var scheduledFollowing: Train?
         if case .setsOff = departure,
-           case .setsOff(let scheduled, _)? = scheduledLeaving(waiting, stop: stop, cycle: cycle, plan: plan, memo: &memo.directions.paths) {
+           case .setsOff(let scheduled, _)? = scheduledLeaving(waiting, stop: stop, cycle: cycle, plan: plan, memo: &memo.directions) {
             if case .granted(let train) = reserving(scheduled, following: blockSections, memo: &memo.directions) { (granted, asked) = (train, scheduled) } else {
                 whole.append(scheduled)
                 scheduledFollowing = scheduled
@@ -341,7 +341,7 @@ extension GameWorld {
     /// scheduled path, on the scheduled run (see
     /// ``scheduledPath(for:from:to:plan:memo:)``); `nil` when the plan
     /// gives it none.
-    func scheduledLeaving(_ train: Train, stop: Int, cycle: Int64, plan: TrafficPlan, memo: inout PathMemo) -> Leaving? {
+    func scheduledLeaving(_ train: Train, stop: Int, cycle: Int64, plan: TrafficPlan, memo: inout DirectionMemo) -> Leaving? {
         leaving(train, stop: stop, cycle: cycle) { start, call in
             scheduledPath(for: train, from: start, to: call, plan: plan, memo: &memo)
         }

@@ -532,7 +532,7 @@ extension GameWorld {
         // The whole routes tried before the default one and held: a step
         // ends when one frees, as for the default one (decision 55).
         var whole: [Train] = []
-        if let chosen = scheduledPath(for: train, from: train.position!, to: train.timetable[train.execution!.stop].station, plan: plan, memo: &memo.directions.paths) {
+        if let chosen = scheduledPath(for: train, from: train.position!, to: train.timetable[train.execution!.stop].station, plan: plan, memo: &memo.directions) {
             var scheduled = going
             follow(chosen.path, &scheduled)
             let plannedRun = run(of: scheduled, length: chosen.path.distance, scheduled: chosen.seconds)
