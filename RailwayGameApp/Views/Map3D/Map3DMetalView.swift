@@ -90,6 +90,11 @@ final class Map3DMetalView: MTKView {
     private var flying: (flight: Map3DFlight, to: Map3DCamera?)?
     /// When the follow camera last moved, for how far it turns.
     private var lastFollowStep: CFTimeInterval?
+    /// Decision 1233: the follow camera as it stands in the open, before
+    /// the tunnel guard draws its eye into the bore (``Map3DFollow/guarded(_:head:enclosure:)``),
+    /// which the next frame turns on from; and how far in the eye is.
+    private var followOpen: Map3DCamera?
+    private var followEnclosure: Float?
     /// Where the cabin followed is seen through (decision 342's supplement); set with the camera each frame.
     private var followedSeeThrough: Map3DPoint?
     /// Decision 334: a flight asked for, its goal worked out at the next
@@ -1627,6 +1632,8 @@ final class Map3DMetalView: MTKView {
         guard var following else {
             followedForward = nil
             followedCabVariant = nil
+            followOpen = nil
+            followEnclosure = nil
             // Decision 714: free, the target stays over the map.
             if flying == nil, let ground { camera = camera.held(over: ground) }
             return
@@ -1676,12 +1683,27 @@ final class Map3DMetalView: MTKView {
         let stillCamera = reduceMotion || UIAccessibility.isReduceMotionEnabled
         let elapsed = lastFollowStep.map { now - $0 } ?? 0
         lastFollowStep = now
+        // Decision 1233: by a tunnel the eye is drawn into the bore, by how
+        // near a portal the train's front is; a flight lands there at once.
+        let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0
         if let flight = flying?.flight {
-            let goal = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
-            camera = flight.camera(toward: goal, at: now)
+            let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
+            followOpen = open
+            followEnclosure = wanted
+            camera = flight.camera(toward: following.guarded(open, head: pose, enclosure: wanted), at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
-            camera = following.camera(following: pose, from: camera, elapsed: elapsed, reduceMotion: stillCamera)
+            let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)
+            // Turned on from the open camera, not from the one drawn in.
+            var from = camera
+            if let followOpen, let followEnclosure, followEnclosure > 0 {
+                from = followOpen
+                from.viewport = camera.viewport
+            }
+            let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera)
+            followOpen = open
+            followEnclosure = share
+            camera = following.guarded(open, head: pose, enclosure: share)
         }
     }
 
@@ -1946,7 +1968,11 @@ final class Map3DMetalView: MTKView {
         // Decision 357: the sun's shadow map, drawn again when it is out
         // of date (before the frame's own pass, in the same command buffer).
         let sunRegion: (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) = below ? (nil, nil) : wantedSunRegion(at: start)
-        let uniforms = uniformValues(matrix, seconds: start, sun: sunRegion.drawn)
+        // Decision 1233: drawn counted from the eye; `matrix` above stays
+        // the scene's own, for what this frame works out here (what is in
+        // view, what is seen through).
+        let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
+        let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)
         var visible: [Chunk] = []
         var visibleAt: [Int] = []
         var visibleWas: [Map3DSceneBudget.Share?] = []
@@ -2511,8 +2537,24 @@ final class Map3DMetalView: MTKView {
             let propPipeline = sunRegion.drawn != nil ? specialized.propOpaque : specialized.streetLifeLite
             encoder.setRenderPipelineState(propPipeline)
             encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+            // Decision 1233 (nearTreeClearance): a draw of trees tells the
+            // vertex stage so, which draws in the ones right by the eye;
+            // the fragment stage's uniforms stay the frame's.
+            let clearsTrees = Map3DFollow.clearsNearTrees(from: following?.view)
+            var treesTall: Float?
+            func bindVertexUniforms(_ values: [Float]) {
+                values.withUnsafeBytes { bytes in
+                    guard let base = bytes.baseAddress else { return }
+                    encoder.setVertexBytes(base, length: bytes.count, index: 1)
+                }
+            }
             for draw in activePropBatch.batch.draws {
                 guard let vertices = models.buffers[draw.model] else { continue }
+                let tall = clearsTrees ? Map3DTrackClearance.vegetationModelHeights[draw.model] : nil
+                if tall != treesTall {
+                    bindVertexUniforms(tall.map { Self.nearTreeUniforms(uniforms, height: $0) } ?? uniforms)
+                    treesTall = tall
+                }
                 encoder.setCullMode(closedCCWModels.contains(draw.model) ? .back : .none)
                 encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                 encoder.setVertexBuffer(activePropBatch.buffer, offset: draw.first * Self.instanceStride, index: 2)
@@ -2522,6 +2564,7 @@ final class Map3DMetalView: MTKView {
                 triangles += models.pack.models[draw.model].triangleCount * draw.count
                 glowRun(activePropBatch.buffer, offset: draw.first * Self.instanceStride, model: draw.model, count: draw.count)
             }
+            if treesTall != nil { bindVertexUniforms(uniforms) }
             encoder.setCullMode(.none)
         }
         // Decision 352 + Decision 1212: merge visible detailed chunks' signs
@@ -2867,13 +2910,16 @@ final class Map3DMetalView: MTKView {
     /// the feed that places the aircraft's.
     var lampsLit: Bool { glowsNow }
 
-    private func uniformValues(_ matrix: Map3DMatrix, seconds: Double, sun: Map3DSunShadow.Region?) -> [Float] {
+    /// Decision 1233: the last three rows are where the positions are
+    /// counted from, where that is on the ground's patterns, and the near
+    /// trees' row, which only a draw of trees sets (``nearTreeUniforms(_:height:)``).
+    private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?) -> [Float] {
         func padded(_ light: SIMD3<Float>) -> [Float] { [light.x, light.y, light.z, 0] }
         let eye = camera.eye
         let far = camera.depthRange.far
         // Decision 277: under rain the fog is greyer and nearer.
         let fog = shown.fogScale
-        return matrix.columns
+        return relative.viewProjection.columns
             + [shown.sunDirection.x, shown.sunDirection.y, shown.sunDirection.z, 0]
             + padded(shown.sunLight)
             + padded(shown.skyLight)
@@ -2887,6 +2933,17 @@ final class Map3DMetalView: MTKView {
                                      trains: trainMaterials)
             + Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)
             + Map3DNightGlow.grade(for: shown).floats
+            + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
+            + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+            + Map3DCamera.nearTreeRow(height: nil)
+    }
+
+    /// Decision 1233 (nearTreeClearance): `uniforms` for a draw of trees
+    /// `height` metres tall as modelled: its last row the near trees'.
+    private static func nearTreeUniforms(_ uniforms: [Float], height: Float) -> [Float] {
+        var cleared = uniforms
+        cleared.replaceSubrange(cleared.count - 4..<cleared.count, with: Map3DCamera.nearTreeRow(height: height))
+        return cleared
     }
 
     /// Decision 485: watches the main run loop while the view is in a

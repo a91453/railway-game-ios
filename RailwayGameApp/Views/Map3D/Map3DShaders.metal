@@ -90,6 +90,18 @@ struct Map3DUniforms {
     // Decision 1083 (SMALLSF-NIGHT-GLOW): global RGB colour temperature
     // multiplier (xyz) and warm-amber ground glow intensity (w).
     float4 colourGrade;
+    // Decision 1233: where the frame's positions are counted from, the eye's
+    // own place (Map3DCamera.Relative.origin): viewProjection is for a
+    // position less this, so 300 km from the map's origin a corner keeps a
+    // float's whole seven digits for what is near the eye.
+    float4 cameraOrigin;
+    // Decision 1233: xy, that place's x and z less whole patternWrap metres
+    // (Map3DCamera.Relative.wrapped), for the ground's repeating patterns.
+    float4 patternOrigin;
+    // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
+    // eye a tree is gone (x) and from how far it stands whole (y), in metres
+    // from its trunk, and the model's height (z); all 0 for any other draw.
+    float4 nearTree;
 };
 
 // FP16 (2026-12-03, Map3D phone performance step 2): the colour travels to
@@ -103,6 +115,11 @@ struct Map3DVertexOut {
     float3 normal;
     float3 world;
     float2 surfaceAt;
+    // Decision 1233: where it is on the ground's repeating patterns (x and
+    // z, a whole number of patternWrap metres from where it is), to under
+    // a millimetre anywhere: `world` holds a place to 3 cm 300 km out,
+    // which striped the ripples, the road's grain and the lights' pools.
+    float2 wrapped;
     float layer [[flat]];
     // The face's plane (its distance along its normal), the same over the
     // face, to tell one face's windows from another's.
@@ -112,15 +129,37 @@ struct Map3DVertexOut {
     float lit [[flat]];
 };
 
+// Decision 1233: where `world` of the scene falls in the view, counted
+// from the eye: less the eye's place first (a float takes one near it from
+// another with nothing lost), then through the matrix worked out for that.
+static inline float4 map3dClip(constant Map3DUniforms &uniforms, float3 world) {
+    return uniforms.viewProjection * float4(world - uniforms.cameraOrigin.xyz, 1.0);
+}
+
+// Decision 1233: Map3DVertexOut.wrapped for `world`.
+static inline float2 map3dWrapped(constant Map3DUniforms &uniforms, float3 world) {
+    return (world - uniforms.cameraOrigin.xyz).xz + uniforms.patternOrigin.xy;
+}
+
+// Decision 1233: every how many metres the ground's patterns repeat
+// (Map3DCamera.patternWrap): whole pools' squares, lights' squares and
+// grain tiles; and a cell's own number among those of one repeat, so its
+// hash is the same whichever repeat the eye is in.
+constant float patternWrap = 7488.0;
+static inline float2 map3dWrappedCell(float2 cell, float cellsARepeat) {
+    return cell - cellsARepeat * floor(cell / cellsARepeat);
+}
+
 // Opt-in native glass only. Existing trainGlass/steel retain their old pass.
 static bool map3dIsTransparentGlass(float layer) { return layer < -15.5 && layer > -17.5; }
 
 vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DVertexOut out;
-    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.position = map3dClip(uniforms, in.position);
     out.color = half3(in.color.rgb);
     out.normal = in.normal;
     out.world = in.position;
+    out.wrapped = map3dWrapped(uniforms, in.position);
     out.surfaceAt = in.texture.xy;
     out.layer = in.texture.z;
     out.plane = dot(in.position, normalize(in.normal));
@@ -131,10 +170,11 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
 vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     Map3DVertexOut out;
-    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.position = map3dClip(uniforms, in.position);
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
+    out.wrapped = map3dWrapped(uniforms, in.position);
     out.surfaceAt = in.uv;
     out.layer = float(in.layer);
     out.plane = dot(in.position, normal);
@@ -211,13 +251,28 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn in [[stage_in]], 
                                            uint instance [[instance_id]]) {
     Map3DInstance car = instances[instance];
     float3 world = map3dInstancePoint(car, in.position);
+    // Decision 1233 (nearTreeClearance): a tree right by the eye filled the
+    // view with leaves. Here, in the vertex stage (no discard in the
+    // fragment's, so the early depth test stays), it draws in to its foot
+    // as the eye comes within nearTree.y metres of its trunk and is gone,
+    // every corner at the one point, within nearTree.x
+    // (Map3DCamera.nearTreeShare).
+    if (uniforms.nearTree.y > 0.0) {
+        float3 foot = float3(car.c3);
+        float3 toEye = uniforms.eye.xyz - foot;
+        float tall = uniforms.nearTree.z * length(float3(car.c0));
+        toEye.y -= clamp(toEye.y, 0.0, tall);
+        float kept = smoothstep(uniforms.nearTree.x, uniforms.nearTree.y, length(toEye));
+        world = foot + (world - foot) * kept;
+    }
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     float4 stripe = unpack_unorm4x8_to_float(car.stripeRGBA);
     Map3DVertexOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     float3 rgb = mix(stripe.rgb, in.color.rgb, in.color.a);
     out.normal = map3dInstanceNormal(car, normal);
     out.world = world;
+    out.wrapped = map3dWrapped(uniforms, world);
     // Decision 229 續: a street light's head glows (Map3DVertex.glowing).
     // Decision 450: a train's glass, stainless body or lit glass
     // (Map3DVertex.trainGlass, trainSteel, trainGlassLit), its u the shade
@@ -481,13 +536,22 @@ static half3 map3dSeen(float3 way, constant Map3DUniforms &uniforms) {
 constant float4 rippleWaves[4] = {{0.92, 0.39, 1.1, 0.3}, {-0.45, 0.89, 1.6, 0.28}, {0.2, -0.98, 2.7, 0.22}, {-0.8, -0.6, 4.3, 0.14}};
 constant float2 rippleRuns[4] = {{1.1, 0.0}, {-1.4, 1.3}, {1.9, 4.0}, {-2.6, 0.0}};
 
+// Decision 1233: `p` is the wrapped place (Map3DVertexOut.wrapped), a
+// small number anywhere on the map: 300 km out a wave's phase, 4.3 radians
+// a metre, held to an eighth of a radian and the water was striped. Each
+// wave and the bend run a whole number of times in patternWrap metres (its
+// radians a metre to the nearest rippleStep, under a thousandth off), so
+// the water is the same whichever repeat the eye is in.
 static float2 map3dRipple(float2 p, float t, float footprint) {
-    float2 bent = p + 2.0 * float2(sin(p.y * 0.11 + t * 0.03), sin(p.x * 0.11 - t * 0.03 + 9.0));
+    float rippleStep = 2.0 * M_PI_F / patternWrap;
+    float bend = round(0.11 / rippleStep) * rippleStep;
+    float2 bent = p + 2.0 * float2(sin(p.y * bend + t * 0.03), sin(p.x * bend - t * 0.03 + 9.0));
     float2 slope = float2(0.0);
     for (int i = 0; i < 4; i++) {
         float4 w = rippleWaves[i];
         float kept = 1.0 - smoothstep(0.2, 0.5, footprint * w.z / (2.0 * M_PI_F));
-        slope += w.xy * (w.w * w.z * cos(dot(w.xy, bent) * w.z + rippleRuns[i].x * t + rippleRuns[i].y) * kept);
+        float2 runs = round(w.xy * w.z / rippleStep) * rippleStep;
+        slope += w.xy * (w.w * w.z * cos(dot(runs, bent) + rippleRuns[i].x * t + rippleRuns[i].y) * kept);
     }
     return slope * 0.045;
 }
@@ -549,7 +613,10 @@ float map3dRoadPool(float2 at) {
     for (int i = -1; i <= 1; i++) {
         for (int j = -1; j <= 1; j++) {
             float2 c = cell + float2(float(i), float(j));
-            float2 off = g - (c + float2(hash12(c + 3.1), hash12(c + 7.7)));
+            // Decision 1233: `at` is the wrapped place; the square's own
+            // number within a repeat (312 of 24 m) says where its pool is.
+            float2 own = map3dWrappedCell(c, patternWrap / roadPoolCell);
+            float2 off = g - (c + float2(hash12(own + 3.1), hash12(own + 7.7)));
             nearest = min(nearest, dot(off, off));
         }
     }
@@ -636,7 +703,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
         float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
         streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
         if (in.layer < -10.5 && in.layer > -11.5) {
-            glow += base * streetLight * map3dRoadPool(in.world.xz);
+            glow += base * streetLight * map3dRoadPool(in.wrapped);
         }
     }
     // Decision 721: what the night leaves lit: a train, and the line's
@@ -656,7 +723,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     if (enableSurfaceArray && mirrors && in.layer < -2.5 && in.layer > -3.5) {
         // Water: tilted by its ripples, the sky by Fresnel's share, and
         // the sun's glint on them.
-        float2 slope = map3dRipple(in.world.xz, uniforms.mirror.y, length(fwidth(in.world.xz)));
+        float2 slope = map3dRipple(in.wrapped, uniforms.mirror.y, length(fwidth(in.wrapped)));
         normal = normalize(float3(-slope.x, 1.0, -slope.y));
         sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
         float3 r = reflect(-toEye, normal);
@@ -766,7 +833,9 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                     uint layer = material - 1u;
                     float metres = detailRepeat[min(layer - firstMaterial, 3u)];
                     float3 facing = normalize(in.normal);
-                    float2 at = abs(facing.y) > 0.7 ? in.world.xz
+                    // Decision 1233: the ground's grain from the wrapped place
+                    // (the tiles divide patternWrap); a wall's as it was.
+                    float2 at = abs(facing.y) > 0.7 ? in.wrapped
                         : float2(dot(in.world, normalize(cross(float3(0.0, 1.0, 0.0), facing))), in.world.y);
                     float near = 1.0 - smoothstep(200.0, 600.0, distance(in.world, uniforms.eye.xyz));
                     // 2026-10-21 (the GPU's time on Taipei): no second sample where
@@ -790,7 +859,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // darker than the road around them.
             if (packed == 22u || packed == 23u) {
                 base = mix(texel.rgb, in.color, texel.a);
-                glow += base * streetLight * map3dRoadPool(in.world.xz);
+                glow += base * streetLight * map3dRoadPool(in.wrapped);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
             // whole front) where the hash of its bay, floor and face says so.
@@ -819,7 +888,9 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                     // height below it): a light every 26 m.
                     if (lights > 0.0 && r.y < -0.015) {
                         float reach = max(in.surfaceAt.y, 0.3) * 3.2 / -r.y;
-                        float2 g = (in.world.xz + r.xz * reach) / 26.0, cell = floor(g);
+                        // Decision 1233: from the wrapped place, each square
+                        // its own number within a repeat (288 of 26 m).
+                        float2 g = (in.wrapped + r.xz * reach) / 26.0, cell = map3dWrappedCell(floor(g), patternWrap / 26.0);
                         float2 at = float2(hash12(cell + 3.1), hash12(cell + 7.7));
                         float d = length(fract(g) - at) * 26.0, kind = hash12(cell + 13.0);
                         float spot = exp(-d * d / (3.0 + reach * 0.03)) * step(0.3, kind);
@@ -1099,10 +1170,11 @@ vertex Map3DVertexOut map3dBoxVertex(uint index [[vertex_id]], uint instance [[i
         place = float2(corner.w, corner.z) * reach;
     }
     Map3DVertexOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     out.color = unpack_unorm4x8_to_half(box.colors[face]).rgb;
     out.normal = normal;
     out.world = world;
+    out.wrapped = map3dWrapped(uniforms, world);
     out.surfaceAt = place;
     out.layer = float(box.layers[face]);
     out.plane = dot(world, normal);
@@ -1129,7 +1201,7 @@ struct Map3DShadowOut {
 
 vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
-    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.position = map3dClip(uniforms, in.position);
     out.darkness = half(in.color.a);
     out.light = half3(in.color.rgb);
     out.world = in.position;
@@ -1138,7 +1210,7 @@ vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant 
 
 vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
-    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.position = map3dClip(uniforms, in.position);
     out.darkness = half(in.color.a);
     out.light = half3(in.color.rgb);
     out.world = in.position;
@@ -1194,7 +1266,7 @@ struct Map3DXRayOut {
 
 vertex Map3DXRayOut map3dXRayVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DXRayOut out;
-    out.position = uniforms.viewProjection * float4(in.position, 1.0);
+    out.position = map3dClip(uniforms, in.position);
     out.color = half4(in.color);
     out.world = in.position;
     return out;
@@ -1340,7 +1412,7 @@ vertex Map3DSignOut map3dSignVertex(uint corner [[vertex_id]], uint instance [[i
     float2 at = float2((corner & 1u) ? 1.0 : 0.0, (corner & 2u) ? 1.0 : 0.0);
     float3 world = sign.middle.xyz + sign.right.xyz * (at.x * 2.0 - 1.0) + sign.up.xyz * (at.y * 2.0 - 1.0);
     Map3DSignOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     // Too far to read: every corner at one point past the far plane, so
     // nothing is drawn.
     if (distance(sign.middle.xyz, uniforms.eye.xyz) > clock.z) { out.position = float4(0.0, 0.0, -1.0, 1.0); }
@@ -1473,7 +1545,7 @@ vertex Map3DGlowOut map3dGlowVertex(uint vertexID [[vertex_id]], uint instance [
     // Faded into the fog as the lights are (map3dLit's glow).
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
     Map3DGlowOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     out.at = at;
     out.colour = half3(spot.colour.rgb * (spot.colour.w * strength * axes.right.w * (1.0 - fog * 0.7)));
     // Nothing to draw: every corner past the far plane.
@@ -1514,7 +1586,7 @@ vertex Map3DSignGlowOut map3dSignGlowVertex(uint corner [[vertex_id]], uint inst
     float far = length(toEye);
     world += toEye / max(far, 1e-3) * min(0.3, far * 0.1);
     Map3DSignGlowOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     // In metres from the board's middle; the board's extent size beside.
     out.at = at * extent;
     out.board = extent;
@@ -1825,7 +1897,7 @@ vertex Map3DSteamPuffOut map3dSteamPuffVertex(uint vertexID [[vertex_id]],
     float radius = puff.centreRadius.w;
     float3 world = puff.centreRadius.xyz + (axes.right.xyz * at.x + axes.up.xyz * at.y) * radius;
     Map3DSteamPuffOut out;
-    out.position = uniforms.viewProjection * float4(world, 1.0);
+    out.position = map3dClip(uniforms, world);
     out.at = at;
     out.world = world;
     out.colourOpacity = half4(puff.colourOpacity);
