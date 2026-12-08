@@ -649,6 +649,15 @@ final class AirRoutesTests: XCTestCase {
         func add(_ city: OverseasMap) { lock.withLock { held.append(city) } }
     }
 
+    /// Decision 1229: the optional prefecture parts the app was asked to fetch.
+    private final class AskedParts: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: [MapPackPart] = []
+        var list: [MapPackPart] { lock.withLock { held } }
+        func add(_ part: MapPackPart) { lock.withLock { held.append(part) } }
+        func clear() { lock.withLock { held.removeAll() } }
+    }
+
     /// Stands in for the app's downloader: keeps what was asked for and
     /// says it is downloading, as the app does. Japan's pack begins as on
     /// a device that never had it.
@@ -661,6 +670,7 @@ final class AirRoutesTests: XCTestCase {
         MapPackDownloads.note(.fukuoka, .notAsked)
         addTeardownBlock {
             MapPackDownloads.setAsker(nil)
+            MapPackDownloads.setPartAsker(nil)
             MapPackDownloads.forget(.fukuoka)
             MapPackDownloads.forget(.hongKong)
         }
@@ -871,5 +881,126 @@ final class AirRoutesTests: XCTestCase {
 
         XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .english), "The map of Japan has downloaded. You can play here now.")
         XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .japanese), "日本の地図のダウンロードが完了しました。ここで遊べます。")
+    }
+
+    // MARK: - Decision 1229: per-prefecture lookup and on-demand triggers
+
+    /// Compact inland prefecture regions map each of Japan's 8 start places
+    /// 1-to-1 with zero false-positive downloads on Fukuoka start, detect
+    /// prefectures needed by saved games, and trigger background part requests
+    /// on start, save open, and land expansion.
+    func testJapansOptionalPrefecturePartLookupAndOnDemandTriggers() async throws {
+        // 1. Exact start-index -> optional part mapping matching fukuoka/pack.json.
+        XCTAssertNil(OverseasMap.fukuoka.partFolder(forStartIndex: 0))
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 1), "fukuoka-saga")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 2), "fukuoka-kumamoto")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 3), "fukuoka-nagasaki")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 4), "fukuoka-kagoshima")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 5), "fukuoka-yamaguchi")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 6), "fukuoka-oita")
+        XCTAssertEqual(OverseasMap.fukuoka.partFolder(forStartIndex: 7), "fukuoka-miyazaki")
+        XCTAssertNil(OverseasMap.fukuoka.partFolder(forStartIndex: 8))
+        XCTAssertNil(OverseasMap.hongKong.partFolder(forStartIndex: 1))
+
+        // 2. Start-tile geographic region intersections match 1-to-1 with zero false positives.
+        let ground = try FukuokaRailwaysTests.ground()
+        let fullFrame = RealWorldFrame(anchor: ground.anchor, bounds: ground.bounds)
+        let expectedByStart: [Int: Set<String>] = [
+            0: [],
+            1: ["fukuoka-saga"],
+            2: ["fukuoka-kumamoto"],
+            3: ["fukuoka-nagasaki"],
+            4: ["fukuoka-kagoshima"],
+            5: ["fukuoka-yamaguchi"],
+            6: ["fukuoka-oita"],
+            7: ["fukuoka-miyazaki"],
+        ]
+        for (start, expected) in expectedByStart {
+            let tiles = ground.layout.startTiles(at: start)
+            XCTAssertEqual(
+                OverseasMap.fukuoka.partFolders(intersecting: tiles, in: fullFrame, bounds: ground.bounds),
+                expected,
+                "start index \(start)"
+            )
+        }
+
+        // 3. `partFolders(neededBy:ground:)` for normal starts and whole-map saves.
+        let fukuokaWorld = GameWorld.newOverseasGame(ground, wholeMap: false, start: 0)
+        XCTAssertEqual(OverseasMap.fukuoka.partFolders(neededBy: fukuokaWorld, ground: ground), [])
+        let kumamotoWorld = GameWorld.newOverseasGame(ground, wholeMap: false, start: 2)
+        XCTAssertEqual(OverseasMap.fukuoka.partFolders(neededBy: kumamotoWorld, ground: ground), ["fukuoka-kumamoto"])
+        var wholeJapan = GameWorld.newOverseasGame(ground, wholeMap: true)
+        XCTAssertEqual(OverseasMap.fukuoka.partFolders(neededBy: wholeJapan, ground: ground), [])
+        let frame = try XCTUnwrap(RealWorldFrame(world: wholeJapan))
+        let kagoshimaPt = frame.worldPosition(latitude: 31.584, longitude: 130.541)
+        _ = try wholeJapan.buildStation(
+            named: "鹿兒島中央",
+            at: PlanPoint(x: Int64(kagoshimaPt.x.rounded()), y: Int64(kagoshimaPt.y.rounded()))
+        )
+        XCTAssertEqual(OverseasMap.fukuoka.partFolders(neededBy: wholeJapan, ground: ground), ["fukuoka-kagoshima"])
+
+        // 4. Launcher triggers on start, save open, and land expansion.
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let askedParts = AskedParts()
+        for part in OverseasMap.fukuoka.parts {
+            MapPackDownloads.note(part, .notAsked)
+        }
+        MapPackDownloads.setPartAsker { part in
+            askedParts.add(part)
+            MapPackDownloads.note(part, .downloading)
+        }
+        addTeardownBlock {
+            MapPackDownloads.setPartAsker(nil)
+            MapPackDownloads.forget(.fukuoka)
+            for folder in OverseasMap.fukuoka.partFolders {
+                MapPackChoices.setPart(folder, removed: false)
+            }
+        }
+
+        let launcher = await launcher(in: directory, japan: true)
+        launcher.newGameOptions.funds = .unlimited
+        // Starting in Fukuoka (base) asks ZERO optional prefectures.
+        XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 0), launcher.message?.text ?? "")
+        XCTAssertEqual(askedParts.list, [])
+
+        // Buying an adjacent tile south into Saga asks ONLY `fukuoka-saga`.
+        let fukuokaSession = try XCTUnwrap(launcher.session)
+        // New games start in management mode where buying a 5th tile requires
+        // daily ridership; switch to free mode to exercise tile purchase directly.
+        fukuokaSession.world.setEconomyMode(.free)
+        let fukuokaFrame = try XCTUnwrap(RealWorldFrame(world: fukuokaSession.world))
+        let sagaTile = try XCTUnwrap(
+            fukuokaSession.world.mapTilesForSale().first { tile in
+                OverseasMap.fukuoka.partFolders(intersecting: [tile], in: fukuokaFrame, bounds: fukuokaSession.world.bounds) == ["fukuoka-saga"]
+            },
+            "expected a for-sale tile south of Fukuoka intersecting Saga"
+        )
+        fukuokaSession.startChoosingMapTile()
+        let area = fukuokaSession.world.mapArea(of: sagaTile)
+        XCTAssertTrue(fukuokaSession.tapMapExpansion(at: PlanPoint(x: (area.minX + area.maxX) / 2, y: (area.minY + area.maxY) / 2)))
+        XCTAssertTrue(fukuokaSession.buyChosenMapTile(), fukuokaSession.message?.text ?? "")
+        XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-saga")])
+
+        // Starting in Kumamoto starts immediately and asks ONLY `fukuoka-kumamoto`.
+        askedParts.clear()
+        XCTAssertTrue(launcher.startOverseasMap(.fukuoka, start: 2), launcher.message?.text ?? "")
+        XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")])
+        launcher.returnToStart()
+
+        // Reopening the Kumamoto save opens immediately (non-blocking) and requests Kumamoto when `.notAsked`.
+        askedParts.clear()
+        MapPackDownloads.note(MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto"), .notAsked)
+        await launcher.continueGame()?.value
+        XCTAssertNotNil(launcher.session)
+        XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")])
+        launcher.returnToStart()
+
+        // If the player explicitly removed Kumamoto, reopening the save does NOT re-ask it.
+        askedParts.clear()
+        MapPackDownloads.note(MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto"), .removed)
+        await launcher.continueGame()?.value
+        XCTAssertNotNil(launcher.session)
+        XCTAssertEqual(askedParts.list, [])
     }
 }

@@ -124,9 +124,11 @@ Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
 Download	ダウンロード
 Download Again	再ダウンロード
+Download All Prefectures	すべての県をダウンロード
 Downloaded	ダウンロード済み
 Downloading	ダウンロード中
 Downloading {0}%	ダウンロード中 {0}%
+Downloads automatically when you start or expand into this prefecture.	この県から始めるか、拡張して入ると自動でダウンロードします。
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。

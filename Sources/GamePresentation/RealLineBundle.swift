@@ -397,6 +397,7 @@ extension GameSession {
             return false
         }
         guard acquisitions.count > 1 else { return acquireRealLine(first) }
+        let ownedBefore = Set(world.mapExpansion?.owned ?? [])
         let names = acquisitions.map(\.lineName).joined(separator: language.text(", ", "、"))
         let stations = Set(acquisitions.flatMap { $0.stops.map(\.name) }).count
         let trains = acquisitions.reduce(0) { $0 + $1.trains.count }
@@ -409,6 +410,8 @@ extension GameSession {
             )
         }
         guard let line = made?.line else { return false }
+        let newTiles = (world.mapExpansion?.owned ?? []).filter { !ownedBefore.contains($0) }
+        askForOverseasParts(intersecting: newTiles, extraPoints: acquisitions.flatMap { $0.stops.map(\.at) })
         var card = RealLineAcquired(acquisitions[0], line: line.id, today: today)
         card.with = acquisitions.dropFirst().compactMap { acquisition in
             world.acquisition(of: acquisition.realLine)?.line.map { RealLineAcquired(acquisition, line: $0, today: today) }

@@ -1244,6 +1244,10 @@ public final class GameSession {
     /// Called after the player bought an air route (decision 763): the
     /// launcher checks whether it opened a map.
     @ObservationIgnored public var onAirRouteBought: (@MainActor () -> Void)?
+    /// Decision 1229: the overseas city whose map pack this game is laid over,
+    /// if any (set by the launcher), so buying land or acquiring a real line
+    /// can request optional prefecture packs on demand.
+    @ObservationIgnored public var overseasCity: OverseasMap?
 
     /// The world as it was before each of the latest edits, oldest first,
     /// at most ``undoLimit`` of them (ARCHITECTURE decision 82): what

@@ -88,9 +88,11 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertTrue(folders.allSatisfy(named.contains), "\(folders.filter { !named.contains($0) }) has no name")
         let places = OverseasMap.fukuoka.mapPackPlaces(in: zh)
         XCTAssertTrue(places?.hasPrefix("含九州（福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎）、本州（山口）") == true, places ?? "nil")
-        XCTAssertTrue(places?.hasSuffix("，一起下載、一起刪除。") == true, places ?? "nil")
+        XCTAssertTrue(places?.hasSuffix("，福岡為基礎包，其餘各縣可分別下載與刪除。") == true, places ?? "nil")
         XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasPrefix("Kyushu (Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita and Miyazaki) and Honshu (Yamaguchi)") == true)
+        XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .english)?.hasSuffix("Fukuoka base pack required; other prefectures download on demand.") == true)
         XCTAssertTrue(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.hasPrefix("九州（福岡、佐賀、長崎、熊本、鹿児島、大分、宮崎）、本州（山口）") == true)
+        XCTAssertFalse(OverseasMap.fukuoka.mapPackPlaces(in: .japanese)?.contains("Fukuoka base pack") == true)
         // Decision 1128: Oita and Miyazaki, after Yamaguchi's part, are
         // still listed with Kyushu's.
         XCTAssertEqual(OverseasMap.packPlaces.first { $0.folder == "fukuoka-miyazaki" }?.region.chinese, "九州")
@@ -222,5 +224,87 @@ final class MapPackChoicesTests: XCTestCase {
             "About 153 MB. It also downloads when its flights open or you pick this map for a new game."
         )
         XCTAssertNil(MapPackChoices.note(.download, .fukuoka, in: zh, megabytes: 153))
+    }
+
+    // MARK: - Decision 1229: per-part prefecture choices, titles, and bulk actions
+
+    func testOptionalPartPreferencesOffersTitlesAndBulkActions() throws {
+        let defaults = try defaults()
+        let saga = MapPackPart(city: .fukuoka, folder: "fukuoka-saga")
+        let yamaguchi = MapPackPart(city: .fukuoka, folder: "fukuoka-yamaguchi")
+
+        XCTAssertEqual(MapPackChoices.removedParts(in: defaults), [])
+        XCTAssertEqual(MapPackChoices.wantedParts(in: defaults), [])
+
+        MapPackChoices.set(saga, wanted: true, in: defaults)
+        MapPackChoices.set(yamaguchi, removed: true, in: defaults)
+        XCTAssertEqual(MapPackChoices.wantedParts(in: defaults), ["fukuoka-saga"])
+        XCTAssertEqual(MapPackChoices.removedParts(in: defaults), ["fukuoka-yamaguchi"])
+        XCTAssertEqual(defaults.stringArray(forKey: MapPackChoices.wantedPartsKey), ["fukuoka-saga"])
+        XCTAssertEqual(defaults.stringArray(forKey: MapPackChoices.removedPartsKey), ["fukuoka-yamaguchi"])
+        XCTAssertEqual(MapPackChoices.removed(in: defaults), [])
+        XCTAssertEqual(MapPackChoices.wanted(in: defaults), [])
+
+        MapPackChoices.set(saga, wanted: false, in: defaults)
+        MapPackChoices.set(yamaguchi, removed: false, in: defaults)
+        XCTAssertEqual(MapPackChoices.wantedParts(in: defaults), [])
+        XCTAssertEqual(MapPackChoices.removedParts(in: defaults), [])
+
+        // Region + prefecture titles across all three languages.
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-saga", in: .traditionalChinese), "九州・佐賀")
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-saga", in: .english), "Kyushu · Saga")
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-saga", in: .japanese), "九州・佐賀")
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-yamaguchi", in: .traditionalChinese), "本州・山口")
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-yamaguchi", in: .english), "Honshu · Yamaguchi")
+        XCTAssertEqual(OverseasMap.fukuoka.partTitle("fukuoka-kagoshima", in: .japanese), "九州・鹿児島")
+
+        // Offers, notes, confirmations, and bulk action labels in all three languages.
+        XCTAssertEqual(MapPackChoices.offer(saga, status: .notAsked, carried: false, playing: false), .get)
+        XCTAssertEqual(MapPackChoices.offer(saga, status: .downloaded, carried: false, playing: false), .remove)
+        XCTAssertEqual(MapPackChoices.offer(saga, status: .downloaded, carried: false, playing: true), .inUse)
+        XCTAssertEqual(MapPackChoices.offer(saga, status: .earlier, carried: false, playing: true), .update)
+        XCTAssertEqual(MapPackChoices.offer(saga, status: .downloaded, carried: true, playing: false), .none)
+
+        let zh = DisplayLanguage.traditionalChinese
+        XCTAssertEqual(
+            MapPackChoices.note(.get, saga, in: zh, megabytes: 31),
+            "約 31 MB。在這個縣開局或擴建進入時會自動下載。"
+        )
+        XCTAssertEqual(
+            MapPackChoices.note(.get, saga, in: zh),
+            "在這個縣開局或擴建進入時會自動下載。"
+        )
+        XCTAssertNotEqual(
+            MapPackChoices.note(.get, saga, in: .japanese, megabytes: 31),
+            MapPackChoices.note(.get, saga, in: .english, megabytes: 31)
+        )
+        XCTAssertNotEqual(
+            MapPackChoices.note(.update, saga, in: .japanese),
+            MapPackChoices.note(.update, saga, in: .english)
+        )
+        XCTAssertTrue(MapPackChoices.confirmation(saga, in: zh).contains("九州・佐賀"))
+        XCTAssertNotEqual(
+            MapPackChoices.confirmation(saga, in: .japanese),
+            MapPackChoices.confirmation(saga, in: .english)
+        )
+        XCTAssertEqual(MapPackChoices.downloadAllPartsTitle(in: zh), "下載全部縣市")
+        XCTAssertEqual(MapPackChoices.removeAllPartsTitle(in: zh), "刪除選用縣市")
+        XCTAssertEqual(MapPackChoices.prefecturePacksTitle(downloaded: 2, total: 7, in: zh), "各縣地圖包（2/7）")
+        XCTAssertNotEqual(
+            MapPackChoices.downloadAllPartsTitle(in: .japanese),
+            MapPackChoices.downloadAllPartsTitle(in: .english)
+        )
+        XCTAssertNotEqual(
+            MapPackChoices.removeAllPartsTitle(in: .japanese),
+            MapPackChoices.removeAllPartsTitle(in: .english)
+        )
+        XCTAssertNotEqual(
+            MapPackChoices.removeAllPartsConfirmation(.fukuoka, in: .japanese),
+            MapPackChoices.removeAllPartsConfirmation(.fukuoka, in: .english)
+        )
+        XCTAssertNotEqual(
+            MapPackChoices.prefecturePacksTitle(downloaded: 2, total: 7, in: .japanese),
+            MapPackChoices.prefecturePacksTitle(downloaded: 2, total: 7, in: .english)
+        )
     }
 }

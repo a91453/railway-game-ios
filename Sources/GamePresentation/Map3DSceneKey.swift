@@ -65,10 +65,14 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// Decision 1095 (FUSE-LINE-ERA): lines styled in vintage era, so toggling
     /// between modern and vintage rebuilds the 3D scene immediately.
     public let vintageLines: Set<LineID>
+    /// Decision 1229 (JAPAN-PACK-SPLIT Phase 2): ``MapPackDownloads/changes``
+    /// on geo-anchored maps, so arriving or removed prefecture parts trigger a
+    /// full 3D scene rebuild with updated base tiles, footprints, and road levels.
+    public let mapPackChanges: Int
 
     public init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
                 facades: Bool = true, vintageLines: Set<LineID> = [],
-                playerDoorsChosen: String? = nil) {
+                playerDoorsChosen: String? = nil, mapPackChanges: Int = 0) {
         self.facades = facades
         self.hasHeights = hasHeights
         self.hasRailways = hasRailways && world.geoAnchor != nil
@@ -104,6 +108,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
         let savedDoors = playerDoorsChosen ?? Map3DScreenDoors.PlayerDoors.saved()
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: savedDoors)
         self.vintageLines = vintageLines
+        self.mapPackChanges = world.geoAnchor != nil ? mapPackChanges : 0
     }
 
     /// Decision 517 續 (PR 3b), Playable 3D (Step 3), & decision 1183: whether
@@ -157,6 +162,6 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && freightYards == other.freightYards
             && trackKinds == other.trackKinds && playerDoors == other.playerDoors
-            && vintageLines == other.vintageLines
+            && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
     }
 }

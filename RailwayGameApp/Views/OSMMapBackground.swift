@@ -750,14 +750,30 @@ enum BaseMapFiles {
 
     private static var written: [String: String] = [:]
 
+    /// Decision 1229: deterministic 64-bit FNV-1a hex digest for style cache
+    /// filenames so MapLibre sees a distinct URL whenever active prefecture
+    /// parts change mid-session (`styleAddress != address`).
+    private static func stableHashHex(_ text: String) -> String {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return String(hash, radix: 16)
+    }
+
     /// The address of the style file for Taiwan's tiles or OpenFreeMap's,
     /// light or dark, writing it the first time; `nil` if it cannot be
     /// written.
     static func styleAddress(taiwan: Bool, city: (name: String, tiles: URL, terrain: URL?, parts: [URL])? = nil, dark: Bool) -> String? {
-        let name = "BaseMapStyle-\(taiwan ? "taiwan" : city?.name ?? "world")-\(dark ? "dark" : "light").json"
-        // Decision 858: a city's style is written again when its pack's
-        // files lie elsewhere (a newer download of it).
-        let key = name + (taiwan ? "" : ([city?.tiles.path ?? ""] + (city?.parts.map(\.path) ?? [])).joined(separator: "|"))
+        let basePrefix = "BaseMapStyle-\(taiwan ? "taiwan" : city?.name ?? "world")-\(dark ? "dark" : "light")"
+        // Decision 858 & 1229: include a deterministic hash of the active
+        // tiles + prefecture parts in the filename itself so adding or removing
+        // a prefecture mid-session produces a new file URL and triggers
+        // MapLibre to reload its style immediately.
+        let signature = taiwan ? "" : ([city?.tiles.path ?? ""] + (city?.parts.map(\.path) ?? [])).joined(separator: "|")
+        let name = (!taiwan && city != nil) ? "\(basePrefix)-\(stableHashHex(signature)).json" : "\(basePrefix).json"
+        let key = name + signature
         if let address = written[key] { return address }
         let source: BaseMapStyle.Tiles = if taiwan, let tiles {
             .bundled(pmtiles: tiles.absoluteString)
@@ -773,6 +789,13 @@ enum BaseMapFiles {
               )
         else { return nil }
         let file = caches.appendingPathComponent(name)
+        if !taiwan, city != nil,
+           let existing = try? FileManager.default.contentsOfDirectory(atPath: caches.path)
+        {
+            for item in existing where item != name && item.hasPrefix("\(basePrefix)-") && item.hasSuffix(".json") {
+                try? FileManager.default.removeItem(at: caches.appendingPathComponent(item))
+            }
+        }
         guard (try? data.write(to: file, options: .atomic)) != nil else { return nil }
         written[key] = file.absoluteString
         return file.absoluteString

@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // Buying the map (ARCHITECTURE decision 160): on a blank map bought tile by
@@ -249,8 +250,28 @@ extension GameSession {
         }
         if bought != nil {
             chosenMapTile = nil
+            // Decision 1229: request any missing non-removed optional
+            // prefecture packs overlapping the newly bought tile.
+            askForOverseasParts(intersecting: [tile])
         }
         return bought != nil
+    }
+
+    /// Decision 1229: asks for any missing, non-removed optional prefecture
+    /// packs intersecting `tiles` or `extraPoints` on a multi-part overseas map.
+    func askForOverseasParts(intersecting tiles: [MapTile], extraPoints: [PlanPoint] = []) {
+        guard let city = overseasCity, city.supportsPartDownloads,
+              let frame = RealWorldFrame(world: world)
+        else { return }
+        var folders = city.partFolders(intersecting: tiles, in: frame, bounds: world.bounds)
+        for point in extraPoints {
+            let coord = frame.coordinate(worldX: Double(point.x), worldY: Double(point.y))
+            folders.formUnion(city.partFolders(atLatitude: coord.latitude, longitude: coord.longitude))
+        }
+        let removed = MapPackChoices.removedParts()
+        for folder in folders.sorted() where city.partFolders.contains(folder) && !removed.contains(folder) {
+            MapPackDownloads.ask(MapPackPart(city: city, folder: folder))
+        }
     }
 }
 
