@@ -233,3 +233,79 @@ extension GameWorld {
         )
     }
 }
+
+// MARK: - Decision 1234: a hand-driven run's cautions
+
+extension Map3DDriverHUD {
+    /// Decision 1234: a word to the driver of a hand-driven run
+    /// (``ManualDrive``), shown under the run's figures: ATS-P near its
+    /// speed curve or holding the brake, and wheels that spin or slide on
+    /// a wet rail. Each has its own sign and says what to do, so none is
+    /// told by its colour alone.
+    public struct Caution: Hashable, Sendable {
+        public enum Kind: Hashable, Sendable {
+            /// ATS-P's curve is near: the speed to keep under.
+            case approach
+            /// ATS-P holds the brake.
+            case braking
+            /// The wheels spin under power.
+            case spin
+            /// The wheels slide under the brake.
+            case slide
+        }
+
+        public let kind: Kind
+        /// On the badge, and what VoiceOver reads for it.
+        public let text: String
+
+        /// The sign beside the words (an SF Symbol's name).
+        public var symbol: String {
+            switch kind {
+            case .approach: "exclamationmark.triangle.fill"
+            case .braking: "exclamationmark.octagon.fill"
+            case .spin, .slide: "arrow.triangle.2.circlepath"
+            }
+        }
+
+        /// ATS-P's word for `caution`.
+        public init(_ caution: ManualDrive.Reading.Caution, in language: DisplayLanguage) {
+            if caution.isBraking {
+                kind = .braking
+                text = switch caution.cause {
+                case .limit: language.text("ATS-P braking: over the limit", "ATS-P 煞車中：超過限速")
+                case .signal: language.text("ATS-P braking: signal at stop", "ATS-P 煞車中：前方號誌停車")
+                case .stop: language.text("ATS-P braking: end of platform", "ATS-P 煞車中：月台盡頭")
+                }
+            } else {
+                kind = .approach
+                text = switch caution.cause {
+                case .limit, .stop: language.text("ATS-P: keep under \(caution.kmh) km/h", "ATS-P：請低於 \(caution.kmh) km/h")
+                case .signal where caution.kmh > 0:
+                    language.text("Signal ahead: keep under \(caution.kmh) km/h", "前方號誌：請低於 \(caution.kmh) km/h")
+                case .signal: language.text("Signal at stop: wait", "前方號誌停車：請等候")
+                }
+            }
+        }
+
+        /// The wheels' word for `slip`.
+        public init(_ slip: ManualDrive.Slip.Kind, in language: DisplayLanguage) {
+            switch slip {
+            case .spin:
+                kind = .spin
+                text = language.text("Wheelspin: ease the power", "空轉：動力退一段")
+            case .slide:
+                kind = .slide
+                text = language.text("Wheelslide: ease the brake", "滑走：煞車鬆一段")
+            }
+        }
+    }
+}
+
+extension ManualDrive.Reading {
+    /// Decision 1234: the cautions to show now, ATS-P's first; none
+    /// before the train has left and once the run is over.
+    public func cautions(in language: DisplayLanguage) -> [Map3DDriverHUD.Caution] {
+        guard phase == .driving else { return [] }
+        return [protection.map { Map3DDriverHUD.Caution($0, in: language) }, slip.map { Map3DDriverHUD.Caution($0, in: language) }].compactMap { $0 }
+    }
+}

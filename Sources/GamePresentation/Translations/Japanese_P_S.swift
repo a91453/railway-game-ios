@@ -236,8 +236,8 @@ Remove	撤去
 Remove Freight Yard	貨物ヤードを撤去
 Remove Line	路線を削除
 Remove Map Data	地図データを削除
-Remove Pattern	停車パターンを削除
 Remove Optional Prefectures	追加の県パックを削除
+Remove Pattern	停車パターンを削除
 Remove Platform {0}	{0}番線を撤去
 Remove Ridership	利用者を削除
 Remove Stop	停車駅を削除
@@ -571,6 +571,8 @@ Sightseeing train: calling at a station within 800 m of a sight adds {0} to it, 
 Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
+Signal ahead: keep under {0} km/h	前方に信号：{0} km/h以下に
+Signal at stop: wait	停止信号：お待ちください
 Signal station	信号場
 Signal stations: on the Alishan Forest Railway, trains now stop at Diyi Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.	信号場：阿里山森林鉄道の第一分道・第二分道では、実物どおり列車はスイッチバックで折り返すためだけに停まり、乗り降りはありません。地図では小さなひし形で表示します。
 Signal {0}	信号場 {0}
@@ -777,9 +779,13 @@ Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
 Stops	停車駅
+Stops dead on the mark	停止位置ぴったりに止まります
 Stops here:	停車：
 Stops here: 	停車：
+Stops on the mark	停止位置内に止まります
 Stops you on the mark. At most half the bonus.	停止位置に止めます。ボーナスは最大半分です。
+Stops {0} past	{0}行き過ぎます
+Stops {0} short	{0}手前に止まります
 Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Nagasaki Electric Tramway.	電停・電停名・電停間の所要分・始発と終電・運転間隔：長崎電気軌道の路線案内を、ゲーム用に加工。線路と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは長崎電気軌道とは関係ありません。
 Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with the Nagasaki Electric Tramway.	電停・電停名・電停間の所要分・始発と終電・運転間隔：長崎電気軌道の路線案内を、ゲーム用に加工。線路と車庫：© OpenStreetMap contributors、ODbL 1.0。線路中心線は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは長崎電気軌道とは関係ありません。
 Stops, their names and the timetable: Kagoshima City Transportation Bureau’s route map and timetables at each stop (鹿児島市交通局), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with the Kagoshima City Transportation Bureau.	電停、電停名と時刻表：鹿児島市交通局の路線図と電停ごとの時刻表、ゲーム用に加工。軌道と車庫：© OpenStreetMap contributors、ODbL 1.0。本ゲームは鹿児島市交通局とは関係ありません。

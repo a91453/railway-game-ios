@@ -129,4 +129,63 @@ final class Map3DDriverHUDTests: XCTestCase {
         let (world, _) = try world(limits: true)
         XCTAssertNil(world.map3DDriverHUD(of: TrainID(rawValue: 99), in: .english))
     }
+
+    // MARK: Decision 1234: a hand-driven run's cautions
+
+    func testTheCautionsSayWhatToDoEachWithItsOwnSign() {
+        typealias Caution = Map3DDriverHUD.Caution
+        func protection(_ cause: ManualDrive.Protection.Cause, _ kmh: Int, braking: Bool, in language: DisplayLanguage) -> Caution {
+            Caution(.init(cause: cause, kmh: kmh, isBraking: braking), in: language)
+        }
+        // Near the curve: the speed to keep under.
+        XCTAssertEqual(protection(.limit, 65, braking: false, in: .english).text, "ATS-P: keep under 65 km/h")
+        XCTAssertEqual(protection(.limit, 65, braking: false, in: .traditionalChinese).text, "ATS-P：請低於 65 km/h")
+        XCTAssertEqual(protection(.stop, 38, braking: false, in: .english).text, "ATS-P: keep under 38 km/h")
+        XCTAssertEqual(protection(.signal, 40, braking: false, in: .english).text, "Signal ahead: keep under 40 km/h")
+        XCTAssertEqual(protection(.signal, 40, braking: false, in: .traditionalChinese).text, "前方號誌：請低於 40 km/h")
+        XCTAssertEqual(protection(.signal, 0, braking: false, in: .english).text, "Signal at stop: wait")
+        XCTAssertEqual(protection(.signal, 0, braking: false, in: .traditionalChinese).text, "前方號誌停車：請等候")
+        XCTAssertEqual(protection(.limit, 65, braking: false, in: .english).kind, .approach)
+        // Over it: that it brakes, and why.
+        XCTAssertEqual(protection(.limit, 65, braking: true, in: .english).text, "ATS-P braking: over the limit")
+        XCTAssertEqual(protection(.limit, 65, braking: true, in: .traditionalChinese).text, "ATS-P 煞車中：超過限速")
+        XCTAssertEqual(protection(.signal, 0, braking: true, in: .english).text, "ATS-P braking: signal at stop")
+        XCTAssertEqual(protection(.signal, 0, braking: true, in: .traditionalChinese).text, "ATS-P 煞車中：前方號誌停車")
+        XCTAssertEqual(protection(.stop, 12, braking: true, in: .english).text, "ATS-P braking: end of platform")
+        XCTAssertEqual(protection(.stop, 12, braking: true, in: .traditionalChinese).text, "ATS-P 煞車中：月台盡頭")
+        XCTAssertEqual(protection(.stop, 12, braking: true, in: .english).kind, .braking)
+        // The wheels.
+        XCTAssertEqual(Caution(.spin, in: .english).text, "Wheelspin: ease the power")
+        XCTAssertEqual(Caution(.spin, in: .traditionalChinese).text, "空轉：動力退一段")
+        XCTAssertEqual(Caution(.slide, in: .english).text, "Wheelslide: ease the brake")
+        XCTAssertEqual(Caution(.slide, in: .traditionalChinese).text, "滑走：煞車鬆一段")
+        XCTAssertEqual(Caution(.spin, in: .english).kind, .spin)
+        XCTAssertEqual(Caution(.slide, in: .english).kind, .slide)
+        // Not by colour alone: a warning's sign is not a brake's, nor the wheels'.
+        let signs = Set([protection(.limit, 65, braking: false, in: .english), protection(.limit, 65, braking: true, in: .english),
+                         Caution(.slide, in: .english)].map(\.symbol))
+        XCTAssertEqual(signs.count, 3)
+        XCTAssertFalse(signs.contains(""))
+    }
+
+    func testARunsReadingListsItsCautionsATSPsFirstAndNoneOnceItIsOver() {
+        // Snow, the emergency brake at speed into a limit: both at once.
+        let train = ManualDrive.Train(.standard)
+        var drive = ManualDrive(train: train, course: .init(stop: 3_000, limits: [.init(start: 0, end: 3_000, speed: 40 / 3.6)], scheduled: 300, rail: .snow),
+                                speed: 70 / 3.6, distance: 100)
+        XCTAssertTrue(drive.reading.cautions(in: .english).isEmpty, "ATS-P off, nothing spinning")
+        drive.setProtection(true)
+        drive.set(.emergency)
+        var both: [Map3DDriverHUD.Caution] = []
+        for _ in 0..<200 where both.count < 2 {
+            drive.advance(seconds: ManualDrive.stepSeconds)
+            both = drive.reading.cautions(in: .english)
+        }
+        XCTAssertEqual(both.map(\.kind), [.braking, .slide])
+        XCTAssertEqual(both.first?.text, "ATS-P braking: over the limit")
+        XCTAssertEqual(drive.reading.cautions(in: .traditionalChinese).map(\.text), ["ATS-P 煞車中：超過限速", "滑走：煞車鬆一段"])
+        XCTAssertTrue(ManualDrive.Reading.waiting.cautions(in: .english).isEmpty)
+        while !drive.isOver { drive.advance(seconds: 1) }
+        XCTAssertTrue(drive.reading.cautions(in: .english).isEmpty, "the result card has the word now")
+    }
 }

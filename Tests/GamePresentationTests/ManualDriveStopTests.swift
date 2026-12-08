@@ -320,4 +320,162 @@ final class ManualDriveStopTests: XCTestCase {
         XCTAssertEqual(bar.value(in: .english, assisting: true), "Short, 40 m to go, stopping assist braking")
         XCTAssertTrue(ManualDrive.StopAssist.isOnByDefault)
     }
+
+    // MARK: Decision 1234: where it would stand
+
+    func testThePredictedStandIsWhereASteadySlowingBringsIt() throws {
+        // A train with no resistance of its own slows at one rate: the
+        // stand told is v² / 2a on from the head, all the way in.
+        let plain = ManualDrive.Train(acceleration: 0.5, braking: 0.7, topSpeed: 30, rolling: 0)
+        var drive = ManualDrive(train: plain, course: .init(stop: 1_000, scheduled: 120), speed: 12, distance: 760)
+        drive.set(ManualDrive.Notch(step: -4))
+        XCTAssertNil(drive.predictedStopOffsetMetres, "farther than the bar reaches")
+        drive.advance(seconds: 4)
+        XCTAssertEqual(drive.net, -0.56, accuracy: 1e-9, "brake step 4 of 5 is on")
+        let told = try XCTUnwrap(drive.predictedStopOffsetMetres)
+        XCTAssertEqual(told, drive.distance + drive.speed * drive.speed / (2 * 0.56) - 1_000, accuracy: 1e-9)
+        while drive.speed > 0 {
+            drive.advance(seconds: 1.0 / 60)
+            if let now = drive.predictedStopOffsetMetres { XCTAssertEqual(now, told, accuracy: 1e-6, "the same until it stands") }
+        }
+        XCTAssertEqual(drive.distance - 1_000, told, accuracy: 1e-3, "and there it stands")
+        XCTAssertNil(drive.predictedStopOffsetMetres, "a train at a stand is where it is")
+
+        // With the way's resistance and its grade in it: told from how
+        // the train really slows, so it closes on where it will stand.
+        let falls = [Double](repeating: -0.008, count: 60)
+        for grades in [[], falls] {
+            var real = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120, grades: grades), speed: 11, distance: 850)
+            real.set(ManualDrive.Notch(step: -4))
+            var tellings: [(remaining: Double, told: Double)] = []
+            while real.speed > 0 {
+                real.advance(seconds: 1.0 / 60)
+                if let now = real.predictedStopOffsetMetres { tellings.append((real.remaining, now)) }
+            }
+            let stood = real.distance - 1_000
+            let early = try XCTUnwrap(tellings.first { $0.remaining < 120 }), late = try XCTUnwrap(tellings.last { $0.told - stood != 0 })
+            XCTAssertEqual(early.told, stood, accuracy: 3, "\(grades.count): within a few metres from far off")
+            XCTAssertEqual(late.told, stood, accuracy: 0.05, "and exact at the end")
+            for telling in tellings where abs(telling.remaining - stood * -1) < 20 {
+                XCTAssertEqual(telling.told, stood, accuracy: ManualDrive.StopBar.perfectMetres, "in the last metres, well within the best aim")
+            }
+        }
+        // The same brake on a fall stands farther on than on the level.
+        func stand(_ grades: [Double]) throws -> Double {
+            var drive = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120, grades: grades), speed: 11, distance: 850)
+            drive.set(ManualDrive.Notch(step: -4))
+            drive.advance(seconds: 3)
+            return try XCTUnwrap(drive.predictedStopOffsetMetres)
+        }
+        XCTAssertGreaterThan(try stand(falls), try stand([]) + 5)
+    }
+
+    func testNoStandIsToldWhileTheTrainDoesNotSlowOrTheBarDoesNotShow() throws {
+        // Under power: it does not slow.
+        var drive = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120), speed: 8, distance: 900)
+        drive.set(.fullPower)
+        drive.advance(seconds: 2)
+        XCTAssertNil(drive.predictedStopOffsetMetres)
+        XCTAssertNil(drive.reading.predictedTenths)
+        XCTAssertNil(drive.reading.stopBar?.prediction)
+        // Rolling: at this rate it would run far past, so the pointer
+        // stands at the bar's far end.
+        drive.set(.neutral)
+        drive.advance(seconds: 2)
+        XCTAssertEqual(drive.predictedStopOffsetMetres, ManualDrive.StopBar.pastMetres)
+        XCTAssertEqual(drive.reading.stopBar?.prediction?.aim, .past)
+        XCTAssertEqual(drive.reading.stopBar?.prediction?.marker, 1)
+        // Braking hard from far inside the reach: short, and never off
+        // the bar's near end.
+        var hard = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120), speed: 6, distance: 810)
+        hard.set(.fullBrake)
+        hard.advance(seconds: 2)
+        let short = try XCTUnwrap(hard.predictedStopOffsetMetres)
+        XCTAssertLessThan(short, -100)
+        XCTAssertGreaterThanOrEqual(short, -ManualDrive.StopBar.showMetres)
+        XCTAssertEqual(hard.reading.stopBar?.prediction?.aim, .short)
+        XCTAssertEqual(hard.reading.predictedTenths.map { $0 % 10 }, 0, "whole metres until the last ten")
+        // Outside the bar's reach, standing, and once the run is over.
+        var far = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120), speed: 20, distance: 100)
+        far.set(.fullBrake)
+        far.advance(seconds: 2)
+        XCTAssertNil(far.predictedStopOffsetMetres)
+        XCTAssertNil(ManualDrive.Reading.waiting.predictedTenths)
+        while !hard.isOver { hard.advance(seconds: 1.0 / 60) }
+        XCTAssertNil(hard.predictedStopOffsetMetres)
+        XCTAssertNil(hard.reading.predictedTenths)
+    }
+
+    func testTheBarsPointerSaysWhereTheTrainWouldStand() throws {
+        typealias Aim = Bar.Prediction.Aim
+        func pointer(_ offset: Double, remaining: Double = 40) throws -> Bar.Prediction {
+            try XCTUnwrap(Bar(phase: .driving, remainingTenths: Int(remaining * 10), predictedTenths: Int((offset * 10).rounded()))?.prediction)
+        }
+        XCTAssertNil(try XCTUnwrap(bar(40)).prediction, "none told, none drawn")
+        XCTAssertEqual(Bar.perfectMetres, 0.3)
+        let aims: [(Double, Aim)] = [(-12, .short), (-0.6, .short), (-0.5, .onTarget), (-0.4, .onTarget), (-0.3, .perfect), (0, .perfect),
+                                     (0.3, .perfect), (0.5, .onTarget), (0.6, .past), (9, .past)]
+        for (offset, aim) in aims {
+            let pointer = try pointer(offset)
+            XCTAssertEqual(pointer.aim, aim, "\(offset)")
+            XCTAssertEqual(pointer.marker, Bar.share(short: -offset), accuracy: 1e-12, "drawn where a head standing there would be")
+            XCTAssertEqual(Bar.target.contains(pointer.marker), aim == .onTarget || aim == .perfect, "\(offset)")
+        }
+        XCTAssertEqual(try pointer(-12).text(in: .english), "Stops 10 m short")
+        XCTAssertEqual(try pointer(-4.2).text(in: .english), "Stops 4.2 m short")
+        XCTAssertEqual(try pointer(-4.2).text(in: .traditionalChinese), "會差 4.2 m 沒到")
+        XCTAssertEqual(try pointer(0.4).text(in: .english), "Stops on the mark")
+        XCTAssertEqual(try pointer(0.4).text(in: .traditionalChinese), "會停在目標上")
+        XCTAssertEqual(try pointer(0.1).text(in: .english), "Stops dead on the mark")
+        XCTAssertEqual(try pointer(0.1).text(in: .traditionalChinese), "會停得正準")
+        XCTAssertEqual(try pointer(2.5).text(in: .english), "Stops 2.5 m past")
+        XCTAssertEqual(try pointer(2.5).text(in: .traditionalChinese), "會超過 2.5 m")
+        // VoiceOver reads it after where the train is; not while the
+        // assist has the brake.
+        let bar = try XCTUnwrap(Bar(phase: .driving, remainingTenths: 400, predictedTenths: -42))
+        XCTAssertEqual(bar.value(in: .english), "Short, 40 m to go, Stops 4.2 m short")
+        XCTAssertEqual(bar.value(in: .traditionalChinese), "未到位，還差 40 m，會差 4.2 m 沒到")
+        XCTAssertEqual(bar.value(in: .english, assisting: true), "Short, 40 m to go, stopping assist braking")
+        // The run's reading carries it to the bar.
+        var drive = ManualDrive(train: train, course: .init(stop: 1_000, scheduled: 120), speed: 6, distance: 960)
+        drive.set(ManualDrive.Notch(step: -3))
+        drive.advance(seconds: 3)
+        let told = try XCTUnwrap(drive.predictedStopOffsetMetres)
+        let tenths = try XCTUnwrap(drive.reading.predictedTenths)
+        XCTAssertEqual(Double(tenths) / 10, told, accuracy: 0.5)
+        XCTAssertEqual(drive.reading.stopBar?.prediction?.offsetTenths, tenths)
+    }
+
+    func testTheAssistBrakesForTheWaysResistanceAndGradeAndWithinTheRailsGrip() throws {
+        // On a fall and on a climb it still stops on the point.
+        for grade in [-0.015, 0.015] {
+            var drive = ManualDrive(train: train, course: .init(stop: 600, scheduled: 600, grades: [Double](repeating: grade, count: 40)),
+                                    speed: 45 / 3.6, assists: true)
+            drive.set(.neutral)
+            var frames = 0
+            while !drive.isOver, frames < 60 * 900 {
+                // Far off the driver keeps the speed, as a driver does: a
+                // climb would stand the train, a fall run away with it.
+                if drive.remaining > 190, drive.speed < 9 { drive.set(ManualDrive.Notch(step: 3)) }
+                else if drive.remaining > 190, drive.speed > 11 { drive.set(ManualDrive.Notch(step: -2)) }
+                else if drive.notch != .neutral, !drive.isAssisting { drive.set(.neutral) }
+                drive.advance(seconds: 1.0 / 60)
+                frames += 1
+            }
+            let result = try XCTUnwrap(drive.result, "\(grade)")
+            XCTAssertEqual(result.outcome, .stopped, "\(grade)")
+            XCTAssertTrue(result.assisted, "\(grade)")
+            XCTAssertLessThanOrEqual(abs(result.offset), ManualDrive.exactMetres, "\(grade): \(result.offset)")
+        }
+        // On snow it takes the brake only for what the rail holds, and
+        // says so when the train is too fast for that.
+        var dry = ManualDrive(train: train, course: .init(stop: 600, scheduled: 600), speed: 11.2, distance: 500)
+        var snow = ManualDrive(train: train, course: .init(stop: 600, scheduled: 600, rail: .snow), speed: 11.2, distance: 500)
+        dry.setAssist(true)
+        snow.setAssist(true)
+        XCTAssertNotNil(dry.assistAsked(), "0.65 m/s² asked: within the timetable's braking")
+        XCTAssertNil(snow.assistAsked(), "more than the snow holds")
+        XCTAssertTrue(snow.reading.isTooFastForAssist)
+        XCTAssertFalse(dry.reading.isTooFastForAssist)
+    }
 }

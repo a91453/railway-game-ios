@@ -25,6 +25,11 @@ public struct ManualDriveTrack: Sendable {
     public let stopMetres: Double
     /// Decision 1180: bridge stretches along the run, in metres from `origin`.
     public let bridgeSpans: [ClosedRange<Double>]
+    /// Decision 1234: the stop the world's train ran to at the take-over,
+    /// as its timetable counts it, and the trip it was on: while it still
+    /// runs to it, the track kept clear for it is the run's
+    /// (``clearEnd(in:)``).
+    let leg: (stop: Int, cycle: Int64)?
 
     private static let units = Double(WorldCoordinate.unitsPerMetre)
 
@@ -50,6 +55,7 @@ public struct ManualDriveTrack: Sendable {
             coordinates.append(point)
         }
         self.train = train.id
+        if case .travellingToStop(let stop, let cycle)? = train.execution { leg = (stop, cycle) } else { leg = nil }
         self.coordinates = coordinates
         self.distances = distances
         trail = TrainMotion.Trail(coordinates.map(TrainMotion.Point.init))
@@ -124,6 +130,102 @@ public struct ManualDriveTrack: Sendable {
         let share = span > 0 ? min(max((distance - distances[index]) / span, 0), 1) : 0
         func between(_ a: Int64, _ b: Int64) -> Int64 { a + Int64((Double(b - a) * share).rounded()) }
         return WorldCoordinate(x: between(a.x, b.x), y: between(a.y, b.y), z: between(a.z, b.z))
+    }
+}
+
+// MARK: - Decision 1234: the way's grades, and the signal ahead
+
+extension ManualDriveTrack {
+    /// How the way climbs under a train `length` world units long (rise
+    /// over run, negative falling), one figure every
+    /// ``ManualDrive/gradeStepMetres`` of the run from the take-over to
+    /// the track's end: from the heights the track was read with, its
+    /// head's over its tail's, so a short hump is felt as it is by a
+    /// whole train. Empty for a level way.
+    func grades(length: Double) -> [Double] {
+        let step = ManualDrive.gradeStepMetres * Self.units
+        let count = Int(max(0, trail.length - origin) / step) + 1
+        let body = max(length, Self.units)
+        let grades = (0..<count).map { index -> Double in
+            let head = min(origin + Double(index) * step, trail.length), tail = max(0, head - body)
+            guard head > tail else { return 0 }
+            return Double(coordinate(at: head).z - coordinate(at: tail).z) / (head - tail)
+        }
+        return grades.contains { $0 != 0 } ? grades : []
+    }
+
+    /// The world's train is taken to be on the run's track within this of
+    /// it, in metres.
+    static let onTrackMetres = 20.0
+    /// A clear track that ends within this of the stopping point, in
+    /// metres, is clear to it: the two are measured apart (the track on
+    /// the plan, the reservation along the rails).
+    static let clearToStopMetres = 5.0
+
+    /// How many metres into the run the point of its track nearest
+    /// `point` on the plan is; `nil` when that is farther from it than
+    /// ``onTrackMetres``.
+    func metres(nearest point: WorldCoordinate) -> Double? {
+        var nearest = Double.infinity, along = origin
+        for index in coordinates.indices.dropLast() {
+            let a = coordinates[index], b = coordinates[index + 1]
+            let abx = Double(b.x - a.x), aby = Double(b.y - a.y), apx = Double(point.x - a.x), apy = Double(point.y - a.y)
+            let span = abx * abx + aby * aby
+            let share = span > 0 ? min(max((apx * abx + apy * aby) / span, 0), 1) : 0
+            let dx = apx - abx * share, dy = apy - aby * share
+            let distance = dx * dx + dy * dy
+            guard distance < nearest else { continue }
+            nearest = distance
+            along = distances[index] + (distances[index + 1] - distances[index]) * share
+        }
+        let reach = Self.onTrackMetres * Self.units
+        return nearest <= reach * reach ? (along - origin) / Self.units : nil
+    }
+
+    /// Decision 1234: how many metres into the run the track the world
+    /// keeps clear for its train ends: under traffic control, where what
+    /// the train has reserved of its way stops short of its stop (a train
+    /// ahead holds the rest: a signal at danger). `nil` when it is clear
+    /// to the stopping point, and whenever the world does not say:
+    /// traffic control off, or its train no longer on its way to the
+    /// stop the run is driven to (it has arrived there, so the way was
+    /// clear).
+    ///
+    /// The world's train goes on by its timetable while the player
+    /// drives, so the clear track is counted from where it is now, on
+    /// along the way it is to go, as far as its reservation is unbroken.
+    func clearEnd(in world: GameWorld) -> Double? {
+        guard world.isTrafficControlEnabled, let leg, let train = world.train(id: train),
+              case .travellingToStop(leg.stop, cycle: leg.cycle)? = train.execution,
+              let position = train.position, case .onEdge(var traversal, var start) = position,
+              let head = world.location(of: position), let headMetres = metres(nearest: head.position) else { return nil }
+        var reserved: [TrackEdgeID: [TrackSpan]] = [:]
+        for case .span(let span) in world.reservedResources(of: train.id) { reserved[span.edge, default: []].append(span) }
+        guard !reserved.isEmpty else { return nil }
+        var clear: Int64 = 0
+        var path = world.pathAhead(of: train.id).makeIterator()
+        // No farther than the track read for the run.
+        let most = Int64(max(0, trail.length - origin)) + 1
+        while clear < most, let length = world.trackGeometry(of: traversal.edge)?.length {
+            // The edge's reserved spans, the way it is travelled.
+            let spans = (reserved[traversal.edge] ?? [])
+                .map { traversal.direction == .forward ? (from: $0.start, to: $0.end) : (from: length - $0.end, to: length - $0.start) }
+                .sorted { $0.from < $1.from }
+            var reach = start
+            for span in spans where span.to > reach {
+                guard span.from <= reach else { break }
+                reach = span.to
+            }
+            clear += max(0, min(reach, length) - start)
+            guard reach >= length else { break }
+            let ways = world.transitions(after: traversal)
+            // The track's end is no signal: the way is clear to it.
+            guard let next = path.next().flatMap({ planned in ways.first { $0 == planned } }) ?? ways.first else { return nil }
+            traversal = next
+            start = 0
+        }
+        let end = headMetres + Double(clear) / Self.units
+        return end < stopMetres - Self.clearToStopMetres ? end : nil
     }
 }
 

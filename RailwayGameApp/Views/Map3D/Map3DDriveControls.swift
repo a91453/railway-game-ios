@@ -150,6 +150,7 @@ struct Map3DDriveHeading: View {
         let language = session.language
         let reading = session.manualDriveReading ?? .waiting
         let heading = session.manualDriveHeading
+        let cautions = reading.cautions(in: language)
         if reading.result == nil {
             VStack(spacing: 6) {
                 HStack(alignment: .center, spacing: 6) {
@@ -189,9 +190,24 @@ struct Map3DDriveHeading: View {
                     stopAhead(text)
                         .transition(.opacity)
                 }
+                if !cautions.isEmpty {
+                    VStack(spacing: 4) {
+                        ForEach(cautions, id: \.self) { caution in
+                            cautionBadge(caution)
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("map3D.drive.cautions")
+                    .transition(.opacity)
+                }
             }
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopAhead)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopBar == nil)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: cautions)
+            .onAppear { session.setManualDriveProtection(true) }
+            .onChange(of: reading.phase) { _, phase in
+                if phase != .over { session.setManualDriveProtection(true) }
+            }
             .onChange(of: assist) { _, on in session.setManualDriveAssist(on) }
             // Decision 710: coming onto the target is felt, and running
             // past it; the stop itself is the result's (decision 686).
@@ -205,6 +221,9 @@ struct Map3DDriveHeading: View {
             // The stopping assist taking the brake is felt once, softly:
             // the handle is no longer the player's alone.
             .sensoryFeedback(.impact(flexibility: .soft), trigger: reading.isAssisting) { was, now in !was && now }
+            // Decision 1234: wheelspin/wheelslide start and ATS-P intervention start.
+            .sensoryFeedback(.impact(weight: .medium), trigger: reading.slip) { old, new in old == nil && new != nil }
+            .sensoryFeedback(.warning, trigger: reading.protection?.isBraking ?? false) { old, new in !old && new }
         }
     }
 
@@ -388,6 +407,32 @@ struct Map3DDriveHeading: View {
         .background(Theme.warning, in: Capsule())
         .accessibilityHidden(true)
         .hudFrameMark("map3D.drive.stopAhead")
+    }
+
+    /// Decision 1234: ATS-P warning/intervention or wet-rail wheel slip badge.
+    private func cautionBadge(_ caution: Map3DDriverHUD.Caution) -> some View {
+        let colours = cautionColours(caution.kind)
+        return Label {
+            Text(verbatim: caution.text)
+        } icon: {
+            Image(systemName: caution.symbol)
+        }
+        .font(.caption.weight(.heavy))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .foregroundStyle(colours.ink)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 26)
+        .background(colours.fill, in: Capsule())
+    }
+
+    private func cautionColours(_ kind: Map3DDriverHUD.Caution.Kind) -> (ink: Color, fill: Color) {
+        switch kind {
+        case .approach: (Theme.onPrimary, Theme.warning)
+        case .braking: (Theme.onError, Theme.error)
+        case .spin, .slide: (Theme.onAccent, Theme.accent)
+        }
     }
 }
 
@@ -604,7 +649,7 @@ struct Map3DDrivePanel: View {
                 .frame(width: 18, alignment: .trailing)
             Capsule()
                 .fill(colour)
-                .frame(width: named ? 16 : 9, height: notch == .neutral ? 3 : 2)
+                .frame(width: notch == .neutral ? 20 : (named ? 16 : 9), height: notch == .neutral ? 4 : 2)
             Spacer(minLength: 0)
         }
         .padding(.leading, 4)

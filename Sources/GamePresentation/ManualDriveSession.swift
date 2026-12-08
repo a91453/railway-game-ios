@@ -13,6 +13,31 @@ struct ManualDriveRun: Sendable {
     var settled = false
     /// Decision 710: whether the stopping assist is on for it.
     var assists = false
+    /// Decision 1234: whether ATS-P is on for it (``ManualDrive/ATSP``).
+    var protects = false
+    /// Decision 1234: the world's time the signal ahead was last read at:
+    /// it is read again only once the world has gone on.
+    var signalRead: GameTime?
+}
+
+extension ManualDrive.Rail {
+    /// Decision 1234: the rail's grip in `world` today, from its weather
+    /// (``MapWeather``): dry under a clear sky, wet in rain, worse in a
+    /// thunderstorm or a typhoon, and worst when it falls on a map under
+    /// snow (``Map3DRegionLook/snow``).
+    public init(world: GameWorld) {
+        let sky = MapWeather(world: world).sky
+        self.init(sky: sky, snow: sky != .clear && Map3DRegionLook(world: world).snow)
+    }
+
+    /// The rail's grip under `sky`, on a map under snow or not.
+    public init(sky: MapWeather.Sky, snow: Bool) {
+        switch sky {
+        case .clear: self = .dry
+        case .rain: self = snow ? .snow : .wet
+        case .thunderstorm, .typhoon: self = snow ? .snow : .storm
+        }
+    }
 }
 
 extension ManualDrive {
@@ -50,6 +75,19 @@ extension GameWorld {
         return (run, min(run.length, curve.distance(at: elapsed * 1000)), elapsed)
     }
 
+    /// Decision 1234: the speed the timetable's train runs `run` at in
+    /// each second from `elapsed` seconds into it to its arrival, m/s
+    /// (``ManualDrive/allowance(train:course:speeds:)``).
+    func manualDriveTimetableSpeeds(of run: ServiceRun, for performance: TrainPerformance, from elapsed: Int64) -> [Double] {
+        guard elapsed >= 0, elapsed < run.seconds, let curve = runCurve(of: run, for: performance) else { return [] }
+        var last = curve.distance(at: elapsed * 1_000)
+        return ((elapsed + 1)...run.seconds).map { second in
+            let now = curve.distance(at: second * 1_000)
+            defer { last = now }
+            return Double(now - last) / Double(WorldCoordinate.unitsPerMetre)
+        }
+    }
+
     /// Decision 686: whether train `id` can be driven by hand: it runs to
     /// a timetable (a stop to drive to, and an arrival to keep).
     public func canManualDrive(_ id: TrainID) -> Bool {
@@ -65,7 +103,9 @@ extension ManualDriveRun {
 
     /// The track and the run for `train` taken over now in `world`, or
     /// `nil` while it stands at a stop or is too near its next one.
-    static func takeOver(_ id: TrainID, in world: GameWorld, assists: Bool = false) -> (track: ManualDriveTrack, drive: ManualDrive, length: Double)? {
+    static func takeOver(
+        _ id: TrainID, in world: GameWorld, assists: Bool = false, protects: Bool = false
+    ) -> (track: ManualDriveTrack, drive: ManualDrive, length: Double)? {
         guard let train = world.train(id: id), let found = world.manualDriveTakeOver(of: id) else { return nil }
         let units = WorldCoordinate.unitsPerMetre
         let remaining = found.run.length - found.covered
@@ -75,9 +115,25 @@ extension ManualDriveRun {
             return ManualDrive.Limit(start: Double(limit.start - found.covered) / Double(units), end: Double(limit.end - found.covered) / Double(units),
                                      speed: Double(limit.speed) / 3.6)
         }
-        let course = ManualDrive.Course(stop: track.stopMetres, limits: limits, scheduled: Double(found.run.seconds - found.elapsed))
-        let drive = ManualDrive(train: ManualDrive.Train(train.performance), course: course, speed: world.trainSpeedKMH(of: id) / 3.6,
-                                assists: assists)
+        // Decision 1234: the way's grades under the train, and the rail's
+        // grip in today's weather; the timetable's arrival is put back
+        // by what the train's power curve, the climbs and a wet rail
+        // take over the timetable's own train, so it can still be kept.
+        let performance = ManualDrive.Train(train.performance)
+        let scheduled = Double(found.run.seconds - found.elapsed)
+        let timetable = ManualDrive.Course(stop: track.stopMetres, limits: limits, scheduled: scheduled,
+                                           grades: track.grades(length: Double(train.length)), rail: ManualDrive.Rail(world: world))
+        let allowance = ManualDrive.allowance(train: performance, course: timetable,
+                                              speeds: world.manualDriveTimetableSpeeds(of: found.run, for: train.performance, from: found.elapsed))
+        let course = ManualDrive.Course(stop: timetable.stop, limits: limits, scheduled: scheduled + allowance, grades: timetable.grades,
+                                        rail: timetable.rail)
+        var drive = ManualDrive(train: performance, course: course, speed: world.trainSpeedKMH(of: id) / 3.6,
+                                assists: assists, protects: protects)
+        // On a wet rail the timetable's train, which brakes as on a dry
+        // one, may be nearer its stop than this one can still stop from:
+        // then the next run is waited for.
+        if course.rail != .dry, let allowed = drive.pattern(), drive.speed > allowed.speed { return nil }
+        drive.setSignal(track.clearEnd(in: world))
         return (track, drive, Double(train.length))
     }
 }
@@ -139,6 +195,16 @@ extension GameSession {
         publishManualDrive()
     }
 
+    /// Decision 1234: turns ATS-P (``ManualDrive/ATSP``) on or off for the
+    /// run being driven (and the one waited for). The driving panel turns
+    /// it on; a run started without it is driven as before.
+    public func setManualDriveProtection(_ on: Bool) {
+        guard manualDriveRun != nil else { return }
+        manualDriveRun?.protects = on
+        manualDriveRun?.driving?.drive.setProtection(on)
+        publishManualDrive()
+    }
+
     public func setManualDriveNotch(_ notch: ManualDrive.Notch) {
         guard let old = manualDriveRun?.driving?.drive.notch else { return }
         manualDriveRun?.driving?.drive.set(notch)
@@ -166,11 +232,18 @@ extension GameSession {
         let passed = time.flatMap { now in run.stepped.map { min(max(now - $0, 0), 0.25) } } ?? 0
         if let time { run.stepped = time }
         if run.driving == nil {
-            run.driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists)
+            run.driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects)
             if run.driving != nil {
+                run.signalRead = world.clock.now
                 manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: run.train, in: language), after: manualDriveHeading)
             }
         } else if !world.clock.isPaused {
+            // Decision 1234: where the track kept clear for the train
+            // ends, read again once the world has gone on.
+            if run.signalRead != world.clock.now, let driving = run.driving, !driving.drive.isOver {
+                run.signalRead = world.clock.now
+                run.driving?.drive.setSignal(driving.track.clearEnd(in: world))
+            }
             // A second of the game for each of the clock's at 1×, and no
             // more whatever the clock runs at (a night being skipped).
             let rate = min(world.clock.speed.tenthsPerTick, Map3DFollowSpeed.driving.tenthsPerTick)

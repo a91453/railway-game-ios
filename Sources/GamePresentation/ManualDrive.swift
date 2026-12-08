@@ -16,6 +16,15 @@ import GameCore
 /// have no driving model (decision 686's table); the steps, the marks and
 /// the tolerances are this project's.
 ///
+/// Decision 1234: it pulls, rolls and brakes as a train does: its full
+/// acceleration up to a knee speed and its full power beyond it, a
+/// resistance that grows with the square of the speed, the way's grades,
+/// a brake that comes on a moment after the handle, wheels that spin or
+/// slide on a wet rail, and a speed curve it is kept under before a
+/// limit, a signal at danger and the end of its platform
+/// (``ManualDrive/ATSP``). The figures are this project's, from the
+/// textbook forms; the owner's references have none.
+///
 /// Metres, seconds, metres a second; `Double`, as the rest of the 3D map's
 /// drawing (not GameCore's fixed point: it is never authoritative).
 public struct ManualDrive: Equatable, Sendable {
@@ -110,6 +119,40 @@ public struct ManualDrive: Equatable, Sendable {
         }
     }
 
+    /// Decision 1234: what the weather leaves of the rail's grip.
+    public enum Rail: Hashable, Sendable {
+        case dry
+        /// A day of rain.
+        case wet
+        /// A thunderstorm, or a typhoon over the map.
+        case storm
+        /// Rain on a map under snow.
+        case snow
+
+        /// How much of the train's full pull the rail takes before its
+        /// wheels spin, as a share of it; `nil` for all of it.
+        public var pullShare: Double? {
+            switch self {
+            case .dry: nil
+            case .wet: 0.85
+            case .storm: 0.7
+            case .snow: 0.62
+            }
+        }
+
+        /// How hard the brake may come on before the wheels slide, as a
+        /// share of the timetable's braking (brake step 5 is 1, step 7
+        /// 1.4, the emergency brake 1.6); `nil` for any brake.
+        public var brakeShare: Double? {
+            switch self {
+            case .dry: nil
+            case .wet: 1.25
+            case .storm: 1.05
+            case .snow: 0.85
+            }
+        }
+    }
+
     /// The way to drive: how far the stopping point is, the limits before
     /// it, and when the timetable's train stands there.
     public struct Course: Equatable, Sendable {
@@ -119,11 +162,43 @@ public struct ManualDrive: Equatable, Sendable {
         public let limits: [Limit]
         /// Seconds from the take-over to the timetable's arrival.
         public let scheduled: Double
+        /// Decision 1234: how the way climbs under the train (rise over
+        /// run, negative falling), one figure every
+        /// ``ManualDrive/gradeStepMetres`` from the take-over; level
+        /// where it has none.
+        public let grades: [Double]
+        /// Decision 1234: the rail's grip today.
+        public let rail: Rail
 
-        public init(stop: Double, limits: [Limit] = [], scheduled: Double) {
+        public init(stop: Double, limits: [Limit] = [], scheduled: Double, grades: [Double] = [], rail: Rail = .dry) {
             self.stop = stop
             self.limits = limits
             self.scheduled = scheduled
+            self.grades = grades
+            self.rail = rail
+        }
+
+        /// How the way climbs `distance` metres from the take-over:
+        /// straight between the two figures round it, and the first or
+        /// the last beyond them.
+        public func grade(at distance: Double) -> Double {
+            guard let first = grades.first, let last = grades.last, distance.isFinite else { return 0 }
+            let place = distance / ManualDrive.gradeStepMetres
+            guard place > 0 else { return first }
+            guard place < Double(grades.count - 1) else { return last }
+            let index = Int(place), share = place - Double(index)
+            return grades[index] + (grades[index + 1] - grades[index]) * share
+        }
+
+        /// The way's steepest fall between `start` and `end` metres from
+        /// the take-over, as a grade (negative), or 0 where it does not
+        /// fall there.
+        func steepestFall(from start: Double, to end: Double) -> Double {
+            guard !grades.isEmpty, start.isFinite, end.isFinite, end >= start else { return 0 }
+            let last = Double(grades.count - 1)
+            let first = Int(min(max(start / ManualDrive.gradeStepMetres, 0), last).rounded(.down))
+            let final = Int(min(max(end / ManualDrive.gradeStepMetres, 0), last).rounded(.up))
+            return min(0, grades[first...final].min() ?? 0)
         }
     }
 
@@ -151,6 +226,8 @@ public struct ManualDrive: Equatable, Sendable {
         public let usedEmergency: Bool
         /// Decision 710: whether the stopping assist took the brake.
         public let assisted: Bool
+        /// Decision 1234: whether ATS-P took it (``ManualDrive/ATSP``).
+        public let protected: Bool
         /// Out of ``ManualDrive/positionMarks``, ``ManualDrive/timeMarks``
         /// and ``ManualDrive/handlingMarks``; all 0 unless it stopped.
         public let position: Int
@@ -191,7 +268,8 @@ public struct ManualDrive: Equatable, Sendable {
 
         /// A run that ended so, marked by the world's rules
         /// (``DrivenRun/marks``).
-        init(outcome: Outcome, offset: Double, lateness: Double, overspeedSeconds: Double, usedEmergency: Bool, assisted: Bool = false) {
+        init(outcome: Outcome, offset: Double, lateness: Double, overspeedSeconds: Double, usedEmergency: Bool, assisted: Bool = false,
+             protected: Bool = false) {
             let marks = Self.run(
                 of: TrainID(rawValue: 1), outcome: outcome, offset: offset, lateness: lateness, overspeedSeconds: overspeedSeconds,
                 usedEmergency: usedEmergency
@@ -202,6 +280,7 @@ public struct ManualDrive: Equatable, Sendable {
             self.overspeedSeconds = overspeedSeconds
             self.usedEmergency = usedEmergency
             self.assisted = assisted
+            self.protected = protected
             position = marks.position
             time = marks.time
             handling = marks.handling
@@ -254,6 +333,73 @@ public struct ManualDrive: Equatable, Sendable {
     public static let stopAheadShare = 1.5
     public static let stopAheadMetres = 200.0
 
+    // MARK: Decision 1234: how it pulls, rolls and brakes
+
+    /// The knee speed, where its full acceleration ends and its full power
+    /// begins, is this share of its top speed: ``kneeAcceleration`` over
+    /// its acceleration, held within ``kneeShares``. A commuter train
+    /// that starts hard (1 m/s²) has spent its power by four tenths of its
+    /// top speed, an express (0.5 m/s²) holds its acceleration to half of
+    /// it, and a train that starts gently nearly to the top.
+    public static let kneeAcceleration = 0.25
+    public static let kneeShares = 0.4...0.85
+    /// At its top speed full power still pulls with this share of its
+    /// acceleration, so every train reaches it.
+    public static let leastPullShare = 0.08
+    /// Its rolling figure (``Train/rolling``) is what it loses at its top
+    /// speed; this share of it, and no more than ``basicRollingMost``
+    /// m/s², is lost at any speed, the rest with the square of the speed.
+    public static let basicRollingShare = 0.4
+    public static let basicRollingMost = 0.012
+    /// m/s².
+    public static let gravity = 9.81
+    /// A grade takes or gives no more than this share of what the train
+    /// pulls with (climbing) or brakes with (falling): its timetable's
+    /// figures are those it keeps on its own line.
+    public static let gradeShare = 0.3
+    /// How far apart a course's grades are told (``Course/grades``).
+    public static let gradeStepMetres = 25.0
+    /// The brake follows the handle as a first-order lag of this many
+    /// seconds, no faster than ``jerk``: the full service brake
+    /// ``fullServiceJerk``, the emergency brake ``emergencyJerk``.
+    public static let brakeLagSeconds = 0.22
+    public static let fullServiceJerk = 2.0
+    /// Within this of what the handle asks, the brake is there, m/s².
+    public static let brakeSettled = 1e-4
+
+    /// Decision 1234: wheels that have lost their grip, and how the train
+    /// gets it back: it lets go to ``dumpShare`` of what the rail takes
+    /// for ``dumpSeconds``, comes back to ``holdShare`` of it over
+    /// ``recoverSeconds`` and holds that for ``holdSeconds``; then, if
+    /// the handle still asks for more than the rail takes, they go again.
+    public struct Slip: Hashable, Sendable {
+        public enum Kind: Hashable, Sendable {
+            /// Spinning under power.
+            case spin
+            /// Sliding under the brake.
+            case slide
+        }
+
+        public static let dumpSeconds = 0.5
+        public static let recoverSeconds = 0.7
+        public static let holdSeconds = 1.3
+        public static let dumpShare = 0.5
+        public static let holdShare = 0.9
+
+        public let kind: Kind
+        /// Seconds since they went.
+        public internal(set) var seconds = 0.0
+
+        /// The share of what the rail takes that reaches it now.
+        var share: Double {
+            if seconds < Self.dumpSeconds { return Self.dumpShare }
+            let back = min((seconds - Self.dumpSeconds) / Self.recoverSeconds, 1)
+            return Self.dumpShare + (Self.holdShare - Self.dumpShare) * back
+        }
+
+        var isOver: Bool { seconds >= Self.dumpSeconds + Self.recoverSeconds + Self.holdSeconds }
+    }
+
     // MARK: The run
 
     public let train: Train
@@ -263,8 +409,14 @@ public struct ManualDrive: Equatable, Sendable {
     public private(set) var distance = 0.0
     /// m/s.
     public private(set) var speed: Double
-    /// What the handle has brought on by now, m/s² (negative braking).
+    /// What the handle has brought on by now, m/s²: the share of its full
+    /// acceleration its pull has come to, or (negative) its braking;
+    /// before the way's resistance and grade, and what the rail takes.
     public private(set) var applied = 0.0
+    /// Decision 1234: how it gains speed now, m/s² (negative slowing):
+    /// the pull or the brake the rail takes, less the resistance and the
+    /// grade.
+    public private(set) var net = 0.0
     /// Seconds since the take-over.
     public private(set) var elapsed = 0.0
     public private(set) var overspeedSeconds = 0.0
@@ -276,10 +428,29 @@ public struct ManualDrive: Equatable, Sendable {
     public private(set) var assists = false
     public private(set) var isAssisting = false
     public private(set) var assisted = false
+    /// Decision 1234: the wheels spinning or sliding now, and how many
+    /// times they have gone.
+    public private(set) var slip: Slip?
+    public private(set) var slips = 0
+    /// Decision 1234: whether ATS-P is on for the run (``ATSP``), what it
+    /// says now (`nil` while it has nothing to say), whether it holds the
+    /// brake, and whether it has at any time.
+    public private(set) var protects = false
+    public private(set) var protection: Protection?
+    public private(set) var isProtecting = false
+    public private(set) var protected = false
+    /// Decision 1234: metres from the take-over to where the track kept
+    /// clear for the train ends (a signal at danger, the train ahead);
+    /// `nil` while it is clear to the stop.
+    public private(set) var signal: Double?
+    /// Decision 1234: seconds the timetable's arrival is put back by,
+    /// for the time a signal held the train.
+    public private(set) var allowance = 0.0
 
-    public init(train: Train, course: Course, speed: Double = 0, assists: Bool = false) {
+    public init(train: Train, course: Course, speed: Double = 0, assists: Bool = false, protects: Bool = false) {
         self.init(train: train, course: course, speed: speed, distance: 0)
         self.assists = assists
+        self.protects = protects
     }
 
     /// A run already `distance` metres on its way: for the screenshot
@@ -295,6 +466,9 @@ public struct ManualDrive: Equatable, Sendable {
     public var speedKMH: Double { speed * 3.6 }
     /// Metres still to the stopping point (negative past it).
     public var remaining: Double { course.stop - distance }
+    /// Decision 1234: seconds past the timetable's arrival (negative
+    /// before it), the time a signal held the train left out.
+    public var lateness: Double { elapsed - course.scheduled - allowance }
 
     /// Moves the handle; nothing once the run is over.
     public mutating func set(_ notch: Notch) {
@@ -307,6 +481,25 @@ public struct ManualDrive: Equatable, Sendable {
     public mutating func setAssist(_ on: Bool) {
         guard !isOver else { return }
         assists = on
+    }
+
+    /// Decision 1234: turns ATS-P (``ATSP``) on or off for the rest of the
+    /// run; what it has done already stays told.
+    public mutating func setProtection(_ on: Bool) {
+        guard !isOver else { return }
+        protects = on
+        if !on {
+            protection = nil
+            isProtecting = false
+        }
+    }
+
+    /// Decision 1234: tells the run where the track kept clear for it
+    /// ends, in metres from the take-over; `nil` once it is clear to the
+    /// stop.
+    public mutating func setSignal(_ metres: Double?) {
+        guard !isOver else { return }
+        signal = metres.flatMap { $0.isFinite ? $0 : nil }
     }
 
     /// The limit over the head at `distance`, m/s: the lowest that covers
@@ -334,20 +527,39 @@ public struct ManualDrive: Equatable, Sendable {
         return remaining <= max(braking * Self.stopAheadShare, Self.stopAheadMetres)
     }
 
-    /// What the handle asks for at `speed`, m/s².
+    /// Decision 1234: what the grade under the train takes from its
+    /// speed now, m/s² (negative on a fall, where it gives): gravity
+    /// along the way, held to ``gradeShare`` of its acceleration climbing
+    /// and of its braking falling.
+    public var slope: Double { slope(of: course.grade(at: distance)) }
+
+    /// What a way that climbs by `grade` takes from the train's speed,
+    /// m/s² (``slope``).
+    func slope(of grade: Double) -> Double {
+        min(max(Self.gravity * grade, -train.braking * Self.gradeShare), train.acceleration * Self.gradeShare)
+    }
+
+    /// What the handle asks for at `speed`, m/s²: a share of its full
+    /// acceleration, or its braking; nothing in neutral, where it rolls.
     func asked(at speed: Double) -> Double {
         if notch.isEmergency { return -train.braking * Self.emergencyShare }
         if notch.step > 0 {
-            return speed < train.topSpeed ? train.acceleration * Double(notch.step) / Double(Notch.powerSteps) : 0
+            let full = train.acceleration * Double(notch.step) / Double(Notch.powerSteps)
+            guard speed >= train.topSpeed else { return full }
+            // At its top speed the pull only holds it there.
+            let pull = train.pull(at: speed)
+            guard pull > 0 else { return 0 }
+            return min(full, max(0, train.acceleration * (train.resistance(at: speed) + slope) / pull))
         }
         if notch.step < 0 { return -train.braking * Double(-notch.step) / Double(Self.timetableBrakeStep) }
-        return speed > 0 ? -train.rolling : 0
+        return 0
     }
 
     /// What drives the train now, for its sound (``RunningSound``).
     var drive: GameWorld.TrainDrive? {
         guard speed > 0 else { return nil }
-        if notch.step > 0 { return applied > 0 ? .powering : .holding }
+        if isProtecting { return .braking }
+        if notch.step > 0 { return applied > 0 && speed < train.topSpeed ? .powering : .holding }
         return notch.step < 0 || isAssisting ? .braking : .coasting
     }
 
@@ -362,31 +574,341 @@ public struct ManualDrive: Equatable, Sendable {
     }
 
     private mutating func step(_ dt: Double) {
+        protect()
         let assist = assistAsked()
         isAssisting = assist != nil
         if isAssisting { assisted = true }
-        let asked = assist ?? asked(at: speed)
-        let reach = (notch.isEmergency ? Self.emergencyJerk : Self.jerk) * dt
-        applied += min(max(asked - applied, -reach), reach)
+        var asked = assist ?? asked(at: speed)
+        // ATS-P's brake, unless the handle's is harder.
+        if isProtecting { asked = min(asked, -protectionBraking) }
+        follow(asked, dt)
         // Brakes hold a train at a stand: it never runs back.
-        let next = min(max(speed + applied * dt, 0), train.topSpeed)
+        var gain = gripped(dt) - train.resistance(at: speed) - slope
+        if speed == 0, gain < 0 { gain = 0 }
+        let next = min(max(speed + gain * dt, 0), train.topSpeed)
+        net = dt > 0 ? (next - speed) / dt : 0
         distance += (speed + next) / 2 * dt
         speed = next
         elapsed += dt
         if isOverspeed { overspeedSeconds += dt }
         if notch.isEmergency, speed > 0 { usedEmergency = true }
+        allowance += dt * signalCost
+        // Decision 1234: with ATS-P on, a stand past the stopping point is
+        // the stop, whatever the handle: there is nowhere to pull forward to.
+        let past = protects && distance > course.stop
         if distance > course.stop + Self.overrunMetres {
             finish(.passed)
-        } else if speed == 0, notch.step < 0 || isAssisting, distance > 0, distance >= course.stop - Self.stopWindowMetres {
+        } else if speed == 0, notch.step < 0 || isAssisting || past, !isShortOfSignal, distance > 0,
+                  distance >= course.stop - Self.stopWindowMetres {
             finish(.stopped)
-        } else if elapsed > course.scheduled + Self.lateSeconds {
+        } else if lateness > Self.lateSeconds {
             finish(.timedOut)
         }
     }
 
+    /// Decision 1234: the handle's effort comes on. The pull by its jerk,
+    /// as before, and off before any brake; the brake after the handle as
+    /// a first-order lag (``brakeLagSeconds``), no faster than its jerk.
+    private mutating func follow(_ asked: Double, _ dt: Double) {
+        if applied > 0 || asked > 0 {
+            // The emergency brake and ATS-P cut the power at once.
+            let reach = (notch.isEmergency || isProtecting ? Self.emergencyJerk : Self.jerk) * dt
+            let target = applied > 0 && asked < 0 ? 0 : asked
+            applied += min(max(target - applied, -reach), reach)
+            return
+        }
+        let jerk = notch.isEmergency ? Self.emergencyJerk : notch == .fullBrake || isProtecting ? Self.fullServiceJerk : Self.jerk
+        let move = (asked - applied) * dt / (Self.brakeLagSeconds + dt)
+        applied += min(max(move, -jerk * dt), jerk * dt)
+        if abs(asked - applied) <= Self.brakeSettled { applied = asked }
+    }
+
+    /// Decision 1234: what of the handle's effort the rail takes now,
+    /// m/s² (the pull at this speed, or, negative, the brake): all of it
+    /// on a dry rail; on a wet one no more than its grip, and less while
+    /// the wheels spin or slide (``Slip``).
+    private mutating func gripped(_ dt: Double) -> Double {
+        let pulls = applied > 0
+        let effort = pulls ? (train.acceleration > 0 ? applied / train.acceleration * train.pull(at: speed) : 0) : -applied
+        let sign = pulls ? 1.0 : -1.0
+        guard effort > 0, let grip = grip(pulling: pulls) else {
+            slip = nil
+            return sign * effort
+        }
+        if var slipping = slip, slipping.kind == (pulls ? .spin : .slide) {
+            slipping.seconds += dt
+            let gripsAgain = slipping.seconds >= Slip.dumpSeconds && effort <= grip * Slip.holdShare
+            if !slipping.isOver, !gripsAgain {
+                slip = slipping
+                return sign * min(effort, grip * slipping.share)
+            }
+        }
+        slip = nil
+        guard effort > grip, pulls || speed > 0 else { return sign * effort }
+        slip = Slip(kind: pulls ? .spin : .slide)
+        slips += 1
+        return sign * min(effort, grip * Slip.dumpShare)
+    }
+
+    /// Decision 1234: the most pull (or brake) the rail takes at this
+    /// speed, m/s²; `nil` on a dry rail, which takes any.
+    func grip(pulling: Bool) -> Double? {
+        pulling ? course.rail.pullShare.map { $0 * (train.acceleration + train.resistance(at: speed)) }
+            : course.rail.brakeShare.map { $0 * train.braking }
+    }
+
     private mutating func finish(_ outcome: Outcome) {
-        result = Result(outcome: outcome, offset: distance - course.stop, lateness: elapsed - course.scheduled,
-                        overspeedSeconds: overspeedSeconds, usedEmergency: usedEmergency, assisted: assisted)
+        result = Result(outcome: outcome, offset: distance - course.stop, lateness: lateness,
+                        overspeedSeconds: overspeedSeconds, usedEmergency: usedEmergency, assisted: assisted, protected: protected)
+    }
+}
+
+// MARK: - Decision 1234: the train's own figures
+
+extension ManualDrive.Train {
+    /// Where its full acceleration ends and its full power begins, m/s
+    /// (``ManualDrive/kneeAcceleration``).
+    public var kneeSpeed: Double {
+        guard acceleration > 0 else { return topSpeed }
+        let shares = ManualDrive.kneeShares
+        return topSpeed * min(max(ManualDrive.kneeAcceleration / acceleration, shares.lowerBound), shares.upperBound)
+    }
+
+    /// What it loses rolling at any speed, m/s².
+    public var basicRolling: Double {
+        min(max(rolling, 0) * ManualDrive.basicRollingShare, ManualDrive.basicRollingMost)
+    }
+
+    /// What it loses to the air, m/s² for each (m/s)²: with
+    /// ``basicRolling``, its rolling figure at its top speed.
+    public var drag: Double {
+        topSpeed > 0 ? max(0, rolling - basicRolling) / (topSpeed * topSpeed) : 0
+    }
+
+    /// What the way takes from its speed at `speed`, m/s²: its rolling,
+    /// and the air's part, which grows with the square of the speed.
+    public func resistance(at speed: Double) -> Double {
+        basicRolling + drag * speed * speed
+    }
+
+    /// What full power pulls with at `speed`, m/s², before the
+    /// resistance: up to its knee speed its acceleration and the
+    /// resistance with it, so it gains speed at one rate; beyond, its
+    /// power at the knee spread over the speed, and at least what holds
+    /// it and ``ManualDrive/leastPullShare`` of its acceleration.
+    public func pull(at speed: Double) -> Double {
+        let knee = kneeSpeed
+        guard speed > knee else { return acceleration + resistance(at: speed) }
+        return max((acceleration + resistance(at: knee)) * knee / speed,
+                   resistance(at: speed) + acceleration * ManualDrive.leastPullShare)
+    }
+
+    /// How fast full power gains speed on the level at `speed`, m/s².
+    public func acceleration(at speed: Double) -> Double {
+        pull(at: speed) - resistance(at: speed)
+    }
+}
+
+extension ManualDrive {
+    /// Decision 1234: the seconds a run of `train` over `course` is given
+    /// on the timetable's arrival, for what the timetable's train does
+    /// not have to: `speeds` is the timetable's speed in each second from
+    /// the take-over, m/s. The timetable's train keeps its full
+    /// acceleration to any speed and its braking on any rail and grade;
+    /// this one gains each km/h more slowly beyond its knee speed, on a
+    /// climb and on a wet rail, and loses it more slowly braking on a
+    /// wet rail or a fall. What that costs by the time both run at the
+    /// same speed again (the slower train has also run on meanwhile) is
+    /// added up over every stretch the timetable gains or loses speed
+    /// on; what a fall gives back to the pull is taken off, down to
+    /// nothing. So the timetable can still be kept by a run driven well,
+    /// in any weather.
+    public static func allowance(train: Train, course: Course, speeds: [Double]) -> Double {
+        let drive = ManualDrive(train: train, course: course)
+        // What the rail takes without the wheels going: the highest
+        // power step, and the hardest brake step, within its grip.
+        let pullGrip = course.rail.pullShare.map { ($0 * Double(Notch.powerSteps)).rounded(.down) / Double(Notch.powerSteps) }
+        let brakeGrip = course.rail.brakeShare.map {
+            ($0 * Double(timetableBrakeStep)).rounded(.down) / Double(timetableBrakeStep) * train.braking
+        }
+        var allowance = 0.0, index = 0, metres = 0.0
+        while index + 1 < speeds.count {
+            // One stretch the timetable gains speed on, or loses it on.
+            let gains = speeds[index + 1] > speeds[index]
+            var end = index
+            while end + 1 < speeds.count, speeds[end + 1] != speeds[end], (speeds[end + 1] > speeds[end]) == gains { end += 1 }
+            guard end > index else {
+                metres += speeds[index]
+                index += 1
+                continue
+            }
+            let fastest = max(speeds[index], speeds[end])
+            for second in index..<end {
+                let speed = (speeds[second] + speeds[second + 1]) / 2, change = abs(speeds[second + 1] - speeds[second])
+                metres += speeds[second]
+                let resistance = train.resistance(at: speed), slope = drive.slope(of: course.grade(at: metres))
+                let own: Double
+                if gains {
+                    let pull = train.pull(at: speed)
+                    own = min(pull, pullGrip.map { $0 * (train.acceleration + resistance) } ?? pull) - resistance - slope
+                } else {
+                    own = min(train.braking, brakeGrip ?? train.braking) + resistance + slope
+                    // What it can lose faster than the timetable gains it nothing.
+                    guard own < change else { continue }
+                }
+                guard own > 0, fastest > 0 else { continue }
+                allowance += (change / own - 1) * (1 - speed / fastest)
+            }
+            index = end
+        }
+        return max(0, allowance)
+    }
+}
+
+// MARK: - Decision 1234: ATS-P
+
+extension ManualDrive {
+    /// Decision 1234: ATS-P, the device that keeps a train under a speed
+    /// curve drawn back from what is ahead: a lower limit, the end of the
+    /// track kept clear for it (a signal at danger), and the end of its
+    /// platform past the stopping point. The curve is the speed a brake
+    /// of ``patternShare`` of what it can bring on still stops (or slows)
+    /// from in the room left, after the brake's coming on:
+    /// `v = √(target² + 2·a·max(0, d − margin))`. Near the curve it warns
+    /// (``warnMargin``); over it, it takes the full service brake and
+    /// gives the handle back once the train is under the curve again.
+    public enum ATSP {
+        /// Its curve is drawn for this share of the brake it brings on.
+        public static let patternShare = 0.9
+        /// The brake it brings on, against the timetable's: the full
+        /// service brake (step 7), or what the rail takes without sliding.
+        public static var brakeShare: Double { Double(Notch.brakeSteps) / Double(ManualDrive.timetableBrakeStep) }
+        /// Seconds of running its curve leaves for its brake to come on.
+        public static let responseSeconds = 0.8
+        /// It lets a limit be passed by this much before it brakes, m/s
+        /// (5 km/h).
+        public static let allowance = 5 / 3.6
+        /// It warns this near its curve, m/s (5 km/h), or within
+        /// ``warnShare`` of the curve's speed where that is less: a slow
+        /// train is not warned all the way to every stop.
+        public static let warnMargin = 5 / 3.6
+        public static let warnShare = 0.06
+        /// Having braked, it gives the handle back this far under its
+        /// curve, m/s (2 km/h).
+        public static let releaseMargin = 2 / 3.6
+        /// Metres short of a lower limit's start, and of the end of its
+        /// clear track, its curve comes down to its target.
+        public static let limitMargin = 10.0
+        public static let signalMargin = 25.0
+        /// The platform's end stands this far past the stopping point,
+        /// and the curve comes down to a stand this far short of it: a
+        /// train it stops stands half a platform's margin past its mark.
+        public static let bufferMetres = 12.0
+        public static let bufferMargin = 6.0
+    }
+
+    /// What ATS-P says now.
+    public struct Protection: Hashable, Sendable {
+        /// What its curve is drawn back from.
+        public enum Cause: Hashable, Sendable {
+            /// A limit, over the head or ahead.
+            case limit
+            /// The end of the track kept clear for the train.
+            case signal
+            /// The end of the platform, past the stopping point.
+            case stop
+        }
+
+        public let cause: Cause
+        /// The speed its curve allows here, m/s.
+        public let pattern: Double
+        /// Whether it holds the brake (otherwise it warns).
+        public let isBraking: Bool
+    }
+
+    /// The brake ATS-P brings on, m/s²: the full service brake, and on a
+    /// wet rail no more than it takes without the wheels sliding.
+    var protectionBraking: Double {
+        let full = train.braking * ATSP.brakeShare
+        return course.rail.brakeShare.map { min(full, $0 * train.braking * Slip.holdShare) } ?? full
+    }
+
+    /// The speed ATS-P's curve to `point` (metres from the take-over)
+    /// allows now, m/s: what its brake still slows to `target` from in
+    /// the room left, `margin` short of the point and after the brake's
+    /// coming on. A fall on the way to the point takes from the brake.
+    private func curve(to point: Double, target: Double, margin: Double) -> Double {
+        let level = protectionBraking * ATSP.patternShare
+        guard level > 0 else { return target }
+        let free = speed * ATSP.responseSeconds
+        let reach = distance + speed * speed / level + free
+        let braking = level + slope(of: course.steepestFall(from: distance, to: min(point, reach)))
+        return (target * target + 2 * braking * max(0, point - distance - margin - free)).squareRoot()
+    }
+
+    /// The speed the curve to the end of the clear track allows now,
+    /// m/s; `nil` while the track is clear to the stop.
+    private var signalCurve: Double? {
+        signal.map { curve(to: $0, target: 0, margin: ATSP.signalMargin) }
+    }
+
+    /// The speed ATS-P's curve allows now, m/s, and what it is drawn back
+    /// from: the lowest of the curves to each limit, to the end of the
+    /// clear track and to the platform's end.
+    func pattern() -> (speed: Double, cause: Protection.Cause)? {
+        guard train.braking > 0 else { return nil }
+        var lowest = (speed: curve(to: course.stop + ATSP.bufferMetres, target: 0, margin: ATSP.bufferMargin), cause: Protection.Cause.stop)
+        if let allowed = signalCurve, allowed <= lowest.speed { lowest = (allowed, .signal) }
+        for limit in course.limits where limit.end > distance && limit.speed < train.topSpeed {
+            let target = limit.speed + ATSP.allowance
+            let allowed = limit.start <= distance ? target : curve(to: limit.start, target: target, margin: ATSP.limitMargin)
+            if allowed < lowest.speed { lowest = (allowed, .limit) }
+        }
+        return lowest
+    }
+
+    /// The share of the time now that a signal at danger costs the
+    /// train: while its curve is under the limit over the head, what the
+    /// train runs short of that limit (all of it at a stand). The
+    /// timetable's arrival is put back by it (``allowance``): the time a
+    /// signal holds a train is not its driver's.
+    private var signalCost: Double {
+        let limit = limit(at: distance)
+        guard protects, limit > 0, let allowed = signalCurve, allowed < limit else { return 0 }
+        return min(max(1 - speed / limit, 0), 1)
+    }
+
+    /// Whether a signal at danger stands between the train and its stop:
+    /// a stand short of it is not the stop's.
+    var isShortOfSignal: Bool {
+        protects && (signal.map { $0 < course.stop } ?? false)
+    }
+
+    /// ATS-P looks at the speed: over its curve it takes the brake, and
+    /// gives it back ``ATSP/releaseMargin`` under it; near the curve it
+    /// warns. A train it has brought to a stand it holds there: before a
+    /// signal at danger until the signal clears, at the platform's end
+    /// for good (the run ends there).
+    private mutating func protect() {
+        guard protects, !isOver, let allowed = pattern() else {
+            protection = nil
+            isProtecting = false
+            return
+        }
+        if isProtecting {
+            let holds = speed == 0 && allowed.speed <= (allowed.cause == .stop ? ATSP.releaseMargin : 0)
+            if !holds, speed <= max(allowed.speed - ATSP.releaseMargin, 0) { isProtecting = false }
+        } else if speed > allowed.speed || (allowed.speed <= 0 && notch.step > 0) {
+            isProtecting = true
+            protected = true
+        }
+        // Near the curve; and at a signal at danger, why the train is
+        // to stand. At a stand it has nothing to say of a limit or the
+        // platform's end.
+        let near = speed > allowed.speed - min(ATSP.warnMargin, allowed.speed * ATSP.warnShare)
+        let atSignal = allowed.cause == .signal && allowed.speed < ATSP.warnMargin
+        let warns = atSignal || (near && speed > 0)
+        protection = isProtecting || warns ? Protection(cause: allowed.cause, pattern: allowed.speed, isBraking: isProtecting) : nil
     }
 }
 
@@ -426,12 +948,37 @@ extension ManualDrive {
         /// the stopping bar's reach, is too fast for it to take the brake
         /// (``ManualDrive/isTooFastForAssist``).
         public let isTooFastForAssist: Bool
+        /// Decision 1234: where the train would come to a stand slowing
+        /// as it does now, in tenths of a metre past the stopping point
+        /// (negative short of it): whole metres until the last ten;
+        /// `nil` while the stopping bar has none to show
+        /// (``ManualDrive/predictedStopOffsetMetres``).
+        public let predictedTenths: Int?
+        /// Decision 1234: the wheels spin or slide now.
+        public let slip: Slip.Kind?
+        /// Decision 1234: what ATS-P says now.
+        public let protection: Caution?
         public let result: Result?
+
+        /// Decision 1234: ATS-P's word to the driver: what its curve is
+        /// drawn back from, the speed it allows here in whole km/h, and
+        /// whether it holds the brake.
+        public struct Caution: Hashable, Sendable {
+            public let cause: Protection.Cause
+            public let kmh: Int
+            public let isBraking: Bool
+
+            public init(cause: Protection.Cause, kmh: Int, isBraking: Bool) {
+                self.cause = cause
+                self.kmh = kmh
+                self.isBraking = isBraking
+            }
+        }
 
         /// Before the train has left its stop.
         public static let waiting = Reading(phase: .waiting, notch: .neutral, speed: 0, limit: nil, isOverspeed: false,
                                             remainingTenths: nil, lateness: 0, stopAhead: false, isAssisting: false, isTooFastForAssist: false,
-                                            result: nil)
+                                            predictedTenths: nil, slip: nil, protection: nil, result: nil)
 
         /// Decision 704: "Stop ahead 161 m", only while ``stopAhead``.
         public func stopAheadText(in language: DisplayLanguage) -> String? {
@@ -491,10 +1038,20 @@ extension ManualDrive {
             phase: isOver ? .over : .driving, notch: notch, speed: Int(speedKMH.rounded()),
             limit: limitHere.map { Int(($0 * 3.6).rounded()) }, isOverspeed: isOverspeed,
             remainingTenths: abs(tenths) < 100 ? tenths : Int(remaining.rounded()) * 10,
-            lateness: max(0, Int((elapsed - course.scheduled).rounded(.down))),
+            lateness: max(0, Int(lateness.rounded(.down))),
             stopAhead: isStopAhead,
             isAssisting: isAssisting,
             isTooFastForAssist: isTooFastForAssist,
+            predictedTenths: predictedStopOffsetMetres.map {
+                let tenths = Int(($0 * 10).rounded())
+                return abs(tenths) < 100 ? tenths : Int($0.rounded()) * 10
+            },
+            slip: isOver ? nil : slip?.kind,
+            // The curve's speed is told a whole km/h down: never more
+            // than it allows.
+            protection: isOver ? nil : protection.map {
+                Reading.Caution(cause: $0.cause, kmh: Int(($0.pattern * 3.6).rounded(.down)), isBraking: $0.isBraking)
+            },
             result: result
         )
     }
@@ -529,6 +1086,7 @@ extension ManualDrive.Result {
             }
             if usedEmergency { lines.append(language.text("Used the emergency brake", "用了緊急煞車")) }
             if assisted { lines.append(ManualDrive.StopAssist.usedText(in: language)) }
+            if protected { lines.append(ManualDrive.ATSP.usedText(in: language)) }
             return .init(title: language.text("Arrived", "到站"), lines: lines, total: total, grade: grade.rawValue)
         }
     }
@@ -548,13 +1106,26 @@ extension ManualDrive {
             Double(Notch.fullPower.step - notch.step) / Double(Notch.all.count - 1)
         }
 
+        /// Decision 1234: neutral catches the handle. A drag that began
+        /// among the power notches and comes down through neutral (or
+        /// began among the brake ones and comes up through it) stays on
+        /// neutral until the finger is this much of a notch farther than
+        /// the first notch beyond would otherwise take, so a quick pull
+        /// back to neutral does not run on into the brake or the power.
+        public static let neutralCatch = 0.35
+
         /// The notch a drag that began at `start` stands on after the
         /// finger went `fraction` of the lever's length down (negative
-        /// up): the nearest one, so letting go leaves it on a notch.
+        /// up): the nearest one, so letting go leaves it on a notch;
+        /// but neutral holds a drag that crosses it (``neutralCatch``).
         public static func notch(from start: Notch, dragged fraction: Double) -> Notch {
             guard fraction.isFinite else { return start }
-            let steps = (fraction * Double(Notch.all.count - 1)).rounded()
-            return Notch(step: start.step - Int(max(-100, min(100, steps))))
+            let moved = max(-100, min(100, fraction * Double(Notch.all.count - 1)))
+            let nearest = Notch(step: start.step - Int(moved.rounded()))
+            guard nearest.step * start.step < 0 else { return nearest }
+            // How far beyond neutral the finger is, in notches.
+            let beyond = abs(moved) - Double(abs(start.step))
+            return beyond < 0.5 + neutralCatch ? .neutral : nearest
         }
 
         /// Review L19, P3-15: the drag on the handle now: where the finger
@@ -616,6 +1187,13 @@ extension ManualDrive {
 
     public static func emergencyText(in language: DisplayLanguage) -> String {
         Notch.emergency.label(in: language)
+    }
+}
+
+extension ManualDrive.ATSP {
+    /// On the result card of a run it braked.
+    public static func usedText(in language: DisplayLanguage) -> String {
+        language.text("ATS-P braked", "ATS-P 介入煞車")
     }
 }
 
