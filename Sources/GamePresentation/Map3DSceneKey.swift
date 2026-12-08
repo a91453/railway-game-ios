@@ -27,7 +27,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
     public let buildings: Int
     public let lastBuilding: PlacedBuildingID?
     public let buildingsSignature: Int
-    public let week: Int64
+    public private(set) var week: Int64
     public let lines: Map3DLineBands.Signature?
     public let palette: LinePalette?
     /// Decision 339: a real line bought runs no real trains.
@@ -122,12 +122,41 @@ public struct Map3DSceneKey: Hashable, Sendable {
         self != other && sameNonIncrementalFields(as: other)
     }
 
+    /// Decision 1232: returns a copy whose ``week`` stays pinned to `base`'s
+    /// week (when `base` is non-nil), so a `6000×` weekly rollover cannot
+    /// cancel or stall active 3D quick-building with a 600-chunk rebuild.
+    public func pinningWeek(to base: Map3DSceneKey?) -> Map3DSceneKey {
+        guard let base else { return self }
+        var copy = self
+        copy.week = base.week
+        return copy
+    }
+
+    /// Decision 1232: whether any player-editable incremental field (track,
+    /// guideways, platforms, placed buildings, or railway museum exhibits)
+    /// differs from `other`.
+    public func hasIncrementalChange(comparedTo other: Map3DSceneKey) -> Bool {
+        edges != other.edges || lastEdge != other.lastEdge
+            || platforms != other.platforms || lastPlatform != other.lastPlatform
+            || buildings != other.buildings || lastBuilding != other.lastBuilding
+            || buildingsSignature != other.buildingsSignature
+            || exhibits != other.exhibits
+            || guideways != other.guideways
+    }
+
+    /// Decision 1232: whether `other` differs from this solely in the game
+    /// week (`week` rollover for background skyline growth, with no player
+    /// edits or structural changes).
+    public func differsOnlyInWeek(from other: Map3DSceneKey) -> Bool {
+        week != other.week && !hasIncrementalChange(comparedTo: other) && sameNonIncrementalFields(as: other)
+    }
+
     private func sameNonIncrementalFields(as other: Map3DSceneKey) -> Bool {
         hasHeights == other.hasHeights && hasRailways == other.hasRailways && focus == other.focus
             && lines == other.lines && palette == other.palette
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && freightYards == other.freightYards
-            && guideways == other.guideways && trackKinds == other.trackKinds && playerDoors == other.playerDoors
+            && trackKinds == other.trackKinds && playerDoors == other.playerDoors
             && vintageLines == other.vintageLines
     }
 }

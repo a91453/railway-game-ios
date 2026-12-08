@@ -91,13 +91,17 @@ public enum Map3DSceneRebuild {
     }
 
     /// Whether `old`, built round `focus`, can be built again in part for
-    /// `world`: on a map that builds ahead, and where the whole scene for
-    /// `world` round `focus` covers the same place round the same origin
-    /// (new track can widen the part of the map a scene covers).
+    /// `world`: on a map that builds ahead (``Map3DStreaming/streams(_:)``),
+    /// keeping `old`'s origin and region fixed while ``Map3DChunkStreamer``
+    /// streams any chunks beyond `old.region` (decision 1232: new track or
+    /// stations expanding ``WorldRegion/built(in:)`` must never invalidate
+    /// `old` into a 600-chunk whole-scene rebuild).
     public static func fits(_ old: Map3DScene, world: GameWorld, focus: (x: Double, y: Double)?) -> Bool {
         guard Map3DStreaming.streams(world) else { return false }
-        let frame = Map3DScene.frame(world: world, focus: focus)
-        return frame.region == old.region && frame.originX == old.originX && frame.originY == old.originY
+        let map = WorldRegion(bounds: world.bounds)
+        guard old.region.minX >= map.minX, old.region.maxX <= map.maxX,
+              old.region.minY >= map.minY, old.region.maxY <= map.maxY else { return false }
+        return Map3DScene.holds(focus, in: old.region, world: world)
     }
 
     /// The chunks of `scene` within ``reach`` of `points` (world units):
@@ -155,7 +159,6 @@ extension Map3DScene {
         originX = old.originX
         originY = old.originY
         let snapshot = snapshot ?? world.railwaySnapshot()
-        let skyline = skyline ?? CitySkyline(world: world)
         // What the whole scene works out over all of it, as its
         // initializer does before it lays the city.
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
@@ -175,11 +178,36 @@ extension Map3DScene {
         if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.fixLevelledSites(frame: frame, under: snapshot) }
         var cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
-        drawnGround = builder.groundGrid()
-        realTrains = Self.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
         seededStreets = old.seededStreets
         layers = old.layers
         steps = []
+        // Decision 1232: when the edit touched only streamed chunks outside
+        // `old.region` (`keys.isEmpty`, e.g. laying tracks/stations in Kokura
+        // while `old` is centred on Fukuoka), nothing inside `old.region`
+        // changed — refresh only `trackCover` (for streamed tunnels/trenches)
+        // and `screenDoors`, reusing `old`'s ground grid, real trains, chunks,
+        // and street life without re-clipping the whole initial city.
+        if keys.isEmpty {
+            cover.mergeEmbeddedFlush(from: old.trackCover) { _ in true }
+            drawnGround = old.drawnGround
+            realTrains = old.realTrains
+            stationExteriors = old.stationExteriors
+            trackCover = cover
+            winterLights = old.winterLights
+            reindeerHerd = old.reindeerHerd
+            oceanParkCableway = old.oceanParkCableway
+            turningRides = old.turningRides
+            freightYards = old.freightYards
+            levelCrossings = old.levelCrossings
+            screenDoors = builder.shared.screenDoors(of: world)
+            chunks = old.chunks
+            unclippedStreetLifeSpots = old.unclippedStreetLifeSpots
+            streetLife = old.streetLife
+            return
+        }
+        let skyline = skyline ?? CitySkyline(world: world)
+        drawnGround = builder.groundGrid()
+        realTrains = Self.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
 
         let map = WorldRegion(bounds: world.bounds)
         let grid = Map3DStreaming(originX: originX, originY: originY, map: map)
