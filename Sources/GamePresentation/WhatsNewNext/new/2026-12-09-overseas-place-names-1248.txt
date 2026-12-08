@@ -1,0 +1,2 @@
+en: Hong Kong, Lapland, and Kyushu maps now show real local districts and place names for your current location, station naming, and city requests.
+zh: 香港、拉普蘭與九州實景地圖現已具備各地行政區與聚落多語地名，用於目前位置顯示、車站命名與城市委託。

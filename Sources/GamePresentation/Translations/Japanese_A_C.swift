@@ -739,6 +739,7 @@ Compose	作曲
 Compose length	小節数
 Constitution Day	行憲記念日
 Construction	建設
+Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）

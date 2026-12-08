@@ -445,6 +445,7 @@ Generated with Meshy (meshy.ai).	Meshy（meshy.ai）で生成。
 Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakkai, under CC BY 3.0, Wikimedia Commons; rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed).	Meshy（meshy.ai）で生成。西郷隆盛銅像の写真：Bakkai、CC BY 3.0、Wikimedia Commons。Meshy のAIで3D化し、ゲームのスタジオが減面・再着色（改変あり）。
 Gentle C pentatonic morning rise	穏やかなCペンタトニックの朝の出発
 Gentle falling motif to C6	到着前に心地よく下がるフレーズ
+Geographic Names (NLS)	地名データ（フィンランド国立土地測量局）
 Getting ready…	準備中…
 Give It This Line	この路線に割り当て
 Give up	あきらめる
@@ -568,10 +569,12 @@ Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up 
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
+Hong Kong’s eighteen districts and local place names for the current location label, station naming and city requests.	香港18区と各地の地名。現在地表示、駅名の設定、都市からの依頼に使います。
 Hong Kong’s hills and sea: how high the ground is where track is laid, and the hill shading of the map.	香港の山と海：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Hong Kong’s land use	香港の土地利用
 Hong Kong’s map	香港の地図
 Hong Kong’s people	香港の人口
+Hong Kong’s place names	香港の地名
 Hong Kong’s street levels	香港の道路の高さ
 Hong Kong’s terrain	香港の地形
 Hong Kong’s weather	香港の天気
@@ -704,6 +707,7 @@ JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven station
 Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
+Japan Post postal data	日本郵便 郵便番号データ
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
@@ -753,6 +757,7 @@ Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iw
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kyushu Shinkansen	九州新幹線
+Kyushu and Yamaguchi place names	九州・山口の地名
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック
 demolish this building	この建物を解体

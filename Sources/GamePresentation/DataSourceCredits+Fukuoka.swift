@@ -337,6 +337,25 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("MLIT: airport figures", "國土交通省：空港管理狀況"), url: "https://www.mlit.go.jp/koku/15_bf_000185.html"),
                     ]
                 ),
+                // Decision 1248: Kyushu & Yamaguchi municipalities, wards and
+                // settlements (`MapPacks/fukuoka/place_names.json`).
+                DataSourceCredit(
+                    id: "fukuokaPlaceNames",
+                    title: language.text("Kyushu and Yamaguchi place names", "九州與山口的地名"),
+                    detail: language.text(
+                        "Municipalities, designated-city wards and local district names across Kyushu and Yamaguchi for the current location label, station naming and city requests.",
+                        "九州七縣與山口縣的市區町村、政令指定都市行政區與各地名，用於目前位置顯示、車站命名與城市委託。"
+                    ),
+                    notice: language.text(
+                        "Municipality and ward boundaries and locality centroids: made by processing 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications) from e-Stat (「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).",
+                        "「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（以日本總務省統計局 2020 年國勢調查小地域邊界與中心點溶解並簡化製作，資料取自政府統計入口網站 e-Stat）。地方公共團體代碼與讀音：總務省（PDL 1.0）。地名羅馬字：日本郵便郵遞區號資料。多語對照：Wikidata（CC0）。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("e-Stat terms of use", "e-Stat 使用條款"), url: "https://www.e-stat.go.jp/terms-of-use"),
+                        DataSourceCredit.Link(title: language.text("MIC municipal codes", "總務省地方公共團體代碼"), url: "https://www.soumu.go.jp/denshijiti/code.html"),
+                        DataSourceCredit.Link(title: language.text("Japan Post postal data", "日本郵便郵遞區號資料"), url: "https://www.post.japanpost.jp/zipcode/dl/readme_ro.html"),
+                    ]
+                ),
             ]
         )
     }

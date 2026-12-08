@@ -212,6 +212,35 @@ extension DataSourceCredits {
                         civilAviation(in: language),
                     ]
                 ),
+                // Decision 1248: Hong Kong's districts and settlements
+                // (`MapPacks/hongkong/place_names.json`).
+                DataSourceCredit(
+                    id: "hongKongPlaceNames",
+                    title: language.text("Hong Kong’s place names", "香港的地名"),
+                    detail: language.text(
+                        "Hong Kong’s eighteen districts and local place names for the current location label, station naming and city requests.",
+                        "香港十八區區界與各區地名，用於目前位置顯示、車站命名與城市委託。"
+                    ),
+                    notice: language.text(
+                        "18 District Boundaries: Home Affairs Department. GeoInfo Place Name: Survey and Mapping Office, Lands Department. Both Government of the Hong Kong SAR, via the Common Spatial Data Infrastructure (CSDI) Portal, used under the CSDI Portal and DATA.GOV.HK Terms and Conditions of Use; the Government and the departments keep their intellectual property rights in the data. Simplified and split into settlements and districts for the game.",
+                        "地方行政區分界：民政事務總署。地方名稱：地政總署測繪處。兩者皆屬香港特別行政區政府資料，經空間數據共享平台（CSDI）提供，依空間數據共享平台及「資料一線通」（DATA.GOV.HK）的使用條款及條件使用；資料的智慧財產權屬香港特別行政區政府與相關部門。為遊戲簡化邊界並整理為聚落與分區。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("18 District Boundaries (HAD)", "地方行政區分界（民政事務總署）"),
+                            url: "https://portal.csdi.gov.hk/geoportal/?datasetId=had_rcd_1634523272907_75218"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("Place Name (Lands Department)", "地方名稱（地政總署）"),
+                            url: "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1648571595120_89752"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("CSDI Portal Terms and Conditions of Use", "空間數據共享平台使用條款"),
+                            url: "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+                        ),
+                        dataGovHKTerms(in: language),
+                    ]
+                ),
             ]
         )
     }
