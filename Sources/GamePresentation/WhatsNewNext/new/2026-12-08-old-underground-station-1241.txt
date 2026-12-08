@@ -1,0 +1,2 @@
+en: Underground stations now feature vaulted concourses, B1/B2 escalators, and glass street exits fitted cleanly to sloped terrain.
+zh: 地下車站改採圓拱月台與 B1/B2 穿堂電扶梯零件組，地面出口升級為玻璃雨遮亭並依斜坡貼地挖開樓梯井與避讓軌道。

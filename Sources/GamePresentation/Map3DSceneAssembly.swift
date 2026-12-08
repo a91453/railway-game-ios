@@ -129,6 +129,7 @@ extension Map3DScene {
         builder.state.underground.undergroundStations = builder.shared.undergroundStations(of: snapshot, originX: originX, originY: originY, stopping: stopping) {
             Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
+        builder.planUndergroundExits(snapshot, frame: worldFrame)
         builder.time("track cover")
         if let real {
             if let worldFrame, let tiles = footprintTiles {
