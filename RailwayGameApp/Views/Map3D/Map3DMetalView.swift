@@ -72,6 +72,16 @@ final class Map3DMetalView: MTKView {
         var sceneChunks: Int = 0
         var sceneMegabytes: Double = 0
         var placingLongestMilliseconds: Double = 0
+        /// Decision 1244: the last frame's triangles taken apart: the
+        /// still scene's chunks as decision 711 counts them against its
+        /// budget, the rest of its own pass (what moves, the closest
+        /// detail, the sky; what the budget counts and the street
+        /// furniture's distance leaves out comes off it),
+        /// and what the sun's shadow map took the last time it was drawn
+        /// again (a few times a second, on top of a frame's own).
+        var sceneTriangles: Int = 0
+        var restTriangles: Int = 0
+        var sunMapTriangles: Int = 0
         /// Decision 1062: whether Low Power Mode is on, in which the
         /// system slows the GPU down.
         var lowPower = false
@@ -363,9 +373,9 @@ final class Map3DMetalView: MTKView {
     var trainGroundBuilt: (@MainActor (Map3DPoint) -> Bool)?
     private var lookoutWasBuilt = true
 
-    /// Decision 709: the level the chunks drawn from afar were last drawn
-    /// at (``Map3DFarDetail/level(distance:was:)``).
-    private var farLevel = 0
+    /// Decision 1244: the triangles the sun's shadow map took the last
+    /// time it was drawn again, for the debug numbers.
+    private var sunMapTriangles = 0
 
     /// Track 4a: a packed scene mesh on the GPU (32 B vertices + automatic
     /// `UInt16` indices when `vertices.count <= 65_535`, falling back to `UInt32`).
@@ -449,6 +459,10 @@ final class Map3DMetalView: MTKView {
         /// Decision 711: how much of it this frame draws within the still
         /// scene's budget (``Map3DSceneBudget``).
         var share = Map3DSceneBudget.Share.whole
+        /// Decisions 709 and 1244: the level it was last drawn at from
+        /// afar, its own (``Map3DFarDetail/distance(minimum:maximum:from:)``),
+        /// held at a step (``Map3DFarDetail/level(distance:was:)``).
+        var farLevel = 0
         /// What the budget gave it in the last frame that had it in view,
         /// `nil` when that frame did not: the budget keeps a chunk at what
         /// it drew a little past itself (REVIEW-L20 P2-3).
@@ -533,7 +547,7 @@ final class Map3DMetalView: MTKView {
     private var waitTimes: [Double] = []
     private var frames = 0
     private var lastStats = CACurrentMediaTime()
-    private var lastCounts = (drawCalls: 0, triangles: 0)
+    private var lastCounts = (drawCalls: 0, triangles: 0, scene: 0, rest: 0)
     private var lastLife = (people: 0, vehicles: 0)
     /// Decision 485: the main run loop's busy stretches, from waking to
     /// waiting again, over the last half second.
@@ -1135,18 +1149,19 @@ final class Map3DMetalView: MTKView {
             encoder.setVertexBytes(base, length: bytes.count, index: 1)
         }
         let seen = chunks.filter { $0.share != .nothing && Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: matrix) }
-        // Decision 709: from afar, what is too small to see casts nothing.
-        let level = farLevel
-        // Map3D phone performance, step 5 (2026-12-03): nor, afar, the
-        // simplified city's things under 16 m (Map3DSunShadow.farLevel),
-        // unless the plan is fine (the highest device tier).
+        // Map3D phone performance, step 5 (2026-12-03): afar, the
+        // simplified city's things under 16 m cast nothing
+        // (Map3DSunShadow.farLevel), unless the plan is fine (the highest
+        // device tier).
         let fine = sunPlan?.fine == true
-        let sunLevel = Map3DSunShadow.farLevel(level, fine: fine)
         var shadowBoxSources: [MTLBuffer] = []
         var shadowBoxEntries: [Map3DFarBoxBatch.Entry] = []
         for chunk in seen {
+            // Decision 709: from afar, what is too small to see casts
+            // nothing; decision 1244: at the chunk's own level.
+            let level = chunk.farLevel
             let afar = chunk.farLevels[level]
-            let sunAfar = chunk.farLevels[sunLevel]
+            let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(level, fine: fine)]
             let count = chunk.detailed ? chunk.indexCount : afar.base
             if count > 0 {
                 encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
@@ -1955,8 +1970,6 @@ final class Map3DMetalView: MTKView {
                            camera: camera, openings: openings)
         let below = underground.isUnderground
         let camera = camera
-        // Decision 709: the far level of this frame, held at a step.
-        farLevel = Map3DFarDetail.level(distance: camera.distance, was: farLevel)
         // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
         // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
         // dedicated to the close-range cab, windshield glass and animated wipers.
@@ -2024,6 +2037,13 @@ final class Map3DMetalView: MTKView {
                 facadeUploads += 1
             }
             if Map3DCamera.sees(minimum: chunks[index].minimum, maximum: chunks[index].maximum, through: matrix) {
+                // Decisions 709 and 1244: what it draws from afar, by how
+                // small this camera shows it, held at a step. A chunk out
+                // of view keeps the level it had (the sun's map draws it
+                // at that).
+                chunks[index].farLevel = Map3DFarDetail.level(
+                    distance: Map3DFarDetail.distance(minimum: chunks[index].minimum, maximum: chunks[index].maximum, from: camera),
+                    was: chunks[index].farLevel)
                 visible.append(chunks[index])
                 visibleAt.append(index)
                 visibleWas.append(shareWas)
@@ -2037,9 +2057,12 @@ final class Map3DMetalView: MTKView {
             (place: place, distance: Map3DStreaming.distance(of: Map3DStreaming.Key(column: visible[place].column, row: visible[place].row),
                                                              to: camera.target))
         }.sorted { $0.distance < $1.distance }
-        let shares = Map3DSceneBudget.shares(of: nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: self.farLevel) },
-                                             within: Map3DSceneBudget.triangles(tier: level?.tier),
+        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel) }
+        let shares = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: level?.tier),
                                              were: nearestFirst.map { visibleWas[$0.place] })
+        // Decision 1244: the still scene's part of this frame, for the
+        // debug numbers and the frame time record.
+        let sceneTriangles = Map3DSceneBudget.triangles(of: costs, shares: shares)
         for (entry, share) in zip(nearestFirst, shares) { chunks[visibleAt[entry.place]].shareWas = share }
         for (entry, share) in zip(nearestFirst, shares) where share != .whole {
             visible[entry.place].share = share
@@ -2123,13 +2146,12 @@ final class Map3DMetalView: MTKView {
         // Decision 1212: pre-plan cross-chunk batches (farBoxes, propBatch, signs)
         // and dynamic shadow visibility before taking a ring slot so `fills`
         // guarantees `frameBuffers.advance()` whenever any slot buffer is used.
-        let batchFarLevel = farLevel
         var visibleNearestMeta: [(seen: Bool, reveal: Float)] = []
         visibleNearestMeta.reserveCapacity(visibleNearest.count)
         var farBoxes: [Map3DFarBoxBatch.Entry] = []
         var farBoxSources: [MTLBuffer] = []
         for chunk in visibleNearest {
-            let afar = chunk.farLevels[batchFarLevel]
+            let afar = chunk.farLevels[chunk.farLevel]
             let seen = !below && seeThrough.cuts(column: chunk.column, row: chunk.row, tops: chunk.cityTops)
             let reveal: Float = chunk.revealedAt.map { Map3DChunkReveal.factor(elapsed: start - $0, reduceMotion: reduceMotion) } ?? 1
             visibleNearestMeta.append((seen, reveal))
@@ -2295,7 +2317,10 @@ final class Map3DMetalView: MTKView {
         var drawCalls = 0, triangles = 0
         if let redraw = sunRegion.redraw {
             drawSunMap(redraw, commands: commands, drawCalls: &drawCalls, triangles: &triangles)
+            sunMapTriangles = triangles
         }
+        // Decision 1244: what the sun's map took of this frame's triangles.
+        let sunMapNow = triangles
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else {
             // The frame's set taken goes back unused, and the sun's map is
             // drawn again next frame.
@@ -2333,8 +2358,8 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 709: the farther the camera, the larger the smallest
         // thing a chunk drawn from afar draws (nothing left out up to
-        // where chunks are drawn in full).
-        let farLevel = farLevel
+        // where chunks are drawn in full); decision 1244: each chunk by
+        // how far it is from this camera (`Chunk.farLevel`).
         // A chunk's city past its ground and track (decision 342: seen
         // through, when a cone crosses it), its kit buildings' boxes and,
         // afar, its simplified city.
@@ -2374,7 +2399,7 @@ final class Map3DMetalView: MTKView {
         for chunk in visibleNearest {
             let meta = visibleNearestMeta[nearIndex]
             nearIndex += 1
-            let afar = chunk.farLevels[farLevel]
+            let afar = chunk.farLevels[chunk.farLevel]
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
             let detailed = chunk.detailed
@@ -2608,7 +2633,7 @@ final class Map3DMetalView: MTKView {
                 if !hasDarkShadowsActive && !chunk.shadowsHasLightPool { continue }
                 if !hasLightPoolsActive && !chunk.shadowsHasDarkShadow { continue }
                 // Decision 709: from afar, only the shadows of what is drawn.
-                let count = chunk.detailed ? shadows.indexCount : chunk.farLevels[farLevel].shadows
+                let count = chunk.detailed ? shadows.indexCount : chunk.farLevels[chunk.farLevel].shadows
                 if count > 0 { chunkShadowDraws.append((shadows, count)) }
             }
         }
@@ -2844,9 +2869,14 @@ final class Map3DMetalView: MTKView {
         commands.commit()
         lastLife = (life?.people ?? 0, life?.vehicles ?? 0)
         let cpu = CACurrentMediaTime() - start - waited
-        record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles)
+        record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,
+               rest: max(0, triangles - sunMapNow - sceneTriangles))
+        // Decision 1244: with the frame taken apart, and the rung it was
+        // drawn on.
         FrameTimeRecorder.shared.drew3D(following: following != nil, cpuMilliseconds: cpu * 1_000, triangles: triangles,
-                                        drawCalls: drawCalls, chunks: visible.count)
+                                        drawCalls: drawCalls, chunks: visible.count,
+                                        peak: FrameTimePeak(scene: sceneTriangles, sunMap: sunMapNow, level: level?.summary,
+                                                            camera: camera.distance.isFinite ? Int(camera.distance) : nil))
     }
 
     /// Decision 403 (續二): the next frame drawn, as a picture the size of
@@ -2969,11 +2999,11 @@ final class Map3DMetalView: MTKView {
         for observer in mainObservers { CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes) }
     }
 
-    private func record(cpu: Double, wait: Double, drawCalls: Int, triangles: Int) {
+    private func record(cpu: Double, wait: Double, drawCalls: Int, triangles: Int, scene: Int, rest: Int) {
         frames += 1
         cpuTimes.append(cpu)
         waitTimes.append(wait)
-        lastCounts = (drawCalls, triangles)
+        lastCounts = (drawCalls, triangles, scene, rest)
         let now = CACurrentMediaTime()
         guard now - lastStats >= 0.5 else { return }
         let gpu = gpuTimes.withLock { times in
@@ -3006,6 +3036,9 @@ final class Map3DMetalView: MTKView {
             sceneChunks: chunks.count,
             sceneMegabytes: Double(heldBytes) / 1_048_576,
             placingLongestMilliseconds: placingLongest * 1_000,
+            sceneTriangles: lastCounts.scene,
+            restTriangles: lastCounts.rest,
+            sunMapTriangles: sunMapTriangles,
             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
         )
         // Decision 417: a step down while the device cannot keep up, a

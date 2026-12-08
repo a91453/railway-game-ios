@@ -78,14 +78,15 @@ final class FrameTimeRecorder: NSObject {
     }
 
     /// The 3D map drew a frame (on the main actor): its CPU time and what
-    /// it drew, and whether it follows a train.
-    func drew3D(following: Bool, cpuMilliseconds: Double, triangles: Int, drawCalls: Int, chunks: Int) {
+    /// it drew, and whether it follows a train. Decision 1244: and the
+    /// frame taken apart (`peak`).
+    func drew3D(following: Bool, cpuMilliseconds: Double, triangles: Int, drawCalls: Int, chunks: Int, peak: FrameTimePeak? = nil) {
         let now = CACurrentMediaTime()
         if following != follows {
             follows = following
             if shows3D { look(at: now, anew: true) }
         }
-        Self.meter.drew(cpuMilliseconds: cpuMilliseconds, triangles: triangles, drawCalls: drawCalls, chunks: chunks)
+        Self.meter.drew(cpuMilliseconds: cpuMilliseconds, triangles: triangles, drawCalls: drawCalls, chunks: chunks, peak: peak)
         look(at: now)
     }
 

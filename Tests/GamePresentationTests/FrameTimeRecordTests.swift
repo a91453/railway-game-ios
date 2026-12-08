@@ -7,7 +7,8 @@ import XCTest
 /// written out here.
 final class FrameTimeRecordTests: XCTestCase {
     private let context2D = FrameTimeContext(screen: .map2D, speed: "normal", stations: 32, lines: 5)
-    private let context3D = FrameTimeContext(screen: .map3D, speed: "normal", stations: 32, lines: 5, map3D: "automatic, standard full · 600000 triangles")
+    private let context3D = FrameTimeContext(screen: .map3D, speed: "normal", stations: 32, lines: 5,
+                                             map3D: "automatic, standard full · moving 600000 + scene 1600000 triangles")
 
     /// Beats `intervals` milliseconds apart, from `start` seconds.
     private func beat(_ meter: FrameTimeMeter, _ intervals: [Double], from start: Double = 100) {
@@ -125,6 +126,48 @@ final class FrameTimeRecordTests: XCTestCase {
         beat(meter, Array(repeating: 16.7, count: 20), from: 3)
         XCTAssertNil(meter.update(faster, at: 2 + FrameTimeMeter.longestSegment - 1, wall: 0))
         XCTAssertNotNil(meter.update(faster, at: 2 + FrameTimeMeter.longestSegment, wall: 0), "too long: a new one")
+    }
+
+    /// Decision 1244: a stretch keeps, of the frame that drew the most
+    /// triangles, what they were (the still scene, the sun's shadow map,
+    /// the rest) and the rung it was drawn on, and its report says so
+    /// after the most; a record kept before reads as it did.
+    func testTheFrameWithTheMostTrianglesIsTakenApart() throws {
+        let meter = FrameTimeMeter()
+        meter.begin(context3D, at: 0, wall: 0)
+        beat(meter, Array(repeating: 16.7, count: 12), from: 1)
+        let rung = Map3DLoadLevel(tier: .higher, streets: .full).summary
+        meter.drew(cpuMilliseconds: 5, triangles: 900_000, drawCalls: 200, chunks: 90, peak: FrameTimePeak(scene: 700_000, sunMap: 0, level: rung))
+        meter.drew(cpuMilliseconds: 5, triangles: 2_540_868, drawCalls: 407, chunks: 140,
+                   peak: FrameTimePeak(scene: 1_400_000, sunMap: 900_000, level: rung, camera: 148))
+        // A later, lighter frame on a lower rung: the most stays the heavy frame's.
+        meter.drew(cpuMilliseconds: 5, triangles: 800_000, drawCalls: 420, chunks: 150,
+                   peak: FrameTimePeak(scene: 600_000, sunMap: 0, level: Map3DLoadLevel.all[0].summary))
+        let segment = try XCTUnwrap(meter.end(at: 3))
+        XCTAssertEqual(segment.triangles, 2_540_868)
+        XCTAssertEqual(segment.drawCalls, 420, "each its most, as before")
+        XCTAssertEqual(segment.chunks, 150)
+        XCTAssertEqual(segment.peak, FrameTimePeak(scene: 1_400_000, sunMap: 900_000, level: rung, camera: 148))
+        var log = FrameTimeLog()
+        log.add(segment)
+        let said = "that frame: scene budgeted 1400000, sun map 900000, the rest 240868, camera 148 m; "
+            + "higher full · moving 1000000 + scene 2400000 triangles"
+        XCTAssertTrue(try XCTUnwrap(log.reportText(in: .english)).contains("most 2540868 triangles, 420 draw calls, 150 chunks (\(said))"))
+        XCTAssertTrue(try XCTUnwrap(log.reportText(in: .traditionalChinese)).contains("最多 2540868 三角形、420 draw call、150 場景塊 (\(said))"))
+        // A frame with nothing said of it (an older caller) takes the last one's away.
+        let plain = FrameTimeMeter()
+        plain.begin(context3D, at: 0, wall: 0)
+        beat(plain, Array(repeating: 16.7, count: 12), from: 1)
+        plain.drew(cpuMilliseconds: 5, triangles: 100, drawCalls: 1, chunks: 1, peak: FrameTimePeak(scene: 90, sunMap: 0))
+        plain.drew(cpuMilliseconds: 5, triangles: 200, drawCalls: 1, chunks: 1)
+        XCTAssertNil(try XCTUnwrap(plain.end(at: 3)).peak)
+        // A record kept before decision 1244 still reads, with no such part.
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(segment)) as? [String: Any]
+        old?["peak"] = nil
+        let read = try JSONDecoder().decode(FrameTimeSegment.self, from: JSONSerialization.data(withJSONObject: try XCTUnwrap(old)))
+        XCTAssertNil(read.peak)
+        XCTAssertEqual(read.triangles, 2_540_868)
+        XCTAssertFalse(read.lines(in: .english).joined().contains("that frame"))
     }
 
     func testThe3DMapsWorkMemoryAndHeat() throws {

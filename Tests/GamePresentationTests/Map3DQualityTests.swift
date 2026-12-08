@@ -50,7 +50,7 @@ final class Map3DQualityTests: XCTestCase {
         let level = Map3DLoadLevel(tier: .higher, streets: .full)
         XCTAssertEqual(level.debugLine(lowPower: false), "higher full · moving 1000000 + scene 2400000")
         XCTAssertEqual(level.debugLine(lowPower: true), "higher full · moving 1000000 + scene 2400000 · low power")
-        XCTAssertEqual(level.summary, "higher full · 1000000 triangles")
+        XCTAssertEqual(level.summary, "higher full · moving 1000000 + scene 2400000 triangles")
     }
 
     func testTheChoiceIsKeptByName() {

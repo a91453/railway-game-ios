@@ -94,6 +94,12 @@ struct Map3DStatsButton: View {
                     // point drawn (Map3DDrawScale).
                     Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
                     Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
+                    // Decision 1244: the frame's triangles taken apart, to
+                    // set beside the two budgets below: the still scene, the
+                    // rest (what moves, the closest detail, the sky), and the
+                    // sun's shadow map each time it is drawn again.
+                    Text(verbatim: "scene budgeted \(stats.sceneTriangles.formatted()) · rest \(stats.restTriangles.formatted())"
+                        + " · sun map \(stats.sunMapTriangles.formatted()) a redraw")
                     Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
                     // Decision 417: the rung climbed to; decision 1062: its
                     // two budgets, and Low Power Mode.

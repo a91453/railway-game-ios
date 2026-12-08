@@ -102,6 +102,21 @@ public enum Map3DSceneBudget {
         }
     }
 
+    /// Decision 1244: the triangles the chunks of `costs` are drawn with,
+    /// given `shares` (``shares(of:within:were:)``'s): the still scene's
+    /// part of a frame, for the debug numbers and the frame time record
+    /// to set beside its budget.
+    public static func triangles(of costs: [Cost], shares: [Share]) -> Int {
+        zip(costs, shares).reduce(0) { sum, pair in
+            switch pair.1 {
+            case .whole: sum + pair.0.whole
+            case .simplified: sum + pair.0.simplified
+            case .ground: sum + pair.0.ground
+            case .nothing: sum
+            }
+        }
+    }
+
     /// The still scene's buffers a 3D map holds at most, in bytes, on a
     /// device of memory `tier`: over it, the chunks out of the camera's
     /// reach are let go (``Map3DStreaming/Window/shed(farFrom:radius:)``).

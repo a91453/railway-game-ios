@@ -247,6 +247,47 @@ public struct FrameTimeStall: Codable, Hashable, Sendable {
 }
 
 /// One stretch of frames on one screen in one context, summed up.
+/// Decision 1244: the frame of a stretch that drew the most triangles,
+/// taken apart. A stretch's triangles, draw calls and chunks are each
+/// its most, and its rung the latest (``FrameTimeContext/map3D``), so
+/// "lower … · 250000 triangles" beside "most 2,540,868 triangles" said
+/// neither what that frame's triangles were (the still scene has its own
+/// budget, and the sun's shadow map, drawn again a few times a second,
+/// none) nor the rung it was drawn on.
+public struct FrameTimePeak: Codable, Hashable, Sendable {
+    /// The still scene's chunks in the frame's own pass, as decision 711
+    /// counts them against its budget
+    /// (``Map3DSceneBudget/triangles(of:shares:)``: a chunk in full with
+    /// all its street furniture, without its closest detail).
+    public var scene: Int
+    /// The sun's shadow map, when the frame drew it again; else 0.
+    public var sunMap: Int
+    /// The rung the frame was drawn on (``Map3DLoadLevel/summary``).
+    public var level: String?
+    /// How far the camera was from what it looked at, in metres: a
+    /// followed train's views stand 60 to some 300 m off, a view pinched
+    /// out or flying in to the train far more, and sees far more chunks.
+    public var camera: Int?
+
+    public init(scene: Int, sunMap: Int, level: String? = nil, camera: Int? = nil) {
+        self.scene = scene
+        self.sunMap = sunMap
+        self.level = level
+        self.camera = camera
+    }
+
+    /// "that frame: scene budgeted 1500000, sun map 800000, the rest
+    /// 240868, camera 148 m; lower full · moving 250000 + scene 1000000
+    /// triangles", the frame having drawn `triangles` in all: the rest is
+    /// what moves (trains, buses, the streets), the closest detail and
+    /// the sky. In English alone, as the rung is: a number line for
+    /// whoever reads the record.
+    public func text(of triangles: Int) -> String {
+        "that frame: scene budgeted \(scene), sun map \(sunMap), the rest \(max(0, triangles - scene - sunMap))"
+            + (camera.map { ", camera \($0) m" } ?? "") + (level.map { "; \($0)" } ?? "")
+    }
+}
+
 public struct FrameTimeSegment: Codable, Hashable, Sendable {
     public var context: FrameTimeContext
     /// When it began (seconds since 1970) and how long it ran, in seconds.
@@ -267,6 +308,9 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
     public var triangles: Int
     public var drawCalls: Int
     public var chunks: Int
+    /// Decision 1244: the frame that drew ``triangles``, taken apart; `nil`
+    /// in a record kept before it.
+    public var peak: FrameTimePeak?
     /// The app's memory: the most it used (`phys_footprint`) and the least
     /// left to it (`os_proc_available_memory`), in megabytes, and how many
     /// low-memory warnings came.
@@ -281,8 +325,9 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
         context: FrameTimeContext, began: Double, seconds: Double, intervals: FrameTimeStats?, notPresented: Int = 0,
         stalls: FrameTimeStalls = FrameTimeStalls(), longest: FrameTimeStall? = nil, cpu: FrameTimeStats? = nil, gpu: FrameTimeStats? = nil,
         triangles: Int = 0, drawCalls: Int = 0, chunks: Int = 0, memoryPeak: Int? = nil, memoryLeast: Int? = nil, memoryWarnings: Int = 0,
-        thermal: [String] = []
+        thermal: [String] = [], peak: FrameTimePeak? = nil
     ) {
+        self.peak = peak
         self.context = context
         self.began = began
         self.seconds = seconds
@@ -345,7 +390,8 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
             if let cpu { work.append("CPU \(ms(cpu.median)) / p95 \(ms(cpu.p95))") }
             if let gpu { work.append("GPU \(ms(gpu.median)) / p95 \(ms(gpu.p95))") }
             work.append(language.text("most \(triangles) triangles, \(drawCalls) draw calls, \(chunks) chunks",
-                                      "最多 \(triangles) 三角形、\(drawCalls) draw call、\(chunks) 場景塊"))
+                                      "最多 \(triangles) 三角形、\(drawCalls) draw call、\(chunks) 場景塊")
+                + (peak.map { " (\($0.text(of: triangles)))" } ?? ""))
             lines.append("  " + work.joined(separator: " · "))
         }
         var memory: [String] = []
@@ -459,6 +505,7 @@ public final class FrameTimeMeter: @unchecked Sendable {
         var triangles = 0
         var drawCalls = 0
         var chunks = 0
+        var peak: FrameTimePeak?
         var memoryPeak: Int?
         var memoryLeast: Int?
         var memoryWarnings = 0
@@ -562,11 +609,14 @@ public final class FrameTimeMeter: @unchecked Sendable {
         }
     }
 
-    /// The 3D map's CPU time for a frame and what it drew.
-    public func drew(cpuMilliseconds: Double, triangles: Int, drawCalls: Int, chunks: Int) {
+    /// The 3D map's CPU time for a frame and what it drew. Decision 1244:
+    /// and that frame taken apart (`peak`), kept of the frame with the
+    /// most triangles.
+    public func drew(cpuMilliseconds: Double, triangles: Int, drawCalls: Int, chunks: Int, peak: FrameTimePeak? = nil) {
         lock.withLock {
             guard tally != nil else { return }
             tally!.cpu.add(cpuMilliseconds)
+            if triangles > tally!.triangles { tally!.peak = peak }
             tally!.triangles = max(tally!.triangles, triangles)
             tally!.drawCalls = max(tally!.drawCalls, drawCalls)
             tally!.chunks = max(tally!.chunks, chunks)
@@ -626,7 +676,8 @@ public final class FrameTimeMeter: @unchecked Sendable {
             intervals: ended.intervals.summary, notPresented: ended.notPresented, stalls: ended.stalls, longest: ended.longest,
             cpu: isPresented ? ended.cpu.summary : nil, gpu: isPresented ? ended.gpu.summary : nil,
             triangles: ended.triangles, drawCalls: ended.drawCalls, chunks: ended.chunks,
-            memoryPeak: ended.memoryPeak, memoryLeast: ended.memoryLeast, memoryWarnings: ended.memoryWarnings, thermal: ended.thermal
+            memoryPeak: ended.memoryPeak, memoryLeast: ended.memoryLeast, memoryWarnings: ended.memoryWarnings, thermal: ended.thermal,
+            peak: isPresented ? ended.peak : nil
         )
     }
 }
