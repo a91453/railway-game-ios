@@ -577,7 +577,8 @@ public struct Map3DStreaming: Sendable {
         /// none of them is built, and those standing are kept.
         public mutating func step(target: Map3DPoint, at seconds: Double, stops: [Map3DPoint] = [],
                                   ahead: SIMD2<Float>? = nil, sight: Float = 0,
-                                  seeing camera: Map3DCamera? = nil, room: Bool = true) -> (drop: [Key], build: [Key]) {
+                                  seeing camera: Map3DCamera? = nil, room: Bool = true,
+                                  priority: Set<Key> = []) -> (drop: [Key], build: [Key]) {
             motion.update(target: target, at: seconds)
             if let planned, seconds - planned < Map3DStreaming.interval { return ([], []) }
             planned = seconds
@@ -632,6 +633,29 @@ public struct Map3DStreaming: Sendable {
             // within `hurry` and a 3rd emergency block within `emergencyDistance`.
             let fullInFlight = inFlight.filter { !$0.coarseOnly }.count
             guard fullInFlight < Map3DStreaming.emergencyBuilders else { return (drop, []) }
+            func nearest(_ keys: some Sequence<Key>) -> [Key] {
+                keys.map { (key: $0, distance: Map3DStreaming.distance(of: $0, to: target)) }.sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }.map(\.key)
+            }
+            // Decision 1232: player-edited streamed chunks outside `scene.region`
+            // rebuild immediately in a tight block (without filling unrelated
+            // distant chunks or waiting behind coarse upgrades / memory `room`
+            // caps), so tracks, stations, and buildings laid in streamed cities
+            // appear right away.
+            if !priority.isEmpty {
+                let wantedEdits = nearest(priority.subtracting(built).subtracting(underway).filter { key in
+                    guard grid.isOnMap(key) else { return false }
+                    if Map3DStreaming.distance(of: key, to: target) <= Map3DStreaming.around + Map3DStreaming.slack { return true }
+                    return camera.map { grid.isSeen(key, by: $0, slack: Map3DStreaming.slack) } ?? false
+                })
+                if !wantedEdits.isEmpty {
+                    let editBlock = Map3DStreaming.block(of: wantedEdits)
+                    inFlight.append((editBlock, around, wayEnd, false))
+                    buildingAround = around
+                    buildingAhead = wayEnd
+                    buildingCoarseOnly = false
+                    return (drop, editBlock)
+                }
+            }
             let catchingUp = fullInFlight > 0
             let needsEmergencySlot = fullInFlight >= Map3DStreaming.builders
             // HSRPACE: the coarse chunks to build in full: near the target
@@ -679,9 +703,6 @@ public struct Map3DStreaming: Sendable {
                 buildingAhead = wayEnd
                 buildingCoarseOnly = coarseOnly
                 return (drop, block)
-            }
-            func nearest(_ keys: some Sequence<Key>) -> [Key] {
-                keys.map { (key: $0, distance: Map3DStreaming.distance(of: $0, to: target)) }.sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }.map(\.key)
             }
             let stopKeys = stops.flatMap { stop in grid.area(round: stop, radius: Map3DStreaming.stationRadius).map { (key: $0, stop: stop) } }
             if block.isEmpty {

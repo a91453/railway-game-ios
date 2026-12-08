@@ -310,13 +310,15 @@ struct Map3DPreviewScreen: View {
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
-        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes)) {
-            let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built)
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
+            let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
             guard !Task.isCancelled else { return }
-            self.built = built
-            sceneVersion &+= 1
+            if self.built == nil || built.buildNumber == nil || self.built?.buildNumber != built.buildNumber {
+                self.built = built
+                sceneVersion &+= 1
+            }
         }
         .task {
             // K1-1, K2-4: the train models (and their baked shade), made
