@@ -15,6 +15,95 @@ import GameCore
 /// result (``wav(_:)``) as it plays a sound file. Pure and deterministic, so
 /// a Linux test can hold it.
 public struct PlayerMelodySynth: Sendable {
+    /// Decision 1243 (PR-A3): device-side shared instrument timbre for
+    /// player departure melodies and 1-bar cab chimes. Stored only in
+    /// `UserDefaults` (never in `GameCore` saves).
+    public enum Timbre: String, CaseIterable, Hashable, Sendable {
+        case piano
+        case stationBell
+        case feltPiano
+        case clockwork
+
+        public static let storageKey = "audio.melodyTimbre"
+        public static let defaultTimbre: Timbre = .piano
+
+        public static func load(stored: (String) -> Any? = { UserDefaults.standard.object(forKey: $0) }) -> Timbre {
+            guard let raw = stored(storageKey) as? String, let timbre = Timbre(rawValue: raw) else {
+                return defaultTimbre
+            }
+            return timbre
+        }
+
+        public static func save(_ timbre: Timbre, to defaults: UserDefaults = .standard) {
+            defaults.set(timbre.rawValue, forKey: storageKey)
+        }
+
+        public func sampleName(_ root: Int) -> String {
+            switch self {
+            case .piano: "melody-piano-\(root)"
+            case .stationBell, .clockwork: "melody-bell-\(root)"
+            case .feltPiano: "melody-felt-\(root)"
+            }
+        }
+
+        public var relayClickName: String? {
+            self == .clockwork ? "melody-clockwork-click" : nil
+        }
+
+        public var relayClickGain: Float {
+            self == .clockwork ? 0.52 : 0
+        }
+
+        public var activeDecaySeconds: Double? {
+            self == .clockwork ? 0.24 : nil
+        }
+
+        public var highPassAlpha: Double? {
+            self == .clockwork ? 0.86 : nil
+        }
+
+        public var highPassMakeupGain: Float {
+            self == .clockwork ? 1.15 : 1.0
+        }
+
+        public var damping: Double {
+            switch self {
+            case .piano, .stationBell: PlayerMelodySynth.damping
+            case .feltPiano: 0.14
+            case .clockwork: 0.045
+            }
+        }
+
+        public func title(in language: DisplayLanguage) -> String {
+            switch self {
+            case .piano: language.text("Grand Piano", "平台鋼琴")
+            case .stationBell: language.text("Station Bell", "車站鐘琴")
+            case .feltPiano: language.text("Felt Piano", "毛氈鋼琴")
+            case .clockwork: language.text("Clockwork Chime", "發條機械鐘")
+            }
+        }
+
+        public func subtitle(in language: DisplayLanguage) -> String {
+            switch self {
+            case .piano: language.text("Warm, clear station piano", "清亮溫潤的標準車站鋼琴")
+            case .stationBell: language.text("Crisp metallic concourse bell", "清脆明亮的金屬車站鐘聲")
+            case .feltPiano: language.text("Soft, intimate felt hammers for night runs", "柔和溫暖的毛氈琴槌，適合夜景與慢車")
+            case .clockwork: language.text("Mechanical relay click with brisk bell decay", "帶機械繼電器擊響與短促收尾的復古鐘琴")
+            }
+        }
+
+        public static func settingTitle(in language: DisplayLanguage) -> String {
+            language.text("Melody Timbre", "旋律音色")
+        }
+
+        public static func footerNote(in language: DisplayLanguage) -> String {
+            language.text(
+                "Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.",
+                "選擇這台裝置合成自訂發車旋律與 1 小節廣播提示音的樂器音色。"
+            )
+        }
+    }
+
     /// Whether the synth renders a full 4-bar departure melody (7.8 s) or a
     /// crisp 1-bar cabin announcement chime (1.8 s).
     public enum RenderLength: Hashable, Sendable {
@@ -56,9 +145,9 @@ public struct PlayerMelodySynth: Sendable {
     /// can write is within two semitones of one.
     public static let roots = [74, 78, 82, 86, 90, 93, 96]
     /// The file of the recorded note `root`, in the app's `Audio`
-    /// resources.
+    /// resources (default piano voice).
     public static func sampleName(_ root: Int) -> String {
-        "melody-piano-\(root)"
+        Timbre.piano.sampleName(root)
     }
 
     /// Seconds the result rings on after the melody's four bars, as the
@@ -82,23 +171,39 @@ public struct PlayerMelodySynth: Sendable {
 
     /// The recorded notes, by pitch, at ``rate``.
     let samples: [Int: [Float]]
+    /// Instrument voice rendered by this synth.
+    public let timbre: Timbre
+    /// Optional 16 ms mechanical strike click mixed ahead of each bell strike (`.clockwork`).
+    let relayClick: [Float]?
 
     /// A synth on `samples`: one recording for each of ``roots``, mono,
     /// at ``rate``.
-    public init?(samples: [Int: [Float]]) {
+    public init?(samples: [Int: [Float]], timbre: Timbre = .piano, relayClick: [Float]? = nil) {
         guard Set(samples.keys) == Set(Self.roots), samples.values.allSatisfy({ !$0.isEmpty }) else { return nil }
+        if timbre.relayClickName != nil {
+            guard let relayClick, !relayClick.isEmpty else { return nil }
+        }
         self.samples = samples
+        self.timbre = timbre
+        self.relayClick = relayClick
     }
 
     /// A synth on the recordings in `files` (each a 16-bit mono WAV file
     /// at ``rate``, by root), or `nil` if one is missing or not one.
-    public init?(wavFiles: [Int: [UInt8]]) {
+    public init?(wavFiles: [Int: [UInt8]], timbre: Timbre = .piano, relayClickWAV: [UInt8]? = nil) {
         var samples: [Int: [Float]] = [:]
         for (root, bytes) in wavFiles {
             guard let frames = Self.frames(ofWAV: bytes) else { return nil }
             samples[root] = frames
         }
-        self.init(samples: samples)
+        let clickFrames: [Float]?
+        if let relayClickWAV {
+            guard let parsed = Self.frames(ofWAV: relayClickWAV) else { return nil }
+            clickFrames = parsed
+        } else {
+            clickFrames = nil
+        }
+        self.init(samples: samples, timbre: timbre, relayClick: clickFrames)
     }
 
     /// The frame at which `ticks` fall.
@@ -119,7 +224,7 @@ public struct PlayerMelodySynth: Sendable {
         var out = [Float](repeating: 0, count: count)
         let beat = Self.frame(PlayerMelody.ticksPerBeat)
         let bar = 3 * PlayerMelody.ticksPerBeat
-        let decay = Float(1 / (Self.damping * Double(Self.rate)))
+        let decay = Float(1 / (timbre.damping * Double(Self.rate)))
         for note in notes {
             guard note.start >= 0, note.start < musicalTicks, note.length > 0 else { continue }
             let root = Self.roots.min { abs($0 - note.pitch) < abs($1 - note.pitch) } ?? Self.roots[0]
@@ -135,13 +240,38 @@ public struct PlayerMelodySynth: Sendable {
             let contour = 0.90 + 0.14 * sin(Double.pi * (Double(note.start) + Double(end - note.start) / 2) / Double(musicalTicks))
             let accent = note.start % bar == 0 ? 1.05 : note.start % PlayerMelody.ticksPerBeat == 0 ? 1.0 : 0.95
             let gain = Float(contour * accent)
+            if timbre.relayClickGain > 0, let relayClick {
+                let clickLimit = min(count - start, relayClick.count)
+                if clickLimit > 0 {
+                    let clickScale = gain * timbre.relayClickGain
+                    for i in 0..<clickLimit {
+                        out[start + i] += clickScale * relayClick[i]
+                    }
+                }
+            }
             var position: Float = 0
             var frame = start
             let last = Float(sample.count - 1)
+            let activeDecay = timbre.activeDecaySeconds.map { Float(1 / ($0 * Double(Self.rate))) }
+            let hpfAlpha = timbre.highPassAlpha.map(Float.init)
+            let hpfMakeup = timbre.highPassMakeupGain
+            var hpfState: Float = 0
+            var hpfPrevInput: Float = 0
             while frame < count, position < last {
                 let index = Int(position)
                 let fraction = position - Float(index)
-                var value = sample[index] + (sample[index + 1] - sample[index]) * fraction
+                let raw = sample[index] + (sample[index + 1] - sample[index]) * fraction
+                var value: Float
+                if let hpfAlpha {
+                    hpfState = hpfAlpha * (hpfState + raw - hpfPrevInput)
+                    hpfPrevInput = raw
+                    value = hpfState * hpfMakeup
+                } else {
+                    value = raw
+                }
+                if let activeDecay {
+                    value *= exp(-Float(frame - start) * activeDecay)
+                }
                 if frame >= release {
                     let since = Float(frame - release) * decay
                     if since > 9 { break }

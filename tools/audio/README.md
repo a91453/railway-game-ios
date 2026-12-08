@@ -309,4 +309,19 @@ python3 tools/audio/make_game_audio.py --pack-1180 RailwayGameApp/Resources/Audi
 | `fi-FI` | 14 | 262,118 B | `Chatterbox-Finnish` / `ResembleAI/chatterbox`（MIT）＋ `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0） |
 | `en-US` | 16 | 201,410 B | `chatterbox-turbo`（MIT）＋ `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0） |
 
+## 3D 環境音景、鐵道事件與旋律工作坊共用音色（決策 1243）
+
+補齊 3D 場景自然地景層、軌道事件細節、天候變體與旋律工作坊多音色取樣，共 **44 個** 100% 作者自有原創資產（零第三方商標與版權依賴、零外部營運商車門提示音），收錄於 `RailwayGameApp/Resources/Audio/` 並登記於 `manifest.json`：
+
+- **環境音景與稀疏點綴（14 個 `.m4a`，48 kHz 立體聲 88 kbps AAC，−22.0 LUFS）**：
+  - 6 個 0.25 s 等功率無縫循環音底（`env-coastal-bed.m4a`、`env-mountain-wind.m4a`、`env-countryside-wind.m4a`、`env-valley-birds.m4a`、`env-stream-bed.m4a`、`env-night-crickets.m4a`），依 `BiomeAmbienceSound`（`zone × period`、`mountain` 副風層與山岳／雪國過橋水聲層）於 3D 視角 `≤ 60×` 播放（駕駛室 `0.45×`，雨天／颱風壓低 `-9 dB`；`.metro` 交由既有 `PlatformAmbienceSound`）。
+  - 8 個每 `18–45 s` 稀疏觸發的自然點綴（`env-wave-01..03.m4a`、`env-bird-01..04.m4a`、`env-owl-01.m4a`）。
+- **3D 鐵道事件與天候補充（15 個 `.m4a`，48 kHz）**：
+  - 12 個單聲道（64 kbps）軌道／車體事件：`rail-tunnel-entry.m4a`（進隧道氣壓轟鳴）、`rail-crossing-bell.m4a`（平交道警鈴）、`rail-squeal-ext-01..03.m4a` 與 `rail-squeal-int-01..02.m4a`（車外／車內小半徑彎道輪緣尖嘯）、`rail-turnout-01..02.m4a`（通過道岔）、`rail-compressor.m4a`（停站空壓機）、`rail-air-purge.m4a`（停妥後剎車氣缸排氣）、`rail-stop-settle.m4a`（停穩懸吊回彈）。
+  - 3 個天候補充：`rain-cab-light.m4a`（輕雨時駕駛室擋風玻璃細雨循環，暴雨與颱風維持 `rain-cab.caf`），以及 `thunder-02.m4a`、`thunder-03.m4a`（已裁除前導靜音，與 `thunder.caf` 輪播）。
+- **旋律工作坊與 1 小節廣播提示音音色取樣（15 個 `.wav`，32 kHz 16-bit 單聲道 PCM，v2 音樂性母帶精修）**：
+  - `.stationBell`：`melody-bell-{74,78,82,86,90,93,96}.wav`（雙頻段時變衰減明亮鐘鳴，`damping = 0.12 s`）。
+  - `.feltPiano`：`melody-felt-{74,78,82,86,90,93,96}.wav`（多源木質毛氈觸鍵，`damping = 0.14 s`）。
+  - `.clockwork`：共用 `melody-bell-{74..96}.wav`，於音符起點混入高通塑形 `melody-clockwork-click.wav`（`mix gain = 0.52`），並套用一階高通 `alpha = 0.86`（makeup `1.15`）、發音期主動彈撥衰減 `active_decay_seconds = 0.24 s` 與快速阻尼 `damping = 0.045 s`，零額外多音取樣；與既有 `.piano`（`melody-piano-{74..96}.wav`）共用 `PlayerMelodySynth.Timbre` 並僅存於裝置端 `UserDefaults`。
+
 

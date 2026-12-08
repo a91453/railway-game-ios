@@ -835,6 +835,7 @@ Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
+Warm, clear station piano	温かく澄んだ駅ピアノ
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
 We're in the red, and a short line can't pay for itself. Extend it to a bigger town{0} instead of raising fares.	赤字ですが、短い路線では採算が取れません。運賃を上げるより、もっと大きな町へ延伸しましょう{0}。

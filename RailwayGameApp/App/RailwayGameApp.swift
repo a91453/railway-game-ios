@@ -97,6 +97,7 @@ struct RailwayGameApp: App {
         launcher.runningSound = { audio.setRunning($0) }
         launcher.weatherSound = { audio.setWeather($0) }
         launcher.platformAmbienceSound = { audio.setPlatformAmbience($0) }
+        launcher.biomeAmbienceSound = { audio.setBiomeAmbience($0) }
         launcher.cabAnnouncement = { audio.handleCabAnnouncement($0) }
         launcher.musicMoodTarget = { audio.updateMoodTarget($0, at: $1) }
         _audio = State(initialValue: audio)

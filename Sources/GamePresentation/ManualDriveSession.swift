@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 /// Decision 686: a run the player drives by hand, as a session keeps it:
@@ -176,6 +177,7 @@ extension GameSession {
         manualDrivePhase = nil
         manualDriveHeading = nil
         manualDriveSettlement = nil
+        railEventDetector.reset()
         updateFollowSounds()
     }
 
@@ -252,6 +254,26 @@ extension GameSession {
         manualDriveRun = run
         settleManualDrive()
         publishManualDrive()
+        if let driving = run.driving, let playSound {
+            let manualState = RailEventDetector.ManualState(
+                track: driving.track,
+                distance: driving.drive.distance,
+                speedKMH: driving.drive.speedKMH,
+                phase: driving.drive.isOver ? .over : .driving,
+                limits: driving.drive.course.limits
+            )
+            let cues = railEventDetector.step(
+                world: world,
+                followedTrainID: run.train,
+                isMap3DOpen: isMap3DOpen,
+                inCab: isCabView,
+                manual: manualState,
+                at: time ?? ProcessInfo.processInfo.systemUptime
+            )
+            for cue in cues {
+                playSound(cue)
+            }
+        }
         return run.driving.map { ($0.track, $0.drive.distance, $0.length, $0.drive.course.stop) }
     }
 

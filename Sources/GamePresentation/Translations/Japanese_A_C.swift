@@ -644,6 +644,7 @@ Choose a type	車種を選ぶ
 Choose a type on a line's page no longer gets stuck, and the N700 is back in the Japan catalogue.	路線ページの「車種を選ぶ」で止まらなくなり、日本の車種カタログにN700が表示されるようになりました。
 Choose it as a line's depot on the line panel.	路線パネルで路線の車両基地に選んでください。
 Choose stops	停車駅を選ぶ
+Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
@@ -694,6 +695,7 @@ Clears ground roads	地上道路をふさがない
 Climbing	上昇中
 Climbing away	上昇中
 Clipboard is empty.	クリップボードが空です。
+Clockwork Chime	ぜんまいチャイム
 Close	閉じる
 Close Route	航路を廃止
 Close Story	紹介を閉じる
@@ -771,6 +773,7 @@ Created {0} with {1} stops and {2} trains, for {3}.	{0}を作成しました（{
 Created {0} with {1} stops.	{0}を作成しました（{1}駅）。
 Created {0} with {1} stops. Set how many trains it runs.	{0}を作成しました（停車駅{1}）。運行する列車数を設定してください。
 Credits	クレジット
+Crisp metallic concourse bell	澄んだ金属のコンコースベル
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。
 Crosses a track: go over, under, or join it	線路と交差：越える・くぐる・接続する
 Crosses {0} tracks on the flat: trains go straight across.	{0}本の線路と平面交差します：列車は直進のみです。

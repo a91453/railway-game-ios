@@ -53,12 +53,16 @@ final class GameAudio {
     /// Decision 346: the sound of the weather the session last asked for
     /// (``WeatherSound``), `nil` for a clear sky.
     @ObservationIgnored private var weather: WeatherSound?
-    /// Its loops, made when first heard.
-    @ObservationIgnored private var weatherLoops: [WeatherSound.Loop: AVAudioPlayer] = [:]
-    /// The weather's loop heard now, `nil` for none.
-    @ObservationIgnored private var audibleWeather: WeatherSound.Loop?
-    /// The players of the thunder, two so a clap can ring into the next.
-    @ObservationIgnored private var thunderPlayers: [AVAudioPlayer] = []
+    /// Decision 346 + 1243: the weather's loop key (`"<name>.<ext>"`), keyed by
+    /// resource so steady cab rain (`rain-cab-light.m4a`) and storm cab rain
+    /// (`rain-cab.caf`) stay distinct while preserving `WeatherSound.Loop`.
+    @ObservationIgnored private var weatherLoops: [String: AVAudioPlayer] = [:]
+    /// The weather's loop key heard now, `nil` for none.
+    @ObservationIgnored private var audibleWeatherKey: String?
+    /// The players of the thunder across rotating variants, two each so a
+    /// clap can ring into the next.
+    @ObservationIgnored private var thunderPlayers: [String: [AVAudioPlayer]] = [:]
+    @ObservationIgnored private var thunderVariantIndex = 0
     /// Waits for each clap of thunder while a storm is heard.
     @ObservationIgnored private var thunderTask: Task<Void, Never>?
     /// Decision 437: the evening garbage truck's tune as the 3D map last
@@ -73,10 +77,20 @@ final class GameAudio {
     /// Decision 1180: station crowd murmur loop heard near platforms or when standing.
     @ObservationIgnored private var platformAmbience: PlatformAmbienceSound?
     @ObservationIgnored private var platformPlayer: AVAudioPlayer?
+    /// Decision 1243 (PR-A1): 3D biome ambience beds, river-bridge water layer,
+    /// and sparse natural accents (`18–45 s`).
+    @ObservationIgnored private var biomeAmbience: BiomeAmbienceSound?
+    @ObservationIgnored private var biomeBedPlayers: [BiomeAmbienceSound.Bed: AVAudioPlayer] = [:]
+    @ObservationIgnored private var biomeAccentPlayers: [BiomeAmbienceSound.Accent: [AVAudioPlayer]] = [:]
+    @ObservationIgnored private var biomeAccentTask: Task<Void, Never>?
+    @ObservationIgnored private var lastBiomeAccent: BiomeAmbienceSound.Accent?
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcer.
     @ObservationIgnored private let cabAnnouncer = CabAnnouncerSpeaker()
     /// Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): chosen 1-bar cabin announcement chime.
     private(set) var cabChimeMode: CabChimeSelection
+    /// Decision 1243 (PR-A3): device-side shared instrument timbre for player
+    /// departure melodies and 1-bar cab chimes (`UserDefaults` only).
+    private(set) var melodyTimbre: PlayerMelodySynth.Timbre
     /// Pending lead-in timer between the 1-bar cab chime and spoken TTS.
     @ObservationIgnored private var cabAnnouncementTask: Task<Void, Never>?
     @ObservationIgnored private var cabAnnouncementSerial = 0
@@ -99,7 +113,7 @@ final class GameAudio {
     /// the next turn of the music.
     @ObservationIgnored private var musicRest: Task<Void, Never>?
     /// Decision 379: the cues' players, played on a queue of their own.
-    @ObservationIgnored private let cues = CuePlayers()
+    @ObservationIgnored private let cues: CuePlayers
     @ObservationIgnored private var lastPlayed: [SoundCue: ContinuousClock.Instant] = [:]
     /// Whether the app is active and the audio session set for it: only
     /// then is anything played (``setActive(_:)``).
@@ -142,6 +156,9 @@ final class GameAudio {
         moodTracker = tracker
         activeMoodPool = tracker.activePool
         cabChimeMode = CabChime.load(stored: { defaults.object(forKey: $0) })
+        let storedTimbre = PlayerMelodySynth.Timbre.load(stored: { defaults.object(forKey: $0) })
+        melodyTimbre = storedTimbre
+        cues = CuePlayers(initialTimbre: storedTimbre)
         // A call, an alarm or another app can stop the music while the app
         // stays active (a call declined from its banner): pick it up again
         // when iOS says the interruption is over. The observer lives as
@@ -175,6 +192,7 @@ final class GameAudio {
         updateGarbageTruck()
         updateSleighBells()
         updatePlatformAmbience()
+        updateBiomeAmbience()
     }
 
     /// Sets one of the three volumes (decision 219, stage 2); the music
@@ -194,6 +212,7 @@ final class GameAudio {
             updateGarbageTruck()
             updateSleighBells()
             updatePlatformAmbience()
+            updateBiomeAmbience()
         }
     }
 
@@ -239,6 +258,13 @@ final class GameAudio {
         updatePlatformAmbience()
     }
 
+    /// Decision 1243 (PR-A1): starts, crossfades or silences the 3D biome ambience layers.
+    func setBiomeAmbience(_ sound: BiomeAmbienceSound?) {
+        guard sound != biomeAmbience else { return }
+        biomeAmbience = sound
+        updateBiomeAmbience()
+    }
+
     /// Decision 1195: updates and persists the player's 1-bar cabin announcement chime.
     func setCabChimeMode(_ selection: CabChimeSelection) {
         let valid: CabChimeSelection
@@ -249,6 +275,14 @@ final class GameAudio {
         }
         cabChimeMode = valid
         CabChime.save(valid, to: defaults)
+    }
+
+    /// Decision 1243 (PR-A3): updates and persists the player's synthesized melody timbre.
+    func setMelodyTimbre(_ timbre: PlayerMelodySynth.Timbre) {
+        guard timbre != melodyTimbre else { return }
+        melodyTimbre = timbre
+        PlayerMelodySynth.Timbre.save(timbre, to: defaults)
+        cues.setTimbre(timbre)
     }
 
     /// Stops any in-flight cab chime, pending TTS lead-in, and active speech together.
@@ -407,6 +441,7 @@ final class GameAudio {
         updateGarbageTruck()
         updateSleighBells()
         updatePlatformAmbience()
+        updateBiomeAmbience()
     }
 
     /// Plays the sound for `cue`, unless sounds are off, the app is not
@@ -679,26 +714,27 @@ final class GameAudio {
     /// thunder while a storm is heard.
     private func updateWeather() {
         let level = weather.map { volumes.volume(Self.weatherVolume * Float($0.volume), for: .effects) } ?? 0
-        let playing = plays && soundsOn && isActive && level > 0 ? weather?.loop : nil
-        audibleWeather = playing
-        for loop in WeatherSound.Loop.allCases {
-            if loop == playing {
-                guard let player = weatherLoops[loop] ?? loadWeather(loop) else { continue }
+        let activeFile = plays && soundsOn && isActive && level > 0 ? weather?.resource : nil
+        let playingKey = activeFile.map(Self.resourceKey)
+        audibleWeatherKey = playingKey
+        if let activeFile, let playingKey {
+            if let player = weatherLoops[playingKey] ?? loadWeather(activeFile, key: playingKey) {
                 if !player.isPlaying {
                     player.volume = 0
                     player.play()
                 }
                 player.setVolume(level, fadeDuration: 1.5)
-            } else if let player = weatherLoops[loop], player.isPlaying {
-                player.setVolume(0, fadeDuration: 1.5)
-                Task { @MainActor [weak self, weak player] in
-                    try? await Task.sleep(for: .milliseconds(1600))
-                    guard let self, let player, self.audibleWeather != loop else { return }
-                    player.pause()
-                }
             }
         }
-        if playing != nil, weather?.thunders == true {
+        for (key, player) in weatherLoops where key != playingKey && player.isPlaying {
+            player.setVolume(0, fadeDuration: 1.5)
+            Task { @MainActor [weak self, weak player] in
+                try? await Task.sleep(for: .milliseconds(1600))
+                guard let self, let player, self.audibleWeatherKey != key else { return }
+                player.pause()
+            }
+        }
+        if playingKey != nil, weather?.thunders == true {
             guard thunderTask == nil else { return }
             thunderTask = Task { @MainActor [weak self] in
                 while !Task.isCancelled {
@@ -802,11 +838,112 @@ final class GameAudio {
     }
 
     private static let platformVolume: Float = 0.25
+    private static let biomeVolume: Float = 0.25
+    private static let biomeAccentVolume: Float = 0.30
     private static let bridgeVolume: Float = 0.28
     /// Decision 1190: cabin PA loudness before the effects slider, clear over wheels/motors.
     private static let cabAnnouncementVolume: Float = 0.72
     /// Decision 1195: gentle 1-bar cab chime sitting cleanly under spoken announcements.
     private nonisolated static let cabChimeVolume: Float = 0.42
+
+    /// Decision 1243 (PR-A1): crossfades 3D biome beds, mountain wind, and river-bridge
+    /// water layer over 1.2 s, plus sparse `18–45 s` accents. Keeps zero players when `plays == false`.
+    private func updateBiomeAmbience() {
+        let enabled = plays && soundsOn && isActive
+        let active = enabled ? biomeAmbience : nil
+        var targets: [BiomeAmbienceSound.Bed: Float] = [:]
+        if let active {
+            let primaryLevel = volumes.volume(Self.biomeVolume * Float(active.primaryVolume), for: .effects)
+            if primaryLevel > 0 {
+                targets[active.primaryBed] = primaryLevel
+            }
+            if let secondary = active.secondaryBed {
+                let secondaryLevel = volumes.volume(Self.biomeVolume * Float(active.secondaryVolume), for: .effects)
+                if secondaryLevel > 0 {
+                    targets[secondary] = secondaryLevel
+                }
+            }
+            if let stream = active.streamBed {
+                let streamLevel = volumes.volume(Self.biomeVolume * Float(active.streamVolume), for: .effects)
+                if streamLevel > 0 {
+                    targets[stream] = streamLevel
+                }
+            }
+        }
+        for (bed, level) in targets {
+            guard let player = biomeBedPlayers[bed] ?? loadBiomeBed(bed) else { continue }
+            if !player.isPlaying {
+                player.volume = 0
+                player.play()
+            }
+            player.setVolume(level, fadeDuration: 1.2)
+        }
+        for (bed, player) in biomeBedPlayers where targets[bed] == nil && player.isPlaying {
+            player.setVolume(0, fadeDuration: 1.2)
+            Task { @MainActor [weak self, weak player] in
+                try? await Task.sleep(for: .milliseconds(1300))
+                guard let self, let player, !self.shouldPlayBiomeBed(bed) else { return }
+                player.pause()
+            }
+        }
+        if !enabled {
+            for pool in biomeAccentPlayers.values {
+                for player in pool where player.isPlaying {
+                    player.stop()
+                }
+            }
+        }
+        if let active, !active.accents.isEmpty,
+           volumes.volume(Self.biomeAccentVolume * Float(active.accentVolume), for: .effects) > 0 {
+            if biomeAccentTask == nil {
+                biomeAccentTask = Task { @MainActor [weak self] in
+                    var rng = SystemRandomNumberGenerator()
+                    while !Task.isCancelled {
+                        let delay = BiomeAmbienceSound.nextAccentInterval(using: &rng)
+                        try? await Task.sleep(for: .seconds(delay))
+                        guard !Task.isCancelled, let self else { return }
+                        self.playBiomeAccent(using: &rng)
+                    }
+                }
+            }
+        } else {
+            biomeAccentTask?.cancel()
+            biomeAccentTask = nil
+        }
+    }
+
+    private func shouldPlayBiomeBed(_ bed: BiomeAmbienceSound.Bed) -> Bool {
+        guard plays, soundsOn, isActive, let active = biomeAmbience else { return false }
+        let matches = active.primaryBed == bed || active.secondaryBed == bed || active.streamBed == bed
+        return matches && volumes.volume(Self.biomeVolume, for: .effects) > 0
+    }
+
+    private func loadBiomeBed(_ bed: BiomeAmbienceSound.Bed) -> AVAudioPlayer? {
+        let file = bed.resource
+        guard let player = Self.player(named: file.name, extension: file.extension, volume: 0) else { return nil }
+        player.numberOfLoops = -1
+        biomeBedPlayers[bed] = player
+        return player
+    }
+
+    private func playBiomeAccent(using rng: inout SystemRandomNumberGenerator) {
+        guard plays, soundsOn, isActive,
+              let active = biomeAmbience,
+              let picked = BiomeAmbienceSound.pickAccent(from: active.accents, excluding: lastBiomeAccent, using: &rng)
+        else { return }
+        let level = volumes.volume(Self.biomeAccentVolume * Float(active.accentVolume), for: .effects)
+        guard level > 0 else { return }
+        lastBiomeAccent = picked
+        if biomeAccentPlayers[picked] == nil {
+            let file = picked.resource
+            biomeAccentPlayers[picked] = (0..<2).compactMap { _ in Self.player(named: file.name, extension: file.extension, volume: 0) }
+        }
+        let pool = biomeAccentPlayers[picked] ?? []
+        guard let player = pool.first(where: { !$0.isPlaying }) ?? pool.first else { return }
+        player.volume = level
+        player.currentTime = 0
+        player.play()
+    }
 
     /// Whether the garbage truck's tune is asked for and can be heard.
     private var garbageTruckHeard: Bool {
@@ -817,25 +954,31 @@ final class GameAudio {
     /// 437): a street's loudspeaker, under a watched train's chime.
     private static let garbageTruckVolume: Float = 0.3
 
-    /// Plays one clap of thunder on a free player.
+    /// Plays one clap of thunder on a free player, rotating across the bundled variants.
     private func playThunder(_ clap: WeatherSound.Thunder) {
-        if thunderPlayers.isEmpty {
-            let file = WeatherSound.thunderResource
-            thunderPlayers = (0..<2).compactMap { _ in Self.player(named: file.name, extension: file.extension, volume: 0, rate: true) }
+        let file = WeatherSound.thunderResource(at: thunderVariantIndex)
+        thunderVariantIndex &+= 1
+        let key = Self.resourceKey(file)
+        if thunderPlayers[key] == nil {
+            thunderPlayers[key] = (0..<2).compactMap { _ in Self.player(named: file.name, extension: file.extension, volume: 0, rate: true) }
         }
-        guard let player = thunderPlayers.first(where: { !$0.isPlaying }) ?? thunderPlayers.first else { return }
+        let pool = thunderPlayers[key] ?? []
+        guard let player = pool.first(where: { !$0.isPlaying }) ?? pool.first else { return }
         player.volume = volumes.volume(Self.thunderVolume * Float(clap.volume), for: .effects)
         player.rate = Float(clap.rate)
         player.currentTime = 0
         player.play()
     }
 
-    private func loadWeather(_ loop: WeatherSound.Loop) -> AVAudioPlayer? {
-        let file = loop.resource
+    private func loadWeather(_ file: (name: String, extension: String), key: String) -> AVAudioPlayer? {
         guard let player = Self.player(named: file.name, extension: file.extension, volume: 0) else { return nil }
         player.numberOfLoops = -1
-        weatherLoops[loop] = player
+        weatherLoops[key] = player
         return player
+    }
+
+    private static func resourceKey(_ file: (name: String, extension: String)) -> String {
+        "\(file.name).\(file.extension)"
     }
 
     /// The weather's own volumes, before the player's (decision 346): the
@@ -913,6 +1056,13 @@ final class GameAudio {
         case .passingTrain: 0.58
         case .doorLock: 0.48
         case .cabChime: Self.cabChimeVolume
+        case .tunnelEntry: 0.46
+        case .levelCrossingBell: 0.44
+        case .curveSqueal(let inCab, _): inCab ? 0.34 : 0.42
+        case .turnoutCross: 0.38
+        case .compressor: 0.30
+        case .airPurge: 0.36
+        case .stopSettle: 0.38
         }
     }
 
@@ -928,6 +1078,9 @@ final class GameAudio {
         if case .playerDeparture = cue { return .playerDeparture([]) }
         // Decision 1195: custom cab chimes share spacing across presets.
         if case .cabChime = cue { return .cabChime([]) }
+        // Decision 1243: squeal and turnout variants share spacing.
+        if case .curveSqueal(let inCab, _) = cue { return .curveSqueal(inCab: inCab, variant: 0) }
+        if case .turnoutCross = cue { return .turnoutCross(variant: 0) }
         return cue
     }
 
@@ -974,6 +1127,13 @@ final class GameAudio {
         case .passingTrain: .seconds(1)
         case .doorLock: .seconds(2)
         case .cabChime: .milliseconds(200)
+        case .tunnelEntry: .seconds(2)
+        case .levelCrossingBell: .seconds(8)
+        case .curveSqueal: .seconds(6)
+        case .turnoutCross: .milliseconds(900)
+        case .compressor: .seconds(15)
+        case .airPurge: .seconds(3)
+        case .stopSettle: .seconds(3)
         }
     }
 
@@ -985,7 +1145,9 @@ final class GameAudio {
         case .built, .goalMet, .lineAcquired, .newTrain, .lineOpened: .success
         case .arrival, .track, .transition, .income, .ticketIssued, .horn,
              .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .departure, .playerDeparture,
-             .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock, .cabChime: nil
+             .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock, .cabChime,
+             .tunnelEntry, .levelCrossingBell, .curveSqueal, .turnoutCross,
+             .compressor, .airPurge, .stopSettle: nil
         }
     }
 
@@ -1030,29 +1192,69 @@ private extension Array where Element == Float {
 /// held the frame on the main thread. ``GameAudio`` still decides on the
 /// main thread what plays and when; the players are touched only here.
 private final class CuePlayers: @unchecked Sendable {
+    private struct SynthesizedKey: Hashable, Sendable {
+        let cue: SoundCue
+        let timbre: PlayerMelodySynth.Timbre
+    }
+
     private let queue = DispatchQueue(label: "RailwayGame.cues", qos: .userInitiated)
     /// Static cue players (file-backed cues and fallbacks); only on ``queue``.
     private var staticPlayers: [SoundCue: [AVAudioPlayer]] = [:]
-    /// Decision 1195 (`MELODY-WORKSHOP-SOUND-HUB`): bounded true-LRU cache of
-    /// synthesized player departure melodies and 1-bar cab chimes; only on ``queue``.
-    private var synthesizedCache = LRUCache<SoundCue, [AVAudioPlayer]>(capacity: 16)
-    /// Decision 883: the piano the player's melodies are made on, read
-    /// from the app's seven `melody-piano-<root>.wav` the first time one
-    /// plays; `nil` when a file cannot be read (the official melody 1
-    /// plays instead, ``SoundCue/resource``).
-    private static let synth: PlayerMelodySynth? = {
-        var files: [Int: [UInt8]] = [:]
-        for root in PlayerMelodySynth.roots {
-            guard let url = Bundle.main.url(forResource: PlayerMelodySynth.sampleName(root), withExtension: "wav"),
-                  let data = try? Data(contentsOf: url) else { return nil }
-            files[root] = Array(data)
-        }
-        return PlayerMelodySynth(wavFiles: files)
-    }()
+    /// Decision 1195 + 1243: bounded true-LRU cache of synthesized player
+    /// departure melodies and 1-bar cab chimes keyed by timbre; only on ``queue``.
+    private var synthesizedCache = LRUCache<SynthesizedKey, [AVAudioPlayer]>(capacity: 24)
+    /// Currently selected device-side timbre; only on ``queue``.
+    private var activeTimbre: PlayerMelodySynth.Timbre
+    /// Lazy per-timbre synths built from bundled WAV samples; only on ``queue``.
+    private var synths: [PlayerMelodySynth.Timbre: PlayerMelodySynth] = [:]
+    private var failedTimbres: Set<PlayerMelodySynth.Timbre> = []
 
     /// Currently active preview players and live cab-chime players; only on ``queue``.
     private var previewedPlayers: [AVAudioPlayer] = []
     private var activeCabChimePlayers: [AVAudioPlayer] = []
+
+    init(initialTimbre: PlayerMelodySynth.Timbre) {
+        self.activeTimbre = initialTimbre
+    }
+
+    func setTimbre(_ timbre: PlayerMelodySynth.Timbre) {
+        queue.async { [self] in
+            activeTimbre = timbre
+        }
+    }
+
+    private func synth(for timbre: PlayerMelodySynth.Timbre) -> PlayerMelodySynth? {
+        if let cached = synths[timbre] {
+            return cached
+        }
+        guard !failedTimbres.contains(timbre) else { return nil }
+        var files: [Int: [UInt8]] = [:]
+        for root in PlayerMelodySynth.roots {
+            guard let url = Bundle.main.url(forResource: timbre.sampleName(root), withExtension: "wav"),
+                  let data = try? Data(contentsOf: url)
+            else {
+                failedTimbres.insert(timbre)
+                return nil
+            }
+            files[root] = Array(data)
+        }
+        var clickWAV: [UInt8]?
+        if let clickName = timbre.relayClickName {
+            guard let url = Bundle.main.url(forResource: clickName, withExtension: "wav"),
+                  let data = try? Data(contentsOf: url)
+            else {
+                failedTimbres.insert(timbre)
+                return nil
+            }
+            clickWAV = Array(data)
+        }
+        guard let built = PlayerMelodySynth(wavFiles: files, timbre: timbre, relayClickWAV: clickWAV) else {
+            failedTimbres.insert(timbre)
+            return nil
+        }
+        synths[timbre] = built
+        return built
+    }
 
     /// Stops the preview still sounding, if any.
     func stopPreviews() {
@@ -1103,24 +1305,26 @@ private final class CuePlayers: @unchecked Sendable {
     private func players(for cue: SoundCue) -> [AVAudioPlayer] {
         switch cue {
         case .playerDeparture, .cabChime:
-            if let hit = synthesizedCache.value(for: cue) {
+            let key = SynthesizedKey(cue: cue, timbre: activeTimbre)
+            if let hit = synthesizedCache.value(for: key) {
                 return hit
             }
-            return loadSynthesized(cue)
+            return loadSynthesized(cue, key: key)
         default:
             return staticPlayers[cue] ?? loadStatic(cue)
         }
     }
 
-    /// Decision 883 + 1195: synthesizes a 4-bar player departure melody or 1-bar
-    /// cab announcement chime into a bounded LRU cache, falling back to
+    /// Decision 883 + 1195 + 1243: synthesizes a 4-bar player departure melody or 1-bar
+    /// cab announcement chime into a bounded LRU cache keyed by timbre, falling back to
     /// bundled audio rather than silence if sample synthesis is unavailable.
-    private func loadSynthesized(_ cue: SoundCue) -> [AVAudioPlayer] {
+    private func loadSynthesized(_ cue: SoundCue, key: SynthesizedKey) -> [AVAudioPlayer] {
+        let activeSynth = synth(for: key.timbre) ?? synth(for: .piano)
         let wavData: Data? = switch cue {
         case .playerDeparture(let notes):
-            Self.synth?.render(notes, length: .departure).wavData
+            activeSynth?.render(notes, length: .departure).wavData
         case .cabChime(let notes):
-            Self.synth?.render(notes, length: .chime).wavData
+            activeSynth?.render(notes, length: .chime).wavData
         default:
             nil
         }
@@ -1128,7 +1332,7 @@ private final class CuePlayers: @unchecked Sendable {
             let made = (0..<1).compactMap { _ in try? AVAudioPlayer(data: wavData, fileTypeHint: AVFileType.wav.rawValue) }
             made.forEach { $0.volume = GameAudio.baseVolume(of: cue); $0.prepareToPlay() }
             if !made.isEmpty {
-                synthesizedCache.insert(made, for: cue)
+                synthesizedCache.insert(made, for: key)
                 return made
             }
         }

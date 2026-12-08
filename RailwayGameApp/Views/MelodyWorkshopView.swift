@@ -30,6 +30,7 @@ struct MelodyWorkshopView: View {
     @State private var importCode = ""
     @State private var feedbackMessage: (text: String, isError: Bool)?
     @State private var localCabChime: CabChimeSelection
+    @State private var localTimbre: PlayerMelodySynth.Timbre
 
     /// One cell of the roll: a finger's width.
     @ScaledMetric(relativeTo: .body) private var cell: CGFloat = 44
@@ -61,10 +62,15 @@ struct MelodyWorkshopView: View {
         let storedChime = CabChime.load { UserDefaults.standard.object(forKey: $0) }
         _localCabChime = State(initialValue: storedChime)
         _chimeDraft = State(initialValue: CabChimeDraft(from: storedChime, in: session.language))
+        _localTimbre = State(initialValue: PlayerMelodySynth.Timbre.load { UserDefaults.standard.object(forKey: $0) })
     }
 
     private var currentCabChime: CabChimeSelection {
         audio?.cabChimeMode ?? localCabChime
+    }
+
+    private var currentTimbre: PlayerMelodySynth.Timbre {
+        audio?.melodyTimbre ?? localTimbre
     }
 
     var body: some View {
@@ -98,6 +104,9 @@ struct MelodyWorkshopView: View {
                 if let liveChime = audio?.cabChimeMode {
                     localCabChime = liveChime
                     chimeDraft = CabChimeDraft(from: liveChime, in: language)
+                }
+                if let liveTimbre = audio?.melodyTimbre {
+                    localTimbre = liveTimbre
                 }
                 if selectedLineID == nil {
                     selectedLineID = initialLineID
@@ -200,6 +209,25 @@ struct MelodyWorkshopView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("melody.compose.kind")
+
+            HStack(spacing: 8) {
+                Text(verbatim: PlayerMelodySynth.Timbre.settingTitle(in: language))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 8)
+                Picker(selection: Binding(
+                    get: { currentTimbre },
+                    set: { applyTimbre($0, previewCompose: true, in: language) }
+                )) {
+                    ForEach(PlayerMelodySynth.Timbre.allCases, id: \.self) { timbre in
+                        Text(verbatim: timbre.title(in: language)).tag(timbre)
+                    }
+                } label: {
+                    Text(verbatim: PlayerMelodySynth.Timbre.settingTitle(in: language))
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("melody.timbre")
+            }
 
             switch composeKind {
             case .departure:
@@ -875,6 +903,26 @@ struct MelodyWorkshopView: View {
                 Text(verbatim: CabChime.note(in: language))
             }
 
+            Section {
+                ForEach(PlayerMelodySynth.Timbre.allCases, id: \.self) { timbre in
+                    cabChimeOptionRow(
+                        title: timbre.title(in: language),
+                        subtitle: timbre.subtitle(in: language),
+                        isSelected: currentTimbre == timbre,
+                        select: {
+                            applyTimbre(timbre, previewCompose: false, in: language)
+                        },
+                        preview: {
+                            applyTimbre(timbre, previewCompose: false, in: language)
+                        }
+                    )
+                }
+            } header: {
+                Text(verbatim: PlayerMelodySynth.Timbre.settingTitle(in: language))
+            } footer: {
+                Text(verbatim: PlayerMelodySynth.Timbre.footerNote(in: language))
+            }
+
             let adoptable = session.world.playerMelodies.compactMap { melody -> (PlayerMelody, [MelodyNote])? in
                 guard let bar = CabChime.firstBar(of: melody.notes) else { return nil }
                 return (melody, bar)
@@ -986,6 +1034,33 @@ struct MelodyWorkshopView: View {
         }
         feedbackMessage = (
             language.text("Cab chime: \(selection.title(in: language))", "廣播提示音：\(selection.title(in: language))"),
+            false
+        )
+    }
+
+    private func applyTimbre(_ timbre: PlayerMelodySynth.Timbre, previewCompose: Bool, in language: DisplayLanguage) {
+        localTimbre = timbre
+        if let audio {
+            audio.setMelodyTimbre(timbre)
+        } else {
+            PlayerMelodySynth.Timbre.save(timbre)
+        }
+        if previewCompose {
+            switch composeKind {
+            case .departure where !draft.notes.isEmpty:
+                session.playMelodyPreview(draft.notes)
+            case .cabChime where !chimeDraft.notes.isEmpty:
+                session.previewCabChime(chimeDraft.notes)
+            default:
+                break
+            }
+        } else {
+            let previewNotes = currentCabChime.notes(for: .departure, isTerminus: false)
+                ?? CabChimePreset.departure.notes
+            session.previewCabChime(previewNotes)
+        }
+        feedbackMessage = (
+            language.text("Melody timbre: \(timbre.title(in: language))", "旋律音色：\(timbre.title(in: language))"),
             false
         )
     }

@@ -1369,6 +1369,15 @@ public final class GameSession {
         }
     }
     @ObservationIgnored var lastPlatformAmbienceSound: PlatformAmbienceSound?
+    /// Decision 1243 (PR-A1): 3D biome ambience beds, river-bridge water layer,
+    /// and sparse nature accents.
+    @ObservationIgnored public var biomeAmbienceSound: (@MainActor (BiomeAmbienceSound?) -> Void)? {
+        didSet {
+            lastBiomeAmbienceSound = nil
+            updateBiomeAmbienceSound()
+        }
+    }
+    @ObservationIgnored var lastBiomeAmbienceSound: BiomeAmbienceSound?
     /// Decision 1180: `true` while the 3D camera rides in cab/window view,
     /// muffling exterior rain (`WeatherSound/Loop/cabRain`) and station murmur.
     @ObservationIgnored public var isCabView = false {
@@ -1544,6 +1553,9 @@ public final class GameSession {
     /// Decision 403 (續二): where the followed train was after the last
     /// step, for its horn that blows by itself; `nil` while it cannot.
     @ObservationIgnored var hornPlace: TrainHorn.Place?
+
+    /// Decision 1243 (PR-A2): 3D followed-train rail events detector.
+    @ObservationIgnored var railEventDetector = RailEventDetector()
 
     /// Decision 853: the calls still closing whose departure melody has
     /// played, so a call plays it once however many steps its doors take

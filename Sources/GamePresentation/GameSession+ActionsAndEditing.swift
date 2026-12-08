@@ -242,6 +242,7 @@ extension GameSession {
     /// on a new day or a change of the world's weather (after a step or an
     /// edit, ``endFollowIfGone()``), and when the app's player is set.
     func updateWeatherSound() {
+        defer { updateBiomeAmbienceSound() }
         guard let weatherSound else { return }
         let key = WeatherKey(day: world.clock.now.seconds / GameTime.secondsPerDay, disruptions: world.disruptions, isCabView: isCabView)
         guard key != weatherKey else { return }

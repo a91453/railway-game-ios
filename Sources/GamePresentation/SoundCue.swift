@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 /// A sound the app plays for something that happened in the game: the
@@ -82,6 +83,23 @@ public enum SoundCue: Hashable, Sendable {
     /// announcement, synthesized on device via ``PlayerMelodySynth`` in
     /// `.chime` length.
     case cabChime([MelodyNote])
+    /// Decision 1243 (PR-A2): followed train entering a tunnel in 3D view.
+    case tunnelEntry
+    /// Decision 1243 (PR-A2): level crossing warning bell when a surface train
+    /// nears a road/railway grade crossing in 3D view.
+    case levelCrossingBell
+    /// Decision 1243 (PR-A2): tight-curve wheel-flange squeal (exterior 0..2,
+    /// cab interior 0..1).
+    case curveSqueal(inCab: Bool = false, variant: Int = 0)
+    /// Decision 1243 (PR-A2): switch/turnout frog rail-joint clatter.
+    case turnoutCross(variant: Int = 0)
+    /// Decision 1243 (PR-A2): low-probability background air compressor while
+    /// standing at a stop.
+    case compressor
+    /// Decision 1243 (PR-A2): brake-cylinder exhaust after coming to a stop.
+    case airPurge
+    /// Decision 1243 (PR-A2): low-frequency suspension rebound when coming to rest.
+    case stopSettle
 
     /// When each train in service last arrived at a call, as its service
     /// times record it (`ServiceTimes/arrival`), and whether it stands at
@@ -235,6 +253,20 @@ public enum SoundCue: Hashable, Sendable {
         // Decision 1195: synthesized 1-bar chime on device; falls back to
         // local station chime only if piano samples cannot be read.
         case .cabChime: ("station-chime", "wav")
+        // Decision 1243 (PR-A2): 3D rail event SFX.
+        case .tunnelEntry: ("rail-tunnel-entry", "m4a")
+        case .levelCrossingBell: ("rail-crossing-bell", "m4a")
+        case .curveSqueal(let inCab, let variant):
+            if inCab {
+                ("rail-squeal-int-0\(((variant % 2) + 2) % 2 + 1)", "m4a")
+            } else {
+                ("rail-squeal-ext-0\(((variant % 3) + 3) % 3 + 1)", "m4a")
+            }
+        case .turnoutCross(let variant):
+            ("rail-turnout-0\(((variant % 2) + 2) % 2 + 1)", "m4a")
+        case .compressor: ("rail-compressor", "m4a")
+        case .airPurge: ("rail-air-purge", "m4a")
+        case .stopSettle: ("rail-stop-settle", "m4a")
         }
     }
 
@@ -253,5 +285,304 @@ public enum SoundCue: Hashable, Sendable {
             else { return false }
             return true
         }
+    }
+}
+
+/// Decision 1243 (PR-A2): detects 3D followed-train rail events (tunnel entry,
+/// level crossing bell, tight-curve flange squeal, turnout crossing, stop settle,
+/// brake air purge, and low-probability waiting compressor) purely in presentation
+/// with per-event cooldowns and edge triggers. Never mutates or reads `GameCore` state.
+public struct RailEventDetector: Sendable {
+    public static let maxSpeed: GameSpeed = .x60
+    public static let curveSquealMaxLimitKMH: Int64 = 75
+    public static let curveSquealMinSpeedKMH: Double = 12.0
+    public static let curveSquealMaxSpeedKMH: Double = 95.0
+    public static let curveSquealCooldownSeconds: Double = 10.0
+    public static let tunnelEntryCooldownSeconds: Double = 2.5
+    public static let crossingCooldownSeconds: Double = 12.0
+    public static let crossingReachMetres: Double = 90.0
+    public static let turnoutCooldownSeconds: Double = 1.2
+    public static let turnoutMinSpeedKMH: Double = 10.0
+    public static let compressorIntervalSeconds: Double = 32.0
+    public static let compressorMinDwellSeconds: Double = 2.5
+    public static let compressorCheckIntervalSeconds: Double = 2.0
+    public static let compressorProbability = 0.18
+    public static let airPurgeDelaySeconds: Double = 0.7
+    public static let stopSettleCooldownSeconds: Double = 3.0
+
+    public struct ManualState: Sendable {
+        public let track: ManualDriveTrack
+        public let distance: Double
+        public let speedKMH: Double
+        public let phase: ManualDrive.Reading.Phase
+        public let limits: [ManualDrive.Limit]
+
+        public init(
+            track: ManualDriveTrack,
+            distance: Double,
+            speedKMH: Double,
+            phase: ManualDrive.Reading.Phase,
+            limits: [ManualDrive.Limit] = []
+        ) {
+            self.track = track
+            self.distance = distance
+            self.speedKMH = speedKMH
+            self.phase = phase
+            self.limits = limits
+        }
+    }
+
+    private var lastTrainID: TrainID?
+    private var lastTraversal: TrackTraversal?
+    private var lastManualDistance: Double?
+    private var wasInTunnel = false
+    private var wasOnTightCurve = false
+    private var wasNearCrossing = false
+    private var wasMovingFastEnoughToSettle = false
+    private var dwellStartedAt: Double?
+    private var lastCompressorCheckAt: Double?
+    private var pendingAirPurgeAt: Double?
+
+    private var lastTunnelAt: Double?
+    private var lastSquealAt: Double?
+    private var lastCrossingAt: Double?
+    private var lastTurnoutAt: Double?
+    private var lastStopSettleAt: Double?
+    private var lastCompressorAt: Double?
+
+    private var squealVariant = 0
+    private var turnoutVariant = 0
+    private var cachedCrossingPoints: (frame: RealWorldFrame, points: [(x: Int64, y: Int64)])?
+
+    public init() {}
+
+    public mutating func reset() {
+        lastTrainID = nil
+        lastTraversal = nil
+        lastManualDistance = nil
+        wasInTunnel = false
+        wasOnTightCurve = false
+        wasNearCrossing = false
+        wasMovingFastEnoughToSettle = false
+        dwellStartedAt = nil
+        lastCompressorCheckAt = nil
+        pendingAirPurgeAt = nil
+    }
+
+    public mutating func step(
+        world: GameWorld,
+        followedTrainID: TrainID?,
+        isMap3DOpen: Bool,
+        inCab: Bool,
+        manual: ManualState? = nil,
+        at time: Double,
+        compressorRoll: () -> Double = { Double.random(in: 0..<1) }
+    ) -> [SoundCue] {
+        guard isMap3DOpen,
+              !world.clock.isPaused,
+              world.clock.speed.tenthsPerTick <= Self.maxSpeed.tenthsPerTick,
+              let trainID = followedTrainID,
+              let train = world.train(id: trainID)
+        else {
+            reset()
+            return []
+        }
+
+        let speedKMH = manual?.speedKMH ?? world.trainSpeedKMH(of: trainID)
+        let isWaitingAtStop: Bool = if let manual {
+            manual.phase == .over || (manual.phase == .waiting && speedKMH < 0.5)
+        } else if case .waitingAtStop = train.execution {
+            true
+        } else {
+            false
+        }
+
+        let headCoord: WorldCoordinate?
+        let inTunnel: Bool
+        let isOnGroundSurface: Bool
+        let onPlatform: Bool
+        let onTightCurve: Bool
+        let currentTraversal: TrackTraversal?
+        let crossedTurnout: Bool
+
+        if let manual {
+            let alongUnits = manual.track.along(metres: manual.distance)
+            headCoord = manual.track.coordinate(at: alongUnits)
+            inTunnel = manual.track.isInTunnel(at: manual.distance)
+            isOnGroundSurface = manual.track.isOnSurface(at: manual.distance)
+            onPlatform = false
+            onTightCurve = manual.limits.contains {
+                $0.start <= manual.distance && manual.distance < $0.end && ($0.speed * 3.6) <= Double(Self.curveSquealMaxLimitKMH)
+            }
+            currentTraversal = nil
+            crossedTurnout = lastManualDistance.map { manual.track.crossedTurnout(from: $0, to: manual.distance) } ?? false
+            lastManualDistance = manual.distance
+        } else if let position = train.position, case .onEdge(let traversal, let offset) = position {
+            headCoord = world.location(of: position)?.position
+            currentTraversal = traversal
+            if let edge = world.network.edge(traversal.edge) {
+                let along = traversal.direction == .forward ? offset : edge.length - offset
+                let spans = edge.sectionSpans
+                let span = spans.first { $0.start <= along && along < $0.end } ?? spans.last
+                inTunnel = span?.kind == .tunnel
+                isOnGroundSurface = span?.kind.structure == .surface
+                onPlatform = world.network.platforms(on: edge.id).contains { $0.start <= along && along <= $0.end }
+                onTightCurve = edge.speedLimits.contains {
+                    $0.start <= along && along < $0.end && $0.speed <= Self.curveSquealMaxLimitKMH
+                }
+            } else {
+                inTunnel = false
+                isOnGroundSurface = false
+                onPlatform = false
+                onTightCurve = false
+            }
+            if let prev = lastTraversal, prev.edge != traversal.edge, let prevEdge = world.network.edge(prev.edge) {
+                let nodeID = prevEdge.end(of: prev.direction)
+                if let node = world.network.node(nodeID) {
+                    crossedTurnout = node.ends.count >= 3 || node.ends.contains(where: { $0.exits.count >= 2 })
+                } else {
+                    crossedTurnout = false
+                }
+            } else {
+                crossedTurnout = false
+            }
+            lastManualDistance = nil
+        } else {
+            reset()
+            return []
+        }
+
+        let canRingCrossing = !train.performance.isHighSpeed && train.type?.family != .metro
+        let nearCrossing: Bool = if canRingCrossing, isOnGroundSurface, !inTunnel, !onPlatform, let headCoord {
+            isNearCrossing(at: headCoord.plan, in: world)
+        } else {
+            false
+        }
+
+        // First observation of this followed train: establish baseline without firing.
+        if lastTrainID != trainID {
+            reset()
+            lastTrainID = trainID
+            lastTraversal = currentTraversal
+            lastManualDistance = manual?.distance
+            wasInTunnel = inTunnel
+            wasOnTightCurve = onTightCurve
+            wasNearCrossing = nearCrossing
+            wasMovingFastEnoughToSettle = speedKMH >= 3.0
+            return []
+        }
+
+        var cues: [SoundCue] = []
+
+        if !wasInTunnel, inTunnel, cooldownClear(lastTunnelAt, Self.tunnelEntryCooldownSeconds, time) {
+            lastTunnelAt = time
+            cues.append(.tunnelEntry)
+        }
+
+        if crossedTurnout, speedKMH >= Self.turnoutMinSpeedKMH, cooldownClear(lastTurnoutAt, Self.turnoutCooldownSeconds, time) {
+            lastTurnoutAt = time
+            cues.append(.turnoutCross(variant: turnoutVariant))
+            turnoutVariant &+= 1
+        }
+
+        if onTightCurve, !wasOnTightCurve,
+           (Self.curveSquealMinSpeedKMH...Self.curveSquealMaxSpeedKMH).contains(speedKMH),
+           cooldownClear(lastSquealAt, Self.curveSquealCooldownSeconds, time) {
+            lastSquealAt = time
+            cues.append(.curveSqueal(inCab: inCab, variant: squealVariant))
+            squealVariant &+= 1
+        }
+
+        if nearCrossing, !wasNearCrossing, speedKMH >= 5.0,
+           cooldownClear(lastCrossingAt, Self.crossingCooldownSeconds, time) {
+            lastCrossingAt = time
+            cues.append(.levelCrossingBell)
+        }
+
+        if speedKMH >= 3.0 {
+            wasMovingFastEnoughToSettle = true
+        }
+        let stoppedNow = isWaitingAtStop || speedKMH < 0.5
+        if wasMovingFastEnoughToSettle, stoppedNow, cooldownClear(lastStopSettleAt, Self.stopSettleCooldownSeconds, time) {
+            wasMovingFastEnoughToSettle = false
+            lastStopSettleAt = time
+            pendingAirPurgeAt = time + Self.airPurgeDelaySeconds
+            cues.append(.stopSettle)
+        }
+        if let purgeAt = pendingAirPurgeAt {
+            if !stoppedNow {
+                pendingAirPurgeAt = nil
+            } else if time >= purgeAt {
+                pendingAirPurgeAt = nil
+                cues.append(.airPurge)
+            }
+        }
+
+        if isWaitingAtStop, speedKMH < 0.5 {
+            let started = dwellStartedAt ?? time
+            dwellStartedAt = started
+            if time - started >= Self.compressorMinDwellSeconds,
+               cooldownClear(lastCompressorAt, Self.compressorIntervalSeconds, time),
+               cooldownClear(lastCompressorCheckAt, Self.compressorCheckIntervalSeconds, time) {
+                lastCompressorCheckAt = time
+                if compressorRoll() <= Self.compressorProbability {
+                    lastCompressorAt = time
+                    cues.append(.compressor)
+                }
+            }
+        } else {
+            dwellStartedAt = nil
+            lastCompressorCheckAt = nil
+        }
+
+        lastTraversal = currentTraversal
+        wasInTunnel = inTunnel
+        wasOnTightCurve = onTightCurve
+        wasNearCrossing = nearCrossing
+        return cues
+    }
+
+    private func cooldownClear(_ last: Double?, _ cooldown: Double, _ now: Double) -> Bool {
+        guard let last else { return true }
+        return now - last >= cooldown
+    }
+
+    private mutating func isNearCrossing(at point: PlanPoint, in world: GameWorld) -> Bool {
+        if let frame = RealWorldFrame(world: world) {
+            let anchorLat = Double(frame.anchor.latitude) / 10_000_000.0
+            let anchorLon = Double(frame.anchor.longitude) / 10_000_000.0
+            if (21.0...26.0).contains(anchorLat) && (119.0...123.0).contains(anchorLon) {
+                let points = officialCrossingPoints(for: frame)
+                let reach = Int64(Self.crossingReachMetres) * WorldCoordinate.unitsPerMetre
+                let r2 = reach * reach
+                for cp in points {
+                    let dx = cp.x - point.x, dy = cp.y - point.y
+                    if dx * dx + dy * dy <= r2 {
+                        return true
+                    }
+                }
+            }
+        }
+        if let roads = world.roads {
+            let len = Land.cellLength
+            let row = Int(point.y >= 0 ? point.y / len : (point.y - len + 1) / len)
+            let col = Int(point.x >= 0 ? point.x / len : (point.x - len + 1) / len)
+            if roads.hasRoad(row: row, column: col) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private mutating func officialCrossingPoints(for frame: RealWorldFrame) -> [(x: Int64, y: Int64)] {
+        if let cached = cachedCrossingPoints, cached.frame == frame {
+            return cached.points
+        }
+        let points = TraOfficialCrossings.all.map { entry -> (x: Int64, y: Int64) in
+            let p = frame.worldPosition(latitude: entry.latitude, longitude: entry.longitude)
+            return (Int64(p.x.rounded()), Int64(p.y.rounded()))
+        }
+        cachedCrossingPoints = (frame, points)
+        return points
     }
 }

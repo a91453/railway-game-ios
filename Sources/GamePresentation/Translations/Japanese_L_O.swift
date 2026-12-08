@@ -228,6 +228,7 @@ Master Lin	林親方
 Match map (auto)	マップに合わせる（自動）
 Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
+Mechanical relay click with brisk bell decay	リレー音とキレのある余韻のレトロチャイム
 Medium metro	中型地下鉄
 Meet	行き違い
 Meets {0} station	{0}駅に接続
@@ -238,6 +239,8 @@ Melody 3	メロディ3
 Melody 4	メロディ4
 Melody 5	メロディ5
 Melody 6	メロディ6
+Melody Timbre	メロディ音色
+Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
