@@ -51,22 +51,76 @@ extension ManualDrive {
             return 1
         }
 
+        /// Decision 1234: where the train would come to a stand slowing
+        /// as it does now, drawn on the bar as a pointer of its own, so
+        /// the brake can be set to bring it onto the target.
+        public struct Prediction: Hashable, Sendable {
+            public enum Aim: Hashable, Sendable {
+                /// It would stand short of the target.
+                case short
+                /// On the target, where the position earns its full
+                /// marks (``ManualDrive/exactMetres``).
+                case onTarget
+                /// Within ``StopBar/perfectMetres`` of the point itself.
+                case perfect
+                /// Past the target.
+                case past
+            }
+
+            public let aim: Aim
+            /// Where it would stand along the bar, 0 to 1.
+            public let marker: Double
+            /// Tenths of a metre past the point it would stand (negative
+            /// short of it).
+            public let offsetTenths: Int
+
+            init(offsetTenths: Int) {
+                let exact = Int(ManualDrive.exactMetres * 10), perfect = Int(StopBar.perfectMetres * 10)
+                aim = abs(offsetTenths) <= perfect ? .perfect : offsetTenths < -exact ? .short : offsetTenths > exact ? .past : .onTarget
+                marker = StopBar.share(short: -Double(offsetTenths) / 10)
+                self.offsetTenths = offsetTenths
+            }
+
+            /// "Stops 12 m short", "Stops on the mark", "Stops dead on
+            /// the mark", "Stops 3.2 m past": the pointer in words.
+            public func text(in language: DisplayLanguage) -> String {
+                let tenths = abs(offsetTenths)
+                let metres = tenths < 100 ? ManualDrive.metresText(tenths: tenths) : Map3DDriverHUD.distanceText(Int64(tenths / 10))
+                switch aim {
+                case .perfect: return language.text("Stops dead on the mark", "會停得正準")
+                case .onTarget: return language.text("Stops on the mark", "會停在目標上")
+                case .short: return language.text("Stops \(metres) short", "會差 \(metres) 沒到")
+                case .past: return language.text("Stops \(metres) past", "會超過 \(metres)")
+                }
+            }
+        }
+
+        /// Decision 1234: the pointer's best aim: within this of the
+        /// point itself, metres.
+        public static let perfectMetres = 0.3
+
         public let state: State
         /// Where the head is along the bar, 0 to 1.
         public let marker: Double
         /// Tenths of a metre still to the point (negative past it), as
         /// the panel's figure (``Reading/remainingTenths``).
         public let remainingTenths: Int
+        /// Decision 1234: where the train would stand; `nil` while it is
+        /// not slowing to one.
+        public let prediction: Prediction?
 
         /// The bar for a run in `phase` with `remainingTenths` to its
         /// point; `nil` when none shows: before the train has left, more
-        /// than ``showMetres`` away, and once the run is over.
-        public init?(phase: Reading.Phase, remainingTenths: Int?) {
+        /// than ``showMetres`` away, and once the run is over. With
+        /// `predictedTenths` (``Reading/predictedTenths``), the pointer
+        /// of where it would stand.
+        public init?(phase: Reading.Phase, remainingTenths: Int?, predictedTenths: Int? = nil) {
             guard phase == .driving, let tenths = remainingTenths, Double(tenths) <= Self.showMetres * 10 else { return nil }
             let exact = Int(ManualDrive.exactMetres * 10)
             state = tenths > exact ? .short : tenths < -exact ? .past : .onTarget
             marker = Self.share(short: Double(tenths) / 10)
             self.remainingTenths = tenths
+            prediction = predictedTenths.map(Prediction.init)
         }
 
         /// "Short", "Stop here", "Past".
@@ -101,7 +155,9 @@ extension ManualDrive {
         /// What VoiceOver reads for the bar: "Short, 38 m to go", "On the
         /// stopping point", "Past, 1.3 m past the stopping point".
         public func value(in language: DisplayLanguage, assisting: Bool = false, tooFastForAssist: Bool = false) -> String {
-            let value = value(of: state, in: language)
+            // Decision 1234: and where it would stand, while the brake
+            // is the player's own.
+            let value = value(of: state, in: language) + (assisting ? "" : prediction.map { language.text(", ", "，") + $0.text(in: language) } ?? "")
             if assisting { return value + language.text(", stopping assist braking", "，輔助停車煞車中") }
             // REVIEW-L20 P2-6: why the assist has not come.
             if tooFastForAssist, state == .short {
@@ -291,16 +347,33 @@ extension ManualDrive {
     /// would do.
     func assistAsked() -> Double? {
         guard assists, !isOver, notch.step <= 0, !notch.isEmergency, speed > 0, train.braking > 0 else { return nil }
-        let most = train.braking * StopAssist.mostShare
-        let room = remaining - speed * StopAssist.leadSeconds
-        let needed = room > 0 ? speed * speed / (2 * room) : most
+        let most = assistBraking(StopAssist.mostShare)
+        let needed = assistNeeded()
         // Once it has the brake it keeps it to the stand: as hard as the
         // service brake goes if the point is nearer than it thought, and
         // rolling while the train is ahead of what stopping there asks.
-        if isAssisting { return needed >= train.braking * StopAssist.rollsShare ? -min(needed, most) : -train.rolling }
-        guard remaining > 0, remaining <= StopBar.showMetres, needed >= train.braking * StopAssist.takesShare,
-              needed <= train.braking * StopAssist.takesAtMostShare else { return nil }
+        if isAssisting {
+            guard let needed else { return -most }
+            return needed >= train.braking * StopAssist.rollsShare ? -min(needed, most) : 0
+        }
+        guard let needed, remaining > 0, remaining <= StopBar.showMetres, needed >= train.braking * StopAssist.takesShare,
+              needed <= assistBraking(StopAssist.takesAtMostShare) else { return nil }
         return -needed
+    }
+
+    /// Decision 1234: the brake that stops the head on the point from
+    /// here, m/s²: what stopping in the room left asks, less what the
+    /// way's resistance and grade do of it; `nil` with no room left.
+    private func assistNeeded() -> Double? {
+        let room = remaining - speed * StopAssist.leadSeconds
+        return room > 0 ? speed * speed / (2 * room) - train.resistance(at: speed) - slope : nil
+    }
+
+    /// Decision 1234: `share` of the timetable's braking, m/s², and on a
+    /// wet rail no more than it takes without the wheels sliding.
+    private func assistBraking(_ share: Double) -> Double {
+        let brake = train.braking * share
+        return grip(pulling: false).map { min(brake, $0 * Slip.holdShare) } ?? brake
     }
 
     /// REVIEW-L20 P2-6: the assist is on and has not the brake, and the
@@ -312,15 +385,30 @@ extension ManualDrive {
     var isTooFastForAssist: Bool {
         guard assists, !isAssisting, !isOver, !notch.isEmergency, speed > 0, train.braking > 0,
               remaining > 0, remaining <= StopBar.showMetres else { return false }
-        let room = remaining - speed * StopAssist.leadSeconds
-        return room <= 0 || speed * speed / (2 * room) > train.braking * StopAssist.takesAtMostShare
+        return assistNeeded().map { $0 > assistBraking(StopAssist.takesAtMostShare) } ?? true
     }
+
+    /// Decision 1234: where the train would come to a stand slowing as
+    /// it does now, in metres past the stopping point (negative short of
+    /// it): `v² / 2a` on from the head, `a` being how it slows now, the
+    /// brake, the way's resistance and its grade together. Held to what
+    /// the stopping bar shows; `nil` while the run is not on, the train
+    /// stands or does not slow, or the bar does not show.
+    public var predictedStopOffsetMetres: Double? {
+        guard !isOver, speed > 0, net < -Self.leastSlowing, remaining <= StopBar.showMetres, remaining >= -StopBar.pastMetres else { return nil }
+        let stands = distance + speed * speed / (2 * -net)
+        return min(max(stands - course.stop, -StopBar.showMetres), StopBar.pastMetres)
+    }
+
+    /// Decision 1234: slowing by less than this, m/s², the train is not
+    /// taken to be stopping: no stand is told for it.
+    public static let leastSlowing = 0.001
 }
 
 extension ManualDrive.Reading {
     /// Decision 710: the stopping bar, while it shows.
     public var stopBar: ManualDrive.StopBar? {
-        ManualDrive.StopBar(phase: phase, remainingTenths: remainingTenths)
+        ManualDrive.StopBar(phase: phase, remainingTenths: remainingTenths, predictedTenths: predictedTenths)
     }
 }
 

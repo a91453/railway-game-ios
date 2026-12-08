@@ -858,6 +858,8 @@ What the latest update brought	最新アップデートの内容
 What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
 What's New	新機能
+Wheelslide: ease the brake	滑走：ブレーキを一段緩める
+Wheelspin: ease the power	空転：力行を一段戻す
 When a freight train delivers cargo to a freight yard at an outside connection, you earn export revenue per ton on top of the freight fare, up to a daily cap. On the other hand, if building materials sit unused at a station beyond its free allowance, the station pays a small daily storage rent—so keep materials moving to towns that need them. Both appear in your financial statements under Data.	貨物列車が外部との連絡駅の貨物ヤードへ貨物を運ぶと、通常の運賃に加えてトン単位の域外販売収入を得られます（1日の上限あり）。一方、駅に運んだ建材が使われないまま無料枠を超えて積み上がると、少額の保管料が毎日かかります。成長が必要な街へこまめに運ぶのがコツです。販売収入と保管料はどちらも「データ」の財務諸表で確認できます。
 When a line has no trains yet, buying from the train catalog puts them in service at once, and the station hint no longer covers the build-a-line card.	まだ列車のない路線では、車種カタログで購入するとすぐ運行を始めます。駅のヒントが路線作成のカードを隠さなくなりました。
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
