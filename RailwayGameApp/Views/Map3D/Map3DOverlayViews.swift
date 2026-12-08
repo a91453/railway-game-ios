@@ -44,6 +44,84 @@ struct Map3DCurrentPlaceBadge: View {
     }
 }
 
+/// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): mirrors the Metal view's
+/// latest frame statistics so 1 Hz FPS ticks redraw only ``Map3DStatsButton``
+/// instead of re-evaluating ``Map3DPreviewScreen`` and ``Map3DTopBarStack``
+/// (which caused open Liquid Glass menus to ghost and reset scroll).
+@MainActor
+@Observable
+final class Map3DStatsState {
+    private(set) var stats: Map3DMetalView.Stats?
+
+    func update(_ next: Map3DMetalView.Stats) {
+        if stats != next {
+            stats = next
+        }
+    }
+}
+
+/// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): isolated leaf view for the
+/// 3D frame-rate pill and expandable timing details, reading
+/// ``Map3DStatsState/stats`` only inside this view.
+struct Map3DStatsButton: View {
+    let state: Map3DStatsState
+    @State private var showsDetails = false
+
+    var body: some View {
+        if let stats = state.stats {
+            Button {
+                showsDetails.toggle()
+            } label: {
+                statsLabel(stats)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.stats")
+        }
+    }
+
+    private func statsLabel(_ stats: Map3DMetalView.Stats) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
+                .font(.headline.monospacedDigit())
+            if showsDetails {
+                Group {
+                    Text(verbatim: String(format: "CPU %.1f ms · GPU %.1f ms", stats.cpuMilliseconds, stats.gpuMilliseconds))
+                    // Decision 485: the main thread's busy time a frame
+                    // and its longest stretch, the game loop's ticks with it.
+                    Text(verbatim: String(format: "main %.1f ms · longest %.0f ms", stats.mainMilliseconds, stats.mainLongestMilliseconds))
+                    // The CPU waiting for the screen, apart from its work
+                    // (the far view's 16.6 ms, 2026-10-21), and the pixels a
+                    // point drawn (Map3DDrawScale).
+                    Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
+                    Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
+                    Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
+                    // Decision 417: the rung climbed to; decision 1062: its
+                    // two budgets, and Low Power Mode.
+                    if let level = stats.level { Text(verbatim: level.debugLine(lowPower: stats.lowPower)) }
+                    // Decision 394: the cab deep in a tunnel draws only
+                    // what is under the ground.
+                    if stats.underground { Text(verbatim: "underground") }
+                    // Decision 645 (D6): the light the last frame drew.
+                    // Decision 750: the models on the GPU so far.
+                    Text(verbatim: String(format: "models %d/%d · %.0f MB", stats.modelsMade, stats.models, stats.modelMegabytes))
+                    // WURI-FPS (decision 1027): the still scene held, and the
+                    // longest handing over of its chunks on the main thread.
+                    Text(verbatim: String(format: "scene %d chunks · %.0f MB · placing %.0f ms", stats.sceneChunks, stats.sceneMegabytes,
+                                          stats.placingLongestMilliseconds))
+                    Text(verbatim: String(format: "light %02d:%02d · night %.2f · lights %.2f", Int(stats.drawnHour) % 24,
+                                          Int(stats.drawnHour * 60) % 60, stats.drawnNight, stats.drawnLights))
+                }
+                .font(.caption.monospacedDigit())
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        // Decision 677: stays a material, so the frame rate read here
+        // compares with the readings before it.
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
 /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): mirrors the distant edge
 /// destination labels for the 3D camera so updates redraw only the edge
 /// overlay, not the whole 3D map screen.

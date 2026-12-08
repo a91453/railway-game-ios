@@ -336,6 +336,15 @@ extension GameSession {
         return (drive.speedKMH, drive.drive)
     }
 
+    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): live hand-driven train
+    /// speed in km/h read from the non-observed run state, or `nil` outside
+    /// manual driving. Safe to poll from the 3D camera callback without
+    /// subscribing SwiftUI views to per-frame reading updates.
+    public var manualDriveLiveSpeedKMH: Double? {
+        guard let drive = manualDriveRun?.driving?.drive else { return nil }
+        return drive.isOver ? 0 : drive.speedKMH
+    }
+
     /// Decision 1180: whether the hand-driven train's head is currently on a
     /// bridge span (`nil` outside manual driving or after the run ended).
     var manualDriveOnBridge: Bool? {

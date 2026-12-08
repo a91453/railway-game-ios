@@ -1178,8 +1178,10 @@ public final class GameSession {
     /// real-world map is named after when no real station is right there.
     /// Handed to each session by the launcher with the railways; never
     /// saved. Like them, a station name still as first suggested is
-    /// suggested again once they are there.
-    @ObservationIgnored public var placeNames: PlaceNames? {
+    /// suggested again once they are there. Observed (decision 1238): they
+    /// can arrive asynchronously after the 3D map opens, so the current
+    /// place badge refreshes as soon as they load.
+    public var placeNames: PlaceNames? {
         didSet { suggestStationNameAtTheMiddle() }
     }
 
