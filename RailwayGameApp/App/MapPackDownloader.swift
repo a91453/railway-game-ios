@@ -9,7 +9,10 @@ import System
 /// ``MapPackDownloads``, which the game reads from (``MapPack/current(_:)``);
 /// decision 819: each of a pack's files by the URL `AssetPackManager` gives
 /// for it. Decision 1118: a large map's packs (Japan's) only once the
-/// player asks for its map; the others at launch.
+/// player asks for its map; the others at launch. Decision 1229
+/// (JAPAN-PACK-SPLIT Phase 2): each optional prefecture part of Japan's map
+/// (`mappack-fukuoka-*`) is fetched, updated, and removed independently of the
+/// base pack (`mappack-fukuoka`).
 ///
 /// It runs only in an app set up for Apple-hosted asset packs: one whose
 /// Info.plist names the App Group the downloader extension shares
@@ -20,6 +23,51 @@ import System
 /// download; the Debug app carries the packs whole and reads its own.
 enum MapPackDownloader {
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "RailwayGame", category: "map-packs")
+
+    /// Decision 1229: one downloadable unit — either a city's base pack or an
+    /// optional prefecture/region part pack.
+    private enum Target: Hashable, Sendable {
+        case city(OverseasMap)
+        case part(MapPackPart)
+
+        var city: OverseasMap {
+            switch self {
+            case let .city(city): city
+            case let .part(part): part.city
+            }
+        }
+
+        var assetPackID: String {
+            switch self {
+            case let .city(city): city.assetPackID
+            case let .part(part): part.assetPackID
+            }
+        }
+
+        /// The single asset pack ID fetched for this target. For Japan,
+        /// `.city(.fukuoka)` fetches only the base pack `mappack-fukuoka`;
+        /// each prefecture downloads independently as `.part(...)`.
+        var fetchPackIDs: [String] {
+            [assetPackID]
+        }
+
+        /// The single folder name under `MapPacks/` owned by this target.
+        var folderName: String {
+            switch self {
+            case let .city(city): city.packFolder
+            case let .part(part): part.folder
+            }
+        }
+
+        var buildRefetchKey: String {
+            switch self {
+            case let .city(city): city.rawValue
+            case let .part(part): part.folder
+            }
+        }
+
+        var isCarried: Bool { city.isCarried }
+    }
 
     /// Whether this build is set up for Apple-hosted asset packs.
     static var isAvailable: Bool {
@@ -43,6 +91,7 @@ enum MapPackDownloader {
         // (nor read, if the system fetched it back on an update: it is
         // removed once more) until they ask for it in the settings.
         let removed = MapPackChoices.removed()
+        let removedParts = MapPackChoices.removedParts()
         let cities = OverseasMap.allCases.filter { OverseasMaps.open.contains($0) && !removed.contains($0) }
             .sorted { !$0.isCarried && $1.isCarried }
         // Decision 776, later: the settings show how each stands.
@@ -51,10 +100,17 @@ enum MapPackDownloader {
         for city in cities where !city.downloadsOnDemand { MapPackDownloads.note(city, .downloading) }
         for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && removed.contains(city) {
             MapPackDownloads.note(city, .removed)
+            for part in city.parts { MapPackDownloads.note(part, .notAsked) }
         }
-        // Decision 1118: the player's word for a pack: its flights opened,
-        // its row in the map picker, a save on its map.
+        for city in cities where city.supportsPartDownloads {
+            for part in city.parts where removedParts.contains(part.folder) {
+                MapPackDownloads.note(part, .removed)
+            }
+        }
+        // Decision 1118 & 1229: the player's word for a city pack or an
+        // optional prefecture part pack.
         MapPackDownloads.setAsker { download($0) }
+        MapPackDownloads.setPartAsker { download($0) }
         Task.detached(priority: .userInitiated) {
             for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && removed.contains(city) {
                 // Decision 991: every asset pack of its map.
@@ -62,71 +118,206 @@ enum MapPackDownloader {
                     try? await AssetPackManager.shared.remove(assetPackWithID: id)
                 }
             }
+            for city in cities where city.supportsPartDownloads {
+                for part in city.parts where removedParts.contains(part.folder) {
+                    try? await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+                }
+            }
             // Decision 858: what is on the device already is taken before
             // anything is asked of the network, so a city downloaded
             // before is there at once, offline too.
-            var waiting: [OverseasMap] = []
+            var waiting: [Target] = []
             for city in cities {
-                let refusal = take(city, from: AssetPackManager.shared)
+                let target = Target.city(city)
+                let refusal = take(target, from: AssetPackManager.shared)
                 if refusal == nil {
                     MapPackDownloads.note(city, .downloaded)
                     log.notice("map pack \(city.assetPackID, privacy: .public) used (on the device)")
                 }
-                guard city.downloadsOnDemand else {
-                    if refusal != nil { waiting.append(city) }
-                    continue
+                if !city.downloadsOnDemand {
+                    if refusal != nil { waiting.append(target) }
+                } else {
+                    // Decision 1118: a pack that comes only at the player's
+                    // word. One on the device is the player's (they had it
+                    // before, or asked for it): it is kept up as before. One
+                    // that is not waits for their word, and the real-world
+                    // data does not wait for it.
+                    switch MapPackChoices.launchStep(
+                        refusal: refusal, wanted: MapPackChoices.wanted().contains(city), onDevice: isOnDevice(target)
+                    ) {
+                    case .read:
+                        MapPackChoices.set(city, wanted: true)
+                    case .fetch:
+                        MapPackChoices.set(city, wanted: true)
+                        if refusal == .noManifest { MapPackDownloads.noteAbsent(city) }
+                        MapPackDownloads.note(city, .downloading)
+                        waiting.append(target)
+                    case .wait:
+                        MapPackDownloads.noteAbsent(city)
+                        MapPackDownloads.note(city, .notAsked)
+                        log.notice("map pack \(city.assetPackID, privacy: .public) waits for the player to ask for it")
+                    }
                 }
-                // Decision 1118: a pack that comes only at the player's
-                // word. One on the device is the player's (they had it
-                // before, or asked for it): it is kept up as before. One
-                // that is not waits for their word, and the real-world
-                // data does not wait for it.
-                switch MapPackChoices.launchStep(
-                    refusal: refusal, wanted: MapPackChoices.wanted().contains(city), onDevice: isOnDevice(city)
-                ) {
-                case .read:
-                    MapPackChoices.set(city, wanted: true)
-                case .fetch:
-                    MapPackChoices.set(city, wanted: true)
-                    if refusal == .noManifest { MapPackDownloads.noteAbsent(city) }
-                    MapPackDownloads.note(city, .downloading)
-                    waiting.append(city)
-                case .wait:
-                    MapPackDownloads.noteAbsent(city)
-                    MapPackDownloads.note(city, .notAsked)
-                    log.notice("map pack \(city.assetPackID, privacy: .public) waits for the player to ask for it")
+                // Decision 1229: seamless migration for Build <= 164 users —
+                // inspect each non-removed optional prefecture part locally;
+                // parts already on the device auto-mark `.downloaded` and
+                // `wanted: true` without re-downloading.
+                guard city.supportsPartDownloads else { continue }
+                let wantedParts = MapPackChoices.wantedParts()
+                for part in city.parts where !removedParts.contains(part.folder) {
+                    let partTarget = Target.part(part)
+                    let partRefusal = take(partTarget, from: AssetPackManager.shared)
+                    if partRefusal == nil {
+                        MapPackDownloads.note(part, .downloaded)
+                        MapPackChoices.set(part, wanted: true)
+                        log.notice("map pack \(part.assetPackID, privacy: .public) used (on the device)")
+                        continue
+                    }
+                    // Map missing-file `.incomplete` to `.noManifest` for
+                    // launchStep so an un-downloaded part stays `.notAsked`
+                    // unless it is wanted or locally present on the device.
+                    let launchRefusal: MapPackDownloads.Refusal = partRefusal == .differsFromBundled ? .differsFromBundled : .noManifest
+                    switch MapPackChoices.launchStep(
+                        refusal: launchRefusal, wanted: wantedParts.contains(part.folder), onDevice: isOnDevice(partTarget)
+                    ) {
+                    case .read:
+                        MapPackChoices.set(part, wanted: true)
+                    case .fetch:
+                        MapPackChoices.set(part, wanted: true)
+                        MapPackDownloads.note(part, .downloading)
+                        waiting.append(partTarget)
+                    case .wait:
+                        MapPackDownloads.note(part, .notAsked)
+                    }
                 }
             }
             // The rest are fetched, and fetched again while they fail.
-            for city in waiting { keepFetching(city) }
+            for target in waiting { keepFetching(target) }
         }
     }
 
-    /// Decision 1118: whether the system says any asset pack of `city`'s
-    /// map is on the device (it can say so from iOS 26.4).
-    private static func isOnDevice(_ city: OverseasMap) -> Bool {
+    /// Decision 1118 & 1229: whether the system says `target`'s asset pack is
+    /// on the device (it can say so from iOS 26.4).
+    private static func isOnDevice(_ target: Target) -> Bool {
         if #available(iOS 26.4, *) {
-            return city.assetPackIDs.contains { AssetPackManager.shared.assetPackIsAvailableLocally(withID: $0) }
+            return AssetPackManager.shared.assetPackIsAvailableLocally(withID: target.assetPackID)
         }
         return false
     }
 
-    /// The cities being fetched, each by one task, and the pause each
+    // MARK: - Target state bridges
+
+    private static func status(of target: Target) -> MapPackStatus {
+        switch target {
+        case let .city(city): MapPackDownloads.status(city)
+        case let .part(part): MapPackDownloads.status(part)
+        }
+    }
+
+    private static func note(_ target: Target, _ status: MapPackStatus) {
+        switch target {
+        case let .city(city): MapPackDownloads.note(city, status)
+        case let .part(part): MapPackDownloads.note(part, status)
+        }
+    }
+
+    private static func noteProgress(_ target: Target, _ fraction: Double) {
+        switch target {
+        case let .city(city): MapPackDownloads.noteProgress(city, fraction)
+        case let .part(part): MapPackDownloads.noteProgress(part, fraction)
+        }
+    }
+
+    private static func restartProgress(_ target: Target) {
+        switch target {
+        case let .city(city): MapPackDownloads.restartProgress(city)
+        case let .part(part): MapPackDownloads.restartProgress(part)
+        }
+    }
+
+    private static func clue(of target: Target) -> String? {
+        switch target {
+        case let .city(city): MapPackDownloads.clue(city)
+        case let .part(part): MapPackDownloads.clue(part)
+        }
+    }
+
+    private static func addToClue(_ target: Target, _ text: String) {
+        switch target {
+        case let .city(city): MapPackDownloads.addToClue(city, text)
+        case let .part(part): MapPackDownloads.addToClue(part, text)
+        }
+    }
+
+    private static func way(of target: Target) -> String? {
+        switch target {
+        case let .city(city): MapPackDownloads.way(city)
+        case let .part(part): MapPackDownloads.way(part)
+        }
+    }
+
+    private static func noteWay(_ target: Target, _ text: String?) {
+        switch target {
+        case let .city(city): MapPackDownloads.noteWay(city, text)
+        case let .part(part): MapPackDownloads.noteWay(part, text)
+        }
+    }
+
+    private static func updateStillEarlier(of target: Target) -> Bool {
+        switch target {
+        case let .city(city): MapPackDownloads.updateStillEarlier(city)
+        case let .part(part): MapPackDownloads.updateStillEarlier(part)
+        }
+    }
+
+    private static func noteUpdateStillEarlier(_ target: Target, _ stillEarlier: Bool) {
+        switch target {
+        case let .city(city): MapPackDownloads.noteUpdateStillEarlier(city, stillEarlier)
+        case let .part(part): MapPackDownloads.noteUpdateStillEarlier(part, stillEarlier)
+        }
+    }
+
+    private static func forgetForCleanRetry(_ target: Target) {
+        switch target {
+        case let .city(city): MapPackDownloads.forgetBase(city)
+        case let .part(part): MapPackDownloads.forget(part)
+        }
+    }
+
+    private static func isRemoved(_ target: Target) -> Bool {
+        switch target {
+        case let .city(city):
+            return MapPackChoices.removed().contains(city)
+        case let .part(part):
+            return MapPackChoices.removed().contains(part.city) || MapPackChoices.removedParts().contains(part.folder)
+        }
+    }
+
+    private static func hasUsablePack(_ target: Target) -> Bool {
+        switch target {
+        case let .city(city):
+            return MapPackDownloads.pack(city) != nil
+        case let .part(part):
+            return MapPackDownloads.pack(part.city)?.activeParts?.contains(part.folder) == true
+        }
+    }
+
+    /// The targets being fetched, each by one task, and the pause each
     /// task is in between two tries; MAP-PACK-UPDATE: those asked for
     /// again while their task was busy, and those whose pack is to be
     /// removed and fetched whole if its new version does not come.
     private struct Fetching: Sendable {
-        var cities: Set<OverseasMap> = []
-        var pauses: [OverseasMap: Task<Void, Never>] = [:]
-        var askedAgain: Set<OverseasMap> = []
-        var refetch: Set<OverseasMap> = []
-        var manualUpdate: Set<OverseasMap> = []
-        var lastLooks: [OverseasMap: Date] = [:]
+        var targets: Set<Target> = []
+        var pauses: [Target: Task<Void, Never>] = [:]
+        var askedAgain: Set<Target> = []
+        var refetch: Set<Target> = []
+        var manualUpdate: Set<Target> = []
+        var lastLooks: [Target: Date] = [:]
     }
 
     private static let fetching = OSAllocatedUnfairLock(initialState: Fetching())
 
-    /// What one try to fetch a city's pack came to.
+    /// What one try to fetch a target's pack came to.
     private enum Outcome {
         /// Taken, or refused for good: nothing more to ask.
         case done
@@ -137,23 +328,23 @@ enum MapPackDownloader {
         case failed
     }
 
-    /// Fetches `city`'s pack, and again while it fails (no network): after
+    /// Fetches `target`'s pack, and again while it fails (no network): after
     /// 15 seconds, then twice as long each time, up to five minutes; until
     /// it is taken, or the player removes it. MAP-PACK-UPDATE: while an
     /// earlier version is read, ``MapPackChoices/triesWhileEarlier`` times
     /// (then again when the app comes back, ``lookForNewVersions()``).
-    /// One task a city: asked again while it pauses between two tries, it
+    /// One task a target: asked again while it pauses between two tries, it
     /// tries at once; asked again while it tries, it tries once more
     /// rather than stop. `refetch`: at the player's word (the settings'
     /// Update), a pack whose new version does not come is removed and
     /// fetched whole, as removing and downloading it again does.
-    private static func keepFetching(_ city: OverseasMap, refetch: Bool = false, manualUpdate: Bool = false) {
+    private static func keepFetching(_ target: Target, refetch: Bool = false, manualUpdate: Bool = false) {
         let isNew = fetching.withLock { state -> Bool in
-            if refetch { state.refetch.insert(city) }
-            if manualUpdate { state.manualUpdate.insert(city) }
-            if state.cities.insert(city).inserted { return true }
-            state.askedAgain.insert(city)
-            state.pauses[city]?.cancel()
+            if refetch { state.refetch.insert(target) }
+            if manualUpdate { state.manualUpdate.insert(target) }
+            if state.targets.insert(target).inserted { return true }
+            state.askedAgain.insert(target)
+            state.pauses[target]?.cancel()
             return false
         }
         guard isNew else { return }
@@ -162,20 +353,20 @@ enum MapPackDownloader {
             var earlierTries = 0
             while true {
                 let (refetching, updatingByPlayer) = fetching.withLock { state -> (Bool, Bool) in
-                    state.askedAgain.remove(city)
-                    return (state.refetch.remove(city) != nil, state.manualUpdate.remove(city) != nil)
+                    state.askedAgain.remove(target)
+                    return (state.refetch.remove(target) != nil, state.manualUpdate.remove(target) != nil)
                 }
-                let outcome = await fetch(city, refetch: refetching, manualUpdate: updatingByPlayer)
-                let removed = MapPackChoices.removed().contains(city)
+                let outcome = await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer)
+                let removed = isRemoved(target)
                 if outcome == .earlier { earlierTries += 1 }
                 if removed || outcome == .done || earlierTries >= MapPackChoices.triesWhileEarlier {
                     // Asked again while it tried: once more, at once.
                     let stops = fetching.withLock { state -> Bool in
-                        guard removed || !state.askedAgain.contains(city) else { return false }
-                        state.cities.remove(city)
-                        state.askedAgain.remove(city)
-                        state.refetch.remove(city)
-                        state.manualUpdate.remove(city)
+                        guard removed || !state.askedAgain.contains(target) else { return false }
+                        state.targets.remove(target)
+                        state.askedAgain.remove(target)
+                        state.refetch.remove(target)
+                        state.manualUpdate.remove(target)
                         return true
                     }
                     if stops { return }
@@ -187,11 +378,11 @@ enum MapPackDownloader {
                     try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
                 }
                 fetching.withLock { state in
-                    state.pauses[city] = pause
-                    if state.askedAgain.contains(city) { pause.cancel() }
+                    state.pauses[target] = pause
+                    if state.askedAgain.contains(target) { pause.cancel() }
                 }
                 await pause.value
-                fetching.withLock { $0.pauses[city] = nil }
+                fetching.withLock { $0.pauses[target] = nil }
                 // Asked again meanwhile: the pauses start short again.
                 if pause.isCancelled {
                     seconds = 15
@@ -203,22 +394,32 @@ enum MapPackDownloader {
         }
     }
 
-    /// MAP-PACK-UPDATE: asks again for the new version of each pack read
-    /// from an earlier one, when the app comes back to the foreground (at
-    /// most every ``MapPackChoices/lookAgainSeconds``).
+    /// MAP-PACK-UPDATE: asks again for the new version of each pack (city or
+    /// optional prefecture part) read from an earlier one, when the app comes
+    /// back to the foreground (at most every ``MapPackChoices/lookAgainSeconds``).
     static func lookForNewVersions(now: Date = Date()) {
         guard isAvailable else { return }
         let removed = MapPackChoices.removed()
+        let removedParts = MapPackChoices.removedParts()
+        var targets: [Target] = []
         for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && !removed.contains(city) {
-            let status = MapPackDownloads.status(city)
+            targets.append(.city(city))
+            if city.supportsPartDownloads {
+                for part in city.parts where !removedParts.contains(part.folder) {
+                    targets.append(.part(part))
+                }
+            }
+        }
+        for target in targets {
+            let current = status(of: target)
             let due = fetching.withLock { state -> Bool in
-                guard MapPackChoices.looksAgain(status, lastLook: state.lastLooks[city], now: now) else { return false }
-                state.lastLooks[city] = now
+                guard MapPackChoices.looksAgain(current, lastLook: state.lastLooks[target], now: now) else { return false }
+                state.lastLooks[target] = now
                 return true
             }
             if due {
-                log.notice("map pack \(city.assetPackID, privacy: .public) is an earlier version; asking for the new one again")
-                keepFetching(city)
+                log.notice("map pack \(target.assetPackID, privacy: .public) is an earlier version; asking for the new one again")
+                keepFetching(target)
             }
         }
     }
@@ -231,33 +432,77 @@ enum MapPackDownloader {
     static func update(_ city: OverseasMap, refetch: Bool) {
         guard isAvailable else { return }
         MapPackDownloads.note(city, .downloading)
-        keepFetching(city, refetch: refetch, manualUpdate: true)
+        keepFetching(.city(city), refetch: refetch, manualUpdate: true)
     }
 
-    /// MAP-PACK-MANAGE: removes `city`'s pack from the device at the
-    /// player's word; the game stops reading it at once. Whether it went.
+    /// Decision 1229: fetches the new version of an optional prefecture part
+    /// at the player's word.
+    static func update(_ part: MapPackPart, refetch: Bool) {
+        guard isAvailable else { return }
+        MapPackDownloads.note(part, .downloading)
+        keepFetching(.part(part), refetch: refetch, manualUpdate: true)
+    }
+
+    /// MAP-PACK-MANAGE: removes `city`'s pack (and all of its optional parts)
+    /// from the device at the player's word; the game stops reading it at once.
+    /// Whether it went.
     static func remove(_ city: OverseasMap) async -> Bool {
         guard isAvailable, !city.isCarried else { return false }
         do {
-            // Decision 991: every asset pack of its map.
-            for id in city.assetPackIDs {
-                try await AssetPackManager.shared.remove(assetPackWithID: id)
-            }
+            try await AssetPackManager.shared.remove(assetPackWithID: city.assetPackID)
         } catch {
             log.notice("map pack \(city.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
             return false
         }
+        // Decision 991 & 1229: remove every optional prefecture part too,
+        // without failing if an un-downloaded optional part is absent.
+        for part in city.parts {
+            do {
+                try await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+            } catch {
+                let st = MapPackDownloads.status(part)
+                if st == .downloaded || st == .earlier || isOnDevice(.part(part)) {
+                    log.notice("map pack \(part.assetPackID, privacy: .public) not removed with city: \(String(describing: error), privacy: .public)")
+                }
+            }
+        }
         MapPackChoices.set(city, removed: true)
         // Decision 1118: nor is it fetched at the next launch.
         MapPackChoices.set(city, wanted: false)
+        for part in city.parts {
+            MapPackChoices.set(part, wanted: false)
+            MapPackChoices.set(part, removed: false)
+        }
         Copier(city: city, manager: AssetPackManager.shared).removeCopies()
         MapPackDownloads.forget(city)
         MapPackDownloads.note(city, .removed)
+        for part in city.parts {
+            MapPackDownloads.note(part, .notAsked)
+        }
         log.notice("map pack \(city.assetPackID, privacy: .public) removed by the player")
         return true
     }
 
-    /// MAP-PACK-MANAGE: fetches `city`'s pack at the player's word (one
+    /// Decision 1229: removes a single optional prefecture part from the
+    /// device without disturbing the base pack or sibling prefectures.
+    static func remove(_ part: MapPackPart) async -> Bool {
+        guard isAvailable, !part.city.isCarried else { return false }
+        do {
+            try await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+        } catch {
+            log.notice("map pack \(part.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+            return false
+        }
+        MapPackChoices.set(part, removed: true)
+        MapPackChoices.set(part, wanted: false)
+        Copier(city: part.city, manager: AssetPackManager.shared, onlyFolder: part.folder).removeCopies()
+        MapPackDownloads.forget(part)
+        MapPackDownloads.note(part, .removed)
+        log.notice("map pack \(part.assetPackID, privacy: .public) removed by the player")
+        return true
+    }
+
+    /// MAP-PACK-MANAGE: fetches `city`'s base pack at the player's word (one
     /// they removed, or one that did not come), as at launch. Decision
     /// 1118: or one that comes only at their word, for the first time; it
     /// is fetched at every launch from then on, until they remove it.
@@ -276,7 +521,68 @@ enum MapPackDownloader {
         MapPackChoices.set(city, removed: false)
         if city.downloadsOnDemand { MapPackChoices.set(city, wanted: true) }
         MapPackDownloads.note(city, .downloading)
-        keepFetching(city, refetch: refetch)
+        keepFetching(.city(city), refetch: refetch)
+    }
+
+    /// Decision 1229: fetches a single optional prefecture part at the player's
+    /// word (or automatic on-demand trigger). If the city's base pack is not
+    /// yet downloaded or downloading, starts fetching the base pack as well.
+    static func download(_ part: MapPackPart) {
+        guard isAvailable else { return }
+        switch MapPackDownloads.status(part.city) {
+        case .notAsked, .removed, .failed, .refused:
+            download(part.city)
+        default:
+            break
+        }
+        var refetch = false
+        switch MapPackDownloads.status(part) {
+        case .refused, .failed:
+            refetch = !part.city.isCarried
+        default:
+            break
+        }
+        MapPackChoices.set(part, removed: false)
+        MapPackChoices.set(part, wanted: true)
+        MapPackDownloads.note(part, .downloading)
+        keepFetching(.part(part), refetch: refetch)
+    }
+
+    /// Decision 1229: downloads the base pack (if needed) and every optional
+    /// prefecture part of `city` that is not already downloaded or downloading.
+    static func downloadAllParts(of city: OverseasMap) {
+        guard isAvailable, city.supportsPartDownloads else { return }
+        switch MapPackDownloads.status(city) {
+        case .notAsked, .removed, .failed, .refused:
+            download(city)
+        default:
+            break
+        }
+        for part in city.parts {
+            switch MapPackDownloads.status(part) {
+            case .notAsked, .removed, .failed, .refused:
+                download(part)
+            default:
+                break
+            }
+        }
+    }
+
+    /// Decision 1229: removes all downloaded optional prefecture parts of
+    /// `city` while keeping the base pack intact.
+    @discardableResult
+    static func removeAllParts(of city: OverseasMap) async -> Bool {
+        guard isAvailable, !city.isCarried, city.supportsPartDownloads else { return false }
+        var allRemoved = true
+        for part in city.parts {
+            let st = MapPackDownloads.status(part)
+            if st == .downloaded || st == .earlier || isOnDevice(.part(part)) {
+                if !(await remove(part)) {
+                    allRemoved = false
+                }
+            }
+        }
+        return allRemoved
     }
 
     /// Compact, human-readable description of an `AssetPackManager` / XPC /
@@ -339,11 +645,10 @@ enum MapPackDownloader {
         }
     }
 
-    /// Decision 1118: has every asset pack of `city`'s map on the device
-    /// (`latest`: at its newest version), telling how much of the download
-    /// has come as it comes (``MapPackDownloads/noteProgress(_:_:)``): the
-    /// packs' sizes together, those done counted whole.
-    private static func ensure(_ ids: [String], of city: OverseasMap, latest: Bool = false) async throws {
+    /// Decision 1118 & 1229: ensures `ids` for `target` are locally available
+    /// (`latest`: at their newest version), reporting progress to
+    /// ``MapPackDownloads/noteProgress``.
+    private static func ensure(_ ids: [String], for target: Target, latest: Bool = false) async throws {
         let manager = AssetPackManager.shared
         let (packs, manifestSummary) = try await resolvePacks(ids, from: manager)
         let total = Double(max(packs.reduce(0) { $0 + $1.downloadSize }, 1))
@@ -353,7 +658,7 @@ enum MapPackDownloader {
             let watch = Task.detached { [done] in
                 for await update in manager.statusUpdates(forAssetPackWithID: pack.id) {
                     if case let .downloading(_, progress) = update {
-                        MapPackDownloads.noteProgress(city, (done + progress.fractionCompleted * size) / total)
+                        MapPackDownloader.noteProgress(target, (done + progress.fractionCompleted * size) / total)
                     }
                 }
             }
@@ -369,19 +674,19 @@ enum MapPackDownloader {
                 throw FetchError(text: "ensure(\(shortID) v\(pack.version), latest=\(latest), manifest=[\(manifestSummary)]): \(describeError(error))")
             }
             done += size
-            MapPackDownloads.noteProgress(city, done / total)
+            noteProgress(target, done / total)
         }
     }
 
-    /// Fetches `city`'s pack and takes it, or says why it is worth asking
-    /// for again. Decision 991: every asset pack its map is in
-    /// (``OverseasMap/assetPackIDs``), the city's own first; it is taken
-    /// once all of them are on the device. `refetch`: see
-    /// ``keepFetching(_:refetch:)``.
-    private static func fetch(_ city: OverseasMap, refetch: Bool = false, manualUpdate: Bool = false) async -> Outcome {
+    /// Fetches `target`'s pack and takes it, or says why it is worth asking
+    /// for again. Preserves PR #3244 iOS 27 manifest + iOS 26.4 latest +
+    /// 3-step stale-cache `-88404` recovery per single `Target`, plus
+    /// REVIEW-L47 single-refetch guards.
+    private static func fetch(_ target: Target, refetch: Bool = false, manualUpdate: Bool = false) async -> Outcome {
         var refetched = false
         var updateError: String?
         var refetchError: String?
+        let ids = target.fetchPackIDs
         do {
             let manager = AssetPackManager.shared
             // 0.6.0 (164) on iOS 27.3: on-demand packs returned Commerce -88404
@@ -390,151 +695,128 @@ enum MapPackDownloader {
             // `checkForUpdates()`, asking for `requireLatestVersion: true`, or
             // clearing stale local pack metadata. Recover in place before failing.
             do {
-                try await ensure(city.assetPackIDs, of: city, latest: false)
+                try await ensure(ids, for: target, latest: false)
             } catch let initialError {
                 let initialText = describeError(initialError)
-                log.notice("map pack \(city.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
+                log.notice("map pack \(target.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
                 _ = try? await manager.checkForUpdates()
-                MapPackDownloads.restartProgress(city)
+                restartProgress(target)
                 do {
-                    try await ensure(city.assetPackIDs, of: city, latest: true)
+                    try await ensure(ids, for: target, latest: true)
                 } catch let latestError {
                     let latestText = describeError(latestError)
-                    let hasUsableCopy = MapPackDownloads.pack(city) != nil
-                        || take(city, from: manager, expected: nil) == nil
-                    guard !city.isCarried, refetch || !hasUsableCopy else {
+                    // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
+                    let shouldCleanRetry = !target.isCarried
+                        && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
+                    guard shouldCleanRetry else {
                         throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText)")
                     }
-                    log.notice("map pack \(city.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
+                    log.notice("map pack \(target.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
                     refetched = true
-                    MapPackDownloads.forget(city)
-                    Copier(city: city, manager: manager).removeCopies()
-                    MapPackDownloads.note(city, .downloading)
-                    MapPackDownloads.restartProgress(city)
-                    for id in city.assetPackIDs {
+                    forgetForCleanRetry(target)
+                    Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                    note(target, .downloading)
+                    restartProgress(target)
+                    for id in ids {
                         try? await manager.remove(assetPackWithID: id)
                     }
                     _ = try? await manager.checkForUpdates()
                     do {
-                        try await ensure(city.assetPackIDs, of: city, latest: true)
+                        try await ensure(ids, for: target, latest: true)
                     } catch let cleanError {
                         let cleanText = describeError(cleanError)
                         throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)")
                     }
                 }
             }
-            var refusal = take(city, from: manager)
-            // DEBUG-138: a pack whose `pack.json` is not the app's own is the
-            // version an earlier build was given (0.6.0 (138) on the owner's
-            // iPhone kept 137's Hong Kong pack, uploaded again eight minutes
-            // before the build came out). The system looks for a new version
-            // only now and then, so ask it now, while the app is open, and
-            // take the new version once it is down.
-            // Decision 991: or a part of it is (a file it lists not at the
-            // listed size).
-            func isOld(_ refusal: MapPackDownloads.Refusal?) -> Bool {
-                if case .incomplete? = refusal, city.assetPackIDs.count > 1 { return true }
-                return refusal == .differsFromBundled
-            }
-            if isOld(refusal) {
-                // MAP-PACK-UPDATE (the owner, 2026-12-03: the new version
-                // sometimes came only after removing the map and
-                // downloading it again): only the packs the system named
-                // as updating were asked for at their newest version, so
-                // when it named none (the new version still processing,
-                // or its update already under way in the background) the
-                // earlier one was read and nothing was asked again in that
-                // launch. Every pack of the map is asked for at its newest
-                // version now, named or not (iOS 26.4 on; before it only
-                // the named ones can be), and an earlier one read is asked
-                // for again (``keepFetching(_:refetch:)``).
-                // MAP-PACK-99: what is on the device counted as all
-                // come; the new version's download starts from nothing.
-                MapPackDownloads.restartProgress(city)
+            var refusal = take(target, from: manager)
+            // DEBUG-138: a pack whose `pack.json` (or part file sizes) differ
+            // from the app's own is the version an earlier build was given.
+            // REVIEW-L47: skip redundant latest retry if clean retry already ran.
+            if !refetched, refusal == .differsFromBundled {
+                restartProgress(target)
                 let updating = (try? await manager.checkForUpdates()).map { $0.0 } ?? []
-                let named = city.assetPackIDs.filter(updating.contains)
-                var ids = named
-                if #available(iOS 26.4, *) { ids = city.assetPackIDs }
-                log.notice("map pack \(city.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(ids.count)")
-                if !ids.isEmpty {
-                    MapPackDownloads.note(city, .downloading)
-                    // MAP-PACK-UPDATE (0.6.0 (163)): catch errors from
-                    // `ensure(..., latest: true)` rather than jumping
-                    // straight out of `fetch` and skipping the `refetch`
-                    // remove-and-redownload path below.
+                let named = ids.filter(updating.contains)
+                var updateIDs = named
+                if #available(iOS 26.4, *) { updateIDs = ids }
+                log.notice("map pack \(target.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(updateIDs.count)")
+                if !updateIDs.isEmpty {
+                    note(target, .downloading)
                     do {
-                        try await ensure(ids, of: city, latest: true)
+                        try await ensure(updateIDs, for: target, latest: true)
                     } catch {
                         updateError = "latest: \(describeError(error).prefix(200))"
-                        log.notice("map pack \(city.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
+                        log.notice("map pack \(target.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
-                    refusal = take(city, from: manager)
+                    refusal = take(target, from: manager)
                 }
             }
             // MAP-PACK-UPDATE: at the player's word, a pack the newest
             // version of which did not come by asking, or that was not
             // taken, is removed and fetched whole: what removing it and
             // downloading it again in the settings did.
-            if refetch, refusal != nil, !city.isCarried {
-                log.notice("map pack \(city.assetPackID, privacy: .public) not the app's after updating (\(String(describing: refusal), privacy: .public)); removing it and fetching it whole")
+            // REVIEW-L47: guard `!refetched` and refresh via `checkForUpdates()` after remove.
+            if refetch, !refetched, refusal != nil, !target.isCarried {
+                log.notice("map pack \(target.assetPackID, privacy: .public) not the app's after updating (\(String(describing: refusal), privacy: .public)); removing it and fetching it whole")
                 refetched = true
-                MapPackDownloads.forget(city)
-                Copier(city: city, manager: manager).removeCopies()
-                MapPackDownloads.note(city, .downloading)
-                MapPackDownloads.restartProgress(city)
-                for id in city.assetPackIDs {
+                forgetForCleanRetry(target)
+                Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                note(target, .downloading)
+                restartProgress(target)
+                for id in ids {
                     try? await manager.remove(assetPackWithID: id)
                 }
+                _ = try? await manager.checkForUpdates()
                 do {
-                    try await ensure(city.assetPackIDs, of: city, latest: true)
+                    try await ensure(ids, for: target, latest: true)
                 } catch {
                     refetchError = "refetch latest: \(describeError(error).prefix(200))"
-                    log.notice("map pack \(city.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
-                    try await ensure(city.assetPackIDs, of: city, latest: false)
+                    log.notice("map pack \(target.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
+                    try await ensure(ids, for: target, latest: false)
                 }
-                refusal = take(city, from: manager)
+                refusal = take(target, from: manager)
                 if refusal == nil {
                     let parts = [
                         "fetched whole at the player's word",
                         updateError,
                         refetchError,
-                        MapPackDownloads.way(city),
+                        way(of: target),
                     ].compactMap { $0 }
-                    MapPackDownloads.noteWay(city, parts.joined(separator: "; "))
+                    noteWay(target, parts.joined(separator: "; "))
                 }
             }
-            // DEBUG-150: 0.6.0 (150) on the owner's iPhone: every pack was
-            // said to be on the device, yet not one of its files could be
-            // found (the day before, 147 read them). The system's copy is
-            // thrown away and fetched again, once each time this is asked.
-            // MAP-PACK-COPY: in an app that carries the city too, once a
-            // build (the player reads the carried one meanwhile), so a
-            // problem report tells whether fetching again mends it.
-            if refusal == .noManifest, !refetched, !city.isCarried || refetchOnceThisBuild(city) {
-                log.notice("map pack \(city.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
-                MapPackDownloads.note(city, .downloading)
-                MapPackDownloads.restartProgress(city)
-                for id in city.assetPackIDs {
+            // DEBUG-150: a pack said to be on the device whose files could not
+            // be found is thrown away and fetched again once.
+            let missingAfterEnsure: Bool = switch (target, refusal) {
+            case (.city, .some(.noManifest)): true
+            case (.part, .some(.noManifest)), (.part, .some(.incomplete)): true
+            default: false
+            }
+            if missingAfterEnsure, !refetched, !target.isCarried || refetchOnceThisBuild(target) {
+                log.notice("map pack \(target.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
+                note(target, .downloading)
+                restartProgress(target)
+                for id in ids {
                     try? await manager.remove(assetPackWithID: id)
                 }
                 _ = try? await manager.checkForUpdates()
-                try await ensure(city.assetPackIDs, of: city, latest: true)
-                refusal = take(city, from: manager)
+                try await ensure(ids, for: target, latest: true)
+                refusal = take(target, from: manager)
                 if refusal != nil {
-                    MapPackDownloads.addToClue(city, "fetched again")
+                    addToClue(target, "fetched again")
                 } else {
-                    MapPackDownloads.noteWay(city, ["fetched again", MapPackDownloads.way(city)].compactMap { $0 }.joined(separator: ", "))
+                    noteWay(target, ["fetched again", way(of: target)].compactMap { $0 }.joined(separator: ", "))
                 }
             }
             // Decision 858: the app carries no pack of the city, and the
             // one it lists has not come (a new version of the pack still
             // waits for its review, say): the one on the device is read
             // rather than none.
-            if refusal == .differsFromBundled, !city.isCarried {
-                let refusalClue = MapPackDownloads.clue(city)
-                let previousWay = MapPackDownloads.way(city)
-                let stillEarlier = refetched || manualUpdate || MapPackDownloads.updateStillEarlier(city)
-                if take(city, from: manager, expected: nil) == nil {
+            if refusal == .differsFromBundled, !target.isCarried {
+                let refusalClue = clue(of: target)
+                let previousWay = way(of: target)
+                let stillEarlier = refetched || manualUpdate || updateStillEarlier(of: target)
+                if take(target, from: manager, expected: nil) == nil {
                     var parts: [String] = []
                     if refetched {
                         parts.append("fetched whole at the player's word; server still gave an earlier version")
@@ -550,40 +832,40 @@ enum MapPackDownloader {
                     if let updateError { parts.append(updateError) }
                     if let refetchError { parts.append(refetchError) }
                     if let refusalClue { parts.append(refusalClue) }
-                    if let currentWay = MapPackDownloads.way(city) { parts.append(currentWay) }
+                    if let currentWay = way(of: target) { parts.append(currentWay) }
                     if !parts.isEmpty {
-                        MapPackDownloads.noteWay(city, parts.joined(separator: "; "))
+                        noteWay(target, parts.joined(separator: "; "))
                     }
                     if stillEarlier {
-                        MapPackDownloads.noteUpdateStillEarlier(city, true)
+                        noteUpdateStillEarlier(target, true)
                     }
-                    MapPackDownloads.note(city, .earlier)
-                    log.notice("map pack \(city.assetPackID, privacy: .public) used: not the version the app lists\(stillEarlier ? " (server still gave an earlier version after update)" : "", privacy: .public)")
+                    note(target, .earlier)
+                    log.notice("map pack \(target.assetPackID, privacy: .public) used: not the version the app lists\(stillEarlier ? " (server still gave an earlier version after update)" : "", privacy: .public)")
                     // MAP-PACK-UPDATE: and the listed one asked for again.
                     return .earlier
                 }
             }
             if let refusal {
-                if refetched { MapPackDownloads.addToClue(city, "fetched whole at the player's word") }
-                if let updateError { MapPackDownloads.addToClue(city, updateError) }
-                if let refetchError { MapPackDownloads.addToClue(city, refetchError) }
-                MapPackDownloads.note(city, .refused(refusal))
-                let clue = MapPackDownloads.clue(city) ?? ""
-                log.notice("map pack \(city.assetPackID, privacy: .public) not used: \(String(describing: refusal), privacy: .public) (\(clue, privacy: .public))")
+                if refetched { addToClue(target, "fetched whole at the player's word") }
+                if let updateError { addToClue(target, updateError) }
+                if let refetchError { addToClue(target, refetchError) }
+                note(target, .refused(refusal))
+                let clueText = clue(of: target) ?? ""
+                log.notice("map pack \(target.assetPackID, privacy: .public) not used: \(String(describing: refusal), privacy: .public) (\(clueText, privacy: .public))")
             } else {
-                MapPackDownloads.note(city, .downloaded)
-                log.notice("map pack \(city.assetPackID, privacy: .public) used")
+                note(target, .downloaded)
+                log.notice("map pack \(target.assetPackID, privacy: .public) used")
             }
             return .done
         } catch {
-            log.notice("map pack \(city.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
+            log.notice("map pack \(target.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
             // Decision 858: offline with another version of the pack on the
             // device, and no pack in the app: that one is read meanwhile
             // (taken once; asking again goes on).
-            let existingPack = MapPackDownloads.pack(city) != nil
-            if !city.isCarried, existingPack || take(city, from: AssetPackManager.shared, expected: nil) == nil {
+            let existingPack = hasUsablePack(target)
+            if !target.isCarried, existingPack || take(target, from: AssetPackManager.shared, expected: nil) == nil {
                 let errorText = "fetch error: \(describeError(error).prefix(240))"
-                let copied = MapPackDownloads.way(city).flatMap { $0.hasPrefix("copied out:") ? $0 : nil }
+                let copied = way(of: target).flatMap { $0.hasPrefix("copied out:") ? $0 : nil }
                 let parts = [
                     refetched ? "fetched whole at the player's word" : (manualUpdate ? "update asked at the player's word" : nil),
                     updateError,
@@ -591,35 +873,35 @@ enum MapPackDownloader {
                     errorText,
                     copied,
                 ].compactMap { $0 }
-                MapPackDownloads.noteWay(city, parts.joined(separator: "; "))
-                MapPackDownloads.note(city, .earlier)
+                noteWay(target, parts.joined(separator: "; "))
+                note(target, .earlier)
                 return .failed
             }
-            MapPackDownloads.note(city, .failed(describeError(error)))
+            note(target, .failed(describeError(error)))
             return .failed
         }
     }
 
-    /// MAP-PACK-COPY: whether `city`'s pack is to be fetched again now in
+    /// MAP-PACK-COPY: whether `target`'s pack is to be fetched again now in
     /// an app that carries it: the first time in this build of the app.
-    private static func refetchOnceThisBuild(_ city: OverseasMap) -> Bool {
+    private static func refetchOnceThisBuild(_ target: Target) -> Bool {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        let key = "mapPacks.refetchedInBuild.\(city.rawValue)"
+        let key = "mapPacks.refetchedInBuild.\(target.buildRefetchKey)"
         guard UserDefaults.standard.string(forKey: key) != build else { return false }
         UserDefaults.standard.set(build, forKey: key)
         return true
     }
 
-    /// Takes `city`'s pack as it lies on the device now (``MapPackDownloads``),
+    /// Takes `target`'s pack as it lies on the device now (``MapPackDownloads``),
     /// or says why not.
-    private static func take(_ city: OverseasMap, from manager: AssetPackManager) -> MapPackDownloads.Refusal? {
-        take(city, from: manager, expected: MapPack.carriedManifest(city))
+    private static func take(_ target: Target, from manager: AssetPackManager) -> MapPackDownloads.Refusal? {
+        take(target, from: manager, expected: MapPack.carriedManifest(target.city))
     }
 
     /// ``take(_:from:)`` against `expected`, the `pack.json` the download's
     /// must be (decision 858: the app's own copy of it); `nil` takes any
-    /// whole pack of the city.
-    private static func take(_ city: OverseasMap, from manager: AssetPackManager, expected: Data?) -> MapPackDownloads.Refusal? {
+    /// whole pack of `target`.
+    private static func take(_ target: Target, from manager: AssetPackManager, expected: Data?) -> MapPackDownloads.Refusal? {
         // Decision 819: each file is asked for by its own path. The URL
         // `url(for:)` gives for one file is of that file only: on the
         // owner's iPhone (0.6.0 (136)) the folder of `pack.json`'s held
@@ -631,6 +913,7 @@ enum MapPackDownloader {
         // DEBUG-150: what the system said when it could not give a file,
         // and, third, the shared folder searched for the file by its path
         // (looked through at most once, and only when needed).
+        let city = target.city
         var folderURLs: [String: URL?] = [:]
         var refusals: [String] = []
         var shared: [String: URL]?
@@ -648,10 +931,11 @@ enum MapPackDownloader {
             shared = found
             return found
         }
-        // MAP-PACK-COPY: fourth, each file copied out of the system's into
-        // the app's own folder through a file descriptor, which asks the
-        // system to stage nothing (``Copier``).
-        let copier = Copier(city: city, manager: manager)
+        // MAP-PACK-COPY & Decision 1229: fourth, each file copied out of the
+        // system's into the app's own folder through a file descriptor, scoped
+        // to `target.folderName` so one prefecture never wipes another.
+        let expectedSizes = expected.map(MapPackDownloads.listedFileSizes(in:)) ?? [:]
+        let copier = Copier(city: city, manager: manager, onlyFolder: target.folderName, expectedSizes: expectedSizes)
         let locators: [MapPackDownloads.Locator] = [
             { ask(city.assetPackPath(of: $0)) },
             { name in
@@ -665,20 +949,30 @@ enum MapPackDownloader {
             { sharedFiles()[city.assetPackPath(of: $0)] },
             { copier.locate($0) },
         ]
-        let refusal = MapPackDownloads.use(city, locators: locators, expected: expected)
+        let refusal: MapPackDownloads.Refusal? = switch target {
+        case let .city(city):
+            MapPackDownloads.use(city, locators: locators, expected: expected, removedParts: MapPackChoices.removedParts())
+        case let .part(part):
+            MapPackDownloads.usePart(part, locators: locators, expected: expected)
+        }
         if refusal == nil {
             if copier.used > 0 {
-                MapPackDownloads.noteWay(city, "copied out: \(copier.used) files, \(copier.copied) new")
+                noteWay(target, "copied out: \(copier.used) files, \(copier.copied) new")
             } else {
                 // Read the usual way: a copy left from before is not needed.
-                MapPackDownloads.noteWay(city, nil)
+                noteWay(target, nil)
                 copier.removeCopies()
             }
         }
-        if refusal == .noManifest {
+        let needsDiagnostics: Bool = switch (target, refusal) {
+        case (.city, .some(.noManifest)): true
+        case (.part, .some(.noManifest)), (.part, .some(.incomplete)): true
+        default: false
+        }
+        if needsDiagnostics {
             let said = refusals.isEmpty ? "url(for:) gave no error" : "url(for:) said \(refusals.joined(separator: " | "))"
             let copied = copier.errors.isEmpty ? "copy gave no error" : "copy said \(copier.errors.joined(separator: " | "))"
-            MapPackDownloads.addToClue(city, "\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))")
+            addToClue(target, "\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))")
         }
         return refusal
     }
@@ -701,11 +995,17 @@ enum MapPackDownloader {
     /// `url(for:)` stages the file it gives; `descriptor(for:)` opens the
     /// file and stages nothing, so each file is copied from it, once, into
     /// the app's own folder (`contents(at:)` when that fails), and read
-    /// from there. A copy is kept while its `pack.json` is the one the
-    /// system holds, and removed once the pack is read the usual way again.
+    /// from there. A copy is kept while its `pack.json` (or listed file size)
+    /// matches what the system holds, and removed once the pack is read the
+    /// usual way again.
     private final class Copier {
         let city: OverseasMap
         let manager: AssetPackManager
+        /// Decision 1229: when non-nil, scopes `removeCopies()` and new copies
+        /// to this single folder under `MapPacks/` so removing or refetching
+        /// one prefecture never wipes the base pack or sibling prefectures.
+        let onlyFolder: String?
+        let expectedSizes: [String: Int64]
         private var found: [String: URL?] = [:]
         /// Files handed over, and of them copied in this pass.
         private(set) var used = 0
@@ -713,9 +1013,11 @@ enum MapPackDownloader {
         /// What the system said when a file could not be copied (two at most).
         private(set) var errors: [String] = []
 
-        init(city: OverseasMap, manager: AssetPackManager) {
+        init(city: OverseasMap, manager: AssetPackManager, onlyFolder: String? = nil, expectedSizes: [String: Int64] = [:]) {
             self.city = city
             self.manager = manager
+            self.onlyFolder = onlyFolder
+            self.expectedSizes = expectedSizes
         }
 
         func locate(_ name: String) -> URL? {
@@ -726,9 +1028,12 @@ enum MapPackDownloader {
             return url
         }
 
-        /// The city's folder of copies and each of its parts'.
+        /// The folder(s) owned by this copier.
         private var folders: [URL] {
             guard let root = MapPackDownloader.copiesFolder else { return [] }
+            if let onlyFolder {
+                return [root.appendingPathComponent(onlyFolder, isDirectory: true)]
+            }
             return ([city.packFolder] + city.partFolders).map { root.appendingPathComponent($0, isDirectory: true) }
         }
 
@@ -739,12 +1044,27 @@ enum MapPackDownloader {
         }
 
         private func copy(_ name: String) -> URL? {
-            guard let root = MapPackDownloader.copiesFolder, let own = folders.first else { return nil }
+            guard let root = MapPackDownloader.copiesFolder else { return nil }
+            let own = root.appendingPathComponent(city.packFolder, isDirectory: true)
             let fileManager = FileManager.default
             let destination = MapPack.place(of: name, root: own)
+            let fileFolder = name.contains("/") ? String(name.prefix(while: { $0 != "/" })) : city.packFolder
+            // Decision 1229: do not copy files outside `onlyFolder`, but return
+            // an existing copy if it is already present on disk.
+            if let onlyFolder, fileFolder != onlyFolder {
+                return fileManager.fileExists(atPath: destination.path) ? destination : nil
+            }
             // `pack.json` is copied each time: when it is not the one copied
-            // before, nor is anything else, and the copies start again.
-            if name != "pack.json", fileManager.fileExists(atPath: destination.path) { return destination }
+            // before, the scoped folder's copies start again. For other files,
+            // reuse an existing copy only if it matches the expected size (when known).
+            if name != "pack.json", fileManager.fileExists(atPath: destination.path) {
+                if let want = expectedSizes[name] {
+                    let actual = (try? fileManager.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.int64Value
+                    if actual == want { return destination }
+                } else {
+                    return destination
+                }
+            }
             let path = city.assetPackPath(of: name)
             let pack = name.contains("/") ? "mappack-\(name.split(separator: "/")[0])" : city.assetPackID
             let staging = root.deletingLastPathComponent().appendingPathComponent("staging-\(UUID().uuidString)")

@@ -25,6 +25,25 @@ import Foundation
 // ``MapPackStatus/notAsked``, and the real-world data does not wait for it
 // (``MapPackDownloads/noteAbsent(_:)``).
 
+/// Decision 1229 (JAPAN-PACK-SPLIT Phase 2): an optional prefecture or region
+/// part of a multi-part map pack (such as `fukuoka-saga` of Japan's map) that
+/// downloads, updates, and can be removed independently of the base pack.
+public struct MapPackPart: Hashable, Sendable {
+    public let city: OverseasMap
+    /// Its folder beside the city's (`fukuoka-saga`, matching ``OverseasMap/partFolders``).
+    public let folder: String
+
+    public init(city: OverseasMap, folder: String) {
+        self.city = city
+        self.folder = folder
+    }
+
+    /// Its asset pack ID on App Store Connect (`mappack-<folder>`).
+    public var assetPackID: String {
+        "mappack-\(folder)"
+    }
+}
+
 /// The map packs downloaded apart from the app, shared by the task that
 /// downloads them and the loaders that read them.
 public enum MapPackDownloads {
@@ -38,6 +57,14 @@ public enum MapPackDownloads {
         var percents: [OverseasMap: Int] = [:]
         var updateStillEarlier: Set<OverseasMap> = []
         var asker: (@Sendable (OverseasMap) -> Void)?
+        // Decision 1229: per-part state for multi-part maps (Japan's prefectures).
+        var partStatuses: [MapPackPart: MapPackStatus] = [:]
+        var partClues: [MapPackPart: String] = [:]
+        var partWays: [MapPackPart: String] = [:]
+        var partPercents: [MapPackPart: Int] = [:]
+        var partUpdateStillEarlier: Set<MapPackPart> = []
+        var partFiles: [MapPackPart: [String: URL]] = [:]
+        var partAsker: (@Sendable (MapPackPart) -> Void)?
         var changes = 0
         var changesRead = 0
     }
@@ -88,13 +115,46 @@ public enum MapPackDownloads {
     /// of the city's `pack.json` (decision 858: the app carries it without
     /// the pack's files), which the download's must be byte for byte;
     /// `nil` takes any whole pack of the city.
+    ///
+    /// Decision 1229: for multi-part maps, only base files (without `/`) are
+    /// required for city readiness; non-removed part folders are verified
+    /// independently and omitted cleanly when absent or incomplete.
     @discardableResult
-    public static func use(_ city: OverseasMap, locators: [Locator], expected: Data?) -> Refusal? {
-        let found = inspect(city, locators: locators, expected: expected)
+    public static func use(_ city: OverseasMap, locators: [Locator], expected: Data?, removedParts: Set<String> = []) -> Refusal? {
+        let found = inspect(city, locators: locators, expected: expected, removedParts: removedParts)
         store.lock.lock()
         defer { store.lock.unlock() }
         switch found {
-        case let .success(pack):
+        case let .success(inspected):
+            var pack = inspected.pack
+            if var active = pack.activeParts {
+                var mergedFiles = pack.locatedFiles
+                for (folder, partURLs) in inspected.verifiedParts {
+                    store.partFiles[MapPackPart(city: city, folder: folder)] = partURLs
+                }
+                for folder in removedParts {
+                    store.partFiles.removeValue(forKey: MapPackPart(city: city, folder: folder))
+                }
+                let manifestFiles = inspected.manifest.files
+                for (part, storedURLs) in store.partFiles where part.city == city && !removedParts.contains(part.folder) && !active.contains(part.folder) {
+                    let prefix = "\(part.folder)/"
+                    let listed = manifestFiles.filter { $0.key.hasPrefix(prefix) }
+                    guard !listed.isEmpty else { continue }
+                    let stillValid = listed.allSatisfy { name, entry in
+                        guard let url = storedURLs[name],
+                              let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+                        else { return false }
+                        return bytes == entry.bytes
+                    }
+                    if stillValid {
+                        active.insert(part.folder)
+                        for (name, url) in storedURLs {
+                            mergedFiles[name] = url
+                        }
+                    }
+                }
+                pack = MapPack(root: pack.root, files: mergedFiles, activeParts: active)
+            }
             store.packs[city] = pack
             store.clues[city] = nil
             store.changes += 1
@@ -105,7 +165,120 @@ public enum MapPackDownloads {
         }
     }
 
-    /// Forgets the download of `city`; the bundled pack is read again.
+    /// Decision 1229: verifies and activates a single optional part folder
+    /// (e.g. `fukuoka-saga`) from `locators` against `expected` (the city's
+    /// `pack.json`, or `nil` to accept non-empty earlier-version files).
+    /// Updates ``MapPack/activeParts`` and located URLs in place, increments
+    /// ``changes``, and posts ``statusChanged`` when the active pack changed.
+    @discardableResult
+    public static func usePart(_ part: MapPackPart, locators: [Locator], expected: Data?) -> Refusal? {
+        func size(_ url: URL) -> Int64? {
+            (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+        }
+        let manifestData: Data?
+        if let expected {
+            manifestData = expected
+        } else {
+            let existingPack = pack(part.city)
+            manifestData = (try? existingPack?.file("pack", "json"))
+                ?? MapPack.carriedManifest(part.city)
+                ?? locators.compactMap({ $0("pack.json") }).compactMap({ try? Data(contentsOf: $0) }).first
+        }
+        guard let manifestData,
+              let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData)
+        else {
+            store.lock.lock()
+            store.partClues[part] = "no pack.json available for part \(part.folder)"
+            store.lock.unlock()
+            return .noManifest
+        }
+        guard manifest.id == part.city.packFolder else {
+            store.lock.lock()
+            store.partClues[part] = "pack.json is of \(manifest.id)"
+            store.lock.unlock()
+            return .otherCity(manifest.id)
+        }
+        let prefix = "\(part.folder)/"
+        let entries = manifest.files.filter { $0.key.hasPrefix(prefix) }.sorted { $0.key < $1.key }
+        guard !entries.isEmpty else {
+            store.lock.lock()
+            store.partClues[part] = "pack.json lists no files for \(part.folder)"
+            store.lock.unlock()
+            return .noManifest
+        }
+        var found: [String: URL] = [:]
+        var missing: String?
+        var sizeMismatch = false
+        var mismatchDetails: [String] = []
+        for (name, entry) in entries {
+            var exactHit: URL?
+            var nonEmptyHit: (url: URL, bytes: Int64)?
+            for locate in locators {
+                guard let url = locate(name), let bytes = size(url), bytes > 0 else { continue }
+                if bytes == entry.bytes {
+                    exactHit = url
+                    break
+                }
+                if nonEmptyHit == nil {
+                    nonEmptyHit = (url, bytes)
+                }
+            }
+            if let exactHit {
+                found[name] = exactHit
+            } else if expected == nil, let nonEmptyHit {
+                found[name] = nonEmptyHit.url
+            } else if let nonEmptyHit {
+                sizeMismatch = true
+                mismatchDetails.append("\(name) listed \(entry.bytes) B, saw \(nonEmptyHit.bytes) B at \(shortened(nonEmptyHit.url))")
+            } else {
+                if missing == nil { missing = name }
+            }
+        }
+        if let missing {
+            let tried = locators.compactMap { $0(missing) }.map { url in
+                "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")"
+            }
+            store.lock.lock()
+            store.partClues[part] = "found \(found.count) of \(entries.count) files for \(part.folder); \(missing) listed \(manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
+            store.lock.unlock()
+            return .incomplete(missing)
+        }
+        if sizeMismatch {
+            store.lock.lock()
+            store.partClues[part] = mismatchDetails.joined(separator: "; ")
+            store.lock.unlock()
+            return .differsFromBundled
+        }
+        store.lock.lock()
+        store.partFiles[part] = found
+        store.partClues[part] = nil
+        var updatedPack = false
+        if let existing = store.packs[part.city] {
+            var merged = existing.locatedFiles
+            for (name, url) in found {
+                merged[name] = url
+            }
+            let active = (existing.activeParts ?? Set()).union([part.folder])
+            store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
+            store.changes += 1
+            updatedPack = true
+        }
+        store.lock.unlock()
+        if updatedPack {
+            NotificationCenter.default.post(name: statusChanged, object: nil)
+        }
+        return nil
+    }
+
+    /// Decision 1229: convenience overload of ``usePart(_:locators:expected:)``
+    /// looking under `root` via ``MapPack/place(of:root:)``.
+    @discardableResult
+    public static func usePart(_ part: MapPackPart, root: URL, expected: Data?) -> Refusal? {
+        usePart(part, locators: [{ MapPack.place(of: $0, root: root) }], expected: expected)
+    }
+
+    /// Forgets the download of `city` and all of its optional parts; the
+    /// bundled pack is read again.
     public static func forget(_ city: OverseasMap) {
         store.lock.lock()
         defer { store.lock.unlock() }
@@ -116,6 +289,54 @@ public enum MapPackDownloads {
         store.absent.remove(city)
         store.percents[city] = nil
         store.updateStillEarlier.remove(city)
+        store.partStatuses = store.partStatuses.filter { $0.key.city != city }
+        store.partClues = store.partClues.filter { $0.key.city != city }
+        store.partWays = store.partWays.filter { $0.key.city != city }
+        store.partPercents = store.partPercents.filter { $0.key.city != city }
+        store.partUpdateStillEarlier = store.partUpdateStillEarlier.filter { $0.city != city }
+        store.partFiles = store.partFiles.filter { $0.key.city != city }
+    }
+
+    /// Decision 1229: forgets only the base pack record of `city` during a
+    /// base-pack clean retry/refetch without clearing optional part statuses
+    /// or verified part file mappings.
+    public static func forgetBase(_ city: OverseasMap) {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        store.clues[city] = nil
+        store.ways[city] = nil
+        store.percents[city] = nil
+        store.updateStillEarlier.remove(city)
+    }
+
+    /// Decision 1229: forgets a single optional part `part`, removing it from
+    /// ``pack(_:)``'s ``MapPack/activeParts`` and located URLs, incrementing
+    /// ``changes``, and posting ``statusChanged``.
+    public static func forget(_ part: MapPackPart) {
+        store.lock.lock()
+        var changed = false
+        if store.partFiles.removeValue(forKey: part) != nil {
+            changed = true
+        }
+        if let existing = store.packs[part.city] {
+            var active = existing.activeParts ?? Set(part.city.partFolders)
+            let removedPart = active.remove(part.folder) != nil
+            let prefix = "\(part.folder)/"
+            let located = existing.locatedFiles.filter { !$0.key.hasPrefix(prefix) }
+            if removedPart || located.count != existing.locatedFiles.count || existing.activeParts == nil {
+                store.packs[part.city] = MapPack(root: existing.root, files: located, activeParts: active)
+                store.changes += 1
+                changed = true
+            }
+        }
+        if store.partStatuses.removeValue(forKey: part) != nil { changed = true }
+        store.partClues[part] = nil
+        store.partWays[part] = nil
+        store.partPercents[part] = nil
+        store.partUpdateStillEarlier.remove(part)
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
 
     /// MAP-PACK-COPY: how the download of `city` that was taken was read,
@@ -334,6 +555,126 @@ public enum MapPackDownloads {
         return true
     }
 
+    // MARK: - Decision 1229: per-part download state
+
+    /// How the download of `part` stands in this run of the app;
+    /// ``MapPackStatus/bundled`` until the app says otherwise.
+    public static func status(_ part: MapPackPart) -> MapPackStatus {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partStatuses[part] ?? .bundled
+    }
+
+    /// Keeps how the download of `part` stands and posts ``statusChanged``
+    /// when it moves.
+    public static func note(_ part: MapPackPart, _ status: MapPackStatus) {
+        store.lock.lock()
+        let changed = (store.partStatuses[part] ?? .bundled) != status
+        store.partStatuses[part] = status
+        if status != .downloading { store.partPercents[part] = nil }
+        if status != .downloading && status != .earlier { store.partUpdateStillEarlier.remove(part) }
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// How much of `part`'s download has come, of 100; `nil` when it is not
+    /// downloading or nothing was heard of it yet.
+    public static func percent(_ part: MapPackPart) -> Int? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partPercents[part]
+    }
+
+    /// Keeps how much of `part`'s download has come (`fraction`, 0 to 1)
+    /// while it is ``MapPackStatus/downloading``.
+    public static func noteProgress(_ part: MapPackPart, _ fraction: Double) {
+        guard fraction.isFinite else { return }
+        let percent = min(99, max(0, Int(fraction * 100)))
+        store.lock.lock()
+        let moved = store.partStatuses[part] == .downloading && percent > (store.partPercents[part] ?? -1)
+        if moved { store.partPercents[part] = percent }
+        store.lock.unlock()
+        if moved { NotificationCenter.default.post(name: progressChanged, object: nil) }
+    }
+
+    /// Resets `part`'s download progress for a fresh download attempt.
+    public static func restartProgress(_ part: MapPackPart) {
+        store.lock.lock()
+        let moved = store.partPercents.removeValue(forKey: part) != nil
+        store.lock.unlock()
+        if moved { NotificationCenter.default.post(name: progressChanged, object: nil) }
+    }
+
+    /// What was seen of the last refused download of `part`, for a problem
+    /// report; `nil` once taken.
+    public static func clue(_ part: MapPackPart) -> String? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partClues[part]
+    }
+
+    /// Adds `text` to the ``clue(_:)-swift.type.method`` of `part`.
+    public static func addToClue(_ part: MapPackPart, _ text: String) {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        store.partClues[part] = [store.partClues[part], text].compactMap { $0 }.joined(separator: "; ")
+    }
+
+    /// How `part`'s download was read when not the usual way, for a problem
+    /// report; `nil` clears it.
+    public static func noteWay(_ part: MapPackPart, _ text: String?) {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        store.partWays[part] = text
+    }
+
+    /// What ``noteWay(_:_:)`` last said of `part`.
+    public static func way(_ part: MapPackPart) -> String? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partWays[part]
+    }
+
+    /// Whether a player-asked update of `part` still received an earlier
+    /// version from the server.
+    public static func updateStillEarlier(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partUpdateStillEarlier.contains(part)
+    }
+
+    /// Keeps whether a player-asked update of `part` still received an
+    /// earlier version from the server.
+    public static func noteUpdateStillEarlier(_ part: MapPackPart, _ stillEarlier: Bool) {
+        store.lock.lock()
+        let changed = stillEarlier
+            ? store.partUpdateStillEarlier.insert(part).inserted
+            : store.partUpdateStillEarlier.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1229: the app's hook to fetch an optional prefecture part on
+    /// demand (``ask(_:)-swift.type.method``); `nil` in an app that downloads none.
+    public static func setPartAsker(_ asker: (@Sendable (MapPackPart) -> Void)?) {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        store.partAsker = asker
+    }
+
+    /// Decision 1229: asks for `part` when the player starts, opens a save,
+    /// buys land, or acquires a real line in that prefecture and it is
+    /// neither downloaded, downloading, nor removed by the player.
+    @discardableResult
+    public static func ask(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        let asker = (store.partStatuses[part] ?? .bundled).canBeAsked ? store.partAsker : nil
+        store.lock.unlock()
+        guard let asker else { return false }
+        asker(part)
+        return true
+    }
+
     /// Decision 858: waits, at most `timeout` seconds, until the download
     /// of each of `cities` has answered (taken, refused or failed), for
     /// the real-world data to read a city whose pack only a download
@@ -362,16 +703,48 @@ public enum MapPackDownloads {
 
     /// The downloads of `cities` in one line for a problem report, reasons
     /// and all ("mappack-hongkong used"); `nil` when there are none.
+    /// Decision 1229: appends compact non-`notAsked`/non-`bundled` part
+    /// status summaries for multi-part cities while keeping the
+    /// `mappack-<folder> <status>` prefix intact.
     public static func report(of cities: Set<OverseasMap> = OverseasMaps.open) -> String? {
         let parts = OverseasMap.allCases.filter(cities.contains).map { city -> String in
-            let line = "\(city.assetPackID) \(status(city).reportText)"
-            switch status(city) {
-            case .refused: if let clue = clue(city) { return "\(line) (\(clue))" }
-            case .downloaded: if let way = way(city) { return "\(line) (\(way))" }
+            let cityStatus = status(city)
+            var line = "\(city.assetPackID) \(cityStatus.reportText)"
+            switch cityStatus {
+            case .refused: if let clue = clue(city) { line = "\(line) (\(clue))" }
+            case .downloaded: if let way = way(city) { line = "\(line) (\(way))" }
             case .earlier:
-                if let way = way(city) { return "\(line) (\(way))" }
-                if updateStillEarlier(city) { return "\(line) (server still gave an earlier version after update)" }
+                if let way = way(city) {
+                    line = "\(line) (\(way))"
+                } else if updateStillEarlier(city) {
+                    line = "\(line) (server still gave an earlier version after update)"
+                }
             default: break
+            }
+            if city.supportsPartDownloads {
+                let partNotes = city.parts.compactMap { part -> String? in
+                    let partStatus = status(part)
+                    guard partStatus != .bundled && partStatus != .notAsked else { return nil }
+                    let short = part.folder.hasPrefix("\(city.packFolder)-")
+                        ? String(part.folder.dropFirst(city.packFolder.count + 1))
+                        : part.folder
+                    var item = "\(short): \(partStatus.reportText)"
+                    switch partStatus {
+                    case .refused: if let clue = clue(part) { item += " (\(clue))" }
+                    case .downloaded: if let way = way(part) { item += " (\(way))" }
+                    case .earlier:
+                        if let way = way(part) {
+                            item += " (\(way))"
+                        } else if updateStillEarlier(part) {
+                            item += " (server still gave an earlier version after update)"
+                        }
+                    default: break
+                    }
+                    return item
+                }
+                if !partNotes.isEmpty {
+                    line += " [\(partNotes.joined(separator: ", "))]"
+                }
             }
             return line
         }
@@ -408,9 +781,20 @@ public enum MapPackDownloads {
         let clue: String
     }
 
+    private struct Inspected {
+        let pack: MapPack
+        let manifest: Manifest
+        let verifiedParts: [String: [String: URL]]
+    }
+
     /// ``check(_:root:bundled:)`` with each file looked for by `locators`
     /// in turn: the pack it would read, or why not with what was seen.
-    private static func inspect(_ city: OverseasMap, locators: [Locator], expected: Data?) -> Result<MapPack, Refused> {
+    /// Decision 1229: requires only base files (names without `/`) for city
+    /// readiness; verifies each non-removed part folder independently and
+    /// includes verified parts in ``MapPack/activeParts``.
+    private static func inspect(
+        _ city: OverseasMap, locators: [Locator], expected: Data?, removedParts: Set<String> = []
+    ) -> Result<Inspected, Refused> {
         func size(_ url: URL) -> Int64? {
             (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
         }
@@ -466,18 +850,22 @@ public enum MapPackDownloads {
         // to hold a mismatched `pack.json` so stale files cannot mix in.
         let rotated = Array(chosen.index ..< locators.count) + Array(0 ..< chosen.index)
         let searchOrder = (matched != nil && expected != nil) ? rotated.filter { !staleLocators.contains($0) } : rotated
-        // Every file it lists: the first place in `searchOrder` that holds it
-        // at its size.
+        // Decision 1229: split base files (required for city readiness) from
+        // optional prefecture part files (`<partFolder>/*`, verified per part).
+        let sortedEntries = chosen.manifest.files.sorted(by: { $0.key < $1.key })
+        let baseEntries = sortedEntries.filter { !$0.key.contains("/") }
+        var partGroups: [String: [(key: String, value: Manifest.Entry)]] = [:]
+        for entry in sortedEntries where entry.key.contains("/") {
+            let folder = String(entry.key.prefix(while: { $0 != "/" }))
+            partGroups[folder, default: []].append(entry)
+        }
+        // Every base file it lists: the first place in `searchOrder` that
+        // holds it at its size.
         // CRASH-159: each locator is asked once per file, in a plain loop.
-        // `lazy.compactMap { … }.first` asked the one that answered twice
-        // (once to find it, once to read it) and unwrapped the second
-        // answer by force: a locator that answered differently the second
-        // time (the system's `url(for:)` failing then, a file's size
-        // changing while it is written) stopped the app, 0.6.0 (159).
         var files: [String: URL] = [:]
         var byLocator = Array(repeating: 0, count: locators.count)
         var missing: String?
-        for (name, entry) in chosen.manifest.files.sorted(by: { $0.key < $1.key }) {
+        for (name, entry) in baseEntries {
             var hit: (index: Int, url: URL)?
             for index in searchOrder {
                 if let url = locators[index](name), size(url) == entry.bytes {
@@ -498,7 +886,7 @@ public enum MapPackDownloads {
             let tried = searchOrder.compactMap { locators[$0](missing) }.map { url in "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")" }
             return .failure(Refused(
                 refusal: .incomplete(missing),
-                clue: "found \(found) of \(chosen.manifest.files.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
+                clue: "found \(found) of \(baseEntries.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
             ))
         }
         if let carried = expected, carried != chosen.data {
@@ -509,7 +897,45 @@ public enum MapPackDownloads {
                 clue: "pack.json in \(describe(root)), \(chosen.data.count) B\(byLoc); the app's \(carried.count) B"
             ))
         }
-        return .success(MapPack(root: root, files: files))
+        let activeParts: Set<String>?
+        var verifiedParts: [String: [String: URL]] = [:]
+        if partGroups.isEmpty {
+            activeParts = nil
+        } else {
+            var active: Set<String> = []
+            for folder in partGroups.keys.sorted() where !removedParts.contains(folder) {
+                let entries = partGroups[folder] ?? []
+                var partLocated: [String: URL] = [:]
+                var complete = !entries.isEmpty
+                for (name, entry) in entries {
+                    var hit: URL?
+                    for index in searchOrder {
+                        if let url = locators[index](name), size(url) == entry.bytes {
+                            hit = url
+                            break
+                        }
+                    }
+                    guard let hit else {
+                        complete = false
+                        break
+                    }
+                    partLocated[name] = hit
+                }
+                if complete {
+                    active.insert(folder)
+                    verifiedParts[folder] = partLocated
+                    for (name, url) in partLocated where url != MapPack.place(of: name, root: root) {
+                        files[name] = url
+                    }
+                }
+            }
+            activeParts = active
+        }
+        return .success(Inspected(
+            pack: MapPack(root: root, files: files, activeParts: activeParts),
+            manifest: chosen.manifest,
+            verifiedParts: verifiedParts
+        ))
     }
 
     /// The last three parts of `url`'s path ("…/MapPacks/hongkong/pack.json"),
@@ -533,6 +959,36 @@ public enum MapPackDownloads {
         guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return nil }
         let bytes = manifest.files.values.reduce(Int64(0)) { $0 + $1.bytes }
         return max(1, Int((bytes + 500_000) / 1_000_000))
+    }
+
+    /// Decision 1229: how large the base pack (files without a part-folder
+    /// prefix) listed in `manifest` is, in megabytes, at least 1; `nil` for
+    /// a `pack.json` out of shape or with no base files.
+    public static func baseMegabytes(listedIn manifest: Data) -> Int? {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return nil }
+        let base = manifest.files.filter { !$0.key.contains("/") }
+        guard !base.isEmpty else { return nil }
+        let bytes = base.values.reduce(Int64(0)) { $0 + $1.bytes }
+        return max(1, Int((bytes + 500_000) / 1_000_000))
+    }
+
+    /// Decision 1229: how large the optional part `folder` listed in
+    /// `manifest` is, in megabytes, at least 1; `nil` for a `pack.json` out
+    /// of shape or with no files in `folder`.
+    public static func partMegabytes(_ folder: String, listedIn manifest: Data) -> Int? {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return nil }
+        let prefix = "\(folder)/"
+        let partFiles = manifest.files.filter { $0.key.hasPrefix(prefix) }
+        guard !partFiles.isEmpty else { return nil }
+        let bytes = partFiles.values.reduce(Int64(0)) { $0 + $1.bytes }
+        return max(1, Int((bytes + 500_000) / 1_000_000))
+    }
+
+    /// Decision 1229: the expected byte sizes listed in `manifest`, by file
+    /// name (`pack.json`'s `files` table); empty if `manifest` cannot be read.
+    public static func listedFileSizes(in manifest: Data) -> [String: Int64] {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return [:] }
+        return manifest.files.mapValues(\.bytes)
     }
 
     private struct Manifest: Decodable {
@@ -714,11 +1170,38 @@ extension OverseasMap {
         }
     }
 
-    /// Decision 1118: how large the city's map pack is, in megabytes (a
-    /// million bytes, as the system's settings count), by the app's own
-    /// copy of its `pack.json`; `nil` in an app without it.
+    /// Decision 1118: how large the city's initial map pack download is, in
+    /// megabytes (a million bytes, as the system's settings count), by the
+    /// app's own copy of its `pack.json`; `nil` in an app without it.
+    /// Decision 1229: for a multi-part map (``supportsPartDownloads``), this
+    /// is the base pack's size (``baseDownloadMegabytes``), since optional
+    /// prefecture parts download separately on demand.
     public var downloadMegabytes: Int? {
-        MapPack.carriedManifest(self).flatMap(MapPackDownloads.megabytes(listedIn:))
+        supportsPartDownloads ? baseDownloadMegabytes : MapPack.carriedManifest(self).flatMap(MapPackDownloads.megabytes(listedIn:))
+    }
+
+    /// Decision 1229: whether this city's map has optional prefecture/region
+    /// part packs that download and can be removed independently of its base.
+    public var supportsPartDownloads: Bool {
+        !partFolders.isEmpty
+    }
+
+    /// Decision 1229: the optional prefecture/region parts of this city's map,
+    /// in ``partFolders`` order.
+    public var parts: [MapPackPart] {
+        partFolders.map { MapPackPart(city: self, folder: $0) }
+    }
+
+    /// Decision 1229: how large the base pack (without optional part folders)
+    /// is in megabytes by the app's own `pack.json`; `nil` in an app without it.
+    public var baseDownloadMegabytes: Int? {
+        MapPack.carriedManifest(self).flatMap(MapPackDownloads.baseMegabytes(listedIn:))
+    }
+
+    /// Decision 1229: how large the optional part `folder` is in megabytes by
+    /// the app's own `pack.json`; `nil` if unavailable or unknown.
+    public func partDownloadMegabytes(_ folder: String) -> Int? {
+        MapPack.carriedManifest(self).flatMap { MapPackDownloads.partMegabytes(folder, listedIn: $0) }
     }
 
     /// Decision 776, later: the name of the settings' row of the city's
@@ -841,6 +1324,53 @@ public enum MapPackChoices {
         var cities = Self.wanted(in: defaults)
         if wanted { cities.insert(city) } else { cities.remove(city) }
         defaults.set(cities.map(\.rawValue).sorted(), forKey: wantedKey)
+    }
+
+    /// Decision 1229: the preferences key of optional part folders the player
+    /// explicitly removed in Settings.
+    public static let removedPartsKey = "mapPacks.removedParts"
+
+    /// Decision 1229: the optional part folders (`fukuoka-saga`, etc.) the
+    /// player explicitly removed, kept in `defaults`.
+    public static func removedParts(in defaults: UserDefaults = .standard) -> Set<String> {
+        Set(defaults.stringArray(forKey: removedPartsKey) ?? [])
+    }
+
+    /// Decision 1229: marks optional part `folder` as removed (or not) in
+    /// `defaults`.
+    public static func setPart(_ folder: String, removed: Bool, in defaults: UserDefaults = .standard) {
+        var folders = Self.removedParts(in: defaults)
+        if removed { folders.insert(folder) } else { folders.remove(folder) }
+        defaults.set(folders.sorted(), forKey: removedPartsKey)
+    }
+
+    /// Decision 1229: marks `part` as removed (or not) in `defaults`.
+    public static func set(_ part: MapPackPart, removed: Bool, in defaults: UserDefaults = .standard) {
+        setPart(part.folder, removed: removed, in: defaults)
+    }
+
+    /// Decision 1229: the preferences key of optional part folders the player
+    /// asked for or already had on the device.
+    public static let wantedPartsKey = "mapPacks.wantedParts"
+
+    /// Decision 1229: the optional part folders (`fukuoka-saga`, etc.) the
+    /// player asked for (or already had locally before Phase 2), kept in
+    /// `defaults`.
+    public static func wantedParts(in defaults: UserDefaults = .standard) -> Set<String> {
+        Set(defaults.stringArray(forKey: wantedPartsKey) ?? [])
+    }
+
+    /// Decision 1229: marks optional part `folder` as wanted (or not) in
+    /// `defaults`.
+    public static func setPart(_ folder: String, wanted: Bool, in defaults: UserDefaults = .standard) {
+        var folders = Self.wantedParts(in: defaults)
+        if wanted { folders.insert(folder) } else { folders.remove(folder) }
+        defaults.set(folders.sorted(), forKey: wantedPartsKey)
+    }
+
+    /// Decision 1229: marks `part` as wanted (or not) in `defaults`.
+    public static func set(_ part: MapPackPart, wanted: Bool, in defaults: UserDefaults = .standard) {
+        setPart(part.folder, wanted: wanted, in: defaults)
     }
 
     /// Decision 1118: what the app does at launch with the pack of a city
@@ -979,6 +1509,90 @@ public enum MapPackChoices {
         return language.text(
             "Remove the map of \(name) from this device? Your saves on it are kept and open again once you download it.",
             "要從這台裝置刪除\(name)的地圖嗎？這張地圖上的存檔會留著，重新下載後就能再開。"
+        )
+    }
+
+    // MARK: - Decision 1229: per-part Settings offers & prompts
+
+    /// Decision 1229: what the settings row of `part` offers.
+    public static func offer(_ part: MapPackPart, status: MapPackStatus, carried: Bool, playing: Bool) -> Offer {
+        offer(part.city, status: status, carried: carried, playing: playing)
+    }
+
+    /// Decision 1229: what the row of `part` says under its name for `offer`,
+    /// if anything.
+    public static func note(
+        _ offer: Offer, _ part: MapPackPart, in language: DisplayLanguage,
+        megabytes: Int? = nil, updateStillEarlier: Bool = false
+    ) -> String? {
+        switch offer {
+        case .inUse:
+            return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
+        case .get:
+            guard let megabytes else {
+                return language.text(
+                    "Downloads automatically when you start or expand into this prefecture.",
+                    "在這個縣開局或擴建進入時會自動下載。"
+                )
+            }
+            return language.text(
+                "About \(megabytes) MB. Downloads automatically when you start or expand into this prefecture.",
+                "約 \(megabytes) MB。在這個縣開局或擴建進入時會自動下載。"
+            )
+        case .update:
+            if updateStillEarlier {
+                return language.text(
+                    "The server is still offering the previous version. The new one may still be processing or in review; please try again later.",
+                    "伺服器目前仍提供舊版，新版可能仍在處理或審核中，請稍後再試。"
+                )
+            }
+            return language.text(
+                "A newer version of this prefecture pack is out. Tap Update to download it.",
+                "這個縣的地圖包有新版，按「更新」下載。"
+            )
+        case .none, .remove, .download:
+            return nil
+        }
+    }
+
+    /// Decision 1229: confirmation prompt before removing a single optional
+    /// prefecture pack `part`.
+    public static func confirmation(_ part: MapPackPart, in language: DisplayLanguage) -> String {
+        let name = part.city.partTitle(part.folder, in: language)
+        return language.text(
+            "Remove the map data for \(name) from this device? Un-downloaded prefectures still play on bare terrain and can be downloaded again anytime.",
+            "要從這台裝置刪除「\(name)」的地圖資料嗎？未下載的縣仍會顯示基本地形，隨時都能重新下載。"
+        )
+    }
+
+    /// Decision 1229: bulk action title to download every optional prefecture
+    /// pack of a multi-part map.
+    public static func downloadAllPartsTitle(in language: DisplayLanguage) -> String {
+        language.text("Download All Prefectures", "下載全部縣市")
+    }
+
+    /// Decision 1229: bulk action title to remove all downloaded optional
+    /// prefecture packs while keeping the base map.
+    public static func removeAllPartsTitle(in language: DisplayLanguage) -> String {
+        language.text("Remove Optional Prefectures", "刪除選用縣市")
+    }
+
+    /// Decision 1229: confirmation prompt before removing all optional
+    /// prefecture packs of `city`.
+    public static func removeAllPartsConfirmation(_ city: OverseasMap, in language: DisplayLanguage) -> String {
+        let name = city.pickerName(in: language)
+        return language.text(
+            "Remove all optional prefecture packs of \(name)? The base map stays on this device, and any prefecture can be downloaded again anytime.",
+            "要刪除\(name)所有選用縣市的地圖包嗎？基礎地圖會留著，各縣隨時都能重新下載。"
+        )
+    }
+
+    /// Decision 1229: collapsible section row title for optional prefecture
+    /// packs in Settings.
+    public static func prefecturePacksTitle(downloaded: Int, total: Int, in language: DisplayLanguage) -> String {
+        language.text(
+            "Prefecture Packs (\(downloaded)/\(total))",
+            "各縣地圖包（\(downloaded)/\(total)）"
         )
     }
 }

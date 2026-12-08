@@ -111,6 +111,12 @@ struct SettingsView: View {
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
+    /// Decision 1229: per-part download statuses & confirmation dialogs for
+    /// multi-part maps (Japan's optional prefecture packs).
+    @State private var mapPackPartStatuses: [MapPackPart: MapPackStatus] = [:]
+    @State private var mapPackPartUpdateStillEarlier: [MapPackPart: Bool] = [:]
+    @State private var removingMapPackPart: MapPackPart?
+    @State private var removingAllPartsCity: OverseasMap?
 
     var body: some View {
         NavigationStack {
@@ -456,11 +462,19 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.mapPack.\(city.rawValue)")
                 // MAP-PACK-MANAGE: remove the pack, or download it again.
                 mapPackAction(city, status: status)
+                // Decision 1229: per-prefecture independent download & removal.
+                if city.supportsPartDownloads {
+                    mapPackPartsGroup(city)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
                 for city in OverseasMaps.open {
                     mapPackStatuses[city] = MapPackDownloads.status(city)
                     mapPackUpdateStillEarlier[city] = MapPackDownloads.updateStillEarlier(city)
+                    for part in city.parts {
+                        mapPackPartStatuses[part] = MapPackDownloads.status(part)
+                        mapPackPartUpdateStillEarlier[part] = MapPackDownloads.updateStillEarlier(part)
+                    }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
@@ -540,6 +554,138 @@ struct SettingsView: View {
         if let note = MapPackChoices.note(
             offer, city, in: language, megabytes: city.downloadMegabytes, updateStillEarlier: stillEarlier
         ) {
+            Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Decision 1229: collapsible prefecture pack list and bulk controls for
+    /// multi-part maps (Japan's 7 optional prefecture packs).
+    @ViewBuilder
+    private func mapPackPartsGroup(_ city: OverseasMap) -> some View {
+        let language = DisplayLanguage.app
+        let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
+        let parts = city.parts
+        let downloadedCount = parts.count { part in
+            if city.isCarried { return true }
+            let st = mapPackPartStatuses[part] ?? MapPackDownloads.status(part)
+            return st == .downloaded || st == .earlier
+        }
+        DisclosureGroup {
+            ForEach(parts, id: \.self) { part in
+                let partStatus = mapPackPartStatuses[part] ?? MapPackDownloads.status(part)
+                LabeledContent {
+                    let _ = mapPackProgress
+                    Text(verbatim: partStatus.text(in: language, carried: city.isCarried, percent: MapPackDownloads.percent(part)))
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: city.partTitle(part.folder, in: language))
+                        if let mb = city.partDownloadMegabytes(part.folder) {
+                            Text(verbatim: language.text("About \(mb) MB", "約 \(mb) MB"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("settings.mapPackPart.\(part.folder)")
+                mapPackPartAction(part, status: partStatus, playing: playing)
+            }
+            if !city.isCarried {
+                let hasDownloadable = parts.contains { part in
+                    let st = mapPackPartStatuses[part] ?? MapPackDownloads.status(part)
+                    let offer = MapPackChoices.offer(part, status: st, carried: false, playing: playing)
+                    return offer == .get || offer == .download
+                }
+                if hasDownloadable {
+                    Button {
+                        MapPackDownloader.downloadAllParts(of: city)
+                    } label: {
+                        Label {
+                            Text(verbatim: MapPackChoices.downloadAllPartsTitle(in: language))
+                        } icon: {
+                            Image(systemName: "arrow.down.circle")
+                        }
+                    }
+                    .accessibilityIdentifier("settings.mapPack.\(city.rawValue).downloadAllParts")
+                }
+                if downloadedCount > 0 {
+                    Button(role: .destructive) {
+                        removingAllPartsCity = city
+                    } label: {
+                        Label {
+                            Text(verbatim: MapPackChoices.removeAllPartsTitle(in: language))
+                        } icon: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                    .disabled(playing)
+                    .accessibilityIdentifier("settings.mapPack.\(city.rawValue).removeAllParts")
+                    .confirmationDialog(
+                        Text(verbatim: MapPackChoices.removeAllPartsConfirmation(city, in: language)),
+                        isPresented: Binding(get: { removingAllPartsCity == city }, set: { if !$0 { removingAllPartsCity = nil } }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(role: .destructive) {
+                            Task { _ = await MapPackDownloader.removeAllParts(of: city) }
+                        } label: {
+                            Text(verbatim: MapPackChoices.removeAllPartsTitle(in: language))
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label {
+                Text(verbatim: MapPackChoices.prefecturePacksTitle(downloaded: downloadedCount, total: parts.count, in: language))
+            } icon: {
+                Image(systemName: "square.grid.2x2")
+            }
+            .accessibilityIdentifier("settings.mapPack.\(city.rawValue).parts")
+        }
+    }
+
+    /// Decision 1229: action buttons and notes for a single optional
+    /// prefecture pack row in Settings.
+    @ViewBuilder
+    private func mapPackPartAction(_ part: MapPackPart, status: MapPackStatus, playing: Bool) -> some View {
+        let language = DisplayLanguage.app
+        let offer = MapPackChoices.offer(part, status: status, carried: part.city.isCarried, playing: playing)
+        if offer == .update, let title = MapPackChoices.buttonTitle(.update, in: language) {
+            Button {
+                MapPackDownloader.update(part, refetch: !playing)
+            } label: {
+                Text(verbatim: title)
+            }
+            .accessibilityIdentifier("settings.mapPackPart.\(part.folder).update")
+        }
+        let removal = offer == .update ? (playing ? MapPackChoices.Offer.none : .remove) : offer
+        if let title = MapPackChoices.buttonTitle(removal, in: language) {
+            let downloads = removal == .download || removal == .get
+            Button(role: downloads ? nil : .destructive) {
+                if downloads {
+                    MapPackDownloader.download(part)
+                } else {
+                    removingMapPackPart = part
+                }
+            } label: {
+                Text(verbatim: title)
+            }
+            .disabled(removal == .inUse)
+            .accessibilityIdentifier("settings.mapPackPart.\(part.folder).action")
+            .confirmationDialog(
+                Text(verbatim: MapPackChoices.confirmation(part, in: language)),
+                isPresented: Binding(get: { removingMapPackPart == part }, set: { if !$0 { removingMapPackPart = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    Task { _ = await MapPackDownloader.remove(part) }
+                } label: {
+                    Text(verbatim: title)
+                }
+            }
+        }
+        let stillEarlier = mapPackPartUpdateStillEarlier[part] ?? MapPackDownloads.updateStillEarlier(part)
+        if let note = MapPackChoices.note(offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier) {
             Text(verbatim: note)
                 .font(.footnote)
                 .foregroundStyle(.secondary)

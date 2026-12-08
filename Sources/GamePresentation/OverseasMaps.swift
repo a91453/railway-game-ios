@@ -119,15 +119,28 @@ public struct MapPack: Sendable {
     /// name in `pack.json`.
     private let located: [String: URL]
 
+    /// Decision 1229 (JAPAN-PACK-SPLIT Phase 2): the verified, downloaded
+    /// optional part folders (`fukuoka-saga`, etc.) that may be read from
+    /// this pack; `nil` reads every part folder listed in `pack.json` (used
+    /// for bundled Debug packs and unsplit packs). Non-nil strictly limits
+    /// ``files(named:)`` to base files plus listed parts so stale or removed
+    /// part files on disk are never read.
+    public let activeParts: Set<String>?
+
+    var locatedFiles: [String: URL] { located }
+
     public init(root: URL) {
-        self.init(root: root, files: [:])
+        self.init(root: root, files: [:], activeParts: nil)
     }
 
     /// Decision 819: a pack whose files lie at `files` (by their names in
     /// `pack.json`); a file not among them is looked for in `root`.
-    public init(root: URL, files: [String: URL]) {
+    /// Decision 1229: `activeParts`, when non-nil, limits part-folder files
+    /// to those verified part folders.
+    public init(root: URL, files: [String: URL], activeParts: Set<String>? = nil) {
         self.root = root
         located = files
+        self.activeParts = activeParts
     }
 
     /// Where the pack's file `name` (its name in `pack.json`) lies.
@@ -156,9 +169,18 @@ public struct MapPack: Sendable {
 
     /// Decision 991: the files named `name` of the pack and of its parts
     /// (``place(of:root:)``) that are there: the pack's own first, then its
-    /// parts' in the order of their names.
+    /// parts' in the order of their names. Decision 1229: when
+    /// ``activeParts`` is non-nil, only verified active part folders are
+    /// included so un-downloaded or removed part files on disk are ignored.
     func files(named name: String) -> [URL] {
-        let parts = listedFiles.filter { $0.contains("/") && ($0 as NSString).lastPathComponent == name }
+        let parts = listedFiles.filter { entry in
+            guard entry.contains("/"), (entry as NSString).lastPathComponent == name else { return false }
+            if let activeParts {
+                let folder = String(entry.prefix(while: { $0 != "/" }))
+                return activeParts.contains(folder)
+            }
+            return true
+        }
         return ([name] + parts).map(url(of:)).filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 

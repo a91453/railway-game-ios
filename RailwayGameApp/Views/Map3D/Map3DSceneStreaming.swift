@@ -367,7 +367,7 @@ final class Map3DSceneCache {
                       base: Map3DBuiltScene? = nil) -> Task<Map3DBuiltScene, Never> {
         let vintageLines = session.vintageLineIDs
         let key = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
-                                facades: Map3DQuality.scenesKeepFacades, vintageLines: vintageLines)
+                                facades: Map3DQuality.scenesKeepFacades, vintageLines: vintageLines, mapPackChanges: MapPackDownloads.changes)
         if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: session.map3DWorld) {
             hold.reuse()
             return building

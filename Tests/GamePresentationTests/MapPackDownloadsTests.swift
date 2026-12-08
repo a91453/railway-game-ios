@@ -14,6 +14,7 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.forget(.rovaniemi)
         MapPackDownloads.forget(.fukuoka)
         MapPackDownloads.setAsker(nil)
+        MapPackDownloads.setPartAsker(nil)
         for folder in folders { try? FileManager.default.removeItem(at: folder) }
         super.tearDown()
     }
@@ -736,5 +737,158 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertTrue((10 ... 20).contains(hongKong), "\(hongKong)")
         XCTAssertNil(MapPackDownloads.megabytes(listedIn: Data("{}".utf8)))
         XCTAssertNil(OverseasMap.fukuoka.downloadMegabytes, "the tests' process carries no pack.json")
+    }
+
+    // MARK: - Decision 1229: independent per-part Japan prefecture downloads
+
+    /// Multi-part city (Japan) becomes ready with base files alone; missing,
+    /// corrupt, or removed prefecture part folders are cleanly omitted from
+    /// `activeParts` and never read by `baseMapFiles`/`buildingsFiles`.
+    /// `usePart` and `forget(_ part:)` dynamically add/remove single parts,
+    /// increment `changes`, and post `statusChanged`.
+    func testMultiPartCityLoadsBaseAloneAndActivatesOrForgetsPartsIndependently() throws {
+        let top = FileManager.default.temporaryDirectory.appendingPathComponent("mappack-split-\(UUID().uuidString)")
+        folders.append(top)
+        let root = top.appendingPathComponent("fukuoka")
+        let sagaFolder = top.appendingPathComponent("fukuoka-saga")
+        let kumamotoFolder = top.appendingPathComponent("fukuoka-kumamoto")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let manifestText = """
+        {"id":"fukuoka","files":{"basemap.pmtiles":{"bytes":2},"buildings.pmtiles":{"bytes":3},"road_levels.dat":{"bytes":4},"fukuoka-saga/basemap.pmtiles":{"bytes":5},"fukuoka-saga/buildings.pmtiles":{"bytes":6},"fukuoka-kumamoto/basemap.pmtiles":{"bytes":7}}}
+        """
+        let manifestData = Data(manifestText.utf8)
+        try manifestData.write(to: root.appendingPathComponent("pack.json"))
+        try Data([1, 1]).write(to: root.appendingPathComponent("basemap.pmtiles"))
+        try Data([2, 2, 2]).write(to: root.appendingPathComponent("buildings.pmtiles"))
+        try Data([3, 3, 3, 3]).write(to: root.appendingPathComponent("road_levels.dat"))
+
+        // Missing base file still refuses the city.
+        try FileManager.default.removeItem(at: root.appendingPathComponent("road_levels.dat"))
+        XCTAssertEqual(MapPackDownloads.use(.fukuoka, root: root, bundled: nil), .incomplete("road_levels.dat"))
+        try Data([3, 3, 3, 3]).write(to: root.appendingPathComponent("road_levels.dat"))
+
+        // Missing optional part folders DO NOT fail city readiness.
+        XCTAssertNil(MapPackDownloads.use(.fukuoka, root: root, bundled: nil))
+        let baseOnly = try XCTUnwrap(MapPack.current(.fukuoka))
+        XCTAssertEqual(baseOnly.activeParts, [])
+        XCTAssertEqual(baseOnly.baseMapFiles.count, 1)
+        XCTAssertEqual(baseOnly.buildingsFiles.count, 1)
+
+        // Even if a corrupt/partial Saga folder lies on disk, activeParts stays empty
+        // and files(named:) ignores it.
+        try FileManager.default.createDirectory(at: sagaFolder, withIntermediateDirectories: true)
+        try Data([9, 9, 9, 9, 9]).write(to: sagaFolder.appendingPathComponent("basemap.pmtiles"))
+        XCTAssertNil(MapPackDownloads.use(.fukuoka, root: root, bundled: nil))
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, [])
+        XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 1)
+
+        // Complete Saga folder is excluded when listed in `removedParts`.
+        try Data([8, 8, 8, 8, 8, 8]).write(to: sagaFolder.appendingPathComponent("buildings.pmtiles"))
+        XCTAssertNil(MapPackDownloads.use(.fukuoka, locators: [{ MapPack.place(of: $0, root: root) }], expected: manifestData, removedParts: ["fukuoka-saga"]))
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, [])
+        XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 1)
+
+        // Activating Saga via `usePart` updates activeParts, increments changes, and posts statusChanged.
+        let saga = MapPackPart(city: .fukuoka, folder: "fukuoka-saga")
+        let kumamoto = MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")
+        XCTAssertEqual(saga.assetPackID, "mappack-fukuoka-saga")
+
+        let changesBeforeSaga = MapPackDownloads.changes
+        let addedSaga = expectation(forNotification: MapPackDownloads.statusChanged, object: nil)
+        XCTAssertNil(MapPackDownloads.usePart(saga, root: root, expected: manifestData))
+        wait(for: [addedSaga], timeout: 1)
+        XCTAssertEqual(MapPackDownloads.changes, changesBeforeSaga + 1)
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga"])
+        XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 2)
+        XCTAssertEqual(MapPack.current(.fukuoka)?.buildingsFiles.count, 2)
+
+        // Kumamoto missing -> .incomplete; wrong size -> .differsFromBundled; expected == nil -> accepted (.earlier fallback).
+        XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .incomplete("fukuoka-kumamoto/basemap.pmtiles"))
+        try FileManager.default.createDirectory(at: kumamotoFolder, withIntermediateDirectories: true)
+        try Data([4, 4, 4]).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
+        XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .differsFromBundled)
+        XCTAssertNil(MapPackDownloads.usePart(kumamoto, root: root, expected: nil))
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga", "fukuoka-kumamoto"])
+        XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 3)
+
+        // Forgetting Saga removes ONLY Saga from activeParts and located files, leaving Kumamoto intact.
+        let changesBeforeForget = MapPackDownloads.changes
+        let forgotSaga = expectation(forNotification: MapPackDownloads.statusChanged, object: nil)
+        MapPackDownloads.forget(saga)
+        wait(for: [forgotSaga], timeout: 1)
+        XCTAssertEqual(MapPackDownloads.changes, changesBeforeForget + 1)
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-kumamoto"])
+        XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 2)
+        XCTAssertEqual(MapPack.current(.fukuoka)?.buildingsFiles.count, 1)
+    }
+
+    /// Decision 1229: base/part size helpers match Japan's real `pack.json`,
+    /// per-part progress/status/asker work independently, and `report(of:)`
+    /// includes compact non-`notAsked` part summaries while preserving the
+    /// `mappack-fukuoka <status>` prefix.
+    func testBaseAndPartMegabytesAndPerPartDownloadState() throws {
+        XCTAssertTrue(OverseasMap.fukuoka.supportsPartDownloads)
+        XCTAssertFalse(OverseasMap.hongKong.supportsPartDownloads)
+        XCTAssertFalse(OverseasMap.rovaniemi.supportsPartDownloads)
+        XCTAssertEqual(OverseasMap.fukuoka.parts.map(\.folder), OverseasMap.fukuoka.partFolders)
+
+        let japan = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)?.file("pack", "json"))
+        let baseMB = try XCTUnwrap(MapPackDownloads.baseMegabytes(listedIn: japan))
+        XCTAssertTrue((90 ... 110).contains(baseMB), "base pack ~97 MB, got \(baseMB)")
+        var partSum = 0
+        for folder in OverseasMap.fukuoka.partFolders {
+            let mb = try XCTUnwrap(MapPackDownloads.partMegabytes(folder, listedIn: japan), folder)
+            XCTAssertTrue((25 ... 60).contains(mb), "\(folder): \(mb) MB")
+            partSum += mb
+        }
+        let totalMB = try XCTUnwrap(MapPackDownloads.megabytes(listedIn: japan))
+        XCTAssertLessThanOrEqual(abs((baseMB + partSum) - totalMB), 5)
+        XCTAssertNil(MapPackDownloads.partMegabytes("no-such-part", listedIn: japan))
+        XCTAssertNil(MapPackDownloads.baseMegabytes(listedIn: Data("{}".utf8)))
+
+        let saga = MapPackPart(city: .fukuoka, folder: "fukuoka-saga")
+        let kumamoto = MapPackPart(city: .fukuoka, folder: "fukuoka-kumamoto")
+        MapPackDownloads.note(.fukuoka, .downloaded)
+        MapPackDownloads.note(saga, .notAsked)
+        MapPackDownloads.note(kumamoto, .notAsked)
+        XCTAssertEqual(MapPackDownloads.report(of: [.fukuoka]), "mappack-fukuoka used")
+
+        // Per-part asker & progress.
+        final class PartRecorder: @unchecked Sendable {
+            private let lock = NSLock()
+            private var held: [MapPackPart] = []
+            var list: [MapPackPart] { lock.withLock { held } }
+            func add(_ part: MapPackPart) { lock.withLock { held.append(part) } }
+        }
+        let recorder = PartRecorder()
+        MapPackDownloads.setPartAsker { part in recorder.add(part) }
+        XCTAssertTrue(MapPackDownloads.ask(saga))
+        XCTAssertEqual(recorder.list, [saga])
+
+        MapPackDownloads.note(saga, .downloading)
+        XCTAssertFalse(MapPackDownloads.ask(saga), "already downloading")
+        MapPackDownloads.noteProgress(saga, 0.543)
+        XCTAssertEqual(MapPackDownloads.percent(saga), 54)
+        MapPackDownloads.restartProgress(saga)
+        XCTAssertNil(MapPackDownloads.percent(saga))
+
+        MapPackDownloads.note(saga, .downloaded)
+        MapPackDownloads.note(kumamoto, .downloading)
+        XCTAssertEqual(
+            MapPackDownloads.report(of: [.fukuoka]),
+            "mappack-fukuoka used [saga: used, kumamoto: downloading]"
+        )
+
+        MapPackDownloads.noteUpdateStillEarlier(kumamoto, true)
+        MapPackDownloads.note(kumamoto, .earlier)
+        XCTAssertTrue(MapPackDownloads.updateStillEarlier(kumamoto))
+        XCTAssertEqual(
+            MapPackDownloads.report(of: [.fukuoka]),
+            "mappack-fukuoka used [saga: used, kumamoto: used: not the version the app lists (server still gave an earlier version after update)]"
+        )
+        MapPackDownloads.note(kumamoto, .removed)
+        XCTAssertFalse(MapPackDownloads.updateStillEarlier(kumamoto))
+        XCTAssertFalse(MapPackDownloads.ask(kumamoto), "removed by player")
     }
 }

@@ -121,6 +121,7 @@ Population {0}	都市人口 {0} 人
 Potential	潜在需要
 Power	力行
 Power {0}	力行{0}
+Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
 Preview	プレビュー
 Preview bar 1 of {0}	{0}の1小節目を試聴
@@ -235,14 +236,17 @@ Remove Freight Yard	貨物ヤードを撤去
 Remove Line	路線を削除
 Remove Map Data	地図データを削除
 Remove Pattern	停車パターンを削除
+Remove Optional Prefectures	追加の県パックを削除
 Remove Platform {0}	{0}番線を撤去
 Remove Ridership	利用者を削除
 Remove Stop	停車駅を削除
+Remove all optional prefecture packs of {0}? The base map stays on this device, and any prefecture can be downloaded again anytime.	{0}の追加の県別地図パックをすべて削除しますか？基本地図はこの端末に残り、各県はいつでも再ダウンロードできます。
 Remove from the list	一覧から削除
 Remove platform ({0})	ホームを撤去（{0}）
 Remove platform {0}	{0}番線を撤去
 Remove platform {0}?	{0}番線を撤去しますか？
 Remove the freight yard?	貨物ヤードを撤去しますか？
+Remove the map data for {0} from this device? Un-downloaded prefectures still play on bare terrain and can be downloaded again anytime.	{0}の地図データをこの端末から削除しますか？未ダウンロードの県は基本地形のまま遊べ、いつでも再ダウンロードできます。
 Remove the map of {0} from this device? Your saves on it are kept and open again once you download it.	{0}の地図をこの端末から削除しますか？この地図のセーブデータは残り、再ダウンロードすると開けます。
 Remove this station's ridership?	この駅の利用者を削除しますか？
 Remove {0} from the line?	{0}を路線から外しますか？
