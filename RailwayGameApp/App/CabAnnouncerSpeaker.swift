@@ -9,31 +9,45 @@ import UIKit
 
 /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`) + Decision 1228 (five-language PA
 /// common audio library & splicing engine) + Decision 1237 (`CAB-VOICE-NO-ELOQUENCE`
-/// & `REVIEW-L48 P3-1`): sequential cabin PA speaker for `RailwayGameApp`.
+/// & `REVIEW-L48 P3-1`) + Decision 1240 (PR-A0b real station audio library):
+/// sequential cabin PA speaker for `RailwayGameApp`.
 ///
 /// Architecture:
-/// - Decodes bundled pre-recorded `.m4a` phrases (and optional per-MapPack
-///   station-name `.m4a` clips via ``stationAudioResolver``, PR-A0b hook) off
+/// - Decodes bundled pre-recorded `.m4a` phrases and per-region real station
+///   `.m4a` clips via ``CabStationAudioLibrary`` / ``stationAudioResolver`` off
 ///   `@MainActor` with a byte-bounded LRU PCM cache, then plays them through a
 ///   single shared `AVAudioEngine` + `AVAudioPlayerNode` PA bus:
 ///   `280 Hz` high-pass + `3.6 kHz` low-pass (`AVAudioUnitEQ`) + `12%` wet
 ///   `.smallRoom` micro-reverb (`AVAudioUnitReverb`).
-/// - Falls back solely for unrecorded station/line names (or missing `.m4a`
-///   resources at runtime) to `AVSpeechSynthesizer` with natural-voice ranking
-///   (excluding legacy `com.apple.eloquence.*` / `com.apple.speech.synthesis.voice.*`
-///   and novelty voices, preferring `.premium` → `.enhanced` → `.default` and
-///   female PA voices), tuned rate, and tight splice cadence.
+/// - Falls back solely for unrecorded/custom station or line names (or missing
+///   `.m4a` resources at runtime) to `AVSpeechSynthesizer` with natural-voice
+///   ranking (excluding legacy `com.apple.eloquence.*` /
+///   `com.apple.speech.synthesis.voice.*` and novelty voices, preferring
+///   `.premium` → `.enhanced` → `.default` and female PA voices), tuned rate,
+///   and tight splice cadence.
 /// - Observes audio session interruptions, route changes, media services resets,
 ///   and engine configuration changes in read-only mode (never mutating audio
 ///   session category or active state, preserving `AudioSessionSourceTests`) to
 ///   safely reset `AVAudioEngine` without hanging continuations or silent stalls.
 @MainActor
 final class CabAnnouncerSpeaker {
-    /// Extension hook for per-MapPack pre-recorded station-name `.m4a` clips
-    /// (PR-A0b). When `nil` or returning `nil`, only the station name itself
-    /// falls back to ranked `AVSpeechSynthesizer` while surrounding phrases
-    /// stay on pre-recorded `.m4a`.
-    var stationAudioResolver: CabStationAudioResolver?
+    /// Default non-contextual adapter backed by ``CabStationAudioLibrary/shared``.
+    nonisolated static let defaultStationAudioResolver: CabStationAudioResolver =
+        CabStationAudioLibrary.shared.defaultResolver
+
+    /// Default contextual adapter backed by ``CabStationAudioLibrary/shared``
+    /// using the announcement's region, system ID, and coordinates.
+    nonisolated private static let defaultContextualStationAudioResolver: CabContextualStationAudioResolver =
+        CabStationAudioLibrary.shared.contextualResolver
+
+    /// Extension hook for pre-recorded station-name `.m4a` clips (PR-A0b).
+    /// Defaults to ``CabStationAudioLibrary/shared``. Assigning a custom closure
+    /// or `nil` overrides the default contextual library resolver.
+    var stationAudioResolver: CabStationAudioResolver? {
+        didSet { usesDefaultContextualResolver = false }
+    }
+
+    private var usesDefaultContextualResolver: Bool
 
 #if canImport(AVFoundation)
     private var audioEngine: AVAudioEngine?
@@ -83,8 +97,26 @@ final class CabAnnouncerSpeaker {
     private static let fallbackPostUtteranceDelay: TimeInterval = 0.15
 #endif
 
-    init(stationAudioResolver: CabStationAudioResolver? = nil) {
+    convenience init() {
+        self.init(
+            stationAudioResolver: Self.defaultStationAudioResolver,
+            usesDefaultContextualResolver: true
+        )
+    }
+
+    convenience init(stationAudioResolver: CabStationAudioResolver?) {
+        self.init(
+            stationAudioResolver: stationAudioResolver,
+            usesDefaultContextualResolver: false
+        )
+    }
+
+    private init(
+        stationAudioResolver: CabStationAudioResolver?,
+        usesDefaultContextualResolver: Bool
+    ) {
         self.stationAudioResolver = stationAudioResolver
+        self.usesDefaultContextualResolver = usesDefaultContextualResolver
 #if canImport(AVFoundation)
         installSystemObservers()
 #endif
@@ -104,6 +136,7 @@ final class CabAnnouncerSpeaker {
         let generation = playbackGeneration
         let primaryLanguage = announcement.speechLanguages.first
             ?? segments.compactMap(\.language).first
+        let stationAudioContext = announcement.stationAudioContext
 
         playbackTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -117,6 +150,7 @@ final class CabAnnouncerSpeaker {
                 await self.playSegments(
                     segments,
                     primaryLanguage: primaryLanguage,
+                    stationAudioContext: stationAudioContext,
                     volume: clampedVolume,
                     generation: generation
                 )
@@ -271,6 +305,7 @@ final class CabAnnouncerSpeaker {
     private func playSegments(
         _ segments: [CabSpeechSegment],
         primaryLanguage: CabSpeechLanguage?,
+        stationAudioContext: CabStationAudioContext,
         volume: Float,
         generation: UInt64
     ) async {
@@ -299,7 +334,11 @@ final class CabAnnouncerSpeaker {
                 )
 
             case .stationName(let rawName, let spokenText, let language):
-                if let resolvedURL = stationAudioResolver?(rawName, language),
+                if let resolvedURL = await resolveStationAudioURLOffMain(
+                    rawName: rawName,
+                    language: language,
+                    context: stationAudioContext
+                ),
                    FileManager.default.fileExists(atPath: resolvedURL.path),
                    await playAudioFile(at: resolvedURL, volume: volume, generation: generation)
                 {
@@ -338,6 +377,34 @@ final class CabAnnouncerSpeaker {
                     generation: generation
                 )
             }
+        }
+    }
+
+    private func resolveStationAudioURLOffMain(
+        rawName: String,
+        language: CabSpeechLanguage,
+        context: CabStationAudioContext
+    ) async -> URL? {
+        let work: (@Sendable () -> URL?)?
+        if usesDefaultContextualResolver {
+            work = {
+                Self.defaultContextualStationAudioResolver(rawName, language, context)
+            }
+        } else if let customResolver = stationAudioResolver {
+            work = {
+                customResolver(rawName, language)
+            }
+        } else {
+            work = nil
+        }
+        guard let work else { return nil }
+        let resolveTask = Task.detached(priority: .userInitiated) {
+            work()
+        }
+        return await withTaskCancellationHandler {
+            await resolveTask.value
+        } onCancel: {
+            resolveTask.cancel()
         }
     }
 

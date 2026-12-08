@@ -402,6 +402,45 @@ public typealias CabStationAudioResolver = @Sendable (
     _ language: CabSpeechLanguage
 ) -> URL?
 
+/// Decision 1240 (PR-A0b): contextual hints attached to a ``CabAnnouncement``
+/// so ``CabStationAudioLibrary`` restricts lookups to the active map region and
+/// disambiguates same-name stations across different railway systems (such as
+/// Taiwan `市政府` Taipei Metro vs. Taichung Metro, `美術館` Kaohsiung LRT vs.
+/// TRA, and Kyushu `別府` Fukuoka Subway Befu vs. JR Kyushu Beppu).
+public struct CabStationAudioContext: Hashable, Sendable {
+    /// WGS-84 coordinate used to break same-name station ties on custom lines.
+    public struct Coordinate: Hashable, Sendable {
+        public let latitude: Double
+        public let longitude: Double
+
+        public init(latitude: Double, longitude: Double) {
+            self.latitude = latitude
+            self.longitude = longitude
+        }
+    }
+
+    public let region: RailDiscoveryRegion?
+    public let systemID: String?
+    public let stationCoordinates: [String: Coordinate]
+
+    public init(
+        region: RailDiscoveryRegion? = nil,
+        systemID: String? = nil,
+        stationCoordinates: [String: Coordinate] = [:]
+    ) {
+        self.region = region
+        self.systemID = systemID
+        self.stationCoordinates = stationCoordinates
+    }
+}
+
+/// Context-aware station-name audio resolver (Decision 1240 / PR-A0b).
+public typealias CabContextualStationAudioResolver = @Sendable (
+    _ rawStationName: String,
+    _ language: CabSpeechLanguage,
+    _ context: CabStationAudioContext
+) -> URL?
+
 /// Resource lookup utilities for the bundled 5-language cabin PA phrase library.
 public enum CabAnnouncerAudio: Sendable {
     /// Root folder copied into `GamePresentation`'s SwiftPM resource bundle.

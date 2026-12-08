@@ -1284,4 +1284,54 @@ final class CabAnnouncerTests: XCTestCase {
         }
     }
 #endif
+
+    // MARK: - Decision 1240 (PR-A0b station audio context propagation)
+
+    func testEvaluateAttachesRegionSystemIDAndCoordinatesToStationAudioContext() throws {
+        var world = try makeCorridorWorld(
+            speed: .x10,
+            names: ("南港", "市政府", "永春"),
+            lineName: "板南線",
+            transferLineName: nil
+        )
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0411, longitudeDegrees: 121.5657)))
+        let lineID = LineID(rawValue: 1)
+        let stopCount = try XCTUnwrap(world.line(id: lineID)?.stops.count)
+        let runTimes = (0..<stopCount).map { stop in
+            let at = Int64(10 + stop * 60)
+            return LineRunTime(arrival: at, departure: at)
+        }
+        try world.setLineRuns(lineID, to: [LineRun(from: 0, to: stopCount - 1, times: runTimes)])
+        try world.recordLineAcquisition(line: lineID, realLine: "trtc:BL", dailyRiders: 1_000, tier: .metro)
+
+        var announcement: CabAnnouncement?
+        for _ in 0..<240 where announcement == nil {
+            try world.advance(ticks: 1)
+            announcement = CabAnnouncer.evaluate(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: .traditionalChinese
+            )
+        }
+        let fired = try XCTUnwrap(announcement)
+        XCTAssertEqual(fired.stationAudioContext.region, .taiwan)
+        XCTAssertEqual(fired.stationAudioContext.systemID, "trtc")
+        XCTAssertNotNil(fired.stationAudioContext.stationCoordinates["市政府"])
+        XCTAssertNotNil(fired.stationAudioContext.stationCoordinates["永春"])
+
+        let resolvedTW = CabStationAudioLibrary.shared.audioURL(
+            for: "市政府",
+            language: .zhTW,
+            context: fired.stationAudioContext
+        )
+        XCTAssertEqual(resolvedTW?.lastPathComponent, "tw_taipei_city_hall_154c04.m4a")
+
+        let resolvedEN = CabStationAudioLibrary.shared.audioURL(
+            for: "市政府",
+            language: .enUS,
+            context: fired.stationAudioContext
+        )
+        XCTAssertEqual(resolvedEN?.lastPathComponent, "en_taipei_city_hall_154c04.m4a")
+    }
 }

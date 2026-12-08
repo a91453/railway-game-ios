@@ -114,7 +114,7 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPackDownloads.use(.hongKong, root: manifestOnly, bundled: try bundled), .incomplete("airfields.json"))
         XCTAssertNil(MapPackDownloads.root(.hongKong))
         let clue = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(clue.contains("found 0 of 17 files"), clue)
+        XCTAssertTrue(clue.contains("found 0 of 19 files"), clue)
         XCTAssertTrue(clue.contains("manifest-only/hongkong (1 item)"), clue)
 
         // Looked for one by one, it is taken, and read from where each lies.
@@ -137,7 +137,7 @@ final class MapPackDownloadsTests: XCTestCase {
         apart["water.json"] = nil
         XCTAssertEqual(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled), .incomplete("water.json"))
         let missing = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(missing.contains("found 16 of 17 files (0, 16 by locator)"), missing)
+        XCTAssertTrue(missing.contains("found 18 of 19 files (0, 18 by locator)"), missing)
     }
 
     /// CRASH-159: 0.6.0 (159) stopped on a player's iPhone while it looked
