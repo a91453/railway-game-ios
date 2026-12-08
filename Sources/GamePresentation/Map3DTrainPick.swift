@@ -115,19 +115,81 @@ public enum Map3DTrainPick {
     }
 }
 
-/// Persistent preferences for Playable 3D (Step 1).
+/// Persistent preferences for Playable 3D (Step 1, decision 1231).
 public enum Map3DPlayableSettings {
-    /// Whether opening a game starts directly in the playable 3D view (opt-in
-    /// in Settings so existing 2D flows and UI tests remain unaffected).
+    /// UserDefaults key for whether real-world maps start directly in the
+    /// playable 3D view.
     public static let startIn3DKey = "map3D.startIn3D"
 
+    /// Decision 1231: real-world maps start directly in 3D by default unless
+    /// the player turns the preference off in Settings; tutorials and blank
+    /// maps stay in 2D.
+    public static let defaultStartIn3D = true
+
+    /// Whether `world` is a real-world map (laid over the Earth with a
+    /// ``GameWorld/geoAnchor``) rather than a blank or tutorial map.
+    public static func isRealWorldMap(_ world: GameWorld) -> Bool {
+        world.geoAnchor != nil
+    }
+
     /// Whether a newly entered game should open straight into 3D.
+    ///
+    /// Tutorials, blank maps, automated tests/benchmarks, and devices with 3D
+    /// disabled (`shows3D == false`) stay in 2D regardless of `settingEnabled`.
     public static func shouldStartIn3D(
         settingEnabled: Bool,
         shows3D: Bool,
         hasTutorial: Bool,
+        isRealWorldMap: Bool = true,
         isAutomatedTest: Bool = false
     ) -> Bool {
-        settingEnabled && shows3D && !hasTutorial && !isAutomatedTest
+        settingEnabled && shows3D && !hasTutorial && isRealWorldMap && !isAutomatedTest
+    }
+
+    /// Initial 3D camera target when opening a game directly into 3D
+    /// (decision 1231).
+    ///
+    /// Uses ``Map3DHandoff/opening(from:in:station:train:)`` when the 2D
+    /// `camera` is already laid out; otherwise focuses on the selected station,
+    /// selected/followed train, first station, built infrastructure center,
+    /// owned map-expansion tiles (the player's chosen starting city on Taiwan
+    /// and overseas tile-expansion maps), or geographic anchor center.
+    public static func openingPlan(
+        for world: GameWorld,
+        camera: PlanCamera? = nil,
+        station: StationID? = nil,
+        train: TrainID? = nil
+    ) -> Map3DHandoff.Plan {
+        if let camera {
+            return Map3DHandoff.opening(from: camera, in: world, station: station, train: train)
+        }
+        var focus: (x: Double, y: Double)?
+        if let id = station, let found = world.station(id: id) {
+            focus = (x: Double(found.location.x), y: Double(found.location.y))
+        }
+        if focus == nil, let id = train,
+           let position = world.train(id: id)?.position,
+           let location = world.location(of: position) {
+            focus = (x: Double(location.position.x), y: Double(location.position.y))
+        }
+        if focus == nil, let first = world.stations.first {
+            focus = (x: Double(first.location.x), y: Double(first.location.y))
+        }
+        if focus == nil, let built = WorldRegion.built(in: world) {
+            focus = (x: (built.minX + built.maxX) / 2, y: (built.minY + built.maxY) / 2)
+        }
+        if focus == nil, let owned = WorldRegion.owned(in: world) {
+            focus = (x: (owned.minX + owned.maxX) / 2, y: (owned.minY + owned.maxY) / 2)
+        }
+        let target: (x: Double, y: Double)
+        if let focus {
+            target = focus
+        } else {
+            let anchorRegion = WorldRegion(bounds: world.geoAnchorBounds ?? world.bounds)
+            target = (x: (anchorRegion.minX + anchorRegion.maxX) / 2, y: (anchorRegion.minY + anchorRegion.maxY) / 2)
+        }
+        let refMetres = Double(MapScale.referenceLength) / Double(WorldCoordinate.unitsPerMetre)
+        let referenceSize = 800.0 / Map3DHandoff.groundShownOverTarget * refMetres
+        return Map3DHandoff.Plan(x: target.x, y: target.y, referenceSize: referenceSize)
     }
 }

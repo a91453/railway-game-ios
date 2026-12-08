@@ -150,11 +150,86 @@ final class Map3DPlayableStep1Tests: XCTestCase {
     }
 
     func testStartIn3DGateRespectsTutorialAndAutomatedTests() {
+        XCTAssertTrue(Map3DPlayableSettings.defaultStartIn3D)
+        XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: Map3DPlayableSettings.defaultStartIn3D,
+            shows3D: true,
+            hasTutorial: false,
+            isRealWorldMap: true,
+            isAutomatedTest: false
+        ))
+        // Default parameter for isRealWorldMap preserves source compatibility.
         XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: false, shows3D: true, hasTutorial: false, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: false, hasTutorial: false, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: true, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isAutomatedTest: true))
+        // Blank / non-real-world maps stay in 2D even when the setting is on.
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: Map3DPlayableSettings.defaultStartIn3D,
+            shows3D: true,
+            hasTutorial: false,
+            isRealWorldMap: false,
+            isAutomatedTest: false
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: false, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false))
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: false, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false))
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: true, isRealWorldMap: true, isAutomatedTest: false))
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: true))
+    }
+
+    func testIsRealWorldMapDistinguishesRealWorldFromBlankAndLessons() throws {
+        XCTAssertFalse(Map3DPlayableSettings.isRealWorldMap(GameWorld.newGame()))
+        XCTAssertFalse(Map3DPlayableSettings.isRealWorldMap(GameWorld.newGame(lesson: Lesson.all[0])))
+        XCTAssertTrue(Map3DPlayableSettings.isRealWorldMap(GameWorld.newWholeTaiwanGame()))
+
+        let taipei = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+        let expansion = try XCTUnwrap(RealWorldExpansion(around: taipei))
+        XCTAssertTrue(Map3DPlayableSettings.isRealWorldMap(
+            GameWorld.newRealWorldExpansionGame(expansion, ridersStep: 10_000)
+        ))
+
+        let overseasAnchors = [
+            try XCTUnwrap(GeoAnchor(latitudeDegrees: 22.3049, longitudeDegrees: 114.1615)), // Hong Kong
+            try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.5902, longitudeDegrees: 130.4207)), // Fukuoka / Kyushu
+            try XCTUnwrap(GeoAnchor(latitudeDegrees: 66.5039, longitudeDegrees: 25.7294)),  // Rovaniemi
+        ]
+        for anchor in overseasAnchors {
+            XCTAssertTrue(Map3DPlayableSettings.isRealWorldMap(GameWorld.newGame(anchor: anchor)))
+        }
+    }
+
+    func testOpeningPlanFocusesOwnedStartCityStationOrAnchor() throws {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+
+        // New Taiwan tile-expansion map focuses on the player's picked city (owned tiles),
+        // not the geometric center of all of Taiwan.
+        let taipei = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+        let expansion = try XCTUnwrap(RealWorldExpansion(around: taipei))
+        let taipeiWorld = GameWorld.newRealWorldExpansionGame(expansion, ridersStep: 10_000)
+        let taipeiPlan = Map3DPlayableSettings.openingPlan(for: taipeiWorld)
+        let picked = expansion.frame.worldPosition(latitude: taipei.latitudeDegrees, longitude: taipei.longitudeDegrees)
+        XCTAssertEqual(taipeiPlan.x, picked.x, accuracy: 2 * metre)
+        XCTAssertEqual(taipeiPlan.y, picked.y, accuracy: 2 * metre)
+        XCTAssertGreaterThan(abs(taipeiPlan.y - Double(taipeiWorld.bounds.height) / 2), 50_000 * metre)
+
+        // A real-world map with built stations focuses on the selected station, else first station.
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let builtWorld = try newGameLine(through: [towns[0], towns[1]], in: .newGame(anchor: taipei))
+        guard builtWorld.stations.count >= 2 else {
+            XCTFail("Expected two stations in built real-world game")
+            return
+        }
+        let firstStationPlan = Map3DPlayableSettings.openingPlan(for: builtWorld)
+        XCTAssertEqual(firstStationPlan.x, Double(builtWorld.stations[0].location.x), accuracy: 1)
+        XCTAssertEqual(firstStationPlan.y, Double(builtWorld.stations[0].location.y), accuracy: 1)
+
+        let selectedPlan = Map3DPlayableSettings.openingPlan(for: builtWorld, station: builtWorld.stations[1].id)
+        XCTAssertEqual(selectedPlan.x, Double(builtWorld.stations[1].location.x), accuracy: 1)
+        XCTAssertEqual(selectedPlan.y, Double(builtWorld.stations[1].location.y), accuracy: 1)
+
+        // Single-extent real-world map with nothing built yet focuses on its geographic center.
+        let rovaniemi = try XCTUnwrap(GeoAnchor(latitudeDegrees: 66.5039, longitudeDegrees: 25.7294))
+        let rovaniemiWorld = GameWorld.newGame(anchor: rovaniemi)
+        let rovaniemiPlan = Map3DPlayableSettings.openingPlan(for: rovaniemiWorld)
+        XCTAssertEqual(rovaniemiPlan.x, Double(rovaniemiWorld.bounds.width) / 2, accuracy: 1)
+        XCTAssertEqual(rovaniemiPlan.y, Double(rovaniemiWorld.bounds.height) / 2, accuracy: 1)
     }
 
     func testAlertProjectionRespectsAsymmetricLandscapeSafeAreas() {

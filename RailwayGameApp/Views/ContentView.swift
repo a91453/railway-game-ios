@@ -25,8 +25,9 @@ struct ContentView: View {
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     /// Decision 365: Off plays on the flat map only.
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
-    /// Playable 3D (Step 1): opt-in toggle to open new gameplay sessions directly in 3D.
-    @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = false
+    /// Decision 1231: real-world maps start directly in 3D by default (tutorials
+    /// and blank maps stay in 2D).
+    @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = Map3DPlayableSettings.defaultStartIn3D
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
     /// Decision 1206: automatic high-speed (60×+) slowdown guardrail on device.
     @AppStorage(SecretarySettings.highSpeedGuardrailKey) private var highSpeedGuardrailEnabled = true
@@ -552,32 +553,27 @@ struct ContentView: View {
         session.applyCurrencyDisplayMode(currencyDisplayMode)
     }
 
-    /// Playable 3D (Step 1): when the player opts into starting maps in 3D,
-    /// opens straight into the playable 3D view over the initial railway focus.
+    /// Decision 1231: opens real-world maps directly into the playable 3D view
+    /// once per session when enabled, leaving tutorials and blank maps in 2D.
     private func open3DOnStartIfEnabled() {
+        guard !screen.didAutoOpen3D else { return }
+        screen.didAutoOpen3D = true
         let args = ProcessInfo.processInfo.arguments
-        let isAutomated = args.contains(where: { $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") })
+        let isAutomated = FrameTimeBenchRunner.shared.running != nil
+            || args.contains(where: { $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-") })
         guard Map3DPlayableSettings.shouldStartIn3D(
             settingEnabled: startIn3D,
             shows3D: map3DQuality.shows3D,
             hasTutorial: session.tutorial != nil,
+            isRealWorldMap: Map3DPlayableSettings.isRealWorldMap(session.world),
             isAutomatedTest: isAutomated
         ), !screen.showsMap3D else { return }
-        if let camera = mapCamera {
-            screen.map3DOpenedAt = Map3DHandoff.opening(
-                from: camera,
-                in: session.world,
-                station: session.selectedStationID,
-                train: session.selectedTrainID ?? session.followedTrain?.id
-            )
-        } else {
-            let region = WorldRegion(bounds: session.world.bounds)
-            let focus = session.world.stations.first.map { (x: Double($0.location.x), y: Double($0.location.y)) }
-                ?? (x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2)
-            let refMetres = Double(MapScale.referenceLength) / Double(WorldCoordinate.unitsPerMetre)
-            let referenceSize = 800.0 / Map3DHandoff.groundShownOverTarget * refMetres
-            screen.map3DOpenedAt = Map3DHandoff.Plan(x: focus.x, y: focus.y, referenceSize: referenceSize)
-        }
+        screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(
+            for: session.world,
+            camera: mapCamera,
+            station: session.selectedStationID,
+            train: session.selectedTrainID ?? session.followedTrain?.id
+        )
         screen.map3DHandoff = nil
         screen.showsMap3D = true
     }
@@ -1879,6 +1875,9 @@ final class GameScreenState {
     /// Decision 229, later: whether this game's 3D map is open, from the
     /// map's 3D button.
     var showsMap3D = false
+    /// Decision 1231: ensures automatic 3D entry runs at most once per session
+    /// so returning to 2D is never overridden by a later `onAppear`.
+    var didAutoOpen3D = false
     /// Decision 648: the train gallery and the 3D city preview, opened
     /// from the game menu.
     var showsTrainGarage = false
