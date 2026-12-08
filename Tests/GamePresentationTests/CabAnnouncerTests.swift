@@ -1,3 +1,6 @@
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 import Foundation
 import GameCore
 @testable import GamePresentation
@@ -610,4 +613,454 @@ final class CabAnnouncerTests: XCTestCase {
         XCTAssertTrue(announcement.text.contains("開往洪看"))
         XCTAssertTrue(announcement.text.contains("下一站，七里岸"))
     }
+
+    // MARK: - Decision 1228 (Five-language common PA audio library & splicing engine)
+
+    func testAll87BundledAudioPhrasesExistInResourceBundleWithExactBijection() throws {
+        XCTAssertEqual(CabSpeechPhrase.allCases.count, 87)
+        XCTAssertEqual(CabSpeechPhrase.phrases(for: .jaJP).count, 23)
+        XCTAssertEqual(CabSpeechPhrase.phrases(for: .zhTW).count, 17)
+        XCTAssertEqual(CabSpeechPhrase.phrases(for: .zhHK).count, 17)
+        XCTAssertEqual(CabSpeechPhrase.phrases(for: .fiFI).count, 14)
+        XCTAssertEqual(CabSpeechPhrase.phrases(for: .enUS).count, 16)
+
+        var totalBytes = 0
+        for phrase in CabSpeechPhrase.allCases {
+            XCTAssertFalse(phrase.fallbackText.isEmpty, "fallbackText missing for \(phrase.rawValue)")
+            let url = try XCTUnwrap(
+                CabAnnouncerAudio.url(for: phrase),
+                "missing bundled audio for phrase \(phrase.rawValue) (\(phrase.relativePath))"
+            )
+            XCTAssertEqual(
+                CabAnnouncerAudio.url(forSlot: phrase.rawValue, language: phrase.language),
+                url,
+                "url(forSlot:language:) must match url(for:) for \(phrase.rawValue)"
+            )
+            let data = try Data(contentsOf: url)
+            XCTAssertGreaterThan(data.count, 100, "unexpectedly small audio file \(phrase.relativePath)")
+            // Verify ISO Base Media File Format (`.m4a`) `ftyp` header at bytes 4..<8.
+            let headerTag = String(data: data.subdata(in: 4..<8), encoding: .ascii)
+            XCTAssertEqual(headerTag, "ftyp", "expected m4a ftyp box in \(phrase.relativePath)")
+            totalBytes += data.count
+        }
+
+        // Exact bijection: zero missing files, zero orphan/preview files bundled.
+        let bundledPaths = Set(CabAnnouncerAudio.allBundledRelativePaths())
+        let expectedPaths = Set(CabSpeechPhrase.allCases.map(\.relativePath))
+        XCTAssertEqual(bundledPaths.count, 87)
+        XCTAssertEqual(bundledPaths, expectedPaths)
+        XCTAssertTrue(
+            (1_400_000...1_500_000).contains(totalBytes),
+            "expected ~1.376 MB total bundled audio, got \(totalBytes) bytes"
+        )
+    }
+
+    func testSpliceTimingAndPAFilterSpecConstantsMatchDesign() {
+        XCTAssertTrue((40...60).contains(CabSpeechTiming.prefixToStationMs))
+        XCTAssertTrue((180...220).contains(CabSpeechTiming.clausePauseMs))
+        XCTAssertTrue((300...350).contains(CabSpeechTiming.languageSwitchMs))
+
+        XCTAssertEqual(CabPAFilterSpec.highPassHz, 280)
+        XCTAssertEqual(CabPAFilterSpec.lowPassHz, 3_600)
+        XCTAssertTrue((10...14).contains(CabPAFilterSpec.reverbWetDryMixPercent))
+    }
+
+    func testBilingualSegmentPlanningAcrossAllFourRegionsAndSingleLanguageMode() throws {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        let switchPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.languageSwitchMs)
+
+        // 1. Kyushu: ja-JP + en-US (departure with service, destination, transfer)
+        XCTAssertEqual(
+            CabSpeechLanguage.languagePair(for: .kyushu, displayLanguage: .japanese),
+            [.jaJP, .enUS]
+        )
+        let jaSegments = CabAnnouncer.segments(
+            phase: .departure,
+            serviceName: "鹿児島本線快速",
+            destinationName: "小倉",
+            stationName: "博多",
+            isTerminus: false,
+            transferLines: ["福岡市地下鉄", "山陽新幹線"],
+            hasRealTransfer: false,
+            region: .kyushu,
+            displayLanguage: .japanese
+        )
+        let jaSwitchIdx = try XCTUnwrap(jaSegments.firstIndex(of: switchPause))
+        let jaFirstHalf = Array(jaSegments[..<jaSwitchIdx])
+        let jaSecondHalf = Array(jaSegments[(jaSwitchIdx + 1)...])
+        XCTAssertTrue(jaFirstHalf.compactMap(\.language).allSatisfy { $0 == .jaJP })
+        XCTAssertTrue(jaSecondHalf.compactMap(\.language).allSatisfy { $0 == .enUS })
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaWelcome)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaBoundPrefix)))
+        XCTAssertTrue(jaFirstHalf.contains(.stationName(rawName: "小倉", spokenText: "こくら", language: .jaJP)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaBoundSuffix)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaNext)))
+        XCTAssertTrue(jaFirstHalf.contains(.stationName(rawName: "博多", spokenText: "博多", language: .jaJP)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaDesu)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaPause)))
+        XCTAssertTrue(jaFirstHalf.contains(.phrase(.jaTransfer)))
+        XCTAssertTrue(jaSecondHalf.contains(.phrase(.enWelcomeAboard)))
+        XCTAssertTrue(jaSecondHalf.contains(.phrase(.enBoundFor)))
+        XCTAssertTrue(jaSecondHalf.contains(.phrase(.enNext)))
+        XCTAssertTrue(jaSecondHalf.contains(.phrase(.enChangeHereFor)))
+        XCTAssertTrue(jaSecondHalf.contains(.phrase(.enAnd)))
+
+        // 2. Taiwan: zh-TW + en-US (approaching terminus with pronunciation override)
+        XCTAssertEqual(
+            CabSpeechLanguage.languagePair(for: .taiwan, displayLanguage: .traditionalChinese),
+            [.zhTW, .enUS]
+        )
+        let twSegments = CabAnnouncer.segments(
+            phase: .approaching,
+            serviceName: nil,
+            destinationName: nil,
+            stationName: "唭哩岸",
+            isTerminus: true,
+            transferLines: [],
+            hasRealTransfer: false,
+            region: .taiwan,
+            displayLanguage: .traditionalChinese
+        )
+        XCTAssertEqual(twSegments, [
+            .phrase(.zhTwApproachingTerminus),
+            prefixPause,
+            .stationName(rawName: "唭哩岸", spokenText: "七里岸", language: .zhTW),
+            clausePause,
+            .phrase(.zhTwTerminusThanks),
+            switchPause,
+            .phrase(.enApproaching),
+            prefixPause,
+            .stationName(rawName: "唭哩岸", spokenText: "唭哩岸", language: .enUS),
+            prefixPause,
+            .phrase(.enTerminalStation),
+            clausePause,
+            .phrase(.enThankYou),
+            clausePause,
+            .phrase(.enBelongings),
+        ])
+
+        // 3. Hong Kong: zh-HK + en-US (Cantonese phrasing, Kangxi variant normalized, NO Mandarin phonetic hack)
+        XCTAssertEqual(
+            CabSpeechLanguage.languagePair(for: .hongKong, displayLanguage: .traditionalChinese),
+            [.zhHK, .enUS]
+        )
+        let hkSegments = CabAnnouncer.segments(
+            phase: .approaching,
+            serviceName: nil,
+            destinationName: nil,
+            stationName: "紅磡",
+            isTerminus: false,
+            transferLines: ["屯馬線"],
+            hasRealTransfer: false,
+            region: .hongKong,
+            displayLanguage: .traditionalChinese
+        )
+        XCTAssertEqual(hkSegments, [
+            .phrase(.zhHkApproaching),
+            prefixPause,
+            .stationName(rawName: "紅磡", spokenText: "紅磡", language: .zhHK),
+            clausePause,
+            .phrase(.zhHkTransferPrefix),
+            prefixPause,
+            .spokenText("屯馬線", language: .zhHK),
+            prefixPause,
+            .phrase(.zhHkTransferPrepareExit),
+            switchPause,
+            .phrase(.enApproaching),
+            prefixPause,
+            .stationName(rawName: "紅磡", spokenText: "紅磡", language: .enUS),
+            clausePause,
+            .phrase(.enChangeHereFor),
+            prefixPause,
+            .spokenText("屯馬線", language: .enUS),
+        ])
+        XCTAssertEqual(CabSpeechLanguage.zhHK.spokenName("茘枝角"), "荔枝角")
+
+        // 4. Rovaniemi (Finland): fi-FI + en-US (native Finnish in fi-FI, lowercase phonetic hint in en-US)
+        XCTAssertEqual(
+            CabSpeechLanguage.languagePair(for: .rovaniemi, displayLanguage: .english),
+            [.fiFI, .enUS]
+        )
+        let fiSegments = CabAnnouncer.segments(
+            phase: .departure,
+            serviceName: "InterCity",
+            destinationName: "Kemijärvi",
+            stationName: "Rovaniemi",
+            isTerminus: false,
+            transferLines: [],
+            hasRealTransfer: true,
+            region: .rovaniemi,
+            displayLanguage: .english
+        )
+        let fiSwitchIdx = try XCTUnwrap(fiSegments.firstIndex(of: switchPause))
+        let fiFirstHalf = Array(fiSegments[..<fiSwitchIdx])
+        let fiSecondHalf = Array(fiSegments[(fiSwitchIdx + 1)...])
+        XCTAssertTrue(fiFirstHalf.contains(.phrase(.fiWelcome)))
+        XCTAssertTrue(fiFirstHalf.contains(.phrase(.fiDestinationIs)))
+        XCTAssertTrue(fiFirstHalf.contains(.stationName(rawName: "Kemijärvi", spokenText: "Kemijärvi", language: .fiFI)))
+        XCTAssertTrue(fiFirstHalf.contains(.phrase(.fiNext)))
+        XCTAssertTrue(fiFirstHalf.contains(.stationName(rawName: "Rovaniemi", spokenText: "Rovaniemi", language: .fiFI)))
+        XCTAssertTrue(fiFirstHalf.contains(.phrase(.fiTransferOther)))
+        XCTAssertTrue(fiSecondHalf.contains(.stationName(rawName: "Kemijärvi", spokenText: "keh-mee-yair-vee", language: .enUS)))
+        XCTAssertTrue(fiSecondHalf.contains(.stationName(rawName: "Rovaniemi", spokenText: "ro-vah-nyeh-mee", language: .enUS)))
+        XCTAssertTrue(fiSecondHalf.contains(.phrase(.enTransferStation)))
+
+        // 5. Custom / blank map (single-language mode) + custom station name
+        XCTAssertEqual(
+            CabSpeechLanguage.languagePair(for: nil, displayLanguage: .traditionalChinese),
+            [.zhTW]
+        )
+        let customSegments = CabAnnouncer.segments(
+            phase: .departure,
+            serviceName: nil,
+            destinationName: "望海鎮",
+            stationName: "風鈴谷",
+            isTerminus: false,
+            transferLines: [],
+            hasRealTransfer: false,
+            region: nil,
+            displayLanguage: .traditionalChinese
+        )
+        XCTAssertFalse(customSegments.contains(switchPause), "single-language mode must not insert a language-switch pause")
+        XCTAssertEqual(customSegments, [
+            .phrase(.zhTwGreeting),
+            prefixPause,
+            .phrase(.zhTwTrainBoundFor),
+            prefixPause,
+            .stationName(rawName: "望海鎮", spokenText: "望海鎮", language: .zhTW),
+            clausePause,
+            .phrase(.zhTwNext),
+            prefixPause,
+            .stationName(rawName: "風鈴谷", spokenText: "風鈴谷", language: .zhTW),
+        ])
+    }
+
+    func testEveryEmittedPhraseAcrossAllPhasesAndVariationsResolvesInBundle() {
+        let regions: [RailDiscoveryRegion?] = [.kyushu, .taiwan, .hongKong, .rovaniemi, nil]
+        let serviceOptions: [String?] = [nil, "Express"]
+        let destinationOptions: [String?] = [nil, "EndStation"]
+        let transferOptions: [([String], Bool)] = [([], false), ([], true), (["Line A"], false), (["Line A", "Line B"], false)]
+
+        var referencedPhrases: Set<CabSpeechPhrase> = []
+        for region in regions {
+            for displayLang in DisplayLanguage.allCases {
+                for phase in CabAnnouncement.Phase.allCases {
+                    for service in serviceOptions {
+                        for destination in destinationOptions {
+                            for isTerminus in [false, true] {
+                                for (transfers, hasReal) in transferOptions {
+                                    let plan = CabAnnouncer.segments(
+                                        phase: phase,
+                                        serviceName: service,
+                                        destinationName: destination,
+                                        stationName: "MidStation",
+                                        isTerminus: isTerminus,
+                                        transferLines: transfers,
+                                        hasRealTransfer: hasReal,
+                                        region: region,
+                                        displayLanguage: displayLang
+                                    )
+                                    XCTAssertFalse(plan.isEmpty)
+                                    for segment in plan {
+                                        if case .phrase(let phrase) = segment {
+                                            referencedPhrases.insert(phrase)
+                                            XCTAssertNotNil(
+                                                CabAnnouncerAudio.url(for: phrase),
+                                                "dangling phrase slot \(phrase.rawValue)"
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        for kind in CabSafetyAnnouncementKind.allCases {
+            for region in [RailDiscoveryRegion.kyushu, .taiwan, .hongKong, .rovaniemi] {
+                let safety = CabAnnouncer.safetySegments(
+                    kind: kind,
+                    languages: CabSpeechLanguage.languagePair(for: region, displayLanguage: .english)
+                )
+                XCTAssertFalse(safety.isEmpty)
+                for case .phrase(let phrase) in safety {
+                    referencedPhrases.insert(phrase)
+                    XCTAssertNotNil(CabAnnouncerAudio.url(for: phrase))
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(referencedPhrases.count, 70)
+    }
+
+    func testEvaluateProducesRegionalBilingualSegmentsForAnchoredWorlds() throws {
+        let regionalAnchors: [(region: RailDiscoveryRegion, lat: Double, lon: Double, expected: [CabSpeechLanguage])] = [
+            (.taiwan, 25.0478, 121.5170, [.zhTW, .enUS]),
+            (.hongKong, 22.2819, 114.1589, [.zhHK, .enUS]),
+            (.kyushu, 33.5902, 130.4207, [.jaJP, .enUS]),
+            (.rovaniemi, 66.4979, 25.7061, [.fiFI, .enUS]),
+        ]
+
+        for entry in regionalAnchors {
+            var world = try makeCorridorWorld(speed: .x10)
+            world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: entry.lat, longitudeDegrees: entry.lon)))
+            XCTAssertEqual(RailDiscoveryRegion.detect(for: world), entry.region)
+
+            var announcement: CabAnnouncement?
+            for _ in 0..<180 where announcement == nil {
+                try world.advance(ticks: 1)
+                announcement = CabAnnouncer.evaluate(
+                    following: world.train(id: Self.trainID),
+                    in: world,
+                    view: .cab,
+                    language: .english
+                )
+            }
+            let fired = try XCTUnwrap(announcement, "expected announcement in \(entry.region)")
+            XCTAssertEqual(fired.speechLanguages, entry.expected)
+            XCTAssertTrue(
+                fired.segments.contains(.pause(milliseconds: CabSpeechTiming.languageSwitchMs)),
+                "expected bilingual language-switch pause in \(entry.region)"
+            )
+            let phraseLanguages = Set(fired.segments.compactMap { segment -> CabSpeechLanguage? in
+                if case .phrase(let phrase) = segment { return phrase.language }
+                return nil
+            })
+            XCTAssertEqual(phraseLanguages, Set(entry.expected))
+        }
+    }
+
+    func testVoiceQualityRankingStrictlyPrefersPremiumThenEnhancedThenDefault() {
+        let voices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.zh-TW.Meijia", language: "zh-TW", quality: .enhanced),
+            CabVoiceCandidate(identifier: "com.apple.voice.premium.zh-TW.Meijia", language: "zh-TW", quality: .premium),
+            CabVoiceCandidate(identifier: "com.apple.voice.novelty.zh-TW.Fun", language: "zh-TW", quality: .premium, isNovelty: true),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: voices)?.quality,
+            .premium
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: voices)?.isNovelty,
+            false
+        )
+
+        // Without premium, enhanced beats default (and non-novelty enhanced beats novelty premium).
+        let noPremium = voices.filter { $0.identifier != "com.apple.voice.premium.zh-TW.Meijia" }
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: noPremium)?.quality,
+            .enhanced
+        )
+
+        // Without premium or enhanced, standard default beats novelty premium.
+        let defaultOnly = noPremium.filter { $0.quality != .enhanced }
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: defaultOnly)?.identifier,
+            "com.apple.voice.compact.zh-TW.Meijia"
+        )
+
+        // Exact locale match (zh-HK default) strictly beats another Chinese locale (zh-TW premium).
+        let mixedChinese: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.premium.zh-TW.Meijia", language: "zh-TW", quality: .premium),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-HK.Sinji", language: "zh-HK", quality: .default),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-HK", from: mixedChinese)?.language,
+            "zh-HK"
+        )
+
+        // Cantonese alias `yue-HK` counts as exact match for `zh-HK` and respects quality ranking.
+        let cantoneseAlias: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-HK.Sinji", language: "zh-HK", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.yue-HK.Sinji", language: "yue-HK", quality: .enhanced),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-HK", from: cantoneseAlias)?.identifier,
+            "com.apple.voice.enhanced.yue-HK.Sinji"
+        )
+
+        // Primary-subtag fallback when exact region is absent (en-US -> en-GB enhanced beats en-AU default).
+        let englishFallback: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-AU.Karen", language: "en-AU", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.en-GB.Daniel", language: "en-GB", quality: .enhanced),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: englishFallback)?.identifier,
+            "com.apple.voice.enhanced.en-GB.Daniel"
+        )
+
+        // Unmatched language or empty list returns nil.
+        XCTAssertNil(CabVoiceSelection.bestVoice(for: "fi-FI", from: englishFallback))
+        XCTAssertNil(CabVoiceSelection.bestVoice(for: "ja-JP", from: []))
+
+        // Script-safe fallback for CJK station names during en-US secondary announcements.
+        XCTAssertEqual(
+            CabVoiceSelection.effectiveSpeechLanguage(for: .enUS, text: "桃園", primaryLanguage: .zhTW),
+            .zhTW
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.effectiveSpeechLanguage(for: .enUS, text: "博多", primaryLanguage: .jaJP),
+            .jaJP
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.effectiveSpeechLanguage(for: .enUS, text: "Taipei", primaryLanguage: .zhTW),
+            .enUS
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.effectiveSpeechLanguage(for: .enUS, text: "Rovaniemi", primaryLanguage: .fiFI),
+            .enUS
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.effectiveSpeechLanguage(for: .jaJP, text: "博多", primaryLanguage: .jaJP),
+            .jaJP
+        )
+    }
+
+#if canImport(AVFoundation)
+    func testAll87BundledAudioPhrasesDecodeAndConvertToStereoPABusFormat() throws {
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(standardFormatWithSampleRate: CabPAFilterSpec.busSampleRateHz, channels: 2)
+        )
+        for phrase in CabSpeechPhrase.allCases {
+            let url = try XCTUnwrap(CabAnnouncerAudio.url(for: phrase), phrase.relativePath)
+            let file = try AVAudioFile(forReading: url)
+            XCTAssertGreaterThan(file.length, 0, phrase.relativePath)
+            XCTAssertEqual(file.processingFormat.sampleRate, 24_000, accuracy: 1.0, phrase.relativePath)
+            XCTAssertEqual(file.processingFormat.channelCount, 1, phrase.relativePath)
+
+            let sourceFrames = AVAudioFrameCount(file.length)
+            let sourceBuffer = try XCTUnwrap(
+                AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: sourceFrames)
+            )
+            try file.read(into: sourceBuffer)
+            XCTAssertGreaterThan(sourceBuffer.frameLength, 0, phrase.relativePath)
+
+            let converter = try XCTUnwrap(AVAudioConverter(from: file.processingFormat, to: targetFormat))
+            converter.channelMap = [0, 0]
+            let ratio = targetFormat.sampleRate / file.processingFormat.sampleRate
+            let estimated = AVAudioFrameCount(ceil(Double(sourceBuffer.frameLength) * ratio)) + 512
+            let outputBuffer = try XCTUnwrap(
+                AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: estimated)
+            )
+
+            var supplied = false
+            var conversionError: NSError?
+            let status = converter.convert(to: outputBuffer, error: &conversionError) { _, outStatus in
+                if supplied {
+                    outStatus.pointee = .endOfStream
+                    return nil
+                }
+                supplied = true
+                outStatus.pointee = .haveData
+                return sourceBuffer
+            }
+            XCTAssertNil(conversionError, phrase.relativePath)
+            XCTAssertNotEqual(status, .error, phrase.relativePath)
+            XCTAssertGreaterThan(outputBuffer.frameLength, 0, phrase.relativePath)
+        }
+    }
+#endif
 }

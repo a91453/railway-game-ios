@@ -109,6 +109,12 @@ public struct CabAnnouncement: Hashable, Sendable {
     public let isTerminus: Bool
     /// Names of connecting passenger lines at the upcoming stop (empty if none).
     public let transferLines: [String]
+    /// Decision 1228: ordered pre-recorded phrase / station-name / splice-pause
+    /// segments consumed by `CabAnnouncerSpeaker`'s PA audio engine.
+    public let segments: [CabSpeechSegment]
+    /// Decision 1228: ordered PA broadcast languages (bilingual `local + en-US`
+    /// on real-world regional maps; single language on generated/custom maps).
+    public let speechLanguages: [CabSpeechLanguage]
 
     public init(
         key: Key,
@@ -116,7 +122,9 @@ public struct CabAnnouncement: Hashable, Sendable {
         voiceLanguage: String,
         stationName: String,
         isTerminus: Bool,
-        transferLines: [String]
+        transferLines: [String],
+        segments: [CabSpeechSegment] = [],
+        speechLanguages: [CabSpeechLanguage] = []
     ) {
         self.key = key
         self.text = text
@@ -124,6 +132,8 @@ public struct CabAnnouncement: Hashable, Sendable {
         self.stationName = stationName
         self.isTerminus = isTerminus
         self.transferLines = transferLines
+        self.segments = segments
+        self.speechLanguages = speechLanguages
     }
 }
 
@@ -299,6 +309,18 @@ public enum CabAnnouncer: Sendable {
         let terminusFlag = isTerminus(stopIndex: stopIndex, of: train, in: world)
         let destinationName = announcementDestinationName(of: train, stopIndex: stopIndex, lineID: lineID, in: world)
         let transfers = transferInfo(at: targetStationID, excluding: lineID, in: world)
+        let region = RailDiscoveryRegion.detect(for: world)
+        let speechLanguages = CabSpeechLanguage.languagePair(for: region, displayLanguage: language)
+        let plannedSegments = segments(
+            phase: phase,
+            serviceName: serviceName,
+            destinationName: destinationName,
+            stationName: station.name,
+            isTerminus: terminusFlag,
+            transferLines: transfers.lines,
+            hasRealTransfer: transfers.hasRealTransfer,
+            languages: speechLanguages
+        )
         let text = script(
             phase: phase,
             serviceName: serviceName,
@@ -315,7 +337,9 @@ public enum CabAnnouncer: Sendable {
             voiceLanguage: voiceLanguage(for: language),
             stationName: station.name,
             isTerminus: terminusFlag,
-            transferLines: transfers.lines
+            transferLines: transfers.lines,
+            segments: plannedSegments,
+            speechLanguages: speechLanguages
         )
     }
 
@@ -541,6 +565,596 @@ public enum CabAnnouncer: Sendable {
             }
             return text
         }
+    }
+
+    // MARK: - Decision 1228: Pre-recorded PA speech segment planning
+
+    /// Builds an ordered sequence of pre-recorded `.m4a` phrases, station-name
+    /// slots, and deterministic splice pauses for `region` and `displayLanguage`.
+    ///
+    /// Real-world regional maps produce bilingual broadcasts (`local + en-US`)
+    /// separated by ``CabSpeechTiming/languageSwitchMs``; blank/custom maps
+    /// produce single-language broadcasts matching `displayLanguage`.
+    public static func segments(
+        phase: CabAnnouncement.Phase,
+        serviceName: String?,
+        destinationName: String?,
+        stationName: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool,
+        region: RailDiscoveryRegion?,
+        displayLanguage: DisplayLanguage
+    ) -> [CabSpeechSegment] {
+        segments(
+            phase: phase,
+            serviceName: serviceName,
+            destinationName: destinationName,
+            stationName: stationName,
+            isTerminus: isTerminus,
+            transferLines: transferLines,
+            hasRealTransfer: hasRealTransfer,
+            languages: CabSpeechLanguage.languagePair(for: region, displayLanguage: displayLanguage)
+        )
+    }
+
+    /// Builds an ordered PA segment sequence across the requested `languages`
+    /// (deduplicated in order), inserting ``CabSpeechTiming/languageSwitchMs``
+    /// between consecutive languages.
+    public static func segments(
+        phase: CabAnnouncement.Phase,
+        serviceName: String?,
+        destinationName: String?,
+        stationName: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool,
+        languages: [CabSpeechLanguage]
+    ) -> [CabSpeechSegment] {
+        let rawStation = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawStation.isEmpty else { return [] }
+
+        let serviceTrimmed = serviceName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanService = (serviceTrimmed?.isEmpty == false) ? serviceTrimmed : nil
+        let rawDestinationTrimmed = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let distinctDestination = (rawDestinationTrimmed?.isEmpty == false && rawDestinationTrimmed != rawStation)
+            ? rawDestinationTrimmed
+            : nil
+        let cleanTransfers = transferLines
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+
+        var uniqueLanguages: [CabSpeechLanguage] = []
+        for lang in languages where !uniqueLanguages.contains(lang) {
+            uniqueLanguages.append(lang)
+        }
+        guard !uniqueLanguages.isEmpty else { return [] }
+
+        var result: [CabSpeechSegment] = []
+        for (index, speechLanguage) in uniqueLanguages.enumerated() {
+            let block = singleLanguageSegments(
+                language: speechLanguage,
+                phase: phase,
+                service: cleanService,
+                rawDestination: distinctDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: cleanTransfers,
+                hasRealTransfer: hasRealTransfer
+            )
+            guard !block.isEmpty else { continue }
+            if index > 0 && !result.isEmpty {
+                result.append(.pause(milliseconds: CabSpeechTiming.languageSwitchMs))
+            }
+            result.append(contentsOf: block)
+        }
+        return result
+    }
+
+    /// Builds safety/utility PA segments (door closing or mind-the-gap/step)
+    /// across `languages`, inserting ``CabSpeechTiming/languageSwitchMs`` on
+    /// language transitions.
+    public static func safetySegments(
+        kind: CabSafetyAnnouncementKind,
+        languages: [CabSpeechLanguage]
+    ) -> [CabSpeechSegment] {
+        var uniqueLanguages: [CabSpeechLanguage] = []
+        for lang in languages where !uniqueLanguages.contains(lang) {
+            uniqueLanguages.append(lang)
+        }
+        var result: [CabSpeechSegment] = []
+        for lang in uniqueLanguages {
+            let phrase: CabSpeechPhrase? = switch (kind, lang) {
+            case (.doorClosing, .jaJP): .jaDoorClosing
+            case (.doorClosing, .zhTW): .zhTwDoorClosing
+            case (.doorClosing, .zhHK): .zhHkDoorClosing
+            case (.doorClosing, .enUS): .enDoorClosing
+            case (.doorClosing, .fiFI): nil
+            case (.mindStepOrGap, .jaJP): .jaMindStep
+            case (.mindStepOrGap, .zhTW): .zhTwMindGap
+            case (.mindStepOrGap, .zhHK): .zhHkMindGap
+            case (.mindStepOrGap, .fiFI): .fiMindStep
+            case (.mindStepOrGap, .enUS): .enMindGap
+            }
+            guard let phrase else { continue }
+            if !result.isEmpty {
+                result.append(.pause(milliseconds: CabSpeechTiming.languageSwitchMs))
+            }
+            result.append(.phrase(phrase))
+        }
+        return result
+    }
+
+    private static func singleLanguageSegments(
+        language: CabSpeechLanguage,
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        switch language {
+        case .jaJP:
+            return japaneseSegments(
+                phase: phase,
+                service: service,
+                rawDestination: rawDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .zhTW:
+            return taiwanMandarinSegments(
+                phase: phase,
+                service: service,
+                rawDestination: rawDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .zhHK:
+            return hongKongCantoneseSegments(
+                phase: phase,
+                service: service,
+                rawDestination: rawDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .fiFI:
+            return finnishSegments(
+                phase: phase,
+                service: service,
+                rawDestination: rawDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        case .enUS:
+            return englishSegments(
+                phase: phase,
+                service: service,
+                rawDestination: rawDestination,
+                rawStation: rawStation,
+                isTerminus: isTerminus,
+                transferLines: transferLines,
+                hasRealTransfer: hasRealTransfer
+            )
+        }
+    }
+
+    private static func stationSegment(_ rawName: String, language: CabSpeechLanguage) -> CabSpeechSegment {
+        .stationName(rawName: rawName, spokenText: language.spokenName(rawName), language: language)
+    }
+
+    private static func japaneseSegments(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        var out: [CabSpeechSegment] = []
+
+        func appendJapaneseTransfers() {
+            if !transferLines.isEmpty {
+                out.append(clausePause)
+                for (index, line) in transferLines.enumerated() {
+                    if index > 0 {
+                        out.append(.phrase(.jaPause))
+                    }
+                    out.append(.spokenText(line, language: .jaJP))
+                }
+                out.append(prefixPause)
+                out.append(.phrase(.jaTransfer))
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.jaTransferOther))
+            }
+        }
+
+        switch phase {
+        case .departure:
+            if let service, let rawDestination {
+                out.append(.phrase(.jaWelcome))
+                out.append(clausePause)
+                out.append(.phrase(.jaBoundPrefix))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .jaJP))
+                out.append(.phrase(.jaPause))
+                out.append(stationSegment(rawDestination, language: .jaJP))
+                out.append(prefixPause)
+                out.append(.phrase(.jaBoundSuffix))
+            } else if let service {
+                out.append(.phrase(.jaWelcome))
+                out.append(clausePause)
+                out.append(.phrase(.jaBoundPrefix))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .jaJP))
+                out.append(prefixPause)
+                out.append(.phrase(.jaDesu))
+            } else if let rawDestination {
+                out.append(.phrase(.jaWelcome))
+                out.append(clausePause)
+                out.append(.phrase(.jaBoundPrefix))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .jaJP))
+                out.append(prefixPause)
+                out.append(.phrase(.jaBoundSuffix))
+            }
+
+            if !out.isEmpty {
+                out.append(clausePause)
+            }
+            out.append(.phrase(isTerminus ? .jaNextTerminus : .jaNext))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .jaJP))
+            out.append(prefixPause)
+            out.append(.phrase(.jaDesu))
+            appendJapaneseTransfers()
+
+        case .approaching:
+            out.append(.phrase(isTerminus ? .jaApproachingTerminus : .jaApproaching))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .jaJP))
+            out.append(prefixPause)
+            out.append(.phrase(.jaArrivingAt))
+            if isTerminus {
+                out.append(clausePause)
+                out.append(.phrase(.jaBelongings))
+                out.append(clausePause)
+                out.append(.phrase(.jaThankYou))
+            } else {
+                appendJapaneseTransfers()
+            }
+        }
+        return out
+    }
+
+    private static func taiwanMandarinSegments(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        var out: [CabSpeechSegment] = []
+
+        switch phase {
+        case .departure:
+            if let service, let rawDestination {
+                out.append(.phrase(.zhTwGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhTwWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .zhTW))
+                out.append(clausePause)
+                out.append(.phrase(.zhTwBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .zhTW))
+            } else if let service {
+                out.append(.phrase(.zhTwGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhTwWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .zhTW))
+            } else if let rawDestination {
+                out.append(.phrase(.zhTwGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhTwTrainBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .zhTW))
+            }
+
+            if !out.isEmpty {
+                out.append(clausePause)
+            }
+            out.append(.phrase(isTerminus ? .zhTwNextTerminus : .zhTwNext))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .zhTW))
+
+            if !transferLines.isEmpty {
+                out.append(clausePause)
+                out.append(.phrase(.zhTwTransferCan))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: "、"), language: .zhTW))
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.zhTwTransferOther))
+            }
+
+        case .approaching:
+            out.append(.phrase(isTerminus ? .zhTwApproachingTerminus : .zhTwApproaching))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .zhTW))
+            out.append(clausePause)
+            if isTerminus {
+                out.append(.phrase(.zhTwTerminusThanks))
+            } else if !transferLines.isEmpty {
+                out.append(.phrase(.zhTwTransferPrefix))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: "、"), language: .zhTW))
+                out.append(prefixPause)
+                out.append(.phrase(.zhTwTransferPrepareExit))
+            } else if hasRealTransfer {
+                out.append(.phrase(.zhTwTransferOtherPrepareExit))
+            } else {
+                out.append(.phrase(.zhTwPrepareExit))
+            }
+        }
+        return out
+    }
+
+    private static func hongKongCantoneseSegments(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        var out: [CabSpeechSegment] = []
+
+        switch phase {
+        case .departure:
+            if let service, let rawDestination {
+                out.append(.phrase(.zhHkGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhHkWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .zhHK))
+                out.append(clausePause)
+                out.append(.phrase(.zhHkBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .zhHK))
+            } else if let service {
+                out.append(.phrase(.zhHkGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhHkWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .zhHK))
+            } else if let rawDestination {
+                out.append(.phrase(.zhHkGreeting))
+                out.append(prefixPause)
+                out.append(.phrase(.zhHkTrainBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .zhHK))
+            }
+
+            if !out.isEmpty {
+                out.append(clausePause)
+            }
+            out.append(.phrase(isTerminus ? .zhHkNextTerminus : .zhHkNext))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .zhHK))
+
+            if !transferLines.isEmpty {
+                out.append(clausePause)
+                out.append(.phrase(.zhHkTransferCan))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: "、"), language: .zhHK))
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.zhHkTransferOther))
+            }
+
+        case .approaching:
+            out.append(.phrase(isTerminus ? .zhHkApproachingTerminus : .zhHkApproaching))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .zhHK))
+            out.append(clausePause)
+            if isTerminus {
+                out.append(.phrase(.zhHkTerminusThanks))
+            } else if !transferLines.isEmpty {
+                out.append(.phrase(.zhHkTransferPrefix))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: "、"), language: .zhHK))
+                out.append(prefixPause)
+                out.append(.phrase(.zhHkTransferPrepareExit))
+            } else if hasRealTransfer {
+                out.append(.phrase(.zhHkTransferOtherPrepareExit))
+            } else {
+                out.append(.phrase(.zhHkPrepareExit))
+            }
+        }
+        return out
+    }
+
+    private static func finnishSegments(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        var out: [CabSpeechSegment] = []
+
+        switch phase {
+        case .departure:
+            if service != nil || rawDestination != nil {
+                out.append(.phrase(.fiWelcome))
+                if let rawDestination {
+                    out.append(clausePause)
+                    out.append(.phrase(.fiDestinationIs))
+                    out.append(prefixPause)
+                    out.append(stationSegment(rawDestination, language: .fiFI))
+                }
+            }
+
+            if !out.isEmpty {
+                out.append(clausePause)
+            }
+            out.append(.phrase(isTerminus ? .fiNextTerminus : .fiNext))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .fiFI))
+
+            if !transferLines.isEmpty {
+                out.append(clausePause)
+                out.append(.phrase(.fiTransferLine))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: ", "), language: .fiFI))
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.fiTransferOther))
+            }
+
+        case .approaching:
+            out.append(.phrase(isTerminus ? .fiApproachingTerminus : .fiApproaching))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .fiFI))
+            out.append(clausePause)
+            if isTerminus {
+                out.append(.phrase(.fiBelongings))
+                out.append(clausePause)
+                out.append(.phrase(.fiThankYou))
+            } else if !transferLines.isEmpty {
+                out.append(.phrase(.fiTransferLine))
+                out.append(prefixPause)
+                out.append(.spokenText(transferLines.joined(separator: ", "), language: .fiFI))
+                out.append(clausePause)
+                out.append(.phrase(.fiTransferPrepareExit))
+            } else if hasRealTransfer {
+                out.append(.phrase(.fiTransferPrepareExit))
+            } else {
+                out.append(.phrase(.fiPrepareExit))
+            }
+        }
+        return out
+    }
+
+    private static func englishSegments(
+        phase: CabAnnouncement.Phase,
+        service: String?,
+        rawDestination: String?,
+        rawStation: String,
+        isTerminus: Bool,
+        transferLines: [String],
+        hasRealTransfer: Bool
+    ) -> [CabSpeechSegment] {
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        let clausePause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.clausePauseMs)
+        var out: [CabSpeechSegment] = []
+
+        func appendEnglishTransferLines() {
+            out.append(.phrase(.enChangeHereFor))
+            out.append(prefixPause)
+            for (index, line) in transferLines.enumerated() {
+                if index > 0 {
+                    out.append(prefixPause)
+                    out.append(.phrase(.enAnd))
+                    out.append(prefixPause)
+                }
+                out.append(.spokenText(line, language: .enUS))
+            }
+        }
+
+        switch phase {
+        case .departure:
+            if let service, let rawDestination {
+                out.append(.phrase(.enWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .enUS))
+                out.append(clausePause)
+                out.append(.phrase(.enBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .enUS))
+            } else if let service {
+                out.append(.phrase(.enWelcomeAboard))
+                out.append(prefixPause)
+                out.append(.spokenText(service, language: .enUS))
+            } else if let rawDestination {
+                out.append(.phrase(.enThisTrainBoundFor))
+                out.append(prefixPause)
+                out.append(stationSegment(rawDestination, language: .enUS))
+            }
+
+            if !out.isEmpty {
+                out.append(clausePause)
+            }
+            if isTerminus {
+                out.append(.phrase(.enNextIs))
+                out.append(prefixPause)
+                out.append(stationSegment(rawStation, language: .enUS))
+                out.append(prefixPause)
+                out.append(.phrase(.enTerminalStation))
+            } else {
+                out.append(.phrase(.enNext))
+                out.append(prefixPause)
+                out.append(stationSegment(rawStation, language: .enUS))
+            }
+
+            if !transferLines.isEmpty {
+                out.append(clausePause)
+                appendEnglishTransferLines()
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.enTransferStation))
+            }
+
+        case .approaching:
+            out.append(.phrase(.enApproaching))
+            out.append(prefixPause)
+            out.append(stationSegment(rawStation, language: .enUS))
+            if isTerminus {
+                out.append(prefixPause)
+                out.append(.phrase(.enTerminalStation))
+                out.append(clausePause)
+                out.append(.phrase(.enThankYou))
+                out.append(clausePause)
+                out.append(.phrase(.enBelongings))
+            } else if !transferLines.isEmpty {
+                out.append(clausePause)
+                appendEnglishTransferLines()
+            } else if hasRealTransfer {
+                out.append(clausePause)
+                out.append(.phrase(.enTransferHere))
+            } else {
+                out.append(clausePause)
+                out.append(.phrase(.enPrepareExit))
+            }
+        }
+        return out
     }
 }
 

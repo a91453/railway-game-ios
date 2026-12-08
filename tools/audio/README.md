@@ -293,3 +293,20 @@ python3 -I tools/audio/measure_thunder.py SoundMap201504211.mp3 75.4 0 74 SoundM
 python3 tools/audio/make_game_audio.py --pack-1180 RailwayGameApp/Resources/Audio
 ```
 
+## 五語系車內廣播共用音庫（決策 1228）
+
+車內廣播共用片語音庫獨立放在 `Sources/GamePresentation/Resources/CabAnnouncer/`（不混入 `make_game_audio.py` 管理的 `RailwayGameApp/Resources/Audio/`），由 `Package.swift` 以 `.copy("Resources/CabAnnouncer")` 打包進 `GamePresentation` 資源 bundle（`Bundle.module`），讓 Linux／macOS SwiftPM 測試與 iOS App 共用同一份 87 個音檔（總計 1,442,737 bytes，約 1.376 MB）。
+
+- **統一規格**：AAC（`.m4a`）、單聲道（1 ch）、24,000 Hz、64 kbps，有效語音 RMS 正規化至 −15.0 dB（±1.5 dB）並以 −1.5 dBTP 真峰值限制（參考 `loudnorm=I=-16:TP=-1.5:LRA=7`）。
+- **播放與 PA 濾波**：`CabAnnouncerSpeaker` 以單一 `AVAudioEngine` + `AVAudioPlayerNode` 共用匯流排（48 kHz 立體聲）串接 280 Hz 高通濾波 + 3.6 kHz 低通濾波（`AVAudioUnitEQ`）與 12% 濕度小型車廂殘響（`AVAudioUnitReverb`，`.smallRoom`）。
+- **授權與來源合規（100% MIT / Apache 2.0 / 作者自有合成語音，零真人聲紋複製、零第三方商標片語、不打包任何模型權重）**：
+
+| 語系 | 檔數 | 總大小 | 合成管線與授權 |
+| --- | --: | --: | --- |
+| `ja-JP` | 23 | 429,725 B | 作者自有合成語音核心（16 句零商標基礎片語）＋ `Irodori-TTS-v4.1-Small-MF` / `modernbert-ja-310m` / `Semantic-DACVAE-Japanese-32dim`（MIT，7 句補齊片語） |
+| `zh-TW` | 17 | 271,343 B | `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0）＋ `BreezyVoice`（Apache 2.0）＋ `Fun-CosyVoice3-0.5B`（Apache 2.0） |
+| `zh-HK` | 17 | 278,141 B | `Fun-CosyVoice3-0.5B`（Apache 2.0）＋ `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0） |
+| `fi-FI` | 14 | 262,118 B | `Chatterbox-Finnish` / `ResembleAI/chatterbox`（MIT）＋ `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0） |
+| `en-US` | 16 | 201,410 B | `chatterbox-turbo`（MIT）＋ `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（Apache 2.0） |
+
+
