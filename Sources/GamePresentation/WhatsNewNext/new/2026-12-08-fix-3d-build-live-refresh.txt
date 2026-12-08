@@ -1,2 +1,0 @@
-en: Tracks, stations and buildings placed in 3D now appear right away even while running at 6000× speed or expanding into new cities.
-zh: 在 3D 地圖高倍速鋪軌、設站或造鎮時，軌道與建物不再卡在藍色預覽，建好立即顯示實體模型。

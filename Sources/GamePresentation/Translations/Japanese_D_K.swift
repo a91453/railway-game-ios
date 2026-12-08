@@ -633,6 +633,7 @@ In narrow windows on iPad, the side panel turns into a bottom drawer so the map 
 In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
 In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
 In stop order	停車順
+In the 3D map, the camera following a train stays inside the tunnel instead of cutting through the hill, trees right in front of the lens get out of the way, and a long jump across the map turns first and then comes down.	3Dマップで列車を追うカメラがトンネル内で山を貫通しなくなり、レンズ手前の木が視界を避け、長距離移動では先に向きを変えてから降下します。
 In the 3D view, road bridges over the track stand clear of the overhead line, and the roads under the Danhai light rail's viaduct stay under it.	3D表示で、線路をまたぐ道路橋が架線より高くなり、淡海ライトレールの高架下の道路は高架の下に収まるようになりました。
 In the 3D view, the overhead line's masts on a viaduct stand on its deck instead of hanging beside it, and the wires pass under road bridges.	3D表示で、高架上の架線柱が橋の外に浮かず橋面に立つようになり、架線は道路橋の下を通るようになりました。
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。

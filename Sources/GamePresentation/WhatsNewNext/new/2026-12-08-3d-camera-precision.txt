@@ -1,2 +1,0 @@
-en: In the 3D map, the camera following a train stays inside the tunnel instead of cutting through the hill, trees right in front of the lens get out of the way, and a long jump across the map turns first and then comes down.
-zh: 3D 跟車進隧道不再穿山，貼在鏡頭前的樹會讓開；跨地圖飛鏡先轉向再下降，遠處的畫面也不再抖動。
