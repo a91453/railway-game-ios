@@ -154,6 +154,14 @@ extension DataSourceCredits {
                 // spectra without bundled third-party audio, and the station
                 // crowd murmur (`crowd-murmur.caf`) is the author's own
                 // recording converted to a loop; none takes a third-party row.
+                // Decision 1228: the 87 five-language cabin PA phrase clips
+                // (`Sources/GamePresentation/Resources/CabAnnouncer/`) are
+                // newly synthesized audio outputs produced offline using MIT /
+                // Apache 2.0 open-weight TTS models and the author's own
+                // synthetic voice core (zero real-human voice cloning, zero
+                // bundled third-party recordings or model weights); documented
+                // in `docs/decisions/1228.md` and `tools/audio/README.md` with
+                // no third-party credit row required.
             ]
         )
     }
