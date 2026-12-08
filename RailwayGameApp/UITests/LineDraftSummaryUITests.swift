@@ -183,10 +183,13 @@ final class LineDraftSummaryUITests: XCTestCase {
             if !settled, Date() >= deadline { break }
         }
         XCTAssertTrue(settled, "The map did not settle: \(last)")
-        return last.split(separator: ";").compactMap { pair in
+        let offsets = last.split(separator: ";").compactMap { pair -> (Double, Double)? in
             let xy = pair.split(separator: ",").compactMap { Double($0) }
             guard xy.count == 2 else { return nil }
-            return CGPoint(x: map.frame.minX + xy[0], y: map.frame.minY + xy[1])
+            return (xy[0], xy[1])
         }
+        guard !offsets.isEmpty else { return [] }
+        let origin = map.frame.origin
+        return offsets.map { CGPoint(x: origin.x + $0.0, y: origin.y + $0.1) }
     }
 }

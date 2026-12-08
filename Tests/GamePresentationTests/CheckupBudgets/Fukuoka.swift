@@ -48,13 +48,19 @@ extension TimetableCheckupBudgets {
         // times hold the game's own station stops and Hakata turns its
         // trains in four minutes; the three lines' simple cells measure a
         // peak gap of +4 min (were +5).
-        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        // Decision 1242 (REVIEW-L48 P2-2): after #3242 (decision 1226,
+        // GSI RailCL alignment of `fksubway:K/H/N`), `fksubway:N simple`
+        // measures 0/0/0/+3 (+2.1 min, 5.3 vs 3.2 at Hashimoto 18:16),
+        // while `K+H+N simple` / `N+K+H simple` tighten +4 → +3 and
+        // `K+H realistic` tightens +3 → +2 (verified in nightly 47996920966
+        // and local Release).
+        "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
-        "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
-        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
         // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
@@ -101,7 +107,17 @@ extension TimetableCheckupBudgets {
         // a long leg sent in for its due run (1／8／6／+4 on `main` before
         // it); the run not sent is still Kokura's 11:01
         // (`docs/handoff/SANYO-KAGOSHIMA-DAWN-DEADLOCK.md`).
-        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 1, late: 7, lateOutOfDepot: 5, peakGapMinutes: 4),
+        // Decision 1242 (REVIEW-L48 P2-2): after #3241 (decision 1225,
+        // GSI RailCL alignment of `KS` / `SY`), Day 1 rotation shifts:
+        // KS 68 runs have 8 late (worst 30.7 min, run 53 at 19:40), 5 late
+        // out of depot (run 15 due 09:04 from Kagoshima-Chuo pulls out from
+        // Sendai stabling yard at 09:04 and leaves 15 min late at 09:19,
+        // causing the +15.7 min / +16 min peak gap at Kagoshima-Chuo 09:19),
+        // SY local 98 runs are 0/0/0/+1.7, and Mizuho/Sakura 40 runs have
+        // 1 not sent (run 11, Kokura 11:01) and 2 late out of depot (runs
+        // 35 at 19:54 14 min, 36 at 20:35 8 min); see `docs/decisions/1242.md`
+        // for the full trace including the Day 1 12:20 1-min deadlock.
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 1, late: 10, lateOutOfDepot: 7, peakGapMinutes: 16),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at
@@ -117,7 +133,13 @@ extension TimetableCheckupBudgets {
         // timetable times them, not as one empty run that waited for the
         // whole street: 31 late, 8 out of a depot, +17 min → 13, 7, +2
         // (simple); 22, 6, +8 → 9, 5, +1 (realistic).
-        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 13, lateOutOfDepot: 7, peakGapMinutes: 2),
+        // Decision 1242 (REVIEW-L48 P2-2): after #3231 (decision 1216,
+        // GSI RailCL alignment of `kumamotocity:A+B`), simple tightens
+        // late 13 → 12 and late out of depot 7 → 6, while Line B runs 226
+        // (19:18, 11 min) and 227 (19:28, 9 min) raise peak gap +2 → +4
+        // (+4.0 min, 24.0 vs 20.0 at Karashimacho 19:29); realistic holds
+        // at 0/9/5/+0.
+        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 12, lateOutOfDepot: 6, peakGapMinutes: 4),
         "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 9, lateOutOfDepot: 5, peakGapMinutes: 0),
         // Decision 1102: the Nagasaki tram's Routes 1 and 3, bought
         // together from a game begun round Nagasaki (2026-12-01): every run
