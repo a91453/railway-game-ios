@@ -174,6 +174,7 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: true))
     }
 
+    @MainActor
     func testIsRealWorldMapDistinguishesRealWorldFromBlankAndLessons() throws {
         XCTAssertFalse(Map3DPlayableSettings.isRealWorldMap(GameWorld.newGame()))
         XCTAssertFalse(Map3DPlayableSettings.isRealWorldMap(GameWorld.newGame(lesson: Lesson.all[0])))
