@@ -206,5 +206,6 @@ extension Map3DLandmarkRegistry {
         Map3DSagaStation.registration,
         Map3DMiyazakiStation.registration,
         Map3DBeppuStation.registration,
+        Map3DSaseboStation.registration,
     ]
 }

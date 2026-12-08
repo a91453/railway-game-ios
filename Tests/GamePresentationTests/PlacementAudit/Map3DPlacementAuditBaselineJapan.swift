@@ -58,6 +58,16 @@
 /// 1 → 5 (Kumamoto 0 → 4), D4 1 → 2 (Kumamoto 0 → 1), D10 2 → 35 (Kumamoto
 /// 0 → 33 along Shirakawa/Tsuboi rivers and Kumamoto Castle moat banks), D11
 /// 12 → 27 (Tenjin 3 → 11, Kumamoto 9 → 16); R1..R4, D2, D3, D5..D9 hold.
+///
+/// 2026-12-08 (`REVIEW-L47` P2-1, `NIGHTLY-PLACEMENT-AUDIT-BASELINES-STALE`):
+/// whole Japan measured on `main` `6de183987` (Linux x86_64, Swift 6.4.3,
+/// `PLACEMENT_AUDIT_ONLY=japan`) after Decisions 1182, 1196, 1216, 1222,
+/// 1223, 1225, 1226 and 1227: D2 17 → 9, D5 42 → 10, D11 208 → 112; D1
+/// 2 → 10 (博多站 1, 熊本站 4, 熊本市電 4), D4 8 → 10 (博多站 5, 長崎站 3,
+/// 熊本市電 1), D6 13 → 20 (長崎站 7, 熊本市電 13), D10 7 → 73 (熊本站 9,
+/// 長崎站 29, 熊本市電 33), R2 0 → 2 (長崎市電 體育場城市北, 螢茶屋) and
+/// D3 1 → 2 (博多站 2); R1 54 (Kagoshima 15, Nagasaki 23, Kumamoto 16),
+/// R3 0, R4 1, D7 11, D8 0 and D9 23 hold.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -80,19 +90,19 @@ extension Map3DPlacementAuditBaseline {
 
     static let wholeJapan = CountryCounts(
         r1: 54,
-        r2: 0,
+        r2: 2,
         r3: 0,
         r4: 1,
-        d1: 2,
-        d2: 17,
-        d3: 1,
-        d4: 8,
-        d5: 42,
-        d6: 13,
+        d1: 10,
+        d2: 9,
+        d3: 2,
+        d4: 10,
+        d5: 10,
+        d6: 20,
         d7: 11,
         d8: 0,
         d9: 23,
-        d10: 7,
-        d11: 208
+        d10: 73,
+        d11: 112
     )
 }

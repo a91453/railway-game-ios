@@ -23,7 +23,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "hakata-station", "kumamoto-station", "duoliang-station", "jp-mojiko-station",
             "hk-resort-station", "jp-station-takeo-onsen", "jp-station-kurume", "jp-station-kokura",
             "jp-station-tosu", "jp-station-kagoshima-chuo", "jp-station-nagasaki", "jp-station-oita",
-            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu",
+            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -37,6 +37,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DSagaStation.registration.station?.railHeight, 9.5)
         XCTAssertEqual(Map3DMiyazakiStation.registration.station?.railHeight, 9.5)
         XCTAssertEqual(Map3DBeppuStation.registration.station?.railHeight, 9.5)
+        XCTAssertEqual(Map3DSaseboStation.registration.station?.railHeight, 7.0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -45,10 +46,11 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DSagaStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DMiyazakiStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DBeppuStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSaseboStation.registration.station?.suppressesPlatforms, .all)
         let suppressing: Set<String> = [
             "jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
             "jp-station-nagasaki", "jp-station-oita",
-            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu",
+            "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
@@ -751,5 +753,127 @@ final class Map3DStationLandmarksTests: XCTestCase {
         try verifyStationLandmark(Map3DBeppuStation.registration, stationName: "別府",
                                   start: NippoLineTests.oita,
                                   bundles: [[NippoLineTests.north, NippoLineTests.south]])
+    }
+
+    /// Decision 1230: Sasebo Station (`jp-station-sasebo`) stands on Kyushu's
+    /// (`fukuoka`, Nagasaki Prefecture) real terrain as scenery before any line
+    /// reaches it, aligns its 7.0 m elevated rail deck and suppresses all
+    /// generic non-tunnel platform slabs (`suppressesPlatforms: .all`) when a
+    /// player lays an elevated track and station along its JR Sasebo Line
+    /// corridor, keeps `platformLines` street exclusion and `stationRoom`
+    /// clearance cutting, and credits Project PLATEAU Sasebo City (2022)
+    /// (PDL 1.0) in Data Sources across EN/ZH/JA.
+    func testSaseboStandsOnNagasakiGroundAndCreditsPlateau() throws {
+        let landmark = Map3DSaseboStation.registration
+        let session = try Self.fukuokaSessionBuying(start: 3, round: landmark, coverTiles: true, bundles: [])
+        let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+        let near = landmark.model(full: true)
+
+        // 1. Scenery stand on Nagasaki Prefecture's real terrain before track.
+        let (beforeBuilder, beforeBuilt) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+        XCTAssertTrue(beforeBuilt.contains(landmark.id), "jp-station-sasebo stands as scenery on Nagasaki ground")
+        var beforeProbe = beforeBuilder
+        let sceneryPlace = beforeProbe.stationLandmarkPlace(landmark, snapshot: session.world.railwaySnapshot(), frame: frame)
+        if let foot = near.footOutline() {
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map {
+                beforeProbe.drawnGround(x: sceneryPlace.centre.x + $0.x, z: sceneryPlace.centre.z - $0.y)
+            }
+            let low = try XCTUnwrap(heights.min()), high = try XCTUnwrap(heights.max())
+            let sunk = high - (sceneryPlace.ground + foot.z)
+            print("STATION-LANDMARK jp-station-sasebo scenery: ground \(sceneryPlace.ground) m, footGround=[\(low)..\(high)], footZ=\(foot.z), sunk=\(sunk), plinths=\(sceneryPlace.plinths.count), stands=\(sceneryPlace.stands)")
+            XCTAssertLessThan(sunk, Map3DLandmarkGroundTests.sunk, "jp-station-sasebo floor must not sink 0.5 m under drawnGround")
+        }
+
+        // 2. Player-laid elevated track + station along JR Sasebo Line (`w1323398725`).
+        var world = session.world
+        let anchor = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let aPlan = PlanPoint(x: Int64((anchor.x - 54.20 * Self.metre).rounded()),
+                              y: Int64((anchor.y - 32.55 * Self.metre).rounded()))
+        let midPlan = PlanPoint(x: Int64((anchor.x - 3.67 * Self.metre).rounded()),
+                                y: Int64((anchor.y + 9.19 * Self.metre).rounded()))
+        let bPlan = PlanPoint(x: Int64((anchor.x + 99.09 * Self.metre).rounded()),
+                              y: Int64((anchor.y + 96.38 * Self.metre).rounded()))
+        for target in [aPlan, midPlan, bPlan] {
+            while !world.ownsGround(at: target) {
+                let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
+                    let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
+                    let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
+                    let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
+                    return adx * adx + ady * ady < bdx * bdx + bdy * bdy
+                })
+                try world.buyMapTile(tile, passingMilestone: true)
+            }
+        }
+        if let heights = session.heights {
+            try world.setGround(heights.ground(of: world.missingGroundBlocks(under: [aPlan, midPlan, bPlan]), frame: frame))
+        }
+        let groundTop = max(
+            world.groundHeight(at: aPlan) ?? 0,
+            world.groundHeight(at: midPlan) ?? 0,
+            world.groundHeight(at: bPlan) ?? 0,
+            Int64((Double(sceneryPlace.ground) * Self.metre).rounded())
+        )
+        let railZ = groundTop + Int64(9 * WorldCoordinate.unitsPerMetre)
+        let stop = try world.buildStation(named: "佐世保", at: midPlan).id
+        let nodeA = try world.buildTrackNode(at: WorldCoordinate(x: aPlan.x, y: aPlan.y, z: railZ))
+        let nodeB = try world.buildTrackNode(at: WorldCoordinate(x: bPlan.x, y: bPlan.y, z: railZ))
+        let edge = try world.buildTrackEdge(from: nodeA, to: nodeB, structure: .elevated)
+        try world.addTrackPlatform(stop, on: edge, from: Int64(35 * WorldCoordinate.unitsPerMetre),
+                                   to: Int64(125 * WorldCoordinate.unitsPerMetre))
+
+        let snapshot = world.railwaySnapshot()
+        let (builder, built) = try Self.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
+        var probe = builder
+        let place = probe.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
+        let half = Map3DHongKongLandmark.body(of: near)
+        let drawn = try XCTUnwrap(place.room.railHeight(near: place.centre, within: max(half.x, half.y)),
+                                  "jp-station-sasebo: player-laid elevated rails under it")
+        let nearCut = place.room.intrusion(of: place.mesh(near))
+        let farCut = place.room.intrusion(of: place.mesh(landmark.model(full: false)))
+
+        var footRange = ""
+        if let foot = near.footOutline() {
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map {
+                probe.drawnGround(x: place.centre.x + $0.x, z: place.centre.z - $0.y)
+            }
+            if let low = heights.min(), let high = heights.max() {
+                let sunk = high - (place.ground + foot.z)
+                footRange = "footGround=[\(low)..\(high)], footZ=\(foot.z), sunk=\(sunk), plinths=\(place.plinths.count)"
+                XCTAssertLessThan(sunk, Map3DLandmarkGroundTests.sunk, "jp-station-sasebo floor must not sink 0.5 m under drawnGround")
+            }
+        }
+        print("STATION-LANDMARK jp-station-sasebo elevated: ground \(place.ground) m, rails \(String(describing: place.rails)), drawn \(drawn) m, centre \(place.centre), intrusion \(place.intrusion) m² (\(place.share * 100) %) cut, nearCut \(nearCut) m², farCut \(farCut) m², stands=\(place.stands), \(footRange)")
+
+        XCTAssertTrue(place.stands, "jp-station-sasebo must stand over player-laid elevated track (share=\(place.share))")
+        XCTAssertTrue(built.contains(landmark.id), "jp-station-sasebo built with player-laid elevated track")
+        XCTAssertLessThanOrEqual(place.share, Map3DScene.Builder.stationCutShare)
+        XCTAssertEqual(place.ground + (place.rails?.drawn ?? 7.0), drawn, accuracy: 0.01, "jp-station-sasebo: its 7.0 m deck aligned to elevated rails")
+        XCTAssertLessThan(nearCut, 0.01, "jp-station-sasebo near cut clear")
+        XCTAssertLessThan(farCut, 0.01, "jp-station-sasebo far cut clear")
+        XCTAssertTrue(builder.state.stations.underStationLandmarks.contains(stop), "佐世保 stands under jp-station-sasebo")
+        XCTAssertTrue(builder.state.stations.shellRoofed.contains(stop), "no generic kit canopy under jp-station-sasebo")
+
+        let laidAtStop = builder.state.platforms.laidPlatforms.filter { $0.station == stop }
+        let snapAtStop = snapshot.platforms.filter { $0.platform.station == stop && $0.structure != .tunnel }
+        print("STATION-LANDMARK jp-station-sasebo platforms: snapshot=\(snapAtStop.map(\.structure)), laid=\(laidAtStop.map(\.structure))")
+        XCTAssertFalse(snapAtStop.isEmpty, "snapshot has elevated platform at 佐世保")
+        XCTAssertTrue(laidAtStop.isEmpty, "all non-tunnel generic platforms suppressed at 佐世保")
+        XCTAssertGreaterThanOrEqual(builder.state.platforms.platformLines.count, snapAtStop.count)
+        for point in Set(snapAtStop.compactMap { $0.points.first.map { builder.point($0) + Map3DScene.Builder.lifted } }) {
+            XCTAssertTrue(builder.state.platforms.platformLines.contains { $0.first == point },
+                          "jp-station-sasebo: suppressed platform retains its line in platformLines")
+        }
+        for footprint in builder.state.stations.houseFootprints {
+            let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+            XCTAssertFalse(place.plan.covers(middle), "no generic station house under jp-station-sasebo")
+        }
+
+        // 3. Project PLATEAU Sasebo City (2022) PDL 1.0 credit in EN / ZH / JA.
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+            XCTAssertTrue(buildings.notice.contains("plateau-42202-sasebo-shi-2022"), "\(language): PLATEAU Sasebo 2022 credit")
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022" })
+            XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
+        }
     }
 }

@@ -509,6 +509,158 @@ final class Map3DSceneRebuildTests: XCTestCase {
         let rebuiltBack = rebuilt(backKeys, of: rebuiltLaid, for: start)
         assertSame(rebuiltBack, clean, allowing: ["close"])
     }
+
+    /// Decision 1232: laying tracks that expand `WorldRegion.built(in:)` on a
+    /// streaming real-world map (e.g. extending outward from Kokura) must keep
+    /// `Map3DSceneRebuild.fits` true instead of invalidating the scene into
+    /// concurrent 600-chunk whole-scene rebuilds; `focus == nil` also stays
+    /// incremental while a distant new focus still triggers a fresh scene.
+    func testFitsStaysTrueWhenNewTrackExpandsWorldBuiltRegionAndWithNilFocus() throws {
+        var world = GameWorld.newGame(
+            anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.8868, longitudeDegrees: 130.8825)),
+            bounds: try WorldBounds(width: 80_000 * metre, height: 80_000 * metre),
+            land: []
+        )
+        world.economy = GameEconomy(balance: 1_000_000_000, costs: testCosts)
+        let focus = (x: 40_000 * Double(metre), y: 40_000 * Double(metre))
+        let old = Map3DScene(world: world, focus: focus)
+
+        // Four consecutive +16 m elevated segments extending outward past `old.region`.
+        var after = world
+        let xs: [Int64] = [40_200, 40_600, 41_100, 41_700, 42_300]
+        let nodes = try xs.map { try after.buildTrackNode(at: WorldCoordinate(x: $0 * metre, y: 40_000 * metre, z: 16 * metre)) }
+        for index in 0..<(nodes.count - 1) {
+            _ = try after.buildTrackEdge(from: nodes[index], to: nodes[index + 1], structure: .elevated)
+        }
+
+        XCTAssertNotEqual(
+            Map3DScene.region(world: after, focus: focus),
+            old.region,
+            "Sanity check: outward track expansion widens Map3DScene.region"
+        )
+        XCTAssertTrue(Map3DSceneRebuild.fits(old, world: after, focus: focus))
+        XCTAssertTrue(Map3DSceneRebuild.fits(old, world: after, focus: nil))
+        XCTAssertFalse(
+            Map3DSceneRebuild.fits(old, world: after, focus: (x: 5_000 * Double(metre), y: 5_000 * Double(metre))),
+            "A distant new focus must still build a fresh scene around the new city"
+        )
+
+        let madeUp = GameWorld(bounds: GameWorld.newGameBounds, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        let madeUpScene = Map3DScene(world: madeUp)
+        XCTAssertFalse(Map3DSceneRebuild.fits(madeUpScene, world: madeUp, focus: nil))
+    }
+
+    /// Decision 1232: laying guideway track (monorail/maglev/suspended) must
+    /// route through incremental `differsOnlyInTrack`; `pinningWeek(to:)` keeps
+    /// 6000× weekly rollovers from cancelling active 3D quick-building while
+    /// `differsOnlyInWeek` and `hasIncrementalChange` distinguish pure weekly
+    /// skyline ticks from unrendered player construction edits.
+    func testSceneKeyGuidewayIncrementalAndWeekPinning() throws {
+        var world = GameWorld.newGame(
+            anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.8868, longitudeDegrees: 130.8825)),
+            bounds: try WorldBounds(width: 20_000 * metre, height: 20_000 * metre),
+            land: []
+        )
+        world.economy = GameEconomy(balance: 1_000_000_000, costs: testCosts)
+        let keyBefore = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 10_000 * metre, y: 10_000 * metre, z: 16 * metre))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 10_400 * metre, y: 10_000 * metre, z: 16 * metre))
+        _ = try world.buildTrackEdge(from: a, to: b, structure: .elevated, system: .straddle)
+        let keyGuideway = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+
+        XCTAssertTrue(keyBefore.differsOnlyInTrack(from: keyGuideway))
+        XCTAssertTrue(keyBefore.hasIncrementalChange(comparedTo: keyGuideway))
+        XCTAssertFalse(keyBefore.differsOnlyInWeek(from: keyGuideway))
+
+        // Weekly rollover at 6000× with no construction edits.
+        world.clock = GameClock(now: GameTime(seconds: world.clock.now.seconds + 7 * GameTime.secondsPerDay))
+        let keyNextWeek = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertTrue(keyGuideway.differsOnlyInWeek(from: keyNextWeek))
+        XCTAssertFalse(keyGuideway.hasIncrementalChange(comparedTo: keyNextWeek))
+        XCTAssertEqual(keyNextWeek.pinningWeek(to: keyGuideway), keyGuideway)
+
+        // Placing a building after the week rolled over still counts as an
+        // incremental player edit over `keyGuideway`, both pinned and unpinned.
+        _ = try world.placeBuilding(.departmentStore, at: PlanPoint(x: 10_800 * metre, y: 10_400 * metre))
+        let keyNextWeekBuilding = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertTrue(keyGuideway.differsOnlyInTrackOrWeek(from: keyNextWeekBuilding))
+        XCTAssertTrue(keyGuideway.hasIncrementalChange(comparedTo: keyNextWeekBuilding))
+        XCTAssertFalse(keyGuideway.differsOnlyInWeek(from: keyNextWeekBuilding))
+        XCTAssertTrue(keyGuideway.differsOnlyInTrack(from: keyNextWeekBuilding.pinningWeek(to: keyGuideway)))
+
+        // Map-pack changes (Decision 1229) stay non-incremental and are
+        // preserved when pinning `week` during 3D quick-building.
+        let keyNewPack = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "", mapPackChanges: 2)
+        let pinnedNewPack = keyNewPack.pinningWeek(to: keyGuideway)
+        XCTAssertEqual(pinnedNewPack.mapPackChanges, 2)
+        XCTAssertFalse(keyGuideway.differsOnlyInTrack(from: pinnedNewPack))
+        XCTAssertFalse(keyGuideway.differsOnlyInTrackOrWeek(from: keyNewPack))
+        XCTAssertFalse(keyGuideway.differsOnlyInWeek(from: keyNewPack))
+    }
+
+    /// Decision 1232: laying track in a streamed city far outside `old.region`
+    /// (`keys.isEmpty`, e.g. Kokura while `old` is centred on Fukuoka) reuses
+    /// `old`'s chunks and ground grid while refreshing `trackCover` for the
+    /// streamed chunks.
+    func testEmptyKeysRebuildReusesInitialSceneAndRefreshesTrackCoverForStreamedTrack() throws {
+        var world = GameWorld.newGame(
+            anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.5902, longitudeDegrees: 130.4207)),
+            bounds: try WorldBounds(width: 80_000 * metre, height: 80_000 * metre),
+            land: []
+        )
+        world.economy = GameEconomy(balance: 1_000_000_000, costs: testCosts)
+        let fukuoka = (x: 15_000 * Double(metre), y: 65_000 * Double(metre))
+        let old = Map3DScene(world: world, focus: fukuoka)
+
+        var after = world
+        let a = try after.buildTrackNode(at: WorldCoordinate(x: 65_000 * metre, y: 15_000 * metre, z: 16 * metre))
+        let b = try after.buildTrackNode(at: WorldCoordinate(x: 65_400 * metre, y: 15_000 * metre, z: 16 * metre))
+        _ = try after.buildTrackEdge(from: a, to: b, structure: .elevated)
+
+        let changedPoints = Map3DSceneRebuild.changes(from: world.railwaySnapshot(), world, to: after.railwaySnapshot(), after)
+        let keys = Map3DSceneRebuild.keys(round: changedPoints, in: old, map: WorldRegion(bounds: after.bounds))
+        XCTAssertFalse(changedPoints.isEmpty)
+        XCTAssertTrue(keys.isEmpty)
+
+        let rebuilt = Map3DScene(rebuilding: keys, of: old, world: after, snapshot: after.railwaySnapshot(), skyline: CitySkyline(world: after))
+        XCTAssertEqual(rebuilt.chunks.count, old.chunks.count)
+        XCTAssertEqual(rebuilt.drawnGround.heights, old.drawnGround.heights)
+        XCTAssertGreaterThan(rebuilt.trackCover.pieces.count, old.trackCover.pieces.count)
+    }
+
+    /// Decision 1232: `Map3DStreaming.Window.step(priority:)` rebuilds edited
+    /// streamed chunks first in a tight block (without filling unrelated
+    /// distant chunks or waiting behind coarse upgrades or memory `room`).
+    func testStreamingWindowPrioritizesEditedDirtyChunksTightlyEvenWithoutRoom() throws {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let map = WorldRegion(minX: 0, minY: 0, maxX: 120_000 * metre, maxY: 120_000 * metre)
+        let grid = Map3DStreaming(originX: 10_000 * metre, originY: 10_000 * metre, map: map)
+        let sceneRegion = try XCTUnwrap(grid.region(of: [Key(column: -2, row: -2), Key(column: 1, row: 1)]))
+
+        let targetChunk = Key(column: 60, row: 60)
+        let dirtyA = Key(column: 61, row: 60)
+        let dirtyB = Key(column: 61, row: 61)
+        let editedDirty: Set<Key> = [dirtyA, dirtyB]
+
+        var window = Map3DStreaming.Window(
+            grid: grid,
+            region: sceneRegion,
+            generation: 2,
+            kept: [targetChunk],
+            freshKept: [targetChunk],
+            keptCoarse: [targetChunk]
+        )
+
+        let side = Map3DScene.chunkSize
+        let target = Map3DPoint((Float(targetChunk.column) + 0.5) * side, 0, (Float(targetChunk.row) + 0.5) * side)
+        let step = window.step(target: target, at: 1.0, room: false, priority: editedDirty)
+        XCTAssertEqual(
+            Set(step.build),
+            editedDirty,
+            "Priority edited chunks must build first in a tight block without unrelated fill or coarse upgrades"
+        )
+    }
 }
 
 /// Decision 517 續 (PR 3b): how long the 3D scene takes to build again

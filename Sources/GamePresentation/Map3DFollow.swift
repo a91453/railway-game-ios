@@ -943,6 +943,192 @@ public struct Map3DFollow: Hashable, Sendable {
     }
 }
 
+// MARK: - Decision 1233: the tunnel guard
+
+/// Decision 1233: the camera following a train from outside it (behind,
+/// above and behind, beside) kept out of the hill as the train runs into a
+/// tunnel. Decision 359 only lifted its look to the ground over the train,
+/// so the eye, which trails the train and stands off to its side, went on
+/// through whatever stood there: the portal's wall, the hillside, the
+/// bore's shell. Here the eye is drawn into the bore instead: onto the
+/// track's middle line just behind the front, over the leading car's roof
+/// and under the wire (``corridorPoint(nearest:head:)``), where nothing
+/// but the tunnel's air is; and by how near the train's front is to a
+/// portal (``enclosure(head:openings:)``), not at a switch, so the camera
+/// comes down to the roof in the open air before the portal and rises
+/// again in the open air past it, without a jump either way. The cab and
+/// the window, which are in the car already, and a platform's lookout are
+/// not touched; nor is a camera drawn far back to see the map
+/// (``overviewHeights``), which stands clear of the hill.
+extension Map3DFollow {
+    /// How far either side of the track's middle line the guarded eye may
+    /// stand, in metres: inside the car's own width (2.9 m), so never in
+    /// the way of a train on the next track, 4 m off, nor near the bore's
+    /// walls, 3.2 m off.
+    public static let corridorHalfWidth: Float = 0.6
+    /// How far over the car's roof (``Pose/bodyHeight``) the guarded eye
+    /// stands at the least, in metres: the roof's own fittings pass under
+    /// the nearest the camera draws.
+    public static let corridorRoofClearance: Float = 0.85
+    /// How high over the rails the guarded eye stands at the most, in
+    /// metres: under the contact wire (5.2 m), the structure gauge
+    /// (``Map3DTrackClearance/aboveRail``, 5.5 m) and the bore's roof
+    /// (6 m), with room for the nearest the camera draws. A body taller
+    /// than this less ``corridorRoofClearance`` keeps its clearance instead.
+    public static let corridorTop: Float = 4.6
+    /// How far behind the front (``Pose/rail``) along the track the
+    /// guarded eye stands, in metres: over the leading car, whose curve
+    /// the front knows (``Pose/curvature``), and ahead of where a leading
+    /// car carries a pantograph.
+    public static let corridorTrail: ClosedRange<Float> = 8...12
+    /// How far ahead of the front the guarded camera looks, in metres, at
+    /// half the body's height: down the bore, the roof under the view.
+    public static let corridorAimAhead: Float = 30
+    /// From how far before a portal the eye starts coming in, in metres,
+    /// and in seconds of the train's run when that is farther; it is in
+    /// as the front reaches the portal.
+    public static let enclosureApproach: Float = 40
+    public static let enclosureLeadSeconds: Float = 1.5
+    /// How far past a portal the front runs before the eye, which trails
+    /// it by ``corridorTrail``, starts out again: the trail and the
+    /// portal's head wall and wings behind it.
+    public static let enclosureHold: Float = 6
+    /// Over how far it then goes out, in metres, and in seconds of the
+    /// train's run when that is farther.
+    public static let enclosureRelease: Float = 30
+    public static let enclosureReleaseSeconds: Float = 1
+    /// A portal counts when it is this near the front's line across, in
+    /// metres (the next track's bore shares the wall), and that much more
+    /// a metre along, for a curve; and within this height of the rails,
+    /// so not a tunnel under or over the train.
+    public static let enclosureAcross: Float = 4.5
+    public static let enclosureSpread: Float = 0.2
+    public static let enclosureRise: Float = 8
+    /// The whole way in or out takes at least this long, in seconds,
+    /// whatever makes the share step (a train turned round at a portal, a
+    /// portal built this frame).
+    public static let enclosureSeconds: Float = 0.45
+    /// How high over the ground at the train the open camera's eye stands
+    /// for the guard to leave it be, in metres: wholly guarded below the
+    /// first, not at all above the second. From there it looks down on
+    /// the hill as the map does, and a player who drew back to see the
+    /// country is not pulled into the bore.
+    public static let overviewHeights: ClosedRange<Float> = 160...240
+
+    /// Whether this view is one the guard draws in: a train on the
+    /// player's track (the tunnels drawn with a bore), seen from outside.
+    public var guardsTunnels: Bool {
+        guard case .train = subject else { return false }
+        switch view {
+        case .back, .aboveBack, .side: return true
+        case .station: return lookout == nil
+        case .cab, .window: return false
+        }
+    }
+
+    /// Decision 1233 (nearTreeClearance): whether the trees right by the
+    /// eye are cleared (``Map3DCamera/nearTreeClearance``) in `view`
+    /// (`nil`: the map's own camera, nothing followed): not from the cab
+    /// or a window, where the trees streaming by are the view.
+    public static func clearsNearTrees(from view: View?) -> Bool {
+        view != .cab && view != .window
+    }
+
+    /// How far into the bore the eye is drawn for the train whose front
+    /// is at `head`, 0 (in the open) to 1 (in), `openings` where the
+    /// tunnels open (``Map3DTrackCover/openings``): 1 in a tunnel; rising
+    /// smoothly from ``enclosureApproach`` before a portal ahead to 1 at
+    /// it; 1 past a portal behind until the trailing eye is out too, then
+    /// falling smoothly over ``enclosureRelease``. It is a matter of where
+    /// the train is, not of time, so a train standing before a portal
+    /// holds the camera still.
+    public static func enclosure(head: Pose, openings: [Map3DPoint]) -> Float {
+        if head.inTunnel { return 1 }
+        guard !openings.isEmpty, let forward = Map3DPoint(head.forward.x, 0, head.forward.z).normalized else { return 0 }
+        let speed = head.speed.isFinite ? max(head.speed, 0) : 0
+        let approach = max(enclosureApproach, speed * enclosureLeadSeconds)
+        let held = corridorTrail.upperBound + enclosureHold
+        let release = max(enclosureRelease, speed * enclosureReleaseSeconds)
+        let reach = max(approach, held + release)
+        var share: Float = 0
+        for opening in openings {
+            let dx = opening.x - head.rail.x, dz = opening.z - head.rail.z
+            guard abs(dx) <= reach, abs(dz) <= reach, abs(opening.y - head.rail.y) <= enclosureRise else { continue }
+            let along = dx * forward.x + dz * forward.z
+            let across = abs(dx * forward.z - dz * forward.x)
+            guard across <= enclosureAcross + abs(along) * enclosureSpread else { continue }
+            let here = along >= 0 ? 1 - smoothstep(0, approach, along) : 1 - smoothstep(held, held + release, -along)
+            share = max(share, here)
+        }
+        return share
+    }
+
+    /// The share a frame of `elapsed` seconds after `share`, on its way
+    /// to `wanted`: no more than the whole way in ``enclosureSeconds``, so
+    /// a step in what is wanted is a move, not a cut. With no share yet
+    /// (the first frame of a follow, which a flight brings in) or no time
+    /// gone, `wanted` itself.
+    public static func enclosure(_ share: Float?, toward wanted: Float, elapsed: Double) -> Float {
+        let wanted = min(max(wanted.isFinite ? wanted : 0, 0), 1)
+        guard let share, share.isFinite, elapsed.isFinite, elapsed > 0 else { return wanted }
+        let step = Float(min(elapsed, 0.1)) / enclosureSeconds
+        return share + min(max(wanted - share, -step), step)
+    }
+
+    /// The point of the bore's safe corridor nearest `eye`, for the train
+    /// whose front is at `head`: no farther behind the front than
+    /// ``corridorTrail`` along the track (round the curve the leading cars
+    /// stand on, ``Pose/curvature``), within ``corridorHalfWidth`` of its
+    /// middle line, over the roof by ``corridorRoofClearance`` and no
+    /// higher than ``corridorTop``.
+    public static func corridorPoint(nearest eye: Map3DPoint, head: Pose) -> Map3DPoint {
+        guard let forward = Map3DPoint(head.forward.x, 0, head.forward.z).normalized else { return eye }
+        let left = Map3DPoint(forward.z, 0, -forward.x)
+        let off = eye - head.rail
+        let back = min(max(-(off.x * forward.x + off.z * forward.z), corridorTrail.lowerBound), corridorTrail.upperBound)
+        let across = min(max(off.x * left.x + off.z * left.z, -corridorHalfWidth), corridorHalfWidth)
+        let floor = head.bodyHeight + corridorRoofClearance
+        let up = min(max(off.y, floor), max(floor, corridorTop))
+        // The middle line `back` behind the front: straight, or round the
+        // circle the front turns on (to the right for a curve to the right,
+        // as the track came from there).
+        let curvature = head.curvature.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        let angle = curvature * back
+        let along: Float, aside: Float
+        if abs(angle) > 1e-4 {
+            along = sinf(angle) / curvature
+            aside = (1 - cosf(angle)) / curvature
+        } else {
+            along = back
+            aside = curvature * back * back / 2
+        }
+        return head.rail - forward * along - left * aside + left * across + Map3DPoint(0, up, 0)
+    }
+
+    /// `camera` (this view's, in the open: ``camera(following:from:elapsed:turnsAtOnce:reduceMotion:)``)
+    /// with its eye drawn `enclosure` of the way (``enclosure(head:openings:)``)
+    /// into the bore's corridor and its look down the bore; itself when
+    /// the view is not guarded (``guardsTunnels``), with no enclosure, or
+    /// drawn back over the map (``overviewHeights``). The lens and the
+    /// lean stay the open camera's.
+    public func guarded(_ camera: Map3DCamera, head: Pose, enclosure: Float) -> Map3DCamera {
+        guard guardsTunnels, enclosure.isFinite, enclosure > 0 else { return camera }
+        guard let forward = Map3DPoint(head.forward.x, 0, head.forward.z).normalized else { return camera }
+        let eye = camera.eye
+        let cover = max(head.rail.y, head.ground ?? head.rail.y)
+        let overview = Self.smoothstep(Self.overviewHeights.lowerBound, Self.overviewHeights.upperBound, eye.y - cover)
+        let share = min(enclosure, 1) * (1 - overview)
+        guard share > 0 else { return camera }
+        let inside = Self.corridorPoint(nearest: eye, head: head)
+        let aim = head.rail + forward * Self.corridorAimAhead + Map3DPoint(0, head.bodyHeight / 2, 0)
+        var result = Self.camera(at: eye + (inside - eye) * share, looking: camera.target + (aim - camera.target) * share,
+                                 lens: camera.fieldOfViewTall, from: camera)
+        result.lens = camera.lens
+        result.roll = camera.roll
+        return result
+    }
+}
+
 /// Decision 333: the 3D camera flying from where it was to where it is
 /// going (the follow view as a train is followed; decision 334, a train at
 /// its platform), as the reference's `cameraMotion` animates the map
@@ -989,8 +1175,10 @@ public struct Map3DFlight: Hashable, Sendable {
         let e = t * t * (3 - 2 * t)
         var camera = goal
         camera.target = start.target + (goal.target - start.target) * e
-        camera.heading = Map3DCamera.turnFromNorth(start.heading + Map3DCamera.turnFromNorth(goal.heading - start.heading) * e)
-        camera.pitch = start.tilt + (goal.tilt - start.tilt) * e
+        // Decision 1233: a long flight turns first and tilts after.
+        let stage = Self.stages(at: t, staged: Self.staged(from: start, to: goal))
+        camera.heading = Map3DCamera.turnFromNorth(start.heading + Map3DCamera.turnFromNorth(goal.heading - start.heading) * stage.turn)
+        camera.pitch = start.tilt + (goal.tilt - start.tilt) * stage.tilt
         camera.roll = start.roll + (goalRoll - start.roll) * e
         // Decision 337: into or out of the cab view's wider lens.
         if start.lens != nil || goal.lens != nil {
@@ -1003,6 +1191,47 @@ public struct Map3DFlight: Hashable, Sendable {
         let level = from + (to - from) * e + Self.dip(from: start, to: goal) * rise * rise
         camera.distance = min(max(powf(2, level), Map3DCamera.nearest), Map3DCamera.farthest)
         return camera
+    }
+
+    /// Decision 1233: the share of a long flight's time in which it turns
+    /// to the goal's heading; it tilts to the goal's in the rest. A flight
+    /// across the map that turned and dived at once swung the whole ground
+    /// round while it fell toward the eye; turning while it is still high
+    /// and far, then coming down along one straight look, it does not.
+    public static let turnShare: Float = 0.4
+    /// Decision 1233: how far a flight rises over its middle
+    /// (``dip(from:to:)``, in doublings of the distance) to be flown in
+    /// the two stages: not at all under the first (a hop of a screen or
+    /// two, which turns and tilts together as before), whole from the
+    /// second (the ground streams by for many screens), and between the
+    /// two a blend, so no length of flight changes its manner at a step.
+    public static let stagedDip: ClosedRange<Float> = 1...3
+
+    /// Decision 1233: how much of the flight from `a` to `b` is flown in
+    /// two stages, 0 (a short hop: one move, as before) to 1 (a long way:
+    /// the turn first, the tilt after), smooth between.
+    public static func staged(from a: Map3DCamera, to b: Map3DCamera) -> Float {
+        let x = min(max((dip(from: a, to: b) - stagedDip.lowerBound) / (stagedDip.upperBound - stagedDip.lowerBound), 0), 1)
+        return x * x * (3 - 2 * x)
+    }
+
+    /// Decision 1233: how far through its turn and through its tilt a
+    /// flight is at `t` of its time (0 to 1), `staged` of it in two stages
+    /// (``staged(from:to:)``). In two stages the turn runs over the first
+    /// ``turnShare`` of the time and the tilt over the rest, each smooth
+    /// at both ends (`x² (3 − 2x)`), so neither starts nor stops at a
+    /// jerk and both are done when the flight is; in one, both follow the
+    /// whole flight's ease.
+    public static func stages(at t: Float, staged: Float) -> (turn: Float, tilt: Float) {
+        func ease(_ x: Float) -> Float {
+            let x = min(max(x, 0), 1)
+            return x * x * (3 - 2 * x)
+        }
+        let t = min(max(t.isFinite ? t : 1, 0), 1)
+        let share = min(max(staged.isFinite ? staged : 0, 0), 1)
+        let whole = ease(t)
+        let turn = ease(t / turnShare), tilt = ease((t - turnShare) / (1 - turnShare))
+        return (whole + (turn - whole) * share, whole + (tilt - whole) * share)
     }
 
     /// How much farther out, in doublings of the distance, the middle of a

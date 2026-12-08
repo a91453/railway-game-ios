@@ -142,6 +142,7 @@ Profit by day chart	日別損益のグラフ
 Profit is this line's fares less its own running costs, before interest, buildings and tax.	利益はこの路線の運賃から自身の運行費用を引いたもので、利息・建物・税は含みません。
 Project PLATEAU: Kitakyushu City (2020)	Project PLATEAU：北九州市（2020）
 Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
+Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Public	公共
@@ -455,7 +456,7 @@ See the Legal link at the bottom left of the map for its notices.	ライセン�
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
 See the train types	車種一覧を見る
-See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
+See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：実在の地図を開くとそのまま3Dで始まります。チュートリアルと白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
@@ -678,9 +679,9 @@ Start	開始
 Start Free Play	フリープレイを始める
 Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
-Start Maps in 3D	地図を3Dで始める
 Start New Game	ゲームを始める
 Start Over	最初から
+Start Real-World Maps in 3D	実在の地図を3Dで始める
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
 Start and end are the same spot	始点と終点が同じ
