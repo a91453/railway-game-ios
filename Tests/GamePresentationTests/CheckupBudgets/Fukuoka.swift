@@ -170,8 +170,11 @@ extension TimetableCheckupBudgets {
         // 8.0), a pre-existing Day 0 throat lock (18:37 empty pull-out
         // reserving Korimoto's throat until 18:43 and holding the 18:41
         // run) previously masked on Day 1 by the 8-hour night deadlock;
-        // tracked separately (decision 1170 §5).
+        // tracked separately (decision 1170 §5). Decision 1249: an empty
+        // run to a station holds only to its throat while a train starting
+        // a run there is due out first; the 18:41 leaves at 18:41,
+        // realistic 0/2/2/+2 → 0/2/2/+0.
         "fukuoka kagoshimatram:1+2 simple": .init(notSent: 0, late: 5, lateOutOfDepot: 2, peakGapMinutes: 1),
-        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 2),
+        "fukuoka kagoshimatram:1+2 realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 2, peakGapMinutes: 0),
     ]
 }

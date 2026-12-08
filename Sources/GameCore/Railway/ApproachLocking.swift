@@ -199,7 +199,8 @@ extension GameWorld {
     /// the two ends took turns as on a single line.
     func homeLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
         let length = envelopes.length
-        guard !train.isDeadheading, case .travellingToStop(let stop, let cycle)? = train.execution,
+        if train.isDeadheading { return pullOutHomeLimit(of: train, envelopes) }
+        guard case .travellingToStop(let stop, let cycle)? = train.execution,
               train.timetable[stop].reverses || train.call(after: stop, cycle: cycle) == nil,
               !blockSections || !startedBeyondApproachReach(train, remaining: length),
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
@@ -216,6 +217,51 @@ extension GameWorld {
         let distance = limit + travelledOnLeg(train, upTo: .max)
         guard distance > Self.shortestHomeLeg, limit > Self.homeReach(over: distance) else { return nil }
         return limit
+    }
+
+    /// Decision 1249 (KAGOSHIMA-DEPOT-THROAT-LOCK): how far along its
+    /// route `train`, an empty run, may hold now, with block sections, or
+    /// `nil` when it may hold all of it. An empty run to a station that is
+    /// not a depot (a train out of a depot, or one moved to a line's end,
+    /// to take a run there), on a line whose runs call at every stop, is
+    /// sent to stand there ``LineRun/earliestDispatch`` before its run,
+    /// and took its whole way at once when it was free: on the Kagoshima
+    /// tram's Route 2 the train out of the depot for Korimoto's 18:48 run
+    /// held Korimoto's crossover from 18:38 to 18:43, and the tram that
+    /// had turned back there for the 18:41 left at 18:43:42. So it holds
+    /// only to that station's throat (``throat(of:)``) while it is more
+    /// than the fixed kilometre (``throatLimit(of:)``) away, and within it
+    /// still only to the throat while a train of its line stands at that
+    /// station to start a run due out at or before the empty run is due
+    /// in, whose way out does not need the track the empty run would wait
+    /// on (else the empty run would wait for it for ever). Otherwise it
+    /// takes the rest.
+    private func pullOutHomeLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        guard blockSections, case .travellingToStop(let stop, let cycle)? = train.execution,
+              train.call(after: stop, cycle: cycle) == nil,
+              let station = station(id: train.timetable[stop].station), !station.isDepot,
+              !startedBeyondApproachReach(train, remaining: envelopes.length),
+              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
+              let limit = throat(of: envelopes), limit >= 0
+        else { return nil }
+        if let far = throatLimit(of: envelopes) { return far }
+        let due = train.scheduledArrival(of: stop, cycle: cycle)
+        let held = cover(of: approachStretches(of: train, envelopes, to: limit))
+        for other in trains where other.id != train.id && !other.isDeadheading && line.trains.contains(other.id) {
+            // A train there to start a run, not one calling on its way: at
+            // the Kagoshima tram's Nakasu-dori the train out of the depot
+            // for the 06:42 waited for a through tram that waited in turn
+            // for the trams ahead: 14 minutes late, not 10.
+            guard case .waitingAtStop(let at, let round)? = other.execution, at == 0, other.timetable[at].station == station.id,
+                  other.call(after: at, cycle: round) != nil, other.scheduledDeparture(of: at, cycle: round) <= due,
+                  let leaving = leaving(other, stop: at, cycle: round).train
+            else { continue }
+            // Only for a departure that does not need the track the empty
+            // train would wait on: it would wait for that train for ever.
+            let way = envelopeCover(of: leaving)
+            if !held.resources.contains(where: way.contains) { return limit }
+        }
+        return nil
     }
 
     /// The first junction or crossing along `envelopes` within
