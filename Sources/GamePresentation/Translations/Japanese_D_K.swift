@@ -686,7 +686,6 @@ Its piers and boats go. Nothing is refunded.	桟橋と船はなくなります�
 Its platforms go, and its lines no longer call there; a line left with too few stops goes too. Passengers waiting there leave. Nothing is refunded.	ホームは撤去され、路線はこの駅に停まらなくなります。停車駅が足りなくなった路線も削除されます。駅で待つ乗客は去ります。返金はありません。
 Its regulars along the line	沿線の常連客
 Its regulars along the line, about {0} a day	沿線の常連客（1日約{0}人）
-Its station shapes were the starting point for the elevated stations of the Tamsui-Xinyi Line, and the heights of the elevated roads follow its Taipei edition.	淡水信義線の高架駅の形はその駅モデルをもとにし、高架道路の高さはその台北版に合わせています。
 Its stations pay {0} a day in storage rent for building materials nobody is using.	沿線の駅で使われていない建材に、1日{0}の保管料がかかっています。
 Its stations, rope and cabins go. Nothing is refunded.	駅・索道・ゴンドラがなくなります。返金はありません。
 Its stops come down and its buses go. Nothing is refunded.	停留所は撤去され、バスもなくなります。返金はありません。
