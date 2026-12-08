@@ -538,9 +538,10 @@ enum MapArt {
                 drawTrafficTrack(wait.contested, color: color, width: width + 1, casing: Palette.markerFill, casingWidth: width + 4, projection: projection, in: context)
             }
             guard wait.from != wait.to, let reach = WorldRegion(enclosing: [wait.from, wait.to]), region.intersects(reach) else { continue }
-            // Dashed, so drawn whole (see the tunnels in drawNetwork).
+            // Dashed: cut to the view with its dashes kept where they
+            // were (see the tunnels in drawNetwork).
             let dash = max(3, projection.referenceSize * 0.3)
-            context.stroke(wholePolyline([wait.from, wait.to], projection: projection), with: .color(color), style: StrokeStyle(lineWidth: max(1.5, projection.referenceSize * 0.08), lineCap: .butt, dash: [dash, dash * 0.6]))
+            strokeDashed([wait.from, wait.to], with: color, style: StrokeStyle(lineWidth: max(1.5, projection.referenceSize * 0.08), lineCap: .butt, dash: [dash, dash * 0.6]), projection: projection, in: context)
         }
     }
 
@@ -693,10 +694,17 @@ enum MapArt {
                     ? drawing.points(from: 0, to: drawing.geometry.length, tolerance: tolerance)
                     : drawing.points(from: span.start, to: span.end, tolerance: tolerance)
                 // A tunnel is dashed: cut where the view ends, its dashes
-                // would restart at the cut and shift as the map pans. Draw
-                // it whole.
-                let line = span.kind == .tunnel ? wholePolyline(points, projection: projection) : polyline(points, projection: projection)
-                drawEdge(line, structure: span.kind.structure, detail: detail, referenceSize: referenceSize, halo: halo, in: context)
+                // would restart at the cut and shift as the map pans. So
+                // each stretch in view starts as far into the dashes as
+                // it is along the tunnel (decision 1239; it was drawn
+                // whole, every dash of it, however little was in view).
+                guard span.kind == .tunnel else {
+                    drawEdge(polyline(points, projection: projection), structure: span.kind.structure, detail: detail, referenceSize: referenceSize, halo: halo, in: context)
+                    continue
+                }
+                for stretch in dashedStretches(points, dash: tunnelDash(referenceSize), projection: projection, in: context) {
+                    drawEdge(stretch.line, structure: .tunnel, detail: detail, referenceSize: referenceSize, halo: halo, dashPhase: stretch.phase, in: context)
+                }
             }
         }
         guard detail == .full else { return }
@@ -741,10 +749,14 @@ enum MapArt {
             ? StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: [0.01, width * 2.4])
             : StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [width * 2.2, width * 1.6])
         for drawing in edges {
-            // Dashed: drawn whole, as a tunnel is, so the dashes stay put.
-            let line = wholePolyline(drawing.points(from: 0, to: drawing.geometry.length, tolerance: tolerance), projection: projection)
-            context.stroke(line, with: .color(Palette.markerFill), style: StrokeStyle(lineWidth: width + 2.5, lineCap: .butt, lineJoin: .round))
-            context.stroke(line, with: .color(colour), style: marks)
+            // Dashed: cut to the view as a tunnel is, so the dashes stay put.
+            let points = drawing.points(from: 0, to: drawing.geometry.length, tolerance: tolerance)
+            for stretch in dashedStretches(points, dash: marks.dash, projection: projection, in: context) {
+                var cut = marks
+                cut.dashPhase = stretch.phase
+                context.stroke(stretch.line, with: .color(Palette.markerFill), style: StrokeStyle(lineWidth: width + 2.5, lineCap: .butt, lineJoin: .round))
+                context.stroke(stretch.line, with: .color(colour), style: cut)
+            }
         }
         for drawing in edges where Double(drawing.geometry.length) * projection.pointsPerUnit >= 44 {
             let center = projection.screenPoint(of: drawing.geometry.location(at: drawing.geometry.length / 2).position)
@@ -830,7 +842,7 @@ enum MapArt {
         // stretch that cannot be built.
         if overlay.unbuilt.count > 1 {
             let width = max(2, referenceSize * 0.12)
-            context.stroke(wholePolyline(overlay.unbuilt, projection: projection), with: .color(Color.gray), style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]))
+            strokeDashed(overlay.unbuilt, with: Color.gray, style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]), projection: projection, in: context)
         }
         // Decision 521's third sequel: one glow under all of it, stroked as
         // one path so a double track's two glows do not darken where they
@@ -855,16 +867,16 @@ enum MapArt {
         }
         // Decision 826: the guides a finger's stretch lines up along.
         for line in overlay.guides where line.count > 1 {
-            context.stroke(wholePolyline(line, projection: projection), with: .color(Palette.ink.opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, lineCap: .butt, dash: [6, 4]))
+            strokeDashed(line, with: Palette.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .butt, dash: [6, 4]), projection: projection, in: context)
         }
         if overlay.previewIsBuildable {
             for points in overlay.existing where points.count > 1 {
-                context.stroke(wholePolyline(points, projection: projection), with: .color(Color.accentColor), style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]))
+                strokeDashed(points, with: Color.accentColor, style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]), projection: projection, in: context)
             }
         } else {
             for points in [overlay.preview, overlay.crossing] + overlay.crossovers where points.count > 1 {
-                // Dashed, so drawn whole (see the tunnels in drawNetwork).
-                context.stroke(wholePolyline(points, projection: projection), with: .color(Color.gray), style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]))
+                // Dashed: cut to the view (see the tunnels in drawNetwork).
+                strokeDashed(points, with: Color.gray, style: StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.25), max(2, referenceSize * 0.2)]), projection: projection, in: context)
             }
         }
         let radius = max(5, referenceSize * 0.2)
@@ -944,24 +956,57 @@ enum MapArt {
         return path
     }
 
-    /// Every point, uncut, for a dashed line: the dashes then start at its
-    /// first point wherever the view is. The callers draw only lines that
-    /// reach the view.
-    private static func wholePolyline(_ points: [WorldCoordinate], projection: some MapProjection) -> Path {
-        var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: cgPoint(projection.screenPoint(of: first)))
-        for point in points.dropFirst() {
-            path.addLine(to: cgPoint(projection.screenPoint(of: point)))
+    /// The canvas's own area, as ``MapRenderGuard`` takes it.
+    private static func window(of context: GraphicsContext) -> ScreenFrame {
+        let view = context.clipBoundingRect
+        return ScreenFrame(x: view.minX, y: view.minY, width: view.width, height: view.height)
+    }
+
+    /// A dashed line's stretches in view (decision 1239,
+    /// ``MapRenderGuard/dashedRuns(_:in:margin:period:)``): each the path
+    /// to stroke and the dash phase that puts its dashes where the whole
+    /// line's are, wherever the view is. A line in view whole is one
+    /// stretch from its first point at phase 0, as it was drawn before;
+    /// one that runs past the view (a long tunnel, a waiting train's link
+    /// across the map) no longer has every dash of it made each time the
+    /// canvas is drawn.
+    private static func dashedStretches(
+        _ points: [WorldCoordinate], dash: [CGFloat], projection: some MapProjection, in context: GraphicsContext
+    ) -> [(line: Path, phase: Double)] {
+        let runs = MapRenderGuard.dashedRuns(
+            points.map { projection.screenPoint(of: $0) }, in: window(of: context),
+            margin: max(12, projection.referenceSize), period: MapRenderGuard.dashPeriod(dash.map { Double($0) })
+        )
+        return runs.map { run -> (line: Path, phase: Double) in
+            var path = Path()
+            path.move(to: cgPoint(run.points[0]))
+            for point in run.points.dropFirst() { path.addLine(to: cgPoint(point)) }
+            return (line: path, phase: run.phase)
         }
-        return path
+    }
+
+    /// Strokes a dashed line cut to the view (``dashedStretches(_:dash:projection:in:)``).
+    private static func strokeDashed(
+        _ points: [WorldCoordinate], with colour: Color, style: StrokeStyle, projection: some MapProjection, in context: GraphicsContext
+    ) {
+        for stretch in dashedStretches(points, dash: style.dash, projection: projection, in: context) {
+            var cut = style
+            cut.dashPhase = stretch.phase
+            context.stroke(stretch.line, with: .color(colour), style: cut)
+        }
+    }
+
+    /// A tunnel's dashes.
+    private static func tunnelDash(_ referenceSize: Double) -> [CGFloat] {
+        [max(2, referenceSize * 0.3), max(2, referenceSize * 0.2)]
     }
 
     /// The track as the app icon draws it (decision 84): a teal bed with a
     /// pale line down the middle; a viaduct or bridge with a navy casing,
     /// a tunnel dashed.
     private static func drawEdge(
-        _ line: Path, structure: TrackStructure, detail: MapDetail, referenceSize: Double, halo: Bool = false, in context: GraphicsContext
+        _ line: Path, structure: TrackStructure, detail: MapDetail, referenceSize: Double, halo: Bool = false, dashPhase: Double = 0,
+        in context: GraphicsContext
     ) {
         let centre = StrokeStyle(lineWidth: max(1, referenceSize * 0.08), lineCap: .round, lineJoin: .round)
         if halo {
@@ -972,7 +1017,7 @@ enum MapArt {
         }
         switch (structure, detail) {
         case (.tunnel, _):
-            context.stroke(line, with: .color(Palette.track.opacity(0.6)), style: StrokeStyle(lineWidth: max(1.5, referenceSize * 0.14), lineCap: .butt, lineJoin: .round, dash: [max(2, referenceSize * 0.3), max(2, referenceSize * 0.2)]))
+            context.stroke(line, with: .color(Palette.track.opacity(0.6)), style: StrokeStyle(lineWidth: max(1.5, referenceSize * 0.14), lineCap: .butt, lineJoin: .round, dash: tunnelDash(referenceSize), dashPhase: dashPhase))
         case (_, .overview):
             context.stroke(line, with: .color(Palette.track), style: StrokeStyle(lineWidth: max(1.5, referenceSize * 0.16), lineCap: .round, lineJoin: .round))
         case (.surface, .full), (.automatic, .full):
@@ -1959,11 +2004,24 @@ enum MapArt {
             // Overlapping rings compound naturally with translucent fill
             context.fill(circle, with: .color(Palette.station.opacity(0.08)))
             let strokeWidth = max(1.0, min(2.0, projection.pointsPerUnit * 1.5))
-            context.stroke(
-                circle,
-                with: .color(Palette.station.opacity(0.35)),
-                style: StrokeStyle(lineWidth: strokeWidth, dash: [6, 4])
-            )
+            let style = StrokeStyle(lineWidth: strokeWidth, dash: [6, 4])
+            // Decision 1239: a ring larger than the view (6,400 points
+            // across at the closest zoom, some 2,000 dashes) is stroked
+            // only where it is in view; a smaller one whole, as before.
+            guard let arcs = MapRenderGuard.ringRuns(
+                center: center, radius: screenRadius, in: window(of: context), margin: 12, period: MapRenderGuard.dashPeriod([6, 4])
+            ) else {
+                context.stroke(circle, with: .color(Palette.station.opacity(0.35)), style: style)
+                continue
+            }
+            for arc in arcs {
+                var path = Path()
+                path.move(to: cgPoint(arc.points[0]))
+                for point in arc.points.dropFirst() { path.addLine(to: cgPoint(point)) }
+                var cut = style
+                cut.dashPhase = arc.phase
+                context.stroke(path, with: .color(Palette.station.opacity(0.35)), style: cut)
+            }
         }
     }
 

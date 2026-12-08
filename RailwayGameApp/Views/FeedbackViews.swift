@@ -412,6 +412,9 @@ struct GoalMetCheck: View {
 /// yellow ring with a navy edge that spreads and fades over its station
 /// (`builtRing`); with Reduce Motion the ring only fades where it is.
 /// Silent: towns grow too often for a sound. Takes no touches.
+/// Decision 1239: only the towns in view get a ring, and no more than
+/// ``MapRenderGuard/markLimit`` of them (a large company's towns grow by
+/// the dozen each midnight, most of them off the screen).
 struct TownGrowthRings: View {
     let pulse: TownGrowthPulse?
     let camera: PlanCamera
@@ -422,8 +425,11 @@ struct TownGrowthRings: View {
     var body: some View {
         ZStack {
             if let shown {
-                ForEach(Array(shown.locations.enumerated()), id: \.offset) { _, location in
-                    let at = camera.screenPoint(of: location)
+                let places = shown.locations.map { camera.screenPoint(of: $0) }
+                let window = ScreenFrame(x: 0, y: 0, width: camera.viewport.width, height: camera.viewport.height)
+                // 51: half the ring at its widest, and its edge.
+                ForEach(MapRenderGuard.shownMarks(places, in: window, reach: 51), id: \.self) { index in
+                    let at = places[index]
                     let size = reduceMotion ? 64 : 24 + 72 * phase
                     ZStack {
                         Circle().stroke(Theme.onAccent, lineWidth: 6)
@@ -457,20 +463,32 @@ struct TownGrowthRings: View {
 /// the towns stand out from the map's other blocks (AI tester round 1,
 /// 2026-11-23). Still, never looping (motion skill §3); at least 44 points
 /// across when zoomed far out, so a ring stays visible. Takes no touches.
+/// Decision 1239: a ring larger than the view is drawn as its arcs in
+/// view (``MapRingArcs``), its number where it was.
 struct TutorialPlaceMarks: View {
     let marks: [TutorialPlaceMark]
     let camera: PlanCamera
 
     var body: some View {
+        let window = ScreenFrame(x: 0, y: 0, width: camera.viewport.width, height: camera.viewport.height)
         ZStack {
             ForEach(marks, id: \.number) { mark in
                 let at = camera.screenPoint(of: mark.location)
                 let size = max(44, 2 * Double(mark.radius) * camera.pointsPerUnit)
+                let whole = MapRenderGuard.drawsRingWhole(diameter: size, in: window)
+                if !whole {
+                    MapRingArcs(
+                        center: at, radius: size / 2, fill: Theme.accent.opacity(0.12), edge: Theme.accent,
+                        style: StrokeStyle(lineWidth: 3, dash: [8, 6])
+                    )
+                }
                 ZStack {
-                    Circle()
-                        .fill(Theme.accent.opacity(0.12))
-                    Circle()
-                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                    if whole {
+                        Circle()
+                            .fill(Theme.accent.opacity(0.12))
+                        Circle()
+                            .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                    }
                     Text(verbatim: "\(mark.number)")
                         .font(.headline.weight(.bold))
                         .monospacedDigit()
@@ -479,11 +497,60 @@ struct TutorialPlaceMarks: View {
                         .background(Theme.accent, in: Circle())
                         .overlay(Circle().stroke(Theme.onAccent, lineWidth: 2))
                 }
-                .frame(width: size, height: size)
+                .frame(width: whole ? size : 44, height: whole ? size : 44)
                 .position(x: at.x, y: at.y)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Decision 1239: a ring over the map that is larger than the view (a
+/// station's reach is 6,400 points across at the closest zoom), drawn in a
+/// canvas as large as the map's view: its fill, and of its edge only the
+/// arcs in view (``MapRenderGuard/ringRuns(center:radius:in:margin:period:)``),
+/// with the dashes where the whole ring's would be. As a circle view it
+/// was as large as the ring, whatever the screen showed of it. A ring the
+/// view can hold whole (``MapRenderGuard/drawsRingWhole(diameter:in:)``)
+/// stays the circle view it was. Takes the size it is offered, the map's;
+/// `center` is in that. Takes no touches.
+struct MapRingArcs: View {
+    let center: ScreenPoint
+    let radius: Double
+    let fill: Color
+    let edge: Color
+    let style: StrokeStyle
+    /// How far inside the ring its edge's middle runs: half the edge's
+    /// width for a ring whose edge was drawn inside it.
+    var edgeInset = 0.0
+
+    var body: some View {
+        let center = center, radius = radius, fill = fill, edge = edge, style = style, edgeInset = edgeInset
+        return Canvas { context, size in
+            let view = CGRect(origin: .zero, size: size)
+            context.clip(to: Path(view))
+            let disc = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+            context.fill(Path(ellipseIn: disc), with: .color(fill))
+            let window = ScreenFrame(x: 0, y: 0, width: size.width, height: size.height)
+            let arcs = MapRenderGuard.ringRuns(
+                center: center, radius: radius - edgeInset, in: window, margin: 12,
+                period: MapRenderGuard.dashPeriod(style.dash.map { Double($0) })
+            )
+            guard let arcs else {
+                context.stroke(Path(ellipseIn: disc.insetBy(dx: edgeInset, dy: edgeInset)), with: .color(edge), style: style)
+                return
+            }
+            for arc in arcs {
+                var path = Path()
+                path.move(to: CGPoint(x: arc.points[0].x, y: arc.points[0].y))
+                for point in arc.points.dropFirst() { path.addLine(to: CGPoint(x: point.x, y: point.y)) }
+                var cut = style
+                cut.dashPhase = arc.phase
+                context.stroke(path, with: .color(edge), style: cut)
+            }
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

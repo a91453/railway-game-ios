@@ -23,13 +23,22 @@ struct MapRequestMarks: View {
                 let at = camera.screenPoint(of: mark.location)
                 if mark.isFocused, let radius = mark.radius {
                     let size = Double(radius) * camera.pointsPerUnit * 2
-                    Circle()
-                        .fill(Theme.primary.opacity(0.10))
-                        .overlay(Circle().strokeBorder(Theme.primary, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-                        .frame(width: size, height: size)
-                        .position(x: at.x, y: at.y)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                    if MapRenderGuard.drawsRingWhole(diameter: size, in: ScreenFrame(x: 0, y: 0, width: viewport.width, height: viewport.height)) {
+                        Circle()
+                            .fill(Theme.primary.opacity(0.10))
+                            .overlay(Circle().strokeBorder(Theme.primary, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+                            .frame(width: size, height: size)
+                            .position(x: at.x, y: at.y)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    } else {
+                        // Decision 1239: larger than the view, only its
+                        // arcs in view.
+                        MapRingArcs(
+                            center: at, radius: size / 2, fill: Theme.primary.opacity(0.10), edge: Theme.primary,
+                            style: StrokeStyle(lineWidth: 2, dash: [6, 4]), edgeInset: 1
+                        )
+                    }
                 }
                 if at.x > Double(insets.leading), at.x < viewport.width - Double(insets.trailing),
                    at.y > Double(insets.top) + 40, at.y < viewport.height - Double(insets.bottom) {

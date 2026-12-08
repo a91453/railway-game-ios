@@ -1,0 +1,2 @@
+en: On a large network the flat map draws long tunnels, station reach rings and town growth marks only where they are on screen.
+zh: 大型路網的平面地圖，長隧道、車站範圍圈與城鎮成長標記只畫畫面內的部分。
