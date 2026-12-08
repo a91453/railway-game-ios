@@ -111,15 +111,26 @@ struct MapBuildConfirm: View {
 
     /// A station's walk around the platform site (decision 108): 800 m,
     /// ``Land/catchmentRadius``, at the map's scale.
+    /// Decision 1239: larger than the view (close in), only its arcs in
+    /// view (``MapRingArcs``).
+    @ViewBuilder
     private func catchmentRing(at point: ScreenPoint) -> some View {
         let radius = Double(Land.catchmentRadius) * camera.pointsPerUnit
-        return Circle()
-            .fill(Theme.primary.opacity(0.10))
-            .overlay(Circle().strokeBorder(Theme.primary.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-            .frame(width: radius * 2, height: radius * 2)
-            .offset(x: point.x - radius, y: point.y - radius)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        if MapRenderGuard.drawsRingWhole(diameter: radius * 2, in: ScreenFrame(x: 0, y: 0, width: viewport.width, height: viewport.height)) {
+            Circle()
+                .fill(Theme.primary.opacity(0.10))
+                .overlay(Circle().strokeBorder(Theme.primary.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+                .frame(width: radius * 2, height: radius * 2)
+                .offset(x: point.x - radius, y: point.y - radius)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            MapRingArcs(
+                center: point, radius: radius, fill: Theme.primary.opacity(0.10), edge: Theme.primary.opacity(0.7),
+                style: StrokeStyle(lineWidth: 2, dash: [6, 4]), edgeInset: 1
+            )
+            .frame(width: viewport.width, height: viewport.height)
+        }
     }
 
     private func pill(_ build: BuildConfirmation) -> some View {
