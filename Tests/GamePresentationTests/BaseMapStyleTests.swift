@@ -294,4 +294,144 @@ final class BaseMapStyleTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent(font).appendingPathComponent("1024-1279.pbf").path))
         }
     }
+
+    // MARK: - Style file cache (decision 1242, REVIEW-L48 P2-1)
+
+    /// Downloading a prefecture pack deletes the base-only hashed JSON file on
+    /// disk; deleting that prefecture pack in the same launch to return to the
+    /// original combination must prune/reject the stale `written` entry and
+    /// write a live style file instead of returning a deleted path.
+    func testStyleFileAddressSurvivesPrefectureDownloadAndRemovalRoundTrip() throws {
+        let caches = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BaseMapStyleCacheTests \(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: caches) }
+
+        let baseTiles = URL(fileURLWithPath: "/packs/fukuoka/basemap.pmtiles")
+        let terrain = URL(fileURLWithPath: "/packs/fukuoka/terrain.pmtiles")
+        let sagaTiles = URL(fileURLWithPath: "/packs/fukuoka-saga/basemap.pmtiles")
+        var written: [String: String] = [:]
+
+        let baseOnlyAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: .init(name: "fukuoka", tiles: baseTiles, terrain: terrain, parts: []),
+            dark: false,
+            glyphs: Self.glyphs
+        ))
+        let baseOnlyURL = try XCTUnwrap(URL(string: baseOnlyAddress))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: baseOnlyURL.path))
+
+        // Cache hit keeps returning the existing file when nothing changed.
+        XCTAssertEqual(
+            BaseMapStyle.styleFileAddress(
+                in: caches,
+                written: &written,
+                taiwan: false,
+                city: .init(name: "fukuoka", tiles: baseTiles, terrain: terrain, parts: []),
+                dark: false,
+                glyphs: Self.glyphs
+            ),
+            baseOnlyAddress
+        )
+
+        // Unrelated city/mode style cached alongside Fukuoka must stay intact.
+        let darkWithBaseAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: .init(name: "fukuoka", tiles: baseTiles, terrain: terrain, parts: []),
+            dark: true,
+            glyphs: Self.glyphs
+        ))
+        let darkWithBaseURL = try XCTUnwrap(URL(string: darkWithBaseAddress))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: darkWithBaseURL.path))
+
+        // Step 2: download Saga prefecture -> writes new hash and deletes old light JSON.
+        let withSagaAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: .init(name: "fukuoka", tiles: baseTiles, terrain: terrain, parts: [sagaTiles]),
+            dark: false,
+            glyphs: Self.glyphs
+        ))
+        XCTAssertNotEqual(withSagaAddress, baseOnlyAddress)
+        let withSagaURL = try XCTUnwrap(URL(string: withSagaAddress))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: withSagaURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: baseOnlyURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: darkWithBaseURL.path), "other mode file stays intact")
+        XCTAssertFalse(written.values.contains(baseOnlyAddress), "deleted file key must be pruned from written cache")
+        XCTAssertTrue(written.values.contains(darkWithBaseAddress), "other mode cache key stays intact")
+
+        // Step 3: remove Saga prefecture returning to base-only combination.
+        let roundTripAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: .init(name: "fukuoka", tiles: baseTiles, terrain: terrain, parts: []),
+            dark: false,
+            glyphs: Self.glyphs
+        ))
+        XCTAssertEqual(roundTripAddress, baseOnlyAddress)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: baseOnlyURL.path), "returning to base-only must recreate the file")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: withSagaURL.path))
+        XCTAssertFalse(written.values.contains(withSagaAddress))
+    }
+
+    /// Even if an external cleanup deletes a cached style JSON from disk
+    /// without going through `styleFileAddress`, `cachedStyleFileAddress`
+    /// verifies existence on disk before returning a hit and evicts missing keys.
+    func testCachedStyleFileAddressEvictsMissingFileFromWrittenCache() throws {
+        let caches = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BaseMapStyleEvictTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: caches) }
+
+        var written: [String: String] = [:]
+        let initialAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: nil,
+            dark: false,
+            glyphs: Self.glyphs
+        ))
+        let initialURL = try XCTUnwrap(URL(string: initialAddress))
+        try FileManager.default.removeItem(at: initialURL)
+
+        let descriptor = BaseMapStyle.styleFileDescriptor(taiwan: false, city: nil, dark: false)
+        XCTAssertNil(BaseMapStyle.cachedStyleFileAddress(forKey: descriptor.key, in: &written))
+        XCTAssertNil(written[descriptor.key], "stale entry must be removed when file is missing")
+
+        let rewrittenAddress = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+            in: caches,
+            written: &written,
+            taiwan: false,
+            city: nil,
+            dark: false,
+            glyphs: Self.glyphs
+        ))
+        XCTAssertEqual(rewrittenAddress, initialAddress)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: initialURL.path))
+    }
+
+    func testObsoleteStyleFileNamesMatchesOnlySameCityAndModeHashedFiles() {
+        let existing = [
+            "BaseMapStyle-fukuoka-light-1111.json",
+            "BaseMapStyle-fukuoka-light-2222.json",
+            "BaseMapStyle-fukuoka-dark-1111.json",
+            "BaseMapStyle-hongkong-light-1111.json",
+            "BaseMapStyle-taiwan-light.json",
+            "BaseMapStyle-fukuoka-light-1111.json.bak",
+            "other.json",
+        ]
+        let obsolete = BaseMapStyle.obsoleteStyleFileNames(
+            in: existing,
+            keeping: "BaseMapStyle-fukuoka-light-2222.json",
+            basePrefix: "BaseMapStyle-fukuoka-light"
+        )
+        XCTAssertEqual(obsolete, ["BaseMapStyle-fukuoka-light-1111.json"])
+    }
 }

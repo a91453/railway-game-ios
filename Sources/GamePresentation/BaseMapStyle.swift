@@ -414,4 +414,156 @@ public enum BaseMapStyle {
     public static func drawsTaiwan(anchor: GeoAnchor, water: WaterGrid?) -> Bool {
         water?.hasLand(nearLatitude: anchor.latitudeDegrees, longitude: anchor.longitudeDegrees, within: taiwanReach) ?? false
     }
+
+    // MARK: - Style file cache
+
+    /// A city map pack's inputs to the generated MapLibre style JSON file
+    /// (decisions 858, 1229).
+    public struct StyleCity: Equatable, Sendable {
+        public let name: String
+        public let tiles: URL
+        public let terrain: URL?
+        public let parts: [URL]
+
+        public init(name: String, tiles: URL, terrain: URL?, parts: [URL]) {
+            self.name = name
+            self.tiles = tiles
+            self.terrain = terrain
+            self.parts = parts
+        }
+    }
+
+    /// Naming and cache-key metadata for a generated base map style JSON file.
+    public struct StyleFileDescriptor: Equatable, Sendable {
+        public let basePrefix: String
+        public let fileName: String
+        public let key: String
+        public let isHashedCity: Bool
+    }
+
+    /// Decision 1229: deterministic 64-bit FNV-1a hex digest for style cache
+    /// filenames so MapLibre sees a distinct URL whenever active prefecture
+    /// parts change mid-session (`styleAddress != address`).
+    public static func stableHashHex(_ text: String) -> String {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return String(hash, radix: 16)
+    }
+
+    /// Computes the style JSON filename prefix, hashed filename (when a city
+    /// pack is active), and in-memory cache key.
+    public static func styleFileDescriptor(taiwan: Bool, city: StyleCity?, dark: Bool) -> StyleFileDescriptor {
+        let basePrefix = "BaseMapStyle-\(taiwan ? "taiwan" : city?.name ?? "world")-\(dark ? "dark" : "light")"
+        // Decision 858 & 1229: include a deterministic hash of the active
+        // tiles + prefecture parts in the filename itself so adding or removing
+        // a prefecture mid-session produces a new file URL and triggers
+        // MapLibre to reload its style immediately.
+        let signature = taiwan ? "" : ([city?.tiles.path ?? ""] + (city?.parts.map(\.path) ?? [])).joined(separator: "|")
+        let isHashedCity = !taiwan && city != nil
+        let fileName = isHashedCity ? "\(basePrefix)-\(stableHashHex(signature)).json" : "\(basePrefix).json"
+        return StyleFileDescriptor(
+            basePrefix: basePrefix,
+            fileName: fileName,
+            key: fileName + signature,
+            isHashedCity: isHashedCity
+        )
+    }
+
+    /// Returns the cached `file://` style URL string for `key` only if its
+    /// file still exists on disk; otherwise evicts the stale `written` entry
+    /// and returns `nil` (decision 1242, REVIEW-L48 P2-1).
+    public static func cachedStyleFileAddress(
+        forKey key: String,
+        in written: inout [String: String],
+        fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) -> String? {
+        guard let address = written[key] else { return nil }
+        guard let url = URL(string: address), url.isFileURL, fileExists(url.path) else {
+            written.removeValue(forKey: key)
+            return nil
+        }
+        return address
+    }
+
+    /// Lists older hashed style JSON filenames for the same city and light/dark
+    /// mode that should be deleted when writing `currentFileName`.
+    public static func obsoleteStyleFileNames(
+        in existingFiles: [String],
+        keeping currentFileName: String,
+        basePrefix: String
+    ) -> [String] {
+        existingFiles.filter { item in
+            item != currentFileName && item.hasPrefix("\(basePrefix)-") && item.hasSuffix(".json")
+        }
+    }
+
+    /// Removes in-memory `written` cache entries pointing to `removedFiles`
+    /// so a deleted style file is never returned on a later cache lookup in the
+    /// same launch (decision 1242, REVIEW-L48 P2-1).
+    public static func removeStaleStyleEntries(
+        from written: inout [String: String],
+        removedFiles: [URL]
+    ) {
+        let removedPaths = Set(removedFiles.map { $0.standardizedFileURL.path })
+        guard !removedPaths.isEmpty else { return }
+        written = written.filter { _, address in
+            guard let url = URL(string: address), url.isFileURL else { return false }
+            return !removedPaths.contains(url.standardizedFileURL.path)
+        }
+    }
+
+    /// Resolves, caches, and (on cache miss) writes the MapLibre style JSON
+    /// file inside `cachesDirectory`, pruning obsolete city-mode hashed JSON
+    /// files and their stale `written` entries (decisions 858, 1229, 1242).
+    public static func styleFileAddress(
+        in cachesDirectory: URL,
+        written: inout [String: String],
+        taiwan: Bool,
+        taiwanTiles: URL? = nil,
+        taiwanTerrain: URL? = nil,
+        city: StyleCity? = nil,
+        dark: Bool,
+        glyphs: String
+    ) -> String? {
+        let descriptor = styleFileDescriptor(taiwan: taiwan, city: city, dark: dark)
+        if let address = cachedStyleFileAddress(forKey: descriptor.key, in: &written) {
+            return address
+        }
+        let source: Tiles = if taiwan, let taiwanTiles {
+            .bundled(pmtiles: taiwanTiles.absoluteString)
+        } else if let city {
+            .bundled(pmtiles: city.tiles.absoluteString)
+        } else {
+            .openFreeMap
+        }
+        guard let data = try? json(
+            tiles: source,
+            dark: dark,
+            glyphs: glyphs,
+            terrain: taiwan ? taiwanTerrain?.absoluteString : city?.terrain?.absoluteString,
+            parts: taiwan ? [] : city?.parts.map(\.absoluteString) ?? []
+        ) else {
+            return nil
+        }
+        let file = cachesDirectory.appendingPathComponent(descriptor.fileName)
+        if descriptor.isHashedCity,
+           let existing = try? FileManager.default.contentsOfDirectory(atPath: cachesDirectory.path)
+        {
+            let obsolete = obsoleteStyleFileNames(
+                in: existing,
+                keeping: descriptor.fileName,
+                basePrefix: descriptor.basePrefix
+            ).map { cachesDirectory.appendingPathComponent($0) }
+            for obsoleteFile in obsolete {
+                try? FileManager.default.removeItem(at: obsoleteFile)
+            }
+            removeStaleStyleEntries(from: &written, removedFiles: obsolete)
+        }
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return nil }
+        written[descriptor.key] = file.absoluteString
+        return file.absoluteString
+    }
 }

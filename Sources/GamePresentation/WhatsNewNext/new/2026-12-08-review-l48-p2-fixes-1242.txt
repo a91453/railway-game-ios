@@ -1,0 +1,2 @@
+en: Fixed the 2D base map failing to reload its style after downloading and removing a Japanese prefecture pack without restarting.
+zh: 修正未重開遊戲時下載又刪除日本縣份地圖包後，2D 底圖可能因樣式快取過期而無法顯示的問題。
