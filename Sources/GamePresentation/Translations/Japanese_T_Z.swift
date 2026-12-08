@@ -741,6 +741,7 @@ Turns too sharply	曲がりが急すぎる
 Turns {0}° left	左へ{0}°
 Turns {0}° right	右へ{0}°
 Turntable	ターンテーブル
+Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2Dのままです。
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります
 Two narrow-body jets at the bridges, a 70-seat twin turboprop on a remote stand	搭乗橋にナローボディ機2機、沖止めに70席の双発ターボプロップ機1機
 Two tracks of {0} m with a platform on each side, as the real {1}, to extend both ways from here.	{0} mの線路2本と相対式ホーム2面。実際の{1}どおりで、ここから両方向へ延ばせます。

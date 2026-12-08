@@ -1,0 +1,2 @@
+en: Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).
+zh: 實景地圖現在預設直接以 3D 視角開局（教學與空白地圖維持 2D，可在設定切換）。
