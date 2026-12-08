@@ -1,0 +1,2 @@
+en: Sasebo Station on Kyushu's map now has its own 3D station building and elevated platforms.
+zh: 九州地圖的佐世保車站現在有了專屬 3D 站體與高架月台。
