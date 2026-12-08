@@ -4,10 +4,11 @@ import XCTest
 
 /// Decision 1249 (KAGOSHIMA-DEPOT-THROAT-LOCK): under traffic control with
 /// block sections, an empty train out of a depot for a run from a terminus
-/// stops at the terminus's home signal (``GameWorld/homeLimit(of:_:)``) and
-/// gives way there to a service standing at the terminus due out before it
-/// would arrive, instead of taking the throat as soon as its way is free.
-/// Without block sections nothing changes.
+/// holds only to the terminus's throat until it reaches the home signal
+/// (``GameWorld/homeLimit(of:_:)``), as a service does, instead of taking
+/// the throat as soon as its way is free, so a service standing at the
+/// terminus due out first can leave. Without block sections nothing
+/// changes.
 ///
 ///   Bu ──────────────── X2a ── X2b ──── Eu   (C's platform 1 before Eu)
 ///                       /         \
@@ -109,8 +110,9 @@ final class PullOutHomeSignalTests: XCTestCase {
     }
 
     /// With block sections S leaves C on time: T, coming out of the depot,
-    /// waits for it at C's home signal and then comes in.
-    func testTheEmptyTrainGivesWayToTheServiceDueOut() throws {
+    /// leaves C's throat free until it comes to the home signal, and then
+    /// comes in.
+    func testTheServiceDueOutLeavesBeforeTheEmptyTrainTakesTheThroat() throws {
         var scene = try makeScene()
         let played = try play(&scene, trace: ProcessInfo.processInfo.environment["PULL_OUT_HOME_TRACE"] != nil)
         let left = try XCTUnwrap(played.sLeft, "S left C")
