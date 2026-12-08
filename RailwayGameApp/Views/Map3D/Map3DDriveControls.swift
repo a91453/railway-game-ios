@@ -128,31 +128,27 @@ struct Map3DSpeedCard: View {
 /// then, at the top where the follow strip was (over the sky, not the
 /// track): giving the handle back, the way, the stop driven to with how
 /// far its stopping point is, and whether the run is on time; under it,
-/// only when the brake is due, one line that says so. Reads the run's
-/// figures itself, so only this is laid out again as they change.
+/// only when the brake is due, one line that says so.
+///
+/// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): per-frame driving figures,
+/// alerts and haptics live in dedicated child views while the view `Menu` is
+/// isolated in an `Equatable` leaf view so neither FPS updates nor live speed
+/// / distance ticks recreate an open Liquid Glass menu.
 struct Map3DDriveHeading: View {
     let session: GameSession
     /// Decision 704 (later): where the train is followed from, chosen
     /// here while the follow bar is away.
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Decision 710: the stopping assist, the player's choice kept.
-    @AppStorage(ManualDrive.StopAssist.key) private var assist = ManualDrive.StopAssist.isOnByDefault
-    /// Decision 1142: the window view's side, kept between runs.
-    @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
-    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
-    @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
-    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements are active.
-    @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
 
     var body: some View {
         let language = session.language
-        let reading = session.manualDriveReading ?? .waiting
-        let heading = session.manualDriveHeading
-        let cautions = reading.cautions(in: language)
-        if reading.result == nil {
-            VStack(spacing: 6) {
+        let phase = session.manualDrivePhase ?? .waiting
+        if phase != .over {
+            let stationOffered = Map3DFollow.stationViewIsOffered(
+                remainingMetres: session.followedTrain.flatMap { session.map3DWorld.map3DMetresToLookoutStop(of: $0.id) }
+            )
+            VStack(spacing: 0) {
                 HStack(alignment: .center, spacing: 6) {
                     Button {
                         session.endManualDrive()
@@ -168,72 +164,65 @@ struct Map3DDriveHeading: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: ManualDrive.endText(in: language)))
                     .accessibilityIdentifier("map3D.drive.end")
-                    figures(reading, heading: heading, language: language)
-                        .monospacedDigit()
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: label(reading, heading: heading, language: language)))
-                        .accessibilityIdentifier("map3D.drive.figures")
-                        .hudFrameMark("map3D.drive.figures")
-                    viewMenu(language)
+                    Map3DDriveFigures(session: session, language: language)
+                    Map3DDriveViewMenu(
+                        session: session,
+                        language: language,
+                        stationOffered: stationOffered,
+                        selectedView: view,
+                        setView: { view = $0 },
+                        takePhoto: takePhoto
+                    )
+                    .equatable()
                 }
                 .padding(.horizontal, 4)
                 .padding(.vertical, 4)
                 .frame(minWidth: 260, maxWidth: 400)
                 .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .hudFrameMark("map3D.drive.card")
-                if let bar = reading.stopBar {
-                    // Decision 710: over the last 200 m, the stopping bar
-                    // in the line's place.
-                    Map3DStopBar(bar: bar, assisting: reading.isAssisting, tooFastForAssist: reading.isTooFastForAssist, language: language)
-                        .transition(.opacity)
-                } else if let text = reading.stopAheadText(in: language) {
-                    stopAhead(text)
-                        .transition(.opacity)
-                }
-                if !cautions.isEmpty {
-                    VStack(spacing: 4) {
-                        ForEach(cautions, id: \.self) { caution in
-                            cautionBadge(caution)
-                        }
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("map3D.drive.cautions")
-                    .transition(.opacity)
-                }
+                .background { Map3DDriveFeedback(session: session) }
+                Map3DDriveAlerts(session: session, language: language)
             }
-            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopAhead)
-            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopBar == nil)
-            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: cautions)
             .onAppear { session.setManualDriveProtection(true) }
-            .onChange(of: reading.phase) { _, phase in
-                if phase != .over { session.setManualDriveProtection(true) }
+            .onChange(of: session.manualDrivePhase) { _, nextPhase in
+                if nextPhase != .over { session.setManualDriveProtection(true) }
             }
-            .onChange(of: assist) { _, on in session.setManualDriveAssist(on) }
-            // Decision 710: coming onto the target is felt, and running
-            // past it; the stop itself is the result's (decision 686).
-            .sensoryFeedback(trigger: reading.stopBar?.state) { old, new in
-                switch ManualDrive.StopBar.feel(from: old, to: new) {
-                case .onTarget: .impact(weight: .light)
-                case .past: .warning
-                case nil: nil
-                }
-            }
-            // The stopping assist taking the brake is felt once, softly:
-            // the handle is no longer the player's alone.
-            .sensoryFeedback(.impact(flexibility: .soft), trigger: reading.isAssisting) { was, now in !was && now }
-            // Decision 1234: wheelspin/wheelslide start and ATS-P intervention start.
-            .sensoryFeedback(.impact(weight: .medium), trigger: reading.slip) { old, new in old == nil && new != nil }
-            .sensoryFeedback(.warning, trigger: reading.protection?.isBraking ?? false) { old, new in !old && new }
         }
+    }
+}
+
+/// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): isolated `Equatable` leaf
+/// view for the manual-drive top-bar `Menu`. Comparing only the value inputs
+/// that affect menu items keeps an open Liquid Glass menu completely stable
+/// across FPS ticks and per-metre driving updates.
+private struct Map3DDriveViewMenu: View, Equatable {
+    let session: GameSession
+    let language: DisplayLanguage
+    let stationOffered: Bool
+    let selectedView: Map3DFollow.View
+    let setView: @MainActor (Map3DFollow.View) -> Void
+    let takePhoto: () -> Void
+    /// Decision 710: the stopping assist, the player's choice kept.
+    @AppStorage(ManualDrive.StopAssist.key) private var assist = ManualDrive.StopAssist.isOnByDefault
+    /// Decision 1142: the window view's side, kept between runs.
+    @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
+    @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements are active.
+    @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+
+    nonisolated static func == (lhs: Map3DDriveViewMenu, rhs: Map3DDriveViewMenu) -> Bool {
+        lhs.session === rhs.session
+            && lhs.language == rhs.language
+            && lhs.stationOffered == rhs.stationOffered
+            && lhs.selectedView == rhs.selectedView
     }
 
     /// Decision 704 (later): the follow bar's views, horn and photo, one
     /// small button while the player drives, so the bar is not across the
     /// track ahead.
-    private func viewMenu(_ language: DisplayLanguage) -> some View {
-        let stationOffered = Map3DFollow.stationViewIsOffered(
-            remainingMetres: session.followedTrain.flatMap { session.map3DWorld.map3DMetresToLookoutStop(of: $0.id) })
-        return Menu {
+    var body: some View {
+        Menu {
             // One row for the two, so the views fit under it on an iPhone
             // on its side.
             ControlGroup {
@@ -267,10 +256,10 @@ struct Map3DDriveHeading: View {
             }
             ForEach(Map3DFollow.View.allCases, id: \.self) { option in
                 Button {
-                    UITestTrace.action("map3D.drive.view.\(option.rawValue) (was \(view.rawValue))")
-                    view = option
+                    UITestTrace.action("map3D.drive.view.\(option.rawValue) (was \(selectedView.rawValue))")
+                    setView(option)
                 } label: {
-                    if view == option {
+                    if selectedView == option {
                         Label {
                             Text(verbatim: option == .window ? windowSide.text(in: language) : option.text(in: language))
                         } icon: {
@@ -280,10 +269,10 @@ struct Map3DDriveHeading: View {
                         Text(verbatim: option.text(in: language))
                     }
                 }
-                .disabled(option == .station && !stationOffered && view != option)
+                .disabled(option == .station && !stationOffered && selectedView != option)
                 .accessibilityIdentifier("map3D.drive.view.\(option.rawValue)")
                 // Decision 1142: the other side's window, under the window view.
-                if option == .window, view == .window {
+                if option == .window, selectedView == .window {
                     Button {
                         windowSide = windowSide.other
                     } label: {
@@ -296,7 +285,7 @@ struct Map3DDriveHeading: View {
                     .accessibilityIdentifier("map3D.drive.view.windowSide")
                 }
                 // Decision 1186: show/hide 3D cab interior ("顯示駕駛台／純淨視野").
-                if option == .cab, view == .cab {
+                if option == .cab, selectedView == .cab {
                     Toggle(isOn: $showsCabInterior) {
                         Label {
                             Text(verbatim: Map3DCabViewMode.toggleTitle(in: language))
@@ -308,7 +297,7 @@ struct Map3DDriveHeading: View {
                 }
             }
             // Decision 1190: quick mute toggle for cabin announcements during manual driving.
-            if CabAnnouncerMode.allows(view: view) {
+            if CabAnnouncerMode.allows(view: selectedView) {
                 Section {
                     Toggle(isOn: $cabAnnouncerEnabled) {
                         Label {
@@ -333,11 +322,19 @@ struct Map3DDriveHeading: View {
         .accessibilityHint(Text(verbatim: language.text("Chooses where to watch the train from; the horn and the photo are here too.",
                                                         "選從哪裡看列車；鳴笛與拍照也在這裡。")))
         .accessibilityIdentifier("map3D.drive.view")
+        .onChange(of: assist) { _, on in session.setManualDriveAssist(on) }
     }
+}
 
-    /// Two lines: the way and whether the run is on time; the stop driven
-    /// to and how far its stopping point is.
-    private func figures(_ reading: ManualDrive.Reading, heading: ManualDrive.Heading?, language: DisplayLanguage) -> some View {
+/// Isolated readout of the manual-drive line, destination, lateness and
+/// remaining distance so per-frame updates never invalidate ``Map3DDriveViewMenu``.
+private struct Map3DDriveFigures: View {
+    let session: GameSession
+    let language: DisplayLanguage
+
+    var body: some View {
+        let reading = session.manualDriveReading ?? .waiting
+        let heading = session.manualDriveHeading
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 5) {
                 if let line = heading?.line {
@@ -384,12 +381,58 @@ struct Map3DDriveHeading: View {
                 }
             }
         }
+        .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label(reading, heading: heading, language: language)))
+        .accessibilityIdentifier("map3D.drive.figures")
+        .hudFrameMark("map3D.drive.figures")
     }
 
     /// What VoiceOver reads for the figures: the way first, as the strip.
     private func label(_ reading: ManualDrive.Reading, heading: ManualDrive.Heading?, language: DisplayLanguage) -> String {
         let figures = reading.phase == .waiting ? ManualDrive.waitingText(in: language) : reading.label(in: language, stop: heading?.stop)
         return [heading?.route, figures].compactMap { $0 }.joined(separator: language.text(", ", "，"))
+    }
+}
+
+/// Isolated sub-view for the stopping bar, brake-due pill and ATS-P / slip
+/// cautions under the manual-drive heading card.
+private struct Map3DDriveAlerts: View {
+    let session: GameSession
+    let language: DisplayLanguage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let reading = session.manualDriveReading ?? .waiting
+        let cautions = reading.cautions(in: language)
+        let stopBar = reading.stopBar
+        let stopAheadText = stopBar == nil ? reading.stopAheadText(in: language) : nil
+        let hasAlerts = stopBar != nil || stopAheadText != nil || !cautions.isEmpty
+        VStack(spacing: 6) {
+            if let bar = stopBar {
+                // Decision 710: over the last 200 m, the stopping bar
+                // in the line's place.
+                Map3DStopBar(bar: bar, assisting: reading.isAssisting, tooFastForAssist: reading.isTooFastForAssist, language: language)
+                    .transition(.opacity)
+            } else if let text = stopAheadText {
+                stopAhead(text)
+                    .transition(.opacity)
+            }
+            if !cautions.isEmpty {
+                VStack(spacing: 4) {
+                    ForEach(cautions, id: \.self) { caution in
+                        cautionBadge(caution)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("map3D.drive.cautions")
+                .transition(.opacity)
+            }
+        }
+        .padding(.top, hasAlerts ? 6 : 0)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopAhead)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopBar == nil)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: cautions)
     }
 
     /// "Stop ahead 160 m", while the brake is due.
@@ -433,6 +476,32 @@ struct Map3DDriveHeading: View {
         case .braking: (Theme.onError, Theme.error)
         case .spin, .slide: (Theme.onAccent, Theme.accent)
         }
+    }
+}
+
+/// Isolated invisible view carrying manual-drive haptic feedback triggers so
+/// per-frame ``ManualDrive/Reading`` updates stay off ``Map3DDriveHeading``.
+private struct Map3DDriveFeedback: View {
+    let session: GameSession
+
+    var body: some View {
+        let reading = session.manualDriveReading ?? .waiting
+        Color.clear
+            // Decision 710: coming onto the target is felt, and running
+            // past it; the stop itself is the result's (decision 686).
+            .sensoryFeedback(trigger: reading.stopBar?.state) { old, new in
+                switch ManualDrive.StopBar.feel(from: old, to: new) {
+                case .onTarget: .impact(weight: .light)
+                case .past: .warning
+                case nil: nil
+                }
+            }
+            // The stopping assist taking the brake is felt once, softly:
+            // the handle is no longer the player's alone.
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: reading.isAssisting) { was, now in !was && now }
+            // Decision 1234: wheelspin/wheelslide start and ATS-P intervention start.
+            .sensoryFeedback(.impact(weight: .medium), trigger: reading.slip) { old, new in old == nil && new != nil }
+            .sensoryFeedback(.warning, trigger: reading.protection?.isBraking ?? false) { old, new in !old && new }
     }
 }
 

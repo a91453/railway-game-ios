@@ -107,6 +107,9 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
+    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): non-observed live speed
+    /// reader for active manual driving (km/h), polled by the camera callback.
+    var manualDriveSpeedKMH: (@MainActor () -> Double?)? = nil
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -183,6 +186,8 @@ struct Map3DView: UIViewRepresentable {
         context.coordinator.farOut = farOut
         context.coordinator.onTap = onTap
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
+        var isFirstScene = false
+        var sceneChanged = false
         defer {
             // Decision 333: once the first scene has its camera, so the
             // flight starts from it.
@@ -241,6 +246,38 @@ struct Map3DView: UIViewRepresentable {
                     departure.camera(in: world, scene: scene, from: camera)
                 }
             }
+            // Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): always keep
+            // `placeContext` synced even when `shownVersion == sceneVersion`
+            // so asynchronously loaded `placeNames` / `railways`, language
+            // switches, station edits, and follow granularity changes take
+            // effect immediately rather than waiting for a scene rebuild.
+            if let scene, context.coordinator.shownVersion != nil {
+                let previous = context.coordinator.placeContext
+                let placeNamesArrived = (previous?.placeNames == nil) && (placeNames != nil)
+                let landmarksArrived = (previous?.placeNames?.landmarks == nil) && (placeNames?.landmarks != nil)
+                let railwaysArrived = (previous?.railways == nil) && (railways != nil)
+                let languageChanged = previous?.language != language
+                let followChanged = previous?.follow?.subject != follow?.subject
+                let stationCountChanged = previous?.world.stations.count != world.stations.count
+                context.coordinator.placeContext = (
+                    scene: scene,
+                    world: world,
+                    railways: railways,
+                    placeNames: placeNames,
+                    language: language,
+                    follow: follow,
+                    manualDriveSpeedKMH: manualDriveSpeedKMH
+                )
+                let needsForcePlace = isFirstScene || previous == nil || placeNamesArrived || landmarksArrived || railwaysArrived || languageChanged
+                let needsForceEdge = isFirstScene || previous == nil || placeNamesArrived || railwaysArrived || languageChanged
+                if sceneChanged || needsForcePlace || followChanged || stationCountChanged {
+                    let now = CACurrentMediaTime()
+                    context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: needsForcePlace)
+                    if sceneChanged || needsForceEdge || stationCountChanged {
+                        context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: needsForceEdge)
+                    }
+                }
+            }
         }
         // Decision 546: the scene shown as soon as it is built, its trains
         // as boxes and its street furniture left out until the models are
@@ -252,6 +289,8 @@ struct Map3DView: UIViewRepresentable {
         }
         guard let scene, context.coordinator.shownVersion != sceneVersion else { return }
         let first = context.coordinator.shownVersion == nil
+        isFirstScene = first
+        sceneChanged = true
         context.coordinator.shownVersion = sceneVersion
         // Decision 358: the chunks built ahead that the scene built anew
         // round the same place does not hold, kept until built again.
@@ -366,10 +405,6 @@ struct Map3DView: UIViewRepresentable {
         if first, let camera = Self.screenshotCamera(in: scene, of: world, viewport: view.camera.viewport) { view.camera = camera }
         #endif
         context.coordinator.showHeading()
-        context.coordinator.placeContext = (scene: scene, world: world, railways: railways, placeNames: placeNames, language: language)
-        let now = CACurrentMediaTime()
-        context.coordinator.updateCurrentPlace(camera: view.camera, at: now, force: first)
-        context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: first)
     }
 
     #if DEBUG
@@ -481,7 +516,15 @@ struct Map3DView: UIViewRepresentable {
         private let edgeLabels: Map3DCompassEdgeLabelsState
         private var placeTracker = CurrentPlaceNameTracker()
         private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
-        var placeContext: (scene: Map3DScene, world: GameWorld, railways: RealRailways?, placeNames: PlaceNames?, language: DisplayLanguage)?
+        var placeContext: (
+            scene: Map3DScene,
+            world: GameWorld,
+            railways: RealRailways?,
+            placeNames: PlaceNames?,
+            language: DisplayLanguage,
+            follow: Map3DFollow?,
+            manualDriveSpeedKMH: (@MainActor () -> Double?)?
+        )?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
@@ -497,11 +540,18 @@ struct Map3DView: UIViewRepresentable {
             }
         }
 
-        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
-        /// when the camera focus moves far enough after the throttle interval.
+        /// Decision 1074 (CURRENT-PLACE-NAME) & Decision 1238
+        /// (`MAP3D-HSR-COARSE-PLACE-NAME`): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval,
+        /// switching to coarse township-level granularity on high-speed rail.
         func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let placeContext else { return }
             let position = placeContext.scene.worldPosition(of: camera.target)
+            let granularity = CurrentPlaceName.granularity(
+                following: placeContext.follow,
+                in: placeContext.world,
+                manualDriveSpeedKMH: placeContext.manualDriveSpeedKMH?()
+            )
             if placeTracker.update(
                 worldX: position.x,
                 worldY: position.y,
@@ -510,6 +560,7 @@ struct Map3DView: UIViewRepresentable {
                 railways: placeContext.railways,
                 placeNames: placeContext.placeNames,
                 language: placeContext.language,
+                granularity: granularity,
                 force: force
             ) {
                 currentPlace.place = placeTracker.current

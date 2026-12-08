@@ -166,6 +166,23 @@ public struct PlaceNames: Sendable {
         townships.first { $0.contains(coordinate) }?.name
     }
 
+    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): returns the index and
+    /// name of the township or district containing `coordinate`, testing
+    /// `hintIndex` first in O(1) before falling back to a scan. Checking the
+    /// previously matched township avoids scanning all ~368 outlines on every
+    /// camera tick while cruising within the same district.
+    public func township(containing coordinate: RealRailways.Coordinate, hintIndex: Int?) -> (index: Int, name: Name)? {
+        if let hintIndex, townships.indices.contains(hintIndex), townships[hintIndex].contains(coordinate) {
+            return (hintIndex, townships[hintIndex].name)
+        }
+        for index in townships.indices where index != hintIndex {
+            if townships[index].contains(coordinate) {
+                return (index, townships[index].name)
+            }
+        }
+        return nil
+    }
+
     /// The county or city (縣市) `coordinate` is in, by its Chinese name
     /// (臺北市, 彰化縣), or `nil` as ``township(containing:)``.
     public func county(containing coordinate: RealRailways.Coordinate) -> String? {

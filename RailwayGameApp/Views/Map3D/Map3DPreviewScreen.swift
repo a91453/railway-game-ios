@@ -60,8 +60,10 @@ struct Map3DPreviewScreen: View {
     /// K1-1, K2-4: whether ``Map3DTrainModels`` has made them, off the main
     /// thread; decision 546: the scene is shown before they are.
     @State private var modelsReady = false
-    @State private var stats: Map3DMetalView.Stats?
-    @State private var showsDetails = false
+    /// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): isolated frame-rate
+    /// state read only inside ``Map3DStatsButton`` so 1 Hz FPS ticks never
+    /// re-evaluate ``Map3DPreviewScreen`` or ``Map3DTopBarStack``.
+    @State private var statsState = Map3DStatsState()
     /// Decision 625 續: the Debug app's `-screenshot-3d-clean` leaves out
     /// the frame rate and the gesture hint, for screenshots of the map alone.
     #if DEBUG
@@ -144,8 +146,8 @@ struct Map3DPreviewScreen: View {
 
     var body: some View {
         let language = DisplayLanguage.app
-        let driver = self.driver
         let driving = session.manualDrivePhase
+        let driver = driving == nil ? self.driver : nil
         let ambient = ambientScreen?.ambient
         let activeBuilding = activeBuildingState(language: language, ambient: ambient)
         let activePreview = activeBuildPreview(ambient: ambient)
@@ -166,7 +168,8 @@ struct Map3DPreviewScreen: View {
                       buildPreview: activePreview.mesh,
                       buildPreviewRevision: activePreview.revision,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
-                      onStats: { stats = $0 })
+                      manualDriveSpeedKMH: { [weak session = self.session] in session?.manualDriveLiveSpeedKMH },
+                      onStats: { statsState.update($0) })
                 .ignoresSafeArea()
                 .accessibilityIdentifier("map3D.view")
             Map3DOverlaysStack(
@@ -216,14 +219,12 @@ struct Map3DPreviewScreen: View {
                     screenshotClean: Self.screenshotClean,
                     compass: compass,
                     currentPlace: currentPlace,
-                    stats: stats,
-                    showsDetails: $showsDetails,
+                    stats: statsState,
                     followView: $followView,
                     reduceMotion: reduceMotion,
                     placeButtons: { placeButtons(language: language) },
                     lookButtons: { lookButtons(language: language) },
                     aircraftCard: { aircraftCard(language: language) },
-                    statsLabel: { statsLabel($0) },
                     takePhoto: takePhoto
                 )
                 Spacer()
@@ -1636,48 +1637,6 @@ struct Map3DPreviewScreen: View {
         guard let scene, let camera = cameraLink.camera else { return close() }
         go(Map3DHandoff.plan(from: camera, in: scene))
     }
-
-    private func statsLabel(_ stats: Map3DMetalView.Stats) -> some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
-                .font(.headline.monospacedDigit())
-            if showsDetails {
-                Group {
-                    Text(verbatim: String(format: "CPU %.1f ms · GPU %.1f ms", stats.cpuMilliseconds, stats.gpuMilliseconds))
-                    // Decision 485: the main thread's busy time a frame
-                    // and its longest stretch, the game loop's ticks with it.
-                    Text(verbatim: String(format: "main %.1f ms · longest %.0f ms", stats.mainMilliseconds, stats.mainLongestMilliseconds))
-                    // The CPU waiting for the screen, apart from its work
-                    // (the far view's 16.6 ms, 2026-10-21), and the pixels a
-                    // point drawn (Map3DDrawScale).
-                    Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
-                    Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
-                    Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
-                    // Decision 417: the rung climbed to; decision 1062: its
-                    // two budgets, and Low Power Mode.
-                    if let level = stats.level { Text(verbatim: level.debugLine(lowPower: stats.lowPower)) }
-                    // Decision 394: the cab deep in a tunnel draws only
-                    // what is under the ground.
-                    if stats.underground { Text(verbatim: "underground") }
-                    // Decision 645 (D6): the light the last frame drew.
-                    // Decision 750: the models on the GPU so far.
-                    Text(verbatim: String(format: "models %d/%d · %.0f MB", stats.modelsMade, stats.models, stats.modelMegabytes))
-                    // WURI-FPS (decision 1027): the still scene held, and the
-                    // longest handing over of its chunks on the main thread.
-                    Text(verbatim: String(format: "scene %d chunks · %.0f MB · placing %.0f ms", stats.sceneChunks, stats.sceneMegabytes,
-                                          stats.placingLongestMilliseconds))
-                    Text(verbatim: String(format: "light %02d:%02d · night %.2f · lights %.2f", Int(stats.drawnHour) % 24,
-                                          Int(stats.drawnHour * 60) % 60, stats.drawnNight, stats.drawnLights))
-                }
-                .font(.caption.monospacedDigit())
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        // Decision 677: stays a material, so the frame rate read here
-        // compares with the readings before it.
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-    }
 }
 
 /// Extracted sub-view of ``Map3DPreviewScreen`` to keep SwiftUI's Debug-build
@@ -1778,7 +1737,7 @@ private struct Map3DOverlaysStack: View {
 }
 
 /// Extracted top HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
-private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftCard: View, StatsLabel: View>: View {
+private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftCard: View>: View {
     let session: GameSession
     let language: DisplayLanguage
     let verticalSizeClass: UserInterfaceSizeClass?
@@ -1789,14 +1748,12 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let screenshotClean: Bool
     let compass: Map3DCompassState
     let currentPlace: Map3DCurrentPlaceState
-    let stats: Map3DMetalView.Stats?
-    @Binding var showsDetails: Bool
+    let stats: Map3DStatsState
     @Binding var followView: Map3DFollow.View
     let reduceMotion: Bool
     @ViewBuilder let placeButtons: () -> PlaceButtons
     @ViewBuilder let lookButtons: () -> LookButtons
     @ViewBuilder let aircraftCard: () -> AircraftCard
-    @ViewBuilder let statsLabel: (Map3DMetalView.Stats) -> StatsLabel
     let takePhoto: () -> Void
 
     var body: some View {
@@ -1850,14 +1807,8 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                         Map3DCurrentPlaceBadge(state: currentPlace, language: language)
                     }
                 }
-                if let stats, !screenshotClean {
-                    Button {
-                        showsDetails.toggle()
-                    } label: {
-                        statsLabel(stats)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("map3D.stats")
+                if !screenshotClean {
+                    Map3DStatsButton(state: stats)
                 }
             }
             if verticalSizeClass != .compact, !driving, let driver {
