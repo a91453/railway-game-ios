@@ -77,6 +77,10 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
+import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
+import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import io.github.a91453.railwaygame.ui.theme.TransitLineColors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +92,29 @@ enum class ViewMode { MAP_2D, MAP_3D }
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
 
-enum class HudPanel { NONE, CAMERA, TRAINS, SETTINGS }
+enum class HudPanel { NONE, CAMERA, LINES, STATIONS, TRAINS, FINANCE, SETTINGS }
+
+private object EmptyOperationalFlows {
+    val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
+    val lines: StateFlow<List<LineSummary>> = MutableStateFlow(emptyList())
+    val lineDetail: StateFlow<LineDetail?> = MutableStateFlow(null)
+    val stationDetail: StateFlow<StationDetail?> = MutableStateFlow(null)
+}
+
+private class OperationalHudProps(
+    val stations: List<StationPlace>,
+    val economyFlow: StateFlow<WorldEconomySummary?>,
+    val linesFlow: StateFlow<List<LineSummary>>,
+    val lineDetailFlow: StateFlow<LineDetail?>,
+    val stationDetailFlow: StateFlow<StationDetail?>,
+    val selectedLineIndex: Int?,
+    val selectedStationIndex: Int?,
+    val onSelectLine: (Int?) -> Unit,
+    val onSelectStation: (Int?) -> Unit,
+    val onOpenLineFromStation: (Int) -> Unit,
+    val onOpenStationFromLine: (Int) -> Unit,
+    val onFocusStation3D: (StationPlace) -> Unit,
+)
 
 /**
  * Decision 1191 & 1193 (ANDROID-UI-PHASE2-3D-FIRST & ANDROID-UI-PHASE3-TABLET-FOLDABLE):
@@ -131,6 +157,10 @@ fun GameScreen(
     var showDevTelemetry by remember { mutableStateOf(initialShowDevTelemetry) }
     var hudHidden by remember { mutableStateOf(false) }
     var trackedTrainIndex by remember { mutableStateOf<Int?>(null) }
+    var selectedLineIndex by remember { mutableStateOf<Int?>(null) }
+    var selectedStationIndex by remember { mutableStateOf<Int?>(null) }
+    var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
+    var focusNonce by remember { mutableStateOf(0L) }
     var lastActiveSpeed by remember {
         mutableStateOf(if (speed == Speed.PAUSED) Speed.X10 else speed)
     }
@@ -148,7 +178,46 @@ fun GameScreen(
     }
     val togglePanel: (HudPanel) -> Unit = { target ->
         if (hudHidden) hudHidden = false
-        activePanel = if (activePanel == target) HudPanel.NONE else target
+        val next = if (activePanel == target) HudPanel.NONE else target
+        activePanel = next
+        if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE) {
+            session.requestOperationalRefresh()
+        }
+    }
+    val selectLine: (Int?) -> Unit = { idx ->
+        selectedLineIndex = idx
+        session.selectLine(idx)
+    }
+    val selectStation: (Int?) -> Unit = { idx ->
+        selectedStationIndex = idx
+        session.selectStation(idx)
+    }
+    val openLineFromStation: (Int) -> Unit = { lineIdx ->
+        hudHidden = false
+        selectedLineIndex = lineIdx
+        session.selectLine(lineIdx)
+        activePanel = HudPanel.LINES
+    }
+    val openStationFromMapOrLine: (Int) -> Unit = { stationIdx ->
+        hudHidden = false
+        selectedStationIndex = stationIdx
+        session.selectStation(stationIdx)
+        activePanel = HudPanel.STATIONS
+    }
+    val focusStationIn3D: (StationPlace) -> Unit = { station ->
+        mode = ViewMode.MAP_3D
+        if (preset == CameraPreset3D.LIVE_TRAIN) {
+            preset = CameraPreset3D.TAIPEI
+            trackedTrainIndex = null
+        }
+        focusNonce += 1L
+        focusTarget = SceneFocusTarget(
+            x = station.sceneX,
+            y = station.sceneY + 12f,
+            z = station.sceneZ,
+            distance = 360f,
+            nonce = focusNonce,
+        )
     }
     val selectPreset: (CameraPreset3D) -> Unit = { chosen ->
         mode = ViewMode.MAP_3D
@@ -206,7 +275,10 @@ fun GameScreen(
                     Key.Three, Key.NumPad3 -> if (isInitialPress) { setSpeedTrackingLast(Speed.X60); true } else false
                     Key.Four, Key.NumPad4 -> if (isInitialPress) { setSpeedTrackingLast(Speed.X600); true } else false
                     Key.C -> if (isInitialPress) { togglePanel(HudPanel.CAMERA); true } else false
+                    Key.L -> if (isInitialPress) { togglePanel(HudPanel.LINES); true } else false
+                    Key.P -> if (isInitialPress) { togglePanel(HudPanel.STATIONS); true } else false
                     Key.T -> if (isInitialPress) { togglePanel(HudPanel.TRAINS); true } else false
+                    Key.B -> if (isInitialPress) { togglePanel(HudPanel.FINANCE); true } else false
                     Key.F -> if (isInitialPress) { toggleFollow(); true } else false
                     Key.M, Key.Comma -> if (isInitialPress) { togglePanel(HudPanel.SETTINGS); true } else false
                     Key.S -> if (event.isShiftPressed || event.isCtrlPressed || event.isAltPressed) {
@@ -264,6 +336,7 @@ fun GameScreen(
                         map = current.map,
                         frameFlow = session.frame,
                         dark = dark,
+                        onStationTap = openStationFromMapOrLine,
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
@@ -281,6 +354,9 @@ fun GameScreen(
                         framingShiftX = cameraFramingShift.shiftX,
                         framingShiftY = cameraFramingShift.shiftY,
                         cameraBridge = cameraBridge,
+                        stations = current.map.stations,
+                        focusTarget = focusTarget,
+                        onStationTap = openStationFromMapOrLine,
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onStats = { stats3dFlow.value = it },
                         onResolvedTrackedTrain = { idx -> trackedTrainIndex = idx },
@@ -303,6 +379,18 @@ fun GameScreen(
                     hudHidden = hudHidden,
                     isFollowingTrain = isFollowingTrain,
                     trackedTrainIndex = trackedTrainIndex,
+                    stations = current.map.stations,
+                    economyFlow = session.economy,
+                    linesFlow = session.lines,
+                    lineDetailFlow = session.selectedLineDetail,
+                    stationDetailFlow = session.selectedStationDetail,
+                    selectedLineIndex = selectedLineIndex,
+                    selectedStationIndex = selectedStationIndex,
+                    onSelectLine = selectLine,
+                    onSelectStation = selectStation,
+                    onOpenLineFromStation = openLineFromStation,
+                    onOpenStationFromLine = openStationFromMapOrLine,
+                    onFocusStation3D = focusStationIn3D,
                     onSpeed = setSpeedTrackingLast,
                     onPreset = selectPreset,
                     onTogglePanel = togglePanel,
@@ -349,6 +437,18 @@ fun GameHudOverlay(
     hudHidden: Boolean,
     isFollowingTrain: Boolean,
     trackedTrainIndex: Int?,
+    stations: List<StationPlace> = emptyList(),
+    economyFlow: StateFlow<WorldEconomySummary?> = EmptyOperationalFlows.economy,
+    linesFlow: StateFlow<List<LineSummary>> = EmptyOperationalFlows.lines,
+    lineDetailFlow: StateFlow<LineDetail?> = EmptyOperationalFlows.lineDetail,
+    stationDetailFlow: StateFlow<StationDetail?> = EmptyOperationalFlows.stationDetail,
+    selectedLineIndex: Int? = null,
+    selectedStationIndex: Int? = null,
+    onSelectLine: (Int?) -> Unit = {},
+    onSelectStation: (Int?) -> Unit = {},
+    onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
+    onOpenStationFromLine: (Int) -> Unit = { idx -> onSelectStation(idx) },
+    onFocusStation3D: (StationPlace) -> Unit = {},
     onSpeed: (Speed) -> Unit = {},
     onPreset: (CameraPreset3D) -> Unit = {},
     onTogglePanel: (HudPanel) -> Unit = {},
@@ -368,6 +468,20 @@ fun GameHudOverlay(
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val opsProps = OperationalHudProps(
+        stations = stations,
+        economyFlow = economyFlow,
+        linesFlow = linesFlow,
+        lineDetailFlow = lineDetailFlow,
+        stationDetailFlow = stationDetailFlow,
+        selectedLineIndex = selectedLineIndex,
+        selectedStationIndex = selectedStationIndex,
+        onSelectLine = onSelectLine,
+        onSelectStation = onSelectStation,
+        onOpenLineFromStation = onOpenLineFromStation,
+        onOpenStationFromLine = onOpenStationFromLine,
+        onFocusStation3D = onFocusStation3D,
+    )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -415,6 +529,7 @@ fun GameHudOverlay(
                         foldPosture = liveFoldPosture,
                         frameFlow = frameFlow,
                         stats3dFlow = stats3dFlow,
+                        ops = opsProps,
                         speed = speed,
                         mode = mode,
                         preset = preset,
@@ -438,10 +553,12 @@ fun GameHudOverlay(
                         onHideHud = onHideHud,
                     )
                     HudLayoutMode.PHONE_LANDSCAPE_RAIL -> PhoneLandscapeRailHudLayout(
+                        maxWidth = maxWidth,
                         sidePanelWidth = sidePanelWidth,
                         maxHeight = maxHeight,
                         frameFlow = frameFlow,
                         stats3dFlow = stats3dFlow,
+                        ops = opsProps,
                         speed = speed,
                         mode = mode,
                         preset = preset,
@@ -471,6 +588,7 @@ fun GameHudOverlay(
                         foldPosture = liveFoldPosture,
                         frameFlow = frameFlow,
                         stats3dFlow = stats3dFlow,
+                        ops = opsProps,
                         speed = speed,
                         mode = mode,
                         preset = preset,
@@ -516,6 +634,7 @@ private fun TabletFoldableHudLayout(
     foldPosture: FoldPostureInfo,
     frameFlow: StateFlow<WorldFrame?>,
     stats3dFlow: StateFlow<Stats3D?>,
+    ops: OperationalHudProps,
     speed: Speed,
     mode: ViewMode,
     preset: CameraPreset3D,
@@ -538,7 +657,7 @@ private fun TabletFoldableHudLayout(
     onLegacy2DChange: (Boolean) -> Unit,
     onHideHud: () -> Unit,
 ) {
-    val singleRowTop = maxWidth >= 740.dp
+    val singleRowTop = maxWidth >= 900.dp
     val topReserve = if (singleRowTop) 66.dp else 108.dp
     val bottomReserve = 82.dp
     val panelTopPadding = if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
@@ -578,6 +697,12 @@ private fun TabletFoldableHudLayout(
                             onSpeed = onSpeed,
                             modifier = Modifier.testTag("status"),
                         )
+                        FinanceStatusPillLeaf(
+                            economyFlow = ops.economyFlow,
+                            active = activePanel == HudPanel.FINANCE,
+                            compact = maxWidth < 980.dp,
+                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                        )
                     }
                     if (showDevTelemetry) {
                         DevTelemetryLeaf(
@@ -604,22 +729,34 @@ private fun TabletFoldableHudLayout(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AlongHudIconTile(
-                        glyph = AlongGlyph.Menu,
-                        contentDescription = stringResource(R.string.tool_menu),
-                        isActive = activePanel == HudPanel.SETTINGS,
-                        tileSize = 40.dp,
-                        onClick = { onTogglePanel(HudPanel.SETTINGS) },
-                    )
-                    ClockSpeedStatusPillLeaf(
-                        frameFlow = frameFlow,
-                        speed = speed,
-                        lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
-                        onSpeed = onSpeed,
-                        modifier = Modifier.testTag("status"),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Menu,
+                            contentDescription = stringResource(R.string.tool_menu),
+                            isActive = activePanel == HudPanel.SETTINGS,
+                            tileSize = 40.dp,
+                            onClick = { onTogglePanel(HudPanel.SETTINGS) },
+                        )
+                        ClockSpeedStatusPillLeaf(
+                            frameFlow = frameFlow,
+                            speed = speed,
+                            lowPower3D = lowPower3D && mode == ViewMode.MAP_3D,
+                            onSpeed = onSpeed,
+                            modifier = Modifier.testTag("status"),
+                        )
+                    }
+                    FinanceStatusPillLeaf(
+                        economyFlow = ops.economyFlow,
+                        active = activePanel == HudPanel.FINANCE,
+                        compact = maxWidth < 740.dp,
+                        onClick = { onTogglePanel(HudPanel.FINANCE) },
                     )
                 }
                 Row(
@@ -665,6 +802,7 @@ private fun TabletFoldableHudLayout(
                     PanelBody(
                         activePanel = activePanel,
                         frameFlow = frameFlow,
+                        ops = ops,
                         mode = mode,
                         preset = preset,
                         themePreference = themePreference,
@@ -678,6 +816,7 @@ private fun TabletFoldableHudLayout(
                         onLowPower3DChange = onLowPower3DChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
                         onLegacy2DChange = onLegacy2DChange,
+                        onTogglePanel = onTogglePanel,
                         onClose = onClosePanel,
                     )
                 }
@@ -699,9 +838,10 @@ private fun TabletFoldableHudLayout(
                     trackedTrainIndex = trackedTrainIndex,
                     onSelectTrain = { nextIndex -> onFollowTrain(nextIndex) },
                     onStopFollow = onStopFollow,
-                    modifier = Modifier.widthIn(min = 240.dp, max = 296.dp),
+                    modifier = Modifier.widthIn(min = 230.dp, max = 280.dp),
                 )
                 TabletBottomDock(
+                    compactButtons = maxWidth < 780.dp,
                     activePanel = activePanel,
                     isFollowingTrain = true,
                     onTogglePanel = onTogglePanel,
@@ -716,6 +856,7 @@ private fun TabletFoldableHudLayout(
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 TabletBottomDock(
+                    compactButtons = maxWidth < 740.dp,
                     activePanel = activePanel,
                     isFollowingTrain = false,
                     onTogglePanel = onTogglePanel,
@@ -734,10 +875,12 @@ private fun TabletFoldableHudLayout(
  */
 @Composable
 private fun PhoneLandscapeRailHudLayout(
+    maxWidth: Dp,
     sidePanelWidth: Dp,
     maxHeight: Dp,
     frameFlow: StateFlow<WorldFrame?>,
     stats3dFlow: StateFlow<Stats3D?>,
+    ops: OperationalHudProps,
     speed: Speed,
     mode: ViewMode,
     preset: CameraPreset3D,
@@ -760,6 +903,7 @@ private fun PhoneLandscapeRailHudLayout(
     onLegacy2DChange: (Boolean) -> Unit,
     onHideHud: () -> Unit,
 ) {
+    val inlineFinance = maxWidth >= 820.dp
     Box(Modifier.fillMaxSize()) {
         // Top HUD Strip
         Row(
@@ -789,14 +933,37 @@ private fun PhoneLandscapeRailHudLayout(
                         onSpeed = onSpeed,
                         modifier = Modifier.testTag("status"),
                     )
+                    if (inlineFinance) {
+                        FinanceStatusPillLeaf(
+                            economyFlow = ops.economyFlow,
+                            active = activePanel == HudPanel.FINANCE,
+                            compact = true,
+                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                        )
+                    }
                 }
-                if (showDevTelemetry) {
-                    DevTelemetryLeaf(
-                        frameFlow = frameFlow,
-                        stats3dFlow = stats3dFlow,
-                        show3d = mode == ViewMode.MAP_3D,
-                        lowPower3D = lowPower3D,
-                    )
+                if (!inlineFinance || showDevTelemetry) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!inlineFinance) {
+                            FinanceStatusPillLeaf(
+                                economyFlow = ops.economyFlow,
+                                active = activePanel == HudPanel.FINANCE,
+                                compact = true,
+                                onClick = { onTogglePanel(HudPanel.FINANCE) },
+                            )
+                        }
+                        if (showDevTelemetry) {
+                            DevTelemetryLeaf(
+                                frameFlow = frameFlow,
+                                stats3dFlow = stats3dFlow,
+                                show3d = mode == ViewMode.MAP_3D,
+                                lowPower3D = lowPower3D,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -815,7 +982,7 @@ private fun PhoneLandscapeRailHudLayout(
         Row(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 12.dp, top = 62.dp, bottom = 12.dp),
+                .padding(end = 12.dp, top = 56.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -824,7 +991,7 @@ private fun PhoneLandscapeRailHudLayout(
                     modifier = Modifier
                         .width(sidePanelWidth)
                         .wrapContentHeight()
-                        .heightIn(max = minOf(360.dp, (maxHeight - 86.dp).coerceAtLeast(180.dp))),
+                        .heightIn(max = minOf(360.dp, (maxHeight - 80.dp).coerceAtLeast(180.dp))),
                     contentPadding = PaddingValues(12.dp),
                 ) {
                     Column(
@@ -835,6 +1002,7 @@ private fun PhoneLandscapeRailHudLayout(
                         PanelBody(
                             activePanel = activePanel,
                             frameFlow = frameFlow,
+                            ops = ops,
                             mode = mode,
                             preset = preset,
                             themePreference = themePreference,
@@ -848,6 +1016,7 @@ private fun PhoneLandscapeRailHudLayout(
                             onLowPower3DChange = onLowPower3DChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
                             onLegacy2DChange = onLegacy2DChange,
+                            onTogglePanel = onTogglePanel,
                             onClose = onClosePanel,
                         )
                     }
@@ -892,6 +1061,7 @@ private fun NarrowBottomSheetHudLayout(
     foldPosture: FoldPostureInfo,
     frameFlow: StateFlow<WorldFrame?>,
     stats3dFlow: StateFlow<Stats3D?>,
+    ops: OperationalHudProps,
     speed: Speed,
     mode: ViewMode,
     preset: CameraPreset3D,
@@ -918,7 +1088,7 @@ private fun NarrowBottomSheetHudLayout(
     val drawerMaxHeight = if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
         (maxHeight - foldPosture.hingeBoundsBottomDp - 88.dp).coerceIn(150.dp, 380.dp)
     } else {
-        minOf(380.dp, (maxHeight * 0.56f).coerceAtLeast(180.dp))
+        minOf(420.dp, (maxHeight * 0.58f).coerceAtLeast(180.dp))
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -960,6 +1130,12 @@ private fun NarrowBottomSheetHudLayout(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        FinanceStatusPillLeaf(
+                            economyFlow = ops.economyFlow,
+                            active = activePanel == HudPanel.FINANCE,
+                            compact = maxWidth < 600.dp,
+                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                        )
                         if (mode == ViewMode.MAP_2D) {
                             Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
                         }
@@ -979,7 +1155,7 @@ private fun NarrowBottomSheetHudLayout(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -996,13 +1172,24 @@ private fun NarrowBottomSheetHudLayout(
                             modifier = Modifier.testTag("status"),
                         )
                     }
-                    AlongHudIconTile(
-                        glyph = AlongGlyph.Eye,
-                        contentDescription = stringResource(R.string.tool_hide_hud),
-                        circular = true,
-                        tileSize = 36.dp,
-                        onClick = onHideHud,
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FinanceStatusPillLeaf(
+                            economyFlow = ops.economyFlow,
+                            active = activePanel == HudPanel.FINANCE,
+                            compact = true,
+                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                        )
+                        AlongHudIconTile(
+                            glyph = AlongGlyph.Eye,
+                            contentDescription = stringResource(R.string.tool_hide_hud),
+                            circular = true,
+                            tileSize = 36.dp,
+                            onClick = onHideHud,
+                        )
+                    }
                 }
 
                 Row(
@@ -1061,6 +1248,7 @@ private fun NarrowBottomSheetHudLayout(
                         PanelBody(
                             activePanel = activePanel,
                             frameFlow = frameFlow,
+                            ops = ops,
                             mode = mode,
                             preset = preset,
                             themePreference = themePreference,
@@ -1074,6 +1262,7 @@ private fun NarrowBottomSheetHudLayout(
                             onLowPower3DChange = onLowPower3DChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
                             onLegacy2DChange = onLegacy2DChange,
+                            onTogglePanel = onTogglePanel,
                             onClose = onClosePanel,
                         )
                     }
@@ -1111,42 +1300,50 @@ private fun TrailingToolRail(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AlongHudIconTile(
-            glyph = AlongGlyph.Camera3D,
-            contentDescription = stringResource(R.string.tool_camera),
+            glyph = AlongGlyph.Lines,
+            contentDescription = stringResource(R.string.tool_lines),
             circular = true,
-            isActive = activePanel == HudPanel.CAMERA,
-            tileSize = 38.dp,
-            onClick = { onTogglePanel(HudPanel.CAMERA) },
+            isActive = activePanel == HudPanel.LINES,
+            tileSize = 36.dp,
+            onClick = { onTogglePanel(HudPanel.LINES) },
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Station,
+            contentDescription = stringResource(R.string.tool_stations),
+            circular = true,
+            isActive = activePanel == HudPanel.STATIONS,
+            tileSize = 36.dp,
+            onClick = { onTogglePanel(HudPanel.STATIONS) },
         )
         AlongHudIconTile(
             glyph = AlongGlyph.Train,
             contentDescription = stringResource(R.string.tool_trains),
             circular = true,
             isActive = activePanel == HudPanel.TRAINS,
-            tileSize = 38.dp,
+            tileSize = 36.dp,
             onClick = { onTogglePanel(HudPanel.TRAINS) },
+        )
+        AlongHudIconTile(
+            glyph = AlongGlyph.Camera3D,
+            contentDescription = stringResource(R.string.tool_camera),
+            circular = true,
+            isActive = activePanel == HudPanel.CAMERA,
+            tileSize = 36.dp,
+            onClick = { onTogglePanel(HudPanel.CAMERA) },
         )
         AlongHudIconTile(
             glyph = AlongGlyph.Target,
             contentDescription = stringResource(R.string.tool_follow),
             circular = true,
             isActive = isFollowingTrain,
-            tileSize = 38.dp,
+            tileSize = 36.dp,
             onClick = onToggleFollow,
-        )
-        AlongHudIconTile(
-            glyph = AlongGlyph.Settings,
-            contentDescription = stringResource(R.string.tool_settings),
-            circular = true,
-            isActive = activePanel == HudPanel.SETTINGS,
-            tileSize = 38.dp,
-            onClick = { onTogglePanel(HudPanel.SETTINGS) },
         )
         AlongHudIconTile(
             glyph = AlongGlyph.Eye,
             contentDescription = stringResource(R.string.tool_hide_hud),
             circular = true,
-            tileSize = 38.dp,
+            tileSize = 36.dp,
             onClick = onHideHud,
         )
     }
@@ -1159,54 +1356,70 @@ private fun TrailingToolRail(
  */
 @Composable
 private fun TabletBottomDock(
+    compactButtons: Boolean = false,
     activePanel: HudPanel,
     isFollowingTrain: Boolean,
     onTogglePanel: (HudPanel) -> Unit,
     onToggleFollow: () -> Unit,
     onHideHud: () -> Unit,
 ) {
+    val minBtnW = if (compactButtons) 46.dp else 52.dp
     AlongFloatingCard(
         modifier = Modifier.wrapContentWidth(),
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 3.dp else 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DockButton(
-                glyph = AlongGlyph.Camera3D,
-                label = stringResource(R.string.tool_camera),
-                active = activePanel == HudPanel.CAMERA,
-                onClick = { onTogglePanel(HudPanel.CAMERA) },
-                modifier = Modifier.widthIn(min = 54.dp),
+                glyph = AlongGlyph.Lines,
+                label = stringResource(R.string.tool_lines),
+                active = activePanel == HudPanel.LINES,
+                onClick = { onTogglePanel(HudPanel.LINES) },
+                modifier = Modifier.widthIn(min = minBtnW),
+            )
+            DockButton(
+                glyph = AlongGlyph.Station,
+                label = stringResource(R.string.tool_stations),
+                active = activePanel == HudPanel.STATIONS,
+                onClick = { onTogglePanel(HudPanel.STATIONS) },
+                modifier = Modifier.widthIn(min = minBtnW),
             )
             DockButton(
                 glyph = AlongGlyph.Train,
                 label = stringResource(R.string.tool_trains),
                 active = activePanel == HudPanel.TRAINS,
                 onClick = { onTogglePanel(HudPanel.TRAINS) },
-                modifier = Modifier.widthIn(min = 54.dp),
+                modifier = Modifier.widthIn(min = minBtnW),
+            )
+            DockButton(
+                glyph = AlongGlyph.Camera3D,
+                label = stringResource(R.string.tool_camera),
+                active = activePanel == HudPanel.CAMERA,
+                onClick = { onTogglePanel(HudPanel.CAMERA) },
+                modifier = Modifier.widthIn(min = minBtnW),
             )
             DockButton(
                 glyph = AlongGlyph.Target,
                 label = stringResource(R.string.tool_follow),
                 active = isFollowingTrain,
                 onClick = onToggleFollow,
-                modifier = Modifier.widthIn(min = 54.dp),
+                modifier = Modifier.widthIn(min = minBtnW),
             )
             DockButton(
                 glyph = AlongGlyph.Settings,
                 label = stringResource(R.string.tool_settings),
                 active = activePanel == HudPanel.SETTINGS,
                 onClick = { onTogglePanel(HudPanel.SETTINGS) },
-                modifier = Modifier.widthIn(min = 54.dp),
+                modifier = Modifier.widthIn(min = minBtnW),
             )
             DockButton(
                 glyph = AlongGlyph.Eye,
                 label = stringResource(R.string.tool_hide_hud),
                 active = false,
                 onClick = onHideHud,
-                modifier = Modifier.widthIn(min = 54.dp),
+                modifier = Modifier.widthIn(min = minBtnW),
             )
         }
     }
@@ -1225,14 +1438,21 @@ private fun PortraitBottomDock(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DockButton(
-                glyph = AlongGlyph.Camera3D,
-                label = stringResource(R.string.tool_camera),
-                active = activePanel == HudPanel.CAMERA,
-                onClick = { onTogglePanel(HudPanel.CAMERA) },
+                glyph = AlongGlyph.Lines,
+                label = stringResource(R.string.tool_lines),
+                active = activePanel == HudPanel.LINES,
+                onClick = { onTogglePanel(HudPanel.LINES) },
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
+                glyph = AlongGlyph.Station,
+                label = stringResource(R.string.tool_stations),
+                active = activePanel == HudPanel.STATIONS,
+                onClick = { onTogglePanel(HudPanel.STATIONS) },
                 modifier = Modifier.weight(1f),
             )
             DockButton(
@@ -1243,17 +1463,17 @@ private fun PortraitBottomDock(
                 modifier = Modifier.weight(1f),
             )
             DockButton(
+                glyph = AlongGlyph.Camera3D,
+                label = stringResource(R.string.tool_camera),
+                active = activePanel == HudPanel.CAMERA,
+                onClick = { onTogglePanel(HudPanel.CAMERA) },
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
                 glyph = AlongGlyph.Target,
                 label = stringResource(R.string.tool_follow),
                 active = isFollowingTrain,
                 onClick = onToggleFollow,
-                modifier = Modifier.weight(1f),
-            )
-            DockButton(
-                glyph = AlongGlyph.Settings,
-                label = stringResource(R.string.tool_settings),
-                active = activePanel == HudPanel.SETTINGS,
-                onClick = { onTogglePanel(HudPanel.SETTINGS) },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -1737,6 +1957,7 @@ private fun TrainFollowMiniCardLeaf(
 private fun PanelBody(
     activePanel: HudPanel,
     frameFlow: StateFlow<WorldFrame?>,
+    ops: OperationalHudProps,
     mode: ViewMode,
     preset: CameraPreset3D,
     themePreference: ThemePreference,
@@ -1750,6 +1971,7 @@ private fun PanelBody(
     onLowPower3DChange: (Boolean) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
     onLegacy2DChange: (Boolean) -> Unit,
+    onTogglePanel: (HudPanel) -> Unit,
     onClose: () -> Unit,
 ) {
     when (activePanel) {
@@ -1761,10 +1983,34 @@ private fun PanelBody(
             onLowPower3DChange = onLowPower3DChange,
             onClose = onClose,
         )
+        HudPanel.LINES -> LinesPanelLeaf(
+            linesFlow = ops.linesFlow,
+            lineDetailFlow = ops.lineDetailFlow,
+            stations = ops.stations,
+            selectedLineIndex = ops.selectedLineIndex,
+            onSelectLine = ops.onSelectLine,
+            onOpenStation = ops.onOpenStationFromLine,
+            onClose = onClose,
+        )
+        HudPanel.STATIONS -> StationPanelLeaf(
+            stationDetailFlow = ops.stationDetailFlow,
+            linesFlow = ops.linesFlow,
+            stations = ops.stations,
+            selectedStationIndex = ops.selectedStationIndex,
+            onSelectStation = ops.onSelectStation,
+            onOpenLine = ops.onOpenLineFromStation,
+            onFocusStation3D = ops.onFocusStation3D,
+            onClose = onClose,
+        )
         HudPanel.TRAINS -> TrainListPanelLeaf(
             frameFlow = frameFlow,
             followedIndex = if (mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN) trackedTrainIndex else null,
             onFollowTrain = onFollowTrain,
+            onClose = onClose,
+        )
+        HudPanel.FINANCE -> FinancePanelLeaf(
+            economyFlow = ops.economyFlow,
+            onOpenLines = { onTogglePanel(HudPanel.LINES) },
             onClose = onClose,
         )
         HudPanel.SETTINGS -> SettingsPanelContent(
@@ -1784,7 +2030,7 @@ private fun PanelBody(
 }
 
 @Composable
-private fun PanelHeader(
+internal fun PanelHeader(
     glyph: AlongGlyph,
     title: String,
     subtitle: String,

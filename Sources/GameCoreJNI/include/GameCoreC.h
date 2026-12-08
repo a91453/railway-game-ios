@@ -78,6 +78,53 @@ int32_t rg_world_scene_mesh(
     int32_t *out_index_count
 );
 
+#define RG_ECONOMY_SUMMARY_STRIDE 16
+#define RG_LINE_INFO_STRIDE 20
+#define RG_LINE_STOP_STRIDE 6
+#define RG_STATION_DETAIL_STRIDE 16
+#define RG_STATION_ARRIVAL_STRIDE 8
+
+int32_t rg_world_economy_summary(const void *world, int64_t *out, int32_t count);
+int32_t rg_world_stations_scene_pos(const void *world, float *out, int32_t float_count);
+int32_t rg_world_line_count(const void *world);
+int32_t rg_world_line_info(
+    const void *world,
+    int32_t index,
+    int64_t *out,
+    int32_t out_count,
+    char *name_out,
+    int32_t name_cap,
+    char *code_out,
+    int32_t code_cap
+);
+int32_t rg_world_line_stops(
+    const void *world,
+    int32_t line_index,
+    int64_t *out,
+    int32_t out_count,
+    int32_t max_stops
+);
+int32_t rg_world_station_detail(
+    const void *world,
+    int32_t station_index,
+    int64_t *out,
+    int32_t out_count,
+    float *scene_xyz_out
+);
+int32_t rg_world_station_lines(
+    const void *world,
+    int32_t station_index,
+    int32_t *out_line_indices,
+    int32_t max_count
+);
+int32_t rg_world_station_arrivals(
+    const void *world,
+    int32_t station_index,
+    int64_t *out,
+    int32_t out_count,
+    int32_t max_arrivals
+);
+
 #ifdef __cplusplus
 }
 #endif

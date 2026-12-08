@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import android.view.Display
@@ -14,7 +15,9 @@ import android.view.View as AndroidViewWidget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -72,6 +75,15 @@ data class Stats3D(
     val triangles: Int,
 )
 
+/** One-shot focus target for centering the 3D camera on a selected station. */
+data class SceneFocusTarget(
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val distance: Float = 380f,
+    val nonce: Long = 0L,
+)
+
 /**
  * Imperative bridge allowing external keyboard shortcuts (`WASD`/Arrows pan,
  * `+`/`-` zoom) to drive the live Filament camera without recomposing the HUD.
@@ -120,6 +132,9 @@ fun FilamentMap3D(
     framingShiftX: Float = 0f,
     framingShiftY: Float = 0f,
     cameraBridge: Camera3DControlBridge? = null,
+    stations: List<StationPlace> = emptyList(),
+    focusTarget: SceneFocusTarget? = null,
+    onStationTap: ((Int) -> Unit)? = null,
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
     onResolvedTrackedTrain: (Int) -> Unit = {},
@@ -127,8 +142,16 @@ fun FilamentMap3D(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestOnStationTap by rememberUpdatedState(onStationTap)
     val controller = remember(preferOpenGL) {
-        FilamentTaipeiController(context, preferOpenGL, onRequestCorridor, onStats, onResolvedTrackedTrain)
+        FilamentTaipeiController(
+            context = context,
+            preferOpenGL = preferOpenGL,
+            onRequestCorridor = onRequestCorridor,
+            onStats = onStats,
+            onResolvedTrackedTrain = onResolvedTrackedTrain,
+            onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
+        )
     }
 
     LaunchedEffect(controller, frameFlow) {
@@ -136,6 +159,9 @@ fun FilamentMap3D(
     }
     LaunchedEffect(controller, sceneMesh) {
         if (sceneMesh != null) controller.uploadCorridorMesh(sceneMesh)
+    }
+    LaunchedEffect(controller, stations) {
+        controller.updateStations(stations)
     }
     LaunchedEffect(controller, lowPowerMode) {
         controller.setLowPowerMode(lowPowerMode)
@@ -149,6 +175,17 @@ fun FilamentMap3D(
         if (!appliedInitialFocus[0] && initialFocusX != null && initialFocusZ != null) {
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
+        }
+    }
+    LaunchedEffect(controller, focusTarget) {
+        if (focusTarget != null) {
+            controller.focusAt(
+                x = focusTarget.x,
+                z = focusTarget.z,
+                dist = focusTarget.distance,
+                y = focusTarget.y.coerceAtLeast(12f),
+                exitFollow = true,
+            )
         }
     }
 
@@ -187,6 +224,7 @@ private class FilamentTaipeiController(
     private val onRequestCorridor: (Float, Float) -> Unit,
     private val onStats: (Stats3D) -> Unit,
     private val onResolvedTrackedTrain: (Int) -> Unit,
+    private val onStationTap: (Int) -> Unit,
 ) {
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
@@ -276,6 +314,11 @@ private class FilamentTaipeiController(
     private var prevPinchDist = 0f
     private var pointerCount = 0
     private var lastCameraFrameNanos = 0L
+    private var tapDownX = 0f
+    private var tapDownY = 0f
+    private var tapDownUptimeMs = 0L
+    private var tapDragExceeded = false
+    @Volatile private var stationsSnapshot: List<StationPlace> = emptyList()
 
     @Volatile private var latestFrame: WorldFrame? = null
     private var running = false
@@ -571,9 +614,17 @@ private class FilamentTaipeiController(
         latestFrame = frame
     }
 
-    fun focusAt(x: Float, z: Float, dist: Float?) {
+    fun updateStations(stations: List<StationPlace>) {
+        stationsSnapshot = stations
+    }
+
+    fun focusAt(x: Float, z: Float, dist: Float?, y: Float = 12f, exitFollow: Boolean = false) {
+        if (exitFollow && currentPreset == CameraPreset3D.LIVE_TRAIN) {
+            currentPreset = CameraPreset3D.TAIPEI
+            hasExplicitTrackedTrain = false
+        }
         targetX = x.toDouble()
-        targetY = 12.0
+        targetY = y.toDouble()
         targetZ = z.toDouble()
         if (dist != null) distance = dist.toDouble().coerceIn(110.0, 5200.0)
         maybeRequestCorridor(x, z)
@@ -836,17 +887,23 @@ private class FilamentTaipeiController(
 
         surfaceView.setOnTouchListener { _, ev ->
             val canceledFlag = (ev.flags and MotionEvent.FLAG_CANCELED) != 0
+            val density = surfaceView.resources.displayMetrics.density.coerceAtLeast(1f)
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pointerCount = 1
                     prevX0 = ev.x
                     prevY0 = ev.y
+                    tapDownX = ev.x
+                    tapDownY = ev.y
+                    tapDownUptimeMs = SystemClock.uptimeMillis()
+                    tapDragExceeded = false
                     if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) {
                         surfaceView.pointerIcon = grabbingIcon
                     }
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     pointerCount = ev.pointerCount
+                    tapDragExceeded = true
                     if (pointerCount >= 2) {
                         prevMidX = 0.5f * (ev.getX(0) + ev.getX(1))
                         prevMidY = 0.5f * (ev.getY(0) + ev.getY(1))
@@ -854,6 +911,9 @@ private class FilamentTaipeiController(
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    if (!tapDragExceeded && dist(ev.x, ev.y, tapDownX, tapDownY) > 12f * density) {
+                        tapDragExceeded = true
+                    }
                     if (Build.VERSION.SDK_INT >= 34 && ev.classification == MotionEvent.CLASSIFICATION_PINCH) {
                         val pinchScale = ev.getAxisValue(MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR)
                         if (pinchScale > 0.01f) {
@@ -890,8 +950,43 @@ private class FilamentTaipeiController(
                         pointerCount = ev.pointerCount
                     }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP -> {
                     pointerCount = 0
+                    val elapsed = SystemClock.uptimeMillis() - tapDownUptimeMs
+                    if (canceledFlag) {
+                        Log.d(TAG, "Palm-rejected / canceled touch stroke")
+                    } else if (!tapDragExceeded && elapsed <= 320L && stationsSnapshot.isNotEmpty()) {
+                        val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
+                        val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
+                        val cameraState = CameraOrbitalState(
+                            targetX = targetX,
+                            targetY = targetY,
+                            targetZ = targetZ,
+                            yawDeg = yawDeg,
+                            pitchDeg = pitchDeg,
+                            distance = distance,
+                            viewportWidth = viewportWidth,
+                            viewportHeight = viewportHeight,
+                            shiftX = shiftX,
+                            shiftY = shiftY,
+                        )
+                        pickNearestStationScreen(
+                            stations = stationsSnapshot,
+                            tapX = ev.x,
+                            tapY = ev.y,
+                            camera = cameraState,
+                            maxTapRadiusPx = 44f * density,
+                        )?.let { hitIdx ->
+                            onStationTap(hitIdx)
+                        }
+                    }
+                    if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) {
+                        surfaceView.pointerIcon = grabIcon
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pointerCount = 0
+                    tapDragExceeded = true
                     if (canceledFlag) {
                         Log.d(TAG, "Palm-rejected / canceled touch stroke")
                     }
