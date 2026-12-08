@@ -1,0 +1,430 @@
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
+import Foundation
+import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1240 (`PR-A0b`): verifies all 1,684 pre-synthesized station-name
+/// `.m4a` clips across Taiwan (`Bundle.module`) and overseas MapPacks
+/// (`fukuoka`, `hongkong`, `rovaniemi` packed binary extraction & caching),
+/// 100% coverage of real railway stations, same-name homograph disambiguation,
+/// cross-region isolation, and custom-station TTS fallback.
+final class CabStationAudioLibraryTests: XCTestCase {
+    private var tempDirectories: [URL] = []
+
+    override func tearDown() {
+        MapPackDownloads.forget(.hongKong)
+        MapPackDownloads.forget(.fukuoka)
+        MapPackDownloads.forget(.rovaniemi)
+        for dir in tempDirectories {
+            try? FileManager.default.removeItem(at: dir)
+        }
+        super.tearDown()
+    }
+
+    private func makeTempDirectory(prefix: String) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(prefix)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        tempDirectories.append(dir)
+        return dir
+    }
+
+    private func makeLibrary(cacheDir: URL? = nil) throws -> CabStationAudioLibrary {
+        let cache = try cacheDir ?? makeTempDirectory(prefix: "CabStationCache")
+        return CabStationAudioLibrary(
+            mapPackProvider: { HongKongRailwaysTests.pack($0) },
+            cacheDirectory: cache
+        )
+    }
+
+    func testTaiwanBundleHas1034ValidM4AFilesAndCoversAllTaiwanStations() throws {
+        let library = CabStationAudioLibrary.shared
+        XCTAssertEqual(library.entryCount(for: .taiwan), 1_034)
+
+        let entries = library.entries(for: .taiwan)
+        XCTAssertEqual(entries.filter { $0.language == .zhTW }.count, 517)
+        XCTAssertEqual(entries.filter { $0.language == .enUS }.count, 517)
+
+        let taiwanRoot = try XCTUnwrap(
+            CabAnnouncerAudio.resourceBundle.url(
+                forResource: CabStationAudioLibrary.resourceRootDirectory,
+                withExtension: nil
+            )?.appendingPathComponent(CabStationAudioLibrary.taiwanSubdirectory, isDirectory: true)
+        )
+
+        var totalAudioBytes: Int64 = 0
+        for entry in entries {
+            let directURL = taiwanRoot.appendingPathComponent(entry.file)
+            let data = try Data(contentsOf: directURL)
+            XCTAssertEqual(Int64(data.count), entry.sizeBytes, entry.file)
+            XCTAssertGreaterThan(data.count, 100, entry.file)
+            XCTAssertEqual(String(data: data.subdata(in: 4..<8), encoding: .ascii), "ftyp", entry.file)
+            totalAudioBytes += Int64(data.count)
+
+            let context = CabStationAudioContext(
+                region: .taiwan,
+                systemID: entry.systems.first,
+                stationCoordinates: entry.coordinate.map { [entry.writtenText: $0] } ?? [:]
+            )
+            XCTAssertTrue(
+                library.hasEntry(for: entry.writtenText, language: entry.language, context: context),
+                "missing lookup for \(entry.writtenText) (\(entry.language.bcp47))"
+            )
+            let resolvedURL = try XCTUnwrap(
+                library.audioURL(for: entry.writtenText, language: entry.language, context: context),
+                "missing audio URL for \(entry.writtenText)"
+            )
+            XCTAssertEqual(resolvedURL.lastPathComponent, directURL.lastPathComponent, entry.file)
+        }
+        XCTAssertEqual(totalAudioBytes, 8_605_519)
+
+        // Verify 100% of stations in Taiwan's station_names.json resolve cleanly.
+        let stationNamesData = try BundledRealData.file("station_names", "json")
+        struct StationNamesFile: Decodable {
+            let systems: [String: [String: [String: String]]]
+        }
+        let decoded = try JSONDecoder().decode(StationNamesFile.self, from: stationNamesData)
+        for (systemID, stations) in decoded.systems {
+            for (stationName, _) in stations {
+                let context = CabStationAudioContext(region: .taiwan, systemID: systemID)
+                XCTAssertNotNil(
+                    library.audioURL(for: stationName, language: .zhTW, context: context),
+                    "Taiwan zh-TW missing \(systemID) \(stationName)"
+                )
+                XCTAssertNotNil(
+                    library.audioURL(for: stationName, language: .enUS, context: context),
+                    "Taiwan en-US missing \(systemID) \(stationName)"
+                )
+            }
+        }
+    }
+
+    func testOverseasPackedBinaryLibrariesExtractReuseCacheAndMatchAll650Clips() throws {
+        let cacheDir = try makeTempDirectory(prefix: "CabStationOverseasCache")
+        let library = try makeLibrary(cacheDir: cacheDir)
+
+        let expectations: [(region: RailDiscoveryRegion, city: OverseasMap, localLang: CabSpeechLanguage, count: Int, audioBytes: Int64)] = [
+            (.kyushu, .fukuoka, .jaJP, 448, 4_208_624),
+            (.hongKong, .hongKong, .zhHK, 194, 1_510_593),
+            (.rovaniemi, .rovaniemi, .fiFI, 8, 57_617),
+        ]
+
+        for item in expectations {
+            XCTAssertEqual(library.entryCount(for: item.region), item.count, "\(item.region)")
+            let entries = library.entries(for: item.region)
+            XCTAssertEqual(entries.filter { $0.language == item.localLang }.count, item.count / 2)
+            XCTAssertEqual(entries.filter { $0.language == .enUS }.count, item.count / 2)
+
+            var regionBytes: Int64 = 0
+            for entry in entries {
+                let context = CabStationAudioContext(
+                    region: item.region,
+                    systemID: entry.systems.first,
+                    stationCoordinates: entry.coordinate.map { [entry.writtenText: $0] } ?? [:]
+                )
+                let extractedURL = try XCTUnwrap(
+                    library.audioURL(for: entry.writtenText, language: entry.language, context: context),
+                    "failed to extract \(item.region)/\(entry.file)"
+                )
+                XCTAssertEqual(extractedURL.lastPathComponent, URL(fileURLWithPath: entry.file).lastPathComponent, entry.file)
+                XCTAssertTrue(
+                    extractedURL.standardizedFileURL.path.hasPrefix(cacheDir.appendingPathComponent(item.city.packFolder).standardizedFileURL.path),
+                    "expected cache path under \(item.city.packFolder), got \(extractedURL.path)"
+                )
+                let data = try Data(contentsOf: extractedURL)
+                XCTAssertEqual(Int64(data.count), entry.sizeBytes, entry.file)
+                XCTAssertEqual(String(data: data.subdata(in: 4..<8), encoding: .ascii), "ftyp", entry.file)
+                regionBytes += Int64(data.count)
+            }
+            XCTAssertEqual(regionBytes, item.audioBytes, "\(item.region)")
+
+            // Verify 100% coverage against the MapPack's station_names.json.
+            let pack = try XCTUnwrap(HongKongRailwaysTests.pack(item.city))
+            struct OverseasNamesFile: Decodable {
+                let systems: [String: [String: [String: String]]]
+            }
+            let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
+            for (systemID, stations) in names.systems {
+                for (stationName, _) in stations {
+                    let context = CabStationAudioContext(region: item.region, systemID: systemID)
+                    XCTAssertNotNil(
+                        library.audioURL(for: stationName, language: item.localLang, context: context),
+                        "\(item.region) \(item.localLang.bcp47) missing \(systemID) \(stationName)"
+                    )
+                    XCTAssertNotNil(
+                        library.audioURL(for: stationName, language: .enUS, context: context),
+                        "\(item.region) en-US missing \(systemID) \(stationName)"
+                    )
+                }
+            }
+        }
+
+        // Verify cache reuse and automatic re-extraction if cached file size mismatches.
+        let hakataContext = CabStationAudioContext(region: .kyushu, systemID: "fksubway")
+        let hakataURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
+        let originalData = try Data(contentsOf: hakataURL)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: hakataURL.path)
+        let reusedURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
+        XCTAssertEqual(reusedURL, hakataURL)
+        let reusedAttrs = try FileManager.default.attributesOfItem(atPath: reusedURL.path)
+        XCTAssertEqual(
+            (reusedAttrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
+            1_700_000_000,
+            accuracy: 1.0,
+            "valid size-matching cached clip must be reused without rewriting"
+        )
+
+        // Corrupt cached size -> automatically re-extracted to exact original bytes.
+        try Data([0x00, 0x01]).write(to: hakataURL)
+        let repairedURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
+        XCTAssertEqual(try Data(contentsOf: repairedURL), originalData)
+    }
+
+    func testHomographDisambiguationAcrossSystemsAndCoordinates() throws {
+        let library = try makeLibrary()
+
+        // 1. Taiwan `市政府`: Taipei Metro (mrt/trtc) vs Taichung Metro (tmrt)
+        for taipeiSys in ["mrt", "trtc"] {
+            let ctx = CabStationAudioContext(region: .taiwan, systemID: taipeiSys)
+            XCTAssertEqual(
+                library.audioURL(for: "市政府", language: .zhTW, context: ctx)?.lastPathComponent,
+                "tw_taipei_city_hall_154c04.m4a"
+            )
+            XCTAssertEqual(
+                library.audioURL(for: "市政府", language: .enUS, context: ctx)?.lastPathComponent,
+                "en_taipei_city_hall_154c04.m4a"
+            )
+        }
+        let tmrtCtx = CabStationAudioContext(region: .taiwan, systemID: "tmrt")
+        XCTAssertEqual(
+            library.audioURL(for: "市政府", language: .zhTW, context: tmrtCtx)?.lastPathComponent,
+            "tw_taichung_city_hall_70bb68.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "市政府", language: .enUS, context: tmrtCtx)?.lastPathComponent,
+            "en_taichung_city_hall_70bb68.m4a"
+        )
+        // Coordinate-only disambiguation on custom line without systemID:
+        let taipeiCoordCtx = CabStationAudioContext(
+            region: .taiwan,
+            stationCoordinates: ["市政府": CabStationAudioContext.Coordinate(latitude: 25.0412, longitude: 121.5657)]
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "市政府", language: .enUS, context: taipeiCoordCtx)?.lastPathComponent,
+            "en_taipei_city_hall_154c04.m4a"
+        )
+        let taichungCoordCtx = CabStationAudioContext(
+            region: .taiwan,
+            stationCoordinates: ["市政府": CabStationAudioContext.Coordinate(latitude: 24.1620, longitude: 120.6490)]
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "市政府", language: .enUS, context: taichungCoordCtx)?.lastPathComponent,
+            "en_taichung_city_hall_70bb68.m4a"
+        )
+
+        // 2. Taiwan `美術館`: Kaohsiung LRT (krtc) vs TRA (tra / tra_sched), plus `臺鐵美術館`
+        let krtcCtx = CabStationAudioContext(region: .taiwan, systemID: "krtc")
+        XCTAssertEqual(
+            library.audioURL(for: "美術館", language: .zhTW, context: krtcCtx)?.lastPathComponent,
+            "tw_kaohsiung_museum_of_fine_arts_54a694.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "美術館", language: .enUS, context: krtcCtx)?.lastPathComponent,
+            "en_kaohsiung_museum_of_fine_arts_54a694.m4a"
+        )
+        for traSys in ["tra", "tra_sched"] {
+            let ctx = CabStationAudioContext(region: .taiwan, systemID: traSys)
+            XCTAssertEqual(
+                library.audioURL(for: "美術館", language: .zhTW, context: ctx)?.lastPathComponent,
+                "tw_museum_of_fine_arts_be1075.m4a"
+            )
+            XCTAssertEqual(
+                library.audioURL(for: "美術館", language: .enUS, context: ctx)?.lastPathComponent,
+                "en_museum_of_fine_arts_be1075.m4a"
+            )
+        }
+        XCTAssertEqual(
+            library.audioURL(for: "臺鐵美術館", language: .enUS, context: krtcCtx)?.lastPathComponent,
+            "en_tra_museum_of_fine_arts_59c961.m4a"
+        )
+
+        // 3. Kyushu `別府`: Fukuoka City Subway (Befu) vs JR Kyushu (Beppu)
+        let fkCtx = CabStationAudioContext(region: .kyushu, systemID: "fksubway")
+        XCTAssertEqual(
+            library.audioURL(for: "別府", language: .jaJP, context: fkCtx)?.lastPathComponent,
+            "ja_befu_c47700.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "別府", language: .enUS, context: fkCtx)?.lastPathComponent,
+            "en_befu_c47700.m4a"
+        )
+        let jrCtx = CabStationAudioContext(region: .kyushu, systemID: "jrkyushu")
+        XCTAssertEqual(
+            library.audioURL(for: "別府", language: .jaJP, context: jrCtx)?.lastPathComponent,
+            "ja_beppu_54d8ef.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "別府", language: .enUS, context: jrCtx)?.lastPathComponent,
+            "en_beppu_54d8ef.m4a"
+        )
+        let beppuCoordCtx = CabStationAudioContext(
+            region: .kyushu,
+            stationCoordinates: ["別府": CabStationAudioContext.Coordinate(latitude: 33.2799, longitude: 131.5005)]
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "別府", language: .jaJP, context: beppuCoordCtx)?.lastPathComponent,
+            "ja_beppu_54d8ef.m4a"
+        )
+
+        // 4. Exact station-key specificity (`左營` vs `左營(舊城)`, `台北` vs `臺北`, HK `茘`/`荔`)
+        XCTAssertEqual(
+            library.audioURL(for: "左營", language: .zhTW, context: CabStationAudioContext(region: .taiwan))?.lastPathComponent,
+            "tw_zuoying_b1d690.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "左營(舊城)", language: .zhTW, context: CabStationAudioContext(region: .taiwan))?.lastPathComponent,
+            "tw_zuoying_c45b90.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "台北", language: .zhTW, context: CabStationAudioContext(region: .taiwan))?.lastPathComponent,
+            "tw_taipei_8008e5.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "臺北", language: .zhTW, context: CabStationAudioContext(region: .taiwan))?.lastPathComponent,
+            "tw_taipei_139097.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "茘景", language: .zhHK, context: CabStationAudioContext(region: .hongKong))?.lastPathComponent,
+            "hk_lai_king_cf3386.m4a"
+        )
+        XCTAssertEqual(
+            library.audioURL(for: "荔景", language: .zhHK, context: CabStationAudioContext(region: .hongKong))?.lastPathComponent,
+            "hk_lai_king_cf3386.m4a"
+        )
+    }
+
+    func testRegionIsolationCustomStationFallbackAndDynamicMapPackReload() throws {
+        let library = try makeLibrary()
+
+        // Cross-region isolation: Hong Kong / Kyushu / Rovaniemi stations must not resolve on Taiwan.
+        let taiwanCtx = CabStationAudioContext(region: .taiwan)
+        XCTAssertNil(library.audioURL(for: "Central", language: .enUS, context: taiwanCtx))
+        XCTAssertNil(library.audioURL(for: "University", language: .enUS, context: taiwanCtx))
+        XCTAssertNil(library.audioURL(for: "Hakata", language: .enUS, context: taiwanCtx))
+        XCTAssertNil(library.audioURL(for: "Rovaniemi", language: .enUS, context: taiwanCtx))
+        XCTAssertNil(library.audioURL(for: "博多", language: .jaJP, context: taiwanCtx))
+
+        // Player-custom or blank station names return nil (falling back to ranked system TTS).
+        for custom in ["風鈴谷", "望海鎮", "EndStation", "", "   \n"] {
+            for region: RailDiscoveryRegion? in [.taiwan, .kyushu, .hongKong, .rovaniemi, nil] {
+                for lang in CabSpeechLanguage.allCases {
+                    XCTAssertNil(
+                        library.audioURL(for: custom, language: lang, context: CabStationAudioContext(region: region)),
+                        "\(custom) unexpectedly resolved in \(String(describing: region)) \(lang.bcp47)"
+                    )
+                }
+            }
+        }
+
+        // Dynamic MapPackDownloads reload & Decision 819 scattered file locations:
+        let cacheDir = try makeTempDirectory(prefix: "CabStationDynamicCache")
+        let dynamicLibrary = CabStationAudioLibrary(
+            mapPackProvider: { MapPack.current($0) },
+            cacheDirectory: cacheDir
+        )
+        let hkCtx = CabStationAudioContext(region: .hongKong)
+        // Tests process carries no bundled Hong Kong pack -> nil before download arrives.
+        XCTAssertNil(dynamicLibrary.audioURL(for: "金鐘", language: .zhHK, context: hkCtx))
+
+        let downloadedDir = try makeTempDirectory(prefix: "DownloadedHK")
+        let hkSource = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong))
+        let hkCopy = downloadedDir.appendingPathComponent("hongkong")
+        try FileManager.default.copyItem(at: hkSource.root, to: hkCopy)
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: hkCopy, bundled: nil))
+
+        let admiraltyURL = try XCTUnwrap(dynamicLibrary.audioURL(for: "金鐘", language: .zhHK, context: hkCtx))
+        XCTAssertEqual(admiraltyURL.lastPathComponent, "hk_admiralty_28c471.m4a")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: admiraltyURL.path))
+
+        // Decision 819 scattered `locatedFiles`: index & binary located outside pack root.
+        let scatteredDir = try makeTempDirectory(prefix: "ScatteredHK")
+        let scatteredIndex = scatteredDir.appendingPathComponent("custom_index.json")
+        let scatteredBin = scatteredDir.appendingPathComponent("custom_audio.bin")
+        try FileManager.default.copyItem(at: hkSource.url(of: CabStationAudioLibrary.overseasIndexFileName), to: scatteredIndex)
+        try FileManager.default.copyItem(at: hkSource.url(of: CabStationAudioLibrary.overseasBinaryFileName), to: scatteredBin)
+        let scatteredPack = MapPack(
+            root: try makeTempDirectory(prefix: "EmptyRoot"),
+            files: [
+                CabStationAudioLibrary.overseasIndexFileName: scatteredIndex,
+                CabStationAudioLibrary.overseasBinaryFileName: scatteredBin,
+            ]
+        )
+        let scatteredLibrary = CabStationAudioLibrary(
+            mapPackProvider: { $0 == .hongKong ? scatteredPack : nil },
+            cacheDirectory: try makeTempDirectory(prefix: "ScatteredCache")
+        )
+        let centralURL = try XCTUnwrap(scatteredLibrary.audioURL(for: "中環", language: .zhHK, context: hkCtx))
+        XCTAssertEqual(centralURL.lastPathComponent, "hk_central_3511aa.m4a")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: centralURL.path))
+    }
+
+#if canImport(AVFoundation)
+    func testRepresentativeStationClipsAcrossAllFourRegionsDecodeToPABusFormat() throws {
+        let library = try makeLibrary()
+        let targetFormat = try XCTUnwrap(
+            AVAudioFormat(standardFormatWithSampleRate: CabPAFilterSpec.busSampleRateHz, channels: 2)
+        )
+        let samples: [(name: String, lang: CabSpeechLanguage, ctx: CabStationAudioContext)] = [
+            ("桃園", .zhTW, CabStationAudioContext(region: .taiwan)),
+            ("桃園", .enUS, CabStationAudioContext(region: .taiwan)),
+            ("市政府", .zhTW, CabStationAudioContext(region: .taiwan, systemID: "trtc")),
+            ("市政府", .zhTW, CabStationAudioContext(region: .taiwan, systemID: "tmrt")),
+            ("博多", .jaJP, CabStationAudioContext(region: .kyushu)),
+            ("博多", .enUS, CabStationAudioContext(region: .kyushu)),
+            ("別府", .enUS, CabStationAudioContext(region: .kyushu, systemID: "fksubway")),
+            ("別府", .enUS, CabStationAudioContext(region: .kyushu, systemID: "jrkyushu")),
+            ("金鐘", .zhHK, CabStationAudioContext(region: .hongKong)),
+            ("金鐘", .enUS, CabStationAudioContext(region: .hongKong)),
+            ("Rovaniemi", .fiFI, CabStationAudioContext(region: .rovaniemi)),
+            ("Kemijärvi", .enUS, CabStationAudioContext(region: .rovaniemi)),
+        ]
+
+        for sample in samples {
+            let url = try XCTUnwrap(library.audioURL(for: sample.name, language: sample.lang, context: sample.ctx))
+            let file = try AVAudioFile(forReading: url)
+            XCTAssertGreaterThan(file.length, 0)
+            XCTAssertEqual(file.processingFormat.sampleRate, 24_000, accuracy: 1.0)
+            XCTAssertEqual(file.processingFormat.channelCount, 1)
+
+            let sourceFrames = AVAudioFrameCount(file.length)
+            let sourceBuffer = try XCTUnwrap(
+                AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: sourceFrames)
+            )
+            try file.read(into: sourceBuffer)
+            let converter = try XCTUnwrap(AVAudioConverter(from: file.processingFormat, to: targetFormat))
+            converter.channelMap = [0, 0]
+            let estimated = AVAudioFrameCount(ceil(Double(sourceBuffer.frameLength) * 2.0)) + 512
+            let outputBuffer = try XCTUnwrap(
+                AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: estimated)
+            )
+            var supplied = false
+            var conversionError: NSError?
+            let status = converter.convert(to: outputBuffer, error: &conversionError) { _, outStatus in
+                if supplied {
+                    outStatus.pointee = .endOfStream
+                    return nil
+                }
+                supplied = true
+                outStatus.pointee = .haveData
+                return sourceBuffer
+            }
+            XCTAssertNil(conversionError)
+            XCTAssertNotEqual(status, .error)
+            XCTAssertGreaterThan(outputBuffer.frameLength, 0)
+        }
+    }
+#endif
+}

@@ -115,6 +115,10 @@ public struct CabAnnouncement: Hashable, Sendable {
     /// Decision 1228: ordered PA broadcast languages (bilingual `local + en-US`
     /// on real-world regional maps; single language on generated/custom maps).
     public let speechLanguages: [CabSpeechLanguage]
+    /// Decision 1240 (PR-A0b): region, railway system, and coordinate context
+    /// used by `CabStationAudioLibrary` to resolve pre-recorded station audio
+    /// without cross-region leaks or homograph collisions.
+    public let stationAudioContext: CabStationAudioContext
 
     public init(
         key: Key,
@@ -124,7 +128,8 @@ public struct CabAnnouncement: Hashable, Sendable {
         isTerminus: Bool,
         transferLines: [String],
         segments: [CabSpeechSegment] = [],
-        speechLanguages: [CabSpeechLanguage] = []
+        speechLanguages: [CabSpeechLanguage] = [],
+        stationAudioContext: CabStationAudioContext = CabStationAudioContext()
     ) {
         self.key = key
         self.text = text
@@ -134,6 +139,7 @@ public struct CabAnnouncement: Hashable, Sendable {
         self.transferLines = transferLines
         self.segments = segments
         self.speechLanguages = speechLanguages
+        self.stationAudioContext = stationAudioContext
     }
 }
 
@@ -307,10 +313,41 @@ public enum CabAnnouncer: Sendable {
         let lineID = world.assignedLine(of: train.id)
         let serviceName = announcementServiceLabel(of: train, lineID: lineID, in: world, language: language)
         let terminusFlag = isTerminus(stopIndex: stopIndex, of: train, in: world)
-        let destinationName = announcementDestinationName(of: train, stopIndex: stopIndex, lineID: lineID, in: world)
+        let destinationStation = announcementDestinationStation(of: train, stopIndex: stopIndex, lineID: lineID, in: world)
+        let destinationName = destinationStation?.name
         let transfers = transferInfo(at: targetStationID, excluding: lineID, in: world)
         let region = RailDiscoveryRegion.detect(for: world)
         let speechLanguages = CabSpeechLanguage.languagePair(for: region, displayLanguage: language)
+        let systemID = lineID.flatMap { id in
+            world.acquisitions
+                .first { $0.kind == .railway && $0.line == id }
+                .flatMap { acquisition in
+                    acquisition.realLine.split(separator: ":").first.map(String.init)
+                }
+        }
+        var stationCoordinates: [String: CabStationAudioContext.Coordinate] = [:]
+        if let frame = RealWorldFrame(world: world) {
+            if let destinationStation, destinationStation.name != station.name {
+                let destCoord = frame.coordinate(
+                    worldX: Double(destinationStation.point.x),
+                    worldY: Double(destinationStation.point.y)
+                )
+                stationCoordinates[destinationStation.name] = CabStationAudioContext.Coordinate(
+                    latitude: destCoord.latitude,
+                    longitude: destCoord.longitude
+                )
+            }
+            let stopCoord = frame.coordinate(worldX: Double(station.point.x), worldY: Double(station.point.y))
+            stationCoordinates[station.name] = CabStationAudioContext.Coordinate(
+                latitude: stopCoord.latitude,
+                longitude: stopCoord.longitude
+            )
+        }
+        let stationAudioContext = CabStationAudioContext(
+            region: region,
+            systemID: systemID,
+            stationCoordinates: stationCoordinates
+        )
         let plannedSegments = segments(
             phase: phase,
             serviceName: serviceName,
@@ -339,7 +376,8 @@ public enum CabAnnouncer: Sendable {
             isTerminus: terminusFlag,
             transferLines: transfers.lines,
             segments: plannedSegments,
-            speechLanguages: speechLanguages
+            speechLanguages: speechLanguages,
+            stationAudioContext: stationAudioContext
         )
     }
 
@@ -414,18 +452,18 @@ public enum CabAnnouncer: Sendable {
         return nil
     }
 
-    private static func announcementDestinationName(
+    private static func announcementDestinationStation(
         of train: Train,
         stopIndex: Int,
         lineID: LineID?,
         in world: GameWorld
-    ) -> String? {
+    ) -> Station? {
         if let lineID, world.line(id: lineID)?.isRing == true { return nil }
         let departed = max(0, stopIndex - 1)
         guard let trip = train.trip(leaving: departed),
               train.timetable.indices.contains(trip.upperBound)
         else { return nil }
-        return world.station(id: train.timetable[trip.upperBound].station)?.name
+        return world.station(id: train.timetable[trip.upperBound].station)
     }
 
     // MARK: - Localized scripts

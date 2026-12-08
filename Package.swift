@@ -43,11 +43,13 @@ let package = Package(
         // Decision 1228: five-language common cab announcer audio phrases (87 `.m4a`
         // files) bundled in `GamePresentation` so both SPM tests and the iOS app
         // resolve them cleanly through `Bundle.module`.
+        // Decision 1240: Taiwan real station-name `.m4a` clips (1,034 files)
+        // bundled under `Resources/CabStations` via `Bundle.module`.
         .target(
             name: "GamePresentation",
             dependencies: ["GameCore", "Map3DMeshData"],
             exclude: ["WhatsNewNext"],
-            resources: [.copy("Resources/CabAnnouncer")],
+            resources: [.copy("Resources/CabAnnouncer"), .copy("Resources/CabStations")],
             swiftSettings: presentation
         ),
         // Decision 260: the game with no screen, for tools (`swift run GameSim --help`).
