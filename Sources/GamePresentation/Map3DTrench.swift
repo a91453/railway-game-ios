@@ -42,6 +42,9 @@ struct Map3DTrenches: Sendable {
         /// Decision 1196: whether this trench section belongs to an embedded
         /// track (suppressed wherever the track flushes onto a road).
         var isEmbedded: Bool = false
+        /// Whether this section shares its trench edge with a neighboring track
+        /// on each side (no embankment slope wall drawn there).
+        var shared: (minus: Bool, plus: Bool) = (false, false)
 
         /// The floor's height: a little under the bed's top, so its sides
         /// show.
@@ -99,10 +102,11 @@ struct Map3DTrenches: Sendable {
     static let platformBury: Float = 0.3
 
     /// Phase 3: whether ground at `ground` beside rails at `rail` would
-    /// lie over a platform there (``Map3DScene/Builder/platformHeight``
-    /// over the rails).
-    static func buriesPlatform(ground: Float, rail: Float) -> Bool {
-        ground > rail + Map3DScene.Builder.platformHeight - platformBury
+    /// lie over a platform there (`top` metres over the rails;
+    /// ``Map3DScene/Builder/platformHeight`` unless lowered for a tram
+    /// stop or guideway).
+    static func buriesPlatform(ground: Float, rail: Float, top: Float = Map3DScene.Builder.platformHeight) -> Bool {
+        ground > rail + top - platformBury
     }
     /// How far apart two trenches' tracks may run and share one floor.
     static let shared: Float = 15
@@ -256,9 +260,12 @@ struct Map3DTrenches: Sendable {
         return found.sorted()
     }
 
-    /// The piece holding level point `p`, if one does.
+    /// The piece holding level point `p`, if one does (preferring the lowest
+    /// floor where adjacent trench pieces overlap).
     func piece(at p: Map3DBaseMap.Point) -> Int? {
-        pieces(minX: p.x, minZ: p.z, maxX: p.x, maxZ: p.z).first { Self.holds(pieces[$0].ring, p) }
+        pieces(minX: p.x, minZ: p.z, maxX: p.x, maxZ: p.z)
+            .filter { Self.holds(pieces[$0].ring, p) }
+            .min { pieces[$0].floor < pieces[$1].floor }
     }
 
     /// Whether convex `ring` (counter-clockwise, x east and z south) holds
@@ -384,7 +391,8 @@ extension Map3DTrackCover {
                 let gap = Map3DPoint(on.x - point.x, 0, on.z - point.z)
                 let distance = gap.length, sideways = gap.dot(across)
                 guard distance > reach, distance <= Map3DTrenches.shared, abs(sideways) >= distance * 0.9 else { continue }
-                if sideways > 0 { plus = min(plus ?? distance, sideways) } else { minus = min(minus ?? distance, -sideways) }
+                let span = distance * distance / abs(sideways)
+                if sideways > 0 { plus = min(plus ?? span, span) } else { minus = min(minus ?? span, span) }
             }
             return (minus, plus)
         }
@@ -418,7 +426,13 @@ extension Map3DTrackCover {
                         // the ground there falls away under the floor).
                         let wide = sign < 0 ? platform[index].minus : platform[index].plus
                         if forPlatform, !wide { return (0, 0) }
-                        if let shared { return (shared / 2, shared / 2) }
+                        if let shared {
+                            let floor = shared / 2
+                            // Keep a small overlap in the ground cutout (`rim`) past
+                            // the midline so curved chords and constant-width
+                            // platform edges do not drop into an uncut terrain sliver.
+                            return (floor, min(floor + 0.5, shared))
+                        }
                         let floor = wide ? Map3DTrenches.platformReach : Map3DTrenches.floorReach
                         // Out 1 : 1 to the ground at the rim: twice, from
                         // the ground at the floor's edge and then at the
@@ -428,7 +442,10 @@ extension Map3DTrackCover {
                         return (floor, rim)
                     }
                     let minus = reach(-1, side.minus), plus = reach(1, side.plus)
-                    sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim), isEmbedded: isEmbedded))
+                    let sharedMinus = side.minus != nil && (!forPlatform || platform[index].minus)
+                    let sharedPlus = side.plus != nil && (!forPlatform || platform[index].plus)
+                    sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim),
+                                          isEmbedded: isEmbedded, shared: (sharedMinus, sharedPlus)))
                 }
                 runs.append(sections)
                 portalEnds.append((opens.first && run.lowerBound == 0, opens.last && run.upperBound == line.count - 1))
@@ -555,7 +572,8 @@ extension Map3DScene.Builder {
                     if floorA > 0.01 || floorB > 0.01 {
                         built.addFlat(floor, triangles: [0, 1, 2, 0, 2, 3], color: Map3DPalette.embankment, paint: Self.bank)
                     }
-                    guard rimA > floorA + 0.01 || rimB > floorB + 0.01 else { continue }
+                    let sharedA = side < 0 ? a.shared.minus : a.shared.plus, sharedB = side < 0 ? b.shared.minus : b.shared.plus
+                    guard !(sharedA && sharedB), rimA > floorA + 0.01 || rimB > floorB + 0.01 else { continue }
                     // The slope, cut where its rim crosses the ground's
                     // grid lines and diagonals.
                     let topA = a.edge(side, rimA), topB = b.edge(side, rimB)

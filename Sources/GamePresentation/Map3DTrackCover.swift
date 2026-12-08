@@ -101,8 +101,8 @@ public struct Map3DTrackCover: Sendable {
         for platform in snapshot.platforms where platform.points.count > 1 && platform.structure != .tunnel {
             platforms[platform.platform.edge, default: []].append(platform.points.map { builder.point($0) + Map3DScene.Builder.lifted })
         }
-        // Every edge's middle line, read once when a platform's side is asked.
-        var others: [(TrackEdgeID, [Map3DPoint])]?
+        // Platform side & neighboring track index, built once when a platform's side is asked.
+        var sidesCache: Map3DScene.Builder.PlatformSidesCache?
         // Decision 672: the bores whose bank the ground is cut away round.
         var bores: [[Map3DTrenches.Section]] = []
         let fast = builder.highSpeedTrack()
@@ -111,9 +111,11 @@ public struct Map3DTrackCover: Sendable {
         shared = builder.shared
         let samples = builder.shared.samples(of: snapshot)
         let kinds = builder.trackKinds(of: snapshot)
+        let guided = builder.guideways(of: snapshot).edges
         for (edge, alignment) in snapshot.edges.enumerated() {
             let spans = samples.edges[edge]
             let viaduct: Map3DViaduct = fast.contains(alignment.edge.id) ? .highSpeed : .railway
+            let lowTop = guided[alignment.edge.id]?.platformTop ?? (kinds[alignment.edge.id] == .embedded ? Map3DTramStop.top : Map3DScene.Builder.platformHeight)
             for (number, span) in spans.enumerated() where span.end > span.start {
                 let line = span.line.map { builder.point($0) + Map3DScene.Builder.lifted }
                 guard line.count > 1 else { continue }
@@ -132,32 +134,47 @@ public struct Map3DTrackCover: Sendable {
                     var over = grounds
                     if beside.contains(true) {
                         let across = Map3DMesh.acrossDirections(line)
-                        for index in line.indices where beside[index] {
+                        func sampleBuried(_ index: Int, sign: Float, top: Float) -> Bool {
                             // Read here and halfway to the samples
                             // before and after, the ground between them
                             // being no straight line.
                             let rails = [index - 1, index + 1].filter(line.indices.contains).map { (line[index] + line[$0]) * 0.5 } + [line[index]]
-                            func side(_ sign: Float) -> Bool {
-                                rails.contains { rail in
-                                    Map3DTrenches.platformStrip.contains { reach in
-                                        let edge = rail + across[index] * (sign * reach)
-                                        return Map3DTrenches.buriesPlatform(ground: builder.drawnGround(x: edge.x, z: edge.z), rail: rail.y)
-                                    }
+                            return rails.contains { rail in
+                                Map3DTrenches.platformStrip.contains { reach in
+                                    let edge = rail + across[index] * (sign * reach)
+                                    return Map3DTrenches.buriesPlatform(ground: builder.drawnGround(x: edge.x, z: edge.z), rail: rail.y, top: top)
                                 }
                             }
-                            buried[index] = (side(-1), side(1))
+                        }
+                        for index in line.indices where beside[index] {
+                            buried[index] = (sampleBuried(index, sign: -1, top: lowTop), sampleBuried(index, sign: 1, top: lowTop))
                         }
                         // Only on the side a platform stands on, found as
                         // it is placed (for the few stretches where the
-                        // ground stands that high at all).
+                        // ground stands that high at all), checked against
+                        // that platform's own top height.
                         if buried.contains(where: { $0.minus || $0.plus }) {
-                            if others == nil { others = snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(builder.point)) } }
-                            let sided = builder.platformSides(on: alignment.edge.id, snapshot, others: others ?? [])
-                            let minus = Map3DTrenches.besidePlatform(line, platforms: sided.filter { $0.side < 0 }.map(\.line))
-                            let plus = Map3DTrenches.besidePlatform(line, platforms: sided.filter { $0.side > 0 }.map(\.line))
-                            for index in line.indices {
-                                buried[index] = (buried[index].minus && minus[index], buried[index].plus && plus[index])
-                                if buried[index].minus || buried[index].plus { over[index] = max(over[index], line[index].y) }
+                            let cache = sidesCache ?? {
+                                let built = builder.makePlatformSidesCache(snapshot)
+                                sidesCache = built
+                                return built
+                            }()
+                            let sided = builder.platformSides(on: alignment.edge.id, using: cache)
+                            let candidate = buried
+                            buried = [(minus: Bool, plus: Bool)](repeating: (false, false), count: line.count)
+                            for entry in sided {
+                                let near = Map3DTrenches.besidePlatform(line, platforms: [entry.line])
+                                let sign: Float = entry.side < 0 ? -1 : 1
+                                for index in line.indices where near[index] {
+                                    if sign < 0, candidate[index].minus, sampleBuried(index, sign: -1, top: entry.top) {
+                                        buried[index].minus = true
+                                    } else if sign > 0, candidate[index].plus, sampleBuried(index, sign: 1, top: entry.top) {
+                                        buried[index].plus = true
+                                    }
+                                }
+                            }
+                            for index in line.indices where buried[index].minus || buried[index].plus {
+                                over[index] = max(over[index], line[index].y)
                             }
                         }
                     }

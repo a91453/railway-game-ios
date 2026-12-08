@@ -68,6 +68,11 @@
 /// 長崎站 29, 熊本市電 33), R2 0 → 2 (長崎市電 體育場城市北, 螢茶屋) and
 /// D3 1 → 2 (博多站 2); R1 54 (Kagoshima 15, Nagasaki 23, Kumamoto 16),
 /// R3 0, R4 1, D7 11, D8 0 and D9 23 hold.
+///
+/// Decision 1247 (`REVIEW-L47-JAPAN-R2-D3-PLACEMENT`, 2026-12-09): zero out
+/// Japan's last R2 (2 → 0, Nagasaki street tram stops 體育場城市北 and
+/// 螢茶屋) and D3 (2 → 0, 博多站／福岡都市高速／鹿兒島本線 viaduct piers)
+/// without regressing any other category across whole Japan.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -90,12 +95,12 @@ extension Map3DPlacementAuditBaseline {
 
     static let wholeJapan = CountryCounts(
         r1: 54,
-        r2: 2,
+        r2: 0,
         r3: 0,
         r4: 1,
         d1: 10,
         d2: 9,
-        d3: 2,
+        d3: 0,
         d4: 10,
         d5: 10,
         d6: 20,

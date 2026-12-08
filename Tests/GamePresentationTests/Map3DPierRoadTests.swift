@@ -188,4 +188,43 @@ final class Map3DPierRoadTests: XCTestCase {
         XCTAssertNil(Map3DViaducts.point(along: line, from: Map3DPoint(4, 0, 1), by: -5))
         XCTAssertNil(Map3DViaducts.point(along: line, from: Map3DPoint(4, 0, 1), by: 17))
     }
+
+    /// Decision 1247: a pier standing just past a split piece boundary slides
+    /// smoothly across onto its collinear preceding piece when the road blocks
+    /// sliding further ahead.
+    func testAPierNearASplitPieceEndSlidesAcrossToAdjacentPiece() throws {
+        var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                  economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+        let side = GroundBlock.side
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 64 * 64, y: 512 * 64, z: 32 * 64))
+        let mid = try world.buildTrackNode(at: WorldCoordinate(x: 492 * 64, y: 512 * 64, z: 32 * 64))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 960 * 64, y: 512 * 64, z: 32 * 64))
+        try world.buildTrackEdge(from: a, to: mid, structure: .automatic)
+        try world.buildTrackEdge(from: mid, to: b, structure: .automatic)
+        // Pier at x = 496 sits 4 m east of the split at x = 492. Blocking x = 496..506
+        // forces the pier to slide west across x = 492 onto the first piece.
+        let westRoad = road([(496, 300), (496, 724)])
+        let eastRoad = road([(504, 300), (504, 724)])
+        let builder = built(world, roads: [westRoad, eastRoad])
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(gaps(of: builder, to: westRoad).first), 4 + 0.8 + Map3DPierRoads.clear - 0.001)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(gaps(of: builder, to: eastRoad).first), 4 + 0.8 + Map3DPierRoads.clear - 0.001)
+        XCTAssertTrue(builder.state.elevated.portals.isEmpty)
+        XCTAssertEqual(builder.state.crossings.count(.pierOnRoad), 1)
+    }
+
+    /// Decision 1247: when a crossing road and a parallel lane intersect right
+    /// under a pier so neither pure slide, pure aside, nor portal at the asked
+    /// station clears both, sliding clear of the crossing road and stepping aside
+    /// off the parallel lane keeps every pier out of all carriageways.
+    func testAPierAtARoadIntersectionSlidesAndStandsBesideLane() throws {
+        let world = try viaductWorld(lines: [512])
+        let crossing = road([(496, 300), (496, 724)])
+        let lane = road([(470, 509.5), (522, 509.5)], kind: .service)
+        let builder = built(world, roads: [crossing, lane])
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(gaps(of: builder, to: crossing).first), 4 + 0.8 + Map3DPierRoads.clear - 0.001)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(gaps(of: builder, to: lane).first), 1.75 + 1.1 + Map3DPierRoads.clear - 0.001)
+        XCTAssertTrue(builder.state.elevated.portals.isEmpty)
+        XCTAssertEqual(builder.state.crossings.count(.pierOnRoad), 1)
+    }
 }

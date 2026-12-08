@@ -125,6 +125,14 @@
 ///   體育場城市北 and 螢茶屋 flushed under coarse 58 m `heights.dat` outer
 ///   ground) and D3 1 → 2 (+1 viaduct pier in carriageway at 博多站).
 /// - Finland: syncs to `sampleFinland` — D7 9 → 8, D10 10 → 34, D11 48 → 38.
+///
+/// Decision 1247 (`REVIEW-L47-JAPAN-R2-D3-PLACEMENT`, 2026-12-09): trench
+/// cutting follows actual embedded tram-stop height (`Map3DTramStop.top`)
+/// and shared curved trenches, while viaduct piers slide across split
+/// segments and escalate to side/portal offsets even after sliding.
+/// Measured on Linux x86_64 (Swift 6.4.3): whole Japan clears R2 2 → 0
+/// and D3 2 → 0, and whole/sample Hong Kong also clear their lone D3 1 → 0
+/// (all other categories, Taiwan and Finland unchanged).
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 
