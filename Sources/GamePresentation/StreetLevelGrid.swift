@@ -28,20 +28,35 @@ public final class StreetLevelGrid: Sendable {
 
     let grid: HeightGrid
     let format: Format
-    private let parts: [StreetLevelGrid]
+    private let alignedParts: [StreetLevelGrid]
+    private let unalignedParts: [StreetLevelGrid]
 
     /// Reads a street levels grid (`HKRL` v1 or `STRL` v2). Throws for a
     /// file out of shape, as ``HeightGrid/init(data:)`` does.
     public init(data: Data) throws {
         grid = try HeightGrid(data: data, accepted: [("HKRL", 1), ("STRL", 2)])
         format = grid.version == 2 ? .v2 : .v1
-        parts = []
+        alignedParts = []
+        unalignedParts = []
     }
 
-    private init(grid: HeightGrid, format: Format, parts: [StreetLevelGrid]) {
+    private init(
+        grid: HeightGrid,
+        format: Format,
+        alignedParts: [StreetLevelGrid],
+        unalignedParts: [StreetLevelGrid]
+    ) {
         self.grid = grid
         self.format = format
-        self.parts = parts
+        self.alignedParts = alignedParts
+        self.unalignedParts = unalignedParts
+    }
+
+    private var leafGrids: [StreetLevelGrid] {
+        if alignedParts.isEmpty && unalignedParts.isEmpty {
+            return [self]
+        }
+        return alignedParts + unalignedParts
     }
 
     /// Decision 1223: combines cropped prefecture/part grids into one
@@ -49,9 +64,25 @@ public final class StreetLevelGrid: Sendable {
     /// cleanly across adjacent parts without exceeding single-file limits.
     public static func combined(_ grids: [StreetLevelGrid]) -> StreetLevelGrid? {
         guard let first = grids.first else { return nil }
-        let flattened = [first] + first.parts + grids.dropFirst().flatMap { [$0] + $0.parts }
+        guard grids.count > 1 else { return first }
+        let flattened = grids.flatMap(\.leafGrids)
         guard flattened.count > 1 else { return flattened[0] }
-        return StreetLevelGrid(grid: flattened[0].grid, format: flattened[0].format, parts: Array(flattened.dropFirst()))
+        let base = flattened[0]
+        var aligned: [StreetLevelGrid] = [base]
+        var unaligned: [StreetLevelGrid] = []
+        for part in flattened.dropFirst() {
+            if part.isAligned(with: base.grid) {
+                aligned.append(part)
+            } else {
+                unaligned.append(part)
+            }
+        }
+        return StreetLevelGrid(
+            grid: base.grid,
+            format: base.format,
+            alignedParts: aligned,
+            unalignedParts: unaligned
+        )
     }
 
     /// Decision 1223: loads and combines one or more memory-mapped
@@ -90,24 +121,16 @@ public final class StreetLevelGrid: Sendable {
     /// its own (so the weight falls off at a street's edge). `nil` where
     /// none of the four has one.
     func target(latitude: Double, longitude: Double) -> (level: Float, weight: Float)? {
-        if parts.isEmpty {
+        if alignedParts.isEmpty && unalignedParts.isEmpty {
             return singleTarget(latitude: latitude, longitude: longitude)
         }
         var level: Float = 0, share: Float = 0, weight: Float = 0
         var coveredMask = 0
-        var unalignedBest: (level: Float, weight: Float)?
-        for part in [self] + parts {
+        for part in alignedParts {
             let y = (part.grid.north - latitude) / part.grid.cellDegrees - 0.5
             let x = (longitude - part.grid.west) / part.grid.cellDegrees - 0.5
             let row = Int(y.rounded(.down)), column = Int(x.rounded(.down))
             guard row >= -1, row < part.grid.rows, column >= -1, column < part.grid.columns else { continue }
-            guard part.isAligned(with: grid) else {
-                if let candidate = part.singleTarget(latitude: latitude, longitude: longitude),
-                   unalignedBest == nil || candidate.weight > unalignedBest!.weight {
-                    unalignedBest = candidate
-                }
-                continue
-            }
             let fy = Float(y - Double(row)), fx = Float(x - Double(column))
             for (dr, r, wy) in [(0, row, 1 - fy), (1, row + 1, fy)] where r >= 0 && r < part.grid.rows {
                 guard let values = part.grid.rowMemo.row(r, unpack: { part.grid.row(r) }) else { continue }
@@ -124,6 +147,13 @@ public final class StreetLevelGrid: Sendable {
             if coveredMask == 0b1111 { break }
         }
         if share > 0.001 { return (level / share, weight) }
+        var unalignedBest: (level: Float, weight: Float)?
+        for part in unalignedParts {
+            if let candidate = part.singleTarget(latitude: latitude, longitude: longitude),
+               unalignedBest == nil || candidate.weight > unalignedBest!.weight {
+                unalignedBest = candidate
+            }
+        }
         return unalignedBest
     }
 

@@ -875,7 +875,7 @@ final class Map3DMetalView: MTKView {
             }
             if let targetArchive {
                 let archiveBox = Map3DShaderArchiveBox(archive: targetArchive, descriptors: archiveDescriptors, destinationURL: archiveURL)
-                DispatchQueue.global(qos: .utility).async {
+                Map3DShaderArchiveBox.queue.async {
                     archiveBox.serialize()
                 }
             }
@@ -3370,6 +3370,8 @@ private extension Map3DMetalView {
     }
 
     final class Map3DShaderArchiveBox: @unchecked Sendable {
+        static let queue = DispatchQueue(label: "com.railwaygame.map3d.shaderArchive", qos: .utility)
+
         private let archive: MTLBinaryArchive
         private let descriptors: [MTLRenderPipelineDescriptor]
         private let destinationURL: URL
@@ -3383,16 +3385,29 @@ private extension Map3DMetalView {
         func serialize() {
             let fileManager = FileManager.default
             let directory = destinationURL.deletingLastPathComponent()
-            try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+            guard (try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return }
+            let tempPrefix = ".\(destinationURL.lastPathComponent).tmp."
             if let existing = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
-                for url in existing where url.pathExtension == "metallibcache" && url.lastPathComponent != destinationURL.lastPathComponent {
-                    try? fileManager.removeItem(at: url)
+                for url in existing {
+                    let name = url.lastPathComponent
+                    let isOldCache = url.pathExtension == "metallibcache" && name != destinationURL.lastPathComponent
+                    let isStaleTemp = name.hasPrefix(tempPrefix) || name.contains(".metallibcache.tmp.")
+                    if isOldCache || isStaleTemp {
+                        try? fileManager.removeItem(at: url)
+                    }
                 }
             }
             for descriptor in descriptors {
                 try? archive.addRenderPipelineFunctions(descriptor: descriptor)
             }
-            try? archive.serialize(to: destinationURL)
+            let tempURL = directory.appendingPathComponent("\(tempPrefix)\(UUID().uuidString)")
+            defer { try? fileManager.removeItem(at: tempURL) }
+            do {
+                try archive.serialize(to: tempURL)
+                _ = try fileManager.replaceItemAt(destinationURL, withItemAt: tempURL)
+            } catch {
+                // Keep any valid prior archive untouched; defer removes tempURL.
+            }
         }
     }
 
