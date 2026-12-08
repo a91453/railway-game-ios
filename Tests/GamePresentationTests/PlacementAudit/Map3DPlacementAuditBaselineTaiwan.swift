@@ -30,10 +30,10 @@ extension Map3DPlacementAuditBaseline {
         d4: 4,
         d5: 1,
         d6: 0,
-        d7: 10,
+        d7: 8,
         d8: 0,
         d9: 56,
-        d10: 6,
-        d11: 296
+        d10: 3,
+        d11: 193
     )
 }
