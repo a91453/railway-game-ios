@@ -237,3 +237,377 @@ final class Map3DSceneBudgetTests: XCTestCase {
         XCTAssertEqual(second.scene, first.scene)
     }
 }
+
+// MARK: - Decision 1244: a level a chunk
+
+extension Map3DSceneBudgetTests {
+    /// The cab's camera on a level line heading north, on a 13-inch iPad.
+    private func cabCamera(viewport: (width: Float, height: Float) = (1_376, 1_032)) -> Map3DCamera {
+        let rail = Map3DPoint(0, 0.3, 0)
+        let pose = Map3DFollow.Pose(forward: Map3DPoint(0, 0, -1), nose: rail, rail: rail, length: 160, speed: 25)
+        return Map3DFollow(train: TrainID(rawValue: 1), view: .cab)
+            .camera(following: pose, from: Map3DCamera(target: rail, viewport: viewport), elapsed: 0, turnsAtOnce: true)
+    }
+
+    /// The chunk whose near edge is `ahead` metres north of the origin
+    /// and `aside` metres east, flat ground with a town 30 m tall.
+    private func chunk(ahead: Float, aside: Float = 0) -> (minimum: Map3DPoint, maximum: Map3DPoint) {
+        let side = Map3DScene.chunkSize
+        return (Map3DPoint(aside, 0, -ahead - side), Map3DPoint(aside + side, 30, -ahead))
+    }
+
+    /// From the cab the camera's own distance is the nearest it goes, so
+    /// the one level a frame had was 0 however far a chunk was: every
+    /// house and back street out to the far plane. Each chunk now counts
+    /// as seen from as far as an overhead camera would show it as small:
+    /// those the train is among are drawn whole, those ahead thinner the
+    /// farther they are, and the farthest in view have lost at least the
+    /// things under 16 m (decision 709's classes).
+    func testChunksAheadOfTheCabAreDrawnAsFromFarOut() {
+        let camera = cabCamera()
+        XCTAssertEqual(camera.distance, Map3DCamera.nearest)
+        XCTAssertEqual(Map3DFarDetail.level(distance: camera.distance), 0, "the frame's one level, before")
+        func level(ahead: Float, aside: Float = 0) -> Int {
+            let box = chunk(ahead: ahead, aside: aside)
+            return Map3DFarDetail.level(distance: Map3DFarDetail.distance(minimum: box.minimum, maximum: box.maximum, from: camera))
+        }
+        // Round the train, and as far as chunks are drawn in full and a
+        // way past: everything.
+        for ahead in stride(from: Float(-1_024), through: 512, by: 512) {
+            for aside in stride(from: Float(-1_024), through: 512, by: 512) {
+                XCTAssertEqual(level(ahead: ahead, aside: aside), 0, "\(ahead) m ahead, \(aside) m aside")
+            }
+        }
+        // Ahead, never finer the farther.
+        var last = 0, levels: [Int] = []
+        for ahead in stride(from: Float(0), through: camera.depthRange.far, by: 256) {
+            let now = level(ahead: ahead)
+            XCTAssertGreaterThanOrEqual(now, last, "\(ahead) m ahead")
+            last = now
+            levels.append(now)
+        }
+        XCTAssertGreaterThan(level(ahead: 2_048), 0, "2 km ahead through the cab's wide lens is small already")
+        XCTAssertGreaterThanOrEqual(last, Map3DFarDetail.rank(size: 16), "at the far plane: \(levels)")
+        XCTAssertLessThan(last, Map3DFarDetail.always, "the far plane still draws its large buildings: \(levels)")
+        // The lens counts: the same chunk through the narrower lens of
+        // the view from behind shows larger, so it keeps more.
+        let behind = Map3DFollow(train: TrainID(rawValue: 1), view: .back)
+            .camera(following: Map3DFollow.Pose(forward: Map3DPoint(0, 0, -1), nose: .zero, rail: .zero, length: 160),
+                    from: Map3DCamera(target: .zero, viewport: (1_376, 1_032)), elapsed: 0, turnsAtOnce: true)
+        let box = chunk(ahead: 3_072)
+        XCTAssertLessThan(Map3DFarDetail.distance(minimum: box.minimum, maximum: box.maximum, from: behind),
+                          Map3DFarDetail.distance(minimum: box.minimum, maximum: box.maximum, from: camera))
+    }
+
+    /// A camera looking down at the map draws every chunk at the level
+    /// its distance gave the whole frame before (decision 709): the
+    /// ground is as deep as the camera is far, a mountain nearer, and
+    /// nothing counts as nearer than the camera's distance. So the far
+    /// views decision 709 measured draw what they drew.
+    func testACameraLookingDownDrawsEveryChunkAsBefore() {
+        for distance in [Float(300), 1_200, 2_400, 5_000, 12_000] {
+            for viewport in [(width: Float(874), height: Float(402)), (width: Float(402), height: Float(874)), (width: Float(1_376), height: Float(1_032))] {
+                var camera = Map3DCamera(target: Map3DPoint(100, 0, -300), distance: distance, heading: 0.7, viewport: viewport)
+                camera.distance = distance
+                guard camera.tilt < 0.01 || distance >= Map3DCamera.flatFrom else { continue }
+                let reach = distance * 1.5
+                for x in stride(from: -reach, through: reach, by: reach / 4) {
+                    for z in stride(from: -reach, through: reach, by: reach / 4) {
+                        let minimum = Map3DPoint(camera.target.x + x, 0, camera.target.z + z)
+                        // Flat ground, and a mountain 1,500 m tall.
+                        for top in [Float(30), 1_500] {
+                            let maximum = Map3DPoint(minimum.x + Map3DScene.chunkSize, top, minimum.z + Map3DScene.chunkSize)
+                            XCTAssertEqual(Map3DFarDetail.distance(minimum: minimum, maximum: maximum, from: camera), camera.distance,
+                                           "\(distance) m, \(x), \(z), top \(top)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A chunk's level holds at a step as the frame's did: a camera
+    /// resting where it changes does not flicker between two, and a train
+    /// running toward a chunk brings its things in once, a class at a
+    /// time, never taking one away again.
+    func testAChunksLevelHoldsAtAStepAsTheTrainNears() {
+        var camera = cabCamera()
+        let box = chunk(ahead: 0)
+        var was = Map3DFarDetail.always, changes = 0
+        // The train runs 4 km north to the chunk, a metre a step.
+        for step in 0...4_000 {
+            let rail = Map3DPoint(0, 0.3, 4_000 - Float(step))
+            let pose = Map3DFollow.Pose(forward: Map3DPoint(0, 0, -1), nose: rail, rail: rail, length: 160, speed: 25)
+            camera = Map3DFollow(train: TrainID(rawValue: 1), view: .cab).camera(following: pose, from: camera, elapsed: 1 / 60, turnsAtOnce: true)
+            let now = Map3DFarDetail.level(distance: Map3DFarDetail.distance(minimum: box.minimum, maximum: box.maximum, from: camera), was: was)
+            XCTAssertLessThanOrEqual(now, was, "nearing, nothing is taken away: step \(step)")
+            XCTAssertGreaterThanOrEqual(was - now, 0)
+            if now != was { changes += 1 }
+            was = now
+        }
+        XCTAssertEqual(was, 0, "reached, the chunk draws everything")
+        XCTAssertLessThanOrEqual(changes, Map3DFarDetail.always, "a class at a time, each once")
+        // Resting at a step, a wobble of a hundredth either way changes nothing.
+        let resting = Map3DFarDetail.from + 16 / Map3DFarDetail.slope
+        let held = Map3DFarDetail.level(distance: resting * 0.99, was: Map3DFarDetail.level(distance: resting * 0.99))
+        for wobble in [Float(0.99), 1.01, 0.995, 1.012, 0.99] {
+            XCTAssertEqual(Map3DFarDetail.level(distance: resting * wobble, was: held), held)
+        }
+    }
+
+    /// The still scene's part of a frame is what its shares draw.
+    func testTheScenesTrianglesAreWhatItsSharesDraw() {
+        let costs = [Map3DSceneBudget.Cost(whole: 500, simplified: 200, ground: 50), Map3DSceneBudget.Cost(whole: 400, simplified: 150, ground: 40),
+                     Map3DSceneBudget.Cost(whole: 300, simplified: 300, ground: 30), Map3DSceneBudget.Cost(whole: 200, simplified: 200, ground: 20)]
+        XCTAssertEqual(Map3DSceneBudget.triangles(of: costs, shares: [.whole, .simplified, .ground, .nothing]), 500 + 150 + 30)
+        let shares = Map3DSceneBudget.shares(of: costs, within: 700)
+        XCTAssertEqual(shares, [.whole, .simplified, .ground, .ground])
+        XCTAssertEqual(Map3DSceneBudget.triangles(of: costs, shares: shares), 500 + 150 + 30 + 20)
+        XCTAssertLessThanOrEqual(Map3DSceneBudget.triangles(of: costs, shares: shares), 700 * Map3DSceneBudget.ceiling)
+    }
+}
+
+// MARK: - Decision 1244: what a followed train's frame draws
+
+/// Decision 1244: what the Metal view draws of the still scene in one
+/// frame of a follow view, counted as it shares it out (`draw` and
+/// `drawSunMap` in `Map3DMetalView`): the chunks the streaming holds,
+/// those in view, their shares of decision 711's budget, the main pass by
+/// kind and the sun's map when it is drawn again. Not counted: the
+/// trains, the streets' people and vehicles (decision 417's own budget),
+/// the sky, the rain.
+struct Map3DFollowFrameCount {
+    var loaded = 0, inView = 0, drawn = 0, inFull = 0
+    var shares: [Map3DSceneBudget.Share: Int] = [:]
+    var parts: [String: Int] = [:]
+    var main = 0, mainDraws = 0
+    var sun = 0, sunDraws = 0, sunChunks = 0
+    var levels: [Int: Int] = [:]
+
+    /// `eachItsOwn`: decision 1244's level a chunk; without, one level a
+    /// frame from the camera's distance, as before.
+    init(chunks all: [Map3DScene.Chunk], camera: Map3DCamera, forward: Map3DPoint, tier: Map3DDeviceTier?, pack: Map3DModelPack,
+         lod: Map3DPropLOD.Table, sun sunWay: Map3DPoint, fineSun: Bool, eachItsOwn: Bool) {
+        typealias Key = Map3DStreaming.Key
+        // What the streaming holds: round the target and along the way ahead.
+        let end = camera.target + forward * Map3DStreaming.ahead
+        let chunks = all.filter { chunk in
+            let key = Key(column: chunk.column, row: chunk.row)
+            return Map3DStreaming.distance(of: key, to: camera.target) <= Map3DStreaming.around
+                || Map3DStreaming.distance(of: key, toWayFrom: camera.target, to: end) <= Map3DStreaming.aheadWidth
+        }
+        loaded = chunks.count
+        let matrix = camera.viewProjection
+        let frameLevel = Map3DFarDetail.level(distance: camera.distance)
+        struct Seen {
+            let chunk: Map3DScene.Chunk
+            var detailed: Bool, closeUp: Bool
+            let level: Int
+            var share = Map3DSceneBudget.Share.whole
+            let inView: Bool
+        }
+        func propTriangles(_ chunk: Map3DScene.Chunk, shadow: Bool) -> (triangles: Int, models: Set<Int>) {
+            let distance = Map3DStreaming.distance(of: Key(column: chunk.column, row: chunk.row), to: camera.eye)
+            let castingNone = shadow && !fineSun ? Map3DSunShadow.propsCastingNone(in: pack) : []
+            var triangles = 0, models: Set<Int> = []
+            for prop in chunk.props where prop.model < pack.models.count && !castingNone.contains(prop.model) {
+                guard let drawn = lod.drawn(model: prop.model, chunkDistance: distance), drawn < pack.models.count else { continue }
+                triangles += pack.models[drawn].triangleCount
+                models.insert(drawn)
+            }
+            return (triangles, models)
+        }
+        var seen: [Seen] = chunks.map { chunk in
+            let detailed = !chunk.coarse && camera.wantsDetail(minimum: chunk.minimum, maximum: chunk.maximum)
+            let closeUp = !chunk.close.isEmpty
+                && camera.drawsClose(minimum: chunk.minimum, maximum: chunk.maximum, detailed: detailed, coarse: chunk.coarse)
+            let level = eachItsOwn
+                ? Map3DFarDetail.level(distance: Map3DFarDetail.distance(minimum: chunk.minimum, maximum: chunk.maximum, from: camera))
+                : frameLevel
+            return Seen(chunk: chunk, detailed: detailed, closeUp: closeUp, level: level,
+                        inView: Map3DCamera.sees(minimum: chunk.minimum, maximum: chunk.maximum, through: matrix))
+        }
+        // Decision 711's shares, the nearest to the target first.
+        let inViewAt = seen.indices.filter { seen[$0].inView }.map { place in
+            (place: place, distance: Map3DStreaming.distance(of: Key(column: seen[place].chunk.column, row: seen[place].chunk.row), to: camera.target))
+        }.sorted { $0.distance < $1.distance }
+        inView = inViewAt.count
+        let costs: [Map3DSceneBudget.Cost] = inViewAt.map { entry in
+            let one = seen[entry.place], chunk = one.chunk, afar = chunk.farLevels[one.level]
+            let ground = afar.base / 3
+            let simplified = ground + afar.far / 3 + afar.boxTriangles + afar.shadows / 3
+            guard one.detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
+            var whole = chunk.mesh.indices.count / 3 + chunk.standIn.indices.count / 3 + chunk.shadows.indices.count / 3 + 2 * chunk.signs.count
+            for prop in chunk.props where prop.model < pack.models.count { whole += pack.models[prop.model].triangleCount }
+            return Map3DSceneBudget.Cost(whole: whole, simplified: simplified, ground: ground)
+        }
+        let shared = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: tier))
+        for (entry, share) in zip(inViewAt, shared) {
+            shares[share, default: 0] += 1
+            guard share != .whole else { continue }
+            seen[entry.place].share = share
+            seen[entry.place].detailed = false
+            seen[entry.place].closeUp = false
+        }
+        // The main pass.
+        var propModels: Set<Int> = [], signs = 0, boxes = 0
+        for one in seen where one.inView && one.share != .nothing {
+            let chunk = one.chunk, afar = chunk.farLevels[one.level]
+            drawn += 1
+            func add(_ part: String, _ triangles: Int, draws: Int = 1) {
+                guard triangles > 0 else { return }
+                parts[part, default: 0] += triangles
+                main += triangles
+                mainDraws += draws
+            }
+            if one.detailed {
+                inFull += 1
+                add("in full: ground, track, roads", chunk.baseIndexCount / 3)
+                add("in full: city", (chunk.mesh.indices.count - chunk.baseIndexCount) / 3, draws: 0)
+                if one.closeUp {
+                    add("in full: closest detail", chunk.close.indices.count / 3)
+                    add("in full: street fronts", chunk.facade.indices.count / 3)
+                } else {
+                    add("in full: stand-ins", chunk.standIn.indices.count / 3)
+                }
+                add("in full: ground shadows", chunk.shadows.indices.count / 3)
+                let props = propTriangles(chunk, shadow: false)
+                add("in full: street furniture and trees", props.triangles, draws: 0)
+                propModels.formUnion(props.models)
+                add("in full: signs", 2 * chunk.signs.count, draws: 0)
+                signs += chunk.signs.count
+            } else {
+                levels[one.level, default: 0] += 1
+                add(one.share == .ground ? "ground alone: ground, track, roads" : "afar: ground, track, roads", afar.base / 3)
+                guard one.share < .ground else { continue }
+                add("afar: simplified city", afar.far / 3)
+                add("afar: simplified city's boxes", afar.boxTriangles, draws: 0)
+                boxes += afar.boxes
+                add("afar: ground shadows", afar.shadows / 3)
+            }
+        }
+        // Decision 1212: a draw call a model of street furniture, one for
+        // the signs, one for the boxes.
+        mainDraws += propModels.count + (signs > 0 ? 1 : 0) + (boxes > 0 ? 1 : 0)
+        // The sun's map, the frame it is drawn again.
+        guard let region = Map3DSunShadow.region(camera: camera, sun: sunWay, size: 2_048) else { return }
+        let sunMatrix = region.matrix
+        var sunModels: Set<Int> = [], sunBoxes = 0
+        for one in seen where one.share != .nothing && Map3DCamera.sees(minimum: one.chunk.minimum, maximum: one.chunk.maximum, through: sunMatrix) {
+            let chunk = one.chunk, afar = chunk.farLevels[one.level]
+            let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(one.level, fine: fineSun)]
+            sunChunks += 1
+            func add(_ triangles: Int, draws: Int = 1) {
+                guard triangles > 0 else { return }
+                sun += triangles
+                sunDraws += draws
+            }
+            add(one.detailed ? chunk.mesh.indices.count / 3 : afar.base / 3)
+            if one.detailed {
+                add(chunk.standIn.indices.count / 3)
+                let props = propTriangles(chunk, shadow: true)
+                add(props.triangles, draws: 0)
+                sunModels.formUnion(props.models)
+            } else if one.share < .ground {
+                add(sunAfar.far / 3)
+                add(sunAfar.boxTriangles, draws: 0)
+                sunBoxes += sunAfar.boxes
+            }
+        }
+        sunDraws += sunModels.count + (sunBoxes > 0 ? 1 : 0)
+    }
+}
+
+extension Map3DSceneBudgetTests {
+    /// Decision 1244's numbers, run only with `MAP3D_FOLLOW_REPORT` set:
+    /// the Kyushu map with every real line bought, a train followed from
+    /// the cab, from behind and from above behind, on a phone held on its
+    /// side and on a 13-inch iPad, on the lowest tier (the rung the
+    /// report from the iPad named) and the highest (an M4's own): what a
+    /// frame drew before, a level a frame, and draws now, a level a chunk.
+    ///
+    ///     MAP3D_FOLLOW_REPORT=1 swift test --skip-build --filter Map3DSceneBudgetTests/testWhatAFollowedFrameDrawsOnKyushu
+    @MainActor
+    func testWhatAFollowedFrameDrawsOnKyushu() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["MAP3D_FOLLOW_REPORT"] != nil else { throw XCTSkip("set MAP3D_FOLLOW_REPORT=1") }
+        let session = try FukuokaRailwaysTests.fukuoka(start: 2, balance: RelayKamomeTests.everyLine)
+        var bought = 0, more = true
+        while more {
+            more = false
+            for real in session.buyableRealLines where session.acquireRealLine(session.realLineOffer(for: real)) {
+                bought += 1
+                more = true
+            }
+        }
+        let world = session.world
+        print("FOLLOW-FRAME world: \(bought) lines bought, \(world.stations.count) stations, \(world.lines.count) lines, \(world.trains.count) trains")
+        let resources = Map3DRealTrainsTests.resources, base = resources.appendingPathComponent("BaseMap")
+        let overseas = OverseasMap.allCases.filter { OverseasMaps.open.contains($0) }
+        let cities = overseas.compactMap { city in HongKongRailwaysTests.pack(city).map { (city, $0) } }
+        let grounds = cities.compactMap { try? OverseasGround(city: $0.0, pack: $0.1) }
+        let ground = grounds.first { $0.holds(world) }
+        let tiles = try BaseMapTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped),
+                                     cities: grounds.flatMap(\.baseMaps))
+        let city = CityTileArea.areas(in: base.appendingPathComponent("city"))
+        let footprints = try FootprintTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan_buildings.pmtiles"), options: .alwaysMapped),
+                                            cities: cities.map(\.1).flatMap(\.buildingsFiles).compactMap { try? Data(contentsOf: $0, options: .alwaysMapped) })
+        let heights = try XCTUnwrap(session.heights ?? ground?.heights)
+        let snapshot = world.railwaySnapshot(), skyline = CitySkyline(world: world)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let pack = Map3DModelPack.standard
+        let lod = Map3DPropLOD.Table(pack: pack)
+        let sun = Map3DLighting(minute: 15 * 60).sunDirection
+        let places: [(String, (Double, Double), (Double, Double))] = [
+            ("Hakata, toward Takeshita", (33.5897, 130.4207), (33.5664, 130.4380)),
+            ("Kokura, toward Nishi-Kokura", (33.8869, 130.8827), (33.8826, 130.8730)),
+            ("Kumamoto, toward the east", (32.7900, 130.6890), (32.7950, 130.7400)),
+            ("between Tateno and Aso", (32.8930, 131.0400), (32.9520, 131.1210)),
+        ]
+        let only = environment["MAP3D_FOLLOW_PLACE"]
+        let detail = environment["MAP3D_FOLLOW_PARTS"] != nil
+        for (name, from, toward) in places where only == nil || name.contains(only!) {
+            let at = frame.worldPosition(latitude: from.0, longitude: from.1)
+            let ahead = frame.worldPosition(latitude: toward.0, longitude: toward.1)
+            let scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: (x: at.x, y: at.y), baseMap: tiles, cityTiles: city,
+                                   footprints: footprints, heights: heights, landCover: ground?.landCover, railways: session.railways)
+            var rail = scene.point(worldX: at.x, worldY: at.y, height: 0)
+            rail.y = scene.drawnGround.height(x: rail.x, z: rail.z, world: world) + 0.3
+            let toward3D = scene.point(worldX: ahead.x, worldY: ahead.y, height: 0)
+            let forward = try XCTUnwrap(Map3DPoint(toward3D.x - rail.x, 0, toward3D.z - rail.z).normalized)
+            let pose = Map3DFollow.Pose(forward: forward, nose: rail, rail: rail, length: 160, speed: 25)
+            print("FOLLOW-FRAME \(name): \(scene.chunks.count) chunks built round it")
+            for viewport in [(width: Float(1_376), height: Float(1_032)), (width: Float(874), height: Float(402))] {
+                // The views as they open, and from above behind pinched
+                // out as far as it goes.
+                for (view, scale) in [(Map3DFollow.View.cab, Float(1)), (.back, 1), (.aboveBack, 1), (.aboveBack, Map3DFollow.scales.upperBound)] {
+                    var follow = Map3DFollow(train: TrainID(rawValue: 1), view: view)
+                    follow.scale = scale
+                    let camera = follow.camera(following: pose, from: Map3DCamera(target: rail, viewport: viewport), elapsed: 0, turnsAtOnce: true)
+                    for tier in [Map3DDeviceTier.lower, .higher] {
+                        let fine = tier == .higher
+                        let before = Map3DFollowFrameCount(chunks: scene.chunks, camera: camera, forward: forward, tier: tier, pack: pack, lod: lod,
+                                                           sun: sun, fineSun: fine, eachItsOwn: false)
+                        let after = Map3DFollowFrameCount(chunks: scene.chunks, camera: camera, forward: forward, tier: tier, pack: pack, lod: lod,
+                                                          sun: sun, fineSun: fine, eachItsOwn: true)
+                        func line(_ label: String, _ count: Map3DFollowFrameCount) -> String {
+                            "  \(label): \(count.drawn) chunks drawn of \(count.inView) in view, \(count.loaded) held (\(count.inFull) in full; "
+                                + count.shares.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+                                + "); main \(count.main) triangles, \(count.mainDraws) draws; sun's map \(count.sun) triangles, \(count.sunDraws) draws, "
+                                + "\(count.sunChunks) chunks; both \(count.main + count.sun) triangles, \(count.mainDraws + count.sunDraws) draws"
+                        }
+                        print("FOLLOW-FRAME \(name), \(Int(viewport.width))×\(Int(viewport.height)), \(view)\(scale == 1 ? "" : " pinched out"), \(tier), camera \(Int(camera.distance)) m, "
+                              + "far plane \(Int(camera.depthRange.far)) m")
+                        print(line("before", before))
+                        print(line("after ", after))
+                        guard detail else { continue }
+                        for (label, count) in [("before", before), ("after ", after)] {
+                            for (part, triangles) in count.parts.sorted(by: { $0.value > $1.value }) { print("      \(label) \(part): \(triangles)") }
+                            print("      \(label) levels afar: " + count.levels.sorted { $0.key < $1.key }.map { "\($0.key)×\($0.value)" }.joined(separator: " "))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

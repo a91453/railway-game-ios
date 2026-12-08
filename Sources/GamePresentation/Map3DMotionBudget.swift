@@ -264,10 +264,15 @@ public struct Map3DLoadLevel: Equatable, Sendable {
     /// The train models' reach on it (``Map3DLoadStep/reach(on:)``).
     public var reach: Map3DModelReach { drawing.reach(on: tier) }
 
-    /// "standard full · 600000 triangles" (and how the GPU is spared, if
-    /// it is), for the debug numbers and a problem report.
+    /// "standard full · moving 600000 + scene 1600000 triangles" (and how
+    /// the GPU is spared, if it is), for a problem report and the frame
+    /// time record. Decision 1244: both budgets, what moves
+    /// (``Map3DDeviceTier/triangles``) and the still scene
+    /// (``Map3DSceneBudget/triangles(tier:)``); with the first alone
+    /// ("· 250000 triangles") a record's 2.5 million triangles a frame
+    /// read as ten times over a budget that was never the scene's.
     public var summary: String {
-        "\(tier) \(streets)\(drawing == .full ? "" : " \(drawing)") · \(tier.triangles) triangles"
+        "\(tier) \(streets)\(drawing == .full ? "" : " \(drawing)") · moving \(tier.triangles) + scene \(Map3DSceneBudget.triangles(tier: tier)) triangles"
     }
 
     /// Decision 1062: the debug numbers' line: both budgets a frame's
@@ -423,7 +428,8 @@ public struct Map3DLoadGovernor: Equatable, Sendable {
 
     /// What is kept on the device (``remembering(_:quality:system:)``) for
     /// a problem report: the look and the rung it got to ("automatic,
-    /// standard full · 600000 triangles"), or `nil` for nothing kept.
+    /// standard full · moving 600000 + scene 1600000 triangles"), or `nil`
+    /// for nothing kept.
     public static func report(_ stored: String?) -> String? {
         guard let parts = stored?.split(separator: "|", omittingEmptySubsequences: false), parts.count == 3,
               let rung = Int(parts[2]), Map3DLoadLevel.all.indices.contains(rung) else { return nil }

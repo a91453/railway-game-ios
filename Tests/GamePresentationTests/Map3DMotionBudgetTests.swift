@@ -239,9 +239,23 @@ final class Map3DMotionBudgetTests: XCTestCase {
         XCTAssertEqual(Map3DDeviceTier.allCases.map(Map3DLoadLevel.top(of:)), [2, 3, 4])
         XCTAssertEqual(Map3DLoadLevel(tier: .higher, streets: .full).reach, Map3DModelReach(farModel: 1.5, box: 1.25))
         XCTAssertEqual(Map3DLoadLevel(tier: .higher, streets: .full, drawing: .nearerFarModels).reach, Map3DModelReach(farModel: 0.5, box: 0.8))
-        XCTAssertEqual(Map3DLoadLevel(tier: .standard, streets: .full).summary, "standard full · 600000 triangles")
+        // Decision 1244: both budgets, what moves and the still scene.
+        XCTAssertEqual(Map3DLoadLevel(tier: .standard, streets: .full).summary, "standard full · moving 600000 + scene 1600000 triangles")
         XCTAssertEqual(Map3DLoadLevel(tier: .lower, streets: .fewestOnStreets, drawing: .fewerPixels).summary,
-                       "lower fewestOnStreets fewerPixels · 250000 triangles")
+                       "lower fewestOnStreets fewerPixels · moving 250000 + scene 1000000 triangles")
+    }
+
+    /// Decision 1244: a rung's summary names the still scene's budget
+    /// beside what moves, on every rung: a record that said "lower
+    /// fewestOnStreets · 250000 triangles" over a frame of 2.5 million
+    /// read as ten times over a budget the scene never had.
+    func testARungsSummarySaysBothBudgets() {
+        for level in Map3DLoadLevel.all {
+            let scene = Map3DSceneBudget.triangles(tier: level.tier)
+            XCTAssertTrue(level.summary.hasSuffix("· moving \(level.tier.triangles) + scene \(scene) triangles"), level.summary)
+            XCTAssertGreaterThan(scene, level.tier.triangles, "the still scene is the larger part of a frame")
+            XCTAssertEqual(level.debugLine(lowPower: false) + " triangles", level.summary, "the debug numbers and a report say the same")
+        }
     }
 
     func testWhatIsBehindTheCPUOrTheGPU() {
@@ -351,11 +365,11 @@ final class Map3DMotionBudgetTests: XCTestCase {
         // Only Automatic starts where it got to.
         XCTAssertEqual(Map3DLoadGovernor.start(for: .high, device: .standard, remembered: 1), 4)
         // And a problem report says so.
-        XCTAssertEqual(Map3DLoadGovernor.report(kept), "automatic, standard full · 600000 triangles")
+        XCTAssertEqual(Map3DLoadGovernor.report(kept), "automatic, standard full · moving 600000 + scene 1600000 triangles")
         XCTAssertNil(Map3DLoadGovernor.report(nil))
         let report = ProblemReport(version: "1", build: "2", system: "iOS", device: "iPhone18,1", map3D: Map3DLoadGovernor.report(kept))
-        XCTAssertTrue(report.text(in: .english).hasSuffix("3D map: automatic, standard full · 600000 triangles"))
-        XCTAssertTrue(report.text(in: .traditionalChinese).hasSuffix("3D 地圖：automatic, standard full · 600000 triangles"))
+        XCTAssertTrue(report.text(in: .english).hasSuffix("3D map: automatic, standard full · moving 600000 + scene 1600000 triangles"))
+        XCTAssertTrue(report.text(in: .traditionalChinese).hasSuffix("3D 地圖：automatic, standard full · moving 600000 + scene 1600000 triangles"))
     }
 
     func testItStepsBackUpAfterTenLightSecondsAndNotBetween() {

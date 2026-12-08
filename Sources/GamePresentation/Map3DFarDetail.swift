@@ -1,3 +1,5 @@
+import Foundation
+
 // Decision 709: seen from far out, the 3D map leaves out what is too small
 // to see. From 1.6 km out every chunk is drawn simplified (decision 238),
 // and the same simplified city was drawn from there to the farthest the
@@ -89,6 +91,39 @@ public enum Map3DFarDetail {
 
     /// ``level(distance:was:)``'s margin either way.
     public static let margin: Float = 1.03
+
+    /// Decision 1244: the distance the chunk from `minimum` to `maximum`
+    /// counts as seen from by `camera`, for ``level(distance:was:)``: how
+    /// far out a camera looking straight down through
+    /// ``Map3DCamera/fieldOfView`` shows a thing as small as `camera`
+    /// shows it at the chunk's nearest corner. A thing's size on screen
+    /// goes as one over its depth along the look and over the lens's
+    /// tangent, so that is the depth, times the lens's width against the
+    /// map's own; and never less than the camera's own distance, so a
+    /// camera looking down at the map (every chunk as deep as its
+    /// distance or nearer) draws each chunk as decision 709 had it.
+    ///
+    /// Before, one level held for the whole frame, from the camera's
+    /// distance alone. Following a train that distance is the nearest the
+    /// camera goes (60 m from the cab), while the view reaches level to
+    /// its far plane 4 km out and more: every chunk there drew every
+    /// house, back street and ground shadow it has, a point and less
+    /// across.
+    public static func distance(minimum: Map3DPoint, maximum: Map3DPoint, from camera: Map3DCamera) -> Float {
+        let eye = camera.eye
+        guard let look = (camera.target - eye).normalized else { return camera.distance }
+        var depth = Float.infinity
+        for x in [minimum.x, maximum.x] {
+            for y in [minimum.y, maximum.y] {
+                for z in [minimum.z, maximum.z] {
+                    depth = min(depth, (Map3DPoint(x, y, z) - eye).dot(look))
+                }
+            }
+        }
+        guard depth.isFinite else { return camera.distance }
+        let lens = tanf(camera.fieldOfViewTall / 2) / tanf(Map3DCamera.fieldOfView / 2)
+        return max(camera.distance, depth * lens)
+    }
 
     /// The sizes the roads and what lies on them count as: not their
     /// width (a street 8 m wide is a line across the whole screen), but
