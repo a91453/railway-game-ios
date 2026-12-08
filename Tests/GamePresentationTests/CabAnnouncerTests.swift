@@ -1019,6 +1019,227 @@ final class CabAnnouncerTests: XCTestCase {
         )
     }
 
+    // MARK: - Decision 1237 (CAB-VOICE-NO-ELOQUENCE)
+
+    func testSynthesizerTierClassifiesEloquenceLegacyAndNoveltySeparatelyFromStandard() {
+        XCTAssertGreaterThan(CabVoiceCandidate.SynthesizerTier.standard, .robotic)
+        XCTAssertGreaterThan(CabVoiceCandidate.SynthesizerTier.robotic, .novelty)
+
+        let roboticVoices = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.ja-JP.Reed", language: "ja-JP", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.en-US.Rocko", language: "en-US", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.fi-FI.Grandpa", language: "fi-FI", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Fred", language: "en-US", quality: .default, gender: .male, name: "Fred"),
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Kathy", language: "en-US", quality: .default, name: "Kathy"),
+        ]
+        for voice in roboticVoices {
+            XCTAssertEqual(CabVoiceSelection.synthesizerTier(for: voice), .robotic, voice.identifier)
+        }
+
+        let noveltyVoices = [
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Albert", language: "en-US", quality: .default, isNovelty: true, name: "Albert"),
+            CabVoiceCandidate(identifier: "com.apple.voice.novelty.zh-TW.Fun", language: "zh-TW", quality: .premium, isNovelty: false),
+        ]
+        for voice in noveltyVoices {
+            XCTAssertEqual(CabVoiceSelection.synthesizerTier(for: voice), .novelty, voice.identifier)
+        }
+
+        let standardVoices = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.zh-HK.Sinji", language: "yue-HK", quality: .default, gender: .female, name: "Sinji"),
+            CabVoiceCandidate(identifier: "com.apple.ttsbundle.gryphon-neural_Shufen_zh-TW_premium", language: "zh-TW", quality: .enhanced, gender: .female, name: "聲音2"),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.ja-JP.Kyoko", language: "ja-JP", quality: .enhanced, gender: .female, name: "Kyoko"),
+            CabVoiceCandidate(identifier: "com.apple.voice.premium.en-US.Zoe", language: "en-US", quality: .premium, gender: .female, name: "Zoe"),
+        ]
+        for voice in standardVoices {
+            XCTAssertEqual(CabVoiceSelection.synthesizerTier(for: voice), .standard, voice.identifier)
+        }
+    }
+
+    func testVoiceSelectionNeverPicksEloquenceOrLegacyRoboticOverStandardVoices() {
+        // zh-TW: Eloquence Eddy..Shelley sort lexicographically before compact Meijia,
+        // yet Meijia (compact > super-compact) must always win.
+        let zhTWVoices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .default, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Flo", language: "zh-TW", quality: .default, name: "Flo"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Grandpa", language: "zh-TW", quality: .default, name: "Grandpa"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Reed", language: "zh-TW", quality: .default, name: "Reed"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Rocko", language: "zh-TW", quality: .default, name: "Rocko"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: zhTWVoices)?.identifier,
+            "com.apple.voice.compact.zh-TW.Meijia"
+        )
+
+        // Even a hypothetical enhanced/premium Eloquence entry must lose to standard compact Meijia.
+        let hypotheticalHighEloquence: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .premium, gender: .female, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: hypotheticalHighEloquence)?.identifier,
+            "com.apple.voice.compact.zh-TW.Meijia"
+        )
+
+        // ja-JP: Eloquence Eddy loses to compact Kyoko (and Kyoko beats male Hattori).
+        let jaJPVoices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.ja-JP.Eddy", language: "ja-JP", quality: .default, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.ja-JP.Reed", language: "ja-JP", quality: .default, name: "Reed"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.ja-JP.Hattori", language: "ja-JP", quality: .default, gender: .male, name: "Hattori"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.ja-JP.Kyoko", language: "ja-JP", quality: .default, gender: .female, name: "Kyoko"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.ja-JP.Kyoko", language: "ja-JP", quality: .default, gender: .female, name: "Kyoko"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "ja-JP", from: jaJPVoices)?.identifier,
+            "com.apple.voice.compact.ja-JP.Kyoko"
+        )
+
+        // en-US: Eloquence Eddy & legacy MacinTalk Fred/Kathy & novelty Albert all lose to compact Samantha.
+        let enUSVoices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.en-US.Eddy", language: "en-US", quality: .default, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.en-US.Shelley", language: "en-US", quality: .default, name: "Shelley"),
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Albert", language: "en-US", quality: .default, isNovelty: true, name: "Albert"),
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Fred", language: "en-US", quality: .default, gender: .male, name: "Fred"),
+            CabVoiceCandidate(identifier: "com.apple.speech.synthesis.voice.Kathy", language: "en-US", quality: .default, gender: .female, name: "Kathy"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Aaron", language: "en-US", quality: .default, gender: .male, name: "Aaron"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.en-US.Samantha", language: "en-US", quality: .default, gender: .female, name: "Samantha"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Samantha", language: "en-US", quality: .default, gender: .female, name: "Samantha"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: enUSVoices)?.identifier,
+            "com.apple.voice.compact.en-US.Samantha"
+        )
+
+        // fi-FI: Eloquence Eddy loses to super-compact Satu.
+        let fiFIVoices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.fi-FI.Eddy", language: "fi-FI", quality: .default, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.fi-FI.Reed", language: "fi-FI", quality: .default, name: "Reed"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.fi-FI.Satu", language: "fi-FI", quality: .default, gender: .female, name: "Satu"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "fi-FI", from: fiFIVoices)?.identifier,
+            "com.apple.voice.super-compact.fi-FI.Satu"
+        )
+
+        // zh-HK: yue-HK super-compact Sinji wins even when zh-TW Eloquence and Meijia exist.
+        let zhHKVoices: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+            CabVoiceCandidate(identifier: "com.apple.voice.super-compact.zh-HK.Sinji", language: "yue-HK", quality: .default, gender: .female, name: "Sinji"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-HK", from: zhHKVoices)?.identifier,
+            "com.apple.voice.super-compact.zh-HK.Sinji"
+        )
+    }
+
+    func testVoiceSelectionPrefersFemaleAndKnownNaturalPAOnEqualQualityWhilePreservingQualityHierarchy() {
+        // On equal quality, female voice beats male voice even if male sorts earlier alphabetically.
+        let equalQualityGender: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Alex", language: "en-US", quality: .default, gender: .male, name: "Alex"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Nora", language: "en-US", quality: .default, gender: .female, name: "Nora"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: equalQualityGender)?.identifier,
+            "com.apple.voice.compact.en-US.Nora"
+        )
+
+        // On equal quality, female compact Meijia beats male Siri compact Li-mu to stay consistent with PA tone.
+        let zhTWGenderPreference: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.ttsbundle.siri_Li-mu_zh-TW_compact", language: "zh-TW", quality: .default, gender: .male, name: "Li-mu"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: zhTWGenderPreference)?.identifier,
+            "com.apple.voice.compact.zh-TW.Meijia"
+        )
+
+        // Even without explicit gender metadata, known natural PA defaults win over alphabetical earlier names.
+        let inferredNamePreference: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.ja-JP.Hattori", language: "ja-JP", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.ja-JP.Kyoko", language: "ja-JP", quality: .default),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "ja-JP", from: inferredNamePreference)?.identifier,
+            "com.apple.voice.compact.ja-JP.Kyoko"
+        )
+
+        // Quality hierarchy remains strict: .premium > .enhanced > .default, even across genders.
+        let enhancedMaleBeatsDefaultFemale: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Samantha", language: "en-US", quality: .default, gender: .female, name: "Samantha"),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.en-US.Evan", language: "en-US", quality: .enhanced, gender: .male, name: "Evan"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: enhancedMaleBeatsDefaultFemale)?.identifier,
+            "com.apple.voice.enhanced.en-US.Evan"
+        )
+
+        // Among equal .enhanced female voices, preferred natural PA voices (Zoe/Ava/Samantha) win,
+        // and .premium beats .enhanced.
+        let enUSHighTier: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-US.Samantha", language: "en-US", quality: .default, gender: .female, name: "Samantha"),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.en-US.Nora", language: "en-US", quality: .enhanced, gender: .female, name: "Nora"),
+            CabVoiceCandidate(identifier: "com.apple.voice.enhanced.en-US.Ava", language: "en-US", quality: .enhanced, gender: .female, name: "Ava"),
+            CabVoiceCandidate(identifier: "com.apple.voice.premium.en-US.Zoe", language: "en-US", quality: .premium, gender: .female, name: "Zoe"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: enUSHighTier)?.identifier,
+            "com.apple.voice.premium.en-US.Zoe"
+        )
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: enUSHighTier.filter { $0.quality != .premium })?.identifier,
+            "com.apple.voice.enhanced.en-US.Ava"
+        )
+
+        // Apple gryphon-neural enhanced zh-TW female beats default compact Meijia.
+        let zhTWNeural: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .default, name: "Eddy"),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-TW.Meijia", language: "zh-TW", quality: .default, gender: .female, name: "Meijia"),
+            CabVoiceCandidate(identifier: "com.apple.ttsbundle.gryphon-neural_Shufen_zh-TW_premium", language: "zh-TW", quality: .enhanced, gender: .female, name: "聲音2"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "zh-TW", from: zhTWNeural)?.identifier,
+            "com.apple.ttsbundle.gryphon-neural_Shufen_zh-TW_premium"
+        )
+    }
+
+    func testVoiceSelectionReturnsNilWhenOnlyEloquenceOrNoveltyExistForExactLocale() {
+        // Exact-locale candidates contain only Eloquence/novelty: return nil so
+        // CabAnnouncerSpeaker falls back to AVSpeechSynthesisVoice(language:).
+        let eloquenceOnly: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Eddy", language: "zh-TW", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.eloquence.zh-TW.Flo", language: "zh-TW", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.novelty.zh-TW.Fun", language: "zh-TW", quality: .premium, isNovelty: true),
+        ]
+        XCTAssertNil(CabVoiceSelection.bestVoice(for: "zh-TW", from: eloquenceOnly))
+
+        // Even if another regional variant (zh-CN) has a standard voice, exact-locale
+        // zh-TW having only Eloquence must return nil so system zh-TW default is used.
+        let eloquenceExactPlusOtherRegion = eloquenceOnly + [
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.zh-CN.Tingting", language: "zh-CN", quality: .default, gender: .female, name: "Tingting"),
+        ]
+        XCTAssertNil(CabVoiceSelection.bestVoice(for: "zh-TW", from: eloquenceExactPlusOtherRegion))
+
+        // When no exact locale exists at all, primary-subtag fallback still filters out Eloquence.
+        let primaryFallbackWithEloquence: [CabVoiceCandidate] = [
+            CabVoiceCandidate(identifier: "com.apple.eloquence.en-GB.Eddy", language: "en-GB", quality: .default),
+            CabVoiceCandidate(identifier: "com.apple.voice.compact.en-GB.Daniel", language: "en-GB", quality: .default, gender: .male, name: "Daniel"),
+        ]
+        XCTAssertEqual(
+            CabVoiceSelection.bestVoice(for: "en-US", from: primaryFallbackWithEloquence)?.identifier,
+            "com.apple.voice.compact.en-GB.Daniel"
+        )
+        XCTAssertNil(
+            CabVoiceSelection.bestVoice(
+                for: "en-US",
+                from: [CabVoiceCandidate(identifier: "com.apple.eloquence.en-GB.Eddy", language: "en-GB", quality: .default)]
+            )
+        )
+    }
+
 #if canImport(AVFoundation)
     func testAll87BundledAudioPhrasesDecodeAndConvertToStereoPABusFormat() throws {
         let targetFormat = try XCTUnwrap(

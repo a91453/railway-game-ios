@@ -1,0 +1,2 @@
+en: Cab announcements now pick natural system voices for station names instead of legacy robotic voices, and recover cleanly after audio interruptions.
+zh: 車內廣播念站名時優先選用自然系統語音，避開舊式機械合成音，並於來電或切換耳機後自動復原。

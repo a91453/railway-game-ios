@@ -464,7 +464,7 @@ public enum CabAnnouncerAudio: Sendable {
 }
 
 /// Platform-independent TTS voice descriptor enabling deterministic,
-/// Linux-testable voice quality ranking (Decision 1228).
+/// Linux-testable voice quality ranking (Decisions 1228, 1237).
 public struct CabVoiceCandidate: Hashable, Sendable {
     /// Quality tier mirrored from `AVSpeechSynthesisVoiceQuality`.
     public enum Quality: Int, Comparable, CaseIterable, Hashable, Sendable {
@@ -477,21 +477,48 @@ public struct CabVoiceCandidate: Hashable, Sendable {
         }
     }
 
+    /// Gender metadata mirrored from `AVSpeechSynthesisVoiceGender`.
+    public enum Gender: Int, CaseIterable, Hashable, Sendable {
+        case unspecified = 0
+        case male = 1
+        case female = 2
+    }
+
+    /// Synthesizer naturalness tier used to prevent legacy 1990s robotic voices
+    /// (`com.apple.eloquence.*`, `com.apple.speech.synthesis.voice.*`) and
+    /// novelty voices from overriding modern Apple standard/neural voices
+    /// (Decision 1237).
+    public enum SynthesizerTier: Int, Comparable, CaseIterable, Hashable, Sendable {
+        case novelty = 0
+        case robotic = 1
+        case standard = 2
+
+        public static func < (lhs: SynthesizerTier, rhs: SynthesizerTier) -> Bool {
+            lhs.rawValue < rhs.rawValue
+        }
+    }
+
     public let identifier: String
     public let language: String
     public let quality: Quality
     public let isNovelty: Bool
+    public let gender: Gender
+    public let name: String
 
     public init(
         identifier: String,
         language: String,
         quality: Quality,
-        isNovelty: Bool = false
+        isNovelty: Bool = false,
+        gender: Gender = .unspecified,
+        name: String = ""
     ) {
         self.identifier = identifier
         self.language = language
         self.quality = quality
         self.isNovelty = isNovelty
+        self.gender = gender
+        self.name = name
     }
 }
 
@@ -510,12 +537,34 @@ public enum CabVoiceSelection: Sendable {
         return normalized.split(separator: "-").first.map(String.init) ?? normalized
     }
 
-    /// Ranks installed TTS voice candidates for `targetLanguage`:
+    /// Classifies `candidate` into modern natural `.standard`, legacy `.robotic`
+    /// (`com.apple.eloquence.*`, `com.apple.speech.synthesis.voice.*`), or `.novelty`.
+    public static func synthesizerTier(for candidate: CabVoiceCandidate) -> CabVoiceCandidate.SynthesizerTier {
+        let id = candidate.identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if candidate.isNovelty || id.hasPrefix("com.apple.voice.novelty.") {
+            return .novelty
+        }
+        if id.hasPrefix("com.apple.eloquence.") || id.hasPrefix("com.apple.speech.synthesis.voice.") {
+            return .robotic
+        }
+        return .standard
+    }
+
+    /// Ranks installed TTS voice candidates for `targetLanguage` (Decisions 1228, 1237):
     /// 1. Exact locale match (e.g. `zh-TW` == `zh-TW`; `yue-HK` / `zh-Hant-HK`
     ///    treated as exact equivalents for `zh-HK`) beats primary-subtag fallback.
-    /// 2. Standard voices beat novelty voices.
+    /// 2. Only natural `.standard` voices are selected; legacy robotic voices
+    ///    (`com.apple.eloquence.*`, `com.apple.speech.synthesis.voice.*`) and
+    ///    novelty voices are excluded. If exact-locale candidates exist but all
+    ///    are robotic/novelty, returns `nil` so the caller falls back to
+    ///    `AVSpeechSynthesisVoice(language:)` rather than picking Eloquence or a
+    ///    mismatched regional variant.
     /// 3. Strictly ranks `.premium` > `.enhanced` > `.default`.
-    /// 4. Deterministic identifier order on ties.
+    /// 4. Within the same quality tier, prefers female PA voices matching the
+    ///    pre-recorded common phrase library (`.female` > `.unspecified` > `.male`),
+    ///    then modern neural/Siri/compact identifier families, then preferred
+    ///    locale default voice names (`Meijia`, `Kyoko`, `Sinji`, `Satu`,
+    ///    `Zoe`/`Ava`/`Samantha`), and finally deterministic identifier order.
     public static func bestVoice(
         for targetLanguage: String,
         from candidates: [CabVoiceCandidate]
@@ -524,27 +573,53 @@ public enum CabVoiceSelection: Sendable {
         guard !target.isEmpty else { return nil }
         let targetPrimary = primarySubtag(target)
 
-        let scored: [(matchRank: Int, candidate: CabVoiceCandidate)] = candidates.compactMap { candidate in
+        var exactAll: [CabVoiceCandidate] = []
+        var primaryStandard: [CabVoiceCandidate] = []
+
+        for candidate in candidates {
             let cand = normalizedTag(candidate.language)
             let rank = localeMatchRank(candidateTag: cand, targetTag: target, targetPrimary: targetPrimary)
-            guard rank > 0 else { return nil }
-            return (rank, candidate)
+            if rank == 2 {
+                exactAll.append(candidate)
+            } else if rank == 1 && synthesizerTier(for: candidate) == .standard {
+                primaryStandard.append(candidate)
+            }
         }
 
-        return scored.max { lhs, rhs in
-            if lhs.matchRank != rhs.matchRank {
-                return lhs.matchRank < rhs.matchRank
+        let eligible: [CabVoiceCandidate]
+        if !exactAll.isEmpty {
+            let exactStandard = exactAll.filter { synthesizerTier(for: $0) == .standard }
+            // Never pick Eloquence/robotic/novelty or downgrade to a different region
+            // when exact-locale candidates exist; let AVSpeechSynthesisVoice(language:)
+            // resolve the system default voice instead.
+            guard !exactStandard.isEmpty else { return nil }
+            eligible = exactStandard
+        } else {
+            eligible = primaryStandard
+        }
+
+        return eligible.max { lhs, rhs in
+            if lhs.quality != rhs.quality {
+                return lhs.quality < rhs.quality
             }
-            if lhs.candidate.isNovelty != rhs.candidate.isNovelty {
-                // Non-novelty is strictly better than novelty.
-                return lhs.candidate.isNovelty && !rhs.candidate.isNovelty
+            let lhsGender = genderRank(lhs.gender)
+            let rhsGender = genderRank(rhs.gender)
+            if lhsGender != rhsGender {
+                return lhsGender < rhsGender
             }
-            if lhs.candidate.quality != rhs.candidate.quality {
-                return lhs.candidate.quality < rhs.candidate.quality
+            let lhsFamily = identifierFamilyRank(for: lhs.identifier)
+            let rhsFamily = identifierFamilyRank(for: rhs.identifier)
+            if lhsFamily != rhsFamily {
+                return lhsFamily < rhsFamily
+            }
+            let lhsPreferred = preferredNameRank(for: lhs, normalizedTarget: target)
+            let rhsPreferred = preferredNameRank(for: rhs, normalizedTarget: target)
+            if lhsPreferred != rhsPreferred {
+                return lhsPreferred < rhsPreferred
             }
             // Deterministic tie-breaker: lexicographically earlier identifier wins.
-            return lhs.candidate.identifier > rhs.candidate.identifier
-        }?.candidate
+            return lhs.identifier > rhs.identifier
+        }
     }
 
     /// Chooses the TTS voice language for a dynamic token (`stationName` or `spokenText`).
@@ -583,6 +658,83 @@ public enum CabVoiceSelection: Sendable {
             }
         }
         return false
+    }
+
+    private static func genderRank(_ gender: CabVoiceCandidate.Gender) -> Int {
+        switch gender {
+        case .female: return 2
+        case .unspecified: return 1
+        case .male: return 0
+        }
+    }
+
+    private static func identifierFamilyRank(for identifier: String) -> Int {
+        let id = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if id.hasPrefix("com.apple.voice.premium.") { return 6 }
+        if id.hasPrefix("com.apple.voice.enhanced.") { return 5 }
+        if id.hasPrefix("com.apple.ttsbundle.gryphon-neural") || id.hasPrefix("com.apple.ttsbundle.siri") {
+            return 4
+        }
+        if id.hasPrefix("com.apple.voice.compact.") { return 3 }
+        if id.hasPrefix("com.apple.voice.super-compact.")
+            || id.hasPrefix("com.apple.ttsbundle.")
+            || id.hasPrefix("com.apple.voice.")
+        {
+            return 2
+        }
+        return 1
+    }
+
+    private static func preferredVoiceNames(for normalizedTarget: String) -> [String] {
+        switch normalizedTarget {
+        case "zh-tw", "zh-hant-tw":
+            return ["meijia", "shufen", "yu-shu"]
+        case "zh-hk", "yue-hk", "yue", "zh-hant-hk":
+            return ["sinji", "sin-ji"]
+        case "ja-jp":
+            return ["kyoko", "o-ren", "haruka"]
+        case "fi-fi":
+            return ["satu"]
+        case "en-us":
+            return ["zoe", "ava", "samantha", "allison", "nicky"]
+        default:
+            return []
+        }
+    }
+
+    private static func preferredNameRank(
+        for candidate: CabVoiceCandidate,
+        normalizedTarget: String
+    ) -> Int {
+        let preferred = preferredVoiceNames(for: normalizedTarget)
+        guard !preferred.isEmpty else { return 0 }
+        let tokens = candidateNameTokens(for: candidate)
+        for (index, preferredName) in preferred.enumerated() where tokens.contains(preferredName) {
+            return preferred.count - index
+        }
+        return 0
+    }
+
+    private static func candidateNameTokens(for candidate: CabVoiceCandidate) -> Set<String> {
+        var tokens: Set<String> = []
+        let loweredName = candidate.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !loweredName.isEmpty {
+            tokens.insert(loweredName)
+            for part in loweredName.split(whereSeparator: { $0.isWhitespace || $0 == "(" || $0 == ")" }) {
+                tokens.insert(String(part))
+            }
+        }
+        let loweredID = candidate.identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let trailing = loweredID.split(separator: ".").last.map(String.init), !trailing.isEmpty {
+            tokens.insert(trailing)
+            for suffix in ["-compact", "-premium", "-enhanced", "-super-compact"] where trailing.hasSuffix(suffix) {
+                tokens.insert(String(trailing.dropLast(suffix.count)))
+            }
+            for part in trailing.split(separator: "_") {
+                tokens.insert(String(part))
+            }
+        }
+        return tokens
     }
 
     private static func localeMatchRank(
