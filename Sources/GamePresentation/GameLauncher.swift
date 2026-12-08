@@ -103,6 +103,15 @@ public final class GameLauncher {
         return landCover
     }
 
+    /// Where places and administrative districts are named on `world`'s map:
+    /// a city's own `place_names.json` on its map (decision 1248; `nil` for
+    /// a pack without it), Taiwan's on any other.
+    public func placeNames(for world: GameWorld) -> PlaceNames? {
+        if let ground = overseasGrounds.first(where: { $0.holds(world) }) { return ground.placeNames }
+        if awaitedCity(of: world) != nil { return nil }
+        return placeNames
+    }
+
     /// What there is around places on real-world maps in Taiwan, handed to
     /// every game it starts (``GameSession/places``).
     public var places: PlaceGrid?
@@ -2061,7 +2070,7 @@ public final class GameLauncher {
         started.coverage = coverage
         started.baseMap = baseMap
         started.realBuses = realBuses
-        started.placeNames = placeNames
+        started.placeNames = self.placeNames(for: world)
         started.sightVisitors = sightVisitors
         started.landCover = self.landCover(for: world)
         started.railways = railways
@@ -2227,7 +2236,7 @@ public final class GameLauncher {
             session.coverage = coverage
             session.baseMap = baseMap
             session.realBuses = realBuses
-            session.placeNames = placeNames
+            session.placeNames = self.placeNames(for: session.world)
             session.sightVisitors = sightVisitors
             session.landCover = self.landCover(for: session.world)
             session.railways = railways

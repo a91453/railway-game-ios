@@ -162,6 +162,8 @@ extension TranslationTable {
 12-month return {0}% of its cost	直近12か月の利回り {0}%（取得額比）
 1200 times real time	実時間の1200倍
 136 cabins, 30 of them crystal cabins with a glass floor	ゴンドラ136台、うち30台は床がガラスのクリスタルキャビン
+18 District Boundaries (HAD)	地方行政区境界（民政事務総署）
+18 District Boundaries: Home Affairs Department. GeoInfo Place Name: Survey and Mapping Office, Lands Department. Both Government of the Hong Kong SAR, via the Common Spatial Data Infrastructure (CSDI) Portal, used under the CSDI Portal and DATA.GOV.HK Terms and Conditions of Use; the Government and the departments keep their intellectual property rights in the data. Simplified and split into settlements and districts for the game.	18区境界：民政事務総署。地名データ（GeoInfo Place Name）：地政総署測絵処。いずれも香港特別行政区政府の資料で、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および関係機関に帰属します。ゲーム用に境界を簡略化し、集落と区に整理しています。
 18.00 m long, 4.43 m wide · 99 passengers	全長18.00 m、幅4.43 m · 定員99人
 1887: the governor wants Taiwan's first railway. Lay it from Keelung's harbour through Shiqiuling to Twatutia, then over the Tamsui to Hsinchu, within {0} years. Steam trains carry only 50 a car, so make them long. Tap Build, then Network, to begin!	1887年、巡撫が台湾初の鉄道を望んでいます。基隆港から獅球嶺を抜けて大稲埕へ、さらに淡水河を越えて新竹まで、{0}年以内に敷いてください。蒸気列車は1両50人しか乗れないので、長編成にしましょう。「建設」→「路線網」をタップして始めましょう！
 19-seat commuter	19席のコミューター機

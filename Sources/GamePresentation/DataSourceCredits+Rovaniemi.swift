@@ -139,6 +139,28 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/"),
                     ]
                 ),
+                // Decision 1248: Lapland's municipalities and populated places
+                // (`MapPacks/rovaniemi/place_names.json`).
+                DataSourceCredit(
+                    id: "rovaniemiPlaceNames",
+                    title: language.text("Lapland’s place names", "拉普蘭的地名"),
+                    detail: language.text(
+                        "Lapland’s twenty-one municipalities and local settlement names for the current location label, station naming and city requests.",
+                        "拉普蘭二十一個市鎮邊界與聚落名稱，用於目前位置顯示、車站命名與城市委託。"
+                    ),
+                    notice: language.text(
+                        "Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.",
+                        "含芬蘭國土測量局（Maanmittauslaitos）1:100,000 行政區界（2026）與地名資料庫（2026 年 9 月）的資料，依創用 CC 姓名標示 4.0 授權使用。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("Geographic Names (NLS)", "地名資料庫（芬蘭國土測量局）"),
+                            url: "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/geographic-names"
+                        ),
+                        nationalLandSurveyLicence(in: language),
+                        ccByLicense,
+                    ]
+                ),
             ]
         )
     }

@@ -266,10 +266,13 @@ extension GameSession {
             }
             // A real station's name is that station's, wherever it is. Only
             // the Chinese names tell: 中山 and 忠山 are both "Zhongshan".
-            places.removeAll { railways?.stations(named: $0.chinese, near: nil).isEmpty == false }
+            places.removeAll { place in
+                railways?.stations(named: place.chinese, near: nil).isEmpty == false
+                    || (place.japanese.map { railways?.stations(named: $0, near: nil).isEmpty == false } ?? false)
+            }
             for place in places {
                 let name = place.name(in: language)
-                if isFree(name, keys: [place.chinese, place.english, name].compactMap { $0 }) {
+                if isFree(name, keys: [place.chinese, place.english, place.japanese, name].compactMap { $0 }) {
                     return name
                 }
             }
@@ -278,7 +281,7 @@ extension GameSession {
                 return dx * dx + dy * dy
             }
             for place in places {
-                let keys = Set([place.chinese, place.english].compactMap { $0 }.map(RealRailways.stationKey))
+                let keys = Set([place.chinese, place.english, place.japanese].compactMap { $0 }.map(RealRailways.stationKey))
                 let namesake = world.stations
                     .filter { keys.contains(RealRailways.stationKey($0.name)) }
                     .min { distance(to: $0.location) < distance(to: $1.location) }

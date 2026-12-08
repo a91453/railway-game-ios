@@ -37,6 +37,8 @@ Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006�
 Lantern Festival	元宵節ランタン祭り
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
+Lapland’s place names	ラップランドの地名
+Lapland’s twenty-one municipalities and local settlement names for the current location label, station naming and city requests.	ラップランド21自治体と各地の集落名。現在地表示、駅名の設定、都市からの依頼に使います。
 Large city	大都市
 Large expense: uses {0}% of your cash.	高額支出：現在の資金の{0}%を使用します。
 Large metro	大型地下鉄
@@ -177,6 +179,7 @@ Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
 Lunar New Year	春節
+MIC municipal codes	総務省 地方公共団体コード
 MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
 MOTC TDX	交通部 TDX
@@ -304,6 +307,8 @@ Moves only while it waits at {0}	{0}で発車待ちのときのみ移動可
 Mr Chou	周社長
 Mr Walsh	ウォルシュさん
 Multi-door metro	多扉地下鉄
+Municipalities, designated-city wards and local district names across Kyushu and Yamaguchi for the current location label, station naming and city requests.	九州7県と山口県の市区町村、政令指定都市の行政区および各地名。現在地表示、駅名の設定、都市からの依頼に使います。
+Municipality and ward boundaries and locality centroids: made by processing 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications) from e-Stat (「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).	「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（市区町村・行政区境界および小地域重心）。地方公共団体コード・読み：総務省（PDL 1.0）。地名ローマ字：日本郵便 郵便番号データ。多言語ラベル：Wikidata（CC0）。
 Museum	博物館
 Museum Road	博物館前
 Museum exhibits	博物館の展示

@@ -22,22 +22,27 @@ public struct PlaceNames: Sendable {
     public struct Name: Hashable, Sendable {
         public let chinese: String
         public let english: String?
+        public let japanese: String?
 
-        public init(chinese: String, english: String?) {
+        public init(chinese: String, english: String?, japanese: String? = nil) {
             self.chinese = chinese
             self.english = english
+            self.japanese = japanese
         }
 
-        /// Its name in `language`: the Chinese one where it has no English
-        /// one (MapBuilder's `name:en`, else `name`).
+        /// Its name in `language`: the Japanese one where present in Japanese,
+        /// else the Chinese one where it has no English one (`MapBuilder`'s
+        /// `name:en`, else `name`).
         public func name(in language: DisplayLanguage) -> String {
-            language.text(english ?? chinese, chinese)
+            if language == .japanese, let japanese, !japanese.isEmpty { return japanese }
+            return language.base == .english ? (english ?? chinese) : chinese
         }
 
         /// Whether the name is in `language` itself, not the Chinese one
         /// shown for want of an English name.
         public func isShown(in language: DisplayLanguage) -> Bool {
-            language.base != .english || english != nil
+            if language == .japanese, japanese != nil { return true }
+            return language.base != .english || english != nil
         }
     }
 
@@ -85,6 +90,9 @@ public struct PlaceNames: Sendable {
     let settlements: [Place]
     let wards: [Place]
     let townships: [Township]
+    /// Whether the places' names are in the Latin alphabet (decision 1248, as
+    /// in Finland), so English and Japanese do not show Chinese beside them.
+    public let namesInLatin: Bool
     /// The landmarks, roads and crossings a station can also be named after
     /// (decision 569), from their own file; `nil` without it.
     public var landmarks: StationLandmarks?
@@ -96,11 +104,12 @@ public struct PlaceNames: Sendable {
         guard file.scale > 0 else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Place names need a positive scale."))
         }
+        namesInLatin = file.namesInLatin ?? false
         let scale = Double(file.scale)
         func places(_ entries: [File.Entry]) -> [Place] {
             entries.map {
                 Place(
-                    name: Name(chinese: $0.chinese, english: $0.english),
+                    name: Name(chinese: $0.chinese, english: $0.english, japanese: $0.japanese),
                     coordinate: RealRailways.Coordinate(latitude: Double($0.latitude) / scale, longitude: Double($0.longitude) / scale)
                 )
             }
@@ -122,7 +131,7 @@ public struct PlaceNames: Sendable {
             }
             let points = rings.joined()
             return Township(
-                name: Name(chinese: township.name, english: township.en),
+                name: Name(chinese: township.name, english: township.en, japanese: township.ja),
                 county: township.county,
                 rings: rings,
                 south: points.map(\.latitude).min() ?? 0, north: points.map(\.latitude).max() ?? 0,
@@ -195,6 +204,7 @@ public struct PlaceNames: Sendable {
             let longitude: Int
             let chinese: String
             let english: String?
+            let japanese: String?
 
             init(from decoder: Decoder) throws {
                 var row = try decoder.unkeyedContainer()
@@ -202,16 +212,19 @@ public struct PlaceNames: Sendable {
                 longitude = try row.decode(Int.self)
                 chinese = try row.decode(String.self)
                 english = try row.decodeIfPresent(String.self)
+                japanese = try row.decodeIfPresent(String.self)
             }
         }
 
         struct TownshipEntry: Decodable {
             let name: String
             let en: String?
+            let ja: String?
             let county: String?
             let rings: [[Int]]
         }
 
+        let namesInLatin: Bool?
         let scale: Int
         let places: [Entry]
         let wards: [Entry]

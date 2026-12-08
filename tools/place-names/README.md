@@ -23,3 +23,19 @@ python3 tools/place-names/build_place_names.py taiwan.pbf \
 - 只收台灣的：整包檔伸到福建，那裡的行政區用簡體字，依字尾排除。
 
 2026-10-22 的資料（osmtoday.com 的檔，OSM 資料到 2026-10-18）：聚落 16,626、村里 7,779、鄉鎮市區 367（旗津區的外框在 OSM 是斷的，讀不出來），每個鄉鎮都有縣市（22 個），1.54 MB。之前一版是 2026-10-11 的（OSM 資料到 2026-10-07，聚落 16,627、村里 7,772）。
+
+---
+
+# 海外實景地圖的地名（決策 1248）
+
+為香港（`MapPacks/hongkong/place_names.json`）、羅瓦涅米／拉普蘭（`MapPacks/rovaniemi/place_names.json`）與福岡／九州＋山口（`MapPacks/fukuoka/place_names.json`）離線產生多語 `place_names.json`，全部採用官方且可明確商用的資料來源（不把 OSM 打包進 App，也不納入含國土地理院測量法複製承認限制的國土數值情報 N03）：
+
+- **香港**：CSDI 平台民政事務總署「地方行政區分界」（18 區，約 50 m 拓樸保形簡化）與地政總署測繪處「地方名稱 GeoInfo Place Name」（`Town`/`Area` 入 `places`、`Village` 入 `wards`），依 DATA.GOV.HK 與 CSDI 使用條款（可商用，署名政府與來源）。
+- **羅瓦涅米（拉普蘭）**：芬蘭國土測量局（Maanmittauslaitos）1:100,000 行政區界（2026 年版，拉普蘭 21 市鎮，約 100 m 拓樸簡化）與地理名稱資料庫（2026 年 9 月，`placenames_simple` 類組 `301`/`302`），CC BY 4.0，並設 `namesInLatin: true`。
+- **福岡（九州 7 縣＋山口縣）**：總務省統計局「令和 2 年國勢調查小地域邊界」（`e-Stat`，政府標準利用規約 2.0，依 `PREF + CITY` 溶解為 247 個市區町村與政令市行政區並移除微小縫隙／拓樸簡化）、小地域中心點合併丁目並以日本郵便 `utf_ken_all.zip`／`KEN_ALL_ROME.zip` 對應官方讀音與 Hepburn 羅馬字、總務省地方公共團體代碼表讀音（PDL 1.0）、Wikidata P429 繁中標籤（CC0）與新舊字體規則／假名對照表。
+
+```sh
+python3 -I tools/place-names/build_overseas_place_names.py --self-test
+python3 -I tools/place-names/build_overseas_place_names.py fetch all /tmp/pn_cache
+python3 -I tools/place-names/build_overseas_place_names.py build all /tmp/pn_cache RailwayGameApp/Resources/MapPacks
+```

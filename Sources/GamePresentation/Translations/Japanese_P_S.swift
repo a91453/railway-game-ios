@@ -79,6 +79,7 @@ Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグ�
 Pingxi Line	平渓線
 Pink	ピンク
 Place	地名
+Place Name (Lands Department)	地名データ（地政総署）
 Place {0} Here	{0}をここに置く
 Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きました。
 Placed {0} at {1}, platform {2}, on {3} going {4}.	{0}を{1}の{2}番線、{3}に{4}向きで置きました。

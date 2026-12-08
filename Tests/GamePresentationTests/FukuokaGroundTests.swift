@@ -211,7 +211,7 @@ final class FukuokaGroundTests: XCTestCase {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka))
         let manifest = try JSONSerialization.jsonObject(with: pack.file("pack", "json")) as? [String: Any]
         let files = try XCTUnwrap(manifest?["files"] as? [String: Any])
-        for name in ["population.json", "basemap.pmtiles", "heights.dat", "water.json", "terrain.pmtiles", "airfields.json", "no_build.json"] {
+        for name in ["population.json", "basemap.pmtiles", "heights.dat", "water.json", "terrain.pmtiles", "airfields.json", "no_build.json", "place_names.json"] {
             XCTAssertNotNil(files[name], name)
         }
         let licences = try XCTUnwrap(manifest?["licences"] as? [String: String])
@@ -220,7 +220,7 @@ final class FukuokaGroundTests: XCTestCase {
         XCTAssertFalse(licences.keys.contains("WorldPop"), "the map's people are the census's now")
         for language in DisplayLanguage.allCases {
             let section = try XCTUnwrap(DataSourceCredits.sections(in: language, overseas: [.fukuoka]).first { $0.id == "fukuokaRailways" })
-            XCTAssertEqual(section.credits.map(\.id), ["fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports"])
+            XCTAssertEqual(section.credits.map(\.id), ["fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames"])
         }
     }
 }

@@ -233,20 +233,22 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
             return CurrentPlaceName(primary: primary, secondary: secondary, kind: .station)
         }
 
+        let namesInLatin = placeNames?.namesInLatin ?? false
+
         // 3. Detailed mode only: nearest road name, then nearest settlement/ward.
         if granularity == .detailed {
             if let road = placeNames?.landmarks?.road(near: coordinate, within: streetReachMetres) {
                 return fromPlaceName(road.thing, kind: .street, language: language)
             }
             if let place = placeNames?.nearby(coordinate).first {
-                return fromPlaceName(place, kind: .place, language: language)
+                return fromPlaceName(place, kind: .place, language: language, namesInLatin: namesInLatin)
             }
         }
 
         // 4. Containing township/district (O(1) cached-index fast path).
         if let match = placeNames?.township(containing: coordinate, hintIndex: townshipHintIndex) {
             townshipHintIndex = match.index
-            return fromPlaceName(match.name, kind: .place, language: language)
+            return fromPlaceName(match.name, kind: .place, language: language, namesInLatin: namesInLatin)
         }
 
         return nil
@@ -335,20 +337,27 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
     private static func fromPlaceName(
         _ name: PlaceNames.Name,
         kind: Kind,
-        language: DisplayLanguage
+        language: DisplayLanguage,
+        namesInLatin: Bool = false
     ) -> CurrentPlaceName {
         let primary = name.name(in: language)
-        let secondary: String?
-        if language.base == .traditionalChinese {
-            secondary = name.english.flatMap { trimmed in
-                let clean = trimmed.trimmingCharacters(in: .whitespacesAndNewlines)
-                return clean.isEmpty || clean == primary ? nil : clean
+        let candidate: String?
+        switch language {
+        case .traditionalChinese:
+            candidate = name.english
+        case .english:
+            candidate = namesInLatin ? nil : (name.english != nil ? (name.japanese ?? (name.chinese.isEmpty ? nil : name.chinese)) : nil)
+        case .japanese:
+            if name.japanese != nil {
+                candidate = name.english
+            } else if namesInLatin {
+                candidate = nil
+            } else {
+                candidate = name.english != nil && !name.chinese.isEmpty ? name.chinese : nil
             }
-        } else if name.english != nil, !name.chinese.isEmpty, name.chinese != primary {
-            secondary = name.chinese
-        } else {
-            secondary = nil
         }
+        let clean = candidate?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let secondary = (clean?.isEmpty == false && clean != primary) ? clean : nil
         return CurrentPlaceName(primary: primary, secondary: secondary, kind: kind)
     }
 }

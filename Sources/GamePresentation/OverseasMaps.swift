@@ -460,12 +460,16 @@ public struct OverseasGround: Sendable {
     /// without it, or one out of shape: its 3D map's countryside is then
     /// plain.
     public let landCover: LandCoverGrid?
+    /// Decision 1248: the city's districts, municipalities and settlements
+    /// (`place_names.json`), or `nil` for a pack without it, or one out
+    /// of shape.
+    public let placeNames: PlaceNames?
 
     /// The ground `pack` says `city` has. Throws for a pack whose
     /// `pack.json` cannot be read or has no extent that fits a world; a
     /// pack with no `population.json`, or one out of shape, has no people;
-    /// likewise its water and heights (decision 726) and land cover
-    /// (decision 835).
+    /// likewise its water and heights (decision 726), land cover
+    /// (decision 835) and place names (decision 1248).
     public init(city: OverseasMap, pack: MapPack) throws {
         let manifest = try pack.file("pack", "json")
         _ = try MapPack.extents(ofManifest: manifest)
@@ -483,6 +487,7 @@ public struct OverseasGround: Sendable {
         heights?.streetLevels = StreetLevelGrid.load(pack.files(named: "road_levels.dat"))
         self.heights = heights
         landCover = (try? pack.file("landcover", "dat")).flatMap { try? LandCoverGrid(data: $0) }
+        placeNames = (try? pack.file("place_names", "json")).flatMap { try? PlaceNames(data: $0) }
     }
 
     /// Whether `world` is this city's map: laid over its extent, or over
