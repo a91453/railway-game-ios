@@ -40,6 +40,7 @@ Lapland’s hills and river valleys: how high the ground is where track is laid,
 Large city	大都市
 Large expense: uses {0}% of your cash.	高額支出：現在の資金の{0}%を使用します。
 Large metro	大型地下鉄
+Large-map simulation speeds up by up to a third at peak rush hour with identical timetables, routes and saves.	大規模マップのピーク時間帯のシミュレーション処理が最大約3分の1高速化されました（ダイヤ・運行ルート・セーブデータは完全一致）。
 Largest first	多い順
 Last	前期
 Last 30 days	過去30日
@@ -209,6 +210,7 @@ Mallard ducks and mute swan families now glide across lakes, park ponds and quie
 Management	経営モード
 Manager Ye	葉店主
 Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
+Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.	手動運転に実車準拠の引張力・走行抵抗・勾配、雨雪での空転と滑走、ATS-P速度照査、停止位置予測ポインターを追加しました。
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図

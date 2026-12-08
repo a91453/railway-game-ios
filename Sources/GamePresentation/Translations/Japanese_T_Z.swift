@@ -265,6 +265,7 @@ The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Ky
 The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.	豊肥本線の宮地以東に普通列車が1日10本加わり、JR九州の赤いキハ200・キハ220で走ります。列車展示でも見られます。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
 The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.	日本地図に大分県と宮崎県が加わり、九州がそろいました。大分・宮崎から始められ、2つの空港と、別府温泉、高千穂峡、青島など20か所の名所が増えました。
+The Japan map now downloads only the Fukuoka base pack first; other prefectures download on demand and can be managed separately in Settings.	日本マップは最初に福岡基本パックのみをダウンロードし、ほかの7県は必要なときに取得して設定から県ごとに管理できるようになりました。
 The Japan map now reaches Kagoshima Prefecture's mainland, with Kagoshima Airport and 20 more sights, from Sakurajima and Sengan-en to Ibusuki and Kirishima Shrine.	日本マップが鹿児島県本土まで拡大し、鹿児島空港と桜島・仙巌園・指宿砂むし・霧島神宮など20箇所の名所を追加しました。
 The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two airports and 20 more sights, from the Kanmon Strait to Hagi and the Kintai Bridge.	日本地図が山口県まで広がりました。下関から始められ、山口宇部・岩国の2空港と、関門海峡、萩、錦帯橋など20か所の名所が加わりました。
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
@@ -653,6 +654,7 @@ Track, stations, trains and buildings bought	線路・駅・車両・建物の�
 Tracks	線路
 Tracks {0} (platform)	線路 {0}（ホーム）
 Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
+Tracks, stations and buildings placed in 3D now appear right away even while running at 6000× speed or expanding into new cities.	3Dマップで6000倍速の再生中や新しい街への拡張中に線路・駅・建物を配置しても、すぐ実体モデルが表示されるようになりました。
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ

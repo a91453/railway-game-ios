@@ -39,6 +39,46 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 165: 5-language cab announcements shared audio pack (87 common phrases + device voice for station names), Japan prefecture-split on-demand map packs, default 3D start for real-world maps, Sasebo station, 3D camera tunnel guard / near-lens tree fade / two-stage map jump, realistic manual drive physics + WSP + ATS-P + predicted stop, Taiwan peak rush-hour simulation speedup (decision 1235); 3D live build entity refresh at 6000x.
+        Entry(
+            id: "2026-12-08-165",
+            items: [
+                Line(
+                    english: "Cabin announcements now speak common phrases in natural recorded voices in each region's language and English, with station names read by your device's best voice.",
+                    chinese: "車內廣播常用句改採預錄自然語音（當地語言加英語，帶車廂喇叭音色與停頓），站名仍採裝置最佳語音。"
+                ),
+                Line(
+                    english: "The Japan map now downloads only the Fukuoka base pack first; other prefectures download on demand and can be managed separately in Settings.",
+                    chinese: "日本地圖改為福岡基礎包加 7 縣分區按需下載，設定中可個別下載或刪除各縣。"
+                ),
+                Line(
+                    english: "Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).",
+                    chinese: "實景地圖現在預設直接以 3D 視角開局（教學與空白地圖維持 2D，可在設定切換）。"
+                ),
+                Line(
+                    english: "Sasebo Station on Kyushu's map now has its own 3D station building and elevated platforms.",
+                    chinese: "九州地圖的佐世保車站現在有了專屬 3D 站體與高架月台。"
+                ),
+                Line(
+                    english: "In the 3D map, the camera following a train stays inside the tunnel instead of cutting through the hill, trees right in front of the lens get out of the way, and a long jump across the map turns first and then comes down.",
+                    chinese: "3D 跟車進隧道不再穿山，貼在鏡頭前的樹會讓開；跨地圖飛鏡先轉向再下降，遠處的畫面也不再抖動。"
+                ),
+                Line(
+                    english: "Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.",
+                    chinese: "手動駕駛新增擬真牽引、阻力坡度與雨雪空轉滑走，加上 ATS-P 保護與停車位置預測指標。"
+                ),
+                Line(
+                    english: "Large-map simulation speeds up by up to a third at peak rush hour with identical timetables, routes and saves.",
+                    chinese: "大地圖尖峰時段模擬運算再提速最高約三分之一，時刻表、行車路線與存檔結果完全不變。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Tracks, stations and buildings placed in 3D now appear right away even while running at 6000× speed or expanding into new cities.",
+                    chinese: "在 3D 地圖高倍速鋪軌、設站或造鎮時，軌道與建物不再卡在藍色預覽，建好立即顯示實體模型。"
+                ),
+            ]
+        ),
         // 164: 7 Kyushu stations (Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki, Beppu), 17 Kyushu/Yamaguchi rail lines aligned + 140+ bridges, 4-country surveyed 3D road levels (TW/JP/HK/FI), 3D Metal rendering modernization & crowd trim, 3D camera feel & aircraft flare, 6-aircraft civil family, 1/2/4-track station templates & 60x slowdown guardrail, nature trees/shrubs, Japanese kei cars, 5 original 3/4 melody presets; elevated shadows & sloped station plinth (Beppu), HK SIL/TCL depot leads, map pack update refetch, Hashimoto depot alignment.
         Entry(
             id: "2026-12-08-164",
