@@ -1026,6 +1026,14 @@ extension Map3DFollow {
         }
     }
 
+    /// Decision 1233 (nearTreeClearance): whether the trees right by the
+    /// eye are cleared (``Map3DCamera/nearTreeClearance``) in `view`
+    /// (`nil`: the map's own camera, nothing followed): not from the cab
+    /// or a window, where the trees streaming by are the view.
+    public static func clearsNearTrees(from view: View?) -> Bool {
+        view != .cab && view != .window
+    }
+
     /// How far into the bore the eye is drawn for the train whose front
     /// is at `head`, 0 (in the open) to 1 (in), `openings` where the
     /// tunnels open (``Map3DTrackCover/openings``): 1 in a tunnel; rising

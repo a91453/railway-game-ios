@@ -387,6 +387,47 @@ public struct Map3DCamera: Hashable, Sendable {
     }
 }
 
+// MARK: - Decision 1233: the trees right by the eye
+
+/// Decision 1233 (nearTreeClearance): a tree standing right by the eye (a
+/// low camera beside a train, a view drawn in along a wooded line) filled
+/// the view with its leaves. A tree within ``nearTreeClearance``'s first
+/// distance of the eye is not drawn, and from there to its second it
+/// draws in to its foot, so none is cut through by the nearest the camera
+/// draws and none pops. The distance is from the eye to the tree's trunk
+/// (its foot to its top), so an eye high over a wood clears nothing. The
+/// shaders do it to every corner of a tree (`map3dInstancedVertex`), in
+/// the vertex stage: nothing is discarded pixel by pixel, so the opaque
+/// pass keeps its early depth test. The cab and the window, where the
+/// trees streaming by are the view and none stands within the structure
+/// gauge (``Map3DTrackClearance``), keep them all
+/// (``Map3DFollow/clearsNearTrees(from:)``).
+extension Map3DCamera {
+    /// How near its trunk the eye is for a tree to be gone, and from how
+    /// far it stands whole, in metres.
+    public static let nearTreeClearance: ClosedRange<Float> = 6...10
+
+    /// The shaders' row for a draw of trees `height` metres tall as
+    /// modelled (``Map3DTrackClearance/vegetationModelHeights``): the two
+    /// distances and the height; all 0 (`nil`) for any other draw, which
+    /// leaves every corner where it is.
+    public static func nearTreeRow(height: Float?) -> [Float] {
+        guard let height, height.isFinite, height > 0 else { return [0, 0, 0, 0] }
+        return [nearTreeClearance.lowerBound, nearTreeClearance.upperBound, height, 0]
+    }
+
+    /// How much of its size a tree keeps, 0 (gone) to 1 (whole), its foot
+    /// at `foot` and `height` metres tall, seen from `eye`: as the
+    /// shaders work it out.
+    public static func nearTreeShare(eye: Map3DPoint, foot: Map3DPoint, height: Float) -> Float {
+        var off = eye - foot
+        off.y -= min(max(off.y, 0), max(height, 0))
+        let low = nearTreeClearance.lowerBound, high = nearTreeClearance.upperBound
+        let t = min(max((off.length - low) / (high - low), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+}
+
 // MARK: - Decision 1233: drawn from the eye
 
 /// Decision 1233: the scene's positions are 32-bit floats counted from the

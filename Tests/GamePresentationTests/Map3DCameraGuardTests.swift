@@ -239,6 +239,41 @@ final class Map3DCameraGuardTests: XCTestCase {
         }
     }
 
+    // MARK: - The trees right by the eye
+
+    /// A tree is gone within 6 m of its trunk, whole from 10 m, and in
+    /// between draws in without a step; the trunk runs from its foot to
+    /// its top, so an eye over a wood clears nothing.
+    func testATreeRightByTheEyeIsDrawnIn() {
+        XCTAssertEqual(Map3DCamera.nearTreeClearance, 6...10)
+        let foot = Map3DPoint(200_000, 30, -150_000)
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(3, 2, 4), foot: foot, height: 9), 0, "5 m from the trunk")
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(8, 2, 6), foot: foot, height: 9), 1, "10 m from it")
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(8, 2, 0), foot: foot, height: 9), 0.5, accuracy: 1e-3, "half way")
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(0, 60, 0), foot: foot, height: 9), 1, "51 m over its top")
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(0, 12, 0), foot: foot, height: 9), 0, "3 m over its top")
+        XCTAssertEqual(Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(0, -8, 0), foot: foot, height: 9), 0.5, accuracy: 1e-3, "8 m under its foot")
+        var last: Float = 0
+        for step in 0...200 {
+            let share = Map3DCamera.nearTreeShare(eye: foot + Map3DPoint(4 + Float(step) * 0.04, 3, 0), foot: foot, height: 9)
+            XCTAssertGreaterThanOrEqual(share, last)
+            XCTAssertLessThan(share - last, 0.02, "no pop")
+            last = share
+        }
+        XCTAssertEqual(last, 1)
+        XCTAssertEqual(Map3DCamera.nearTreeRow(height: 9), [6, 10, 9, 0])
+        XCTAssertEqual(Map3DCamera.nearTreeRow(height: nil), [0, 0, 0, 0])
+        XCTAssertEqual(Map3DCamera.nearTreeRow(height: .nan), [0, 0, 0, 0])
+        // Not from inside the car; from anywhere else, and on the map's own camera.
+        XCTAssertFalse(Map3DFollow.clearsNearTrees(from: .cab))
+        XCTAssertFalse(Map3DFollow.clearsNearTrees(from: .window))
+        for view in [Map3DFollow.View.back, .aboveBack, .side, .station] { XCTAssertTrue(Map3DFollow.clearsNearTrees(from: view)) }
+        XCTAssertTrue(Map3DFollow.clearsNearTrees(from: nil))
+        // The trees it is done to are the ones kept off the track.
+        XCTAssertFalse(Map3DTrackClearance.vegetationModelHeights.isEmpty)
+        XCTAssertGreaterThan(Map3DCamera.nearTreeClearance.lowerBound, Map3DTrackClearance.treeRadius, "none stands nearer a cab than this anyway")
+    }
+
     // MARK: - The flight in two stages
 
     func testAFlightsStagesStartAndEndTogether() {
