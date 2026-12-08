@@ -20,6 +20,13 @@
   光照、霧、日照陰影、透視、夜窗仍用場景座標，意義不變。
 - **兩段式飛鏡**（`Map3DFlight.turnShare = 0.4`、`stagedDip`、`staged`、`stages`）：長距離的飛鏡先在前 40 % 的時間轉向、
   後 60 % 才俯仰；短距離（`dip` 不到 1 個倍距）和以前完全一樣，中間平滑過渡。
+- **`tools/` 的兩處（派工單檔案清單之外，PR 第一次 CI 紅了才知道要動）**：
+  - `tools/native-glass/build-inputs.sh` 與它的自測：玻璃探針（`native-glass-metal.yml` 的 `metal`，改到著色器或 `Map3DMetalView.swift` 的 PR 才跑）
+    自決策 1220 把 `Map3DMeshData` 拆成獨立模組之後就編不過（`missing required module 'Map3DMeshData'`），這個 PR 是拆分後第一個觸發它的。
+    找模組與目的檔的清單補上 `Map3DMeshData`。這不是 1233 造成的，但不修這個檢查永遠是紅的。
+  - `tools/native-glass/verify-metal.swift.txt` 與 `tools/wulai-cabin-studies/verify-metal.swift.txt`：兩支探針自己填 148 個浮點數的 uniform，
+    1233 把結構加到 160 個，不跟著改就會讀到緩衝區外面。改成 160、最後三列留 0（畫面與改前相同）。這是 1233 造成的。
+  - `tools/map3d-preview/` 的 WebGL 預覽用自己的著色器與絕對矩陣，不受影響，沒有動。
 
 ## 已驗證（Linux，Swift 6.4.3）
 
@@ -29,6 +36,9 @@
 - 讀著色器或 `Map3DMetalView.swift` 原始碼的既有測試類別 21 個，加上派工單列的
   `Map3DPropBatchTests`、`Map3DPaletteGuardTests`、`Map3DQualityTests`、`Map3DSceneBudgetTests`、`Map3DTrackClearanceTests`：
   200 個測試，0 失敗（那一輪唯一的紅是我把管線快取檔名的 `-p32-` 改成 `-p33-`，已改回：檔名本來就帶建置號，既有契約不動）。
+- `bash tools/native-glass/test-build-inputs.sh`：通過。`bash tools/native-glass/check-cabins.sh <報告檔>`（和探針共用同一段找模組的程式）：
+  改前 `missing required module 'Map3DMeshData'`，改後編譯、連結、執行都過（「VERIFIED 8 real near/LOD cabin models」）。
+- 著色器本身：PR 第一次 CI 的 `metal` 工作在失敗之前已經用 `xcrun metal` 與 `metallib` 把 `Map3DShaders.metal` 編過（macOS，頭 `a931533`）。
 - `python3 -I tools/golden-checks/doc_numbers.py --check`：差異 0 項。
 - `python3 -I tools/translations/extract.py --coverage ja`：4669 句都有日文，0 句退回英文。
 

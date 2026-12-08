@@ -129,6 +129,23 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertEqual(Map3DCamera.nearTreeRow(height: nil), [0, 0, 0, 0], "no draw clears trees unless it says so")
     }
 
+    /// The Metal probes under `tools/` fill the uniforms by hand: as long
+    /// as the shader's, or it would read the eye's rows past their end.
+    func testTheProbesFillTheWholeUniforms() throws {
+        let source = try shader()
+        let start = try XCTUnwrap(source.range(of: "struct Map3DUniforms {"))
+        let end = try XCTUnwrap(source.range(of: "};", range: start.upperBound..<source.endIndex))
+        let floats = source[start.upperBound..<end.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("float4") }
+            .reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
+        let tools = Self.map3DDirectory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("tools")
+        for probe in ["native-glass/verify-metal.swift.txt", "wulai-cabin-studies/verify-metal.swift.txt"] {
+            let text = try String(contentsOf: tools.appendingPathComponent(probe), encoding: .utf8)
+            XCTAssertTrue(text.contains("var u=[Float](repeating:0,count:\(floats));"), "\(probe) fills \(floats) floats")
+        }
+    }
+
     /// The ground's patterns are worked out from the wrapped place, which
     /// every vertex function that feeds them sets, and repeat as often as
     /// the camera says.
