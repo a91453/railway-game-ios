@@ -211,4 +211,128 @@ final class ModeShiftTests: XCTestCase {
         let off = try JSONDecoder().decode(SavedGame.self, from: JSONSerialization.data(withJSONObject: plain)).world
         XCTAssertNil(off.modeShift)
     }
+
+    // MARK: - Shared DailyDemandContext (decision 1236)
+
+    /// Multi-station, two-line corridor with tourism, day pass, fares, and
+    /// realistic mode shift so every demand component is non-zero.
+    private func multiStationTourismCorridor(stationCount: Int = 10) throws -> (world: GameWorld, stations: [StationID], local: LineID, express: LineID) {
+        let spacing = 22
+        let tiles = stationCount * spacing + 10
+        let track = TestLine(tiles: tiles)
+        var world = try makeWorld(width: Int64(tiles + 4) * TestLine.tile, height: 6 * TestLine.tile, balance: 1_000_000_000_000)
+        world.setEconomyMode(.management)
+        try track.build(in: &world)
+
+        let kinds: [StationDemandKind] = [.residential, .office, .shopping, .scenic]
+        var stations: [StationID] = []
+        for index in 0..<stationCount {
+            let column = 1 + index * spacing
+            let id = try track.buildStation(named: "S\(index + 1)", beside: column, at: 2, in: &world)
+            stations.append(id)
+            let trips: Int64 = index == 1 ? 0 : Int64(4_000 + (index % 4) * 2_000)
+            try world.setStationDemand(id, to: StationDemand(kind: kinds[index % kinds.count], dailyTrips: trips))
+        }
+
+        let local = try world.createLine(named: "Local", stops: stations).id
+        try world.setLineServiceWindow(local, to: .allDay)
+        try world.setLineTargetHeadways(local, to: TargetHeadways(peak: 15, offPeak: 15, low: 15))
+        let localTrain = try world.purchaseTrain(named: "L1").id
+        try world.assignTrain(localTrain, to: local)
+
+        let expressStops = stride(from: 0, to: stationCount, by: 3).map { stations[$0] }
+        let express = try world.createLine(named: "Express", stops: expressStops).id
+        try world.setLineServiceWindow(express, to: .allDay)
+        try world.setLineTargetHeadways(express, to: TargetHeadways(peak: 12, offPeak: 12, low: 12))
+        let expressTrain = try world.purchaseTrain(named: "E1").id
+        try world.assignTrain(expressTrain, to: express)
+
+        world.setOutsideConnections(true)
+        let sightIndices = [2, stationCount / 2, stationCount - 2]
+        let attractions: [Attraction] = sightIndices.enumerated().compactMap { offset, stationIndex in
+            guard stations.indices.contains(stationIndex), let station = world.station(id: stations[stationIndex]) else { return nil }
+            return Attraction(
+                id: AttractionID(rawValue: offset + 1),
+                name: "景點\(offset + 1)",
+                englishName: "Sight \(offset + 1)",
+                point: PlanPoint(x: station.location.x + 128, y: station.location.y),
+                kind: offset == 0 ? .town : .landmark,
+                baseStars: 300
+            )
+        }
+        world.setTourism(attractions)
+        try world.setFareRules(.flat(Money(9_000)))
+        try world.setDayPass(Money(4_500))
+        try world.setModeShift(ModeShift.realistic())
+        world.setPassengerRoutingMode(.network)
+        return (world, stations, local, express)
+    }
+
+    func testSharedDailyDemandContextMatchesUnsharedBaselineWithTourismAndModeShift() throws {
+        var (world, stations, _, _) = try multiStationTourismCorridor(stationCount: 10)
+        for mode in [PassengerRoutingMode.network, .direct] {
+            world.setPassengerRoutingMode(mode)
+            let context = world.dailyDemandContext()
+            if mode == .network {
+                let graph = try XCTUnwrap(context.graph)
+                XCTAssertEqual(world.currentTouristFlows(graph: graph), world.currentTouristFlows())
+            } else {
+                XCTAssertNil(context.graph)
+            }
+            XCTAssertFalse(context.tourists.isEmpty, "tourism flows should be active in \(mode)")
+
+            var totalSwitched: Int64 = 0
+            var totalTooExpensive: Int64 = 0
+            var totalRiding: Int64 = 0
+            for origin in stations {
+                let unsharedDetails = world.dailyDemandDetails(from: origin)
+                let sharedDetails = world.dailyDemandDetails(from: origin, context: context)
+                XCTAssertEqual(sharedDetails, unsharedDetails, "mode=\(mode) origin=\(origin)")
+
+                let unsharedDemands = world.dailyDemands(from: origin)
+                let sharedDemands = world.dailyDemands(from: origin, context: context)
+                XCTAssertEqual(sharedDemands, unsharedDemands, "mode=\(mode) origin=\(origin)")
+
+                let unsharedLosses = world.modeShiftLosses(from: origin)
+                let sharedLosses = world.modeShiftLosses(from: origin, context: context)
+                XCTAssertEqual(sharedLosses, unsharedLosses, "mode=\(mode) origin=\(origin)")
+
+                let totals = world.modeShiftTotals(from: origin, context: context)
+                XCTAssertEqual(totals.switched, unsharedLosses.reduce(0) { $0 + $1.switched }, "mode=\(mode) origin=\(origin)")
+                XCTAssertEqual(totals.riding, unsharedDemands.values.reduce(0, +), "mode=\(mode) origin=\(origin)")
+
+                totalSwitched += totals.switched
+                totalTooExpensive += sharedLosses.reduce(0) { $0 + $1.tooExpensive }
+                totalRiding += totals.riding
+            }
+            XCTAssertGreaterThan(totalRiding, 0, "mode=\(mode)")
+            XCTAssertGreaterThan(totalTooExpensive, 0, "fares should filter some trips in \(mode)")
+            if mode == .network {
+                XCTAssertGreaterThan(totalSwitched, 0, "network mode should have mode-shift losses")
+            }
+        }
+    }
+
+    func testDailyDemandContextStopsEarlyWhenCancelled() throws {
+        let (world, _, _, _) = try multiStationTourismCorridor(stationCount: 8)
+        XCTAssertNil(world.dailyDemandContext(shouldContinue: { false }))
+
+        // Cancel right after the initial check (after graph build, before tourist flows).
+        var checks = 0
+        let stoppedAfterGraph = world.dailyDemandContext {
+            checks += 1
+            return checks <= 1
+        }
+        XCTAssertNil(stoppedAfterGraph)
+        XCTAssertEqual(checks, 2)
+
+        // Cancel mid-way through tourist-flow reachability searches.
+        var midChecks = 0
+        let stoppedDuringTourists = world.dailyDemandContext {
+            midChecks += 1
+            return midChecks <= 3
+        }
+        XCTAssertNil(stoppedDuringTourists)
+        XCTAssertGreaterThanOrEqual(midChecks, 4)
+    }
 }

@@ -583,12 +583,19 @@ struct StationMasterCorner: View {
 
     /// Works out ``modeShiftHint`` off the main actor: it reads every
     /// station's trips.
+    /// Decision 1236: forwards task cancellation to the detached worker so
+    /// day transitions or dismissal stop background work immediately.
     private func workOutModeShiftHint(_ day: Int64?) async {
         guard day != nil else { return }
         let world = session.world
-        let hint = await Task.detached(priority: .utility) {
-            world.modeShiftHint()
-        }.value
+        let task = Task.detached(priority: .utility) {
+            world.modeShiftHint { !Task.isCancelled }
+        }
+        let hint = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
         guard !Task.isCancelled else { return }
         modeShiftHint = hint
     }

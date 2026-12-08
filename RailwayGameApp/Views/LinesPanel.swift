@@ -2644,13 +2644,20 @@ struct LinesPanel: View {
 
     /// Works out ``modeShift`` for the line as `key` reads it, off the
     /// main actor; kept until what it depends on changes.
+    /// Decision 1236: forwards task cancellation to the detached worker so
+    /// switching lines or closing the panel stops background work immediately.
     private func workOutModeShift(_ key: LineModeShiftKey?) async {
         guard let key else { return }
         let world = session.world
         let id = key.line
-        let value = await Task.detached(priority: .utility) {
-            world.lineModeShift(id)
-        }.value
+        let task = Task.detached(priority: .utility) {
+            world.lineModeShift(id) { !Task.isCancelled }
+        }
+        let value = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
         guard !Task.isCancelled else { return }
         modeShift = (key, value)
     }

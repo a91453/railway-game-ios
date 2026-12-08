@@ -493,8 +493,8 @@ public struct Tourism: Hashable, Sendable {
 
 /// The tourists' trips between stations, for one day: by origin and then
 /// destination, outbound and back.
-struct TouristFlows: Sendable {
-    struct Pair: Sendable {
+struct TouristFlows: Equatable, Sendable {
+    struct Pair: Equatable, Sendable {
         var outbound: Int64 = 0
         var back: Int64 = 0
         /// Decision 533: the riders of the company's schools and
@@ -1421,15 +1421,62 @@ extension GameWorld {
         return (flows, arrivals, passes)
     }
 
+    /// Whether this world has any extra-flow sources (tourism, schools/hospitals,
+    /// airports, or intercity coaches) that ``currentTouristFlows(graph:shouldContinue:)``
+    /// computes.
+    var hasPassengerExtraFlows: Bool {
+        tourism != nil || !civicRiderBuildings.isEmpty || !airports.isEmpty || !coachStops.isEmpty
+    }
+
     /// Today's tourist trips as the passenger model reaches them now (an
     /// empty set without tourism).
     /// Since decision 533 with the riders of the company's schools and
     /// hospitals too (``passengerExtraFlows(onDay:reaches:)``).
-    func currentTouristFlows() -> TouristFlows {
-        guard tourism != nil || !civicRiderBuildings.isEmpty || !airports.isEmpty || !coachStops.isEmpty else { return TouristFlows() }
+    /// Decision 1236: accepts a prebuilt `graph` so callers querying many
+    /// stations do not rebuild ``PassengerRouteGraph`` per station, reuses a
+    /// single ``PassengerRouteSearches`` with pair memoization, and stops
+    /// searching early when `shouldContinue()` turns `false`.
+    func currentTouristFlows(graph sharedGraph: PassengerRouteGraph? = nil,
+                             shouldContinue: () -> Bool = { true }) -> TouristFlows {
+        var stopped = false
+        func keepsGoing() -> Bool {
+            if stopped { return false }
+            if !shouldContinue() {
+                stopped = true
+                return false
+            }
+            return true
+        }
+        guard hasPassengerExtraFlows, keepsGoing() else { return TouristFlows() }
         let world = self
-        let graph = passengerRoutingMode == .network ? PassengerRouteGraph(world: self) : nil
-        return world.passengerExtraFlows(onDay: dayIndex(of: clock.now)) { world.reaches(from: $0, to: $1, graph: graph) }
+        let graph = sharedGraph ?? (passengerRoutingMode == .network ? PassengerRouteGraph(world: self) : nil)
+        guard let graph else {
+            return world.passengerExtraFlows(onDay: dayIndex(of: clock.now)) { from, to in
+                guard keepsGoing() else { return false }
+                return world.reaches(from: from, to: to, graph: nil)
+            }
+        }
+        var searches = PassengerRouteSearches(graph: graph)
+        var reached: [PassengerRouteMemo.Pair: Bool] = [:]
+        return world.passengerExtraFlows(onDay: dayIndex(of: clock.now)) { from, to in
+            guard keepsGoing() else { return false }
+            let pair = PassengerRouteMemo.Pair(origin: from, destination: to)
+            if let known = reached[pair] { return known }
+            let answer: Bool
+            if from != to, world.station(id: from) != nil, world.station(id: to) != nil,
+               let first = searches.shortest(from: from, to: to, banning: []) {
+                // `first` minimizes rounded-up total seconds, so its part-rounded
+                // totalMinutes is at most 2 above the fastest choice's (<= allowance 5).
+                // It therefore survives `passengerRouteChoices`'s filter whenever its leg
+                // count is within the 32-leg cap; only above 32 legs can an alternative differ.
+                answer = first.0.legs.count <= 32
+                    || !world.passengerRouteChoices(from: from, to: to, searches: &searches).isEmpty
+            } else {
+                answer = false
+            }
+            reached[pair] = answer
+            return answer
+        }
     }
 
     /// The trips the passenger plan adds to the stations' own on game day

@@ -166,9 +166,11 @@ extension GameWorld {
     /// pair ``dailyDemands(from:)`` works out, those that lost no one
     /// too. Empty without a mode shift. Read from the world; nothing is
     /// kept.
-    public func modeShiftLosses(from origin: StationID) -> [ModeShiftLoss] {
+    /// Decision 1236: pass a shared `context` from ``dailyDemandContext()``
+    /// when querying multiple stations on the same world snapshot.
+    public func modeShiftLosses(from origin: StationID, context: DailyDemandContext? = nil) -> [ModeShiftLoss] {
         guard modeShift != nil else { return [] }
-        return dailyDemandDetails(from: origin).map { detail in
+        return dailyDemandDetails(from: origin, context: context).map { detail in
             let metres = modeShiftMetres(from: origin, to: detail.destination)
             let road = metres.map(ModeShift.vehicleMinutes(metres:))
             let waiting = detail.route.map { $0.waitMinutes + $0.transferMinutes } ?? 0
@@ -178,6 +180,21 @@ extension GameWorld {
                 isNear: metres == nil, lines: detail.route?.legs.map(\.line) ?? []
             )
         }
+    }
+
+    /// Decision 1236: a station's total switched trips and total daily rail
+    /// trips from a single ``dailyDemandDetails(from:context:)`` pass, sharing
+    /// `context` when given. Bit-identical to summing ``ModeShiftLoss/switched``
+    /// from ``modeShiftLosses(from:)`` and the values of ``dailyDemands(from:)``.
+    public func modeShiftTotals(from origin: StationID, context: DailyDemandContext? = nil) -> (switched: Int64, riding: Int64) {
+        guard modeShift != nil else { return (0, 0) }
+        var switched: Int64 = 0
+        var riding: Int64 = 0
+        for detail in dailyDemandDetails(from: origin, context: context) {
+            switched += detail.switched
+            if detail.trips > 0 { riding += detail.trips }
+        }
+        return (switched, riding)
     }
 }
 
