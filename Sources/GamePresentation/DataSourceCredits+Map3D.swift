@@ -261,10 +261,7 @@ extension DataSourceCredits {
                 DataSourceCredit(
                     id: "slopNewYork",
                     title: "Slop New York",
-                    detail: language.text(
-                        "Its station shapes were the starting point for the elevated stations of the Tamsui-Xinyi Line, and the heights of the elevated roads follow its Taipei edition.",
-                        "淡水信義線高架車站的外觀以它的車站造型為起點；高架道路的高度參考它的台北版。"
-                    ),
+                    detail: "",
                     notice: language.text(
                         "Copyright (c) 2026 Mr.doob, under the MIT License.",
                         "Copyright (c) 2026 Mr.doob，依 MIT 授權使用。"

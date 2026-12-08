@@ -358,7 +358,7 @@ final class RealRailwaysTests: XCTestCase {
         let english = DataSourceCredits.sections(in: .english).flatMap(\.credits)
         XCTAssertEqual(japanese.map(\.id), english.map(\.id))
         XCTAssertEqual(japanese.map { $0.links.map(\.url) }, english.map { $0.links.map(\.url) })
-        XCTAssertTrue(japanese.allSatisfy { !$0.title.isEmpty && !$0.detail.isEmpty && !$0.notice.isEmpty })
+        XCTAssertTrue(japanese.allSatisfy { !$0.title.isEmpty && ($0.id == "slopNewYork" ? $0.detail.isEmpty : !$0.detail.isEmpty) && !$0.notice.isEmpty })
         for language in [DisplayLanguage.english, .traditionalChinese] {
             let sections = DataSourceCredits.sections(in: language)
             XCTAssertEqual(sections.map(\.id), ["railways", "railwayData", "population", "map", "map3D", "cityView", "sounds", "hongKongRailways", "rovaniemiRailways", "fukuokaRailways"])
@@ -381,7 +381,13 @@ final class RealRailwaysTests: XCTestCase {
             ])
             XCTAssertEqual(Set(credits.map(\.id)).count, credits.count, "ids are unique")
             for credit in credits {
-                XCTAssertFalse(credit.title.isEmpty || credit.detail.isEmpty || credit.notice.isEmpty, credit.id)
+                XCTAssertFalse(credit.title.isEmpty || credit.notice.isEmpty, credit.id)
+                if credit.id == "slopNewYork" {
+                    XCTAssertTrue(credit.detail.isEmpty, credit.id)
+                    XCTAssertTrue(credit.notice.contains("MIT"), credit.id)
+                } else {
+                    XCTAssertFalse(credit.detail.isEmpty, credit.id)
+                }
                 for link in credit.links {
                     let url = try XCTUnwrap(URL(string: link.url), link.url)
                     XCTAssertEqual(url.scheme, "https", link.url)

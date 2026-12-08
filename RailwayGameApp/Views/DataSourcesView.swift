@@ -21,8 +21,10 @@ struct DataSourcesView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(verbatim: credit.title)
                                     .font(.headline)
-                                Text(verbatim: credit.detail)
-                                    .font(.subheadline)
+                                if !credit.detail.isEmpty {
+                                    Text(verbatim: credit.detail)
+                                        .font(.subheadline)
+                                }
                                 Text(verbatim: credit.notice)
                                     .font(.footnote)
                                     .foregroundStyle(Theme.textSecondary)
