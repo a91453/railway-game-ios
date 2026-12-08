@@ -36,7 +36,7 @@ extension Map3DScene.Builder {
         } ?? [:]
         let platforms = snapshot.platforms.filter { $0.points.count > 1 && $0.structure != .tunnel }
         let middles = platforms.map { point($0.points[$0.points.count / 2]) }
-        let others = snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(point)) }
+        let neighbors = TrackNeighbors(snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(point)) })
         let fast = world.highSpeedStations
         // Decision 1060: none beside a high-speed station's through tracks.
         let through = throughPlatforms(of: platforms, middles: middles)
@@ -66,7 +66,7 @@ extension Map3DScene.Builder {
             let middle = middles[index]
             let guideway = guided[platform.platform.edge]
             let edge = guideway?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
-            let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != platform.platform.edge }.map(\.1))
+            let near = Self.nearestTracks(beside: line, others: neighbors.near(line, excluding: platform.platform.edge))
             let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge, through: through)
             let side = placing.side, curved = placing.curved, partner = placing.partner
             var width = placing.width
@@ -228,23 +228,116 @@ extension Map3DScene.Builder {
         return through
     }
 
-    /// Height plan, phase 3: the platforms on `edge` that are not in a
-    /// tunnel, each with its rails' line and the side of them it stands
-    /// on, as ``addPlatforms(_:)`` places it (`others`, every edge's
-    /// middle line in the scene), for the trench cut behind it
-    /// (``Map3DTrackCover``).
-    mutating func platformSides(on edge: TrackEdgeID, _ snapshot: RailwaySnapshot, others: [(TrackEdgeID, [Map3DPoint])]) -> [(line: [Map3DPoint], side: Float)] {
+    /// Spatial index of every edge's track polyline for local ``nearestTracks``
+    /// lookups (`64 m` grid cells plus overflow for huge synthetic edges).
+    struct TrackNeighbors: Sendable {
+        let edges: [(edge: TrackEdgeID, points: [Map3DPoint])]
+        let cells: [Map3DScene.ChunkKey: [Int]]
+        let overflow: [Int]
+        private static let cellSize: Float = 64
+
+        init(_ edges: [(TrackEdgeID, [Map3DPoint])]) {
+            self.edges = edges.map { (edge: $0.0, points: $0.1) }
+            var buckets: [Map3DScene.ChunkKey: [Int]] = [:]
+            var large: [Int] = []
+            for (index, entry) in self.edges.enumerated() {
+                var seen = Set<Map3DScene.ChunkKey>()
+                var isLarge = false
+                for (a, b) in zip(entry.points, entry.points.dropFirst()) {
+                    let lowCol = Int((min(a.x, b.x) / Self.cellSize).rounded(.down))
+                    let highCol = Int((max(a.x, b.x) / Self.cellSize).rounded(.down))
+                    let lowRow = Int((min(a.z, b.z) / Self.cellSize).rounded(.down))
+                    let highRow = Int((max(a.z, b.z) / Self.cellSize).rounded(.down))
+                    if (highCol - lowCol + 1) * (highRow - lowRow + 1) > 64 {
+                        isLarge = true
+                        break
+                    }
+                    for row in lowRow...highRow {
+                        for col in lowCol...highCol {
+                            let key = Map3DScene.ChunkKey(column: col, row: row)
+                            if seen.insert(key).inserted { buckets[key, default: []].append(index) }
+                        }
+                    }
+                }
+                if isLarge { large.append(index) }
+            }
+            cells = buckets
+            overflow = large
+        }
+
+        func near(_ line: [Map3DPoint], excluding edge: TrackEdgeID, reach: Float = 15) -> [[Map3DPoint]] {
+            guard !line.isEmpty else { return [] }
+            let minX = line.map(\.x).min()! - reach, maxX = line.map(\.x).max()! + reach
+            let minZ = line.map(\.z).min()! - reach, maxZ = line.map(\.z).max()! + reach
+            let lowCol = Int((minX / Self.cellSize).rounded(.down))
+            let highCol = Int((maxX / Self.cellSize).rounded(.down))
+            let lowRow = Int((minZ / Self.cellSize).rounded(.down))
+            let highRow = Int((maxZ / Self.cellSize).rounded(.down))
+            var seen = Set<Int>()
+            var result: [[Map3DPoint]] = []
+            for index in overflow where edges[index].edge != edge && seen.insert(index).inserted {
+                result.append(edges[index].points)
+            }
+            for row in lowRow...highRow {
+                for col in lowCol...highCol {
+                    for index in cells[Map3DScene.ChunkKey(column: col, row: row)] ?? []
+                    where edges[index].edge != edge && seen.insert(index).inserted {
+                        result.append(edges[index].points)
+                    }
+                }
+            }
+            return result
+        }
+    }
+
+    struct PlatformSidesCache: Sendable {
+        let platforms: [RailwaySnapshot.Platform]
+        let byEdge: [TrackEdgeID: [Int]]
+        let middles: [Map3DPoint]
+        let neighbors: TrackNeighbors
+        let guided: [TrackEdgeID: Map3DGuideway.Kind]
+        let kinds: [TrackEdgeID: Map3DTrackKind]
+        let fast: Set<StationID>
+        let through: Set<Int>
+    }
+
+    mutating func makePlatformSidesCache(_ snapshot: RailwaySnapshot) -> PlatformSidesCache {
         let platforms = snapshot.platforms.filter { $0.points.count > 1 && $0.structure != .tunnel }
         let middles = platforms.map { point($0.points[$0.points.count / 2]) }
-        let fast = world.highSpeedStations
-        let guided = guideways(of: snapshot).edges
-        let through = throughPlatforms(of: platforms, middles: middles)
-        return platforms.indices.filter { platforms[$0].platform.edge == edge && !through.contains($0) }.map { index in
-            let platform = platforms[index]
+        var byEdge: [TrackEdgeID: [Int]] = [:]
+        for (index, platform) in platforms.enumerated() {
+            byEdge[platform.platform.edge, default: []].append(index)
+        }
+        return PlatformSidesCache(
+            platforms: platforms,
+            byEdge: byEdge,
+            middles: middles,
+            neighbors: TrackNeighbors(snapshot.edges.map { ($0.edge.id, $0.geometry.points.map(point)) }),
+            guided: guideways(of: snapshot).edges,
+            kinds: trackKinds(of: snapshot),
+            fast: world.highSpeedStations,
+            through: throughPlatforms(of: platforms, middles: middles)
+        )
+    }
+
+    /// Height plan, phase 3: the platforms on `edge` that are not in a
+    /// tunnel, each with its rails' line and the side of them it stands
+    /// on, as ``addPlatforms(_:)`` places it, for the trench cut behind it
+    /// (``Map3DTrackCover``).
+    func platformSides(on edge: TrackEdgeID, using cache: PlatformSidesCache) -> [(line: [Map3DPoint], side: Float, top: Float)] {
+        guard let indices = cache.byEdge[edge] else { return [] }
+        return indices.filter { !cache.through.contains($0) }.map { index in
+            let platform = cache.platforms[index]
             let line = platform.points.map { point($0) + Self.lifted }
-            let reach = guided[edge]?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
-            let near = Self.nearestTracks(beside: line, others: others.filter { $0.0 != edge }.map(\.1))
-            return (line, platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: reach, through: through).side)
+            let guideway = cache.guided[edge]
+            let reach = guideway?.platformEdge ?? (cache.fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
+            let near = Self.nearestTracks(beside: line, others: cache.neighbors.near(line, excluding: edge))
+            let placing = platformPlacing(index, of: cache.platforms, middles: cache.middles, line: line, near: near, edge: reach, through: cache.through)
+            let stop = guideway == nil && Map3DTramStop.stands(
+                track: cache.kinds[edge], structure: platform.structure,
+                length: Map3DStreetLife.Path(line)?.length ?? .infinity, island: placing.partner || placing.curved != nil)
+            let top = guideway?.platformTop ?? (stop ? Map3DTramStop.top : Self.platformHeight)
+            return (line, placing.side, top)
         }
     }
 

@@ -223,6 +223,86 @@ struct Map3DViaducts: Sendable {
         Map3DScene.ChunkKey(column: Int((p.x / 12).rounded(.down)), row: Int((p.z / 12).rounded(.down)))
     }
 
+    /// Decision 1247: extends each piece's line past its endpoints into
+    /// connecting continuous pieces of the same viaduct, section kind, and
+    /// ownership so road-clearance sliding can cross render-batch chunk splits
+    /// and smooth junctions up to a slide's reach.
+    static func extendedLines(for pieces: [Piece]) -> [[Map3DPoint]] {
+        guard !pieces.isEmpty else { return [] }
+        struct End { let piece: Int; let atStart: Bool; let point: Map3DPoint; let into: Map3DPoint }
+        func direction(from a: Map3DPoint, to b: Map3DPoint) -> Map3DPoint? {
+            Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized
+        }
+        func endDirection(of line: [Map3DPoint], fromStart: Bool) -> Map3DPoint? {
+            let indices = fromStart ? Array(line.indices.dropFirst()) : Array(line.indices.dropLast().reversed())
+            let origin = fromStart ? line[0] : line[line.count - 1]
+            for index in indices {
+                if let dir = direction(from: origin, to: line[index]) { return dir }
+            }
+            return nil
+        }
+        var endpoints: [Map3DScene.ChunkKey: [End]] = [:]
+        func bucket(_ p: Map3DPoint) -> Map3DScene.ChunkKey {
+            Map3DScene.ChunkKey(column: Int((p.x * 2).rounded(.down)), row: Int((p.z * 2).rounded(.down)))
+        }
+        for (index, piece) in pieces.enumerated() where piece.line.count >= 2 {
+            if let dir = endDirection(of: piece.line, fromStart: true) {
+                let p = piece.line[0]
+                endpoints[bucket(p), default: []].append(End(piece: index, atStart: true, point: p, into: dir))
+            }
+            if let dir = endDirection(of: piece.line, fromStart: false) {
+                let p = piece.line[piece.line.count - 1]
+                endpoints[bucket(p), default: []].append(End(piece: index, atStart: false, point: p, into: dir))
+            }
+        }
+        func walk(from startPiece: Int, origin: Map3DPoint, outDir: Map3DPoint, reach: Float) -> [Map3DPoint] {
+            let base = pieces[startPiece]
+            var visited: Set<Int> = [startPiece]
+            var cursor = origin, dir = outDir, added: Float = 0, extra: [Map3DPoint] = []
+            while added < reach {
+                let home = bucket(cursor)
+                var best: (end: End, dot: Float)?
+                for dc in -1...1 {
+                    for dr in -1...1 {
+                        for candidate in endpoints[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? []
+                        where !visited.contains(candidate.piece) {
+                            let other = pieces[candidate.piece]
+                            guard other.viaduct == base.viaduct, other.kind == base.kind, other.owned == base.owned,
+                                  (candidate.point - cursor).length < 0.1 else { continue }
+                            let dot = dir.x * candidate.into.x + dir.z * candidate.into.z
+                            guard dot >= 0.9, dot > (best?.dot ?? -1) else { continue }
+                            best = (candidate, dot)
+                        }
+                    }
+                }
+                guard let chosen = best?.end else { break }
+                visited.insert(chosen.piece)
+                let nextLine = pieces[chosen.piece].line
+                let seq = chosen.atStart ? Array(nextLine.dropFirst()) : Array(nextLine.dropLast().reversed())
+                for pt in seq {
+                    let step = direction(from: cursor, to: pt) != nil ? hypot(pt.x - cursor.x, pt.z - cursor.z) : 0
+                    extra.append(pt)
+                    added += step
+                    if let nextDir = direction(from: cursor, to: pt) { dir = nextDir }
+                    cursor = pt
+                    if added >= reach { break }
+                }
+            }
+            return extra
+        }
+        return pieces.enumerated().map { index, piece in
+            guard piece.line.count >= 2 else { return piece.line }
+            let reach = piece.viaduct.look(over: piece.kind).span * Map3DPierRoads.slide + 4
+            let prefix: [Map3DPoint] = if let startOut = endDirection(of: piece.line, fromStart: true) {
+                walk(from: index, origin: piece.line[0], outDir: Map3DPoint(-startOut.x, 0, -startOut.z), reach: reach).reversed()
+            } else { [] }
+            let suffix: [Map3DPoint] = if let endOut = endDirection(of: piece.line, fromStart: false) {
+                walk(from: index, origin: piece.line[piece.line.count - 1], outDir: Map3DPoint(-endOut.x, 0, -endOut.z), reach: reach)
+            } else { [] }
+            return prefix + piece.line + suffix
+        }
+    }
+
     /// How much lower each overlapping viaduct layer sits (metres) so two
     /// viaduct decks meeting at a turnout or running side by side do not
     /// share the exact same top plane and Z-fight. Kept under 0.05 m for up
@@ -652,6 +732,7 @@ extension Map3DScene.Builder {
         var stood: [Int: [Map3DViaducts.StoodPier]] = [:]
         defer { addShopSpans(stood) }
         let roads = pierRoads(near: requests)
+        let lines = Map3DViaducts.extendedLines(for: pieces)
         for (index, request) in requests.enumerated() where !used[index] {
             used[index] = true
             let look = request.viaduct.look(over: request.kind)
@@ -695,55 +776,98 @@ extension Map3DScene.Builder {
             if !roads.isEmpty, roads.depth(of: top, forward: forward, halfAlong: size.along, halfAcross: size.across) != nil {
                 let asked = top
                 var gives = Map3DCrossings.Gives.neither
-                // The request `distance` further along its own line, on
+                // The request `distance` further along its own continuous line, on
                 // the ground there.
                 func moved(_ pier: Map3DViaducts.Pier, by distance: Float) -> Map3DViaducts.Pier? {
-                    guard pier.piece < pieces.count,
-                          let found = Map3DViaducts.point(along: pieces[pier.piece].line, from: pier.top, by: distance) else { return nil }
+                    guard pier.piece < lines.count,
+                          let found = Map3DViaducts.point(along: lines[pier.piece], from: pier.top, by: distance) else { return nil }
                     return Map3DViaducts.Pier(top: found.point + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0), foot: ground(at: found.point),
                                               forward: found.forward, kind: pier.kind, viaduct: pier.viaduct, piece: pier.piece, owned: pier.owned)
+                }
+                func slid(_ distance: Float, way: Float) -> (top: Map3DPoint, foot: Float, spread: Float, forward: Map3DPoint,
+                                                             across: Map3DPoint, size: (along: Float, across: Float))? {
+                    guard let first = moved(request, by: way * distance),
+                          let along = Map3DPoint(first.forward.x, 0, first.forward.z).normalized else { return nil }
+                    var second: Map3DViaducts.Pier?
+                    if let other {
+                        // The pair's other the same way along the first.
+                        let same: Float = other.forward.x * request.forward.x + other.forward.z * request.forward.z >= 0 ? 1 : -1
+                        guard let found = moved(other, by: way * distance * same) else { return nil }
+                        second = found
+                    }
+                    let side = Map3DPoint(-along.z, 0, along.x)
+                    let place = under(first, second, across: side)
+                    guard place.top.y - place.foot > 0.5 else { return nil }
+                    return (place.top, place.foot, place.spread, along, side, look.pier.foot(spread: place.spread))
+                }
+                func clearAside(at center: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, size: (along: Float, across: Float)) -> Float? {
+                    var out: Float = 0.5
+                    while out <= Map3DViaduct.asideReach {
+                        defer { out += 0.5 }
+                        for sign in [Float(1), -1]
+                            where roads.depth(of: center + across * (sign * out), forward: forward, halfAlong: size.along, halfAcross: size.across) == nil {
+                            return sign * out
+                        }
+                    }
+                    return nil
                 }
                 var distance = Map3DPierRoads.slideStep
                 search: while distance <= look.span * Map3DPierRoads.slide {
                     defer { distance += Map3DPierRoads.slideStep }
                     for way in [Float(1), -1] {
-                        guard let first = moved(request, by: way * distance),
-                              let along = Map3DPoint(first.forward.x, 0, first.forward.z).normalized else { continue }
-                        var second: Map3DViaducts.Pier?
-                        if let other {
-                            // The pair's other the same way along the first.
-                            let same: Float = other.forward.x * request.forward.x + other.forward.z * request.forward.z >= 0 ? 1 : -1
-                            guard let found = moved(other, by: way * distance * same) else { continue }
-                            second = found
-                        }
-                        let side = Map3DPoint(-along.z, 0, along.x)
-                        let place = under(first, second, across: side)
-                        guard place.top.y - place.foot > 0.5,
-                              roads.depth(of: place.top, forward: along, halfAlong: size.along, halfAcross: size.across) == nil else { continue }
-                        (top, foot, spread) = place
-                        (forward, across) = (along, side)
+                        guard let candidate = slid(distance, way: way),
+                              roads.depth(of: candidate.top, forward: candidate.forward,
+                                          halfAlong: candidate.size.along, halfAcross: candidate.size.across) == nil else { continue }
+                        (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                        (forward, across) = (candidate.forward, candidate.across)
                         gives = .rail
                         break search
                     }
                 }
-                if gives == .neither {
-                    // Beside the road, under a cap that still reaches the
-                    // girders.
-                    var out: Float = 0.5
-                    beside: while out <= Map3DViaduct.asideReach {
-                        defer { out += 0.5 }
-                        for sign in [Float(1), -1]
-                            where roads.depth(of: top + across * (sign * out), forward: forward, halfAlong: size.along, halfAcross: size.across) == nil {
-                            aside = sign * out
-                            gives = .rail
-                            break beside
-                        }
-                    }
+                if gives == .neither, let shift = clearAside(at: top, forward: forward, across: across, size: size) {
+                    // Beside the road, under a cap that still reaches the girders.
+                    aside = shift
+                    gives = .rail
                 }
                 if gives == .neither, top.y - foot >= Map3DPierRoads.shortestLeg,
                    let legs = portalLegs(under: top, forward: forward, across: across, roads: roads) {
                     portal = legs
                     gives = .rail
+                }
+                if gives == .neither {
+                    // Decision 1247: where a road intersection pins both slide
+                    // and aside/portal at the requested station (for instance
+                    // an E-W crossing road paired with a parallel N-S lane),
+                    // slide clear of the crossing road and take aside/portal.
+                    var d = Map3DPierRoads.slideStep
+                    slidAside: while d <= look.span * Map3DPierRoads.slide {
+                        defer { d += Map3DPierRoads.slideStep }
+                        for way in [Float(1), -1] {
+                            guard let candidate = slid(d, way: way),
+                                  let shift = clearAside(at: candidate.top, forward: candidate.forward, across: candidate.across, size: candidate.size) else { continue }
+                            (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                            (forward, across) = (candidate.forward, candidate.across)
+                            aside = shift
+                            gives = .rail
+                            break slidAside
+                        }
+                    }
+                }
+                if gives == .neither {
+                    var d = Map3DPierRoads.slideStep
+                    slidPortal: while d <= look.span * Map3DPierRoads.slide {
+                        defer { d += Map3DPierRoads.slideStep }
+                        for way in [Float(1), -1] {
+                            guard let candidate = slid(d, way: way),
+                                  candidate.top.y - candidate.foot >= Map3DPierRoads.shortestLeg,
+                                  let legs = portalLegs(under: candidate.top, forward: candidate.forward, across: candidate.across, roads: roads) else { continue }
+                            (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                            (forward, across) = (candidate.forward, candidate.across)
+                            portal = legs
+                            gives = .rail
+                            break slidPortal
+                        }
+                    }
                 }
                 state.crossings.register(Map3DCrossings.Crossing(kind: .pierOnRoad, point: Map3DBaseMap.Point(x: Double(asked.x), z: Double(asked.z)),
                                                                  rail: asked.y + look.girderDepth + Self.bedDrop, ground: foot, gives: gives, how: nil))

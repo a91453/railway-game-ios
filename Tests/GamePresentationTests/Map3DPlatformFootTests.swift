@@ -36,6 +36,11 @@ final class Map3DPlatformFootTests: XCTestCase {
         XCTAssertTrue(Map3DTrenches.buriesPlatform(ground: top, rail: rail))
         XCTAssertTrue(Map3DTrenches.buriesPlatform(ground: top - 0.2, rail: rail))
         XCTAssertFalse(Map3DTrenches.buriesPlatform(ground: top - 0.4, rail: rail))
+        // Lowered tram stops also trigger trench widening when hills come over their top.
+        let tramTop = rail + Map3DTramStop.top
+        XCTAssertTrue(Map3DTrenches.buriesPlatform(ground: tramTop, rail: rail, top: Map3DTramStop.top))
+        XCTAssertTrue(Map3DTrenches.buriesPlatform(ground: tramTop - 0.2, rail: rail, top: Map3DTramStop.top))
+        XCTAssertFalse(Map3DTrenches.buriesPlatform(ground: tramTop - 0.4, rail: rail, top: Map3DTramStop.top))
         // Level ground, 2 m under it.
         XCTAssertFalse(Map3DTrenches.buriesPlatform(ground: 20, rail: rail))
         // A side platform and the High Speed Rail's fit the wider floor.
@@ -299,6 +304,87 @@ final class Map3DPlatformFootTests: XCTestCase {
             ))
         }
         return found
+    }
+
+    /// Decision 1247: an embedded street-tram stop on a gentler hillside (over
+    /// ``Map3DTramStop/top`` - ``Map3DTrenches/platformBury`` yet well below
+    /// ``Map3DScene/Builder/platformHeight`` - ``Map3DTrenches/platformBury``)
+    /// still widens its trench to ``Map3DTrenches/platformReach`` so the slope
+    /// never buries the stop's outer edge.
+    func testEmbeddedTramStopAcrossGentlerSlopeIsCutCleanly() throws {
+        var widened = false
+        for slope in [12, -12] {
+            var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                      economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+            let side = GroundBlock.side
+            var heights = [Int16](repeating: 20, count: side * side)
+            for row in 0..<side {
+                for column in 0..<side { heights[row * side + column] = Int16(20 + slope * (row - 8)) }
+            }
+            try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: heights))])
+            let nodes = try [Int64(200), 800].map { x in
+                try world.buildTrackNode(at: WorldCoordinate(x: x * 64, y: 512 * 64, z: 20 * 64))
+            }
+            let edge = try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .surface)
+            let west = try world.buildStation(named: "西", at: PlanPoint(x: 300 * 64, y: 512 * 64)).id
+            let east = try world.buildStation(named: "東", at: PlanPoint(x: 700 * 64, y: 512 * 64)).id
+            try world.addTrackPlatform(west, on: edge, from: 88 * 64, to: 112 * 64)
+            try world.addTrackPlatform(east, on: edge, from: 488 * 64, to: 512 * 64)
+            let line = try world.createLine(named: "市電", stops: [west, east]).id
+            try world.assignTrain(try world.purchaseTrain(named: "One", as: .c).id, to: line)
+            let snapshot = world.railwaySnapshot()
+            let (region, originX, originY) = Map3DScene.frame(world: world, focus: nil)
+            var builder = Map3DScene.Builder(originX: originX, originY: originY, region: region, world: world)
+            builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+            _ = builder.addTrack(snapshot)
+            builder.addTrenches()
+            builder.addPlatforms(snapshot)
+            let faults = Map3DPlacementAuditTests.platformFaults(&builder, snapshot: snapshot)
+            XCTAssertTrue(faults.buried.isEmpty, "embedded tram stops should not be buried (slope \(slope)): \(faults)")
+            XCTAssertEqual(builder.state.platforms.laidPlatforms.map(\.tramStop), [true, true])
+            let maxFloor = builder.trackCover.trenches.runs.flatMap { $0 }.map { max($0.floor.minus, $0.floor.plus) }.max() ?? 0
+            if maxFloor >= Map3DTrenches.platformReach - 0.001 { widened = true }
+        }
+        XCTAssertTrue(widened, "uphill tram stop should widen trench floor to platformReach")
+    }
+
+    /// Decision 1247: two tracks sharing a cutting along a bend keep an overlap
+    /// margin on their cutout rim past `shared / 2` without drawing an interior
+    /// slope wall, closing any terrain sliver along the midline.
+    func testSharedCurvedTrenchClosesMidlineWithoutSlopeWall() throws {
+        var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                  economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+        let side = GroundBlock.side
+        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 35, count: side * side)))])
+        let (_, originX, originY) = Map3DScene.frame(world: world, focus: nil)
+        var builder = Map3DScene.Builder(originX: originX, originY: originY, region: WorldRegion(bounds: world.bounds), world: world)
+        let inner: [Map3DPoint] = stride(from: -0.4 as Float, through: 0.4, by: 0.16).map { a in
+            Map3DPoint(50 * sin(a), 29.35, 50 * cos(a) - 50)
+        }
+        let outer: [Map3DPoint] = stride(from: -0.4 as Float, through: 0.4, by: 0.16).map { a in
+            Map3DPoint(57.2 * sin(a), 29.35, 57.2 * cos(a) - 50)
+        }
+        let innerRight = (outer[2] - inner[2]).dot(Map3DMesh.acrossDirections(inner)[2]) > 0
+        let outerRight = (inner[2] - outer[2]).dot(Map3DMesh.acrossDirections(outer)[2]) > 0
+        let platforms = [
+            Array(repeating: (minus: !innerRight, plus: innerRight), count: inner.count),
+            Array(repeating: (minus: !outerRight, plus: outerRight), count: outer.count),
+        ]
+        let trenches = Map3DTrackCover.trenches([
+            (inner, [0...5], (false, false), platforms[0], false),
+            (outer, [0...5], (false, false), platforms[1], false),
+        ], builder: &builder)
+        // Midpoints slightly past 3.6 m toward each track must remain inside at least one trench ring.
+        for x: Float in [-12, -6, 0, 6, 12] {
+            let z = sqrt(53.6 * 53.6 - x * x) - 50
+            XCTAssertNotNil(trenches.piece(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))), "uncut midline sliver at x=\(x)")
+        }
+        let mid = trenches.runs[0][2]
+        let floor = innerRight ? mid.floor.plus : mid.floor.minus
+        let rim = innerRight ? mid.rim.plus : mid.rim.minus
+        let shared = innerRight ? mid.shared.plus : mid.shared.minus
+        XCTAssertGreaterThan(rim, floor)
+        XCTAssertTrue(shared)
     }
 
     // MARK: - The report
