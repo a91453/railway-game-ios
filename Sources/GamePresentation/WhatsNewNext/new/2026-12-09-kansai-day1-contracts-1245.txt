@@ -1,0 +1,2 @@
+en: Groundwork for the regions of Japan to come: each map can now record the railways that will lead on to the next one.
+zh: 為日本之後的新區域打底：每張地圖可以記下將來通往下一區的鐵路接口。
