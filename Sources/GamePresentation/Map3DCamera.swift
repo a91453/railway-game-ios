@@ -387,6 +387,108 @@ public struct Map3DCamera: Hashable, Sendable {
     }
 }
 
+// MARK: - Decision 1233: drawn from the eye
+
+/// Decision 1233: the scene's positions are 32-bit floats counted from the
+/// map's own origin, and a map runs 300 km and more from it (Taiwan north
+/// to south, Fukuoka to Kagoshima). Out there a float holds a place to
+/// 3 cm, and the view's matrix, whose last column is the eye's place
+/// turned round, takes one large number from another for every corner: a
+/// few centimetres of error that change with every move of the camera, so
+/// what is near the eye (the rails under a cab, a platform's edge)
+/// trembles. Drawn from the eye instead: each corner less ``origin`` (the
+/// eye's own place as a float, which a float takes from one near it with
+/// no error at all), through a matrix worked out in 64 bits whose last
+/// column is only what is left of the eye past that float. The corners
+/// then keep the whole of a float's seven digits for the few hundred
+/// metres that matter, anywhere on the map.
+extension Map3DCamera {
+    /// What a frame is drawn through, counted from the eye.
+    public struct Relative: Hashable, Sendable {
+        /// The place the frame's positions are counted from: the eye's,
+        /// as the scene's floats hold it.
+        public let origin: Map3DPoint
+        /// ``Map3DCamera/viewProjection`` for a position less ``origin``.
+        public let viewProjection: Map3DMatrix
+        /// ``origin``'s x and z less whole ``Map3DCamera/patternWrap``s
+        /// (within half of one of 0, which a float holds with nothing
+        /// lost; its y is 0): added to a position less ``origin``, where
+        /// that position is on the ground's repeating patterns, to under
+        /// a millimetre anywhere on the map.
+        public let wrapped: Map3DPoint
+
+        /// Where `point` of the scene falls in the view (clip space), as
+        /// the shaders work it out: less ``origin`` in 32 bits, then
+        /// through ``viewProjection``.
+        public func clip(_ point: Map3DPoint) -> (x: Float, y: Float, z: Float, w: Float) {
+            let m = viewProjection.columns
+            let px = point.x - origin.x, py = point.y - origin.y, pz = point.z - origin.z
+            return (m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13],
+                    m[2] * px + m[6] * py + m[10] * pz + m[14], m[3] * px + m[7] * py + m[11] * pz + m[15])
+        }
+    }
+
+    /// Decision 1233: every how many metres along x and z the ground's
+    /// patterns the shaders work out (the roads' pools of light, the
+    /// water's ripples, the surfaces' fine grain, the street's lights in
+    /// the glass) repeat, so they can be worked out from a small number
+    /// anywhere: a whole number of the pools' 24 m squares, of the
+    /// lights' 26 m ones and of the grain's 1.8 m and 3.6 m tiles.
+    public static let patternWrap: Double = 7_488
+
+    /// Decision 1233: this camera's view counted from its eye
+    /// (``Relative``), worked out in 64 bits. `depthScale` as
+    /// ``scaledProjection(depthScale:)`` takes it (the world behind a
+    /// cab's interior); `nil` is ``projection``.
+    public func relative(depthScale: Float? = nil) -> Relative {
+        let tilt = Double(self.tilt), heading = Double(self.heading), distance = Double(self.distance)
+        let sinTilt = sin(tilt), cosTilt = cos(tilt), sinHeading = sin(heading), cosHeading = cos(heading)
+        // The eye, as ``eye`` works it out, in 64 bits.
+        let eye = (x: Double(target.x) - sinHeading * distance * sinTilt,
+                   y: Double(target.y) + distance * cosTilt,
+                   z: Double(target.z) + cosHeading * distance * sinTilt)
+        let origin = Map3DPoint(Float(eye.x), Float(eye.y), Float(eye.z))
+        let left = (x: eye.x - Double(origin.x), y: eye.y - Double(origin.y), z: eye.z - Double(origin.z))
+        // The view's three ways (``basis()``): to the right, up and back.
+        var side = (x: cosHeading, y: 0.0, z: sinHeading)
+        var up = (x: cosTilt * sinHeading, y: sinTilt, z: -cosTilt * cosHeading)
+        let back = (x: -sinHeading * sinTilt, y: cosTilt, z: cosHeading * sinTilt)
+        if roll != 0, roll.isFinite {
+            let c = cos(Double(roll)), s = sin(Double(roll))
+            let turnedSide = (x: side.x * c - up.x * s, y: side.y * c - up.y * s, z: side.z * c - up.z * s)
+            let turnedUp = (x: side.x * s + up.x * c, y: side.y * s + up.y * c, z: side.z * s + up.z * c)
+            side = turnedSide
+            up = turnedUp
+        }
+        func dot(_ a: (x: Double, y: Double, z: Double), _ b: (x: Double, y: Double, z: Double)) -> Double {
+            a.x * b.x + a.y * b.y + a.z * b.z
+        }
+        // The view's matrix, by rows: what is across, up and back of the eye.
+        let across = [side.x, side.y, side.z, -dot(side, left)]
+        let over = [up.x, up.y, up.z, -dot(up, left)]
+        let behind = [back.x, back.y, back.z, -dot(back, left)]
+        let aspect = Double(max(viewport.width, 1) / max(viewport.height, 1))
+        let f = 1 / tan(Double(fieldOfViewTall) / 2)
+        let near = Double(depthRange.near), far = Double(depthRange.far)
+        let scale = Double(depthScale ?? 1)
+        let a = scale * (near / (far - near)), b = scale * (near * far / (far - near))
+        var columns = [Float](repeating: 0, count: 16)
+        for column in 0..<4 {
+            columns[column * 4] = Float(f / aspect * across[column])
+            columns[column * 4 + 1] = Float(f * over[column])
+            columns[column * 4 + 2] = Float(a * behind[column] + (column == 3 ? b : 0))
+            columns[column * 4 + 3] = Float(-behind[column])
+        }
+        func wrap(_ value: Float) -> Float {
+            let value = Double(value)
+            guard value.isFinite else { return 0 }
+            return Float(value - (value / Self.patternWrap).rounded(.toNearestOrEven) * Self.patternWrap)
+        }
+        return Relative(origin: origin, viewProjection: Map3DMatrix(columns: columns), wrapped: Map3DPoint(wrap(origin.x), 0, wrap(origin.z)))
+    }
+}
+
+
 /// The light on the native 3D map at a time of day (ARCHITECTURE decision
 /// 229): the sky, the sun's colour, strength and way, the ambient light and
 /// how dark the night is. The keyframes are `Railway/street_scene_reference_clean/`'s
