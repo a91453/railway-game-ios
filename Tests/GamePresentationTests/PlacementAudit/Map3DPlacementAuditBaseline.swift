@@ -103,6 +103,28 @@
 /// 1221), and D11 12 → 27 (Tenjin 3 → 11, Kumamoto 9 → 16, fine 1 m LiDAR /
 /// 5 m DEM grade relief); R1..R4, D2, D3 and D5..D9 are unchanged. Whole
 /// Japan baseline awaits nightly `PLACEMENT_AUDIT=1`.
+///
+/// 2026-12-08 (`REVIEW-L47` P2-1, `NIGHTLY-PLACEMENT-AUDIT-BASELINES-STALE`):
+/// four-region whole-audit sync measured on `main` `6de183987` (Linux x86_64,
+/// Swift 6.4.3, `PLACEMENT_AUDIT=1` across all 128 Taiwan surface stations,
+/// 4 Hong Kong / 2 Finland / 9 Taiwan / 6 Japan road regions and all bought
+/// lines) after Decisions 1182, 1196, 1216, 1218 (#3235), 1221 (#3236),
+/// 1222 (#3237), 1223 (#3238), 1224 (#3239), 1225 (#3241), 1226 (#3242), and
+/// 1227 (#3240):
+/// - Taiwan: pure drops — D7 10 → 8, D10 6 → 3, D11 296 → 193 (R1/R2 0
+///   across all 128 surface stations; all 9 road regions match Dec 6
+///   `fb52b1f6` after Decision 1224).
+/// - Hong Kong: D4 10 → 8, D5 7 → 4, D7 32 → 30, D9 67 → 65, D10 94 → 57,
+///   D11 587 → 380; D1 15 → 17 (+1 Decision 1182, +1 Central Decision 1218)
+///   and D2 2 → 3 (+1 Wong Chuk Hang MVT tile-buffer stub noted in Decision
+///   1218).
+/// - Japan: D2 17 → 9, D5 42 → 10 (-76%), D11 208 → 112 (-46%); surveyed
+///   1 m LiDAR / 5 m DEM road levels and GSI-centred flush trams raise D1
+///   2 → 10, D4 8 → 10, D6 13 → 20, D10 7 → 73, plus two minor items to
+///   track as follow-ups: R2 0 → 2 (Nagasaki valley street tram stops
+///   體育場城市北 and 螢茶屋 flushed under coarse 58 m `heights.dat` outer
+///   ground) and D3 1 → 2 (+1 viaduct pier in carriageway at 博多站).
+/// - Finland: syncs to `sampleFinland` — D7 9 → 8, D10 10 → 34, D11 48 → 38.
 enum Map3DPlacementAuditBaseline {
     typealias Counts = [String: [Map3DPlacementAuditTests.Country: Int]]
 
