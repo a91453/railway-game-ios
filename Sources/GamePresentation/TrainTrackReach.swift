@@ -82,18 +82,70 @@ enum TrainTrackReach {
     /// track (and under its nose at take-over), in metres relative to the head
     /// at take-over.
     static func bridgeRanges(of train: Train, in world: GameWorld, ahead: Int64) -> [ClosedRange<Double>] {
+        sectionRanges(of: train, in: world, ahead: ahead) { $0 == .bridge }
+    }
+
+    /// Decision 1243 (PR-A2): tunnel intervals along `train`'s upcoming manual-drive
+    /// track, in metres relative to the head at take-over.
+    static func tunnelRanges(of train: Train, in world: GameWorld, ahead: Int64) -> [ClosedRange<Double>] {
+        sectionRanges(of: train, in: world, ahead: ahead) { $0 == .tunnel }
+    }
+
+    /// Decision 1243 (PR-A2): ground/surface intervals (outside tunnels/bridges/viaducts)
+    /// along `train`'s upcoming manual-drive track, in metres from take-over.
+    static func surfaceRanges(of train: Train, in world: GameWorld, ahead: Int64) -> [ClosedRange<Double>] {
+        sectionRanges(of: train, in: world, ahead: ahead) {
+            $0 == .surface || $0 == .embankment || $0 == .cutting
+        }
+    }
+
+    /// Decision 1243 (PR-A2): turnout/switch node distances along `train`'s upcoming
+    /// manual-drive track, in metres relative to the head at take-over.
+    static func turnoutDistances(of train: Train, in world: GameWorld, ahead: Int64) -> [Double] {
+        guard case .onEdge(var traversal, var start)? = train.position else { return [] }
+        let scale = 1.0 / Double(WorldCoordinate.unitsPerMetre)
+        var remaining = ahead
+        var walked: Int64 = 0
+        var path = world.pathAhead(of: train.id).makeIterator()
+        var turnouts: [Double] = []
+        while remaining > 0, let geometry = world.trackGeometry(of: traversal.edge) {
+            let end = min(geometry.length, start + remaining)
+            let span = end - start
+            walked += span
+            remaining -= span
+            guard remaining > 0, let edge = world.network.edge(traversal.edge) else { break }
+            let nodeID = edge.end(of: traversal.direction)
+            if let node = world.network.node(nodeID),
+               node.ends.count >= 3 || node.ends.contains(where: { $0.exits.count >= 2 }) {
+                turnouts.append(Double(walked) * scale)
+            }
+            let ways = world.transitions(after: traversal)
+            guard let next = path.next().flatMap({ planned in ways.first { $0 == planned } }) ?? ways.first else { break }
+            traversal = next
+            start = 0
+        }
+        return turnouts
+    }
+
+    private static func sectionRanges(
+        of train: Train,
+        in world: GameWorld,
+        ahead: Int64,
+        matching predicate: (TrackSectionKind) -> Bool
+    ) -> [ClosedRange<Double>] {
         guard case .onEdge(let initialTraversal, let initialStart)? = train.position else { return [] }
         var raw: [ClosedRange<Double>] = []
         let scale = 1.0 / Double(WorldCoordinate.unitsPerMetre)
         if let firstEdge = world.network.edge(initialTraversal.edge) {
             let backLimit = max(0, initialStart - train.length)
-            appendBridgeRanges(edge: firstEdge, direction: initialTraversal.direction,
-                               from: backLimit, to: initialStart, walked: -(initialStart - backLimit),
-                               scale: scale, into: &raw)
+            appendSectionRanges(edge: firstEdge, direction: initialTraversal.direction,
+                                from: backLimit, to: initialStart, walked: -(initialStart - backLimit),
+                                scale: scale, matching: predicate, into: &raw)
         }
         frontSegments(of: train, in: world, ahead: ahead) { traversal, start, end, walked in
             guard let edge = world.network.edge(traversal.edge) else { return }
-            appendBridgeRanges(edge: edge, direction: traversal.direction, from: start, to: end, walked: walked, scale: scale, into: &raw)
+            appendSectionRanges(edge: edge, direction: traversal.direction, from: start, to: end, walked: walked,
+                                scale: scale, matching: predicate, into: &raw)
         }
         let sorted = raw.sorted { $0.lowerBound < $1.lowerBound }
         var merged: [ClosedRange<Double>] = []
@@ -131,16 +183,17 @@ enum TrainTrackReach {
         }
     }
 
-    private static func appendBridgeRanges(
+    private static func appendSectionRanges(
         edge: TrackEdge,
         direction: TrackEdgeDirection,
         from start: Int64,
         to end: Int64,
         walked: Int64,
         scale: Double,
+        matching predicate: (TrackSectionKind) -> Bool,
         into ranges: inout [ClosedRange<Double>]
     ) {
-        for span in edge.sectionSpans where span.kind == .bridge {
+        for span in edge.sectionSpans where predicate(span.kind) {
             let (lo, hi) = direction == .forward ? (span.start, span.end) : (edge.length - span.end, edge.length - span.start)
             let clippedLo = max(lo, start)
             let clippedHi = min(hi, end)

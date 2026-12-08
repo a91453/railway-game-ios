@@ -383,6 +383,7 @@ extension GameSession {
             }
             updateFollowSounds()
             noteHorn()
+            noteRailEvents()
             noteDeparture(from: worldBefore)
         }
         meter.measure(.stepIncome) {

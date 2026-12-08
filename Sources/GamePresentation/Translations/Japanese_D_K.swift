@@ -283,6 +283,7 @@ Fares must be 0 or more, and distance steps must start at 0 km, follow on withou
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
 Feeder bus {0}	フィーダーバス{0}系統
+Felt Piano	フェルトピアノ
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
 Ferries up close	フェリーを間近で
@@ -476,6 +477,7 @@ Good track. Now add a platform on it for a station.	いい線路です。次は�
 Goods	一般貨物
 Got It	了解
 Got it	了解
+Grand Piano	グランドピアノ
 Grand station hall	大駅舎
 Grand temple	大寺院
 Granny Peng	彭阿婆

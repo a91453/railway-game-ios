@@ -25,6 +25,12 @@ public struct ManualDriveTrack: Sendable {
     public let stopMetres: Double
     /// Decision 1180: bridge stretches along the run, in metres from `origin`.
     public let bridgeSpans: [ClosedRange<Double>]
+    /// Decision 1243 (PR-A2): tunnel stretches along the run, in metres from `origin`.
+    public let tunnelSpans: [ClosedRange<Double>]
+    /// Decision 1243 (PR-A2): ground/surface stretches along the run, in metres from `origin`.
+    public let surfaceSpans: [ClosedRange<Double>]
+    /// Decision 1243 (PR-A2): switch/turnout node distances along the run, in metres from `origin`.
+    public let turnoutMetres: [Double]
     /// Decision 1234: the stop the world's train ran to at the take-over,
     /// as its timetable counts it, and the trip it was on: while it still
     /// runs to it, the track kept clear for it is the run's
@@ -61,13 +67,33 @@ public struct ManualDriveTrack: Sendable {
         trail = TrainMotion.Trail(coordinates.map(TrainMotion.Point.init))
         origin = TrainMotion.Trail(back.map(TrainMotion.Point.init)).length
         stopMetres = TrainMotion.Trail(toStop.map(TrainMotion.Point.init)).length / Self.units
-        bridgeSpans = TrainTrackReach.bridgeRanges(of: train, in: world, ahead: max(remaining, 1) + Self.pastStopMetres * WorldCoordinate.unitsPerMetre)
+        let totalAhead = max(remaining, 1) + Self.pastStopMetres * WorldCoordinate.unitsPerMetre
+        bridgeSpans = TrainTrackReach.bridgeRanges(of: train, in: world, ahead: totalAhead)
+        tunnelSpans = TrainTrackReach.tunnelRanges(of: train, in: world, ahead: totalAhead)
+        surfaceSpans = TrainTrackReach.surfaceRanges(of: train, in: world, ahead: totalAhead)
+        turnoutMetres = TrainTrackReach.turnoutDistances(of: train, in: world, ahead: totalAhead)
     }
 
     /// Decision 1180: whether the train's head is currently crossing a bridge
     /// `metres` into the run.
     public func isOnBridge(at metres: Double) -> Bool {
         bridgeSpans.contains { $0.contains(metres) }
+    }
+
+    /// Decision 1243 (PR-A2): whether the train's head is inside a tunnel `metres` into the run.
+    public func isInTunnel(at metres: Double) -> Bool {
+        tunnelSpans.contains { $0.contains(metres) }
+    }
+
+    /// Decision 1243 (PR-A2): whether the train's head is on ground/surface track `metres` into the run.
+    public func isOnSurface(at metres: Double) -> Bool {
+        surfaceSpans.contains { $0.contains(metres) }
+    }
+
+    /// Decision 1243 (PR-A2): whether a turnout node lies between `previousMetres` and `currentMetres`.
+    public func crossedTurnout(from previousMetres: Double, to currentMetres: Double) -> Bool {
+        guard currentMetres > previousMetres else { return false }
+        return turnoutMetres.contains { previousMetres < $0 && $0 <= currentMetres }
     }
 
     /// How far along the track the head is `metres` into the run, in world

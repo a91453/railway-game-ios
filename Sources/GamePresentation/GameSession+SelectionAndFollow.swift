@@ -253,6 +253,7 @@ extension GameSession {
         followedFerryBoatID = nil
         followedAircraftID = nil
         airFlightWindow = nil
+        railEventDetector.reset()
         updateFollowSounds()
     }
 
@@ -268,6 +269,7 @@ extension GameSession {
             }
         }
         updatePlatformAmbienceSound()
+        updateBiomeAmbienceSound()
         updateCabAnnouncement()
         updateMusicDuck()
     }
@@ -325,6 +327,42 @@ extension GameSession {
         platformAmbienceSound(chosen)
     }
 
+    /// Decision 1243 (PR-A1): notifies the app of 3D biome ambience beds and
+    /// river-bridge stream layers for the current focus zone, period, and weather.
+    func updateBiomeAmbienceSound() {
+        guard let biomeAmbienceSound else { return }
+        let train = followedTrain
+        var focusX = musicMoodFocusX
+        var focusY = musicMoodFocusY
+        if (focusX == nil || focusY == nil), let pos = train?.position, let coord = world.location(of: pos)?.position {
+            focusX = Double(coord.x)
+            focusY = Double(coord.y)
+        }
+        let zone = MusicMoodPool.resolveZone(
+            world: world,
+            worldX: focusX,
+            worldY: focusY,
+            place: musicMoodPlace
+        )
+        let bridge = BiomeAmbienceSound.isOverWaterBridge(
+            following: train,
+            in: world,
+            focusX: focusX,
+            focusY: focusY,
+            drivenOnBridge: manualDriveOnBridge
+        )
+        let sound = BiomeAmbienceSound.of(
+            world: world,
+            zone: zone,
+            is3D: isMap3DOpen,
+            inCab: isCabView,
+            overWaterBridge: bridge
+        )
+        guard sound != lastBiomeAmbienceSound else { return }
+        lastBiomeAmbienceSound = sound
+        biomeAmbienceSound(sound)
+    }
+
     /// Tells the app the factor on the music when it changed: the follow
     /// duck (``MusicDuck``), and 12 dB down while a quiet night is
     /// skipped (decision 372).
@@ -364,6 +402,7 @@ extension GameSession {
         musicMoodFocusY = worldY
         musicMoodPlace = place
         refreshMusicMood(at: timestamp)
+        updateBiomeAmbienceSound()
     }
 
     /// Re-evaluates the target ``MusicMoodPool`` for the current world, clock
@@ -538,6 +577,10 @@ extension GameSession {
         updateMap3DSpeedCap()
         // MAP3D-BOUNCE: the speed hint waits while the 3D map is open.
         syncSpeedLagHint()
+        if !open {
+            railEventDetector.reset()
+        }
+        updateBiomeAmbienceSound()
     }
 
     /// Whether a sheet or a full-screen cover is over the 2D map.
@@ -585,6 +628,22 @@ extension GameSession {
         let horn = TrainHorn.of(train, in: world)
         guard horn.blowsByItself, let place, TrainHorn.blowsByItself(from: hornPlace, to: place) else { return }
         playSound(.horn(horn))
+    }
+
+    /// Decision 1243 (PR-A2): evaluates 3D followed-train rail events after a step.
+    func noteRailEvents() {
+        guard let playSound, manualDriveRun?.driving == nil else { return }
+        let cues = railEventDetector.step(
+            world: world,
+            followedTrainID: followedTrainID,
+            isMap3DOpen: isMap3DOpen,
+            inCab: isCabView,
+            manual: nil,
+            at: ProcessInfo.processInfo.systemUptime
+        )
+        for cue in cues {
+            playSound(cue)
+        }
     }
 
     /// Plays the departure melody (``DepartureMelody``: the station's, or

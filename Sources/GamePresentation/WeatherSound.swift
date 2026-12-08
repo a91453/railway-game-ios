@@ -62,8 +62,34 @@ public struct WeatherSound: Hashable, Sendable {
         self.thunders = thunders
     }
 
-    /// The thunder's file in the app's `Resources/Audio/`.
+    /// The thunder's primary file in the app's `Resources/Audio/`.
     public static let thunderResource = (name: "thunder", extension: "caf")
+
+    /// Decision 1243 (PR-A2): lighter cab-glass raindrops loop used inside the cab
+    /// under steady `.rain`, reserving `rain-cab.caf` for thunderstorms and typhoons.
+    public static let cabRainLightResource = (name: "rain-cab-light", extension: "m4a")
+
+    /// Decision 1243 (PR-A2): pool of thunder claps rotated across flashes.
+    public static let thunderResources: [(name: String, extension: String)] = [
+        ("thunder", "caf"),
+        ("thunder-02", "m4a"),
+        ("thunder-03", "m4a"),
+    ]
+
+    /// Decision 1243 (PR-A2): returns `rain-cab-light.m4a` for cab steady rain,
+    /// otherwise `loop.resource`.
+    public var resource: (name: String, extension: String) {
+        if loop == .cabRain && !thunders {
+            return Self.cabRainLightResource
+        }
+        return loop.resource
+    }
+
+    /// Selects a thunder file from ``thunderResources`` by deterministic rotation index.
+    public static func thunderResource(at index: Int) -> (name: String, extension: String) {
+        let count = thunderResources.count
+        return thunderResources[((index % count) + count) % count]
+    }
 
     /// One clap of thunder: when it is heard, how loud and at what rate.
     public struct Thunder: Hashable, Sendable {

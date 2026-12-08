@@ -614,6 +614,7 @@ Small city	小都市
 Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
+Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
 Sold outside	域外販売収入
 Sold outside (hourly)	域外販売（毎時）
 Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）。
@@ -694,6 +695,7 @@ Starting cash	初期資金
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
 Station	駅
+Station Bell	駅ベル
 Station Chimes	駅チャイム
 Station Clerk	駅員
 Station Size	駅の規模

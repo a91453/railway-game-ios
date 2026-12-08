@@ -202,6 +202,12 @@ public final class GameLauncher {
         didSet { session?.platformAmbienceSound = platformAmbienceSound }
     }
 
+    /// Decision 1243 (PR-A1): 3D biome ambience beds, river-bridge water layer,
+    /// and sparse nature accents.
+    @ObservationIgnored public var biomeAmbienceSound: (@MainActor (BiomeAmbienceSound?) -> Void)? {
+        didSet { session?.biomeAmbienceSound = biomeAmbienceSound }
+    }
+
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin
     /// announcements while following or driving a train; `nil` stops speech.
     @ObservationIgnored public var cabAnnouncement: (@MainActor (CabAnnouncement?) -> Void)? {
@@ -2075,6 +2081,8 @@ public final class GameLauncher {
         started.weatherSound = weatherSound
         started.platformAmbienceSound = platformAmbienceSound
         platformAmbienceSound?(nil)
+        started.biomeAmbienceSound = biomeAmbienceSound
+        biomeAmbienceSound?(nil)
         started.cabAnnouncement = cabAnnouncement
         cabAnnouncement?(nil)
         started.musicMoodTarget = musicMoodTarget
@@ -2603,6 +2611,7 @@ public final class GameLauncher {
         runningSound?(nil)
         weatherSound?(nil)
         platformAmbienceSound?(nil)
+        biomeAmbienceSound?(nil)
         cabAnnouncement?(nil)
         message = nil
         if left {

@@ -345,6 +345,21 @@ struct SettingsView: View {
             .pickerStyle(.menu)
             .disabled(!audio.soundsOn)
             .accessibilityIdentifier("settings.cabChime")
+            // Decision 1243 (PR-A3): device-side shared timbre for player departure melodies and 1-bar cab chimes.
+            Picker(selection: Binding(get: { audio.melodyTimbre }, set: { audio.setMelodyTimbre($0) })) {
+                ForEach(PlayerMelodySynth.Timbre.allCases, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: PlayerMelodySynth.Timbre.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "pianokeys")
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!audio.soundsOn)
+            .accessibilityIdentifier("settings.melodyTimbre")
             if session != nil {
                 Button {
                     showsSoundHub = true
