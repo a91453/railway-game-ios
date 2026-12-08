@@ -74,9 +74,10 @@ struct Map3DStopBar: View {
 
     /// The bar itself, at the width it is given.
     private var track: some View {
-        let marker = bar.marker, trackHeight = self.trackHeight, markerHeight = self.markerHeight
+        let marker = bar.marker, prediction = assisting ? nil : bar.prediction
+        let trackHeight = self.trackHeight, markerHeight = self.markerHeight
         return GeometryReader { @Sendable proxy in
-            Map3DStopBarTrack(size: proxy.size, marker: marker, trackHeight: trackHeight, markerHeight: markerHeight)
+            Map3DStopBarTrack(size: proxy.size, marker: marker, prediction: prediction, trackHeight: trackHeight, markerHeight: markerHeight)
         }
         // A GeometryReader takes all the height it is offered: the bar is
         // as tall as its marker, no taller.
@@ -87,10 +88,12 @@ struct Map3DStopBar: View {
 
 /// ``Map3DStopBar``'s track drawn at the size it was given: plain short of
 /// the target, the target a taller solid block, the stretch past it in the
-/// error colour, and the marker over where the head is.
+/// error colour, the predicted stop pointer while slowing by hand, and the
+/// marker over where the head is.
 private struct Map3DStopBarTrack: View {
     let size: CGSize
     let marker: Double
+    let prediction: ManualDrive.StopBar.Prediction?
     let trackHeight: CGFloat
     let markerHeight: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -110,12 +113,33 @@ private struct Map3DStopBarTrack: View {
                 .fill(Theme.success)
                 .frame(width: width * CGFloat(target.upperBound - target.lowerBound), height: trackHeight * 2)
                 .offset(x: width * CGFloat(target.lowerBound))
+            if let prediction {
+                let shape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                shape
+                    .fill(predictionColor(for: prediction.aim))
+                    .overlay(shape.strokeBorder(Theme.panel, lineWidth: 1.5))
+                    .frame(width: 9, height: 9)
+                    .rotationEffect(.degrees(45))
+                    .offset(x: width * CGFloat(prediction.marker) - 4.5)
+                    .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: prediction)
+                    .transition(.opacity)
+            }
             Capsule()
                 .fill(Theme.textPrimary)
                 .frame(width: 4, height: markerHeight)
                 .offset(x: width * CGFloat(marker) - 2)
                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: marker)
         }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: prediction == nil)
         .frame(width: width, height: size.height, alignment: .leading)
+    }
+
+    private func predictionColor(for aim: ManualDrive.StopBar.Prediction.Aim) -> Color {
+        switch aim {
+        case .perfect: Theme.accent
+        case .onTarget: Theme.success
+        case .past: Theme.error
+        case .short: Theme.textSecondary
+        }
     }
 }

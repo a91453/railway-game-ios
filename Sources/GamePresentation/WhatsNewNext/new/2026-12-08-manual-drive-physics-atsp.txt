@@ -1,0 +1,2 @@
+en: Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.
+zh: 手動駕駛新增擬真牽引、阻力坡度與雨雪空轉滑走，加上 ATS-P 保護與停車位置預測指標。

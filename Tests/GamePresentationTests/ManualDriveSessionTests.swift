@@ -9,10 +9,11 @@ final class ManualDriveSessionTests: XCTestCase {
     /// Station A, 1 km east, a 300 m quarter circle (75 km/h), 1 km north,
     /// station B; one standard train on the line A–B (as
     /// `CurveSpeedTextTests`).
-    private func world(limits: Bool) throws -> (GameWorld, TrainID) {
+    private func world(limits: Bool, clock: GameClock = GameClock()) throws -> (GameWorld, TrainID) {
         var world = try GameWorld(
             bounds: WorldBounds(width: 262_144, height: 262_144),
-            economy: GameEconomy(balance: 1_000_000_000, costs: ConstructionCosts(track: 100, station: 1_000, train: 500))
+            economy: GameEconomy(balance: 1_000_000_000, costs: ConstructionCosts(track: 100, station: 1_000, train: 500)),
+            clock: clock
         )
         let r: Int64 = 300 * 64, k = r * 5523 / 10_000, x: Int64 = 8_192, y: Int64 = 8_192
         let points = [
@@ -478,5 +479,152 @@ final class ManualDriveSessionTests: XCTestCase {
         // The world's train is not what is heard.
         let own = RunningSound.of(following: session.world.train(id: train), in: session.world)
         XCTAssertNotEqual(own, told.last ?? nil)
+    }
+
+    // MARK: Decision 1234
+
+    func testProtectionEnabledThroughSessionStopsAnOverrunningTrainInsteadOfPassing() throws {
+        // Turned on while waiting for the train to leave.
+        let (session, _) = try makeSession()
+        session.startManualDrive()
+        session.setManualDriveProtection(true)
+        var time = 0.0
+        XCTAssertTrue(run(session, from: &time) { session.manualDriveReading?.phase == .driving })
+        XCTAssertEqual(session.manualDriveRun?.driving?.drive.protects, true)
+        session.setManualDriveNotch(.fullPower)
+        XCTAssertTrue(run(session, from: &time, ticks: 30_000) { session.manualDriveReading?.phase == .over })
+        let result = try XCTUnwrap(session.manualDriveReading?.result)
+        XCTAssertEqual(result.outcome, .stopped)
+        XCTAssertTrue(result.protected)
+        XCTAssertGreaterThan(result.offset, 0)
+        XCTAssertLessThanOrEqual(result.offset, ManualDrive.ATSP.bufferMetres)
+        XCTAssertTrue(result.text(in: .english).lines.contains("ATS-P braked"))
+        XCTAssertTrue(result.text(in: .traditionalChinese).lines.contains("ATS-P 介入煞車"))
+        XCTAssertEqual(session.manualDriveSettlement?.record.arrivals, 1)
+
+        // Turned on once the run is already driven.
+        let (driving, _) = try makeSession()
+        driving.startManualDrive()
+        var other = 0.0
+        XCTAssertTrue(run(driving, from: &other) { driving.manualDriveReading?.phase == .driving })
+        XCTAssertEqual(driving.manualDriveRun?.driving?.drive.protects, false)
+        driving.setManualDriveProtection(true)
+        XCTAssertEqual(driving.manualDriveRun?.driving?.drive.protects, true)
+        driving.setManualDriveNotch(.fullPower)
+        XCTAssertTrue(run(driving, from: &other, ticks: 30_000) { driving.manualDriveReading?.phase == .over })
+        let second = try XCTUnwrap(driving.manualDriveReading?.result)
+        XCTAssertEqual(second.outcome, .stopped)
+        XCTAssertTrue(second.protected)
+    }
+
+    func testManualDriveRailReadsTheWorldsWeatherAndSnow() throws {
+        func weatherWorld(day: Int64, seed: UInt32 = 7) throws -> GameWorld {
+            var world = try GameWorld(
+                bounds: WorldBounds(width: 262_144, height: 262_144),
+                economy: GameEconomy(balance: 1_000_000_000, costs: ConstructionCosts(track: 100, station: 1_000, train: 500)),
+                clock: GameClock(now: GameTime(seconds: day * GameTime.secondsPerDay))
+            )
+            world.setDisruptions(Disruptions(level: .standard, country: "TW", seed: seed))
+            return world
+        }
+        func find(_ sky: MapWeather.Sky) throws -> GameWorld {
+            let seeds: [UInt32] = sky == .typhoon ? Array(1...500) : [7]
+            for seed in seeds {
+                for day in Int64(0)..<720 {
+                    let candidate = try weatherWorld(day: day, seed: seed)
+                    if MapWeather(world: candidate).sky == sky { return candidate }
+                }
+            }
+            return try XCTUnwrap(nil, "no \(sky) day found")
+        }
+
+        var clear = try find(.clear)
+        var rain = try find(.rain)
+        var storm = try find(.thunderstorm)
+        var typhoon = try find(.typhoon)
+
+        XCTAssertEqual(ManualDrive.Rail(world: clear), .dry)
+        XCTAssertEqual(ManualDrive.Rail(world: rain), .wet)
+        XCTAssertEqual(ManualDrive.Rail(world: storm), .storm)
+        XCTAssertEqual(ManualDrive.Rail(world: typhoon), .storm)
+
+        let snowAnchor = GeoAnchor(latitudeDegrees: 66.5, longitudeDegrees: 25.7)
+        clear.setGeoAnchor(snowAnchor)
+        rain.setGeoAnchor(snowAnchor)
+        storm.setGeoAnchor(snowAnchor)
+        typhoon.setGeoAnchor(snowAnchor)
+
+        XCTAssertEqual(ManualDrive.Rail(world: clear), .dry, "clear sky on snow map stays dry")
+        XCTAssertEqual(ManualDrive.Rail(world: rain), .snow)
+        XCTAssertEqual(ManualDrive.Rail(world: storm), .snow)
+        XCTAssertEqual(ManualDrive.Rail(world: typhoon), .snow)
+
+        clear.setDisruptions(nil)
+        XCTAssertEqual(ManualDrive.Rail(world: clear), .dry)
+    }
+
+    func testPostTakeOverScheduledArrivalIsNotEarlierThanTimetable() throws {
+        let (drySession, dryTrain) = try makeSession()
+        drySession.startManualDrive()
+        var dryTime = 0.0
+        XCTAssertTrue(run(drySession, from: &dryTime) { drySession.manualDriveReading?.phase == .driving })
+        let dryTaken = try XCTUnwrap(drySession.manualDriveRun?.driving)
+        let dryTakeover = try XCTUnwrap(drySession.world.manualDriveTakeOver(of: dryTrain))
+        let dryRemaining = Double(dryTakeover.run.seconds - dryTakeover.elapsed)
+        XCTAssertGreaterThanOrEqual(dryTaken.drive.course.scheduled, dryRemaining)
+        XCTAssertGreaterThan(dryTaken.drive.course.scheduled, dryRemaining)
+
+        // Snow/rain rail gives at least as much time as dry rail (never earlier than timetable).
+        let disruptions = Disruptions(level: .standard, country: "TW", seed: 7)!
+        let rainDay = try XCTUnwrap((Int64(0)..<720).first { disruptions.weather(onDay: $0) == .rain })
+        var (snowy, snowTrain) = try world(limits: true, clock: GameClock(now: GameTime(seconds: rainDay * GameTime.secondsPerDay)))
+        snowy.setDisruptions(disruptions)
+        snowy.setGeoAnchor(GeoAnchor(latitudeDegrees: 66.5, longitudeDegrees: 25.7))
+        snowy.setSpeed(.x1)
+
+        let snowSession = GameSession(world: snowy)
+        snowSession.setMap3DOpen(true)
+        snowSession.followTrain(snowTrain)
+        snowSession.startManualDrive()
+        var snowTime = 0.0
+        XCTAssertTrue(run(snowSession, from: &snowTime) { snowSession.manualDriveReading?.phase == .driving })
+        let snowTaken = try XCTUnwrap(snowSession.manualDriveRun?.driving)
+        XCTAssertEqual(snowTaken.drive.course.rail, .snow)
+        let snowTakeover = try XCTUnwrap(snowSession.world.manualDriveTakeOver(of: snowTrain))
+        let snowRemaining = Double(snowTakeover.run.seconds - snowTakeover.elapsed)
+        XCTAssertGreaterThanOrEqual(snowTaken.drive.course.scheduled, snowRemaining)
+        XCTAssertGreaterThan(snowTaken.drive.course.scheduled, dryTaken.drive.course.scheduled)
+    }
+
+    func testClearEndReturnsNilWithoutTrafficControlWhenClearOrAfterArrival() throws {
+        // Traffic control off -> clearEnd is nil.
+        let (uncontrolled, _) = try makeSession()
+        uncontrolled.startManualDrive()
+        var t1 = 0.0
+        XCTAssertTrue(run(uncontrolled, from: &t1) { uncontrolled.manualDriveReading?.phase == .driving })
+        let uncontrolledTaken = try XCTUnwrap(uncontrolled.manualDriveRun?.driving)
+        XCTAssertFalse(uncontrolled.world.isTrafficControlEnabled)
+        XCTAssertNil(uncontrolledTaken.track.clearEnd(in: uncontrolled.world))
+
+        // Traffic control on, single unobstructed train -> clearEnd is nil.
+        var (controlledWorld, train) = try world(limits: true)
+        try controlledWorld.setTrafficControl(true)
+        controlledWorld.setSpeed(.x1)
+        let controlled = GameSession(world: controlledWorld)
+        controlled.setMap3DOpen(true)
+        controlled.followTrain(train)
+        controlled.startManualDrive()
+        var t2 = 0.0
+        XCTAssertTrue(run(controlled, from: &t2) { controlled.manualDriveReading?.phase == .driving })
+        let controlledTaken = try XCTUnwrap(controlled.manualDriveRun?.driving)
+        XCTAssertTrue(controlled.world.isTrafficControlEnabled)
+        XCTAssertNil(controlledTaken.track.clearEnd(in: controlled.world))
+
+        // Once the world's train reaches B (no longer travelling on that leg) -> clearEnd is nil.
+        XCTAssertTrue(run(controlled, from: &t2) {
+            if case .waitingAtStop(let stop, _)? = controlled.world.train(id: train)?.execution { return stop == 1 }
+            return false
+        })
+        XCTAssertNil(controlledTaken.track.clearEnd(in: controlled.world))
     }
 }
