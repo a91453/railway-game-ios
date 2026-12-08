@@ -620,7 +620,7 @@ public enum MapPackStatus: Equatable, Sendable {
         case .downloaded: "used"
         case .earlier: "used: not the version the app lists"
         case let .refused(refusal): "not used: \(refusal)"
-        case let .failed(error): "not fetched: \(error.prefix(200))"
+        case let .failed(error): "not fetched: \(error.prefix(600))"
         case .removed: "removed by the player"
         case .notAsked: "not asked for yet"
         }
