@@ -19,7 +19,7 @@ extension GameWorld {
     /// siding is decision 60's, so it never borrows a track a service runs
     /// the other way. Trip times are not changed, and a point a decision 59
     /// wait already holds is left to it.
-    func planHeadwayOvertakes(_ plan: inout TrafficPlan) {
+    func planHeadwayOvertakes(_ plan: inout TrafficPlan, index: TrafficPointIndex? = nil) {
         // Decision 1199 (TICK-PERF): compute `progress` once per service,
         // index eligible services by station so only trains sharing `slow`'s
         // current station are checked, and precompute `followsRealTimetable`.
@@ -54,7 +54,7 @@ extension GameWorld {
             let slowReal = realTimetable[slow]!
             for fast in candidates where fast != slow {
                 guard let proposal = headwayOvertake(&plan, slow: slow, fast: fast, progresses: progresses,
-                                                     timetabled: slowReal || realTimetable[fast]!) else { continue }
+                                                     timetabled: slowReal || realTimetable[fast]!, index: index) else { continue }
                 // One wait at a point: for the train that comes first.
                 if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == proposal.point }) {
                     if proposal.pass < proposals[old].pass { proposals[old] = (slow, proposal.point, proposal.wait, proposal.pass) }
@@ -109,7 +109,8 @@ extension GameWorld {
     /// is expected to pass there; `nil` when there is none.
     func headwayOvertake(_ plan: inout TrafficPlan, slow s: Int, fast f: Int,
                          progresses: [Int: (point: Int, waiting: Bool, late: Int64)] = [:],
-                         timetabled precomputedTimetabled: Bool? = nil) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
+                         timetabled precomputedTimetabled: Bool? = nil,
+                         index: TrafficPointIndex? = nil) -> (point: Int, wait: ScheduledTrafficWait, pass: Int64)? {
         let l = plan.services[s], x = plan.services[f]
         guard let lp = progresses[s] ?? progress(of: l), let fp = progresses[f] ?? progress(of: x), let arrived = l.train.times?.arrival else { return nil }
         let at = l.points[lp.point]
@@ -174,7 +175,7 @@ extension GameWorld {
         func usable(_ n: Int) -> Bool {
             let c = common[n]
             return choosable(n) && trafficHasSiding(at: l.points[c.l], train: l.train, known: &plan.hasSiding)
-                && overtakeTrackFree(&plan, service: s, at: c.l, departure: max(l.points[c.l].departure, x.points[c.x].departure + fp.late - lp.late + 30))
+                && overtakeTrackFree(&plan, service: s, at: c.l, departure: max(l.points[c.l].departure, x.points[c.x].departure + fp.late - lp.late + 30), index: index)
         }
         var chosen = stride(from: caught, through: 0, by: -1).first(where: usable)
         if chosen == nil {
@@ -259,7 +260,7 @@ extension GameWorld {
         let end = train.movement.remainingEdges.last ?? traversal.edge
         // Already bound for a berth off the straight track there.
         if wait.station == call, end != straight { return nil }
-        guard let chosen = scheduledPath(for: train, from: position, to: call, plan: plan, memo: &memo.paths) else { return nil }
+        guard let chosen = scheduledPath(for: train, from: position, to: call, plan: plan, memo: &memo) else { return nil }
         let chosenEnd = chosen.path.traversals.last?.edge ?? traversal.edge
         guard chosenEnd != straight, chosenEnd != end || chosen.path.end != train.movement.end,
               network.platforms(of: wait.station).contains(where: { $0.edge == chosenEnd })
@@ -301,7 +302,7 @@ extension GameWorld {
         }) else { return nil }
         let straight = trafficStraightBerth(service, at: j).traversal.edge
         guard straight != traversal.edge, !ahead.contains(straight),
-              let chosen = scheduledPath(for: train, from: position, to: train.timetable[stop].station, plan: plan, memo: &memo.paths),
+              let chosen = scheduledPath(for: train, from: position, to: train.timetable[stop].station, plan: plan, memo: &memo),
               chosen.path.traversals.contains(where: { $0.edge == straight })
         else { return nil }
         var moved = train

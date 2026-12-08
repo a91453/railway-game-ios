@@ -191,6 +191,12 @@ extension GameWorld {
         /// Each candidate's ``opposingParts(for:memo:)``, for the last
         /// trains and candidate asked about.
         var opposingParts: [TrainID: (trains: [Train], candidate: Train, parts: OpposingParts)] = [:]
+        /// Decision 1235 (TICK-PERF-2): each candidate's
+        /// ``berthOpposingParts(for:memo:)``, for the last trains and
+        /// candidate asked about: kept apart from ``opposingParts``, which
+        /// the same train is asked of as it would set off along its
+        /// default way in the same step.
+        var berthOpposingParts: [TrainID: (trains: [Train], candidate: Train, parts: OpposingParts)] = [:]
         /// Each train as its last releases of the track it has passed left
         /// it (see ``releasePassedTrack(_:before:distance:memo:)``): its
         /// reservation then held nothing outside its route envelope. A few
@@ -340,6 +346,16 @@ extension GameWorld {
         /// ``GameWorld/trafficPlan(parts:paths:headwayOvertakes:core:)``),
         /// each checked against working them out again.
         var trafficCoresKept = 0
+        /// Decision 1235: how often a scheduled berth path was found with
+        /// the step's memo and the opposing directions asked one by one
+        /// (see ``GameWorld/scheduledBerthPath(_:from:target:stop:normal:plan:berthPenalty:edgePenalty:memo:)``),
+        /// each checked against a memo of its own and the whole set.
+        var berthPathsWithTheStepMemo = 0
+        /// Decision 1235: how often a traffic plan's moves, assigned
+        /// sidings and free overtaking tracks were found from the points
+        /// at one station (see ``GameWorld/TrafficPointIndex``), each
+        /// checked against the scan of every point of every service.
+        var answersFromAStationsPoints = 0
     }
 
     @TaskLocal static var answerAudit: AnswerAudit?
@@ -726,6 +742,19 @@ extension GameWorld {
         if let known = memo.opposingParts[candidate.id], known.candidate == candidate, known.trains == trains { return known.parts }
         let parts = workedOutOpposingParts(for: candidate, memo: &memo)
         memo.opposingParts[candidate.id] = (trains, candidate, parts)
+        return parts
+    }
+
+    /// Decision 1235 (TICK-PERF-2): ``opposingParts(for:memo:)`` for
+    /// `candidate` as ``scheduledBerthPath(_:from:target:stop:normal:plan:berthPenalty:edgePenalty:memo:)``
+    /// asks it (the train standing where it would set off, along its
+    /// usual way), kept in `memo` by the trains and the candidate as they
+    /// are, in a place of its own: the same parts, worked out the same
+    /// way.
+    func berthOpposingParts(for candidate: Train, memo: inout DirectionMemo) -> OpposingParts {
+        if let known = memo.berthOpposingParts[candidate.id], known.candidate == candidate, known.trains == trains { return known.parts }
+        let parts = workedOutOpposingParts(for: candidate, memo: &memo)
+        memo.berthOpposingParts[candidate.id] = (trains, candidate, parts)
         return parts
     }
 

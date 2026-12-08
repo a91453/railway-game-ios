@@ -69,7 +69,9 @@ final class SavedWorldTickReportTests: XCTestCase {
             + "\(holders.unchanged) trains changed left in them as they were); "
             + "\(answers.detoursNotSearched) ways round not searched for were none when searched for (\(answers.detoursSearched) searched for); "
             + "\(answers.heldNotAsked) departures kept from their way without asking were kept when asked; "
-            + "\(answers.trafficCoresKept) traffic plans' meets and overtakes kept were those worked out again\n"
+            + "\(answers.trafficCoresKept) traffic plans' meets and overtakes kept were those worked out again; "
+            + "\(answers.berthPathsWithTheStepMemo) berth paths found with the step's memo were those found with a memo of their own; "
+            + "\(answers.answersFromAStationsPoints) answers from a station's points were those of the scan of every point\n"
         FileHandle.standardError.write(Data(text.utf8))
     }
 

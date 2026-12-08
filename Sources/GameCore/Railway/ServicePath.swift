@@ -634,13 +634,15 @@ extension GameWorld {
     /// in TrainPath remains exact; penalties affect selection only.
     /// `keepingLeft: false` leaves out keeping left (decision 202), for a
     /// line's chosen route.
+    /// Decision 1235: `forbids`, the traversals it may not run along asked
+    /// one at a time, as `forbidden` gives them gathered.
     func trafficPath(from start: TrainPosition, toStation id: StationID, length: Int64,
                      berthPenalty: [Berth: Int64], edgePenalty: [TrackEdgeID: Int64], only: Berth? = nil, eligible: Set<Berth>? = nil,
-                     forbidden: Set<TrackTraversal> = [], keepingLeft: Bool = true) -> TrainPath? {
+                     forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, keepingLeft: Bool = true) -> TrainPath? {
         switch start {
         case .onEdge(let traversal, let offset):
             networkPath(from: traversal, offset: offset, toStation: id, length: length,
-                        forbidden: forbidden, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft)
+                        forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft)
         }
     }
 

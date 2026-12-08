@@ -77,7 +77,22 @@ extension GameWorld {
         /// cannot change meanwhile).
         var tracks: [TrafficSection: Int] = [:]
         var moves: [TrafficMoveKey: [TrafficTrack]] = [:]
+        /// Decision 1235 (TICK-PERF-2): ``trafficMoves(_:service:at:index:)``
+        /// by what it reads of the point asked about (see
+        /// ``TrafficMoveSignature``), kept as the plan is worked out.
+        var movesBySignature: [TrafficMoveSignature: [TrafficTrack]] = [:]
         var sidings: [TrafficMoveKey: [TrafficTrack]] = [:]
+        /// Decision 1235 (TICK-PERF-2): what `moves` and `sidings` keep,
+        /// by service then point, for
+        /// ``trafficMoves(_:service:at:index:)`` and
+        /// ``trafficOvertakeTracks(_:service:at:index:)``: a point asked
+        /// again in a later pass of the overtakes is read without a key
+        /// hashed, and its moves are checked against the scan of every
+        /// point once a plan, when they are first kept, not at every
+        /// asking. Filled as the two are (see
+        /// ``keepTracks(_:in:_:_:of:)``).
+        var movesAt: [[[TrafficTrack]?]] = []
+        var sidingsAt: [[[TrafficTrack]?]] = []
         /// What ``trafficHasSiding(at:train:known:)`` asks of the network,
         /// kept as the plan is worked out.
         var hasSiding: [TrafficSidingQuery: Bool] = [:]
@@ -349,6 +364,43 @@ extension GameWorld {
     struct TrafficCore {
         var key: TrafficCoreKey
         var plan: TrafficPlan
+        /// Decision 1235: the plan's points by station (see
+        /// ``TrafficPointIndex``): they are the services' runs', as the
+        /// key has them.
+        var index: TrafficPointIndex
+    }
+
+    /// Decision 1235 (TICK-PERF-2): the points of a plan's services by
+    /// their station, in service then point order (the order every scan
+    /// of every point of every service goes in), with the plan's
+    /// ``TrafficMeetIndex``. Only the points' stations and whether they
+    /// call are read, which anchoring a departure never moves, so one
+    /// index holds for as long as the plan has the same services with the
+    /// same points: for all of working it out, where each accepted
+    /// overtake built the meets' index twice again and each question of
+    /// a station's tracks went through every point of every service
+    /// (with Taiwan bought whole, 219 services of some forty points).
+    /// Derived, never saved; given to the functions that read it, never
+    /// kept in the plan, which tests change by hand.
+    struct TrafficPointIndex {
+        let meets: TrafficMeetIndex
+        private let byStation: [StationID: [TrafficMeetIndex.Found]]
+
+        init(_ plan: TrafficPlan) {
+            meets = TrafficMeetIndex(plan)
+            var byStation: [StationID: [TrafficMeetIndex.Found]] = [:]
+            for (service, s) in plan.services.enumerated() {
+                for k in s.points.indices {
+                    byStation[s.points[k].station, default: []].append(.init(service: service, point: k))
+                }
+            }
+            self.byStation = byStation
+        }
+
+        /// Every point at `station`, in service then point order.
+        func points(at station: StationID) -> [TrafficMeetIndex.Found] {
+            byStation[station] ?? []
+        }
     }
 
     /// Decision 1039: the edges with a platform of `station`, kept in
@@ -411,9 +463,13 @@ extension GameWorld {
             }
             return .init(run: run, runs: train.execution != nil, first: train.execution?.stop == 0, near: near)
         })
+        // Decision 1235: the points by station, built once for the meets,
+        // every pass of the overtakes and decision 366's overtakes.
+        let index: TrafficPointIndex
         if let kept = core, kept.key == key {
             let services = plan.services
             plan = kept.plan
+            index = kept.index
             for index in plan.services.indices { plan.services[index].train = services[index].train }
             if let audit = Self.answerAudit {
                 audit.trafficCoresKept += 1
@@ -432,21 +488,22 @@ extension GameWorld {
             plan.corridorSpecs = parts.corridorSpecs
             for service in plan.services { plan.kept[service.train.id] = parts.kept[service.train.id]?.first }
             if let known = parts.opposite, known.runs == runs { plan.opposite = known.counts }
-            inferTrafficMeets(&plan)
+            index = TrafficPointIndex(plan)
+            inferTrafficMeets(&plan, index: index)
             // resolveTraTraffic: one meet pass, up to eight overtaking passes;
             // each accepted overtake rebuilds that train's meets immediately.
             // Decision 1199 (TICK-PERF): build the invariant partner/run table
             // once for all eight passes instead of rebuilding it on every pass.
-            let overtakeContext = trafficOvertakeContext(for: plan, lines: &paths.trainLines)
+            let overtakeContext = trafficOvertakeContext(for: plan, lines: &paths.trainLines, index: index)
             for _ in 0..<8 {
                 if !planTrafficOvertakes(&plan, context: overtakeContext) { break }
             }
-            core = TrafficCore(key: key, plan: plan)
+            core = TrafficCore(key: key, plan: plan, index: index)
         }
         defer { parts.keep(plan, runs: runs) }
         // Decision 366: trips of lines that run at a headway.
         // Decision 637: left out only by the report that times it.
-        if headwayOvertakes { planHeadwayOvertakes(&plan) }
+        if headwayOvertakes { planHeadwayOvertakes(&plan, index: index) }
         plan.waits.sort(by: Self.trafficWaitOrder)
         return plan
     }
@@ -573,10 +630,11 @@ extension GameWorld {
     /// calls already meeting the anchor need no extra wait. The advance
     /// anchor (趕它開) makes the other train wait for our actual arrival;
     /// it cannot make a service leave before its timetable (decision 20).
-    func inferTrafficMeets(_ plan: inout TrafficPlan, only id: TrainID? = nil) {
+    func inferTrafficMeets(_ plan: inout TrafficPlan, only id: TrainID? = nil, index: TrafficPointIndex? = nil) {
         // Anchoring moves the times, never the stations or calls, so the
-        // index holds for the whole pass.
-        let meets = TrafficMeetIndex(plan)
+        // index holds for the whole pass. Decision 1235: and for every
+        // pass of a plan, so one given in `index` is the one built here.
+        let meets = index?.meets ?? TrafficMeetIndex(plan)
         for index in plan.services.indices where id == nil || plan.services[index].train.id == id {
             // sections[tracks === 1], derived from the graph: asked only of
             // a point another service calls at, and once, since it walks the
@@ -634,7 +692,7 @@ extension GameWorld {
                 applyTrafficAnchor(&plan.services[index], at: c.point, departure: c.time)
             }
         }
-        inferTrafficDepartureMeets(&plan, only: id)
+        inferTrafficDepartureMeets(&plan, only: id, meets: meets)
     }
 
     /// TICK-2 (`docs/research/TICK_2_2026-11-13.md`): the points of a
@@ -721,8 +779,10 @@ extension GameWorld {
     /// reference advances the passing train's profile; an authoritative
     /// game cannot promise an early arrival. Bind the opposing departure
     /// to that train's actual passage instead (decision 59).
-    func inferTrafficDepartureMeets(_ plan: inout TrafficPlan, only id: TrainID?) {
-        let meets = TrafficMeetIndex(plan)
+    func inferTrafficDepartureMeets(_ plan: inout TrafficPlan, only id: TrainID?, meets known: TrafficMeetIndex? = nil) {
+        // Decision 1235: the index the meets before it read, when given:
+        // they anchored departures, and it reads none.
+        let meets = known ?? TrafficMeetIndex(plan)
         for x in plan.services where id == nil || x.train.id == id {
             for j in 1..<x.points.count where !x.points[j].calls {
                 let p = x.points[j], previous = x.points[j - 1]
@@ -867,9 +927,12 @@ extension GameWorld {
             let runs: [[(ai: Int, bi: Int)]]
         }
         let pairs: [Pair]
+        /// Decision 1235: the plan's points by station (see
+        /// ``TrafficPointIndex``), for all the passes.
+        let index: TrafficPointIndex
     }
 
-    func trafficOvertakeContext(for plan: TrafficPlan, lines known: inout TrainLineIndex) -> TrafficOvertakeContext {
+    func trafficOvertakeContext(for plan: TrafficPlan, lines known: inout TrainLineIndex, index: TrafficPointIndex? = nil) -> TrafficOvertakeContext {
         let prefers = plan.services.map { hasRoutePreferences($0.train, known: &known) }
         let first = plan.services.map { service in
             service.points.indices.reversed().reduce(into: [StationID: Int]()) { $0[service.points[$1].station] = $1 }
@@ -899,7 +962,7 @@ extension GameWorld {
                 }
             }
         }
-        return TrafficOvertakeContext(pairs: pairs)
+        return TrafficOvertakeContext(pairs: pairs, index: index ?? TrafficPointIndex(plan))
     }
 
     /// ``planTrafficOvertakes(_:)``, the trains' lines looked up in `known`
@@ -948,7 +1011,7 @@ extension GameWorld {
                               dep > st.departure, trafficHasSiding(at: st, train: l.train, known: &plan.hasSiding),
                               !plan.waits.contains(where: { $0.train == l.train.id && $0.station == st.station && $0.stop == st.stop && $0.cycle == st.cycle && $0.departure.seconds >= dep })
                         else { continue }
-                        guard overtakeTrackFree(&plan, service: slow, at: lc, departure: dep) else { continue }
+                        guard overtakeTrackFree(&plan, service: slow, at: lc, departure: dep, index: context.index) else { continue }
                         let proposal = Proposal(slow: slow, fast: fast, point: lc, fastPoint: fc, departure: dep, need: need)
                         if let old = proposals.firstIndex(where: { $0.slow == slow && $0.point == lc }) {
                             if proposals[old].departure < dep { proposals[old] = proposal }
@@ -960,7 +1023,7 @@ extension GameWorld {
                 // has, within the slow train's call.
                 if timetabled {
                     for n in 0..<(common.count - 1) {
-                        guard let proposal = timetabledOvertake(&plan, ia, ib, at: common[n], next: common[n + 1], physical: physical) else { continue }
+                        guard let proposal = timetabledOvertake(&plan, ia, ib, at: common[n], next: common[n + 1], physical: physical, index: context.index) else { continue }
                         if let old = proposals.firstIndex(where: { $0.slow == proposal.slow && $0.point == proposal.point }) {
                             if proposals[old].departure < proposal.departure { proposals[old] = proposal }
                         } else { proposals.append(proposal) }
@@ -976,7 +1039,7 @@ extension GameWorld {
             let st = l.points[p.point], fst = f.points[p.fastPoint]
             guard !rebuilt.contains(p.fast), !relied.contains(p.slow),
                   (!rebuilt.contains(p.slow) || (p.departure - st.arrival <= 600 && fst.arrival - st.arrival >= p.need)),
-                  overtakeTrackFree(&plan, service: p.slow, at: p.point, departure: p.departure),
+                  overtakeTrackFree(&plan, service: p.slow, at: p.point, departure: p.departure, index: context.index),
                   trafficStopBuildable(l, at: p.point, departure: p.departure)
             else { continue }
             plan.waits.removeAll { $0.train == l.train.id && $0.station == st.station && $0.stop == st.stop && $0.cycle == st.cycle }
@@ -985,7 +1048,7 @@ extension GameWorld {
                                                    kind: .overtake, departure: GameTime(seconds: p.departure), clearance: 30, hold: p.hold))
             applyTrafficAnchor(&plan.services[p.slow], at: p.point, departure: p.departure)
             rebuilt.insert(p.slow); relied.insert(p.fast); changed = true
-            inferTrafficMeets(&plan, only: l.train.id)
+            inferTrafficMeets(&plan, only: l.train.id, index: context.index)
         }
         return changed
     }
@@ -1020,7 +1083,7 @@ extension GameWorld {
     /// and a real timetable passes its slow trains at their calls. Asked
     /// only with block sections on.
     func timetabledOvertake(_ plan: inout TrafficPlan, _ ia: Int, _ ib: Int, at point: (ai: Int, bi: Int), next: (ai: Int, bi: Int),
-                            physical: Bool) -> TrafficOvertakeProposal? {
+                            physical: Bool, index: TrafficPointIndex? = nil) -> TrafficOvertakeProposal? {
         guard next.ai == point.ai + 1, next.bi == point.bi + 1 else { return nil }
         let pa = plan.services[ia].points[point.ai], pb = plan.services[ib].points[point.bi]
         let slow: Int, fast: Int, sp: Int, fp: Int
@@ -1040,7 +1103,7 @@ extension GameWorld {
         let departure = Self.saturating(GameTime(seconds: fst.departure), plus: 30).seconds
         guard departure > st.arrival, trafficHasSiding(at: st, train: l.train, known: &plan.hasSiding),
               !plan.waits.contains(where: { $0.train == l.train.id && $0.station == st.station && $0.stop == st.stop && $0.cycle == st.cycle && $0.departure.seconds >= departure }),
-              overtakeTrackFree(&plan, service: slow, at: sp, departure: departure)
+              overtakeTrackFree(&plan, service: slow, at: sp, departure: departure, index: index)
         else { return nil }
         return TrafficOvertakeProposal(slow: slow, fast: fast, point: sp, fastPoint: fp, departure: departure, need: 0, hold: Self.timetabledOvertakeHold)
     }
@@ -1155,11 +1218,15 @@ extension GameWorld {
     static let trafficStationPenalty: Int64 = 25_600
     static let trafficMismatchPenalty: Int64 = 51_200
 
-    func scheduledPath(for train: Train, from start: TrainPosition, to call: StationID, plan: TrafficPlan, memo: inout PathMemo) -> (path: TrainPath, seconds: Int64?)? {
+    /// Decision 1235 (TICK-PERF-2): `memo` is the whole memo, not its
+    /// paths alone, so that the way to a berth clear of an overtake reads
+    /// the other trains' ways from it (see
+    /// ``scheduledBerthPath(_:from:target:stop:normal:plan:berthPenalty:edgePenalty:memo:)``).
+    func scheduledPath(for train: Train, from start: TrainPosition, to call: StationID, plan: TrafficPlan, memo: inout DirectionMemo) -> (path: TrainPath, seconds: Int64?)? {
         // Without a wait nothing is costed or retimed, so there is no
         // scheduled way to work out.
         guard !plan.waits.isEmpty, let execution = train.execution, let service = plan.services.first(where: { $0.train.id == train.id }),
-              let normal = path(from: start, toStation: call, length: train.length, memo: &memo) else { return nil }
+              let normal = path(from: start, toStation: call, length: train.length, memo: &memo.paths) else { return nil }
         let stop: Int
         if case .waitingAtStop = execution { stop = train.call(after: execution.stop, cycle: execution.cycle)?.stop ?? execution.stop }
         else { stop = execution.stop }
@@ -1169,7 +1236,7 @@ extension GameWorld {
         var bestDistance: Int64 = .max
         for wait in waits {
             if train.trafficVisits.contains(where: { $0.station == wait.station && $0.stop == stop && $0.cycle == wait.cycle && $0.departure != nil }) { continue }
-            guard let to = path(from: start, toStation: wait.station, length: train.length, memo: &memo), to.distance > 0,
+            guard let to = path(from: start, toStation: wait.station, length: train.length, memo: &memo.paths), to.distance > 0,
                   to.distance < normal.distance, to.distance < bestDistance else { continue }
             bestDistance = to.distance
             target = wait.station
@@ -1206,10 +1273,10 @@ extension GameWorld {
             p.calls && p.stop == execution.stop && p.departure != train.scheduledDeparture(of: p.stop, cycle: p.cycle).seconds
         }
         guard timingChanged || !berthPenalty.isEmpty || !edgePenalty.isEmpty || target != call,
-              let chosen = scheduledBerthPath(train, from: start, target: target, stop: stop, normal: normal, plan: plan, berthPenalty: berthPenalty, edgePenalty: edgePenalty)
+              let chosen = scheduledBerthPath(train, from: start, target: target, stop: stop, normal: normal, plan: plan, berthPenalty: berthPenalty, edgePenalty: edgePenalty, memo: &memo)
         else { return nil }
         let there = placement(TrainPlacement(position: start, trailEdges: train.trailEdges, length: train.length), after: chosen)
-        let onward = target == call ? 0 : path(from: there.position, toStation: call, length: train.length, memo: &memo)?.distance
+        let onward = target == call ? 0 : path(from: there.position, toStation: call, length: train.length, memo: &memo.paths)?.distance
         guard let onward, chosen.distance <= normal.distance + Self.detourAllowance - onward else { return nil }
         let seconds: Int64?
         if let point = targetPoint {

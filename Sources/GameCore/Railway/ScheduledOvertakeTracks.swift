@@ -55,6 +55,107 @@ extension GameWorld {
     /// The dispatch-table equivalent: routes actually used by nominal
     /// services with the same previous/next stations and stop/pass kind.
     /// Keep every possibility, rather than picking a convenient one.
+    ///
+    /// Decision 1235 (TICK-PERF-2): with the plan's points by station
+    /// (`index`), only the points at this station are gone through, in
+    /// the order the scan of every point of every service goes in, and
+    /// the answer is kept by what is read of the point (see
+    /// ``TrafficMoveSignature``); without one, the scan below.
+    func trafficMoves(_ plan: inout TrafficPlan, service s: Int, at j: Int, index: TrafficPointIndex?) -> [TrafficTrack] {
+        guard let index else { return trafficMoves(&plan, service: s, at: j) }
+        if let kept = Self.keptTracks(plan.movesAt, s, j) { return kept }
+        let moves = movesOfSignature(&plan, service: s, at: j, index: index)
+        // Kept as the scan keeps them too, so that both read one answer.
+        plan.moves[TrafficMoveKey(service: s, point: j)] = moves
+        Self.keepTracks(moves, in: &plan.movesAt, s, j, of: plan.services)
+        return moves
+    }
+
+    /// What is kept in `table` for point `j` of service `s` (decision 1235).
+    static func keptTracks(_ table: [[[TrafficTrack]?]], _ s: Int, _ j: Int) -> [TrafficTrack]? {
+        guard s < table.count, j < table[s].count else { return nil }
+        return table[s][j]
+    }
+
+    /// Keeps `tracks` in `table` for point `j` of service `s` (decision
+    /// 1235). A table of another number of services is begun again: it
+    /// was filled for a plan with other services.
+    static func keepTracks(_ tracks: [TrafficTrack], in table: inout [[[TrafficTrack]?]], _ s: Int, _ j: Int, of services: [TrafficService]) {
+        if table.count != services.count { table = services.map { Array(repeating: nil, count: $0.points.count) } }
+        guard j < table[s].count else { return }
+        table[s][j] = tracks
+    }
+
+    /// ``trafficMoves(_:service:at:index:)`` by what is read of the point
+    /// (see ``TrafficMoveSignature``), worked out from the points at its
+    /// station the first time a point of that signature asks.
+    private func movesOfSignature(_ plan: inout TrafficPlan, service s: Int, at j: Int, index: TrafficPointIndex) -> [TrafficTrack] {
+        let point = plan.services[s].points[j]
+        let before = j > 0 ? plan.services[s].points[j - 1].station : nil
+        let after = j + 1 < plan.services[s].points.count ? plan.services[s].points[j + 1].station : nil
+        let signature = TrafficMoveSignature(station: point.station, calls: point.calls, before: before, after: after)
+        if let kept = plan.movesBySignature[signature] {
+            if let audit = Self.answerAudit {
+                audit.checked += 1
+                audit.answersFromAStationsPoints += 1
+                var copy = plan
+                copy.moves[TrafficMoveKey(service: s, point: j)] = nil
+                precondition(Self.sameTracks(trafficMoves(&copy, service: s, at: j), kept),
+                             "the moves kept for a point's stations are not the moves the scan of every point finds")
+            }
+            return kept
+        }
+        var moves: [TrafficTrack] = []
+        for found in index.points(at: point.station) {
+            let n = found.service, k = found.point
+            let p = plan.services[n].points[k]
+            guard p.calls == point.calls,
+                  (k > 0 ? plan.services[n].points[k - 1].station : nil) == before,
+                  (k + 1 < plan.services[n].points.count ? plan.services[n].points[k + 1].station : nil) == after else { continue }
+            var berth = p.berth
+            // A train already standing at its first call uses that
+            // physical track, as the bound dispatch route does.
+            if k == 0, plan.services[n].train.execution?.stop == 0 {
+                let train = plan.services[n].train
+                if isStopped(train, at: p.station), case .onEdge(let run, let offset)? = train.position {
+                    berth = Berth(traversal: run, offset: offset)
+                }
+            }
+            if let move = keptTrafficTrack(&plan, service: n, at: k, berth: berth),
+               !moves.contains(where: { $0.route == move.route }) { moves.append(move) }
+        }
+        if let audit = Self.answerAudit {
+            audit.checked += 1
+            audit.answersFromAStationsPoints += 1
+            var copy = plan
+            copy.moves[TrafficMoveKey(service: s, point: j)] = nil
+            precondition(Self.sameTracks(trafficMoves(&copy, service: s, at: j), moves),
+                         "the moves found from the points at a station are not the moves the scan of every point finds")
+        }
+        plan.movesBySignature[signature] = moves
+        return moves
+    }
+
+    /// Decision 1235 (TICK-PERF-2): what ``trafficMoves(_:service:at:)``
+    /// reads of the point it is asked about: its station, whether it
+    /// calls there, and the stations of the points before and after it.
+    /// Everything else it reads is every service's points and trains, the
+    /// same whichever point asks, so two points with the same signature
+    /// have the same moves: with Taiwan bought whole some 9,000 points
+    /// have a few hundred signatures, and each was scanned for apart.
+    struct TrafficMoveSignature: Hashable {
+        var station: StationID
+        var calls: Bool
+        var before: StationID?
+        var after: StationID?
+    }
+
+    /// Whether two lists of tracks are the same, in order (an audit's
+    /// comparison, decision 1235).
+    static func sameTracks(_ a: [TrafficTrack], _ b: [TrafficTrack]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { $0.berth == $1.berth && $0.body == $1.body && $0.route == $1.route }
+    }
+
     func trafficMoves(_ plan: inout TrafficPlan, service s: Int, at j: Int) -> [TrafficTrack] {
         let key = TrafficMoveKey(service: s, point: j)
         if let kept = plan.moves[key] { return kept }
@@ -83,9 +184,15 @@ extension GameWorld {
         return moves
     }
 
-    func trafficOvertakeTracks(_ plan: inout TrafficPlan, service s: Int, at j: Int) -> [TrafficTrack] {
+    func trafficOvertakeTracks(_ plan: inout TrafficPlan, service s: Int, at j: Int, index: TrafficPointIndex? = nil) -> [TrafficTrack] {
+        // Decision 1235: with the points known by station, what `sidings`
+        // keeps is kept by service then point too, and read from there.
+        if index != nil, let kept = Self.keptTracks(plan.sidingsAt, s, j) { return kept }
         let key = TrafficMoveKey(service: s, point: j)
-        if let kept = plan.sidings[key] { return kept }
+        if let kept = plan.sidings[key] {
+            if index != nil { Self.keepTracks(kept, in: &plan.sidingsAt, s, j, of: plan.services) }
+            return kept
+        }
         let service = plan.services[s], point = service.points[j]
         guard trafficHasSiding(at: point, train: service.train, known: &plan.hasSiding) else { return [] }
         // Decision 637: the traversals services other than this one run the
@@ -99,7 +206,7 @@ extension GameWorld {
         // Decision 526: where keeping left takes the train off the straight
         // way, the track it keeps to is the loop and the straight way is the
         // main a passing train keeps to (see ``trafficStraightBerth(_:at:)``).
-        let assignedSiding = trafficAssignedSiding(plan, service: s, at: j)
+        let assignedSiding = trafficAssignedSiding(plan, service: s, at: j, index: index)
             || keptStraightBerth(&plan, service: s, at: j).traversal.edge != point.berth.traversal.edge
         let tracks = berths(of: point.station, length: service.train.length).compactMap { berth -> TrafficTrack? in
             guard berth.traversal.edge != point.berth.traversal.edge || assignedSiding,
@@ -110,6 +217,7 @@ extension GameWorld {
             return track
         }
         plan.sidings[key] = tracks
+        if index != nil { Self.keepTracks(tracks, in: &plan.sidingsAt, s, j, of: plan.services) }
         return tracks
     }
 
@@ -143,12 +251,30 @@ extension GameWorld {
     /// An explicit stopping track may already be the passing place. The
     /// other train's same directed station corridor supplies the main;
     /// availability still checks every peer movement and the whole body.
-    func trafficAssignedSiding(_ plan: TrafficPlan, service s: Int, at j: Int) -> Bool {
+    func trafficAssignedSiding(_ plan: TrafficPlan, service s: Int, at j: Int, index: TrafficPointIndex? = nil) -> Bool {
         let service = plan.services[s], p = service.points[j]
         guard p.stop > 0, j > 0, j + 1 < service.points.count,
               let route = routePreference(for: service.train, from: p.stop - 1, to: p.stop),
               (route.platform.station == p.station && route.platform.edge == p.berth.traversal.edge) || route.tracks.contains(p.berth.traversal) else { return false }
         let before = service.points[j - 1].station, after = service.points[j + 1].station
+        // Decision 1235: only the points at this station, when they are
+        // known by station; whether there is such a point is the same in
+        // any order.
+        if let index {
+            let found = index.points(at: p.station).contains { found in
+                let k = found.point, other = plan.services[found.service]
+                guard other.train.id != service.train.id, k > 0, k + 1 < other.points.count else { return false }
+                return other.points[k].berth.traversal.edge != p.berth.traversal.edge
+                    && other.points[k - 1].station == before && other.points[k + 1].station == after
+            }
+            if let audit = Self.answerAudit {
+                audit.checked += 1
+                audit.answersFromAStationsPoints += 1
+                precondition(found == trafficAssignedSiding(plan, service: s, at: j),
+                             "an assigned siding found from the points at a station is not what the scan of every point finds")
+            }
+            return found
+        }
         for other in plan.services where other.train.id != service.train.id {
             for k in other.points.indices where k > 0 && k + 1 < other.points.count {
                 let point = other.points[k]
@@ -252,6 +378,59 @@ extension GameWorld {
     /// Source reachability of blocked-track masks. Reject if *any* choice
     /// of the peers' known routes can cover all candidates. Bounds are
     /// inclusive; earlier planned dwell wins (arrival, then train ID).
+    ///
+    /// Decision 1235 (TICK-PERF-2): with the plan's points by station
+    /// (`index`), only the peers' points at this station are gone
+    /// through, in the order the scan of every point of every service
+    /// goes in; without one, the scan below.
+    func overtakeTrackFree(_ plan: inout TrafficPlan, service s: Int, at j: Int, departure: Int64, index: TrafficPointIndex?) -> Bool {
+        guard let index else { return overtakeTrackFree(&plan, service: s, at: j, departure: departure) }
+        let free = indexedOvertakeTrackFree(&plan, service: s, at: j, departure: departure, index: index)
+        if let audit = Self.answerAudit {
+            audit.checked += 1
+            audit.answersFromAStationsPoints += 1
+            // The scan of every point, with the tracks and the moves the
+            // plan now keeps (each checked against its own scan when it
+            // was kept): what is checked here is which points are gone
+            // through, and in what order.
+            var copy = plan
+            precondition(free == overtakeTrackFree(&copy, service: s, at: j, departure: departure),
+                         "an overtake's track found free from the points at a station is not what the scan of every point finds")
+        }
+        return free
+    }
+
+    private func indexedOvertakeTrackFree(_ plan: inout TrafficPlan, service s: Int, at j: Int, departure: Int64, index: TrafficPointIndex) -> Bool {
+        let point = plan.services[s].points[j], id = plan.services[s].train.id
+        let tracks = trafficOvertakeTracks(&plan, service: s, at: j, index: index)
+        guard !tracks.isEmpty, tracks.count <= 30 else { return false }
+        let lo = Self.saturating(GameTime(seconds: point.arrival), plus: -30).seconds
+        let hi = Self.saturating(GameTime(seconds: departure), plus: 30).seconds
+        var reach: Set<UInt32> = [0]
+        let full = (UInt32(1) << tracks.count) - 1
+        for found in index.points(at: point.station) where found.service != s {
+            let other = found.service, k = found.point
+            let p = plan.services[other].points[k]
+            guard p.departure >= lo, p.arrival <= hi else { continue }
+            let peer = plan.services[other].train.id
+            if plan.waits.contains(where: { $0.kind == .overtake && $0.train == peer && $0.station == p.station && $0.stop == p.stop && $0.cycle == p.cycle }) {
+                if p.arrival < point.arrival || (p.arrival == point.arrival && peer < id) { return false }
+                continue
+            }
+            let moves = trafficMoves(&plan, service: other, at: k, index: index)
+            guard !moves.isEmpty else { return false }
+            var next: Set<UInt32> = []
+            for move in moves {
+                var mask: UInt32 = 0
+                for i in tracks.indices where network.fouls(tracks[i].body, move.route) { mask |= UInt32(1) << i }
+                for prior in reach { next.insert(prior | mask) }
+            }
+            reach = next
+            if reach.contains(full) { return false }
+        }
+        return !reach.contains(full)
+    }
+
     func overtakeTrackFree(_ plan: inout TrafficPlan, service s: Int, at j: Int, departure: Int64) -> Bool {
         let service = plan.services[s], point = service.points[j]
         let tracks = trafficOvertakeTracks(&plan, service: s, at: j)
@@ -288,6 +467,28 @@ extension GameWorld {
     func scheduledBerthPath(_ train: Train, from start: TrainPosition, target: StationID, stop: Int,
                             normal: TrainPath, plan: TrafficPlan,
                             berthPenalty: [Berth: Int64], edgePenalty: [TrackEdgeID: Int64]) -> TrainPath? {
+        var memo = DirectionMemo()
+        return scheduledBerthPath(train, from: start, target: target, stop: stop, normal: normal, plan: plan,
+                                  berthPenalty: berthPenalty, edgePenalty: edgePenalty, memo: &memo)
+    }
+
+    /// ``scheduledBerthPath(_:from:target:stop:normal:plan:berthPenalty:edgePenalty:)``
+    /// with what the other trains and the lines are planned along taken
+    /// from `memo` (decision 1235, TICK-PERF-2). It was worked out with a
+    /// memo of its own each time: every other train's way on and every
+    /// line's plan searched for again, for each departure with an overtake
+    /// ahead of it, at every step it was kept (a fifth of a tick of Taiwan
+    /// bought whole at 08:00). Each is a pure answer of what `memo` keeps
+    /// it by (the train as it is, the plan, the network and the lines,
+    /// which do not change within a memo; see
+    /// ``opposingParts(for:memo:)``), so the step's memo gives the
+    /// answers a new one works out. The traversals the way may not run
+    /// along are asked one at a time (see ``berthOpposingParts(for:memo:)``),
+    /// as ``alternativeRoute(of:to:avoiding:keepingNoWay:memo:)`` asks
+    /// them (decision 1038), not gathered into one set for every search.
+    func scheduledBerthPath(_ train: Train, from start: TrainPosition, target: StationID, stop: Int,
+                            normal: TrainPath, plan: TrafficPlan,
+                            berthPenalty: [Berth: Int64], edgePenalty: [TrackEdgeID: Int64], memo: inout DirectionMemo) -> TrainPath? {
         guard let wait = plan.waits.first(where: { $0.kind == .overtake && $0.train == train.id && $0.station == target && $0.stop == stop }),
               let s = plan.services.firstIndex(where: { $0.train.id == train.id }),
               let j = plan.services[s].points.firstIndex(where: { $0.station == target && $0.stop == stop && $0.cycle == wait.cycle }) else {
@@ -319,16 +520,35 @@ extension GameWorld {
         }
         // `normal` sets off from `start`, where a reversing stop has turned
         // the train round.
-        var memo = DirectionMemo(), candidate = train
+        var candidate = train
         candidate.position = start
         follow(normal, &candidate)
-        let forbidden = opposingServiceTraversals(for: candidate, memo: &memo)
         let eligible = Set(tracks.filter { !network.fouls($0.body, avoid) }.map(\.berth))
+        // Decision 1235: a traversal is one of
+        // ``opposingServiceTraversals(for:memo:)`` when some part runs it
+        // the other way and it is none of the candidate's default ways:
+        // that set is every part's traversals turned round, less the
+        // default ways, and turning round twice gives the traversal back.
+        let parts = berthOpposingParts(for: candidate, memo: &memo)
+        let forbids = { (traversal: TrackTraversal) -> Bool in
+            !parts.defaultWays.contains(traversal) && parts.directions.contains { $0.contains(traversal.reversed) }
+        }
         // One search across all safe berths retains V3's generalized costs
         // and route-level tie order; geometric distance alone is insufficient.
-        return trafficPath(from: start, toStation: target, length: train.length,
-                           berthPenalty: berthPenalty, edgePenalty: edgePenalty,
-                           eligible: eligible, forbidden: forbidden)
+        let chosen = trafficPath(from: start, toStation: target, length: train.length,
+                                 berthPenalty: berthPenalty, edgePenalty: edgePenalty,
+                                 eligible: eligible, forbids: forbids)
+        if let audit = Self.answerAudit {
+            audit.checked += 1
+            audit.berthPathsWithTheStepMemo += 1
+            var fresh = DirectionMemo()
+            let forbidden = opposingServiceTraversals(for: candidate, memo: &fresh)
+            let worked = trafficPath(from: start, toStation: target, length: train.length,
+                                     berthPenalty: berthPenalty, edgePenalty: edgePenalty,
+                                     eligible: eligible, forbidden: forbidden)
+            precondition(worked == chosen, "a scheduled berth path found with the step's memo is not the path worked out again")
+        }
+        return chosen
     }
 
 }
