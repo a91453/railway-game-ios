@@ -97,9 +97,9 @@ final class UndergroundStationsTests: XCTestCase {
         XCTAssertEqual(Map3DOldIslandModule.modules(along: 220).count, 5)
 
         // Drawn, in the base mesh (decision 394's cab view underground
-        // keeps it): the platform's top at its height, the ceiling's lamps
-        // lit, and on the island's middle, between the platform's top and
-        // the ceiling, the old module's furniture.
+        // keeps it): the platform's top at its height, the vaulted dome's
+        // ceiling lamps lit, and on the island's middle the B2/B1 escalators
+        // and station structure (decision 1241).
         let rails = stations.platforms[0].line[0].y
         let middle = box.path[box.path.count / 2], across = Map3DMesh.acrossDirections(box.path)[box.path.count / 2]
         let island = (box.left + box.right) / 2
@@ -108,10 +108,10 @@ final class UndergroundStationsTests: XCTestCase {
             for index in chunk.mesh.indices.prefix(chunk.baseIndexCount) {
                 let vertex = chunk.mesh.vertices[Int(index)]
                 let point = Map3DPoint(vertex.x, vertex.y, vertex.z), height = vertex.y - rails
-                guard abs(height) < 8, abs((point - middle).dot(across) - island) < 1.3 else { continue }
+                guard abs(height) < 15, abs((point - middle).dot(across) - island) < 1.3 else { continue }
                 if abs(height - Map3DScene.Builder.platformHeight) < 0.02 { paving += 1 }
                 if vertex.glows, height > 5 { lamps += 1 }
-                if height > Map3DScene.Builder.platformHeight + 0.1, height < Stations.ceiling - 0.2, !vertex.glows { furniture += 1 }
+                if height > Map3DScene.Builder.platformHeight + 0.1, height < 12, !vertex.glows { furniture += 1 }
             }
         }
         XCTAssertGreaterThan(paving, 0, "the island drawn")
@@ -167,7 +167,7 @@ final class UndergroundStationsTests: XCTestCase {
             for triangle in stride(from: 0, to: chunk.baseIndexCount, by: 3) {
                 let corners = (0..<3).map { Int(mesh.indices[triangle + $0]) }
                 let points = corners.map { mesh.vertices[$0] }
-                guard points.allSatisfy({ $0.y <= rails + 9 && $0.y >= rails - 3 && abs($0.z - island) < 40
+                guard points.allSatisfy({ $0.y <= rails + 15 && $0.y >= rails - 3 && abs($0.z - island) < 40
                     && $0.x > xs.min()! - 120 && $0.x < xs.max()! + 120 }) else { continue }
                 for corner in corners {
                     if kept[corner] == nil {

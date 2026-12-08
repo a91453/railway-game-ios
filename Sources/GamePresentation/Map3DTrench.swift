@@ -159,6 +159,32 @@ struct Map3DTrenches: Sendable {
         self.cells = cells
     }
 
+    /// Decision 1241: ground cutout openings (for example, open-stair
+    /// underground station exits) punched out of terrain and base-map streets.
+    init(cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)]) {
+        runs = []
+        portalEnds = []
+        bores = []
+        var pieces: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
+        var cells: [Map3DScene.ChunkKey: [Int]] = [:]
+        for cutout in cutouts {
+            let ring = Self.hull(cutout.ring)
+            guard ring.count >= 3 else { continue }
+            let xs = ring.map(\.x), zs = ring.map(\.z)
+            let index = pieces.count
+            pieces.append((ring, cutout.floor, cutout.along))
+            let low = Map3DTrackCover.key(x: Float(xs.min()!), z: Float(zs.min()!))
+            let high = Map3DTrackCover.key(x: Float(xs.max()!), z: Float(zs.max()!))
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    cells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(index)
+                }
+            }
+        }
+        self.pieces = pieces
+        self.cells = cells
+    }
+
     var isEmpty: Bool { pieces.isEmpty }
 
     /// Decision 1196: removes embedded-track trench sections where `drop` holds
@@ -424,6 +450,7 @@ extension Map3DScene.Builder {
         var list = [trackCover.trenches]
         if roadCuts { list.append(state.roadGrade.cuts) }
         if roadBedCuts { list.append(state.roadBed.cuts) }
+        if !state.underground.exitCuts.isEmpty { list.append(state.underground.exitCuts) }
         for trenches in list where !trenches.isEmpty {
             var next: [[Map3DBaseMap.Point]] = [], touched = false
             for part in parts ?? [polygon] {
@@ -455,6 +482,7 @@ extension Map3DScene.Builder {
         var all = [trackCover.trenches]
         if roadCuts { all.append(state.roadGrade.cuts) }
         if roadBedCuts { all.append(state.roadBed.cuts) }
+        if !state.underground.exitCuts.isEmpty { all.append(state.underground.exitCuts) }
         guard all.contains(where: { !$0.pieces(minX: xs.min()!, minZ: zs.min()!, maxX: xs.max()!, maxZ: zs.max()!).isEmpty }) else {
             return (points, triangles)
         }

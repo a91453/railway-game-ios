@@ -357,6 +357,16 @@ extension Map3DScene.Builder {
     /// Decision 976: the underground stations, kept while the scene is
     /// built (``LayerStates/underground``).
     struct UndergroundState {
+        /// Decision 1241: planned street-level entrance exits with ground
+        /// cutout geometry so terrain and streets clear the stair opening.
+        struct PlannedExit: Sendable {
+            let point: Map3DPoint
+            let forward: Map3DPoint
+            let depth: Float
+            let skirtDrop: Float
+            let entryDrop: Float
+        }
+
         /// Decision 860: the underground platforms as laid, for their
         /// props and screen doors (``addPlatformProps``) only: no canopy,
         /// building, street or shop stands by them as by those above.
@@ -364,6 +374,10 @@ extension Map3DScene.Builder {
         /// Decision 860: the underground platforms and their stations'
         /// boxes, from the whole network.
         var undergroundStations = Map3DUndergroundStations()
+        /// Decision 1241: street exits planned before `addGround` and the
+        /// corresponding `ground_cutout_xy` stairwell cuts.
+        var exits: [StationID: [PlannedExit]] = [:]
+        var exitCuts = Map3DTrenches()
     }
 
     /// Decision 860: the underground platforms, solid, and each station's
@@ -422,16 +436,196 @@ extension Map3DScene.Builder {
         }
     }
 
-    /// `box`: its floor, walls, band, ceiling and lamps, an island's
-    /// columns, and its two head walls round the bores' openings; where
-    /// the drawn ground does not cover it, a bank of earth over it, as
-    /// over a bore (decision 359).
-    private mutating func addUndergroundBox(_ box: Map3DUndergroundStations.Box, platforms: [Map3DUndergroundStations.Platform]) {
+    /// `box`: vaulted modular dome cavern (`dome-b2`, `dome-b2-ext`, `dome-b1`,
+    /// `dome-side-seal`) for straight deep island stations, or flat cavern box with
+    /// `platform-wide` island modules and adjacent `hall-s`/`hall-l` concourses when
+    /// terrain cover, curvature, or track layout requires it (decision 1241).
+    private mutating func addUndergroundBox(_ box: Map3DUndergroundStations.Box, platforms: [Map3DUndergroundStations.Platform],
+                                            includeRoof: Bool = true) {
+        typealias Station = Map3DUndergroundStations
+        let path = box.path
+        var islands: [(across: Float, from: Float, to: Float, width: Float)] = []
+        for index in box.platforms {
+            let platform = platforms[index]
+            guard platform.island, 2 * platform.width >= Station.furnishedIsland,
+                  let first = Station.locate(platform.line[0], along: path),
+                  let last = Station.locate(platform.line[platform.line.count - 1], along: path),
+                  let middle = Station.locate(platform.line[platform.line.count / 2], along: path) else { continue }
+            let side: Float = platform.offset >= 0 ? 1 : -1
+            let turned: Float = (last.along >= first.along) ? 1 : -1
+            let centre = middle.across + turned * (platform.offset + side * platform.width / 2)
+            guard !islands.contains(where: { abs($0.across - centre) < 0.5 }) else { continue }
+            islands.append((centre, min(first.along, last.along), max(first.along, last.along), 2 * platform.width))
+        }
+
+        let railsY = path[path.count / 2].y
+        let minGround = path.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        let coverDepth = minGround - railsY
+        let boxWidth = box.right - box.left
+
+        if islands.count == 1, islands[0].width >= 4.0, boxWidth >= 14.5, coverDepth >= 11.2,
+           let chord = Self.straightChord(of: path), chord.length >= 40 {
+            addVaultedIslandBox(box, chord: chord, railsY: railsY, coverDepth: coverDepth, includeRoof: includeRoof)
+            return
+        }
+
+        addProceduralBox(box, platforms: platforms, islands: islands, railsY: railsY, coverDepth: coverDepth, includeRoof: includeRoof)
+    }
+
+    private static func straightChord(of path: [Map3DPoint], tolerance: Float = 1.5)
+        -> (start: Map3DPoint, end: Map3DPoint, forward: Map3DPoint, right: Map3DPoint, left: Map3DPoint, length: Float)? {
+        guard let first = path.first, let last = path.last else { return nil }
+        let span = Map3DPoint(last.x - first.x, 0, last.z - first.z)
+        let len = span.length
+        guard len > 1, let forward = span.normalized else { return nil }
+        let right = Map3DPoint(-forward.z, 0, forward.x)
+        let left = Map3DPoint.up.cross(forward)
+        for p in path {
+            let dev = abs((p - first).dot(right))
+            if dev > tolerance { return nil }
+        }
+        return (first, last, forward, right, left, len)
+    }
+
+    private func isClearForAnnex(centerXZ: Map3DPoint, forward: Map3DPoint, left: Map3DPoint,
+                                 halfX: Float, yRange: ClosedRange<Float>, zRange: ClosedRange<Float>,
+                                 excluding station: StationID) -> Bool {
+        for other in state.underground.undergroundStations.platforms where other.station != station {
+            for pt in other.line {
+                guard zRange.contains(pt.y) else { continue }
+                let d = pt - centerXZ
+                let dx = abs(d.dot(forward))
+                let dy = d.dot(left)
+                if dx <= halfX + 4.0 && dy >= yRange.lowerBound - 4.0 && dy <= yRange.upperBound + 4.0 {
+                    return false
+                }
+            }
+        }
+        for piece in trackCover.pieces {
+            for pt in [piece.a, piece.b] {
+                guard zRange.contains(pt.y) else { continue }
+                let d = pt - centerXZ
+                let dx = abs(d.dot(forward))
+                let dy = d.dot(left)
+                if dx <= halfX + 4.0 && dy >= yRange.lowerBound - 4.0 && dy <= yRange.upperBound + 4.0 {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    /// Decision 1241: vaulted dome cavern (`dome-b2`, `dome-b2-ext`, centered `dome-b1`,
+    /// linearly scaled `dome-side-seal`) with arched end head walls round the tunnel bores.
+    private mutating func addVaultedIslandBox(_ box: Map3DUndergroundStations.Box,
+                                              chord: (start: Map3DPoint, end: Map3DPoint, forward: Map3DPoint, right: Map3DPoint, left: Map3DPoint, length: Float),
+                                              railsY: Float, coverDepth: Float, includeRoof: Bool) {
+        let midAcross = (box.left + box.right) * 0.5
+        let baseOriginXZ = chord.start + chord.right * midAcross
+        let origin = Map3DPoint(baseOriginXZ.x, railsY - Map3DOldUndergroundStation.domeRailLocalZ, baseOriginXZ.z)
+        let yScale = (box.right - box.left) / Map3DOldUndergroundStation.domeOuterWidth
+
+        let total = chord.length
+        var centralStart: Float = 0
+        if total >= 60 {
+            centralStart = min(max(20, (total * 0.5 - 10).rounded()), total - 40)
+            if centralStart < 12 { centralStart = 0 }
+        }
+        let centralEnd = centralStart + 20
+        let postB1End = centralEnd + 20
+
+        func tileSpan(from a: Float, to b: Float) -> [(start: Float, end: Float)] {
+            let len = b - a
+            guard len > 1 else { return [] }
+            let count = max(1, Int((len / Map3DOldUndergroundStation.domeBayLength).rounded()))
+            let step = len / Float(count)
+            return (0..<count).map { (a + Float($0) * step, a + Float($0 + 1) * step) }
+        }
+
+        var bays = tileSpan(from: 0, to: centralStart)
+        let centralBayIndex = bays.count
+        bays.append((centralStart, centralEnd))
+        bays.append((centralEnd, postB1End))
+        bays += tileSpan(from: postB1End, to: total)
+
+        let b1CenterWorld = origin + chord.forward * (centralStart + 24.5)
+        let zMinB1 = railsY - Map3DOldUndergroundStation.domeRailLocalZ + 7.52
+        let zMaxB1 = railsY - Map3DOldUndergroundStation.domeRailLocalZ + Map3DOldUndergroundStation.domeB1RoofTopZ
+        let b1Clear = coverDepth >= 13.0
+            && isClearForAnnex(centerXZ: b1CenterWorld, forward: chord.forward, left: chord.left,
+                               halfX: 12.0, yRange: (-25.0 * yScale)...(25.0 * yScale),
+                               zRange: (zMinB1 - 1)...(zMaxB1 + 1), excluding: box.station)
+
+        let middlePoint = origin + chord.forward * (total * 0.5)
+        mesh(at: middlePoint) { mesh in
+            Map3DOldUndergroundStation.appendDomeStation(
+                bays: bays, centralBayIndex: centralBayIndex, b1Drop: 5.76, yScale: yScale,
+                includeB1: b1Clear, hall: nil, includeRoof: includeRoof, far: false,
+                to: &mesh, at: origin, forward: chord.forward, left: chord.left
+            )
+
+            // Seal both ends cleanly up to the vault crown around incoming tunnel bores.
+            let floor = railsY - Map3DOldUndergroundStation.domeRailLocalZ
+            let headWallTop = railsY - Map3DOldUndergroundStation.domeRailLocalZ + Map3DOldUndergroundStation.domeRoofBaseZ
+            for (along, openings, facing) in [(Float(0), box.openings.start, chord.forward),
+                                              (total, box.openings.end, chord.forward * -1)] {
+                let endBase = chord.start + chord.forward * along
+                Self.addHeadWall(&mesh, at: { u, y in endBase + chord.right * u + Map3DPoint(0, y, 0) },
+                                 left: box.left, right: box.right, floor: floor, ceiling: headWallTop,
+                                 openings: openings, facing: facing)
+                let archPoints = Map3DOldUndergroundStation.domeArchProfile.map { pt in
+                    origin + chord.forward * along + chord.left * (pt.y * yScale) + Map3DPoint(0, pt.z, 0)
+                }
+                Self.undergroundFace(&mesh, archPoints, facing: facing, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+            }
+        }
+    }
+
+    /// Fallback procedural cavern box (for side-platform, curved, or shallow boxes),
+    /// furnishing island platforms with `platform-wide` and attaching `hall-s`/`hall-l`
+    /// concourses behind straight side platforms when ground cover allows.
+    private mutating func addProceduralBox(_ box: Map3DUndergroundStations.Box, platforms: [Map3DUndergroundStations.Platform],
+                                           islands: [(across: Float, from: Float, to: Float, width: Float)],
+                                           railsY: Float, coverDepth: Float, includeRoof: Bool) {
         typealias Station = Map3DUndergroundStations
         let path = box.path, across = Map3DMesh.acrossDirections(path)
         let floor = -Station.floor, ceiling = Station.ceiling, top = Self.platformHeight
         let grounds = path.map { drawnGround(x: $0.x, z: $0.z) }
         let cover = ceiling + Self.coverThickness
+
+        // Check whether a single side platform can dock `hall-s` / `hall-l` behind its wall.
+        var hallDock: (size: Map3DOldUndergroundStation.HallSize, side: Float, origin: Map3DPoint,
+                       forward: Map3DPoint, left: Map3DPoint, openStart: Float, openEnd: Float)?
+        if islands.isEmpty, box.platforms.count == 1, coverDepth >= 8.2, let chord = Self.straightChord(of: path),
+           chord.length >= 60 {
+            let platform = platforms[box.platforms[0]]
+            let sideSign: Float = platform.offset >= 0 ? 1 : -1
+            let wallAcross = sideSign > 0 ? box.right : box.left
+            let expansion = world.station(id: box.station)?.expansion
+            let hallSize: Map3DOldUndergroundStation.HallSize = expansion == .concourse || expansion == .hall ? .large : .small
+            let halfLen: Float = hallSize == .large ? 40 : 30
+            if chord.length >= halfLen * 2 {
+                let hallForward = sideSign > 0 ? chord.forward * -1 : chord.forward
+                let hallLeft = Map3DPoint.up.cross(hallForward)
+                let midXZ = chord.start + chord.forward * (chord.length * 0.5) + chord.right * (wallAcross + sideSign * 10.0)
+                let zMin = railsY - Map3DOldUndergroundStation.domeRailLocalZ + 1.5
+                let zMax = railsY - Map3DOldUndergroundStation.domeRailLocalZ + 8.6
+                let groundClear = [-halfLen, 0, halfLen].flatMap { dx in [-10.0, 10.0].map { dy in midXZ + hallForward * Float(dx) + hallLeft * Float(dy) } }
+                    .allSatisfy { drawnGround(x: $0.x, z: $0.z) >= zMax + 0.3 }
+                if groundClear && isClearForAnnex(centerXZ: midXZ, forward: hallForward, left: hallLeft,
+                                                  halfX: halfLen, yRange: (-10.0)...(10.0),
+                                                  zRange: (zMin - 1)...(zMax + 1), excluding: box.station) {
+                    let midAlong = chord.length * 0.5
+                    let openHalf: Float = hallSize == .large ? 28.0 : 18.0
+                    let openBefore: Float = hallSize == .large ? 28.0 : 18.0
+                    let openAfter: Float = hallSize == .large ? 28.0 : 20.0
+                    let origin = Map3DPoint(midXZ.x, railsY - Map3DOldUndergroundStation.domeRailLocalZ, midXZ.z)
+                    hallDock = (hallSize, sideSign, origin, hallForward, hallLeft, midAlong - openBefore, midAlong + openAfter)
+                    _ = openHalf
+                }
+            }
+        }
+
         func at(_ index: Int, _ u: Float, _ y: Float) -> Map3DPoint { path[index] + across[index] * u + Map3DPoint(0, y, 0) }
         mesh(at: path[path.count / 2]) { mesh in
             for index in 1..<path.count {
@@ -442,14 +636,42 @@ extension Map3DScene.Builder {
                 }
                 let up = Map3DPoint.up, down = Map3DPoint.up * -1
                 strip((box.left, floor), (box.right, floor), facing: up, color: Map3DPalette.tunnelLining)
-                strip((box.left, ceiling), (box.right, ceiling), facing: down, color: Map3DPalette.tunnelLining)
-                for (wall, inward) in [(box.left, across[index]), (box.right, across[index] * -1)] {
-                    strip((wall, floor), (wall, top + Station.bandFrom), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete)
-                    strip((wall, top + Station.bandFrom), (wall, top + Station.bandTo), facing: inward, color: Map3DPalette.platformEdge)
-                    strip((wall, top + Station.bandTo), (wall, ceiling), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                if includeRoof {
+                    strip((box.left, ceiling), (box.right, ceiling), facing: down, color: Map3DPalette.tunnelLining)
                 }
-                // Decision 359: earth over it where the ground does not
-                // cover it, its sides down to the ground.
+                for (wall, inward, sideSign) in [(box.left, across[index], Float(-1)), (box.right, across[index] * -1, Float(1))] {
+                    if let dock = hallDock, dock.side == sideSign,
+                       let a0 = Station.locate(path[ends[0]], along: path)?.along,
+                       let a1 = Station.locate(path[ends[1]], along: path)?.along {
+                        let s0 = min(a0, a1), s1 = max(a0, a1), len = max(s1 - s0, 1e-3)
+                        func subAt(_ s: Float, _ y: Float) -> Map3DPoint {
+                            let t = (s - s0) / len
+                            let p0 = at(ends[0], wall, y), p1 = at(ends[1], wall, y)
+                            return p0 + (p1 - p0) * t
+                        }
+                        func wallPiece(_ x0: Float, _ x1: Float, _ y0: Float, _ y1: Float, color: UInt32, paint: Map3DPaint? = nil) {
+                            guard x1 - x0 > 0.01, y1 - y0 > 0.01 else { return }
+                            Self.undergroundFace(&mesh, [subAt(x0, y0), subAt(x0, y1), subAt(x1, y1), subAt(x1, y0)],
+                                                 facing: inward, color: color, paint: paint)
+                        }
+                        let c0 = max(s0, min(s1, dock.openStart)), c1 = max(s0, min(s1, dock.openEnd))
+                        for (x0, x1, hasPortal) in [(s0, c0, false), (c0, c1, true), (c1, s1, false)] where x1 - x0 > 0.01 {
+                            if hasPortal {
+                                wallPiece(x0, x1, floor, top, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                                wallPiece(x0, x1, top + 3.5, ceiling, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                            } else {
+                                wallPiece(x0, x1, floor, top + Station.bandFrom, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                                wallPiece(x0, x1, top + Station.bandFrom, top + Station.bandTo, color: Map3DPalette.platformEdge)
+                                wallPiece(x0, x1, top + Station.bandTo, ceiling, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                            }
+                        }
+                    } else {
+                        strip((wall, floor), (wall, top + Station.bandFrom), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                        strip((wall, top + Station.bandFrom), (wall, top + Station.bandTo), facing: inward, color: Map3DPalette.platformEdge)
+                        strip((wall, top + Station.bandTo), (wall, ceiling), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete)
+                    }
+                }
+                // Decision 359: earth over it where the ground does not cover it.
                 if ends.contains(where: { path[$0].y + cover > grounds[$0] }) {
                     let outer = Self.coverThickness
                     strip((box.left - outer, cover), (box.right + outer, cover), facing: up, color: Map3DPalette.embankment, paint: Self.bank)
@@ -470,7 +692,6 @@ extension Map3DScene.Builder {
                                  openings: openings, facing: facing)
             }
             // The lamps in the ceiling over each platform, always lit.
-            var islands: [(across: Float, from: Float, to: Float, width: Float)] = []
             for index in box.platforms {
                 let platform = platforms[index]
                 guard let line = Map3DStreetLife.Path(platform.line) else { continue }
@@ -482,27 +703,30 @@ extension Map3DScene.Builder {
                                 length: Station.lampLength, width: 0.3, height: 0.1, top: Map3DPalette.tunnelLamp, side: Map3DPalette.tunnelLamp)
                     mesh.makeGlowing(from: start)
                 }
-                // An island's middle line, across the box, once for its
-                // two halves.
-                guard platform.island, 2 * platform.width >= Station.furnishedIsland,
-                      let first = Station.locate(platform.line[0], along: path), let last = Station.locate(platform.line[platform.line.count - 1], along: path),
-                      let middle = Station.locate(platform.line[platform.line.count / 2], along: path) else { continue }
-                let side: Float = platform.offset >= 0 ? 1 : -1
-                // Its across turned as the box's path runs.
-                let turned: Float = (last.along >= first.along) ? 1 : -1
-                let centre = middle.across + turned * (platform.offset + side * platform.width / 2)
-                guard !islands.contains(where: { abs($0.across - centre) < 0.5 }) else { continue }
-                islands.append((centre, min(first.along, last.along), max(first.along, last.along), 2 * platform.width))
             }
-            // Each island's furniture, the old version's module along it.
+            // Island platforms inside the box fallback use `platform-wide` modular 20 m units.
             if let spine = Map3DStreetLife.Path(path) {
                 for island in islands {
-                    let place = { (along: Float) -> (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint) in
-                        let spot = spine.at(along)
-                        return (spot.point + spot.right * island.across + Map3DPoint(0, top, 0), spot.along, spot.right)
+                    let len = island.to - island.from
+                    let unit = Map3DOldUndergroundStation.platformWideLength
+                    let count = max(0, Int((len / unit).rounded(.down)))
+                    guard count > 0 else { continue }
+                    let startOffset = island.from + (len - Float(count) * unit) * 0.5
+                    for step in 0..<count {
+                        let baseAlong = startOffset + Float(step) * unit
+                        let midSpot = spine.at(baseAlong + unit * 0.5)
+                        let origin = midSpot.point - midSpot.along * (unit * 0.5) + midSpot.right * island.across + Map3DPoint(0, top, 0)
+                        let left = Map3DPoint.up.cross(midSpot.along)
+                        Map3DOldUndergroundStation.appendPlatformWide(
+                            unitLength: unit, width: island.width, headroom: ceiling - top,
+                            to: &mesh, at: origin, forward: midSpot.along, left: left
+                        )
                     }
-                    Self.addIslandModules(&mesh, from: island.from, to: island.to, width: island.width, headroom: ceiling - top, place: place)
                 }
+            }
+            if let dock = hallDock {
+                Map3DOldUndergroundStation.appendHall(dock.size, far: false, includeRoof: includeRoof,
+                                                      to: &mesh, at: dock.origin, forward: dock.forward, left: dock.left)
             }
         }
     }

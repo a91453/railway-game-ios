@@ -985,6 +985,137 @@ extension Map3DScene.Builder {
         return (forward, middle.point + middle.along * best.slide + forward * best.edge, best.blocked)
     }
 
+    /// Plans surface-level exits and `ground_cutout_xy` stairwell cuts for
+    /// underground-only stations before ``addGround(water:lots:clearOf:)`` runs,
+    /// avoiding surface tracks and levelling across 64 m sloped terrain (decision 1241).
+    mutating func planUndergroundExits(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?) {
+        var tunnelByStation: [StationID: [[Map3DPoint]]] = [:]
+        var nonTunnelStations = Set<StationID>()
+        for platform in snapshot.platforms where platform.points.count > 1 {
+            let sid = platform.platform.station
+            if platform.structure == .tunnel {
+                if platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) {
+                    tunnelByStation[sid, default: []].append(platform.points.map { point($0) + Self.lifted })
+                }
+            } else {
+                nonTunnelStations.insert(sid)
+            }
+        }
+        guard !tunnelByStation.isEmpty else { return }
+
+        // Collect non-tunnel track points directly from `snapshot.edges` for track clearance.
+        var surfaceTrackPoints: [Map3DPoint] = []
+        for entry in snapshot.edges {
+            for span in entry.edge.sectionSpans where span.kind != .tunnel && span.end > span.start {
+                for pt in entry.geometry.points(from: span.start, to: span.end) {
+                    surfaceTrackPoints.append(point(pt) + Self.lifted)
+                }
+            }
+        }
+
+        var plannedExits: [StationID: [UndergroundState.PlannedExit]] = [:]
+        var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
+        for id in tunnelByStation.keys.sorted() where !nonTunnelStations.contains(id) {
+            guard let gameStation = world.station(id: id), !gameStation.isDepot, !gameStation.isSignal,
+                  let lines = tunnelByStation[id],
+                  let longest = lines.compactMap(Map3DStreetLife.Path.init).max(by: { $0.length < $1.length }) else { continue }
+            let mid = longest.at(longest.length / 2)
+            let worldPos = (x: originX + Double(mid.point.x) * Self.metre, y: originY + Double(mid.point.z) * Self.metre)
+            let recipe = Map3DStationKit.recipe(for: id, at: worldPos, layout: .underground, frame: frame)
+            guard recipe.profile != .lightRail else { continue }
+            let extra = gameStation.expansion?.rawValue ?? 0
+            let exits = planExitsForStation(id: id, path: longest, extra: extra, surfaceTrackPoints: surfaceTrackPoints)
+            plannedExits[id] = exits
+            for exit in exits {
+                let along = Map3DPoint(exit.forward.x, 0, exit.forward.z).normalized ?? Map3DPoint(1, 0, 0)
+                let left = Map3DPoint.up.cross(along)
+                let cut = Map3DOldUndergroundStation.entranceGroundCutout
+                let corners = [
+                    exit.point + along * cut.minX + left * cut.minY,
+                    exit.point + along * cut.maxX + left * cut.minY,
+                    exit.point + along * cut.maxX + left * cut.maxY,
+                    exit.point + along * cut.minX + left * cut.maxY,
+                ]
+                cutouts.append((corners.map { Map3DBaseMap.Point(x: Double($0.x), z: Double($0.z)) }, exit.point.y - 2.5, along))
+            }
+        }
+        state.underground.exits = plannedExits
+        state.underground.exitCuts = Map3DTrenches(cutouts: cutouts)
+    }
+
+    private mutating func planExitsForStation(id: StationID, path: Map3DStreetLife.Path, extra: Int,
+                                              surfaceTrackPoints: [Map3DPoint]) -> [UndergroundState.PlannedExit] {
+        var slots: [(share: Float, sign: Float)] = [(1 / 6, -1), (5 / 6, 1)]
+        if extra >= 1 { slots += [(Float(1) / 3, Float(1)), (Float(2) / 3, Float(-1))] }
+        if extra >= 2 { slots += [(Float(0.5), Float(1)), (Float(0.5), Float(-1))] }
+
+        let boxes = state.underground.undergroundStations.boxes.filter { $0.station == id }
+        let stationPlatforms = state.underground.undergroundStations.platforms.filter { $0.station == id }
+        let fallbackRailsY = stationPlatforms.first?.line.first?.y ?? (path.at(path.length * 0.5).point.y)
+        let boxRailsY = boxes.first.map { $0.path[$0.path.count / 2].y } ?? fallbackRailsY
+        let isVaultCandidate = boxes.first.map { ($0.right - $0.left) >= 14.5 && $0.platforms.count >= 2 } ?? false
+
+        func isTrackClear(footXZ: Map3DPoint, forward: Map3DPoint, ground: Float) -> Bool {
+            guard !surfaceTrackPoints.isEmpty else { return true }
+            let left = Map3DPoint.up.cross(forward)
+            let mid = footXZ + forward * (-2.5)
+            for pt in surfaceTrackPoints where abs(pt.y - ground) < 5.0 {
+                let d = pt - mid
+                if abs(d.dot(forward)) <= 4.5 && abs(d.dot(left)) <= 3.5 {
+                    return false
+                }
+            }
+            return true
+        }
+
+        var result: [UndergroundState.PlannedExit] = []
+        for (share, sign) in slots {
+            let at = path.at(path.length * share)
+            // `-X` is the street entry away from middle; `+X` descends towards middle.
+            let forward = (at.along * (-sign)).normalized ?? Map3DPoint(1, 0, 0)
+            let left = Map3DPoint.up.cross(forward)
+
+            var chosenOut: Float = 8.0 * sign
+            for candidate in [Float(8.0) * sign, Float(10.5) * sign, Float(13.0) * sign, Float(-8.0) * sign] {
+                let pt = at.point + at.right * candidate
+                let g = drawnGround(x: pt.x, z: pt.z)
+                if isTrackClear(footXZ: pt, forward: forward, ground: g) {
+                    chosenOut = candidate
+                    break
+                }
+            }
+
+            let baseXZ = at.point + at.right * chosenOut
+            let pav = Map3DOldUndergroundStation.entrancePavilionBounds
+            let sampleOffsets: [(Float, Float)] = [
+                (pav.minX, pav.minY), (pav.minX, pav.maxY),
+                (-2.5, pav.minY), (-2.5, pav.maxY),
+                (pav.maxX, pav.minY), (pav.maxX, pav.maxY),
+                (pav.minX, 0), (pav.maxX, 0),
+            ]
+            let samples = sampleOffsets.map { dx, dy in
+                let p = baseXZ + forward * dx + left * dy
+                return drawnGround(x: p.x, z: p.z)
+            }
+            let entryPt = baseXZ + forward * pav.minX
+            let entryGround = drawnGround(x: entryPt.x, z: entryPt.z)
+            let footing = Map3DOldUndergroundStation.streetFooting(around: samples, atEntry: entryGround)
+            let foot = Map3DPoint(baseXZ.x, footing.streetGround, baseXZ.z)
+
+            let cover = footing.streetGround - boxRailsY
+            let targetFloorY = (isVaultCandidate && cover >= 13.0)
+                ? (boxRailsY - Map3DOldUndergroundStation.domeRailLocalZ + 7.76)
+                : (boxRailsY + Self.platformHeight)
+            let depth = max(5.0, min(25.0, footing.streetGround - targetFloorY))
+
+            result.append(UndergroundState.PlannedExit(
+                point: foot, forward: forward, depth: depth,
+                skirtDrop: footing.skirtDrop, entryDrop: footing.entryDrop
+            ))
+        }
+        return result
+    }
+
     /// An underground station's exits at street level, a viaduct's stair
     /// entrances beside it, 美麗島's glass entrances, 中央公園's wave
     /// roof; a light-rail stop has its canopies alone.
@@ -1012,16 +1143,38 @@ extension Map3DScene.Builder {
                 }
             }
         default:
-            // An exit a sixth of the way in from each end, on either side,
-            // its stairs going down towards the platforms; decision 506,
-            // later: an expanded station one more pair per level, a third
-            // of the way in, then at the middle.
-            var exits: [(share: Float, sign: Float)] = [(1 / 6, -1), (5 / 6, 1)]
-            if extra >= 1 { exits += [(Float(1) / 3, Float(1)), (Float(2) / 3, Float(-1))] }
-            if extra >= 2 { exits += [(Float(0.5), Float(1)), (Float(0.5), Float(-1))] }
-            for (share, sign) in exits {
-                let at = path.at(path.length * share)
-                pieces.append((part(.undergroundExit), at.point + at.right * (sign * 8), at.along * sign))
+            // Decision 1241: r4 modular glass underground entrances (near and far
+            // in station colours) grounded smoothly onto 64 m sloped terrain.
+            let planned = state.underground.exits[id] ?? planExitsForStation(
+                id: id, path: path, extra: extra,
+                surfaceTrackPoints: state.track.trackLines.filter { $0.kind != .tunnel }.flatMap(\.points)
+            )
+            for exit in planned {
+                let along = Map3DPoint(exit.forward.x, 0, exit.forward.z).normalized ?? Map3DPoint(1, 0, 0)
+                let left = Map3DPoint.up.cross(along)
+                var nearMesh = Map3DMesh()
+                var farMesh = Map3DMesh()
+                Map3DOldUndergroundStation.appendEntrance(
+                    depth: exit.depth, far: false, skirtDrop: exit.skirtDrop, entryDrop: exit.entryDrop,
+                    to: &nearMesh, at: exit.point, forward: along, left: left
+                )
+                Map3DOldUndergroundStation.appendEntrance(
+                    depth: exit.depth, far: true, skirtDrop: exit.skirtDrop, entryDrop: exit.entryDrop,
+                    to: &farMesh, at: exit.point, forward: along, left: left
+                )
+                Map3DLook.restyle(&nearMesh, keeping: keptColours, strength: Map3DStationKit.houseLook)
+                Map3DLook.restyle(&farMesh, keeping: keptColours, strength: Map3DStationKit.houseLook)
+                let key = key(of: exit.point)
+                if !isCoarse(key) {
+                    ownColourNear[key, default: Map3DMesh()].append(nearMesh)
+                }
+                ownColourFar[key, default: Map3DMesh()].append(farMesh)
+
+                let canopyCenter = exit.point + along * (-2.5)
+                addExitBikeRack(exit: canopyCenter, forward: along * -1, width: 2.0, length: 5.0)
+                for ySide: Float in [-1.05, 1.05] {
+                    state.stations.exitLights.append((canopyCenter + left * ySide + Map3DPoint(0, 2.75, 0), along))
+                }
             }
             if station.profile == .formosa {
                 var kit = StationKitBuilder()
