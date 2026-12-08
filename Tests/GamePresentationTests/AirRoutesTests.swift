@@ -966,6 +966,9 @@ final class AirRoutesTests: XCTestCase {
 
         // Buying an adjacent tile south into Saga asks ONLY `fukuoka-saga`.
         let fukuokaSession = try XCTUnwrap(launcher.session)
+        // New games start in management mode where buying a 5th tile requires
+        // daily ridership; switch to free mode to exercise tile purchase directly.
+        fukuokaSession.world.setEconomyMode(.free)
         let fukuokaFrame = try XCTUnwrap(RealWorldFrame(world: fukuokaSession.world))
         let sagaTile = try XCTUnwrap(
             fukuokaSession.world.mapTilesForSale().first { tile in
@@ -976,7 +979,7 @@ final class AirRoutesTests: XCTestCase {
         fukuokaSession.startChoosingMapTile()
         let area = fukuokaSession.world.mapArea(of: sagaTile)
         XCTAssertTrue(fukuokaSession.tapMapExpansion(at: PlanPoint(x: (area.minX + area.maxX) / 2, y: (area.minY + area.maxY) / 2)))
-        XCTAssertTrue(fukuokaSession.buyChosenMapTile())
+        XCTAssertTrue(fukuokaSession.buyChosenMapTile(), fukuokaSession.message?.text ?? "")
         XCTAssertEqual(askedParts.list, [MapPackPart(city: .fukuoka, folder: "fukuoka-saga")])
 
         // Starting in Kumamoto starts immediately and asks ONLY `fukuoka-kumamoto`.
