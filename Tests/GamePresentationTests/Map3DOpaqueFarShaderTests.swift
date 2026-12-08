@@ -190,7 +190,10 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
         XCTAssertTrue(swift.contains("appendingPathComponent(\"Map3DShaders\", isDirectory: true)"))
         XCTAssertTrue(swift.contains(".metallibcache"))
         XCTAssertTrue(swift.contains("#if !targetEnvironment(simulator)"))
-        XCTAssertTrue(swift.contains("DispatchQueue.global(qos: .utility).async"))
+        XCTAssertFalse(swift.contains("DispatchQueue.global(qos: .utility).async"))
+        XCTAssertTrue(swift.contains("Map3DShaderArchiveBox.queue.async"))
+        XCTAssertTrue(swift.contains("static let queue = DispatchQueue(label: \"com.railwaygame.map3d.shaderArchive\", qos: .utility)"))
+        XCTAssertTrue(swift.contains("replaceItemAt(destinationURL, withItemAt:"))
     }
 
     func testShadowHeightGuardSpecializationAndSplitShadowPipelines() throws {

@@ -231,4 +231,155 @@ final class StreetLevelGridTests: XCTestCase {
         }
         XCTAssertGreaterThan(lifted, 10)
     }
+
+    func testCombinedAlignedAndUnalignedBorderQueries() throws {
+        let cell = 0.25
+        let north = 24.0
+        let west = 121.0
+        // Aligned north & south parts share the horizontal border at lat = 23.5.
+        // The bottom-right cell of `northPart` and top-right cell of `southPart` are 0
+        // so we can verify both aligned seam blending and unaligned fallback.
+        let northPart = try StreetLevelGrid(data: Self.file(
+            north: north,
+            west: west,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 10.0, quarters: 4), Self.encodeV2(level: 10.0, quarters: 4), 0, 0],
+                [Self.encodeV2(level: 10.0, quarters: 4), Self.encodeV2(level: 10.0, quarters: 4), 0, 0],
+            ]
+        ))
+        let southPart = try StreetLevelGrid(data: Self.file(
+            north: north - 2 * cell,
+            west: west,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 20.0, quarters: 4), Self.encodeV2(level: 20.0, quarters: 4), 0, 0],
+                [Self.encodeV2(level: 20.0, quarters: 4), Self.encodeV2(level: 20.0, quarters: 4), 0, 0],
+            ]
+        ))
+        // Two unaligned grids (shifted by half a cell) covering both the aligned border and
+        // the empty eastern columns (121.5..122.0), with different weights.
+        let unalignedLow = try StreetLevelGrid(data: Self.file(
+            north: north - 0.125,
+            west: west + 0.125,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 50.0, quarters: 1), Self.encodeV2(level: 60.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1)],
+                [Self.encodeV2(level: 50.0, quarters: 1), Self.encodeV2(level: 60.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1)],
+                [Self.encodeV2(level: 50.0, quarters: 1), Self.encodeV2(level: 60.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1), Self.encodeV2(level: 70.0, quarters: 1)],
+            ]
+        ))
+        let unalignedHigh = try StreetLevelGrid(data: Self.file(
+            north: north - 0.125,
+            west: west + 0.125,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3)],
+                [Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3)],
+                [Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 80.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3), Self.encodeV2(level: 90.0, quarters: 3)],
+            ]
+        ))
+
+        let combined = try XCTUnwrap(StreetLevelGrid.combined([northPart, unalignedLow, southPart, unalignedHigh]))
+
+        // Along the aligned border (lat = 23.5, lon = 121.25), the bilinear blend across
+        // `northPart` (10 m) and `southPart` (20 m) wins over overlapping unaligned grids.
+        let seam = try XCTUnwrap(combined.target(latitude: 23.5, longitude: 121.25))
+        XCTAssertEqual(seam.level, 15.0, accuracy: 0.01)
+        XCTAssertEqual(seam.weight, 1.0, accuracy: 0.001)
+
+        // At the eastern edge of `northPart`+`southPart` (lon = 121.5), only the western
+        // two aligned cells are populated (share = 0.5 > 0.001), so aligned coverage still wins
+        // with level 15.0 and weight faded to 0.5.
+        let partialAligned = try XCTUnwrap(combined.target(latitude: 23.5, longitude: 121.5))
+        XCTAssertEqual(partialAligned.level, 15.0, accuracy: 0.01)
+        XCTAssertEqual(partialAligned.weight, 0.5, accuracy: 0.001)
+
+        // Further east (lat = 23.5, lon = 121.75), aligned cells are all empty (share = 0),
+        // so `unalignedBest` picks the higher-weight unaligned candidate (`unalignedHigh`, w = 0.75).
+        let unalignedFallback = try XCTUnwrap(combined.target(latitude: 23.5, longitude: 121.75))
+        XCTAssertEqual(unalignedFallback.level, 90.0, accuracy: 0.01)
+        XCTAssertEqual(unalignedFallback.weight, 0.75, accuracy: 0.001)
+    }
+
+    func testCombinedMultiPartChainingAndSingleFastPath() throws {
+        XCTAssertNil(StreetLevelGrid.combined([]))
+
+        let cell = 0.25
+        let west = 121.0
+        let a = try StreetLevelGrid(data: Self.file(
+            north: 24.0,
+            west: west,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 10.0, quarters: 4), Self.encodeV2(level: 10.0, quarters: 4)],
+                [Self.encodeV2(level: 10.0, quarters: 4), Self.encodeV2(level: 10.0, quarters: 4)],
+            ]
+        ))
+        let b = try StreetLevelGrid(data: Self.file(
+            north: 23.5,
+            west: west,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 20.0, quarters: 4), Self.encodeV2(level: 20.0, quarters: 4)],
+                [Self.encodeV2(level: 20.0, quarters: 4), Self.encodeV2(level: 20.0, quarters: 4)],
+            ]
+        ))
+        let c = try StreetLevelGrid(data: Self.file(
+            north: 23.0,
+            west: west,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 30.0, quarters: 4), Self.encodeV2(level: 30.0, quarters: 4)],
+                [Self.encodeV2(level: 30.0, quarters: 4), Self.encodeV2(level: 30.0, quarters: 4)],
+            ]
+        ))
+        // Shifted south grid aligned with `d` (unaligned with `a`/`b`/`c`).
+        let uNorth = try StreetLevelGrid(data: Self.file(
+            north: 22.625,
+            west: west + 0.125,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 40.0, quarters: 4), Self.encodeV2(level: 40.0, quarters: 4)],
+                [Self.encodeV2(level: 40.0, quarters: 4), Self.encodeV2(level: 40.0, quarters: 4)],
+            ]
+        ))
+        let uSouth = try StreetLevelGrid(data: Self.file(
+            north: 22.125,
+            west: west + 0.125,
+            cellDegrees: cell,
+            rows: [
+                [Self.encodeV2(level: 60.0, quarters: 4), Self.encodeV2(level: 60.0, quarters: 4)],
+                [Self.encodeV2(level: 60.0, quarters: 4), Self.encodeV2(level: 60.0, quarters: 4)],
+            ]
+        ))
+
+        let single = try XCTUnwrap(StreetLevelGrid.combined([a]))
+        XCTAssertTrue(single === a)
+
+        let ab = try XCTUnwrap(StreetLevelGrid.combined([a, b]))
+        let abc = try XCTUnwrap(StreetLevelGrid.combined([ab, c]))
+
+        // `a|b` seam at lat = 23.5 and `b|c` seam at lat = 23.0 both interpolate smoothly.
+        let seamAB = try XCTUnwrap(abc.target(latitude: 23.5, longitude: 121.25))
+        XCTAssertEqual(seamAB.level, 15.0, accuracy: 0.01)
+        XCTAssertEqual(seamAB.weight, 1.0, accuracy: 0.001)
+
+        let seamBC = try XCTUnwrap(abc.target(latitude: 23.0, longitude: 121.25))
+        XCTAssertEqual(seamBC.level, 25.0, accuracy: 0.01)
+        XCTAssertEqual(seamBC.weight, 1.0, accuracy: 0.001)
+
+        // When chaining `combined([uSouth, au])`, `uNorth` (which was unaligned inside `au`)
+        // is flattened and re-classified against `uSouth` so the `uNorth|uSouth` seam at
+        // lat = 22.125 blends to 50.0 m with full weight 1.0.
+        let au = try XCTUnwrap(StreetLevelGrid.combined([a, uNorth]))
+        let rebased = try XCTUnwrap(StreetLevelGrid.combined([uSouth, au]))
+        let rebasedSeam = try XCTUnwrap(rebased.target(latitude: 22.125, longitude: 121.375))
+        XCTAssertEqual(rebasedSeam.level, 50.0, accuracy: 0.01)
+        XCTAssertEqual(rebasedSeam.weight, 1.0, accuracy: 0.001)
+        // `a` (unaligned relative to `uSouth`) still resolves in its own region.
+        let aFallback = try XCTUnwrap(rebased.target(latitude: 23.75, longitude: 121.25))
+        XCTAssertEqual(aFallback.level, 10.0, accuracy: 0.01)
+        XCTAssertEqual(aFallback.weight, 1.0, accuracy: 0.001)
+    }
 }
