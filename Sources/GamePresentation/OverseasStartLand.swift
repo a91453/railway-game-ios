@@ -81,9 +81,147 @@ extension OverseasMap {
         }
         let all = list(groups)
         return language.text(
-            "\(all): downloaded and removed together.",
-            "含\(all)，一起下載、一起刪除。"
+            "\(all): Fukuoka base pack required; other prefectures download on demand.",
+            "含\(all)，福岡為基礎包，其餘各縣可分別下載與刪除。"
         )
+    }
+
+    /// Decision 1229: structured region + prefecture title for an optional
+    /// map pack part folder (`"九州・佐賀"`, `"Kyushu · Saga"`, `"本州・山口"`,
+    /// `"Honshu · Yamaguchi"`). Falls back to `folder` if unknown.
+    public func partTitle(_ folder: String, in language: DisplayLanguage) -> String {
+        guard let place = Self.packPlaces.first(where: { $0.folder == folder }) else { return folder }
+        switch language {
+        case .english:
+            return "\(place.region.english) · \(place.prefecture.english)"
+        case .traditionalChinese:
+            return "\(place.region.chinese)・\(place.prefecture.chinese)"
+        case .japanese:
+            return "\(place.region.japanese)・\(place.prefecture.japanese)"
+        }
+    }
+
+    /// Decision 1229: the optional part folder for the `index`th entry of
+    /// `pack.json`'s `starts`, or `nil` when that start lies in the base pack
+    /// (or the map has no optional parts). Order matches `fukuoka/pack.json`:
+    /// 0 Fukuoka (base), 1 Saga, 2 Kumamoto, 3 Nagasaki, 4 Kagoshima,
+    /// 5 Shimonoseki (Yamaguchi), 6 Oita, 7 Miyazaki.
+    public func partFolder(forStartIndex index: Int) -> String? {
+        guard self == .fukuoka else { return nil }
+        switch index {
+        case 1: return "fukuoka-saga"
+        case 2: return "fukuoka-kumamoto"
+        case 3: return "fukuoka-nagasaki"
+        case 4: return "fukuoka-kagoshima"
+        case 5: return "fukuoka-yamaguchi"
+        case 6: return "fukuoka-oita"
+        case 7: return "fukuoka-miyazaki"
+        default: return nil
+        }
+    }
+
+    /// Decision 1229: compact inland geographic bounding boxes for each
+    /// optional prefecture part of Japan's map (excluding open-sea PMTiles
+    /// bounds and distant islands so starting in Fukuoka or adjacent
+    /// prefectures never triggers false-positive downloads).
+    static let partRegions: [(folder: String, extents: [MapPack.Extent])] = [
+        ("fukuoka-saga", [
+            MapPack.Extent(north: 33.47, south: 32.95, west: 130.06, east: 130.54),
+            MapPack.Extent(north: 33.62, south: 33.03, west: 129.74, east: 130.14),
+        ]),
+        ("fukuoka-kumamoto", [
+            MapPack.Extent(north: 33.19, south: 32.10, west: 130.42, east: 131.30),
+            MapPack.Extent(north: 32.60, south: 32.10, west: 129.98, east: 130.50),
+        ]),
+        ("fukuoka-nagasaki", [
+            MapPack.Extent(north: 33.00, south: 32.55, west: 129.50, east: 130.38),
+            MapPack.Extent(north: 33.42, south: 32.95, west: 129.34, east: 129.95),
+        ]),
+        ("fukuoka-kagoshima", [
+            MapPack.Extent(north: 32.30, south: 30.98, west: 129.67, east: 131.20),
+        ]),
+        ("fukuoka-yamaguchi", [
+            MapPack.Extent(north: 34.70, south: 33.93, west: 130.82, east: 132.25),
+            MapPack.Extent(north: 33.95, south: 33.75, west: 131.95, east: 132.25),
+        ]),
+        ("fukuoka-oita", [
+            MapPack.Extent(north: 33.74, south: 32.72, west: 131.15, east: 132.19),
+            MapPack.Extent(north: 33.42, south: 33.05, west: 130.85, east: 131.20),
+        ]),
+        ("fukuoka-miyazaki", [
+            MapPack.Extent(north: 32.55, south: 31.36, west: 130.78, east: 131.86),
+            MapPack.Extent(north: 32.84, south: 32.50, west: 131.12, east: 131.86),
+        ]),
+    ]
+
+    private static func extentsIntersect(_ a: MapPack.Extent, _ b: MapPack.Extent) -> Bool {
+        a.south <= b.north && b.south <= a.north && a.west <= b.east && b.west <= a.east
+    }
+
+    /// Decision 1229: the optional part folders whose compact inland
+    /// geographic regions contain (`latitude`, `longitude`).
+    public func partFolders(atLatitude latitude: Double, longitude: Double) -> Set<String> {
+        guard self == .fukuoka else { return [] }
+        var matched: Set<String> = []
+        for region in Self.partRegions where region.extents.contains(where: { $0.holds(latitude: latitude, longitude: longitude) }) {
+            matched.insert(region.folder)
+        }
+        return matched
+    }
+
+    /// Decision 1229: the optional part folders whose compact inland
+    /// geographic regions intersect any of `tiles` on a map with `frame`
+    /// (clipped to `bounds` when given).
+    public func partFolders(
+        intersecting tiles: some Sequence<MapTile>,
+        in frame: RealWorldFrame,
+        bounds: WorldBounds? = nil
+    ) -> Set<String> {
+        guard self == .fukuoka else { return [] }
+        let length = Double(MapExpansion.tileLength)
+        var matched: Set<String> = []
+        for tile in tiles {
+            let minX = Double(tile.column) * length
+            let minY = Double(tile.row) * length
+            let rawMaxX = Double(tile.column + 1) * length
+            let rawMaxY = Double(tile.row + 1) * length
+            let maxX = bounds.map { min(rawMaxX, Double($0.width)) } ?? rawMaxX
+            let maxY = bounds.map { min(rawMaxY, Double($0.height)) } ?? rawMaxY
+            let northWest = frame.coordinate(worldX: minX, worldY: minY)
+            let southEast = frame.coordinate(worldX: maxX, worldY: maxY)
+            let tileBox = MapPack.Extent(
+                north: northWest.latitude, south: southEast.latitude,
+                west: northWest.longitude, east: southEast.longitude
+            )
+            for region in Self.partRegions where !matched.contains(region.folder) {
+                if region.extents.contains(where: { Self.extentsIntersect(tileBox, $0) }) {
+                    matched.insert(region.folder)
+                }
+            }
+        }
+        return matched
+    }
+
+    /// Decision 1229: the optional part folders needed to display `world` on
+    /// `ground`: every prefecture intersecting owned expansion tiles plus any
+    /// prefecture containing built stations or track nodes.
+    public func partFolders(neededBy world: GameWorld, ground: OverseasGround) -> Set<String> {
+        guard supportsPartDownloads, ground.city == self, ground.holds(world),
+              let frame = RealWorldFrame(world: world)
+        else { return [] }
+        var needed: Set<String> = []
+        if let owned = world.mapExpansion?.owned {
+            needed.formUnion(partFolders(intersecting: owned, in: frame, bounds: world.bounds))
+        }
+        for station in world.stations {
+            let coord = frame.coordinate(worldX: Double(station.location.x), worldY: Double(station.location.y))
+            needed.formUnion(partFolders(atLatitude: coord.latitude, longitude: coord.longitude))
+        }
+        for node in world.network.nodes {
+            let coord = frame.coordinate(worldX: Double(node.position.x), worldY: Double(node.position.y))
+            needed.formUnion(partFolders(atLatitude: coord.latitude, longitude: coord.longitude))
+        }
+        return needed
     }
 
     /// JAPAN-MAP-NAME: a name in the game's three languages.

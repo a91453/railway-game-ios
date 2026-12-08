@@ -883,7 +883,10 @@ public final class GameLauncher {
         options.apply(to: &world)
         if isDemoMode { world.setUnlimitedFunds(true) }
         // Decision 726: on the city's own ground, when its pack has heights.
-        return begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true)
+        // Decision 1229: once the base pack is present, start immediately and
+        // ask for the chosen start's optional prefecture part in the background.
+        let startingPart = (!wholeMap && !isDemoMode) ? city.partFolder(forStartIndex: start) : nil
+        return begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart)
     }
 
     /// `world`, a new real-world game, with ground (decision 124) when the
@@ -1993,7 +1996,7 @@ public final class GameLauncher {
     @discardableResult
     private func begin(
         _ world: GameWorld, keepingAutosave: Bool, news: NewsLog? = nil, isDemo: Bool = false, roads: RoadsReadAhead? = nil,
-        row: String? = nil, autosavingAt date: Date? = nil
+        row: String? = nil, autosavingAt date: Date? = nil, startingPart: String? = nil
     ) -> Bool {
         // Decision 497 P2-1 (REVIEW-L21): a game opened while Back to Start
         // is still writing the autosave of the one left waits for it; if
@@ -2043,6 +2046,8 @@ public final class GameLauncher {
         isLookingAtSharedNetwork = false
         lookedAtCompany = nil
         let started = GameSession(world: world, language: language)
+        let overseasGround = overseasGrounds.first { $0.holds(world) }
+        started.overseasCity = overseasGround?.city
         started.population = self.population(for: world)
         started.places = places
         started.water = self.water(for: world)
@@ -2100,6 +2105,14 @@ public final class GameLauncher {
         // And those a save read back had opened already: the device
         // forgets them when the app is installed again.
         checkAirRoutes(of: started)
+        // Decision 1229: request any missing non-removed optional prefecture
+        // parts needed by this world (or its chosen start) in the background
+        // without blocking opening the game or save.
+        if let ground = overseasGround, ground.city.supportsPartDownloads {
+            var needed = ground.city.partFolders(neededBy: world, ground: ground)
+            if let startingPart { needed.insert(startingPart) }
+            askForMapPackParts(needed.sorted(), of: ground.city)
+        }
         session = started
         gameRow = row
         // Decision 795: the lines this game's row wore the livery on.
@@ -2197,6 +2210,8 @@ public final class GameLauncher {
         if let session {
             // Decision 706: a game begun while the data was read.
             if let coachNetwork { session.giveCoachStops(of: coachNetwork) }
+            let overseasGround = overseasGrounds.first { $0.holds(session.world) }
+            session.overseasCity = overseasGround?.city
             session.population = self.population(for: session.world)
             session.places = places
             session.water = self.water(for: session.world)
@@ -2220,12 +2235,24 @@ public final class GameLauncher {
             if let city = awaitedCity(of: session.world) {
                 MapPackDownloads.ask(city)
                 sayNotDownloaded(city)
+            } else if let ground = overseasGround, ground.city.supportsPartDownloads {
+                askForMapPackParts(ground.city.partFolders(neededBy: session.world, ground: ground).sorted(), of: ground.city)
             }
         }
         isLoadingRealWorldData = false
         // MAP-PACK-99: the pack the start screen said was downloading may
         // be among what was read just now.
         refreshMapPackMessage()
+    }
+
+    /// Decision 1229: asks for any missing, non-removed optional prefecture
+    /// parts of `city` in `folders`, in the background without blocking play.
+    private func askForMapPackParts(_ folders: some Sequence<String>, of city: OverseasMap) {
+        guard city.supportsPartDownloads else { return }
+        let removed = MapPackChoices.removedParts()
+        for folder in folders where city.partFolders.contains(folder) && !removed.contains(folder) {
+            MapPackDownloads.ask(MapPackPart(city: city, folder: folder))
+        }
     }
 
     /// MAP-PACK-99: the message that `city`'s map pack is not here yet

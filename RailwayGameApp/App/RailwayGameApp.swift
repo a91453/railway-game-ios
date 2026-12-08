@@ -559,6 +559,10 @@ struct RailwayGameApp: App {
             readsMapPacksAgain = false
             await launcher.loadRealWorldData { RailwayGameApp.bundledRealWorldData() }.value
             if MapPackDownloads.hasUnread {
+                // Decision 1229: drop cached 3D scenes before installing
+                // reloaded packs so newly arrived/removed prefecture parts
+                // rebuild cleanly with updated tiles, footprints, and road levels.
+                Map3DSceneCache.shared.clear()
                 await launcher.reloadRealWorldData { RailwayGameApp.bundledRealWorldData() }.value
             }
         } while readsMapPacksAgain

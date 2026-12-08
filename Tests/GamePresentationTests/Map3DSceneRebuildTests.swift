@@ -378,6 +378,26 @@ final class Map3DSceneRebuildTests: XCTestCase {
         XCTAssertFalse(keyWeek0.differsOnlyInTrackOrWeek(from: keyOtherPalette))
     }
 
+    /// Decision 1229: `mapPackChanges` invalidates geo-anchored 3D scenes for
+    /// a full rebuild (not incremental) when a prefecture pack arrives or is
+    /// removed, while leaving blank made-up maps untouched.
+    func testSceneKeyInvalidatesRealWorldSceneOnMapPackChanges() throws {
+        let realWorld = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8031, longitudeDegrees: 130.7079)))
+        let keyA = Map3DSceneKey(world: realWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "", mapPackChanges: 1)
+        let keyB = Map3DSceneKey(world: realWorld, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "", mapPackChanges: 2)
+        XCTAssertEqual(keyA.mapPackChanges, 1)
+        XCTAssertEqual(keyB.mapPackChanges, 2)
+        XCTAssertNotEqual(keyA, keyB)
+        XCTAssertFalse(keyA.differsOnlyInTrack(from: keyB))
+        XCTAssertFalse(keyA.differsOnlyInTrackOrWeek(from: keyB))
+
+        let madeUp = GameWorld(bounds: GameWorld.newGameBounds, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        let blankA = Map3DSceneKey(world: madeUp, hasHeights: false, palette: .standard, playerDoorsChosen: "", mapPackChanges: 1)
+        let blankB = Map3DSceneKey(world: madeUp, hasHeights: false, palette: .standard, playerDoorsChosen: "", mapPackChanges: 2)
+        XCTAssertEqual(blankA.mapPackChanges, 0)
+        XCTAssertEqual(blankA, blankB)
+    }
+
     /// Decision 1183: on incremental edits in streamed areas outside `scene.region`,
     /// untouched streamed chunks passed via `freshKept` stay built (not stale)
     /// while dirty chunks removed from `kept` are scheduled immediately.

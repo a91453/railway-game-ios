@@ -1,0 +1,2 @@
+en: The Japan map now downloads only the Fukuoka base pack first; other prefectures download on demand and can be managed separately in Settings.
+zh: 日本地圖改為福岡基礎包加 7 縣分區按需下載，設定中可個別下載或刪除各縣。

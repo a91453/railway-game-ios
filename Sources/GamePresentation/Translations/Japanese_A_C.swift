@@ -79,6 +79,7 @@ A new map each time.	毎回新しい地図。
 A new stretch of track	新しい線路区間
 A new train joined the fleet: {0}	新型車両が仲間入り：{0}
 A newer version of this map is out. Tap Update to download it.	この地図の新しいバージョンがあります。「更新」をタップしてダウンロードしてください。
+A newer version of this prefecture pack is out. Tap Update to download it.	この県の地図パックの新しいバージョンがあります。「更新」をタップしてダウンロードしてください。
 A newly bought Kyushu Shinkansen has its Kumamoto platforms where the real ones are, about 100 m south of where they were.	新しく買収する九州新幹線は、熊本駅のホームが実際の位置（これまでより約100 m南）になりました。
 A newly bought Taiwan High Speed Rail has three island platforms at Zuoying and at Nangang, so every track has a platform.	新しく買収する台湾高速鉄道は、左営駅と南港駅が島式ホーム3面になり、すべての線路にホームが付きます。
 A passing loop and a signal station here. Lines that stop there can pass each other.	ここに待避線と信号場。そこに停まる路線は行き違いができます。
@@ -161,6 +162,8 @@ About a day: fares {0} · running {1} · {2} {3}	1日の目安：運賃 {0} · �
 About every {0} min	約{0}分間隔
 About one train every {0} min each way, and the fullest leaves {1} full: riders are left on the platform. Run more trains.	各方向約{0}分に1本で、最も混む便の乗車率は{1}：ホームに積み残しが出ています。列車を増やしてください。
 About this map	この地図について
+About {0} MB	約{0} MB
+About {0} MB. Downloads automatically when you start or expand into this prefecture.	約{0} MB。この県から始めるか、拡張して入ると自動でダウンロードします。
 About {0} MB. It also downloads when its flights open or you pick this map for a new game.	約{0} MB。就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 About {0} a day left	1日 約{0}の黒字
 About {0} a day lost	1日 約{0}の赤字

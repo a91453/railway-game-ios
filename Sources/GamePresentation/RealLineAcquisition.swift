@@ -4453,6 +4453,7 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: offer.problem ?? "")
             return false
         }
+        let ownedBefore = Set(world.mapExpansion?.owned ?? [])
         let name = acquisition.lineName
         let today = RealLineAcquired.startsToday(at: world.clock.now)
         let handover = RealLineAcquired.handoverText(today: today, in: language)
@@ -4463,6 +4464,8 @@ extension GameSession {
             )
         }
         guard let line = made?.line else { return false }
+        let newTiles = (world.mapExpansion?.owned ?? []).filter { !ownedBefore.contains($0) }
+        askForOverseasParts(intersecting: newTiles, extraPoints: acquisition.stops.map(\.at))
         lastLineAcquired = RealLineAcquired(acquisition, line: line.id, today: today)
         shownRealLineOffer = nil
         selectLine(line.id)
