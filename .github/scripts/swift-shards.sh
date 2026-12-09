@@ -956,6 +956,17 @@ set -euo pipefail
 # 216 -> 376, Map3DSceneRebuild 207 -> 280, RealRailwayTracing 125 -> 184, etc.)
 # and added 11 unweighted classes (>= 10 s in rest plus MapPackDownloadsTests
 # and TickPerf1235Tests).
+# 2026-12-09 (CIOPT-30, DEBUG-166): the four full 15-shard runs after
+# CIOPT-29 (the 12-09 nightly 48216575361 and the push runs of #3268
+# 48117933020, #3283 48225528121 and #3293 48261437366) took 578-1,209 s
+# of tests a shard (11.8-23.1 minutes of job, none near the 30-minute
+# limit); campaigns-4 is back to 788-870 s (was up to 1,785). The slowest
+# shard changed from run to run (campaigns-7, -10, -12, -5, -1) with no
+# shard slowest twice, so no class moves. 48261437366 printed one
+# "has no CLASS_WEIGHTS entry": KansaiRailwaysTests (74 s in rest-2, new
+# with #3292). It takes that time, RealLineBoughtAgainKansaiTests (31 s,
+# new) and Map3DPaintLUTTests (13 s) take theirs, and
+# RovaniemiBuildingsTests takes its slowest, 22 s (weight 6, median 15).
 classes_of() {
   case "$1" in
     campaigns-1) echo "Map3DSceneMemoryTests KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests TimetableCheckupTests Map3DStreamingPaceTests Map3DPlacementAuditLandmarksTests Map3DTrackKindsTests" ;;
@@ -1180,7 +1191,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   HongKongDepotTests:192 RovaniemiRailwaysTests:30
   HongKongBuildingsTests:81 LandCoverGridTests:26
   Map3DChristmasLiveryTests:36 Map3DWinterLightsTests:22
-  RovaniemiBuildingsTests:6 TerminalPlatformWaitTests:21
+  RovaniemiBuildingsTests:22 TerminalPlatformWaitTests:21
   SantaFlightTests:18 HolderUpdateTests:13 Map3DCityPaletteTests:14
   SpacingRingTests:12 FerryFollowTests:35 HongKongAirportTests:13
   TrafficMeetIndexTests:17 RoadJoinDrawRealMapTests:14
@@ -1311,7 +1322,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:432
   Map3DPushPullTests:25 Map3DLandmarkPlinthTests:22 OverseasStartLandJapanTests:17
   FukuokaGroundTests:16 GameCoreCTests:13 Map3DLandmarkGroundTests:12
   JapanBusRoadsTests:11 Map3DRoadBedTests:11 TrafficCoreKeptTests:11
-  MapPackDownloadsTests:4 TickPerf1235Tests:3"
+  MapPackDownloadsTests:4 TickPerf1235Tests:3
+  KansaiRailwaysTests:74 RealLineBoughtAgainKansaiTests:31 Map3DPaintLUTTests:13"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
